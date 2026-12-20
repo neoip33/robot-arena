@@ -114,7 +114,7 @@ input[type=range]{accent-color:var(--re);height:28px}
  </section>
  <section class="panel ctrl"><div class="ttl">부품</div>
   <div class="slot" id="slotLegs"><b>① 하체 · 적재량을 정해요</b><div class="btns" id="legBtns"></div></div>
-  <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div></div>
+  <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div><div class="btns" style="margin-top:6px"><button id="torsoBtn">몸통 돌려 보기</button></div></div>
   <div class="slot" id="slotHead"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small></div>
   <div class="slot" id="slotWeapon" style="grid-column:span 2"><b>④ 무기 · 끌어다 로봇 몸 아무 데나 붙이기 (최대 4개)</b><div class="pal" id="palette"></div><div id="equipList"></div><small id="dragInfo">아래 카드를 3D 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small><div class="btns" id="ammoBtns" style="margin-top:6px"></div><small id="ammoInfo"></small></div>
   <div class="slot" id="slotShield"><b>⑤ 방패 · 빠른 자리 (④에서 끌어다 붙여도 돼요)</b><div class="btns" id="shieldBtns"></div><small id="shieldInfo"></small></div>
@@ -137,8 +137,8 @@ input[type=range]{accent-color:var(--re);height:28px}
   <div class="btop"><h2 id="bTitle">전투</h2><span id="bTime"></span>
    <div class="sp"><button data-sp=".5">슬로우 ×½</button><button data-sp="1" class="on">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button id="bSkip">결과로</button></div></div>
   <canvas id="bcv" width="480" height="240"></canvas>
-  <div class="legend"><span>튕김=못 뚫음(10%)</span><span style="color:#fff">숫자=관통</span><span style="color:#ffd21f">약점!</span><span style="color:#6fb6ff">막음=방패</span><span style="color:#a8ff9a">부식(오른쪽 3칸=맞은 자리)</span><span style="color:#ff9a1f">재장전</span></div>
-  <div class="ords">이동 지시 <button data-o="붙어라">붙어라</button><button data-o="벌려라">벌려라</button><button data-o="피해라">피해라</button><span id="ordLeft"></span></div>
+  <div class="legend"><span>튕김=못 뚫음(10%)</span><span style="color:#fff">숫자=관통</span><span style="color:#ffd21f">약점!</span><span style="color:#6fb6ff">막음=방패</span><span style="color:#a8ff9a">부식(오른쪽 3칸=맞은 자리)</span><span style="color:#ff9a1f">재장전 · 측면!/후면!=얇은 쪽에 맞음</span><span>바닥 흰 화살표=하체 방향, 노란 화살표=몸통 방향</span></div>
+  <div class="ords">이동 지시 <button data-o="붙어라">붙어라</button><button data-o="벌려라">벌려라</button><button data-o="피해라">피해라</button><button data-o="돌아라">돌아 들어가라</button><span id="ordLeft"></span></div>
   <div class="bhud"><div class="side" id="hudA"></div><div class="side en" id="hudB"></div></div>
   <div id="bResult"></div>
  </div>
@@ -463,6 +463,7 @@ mb.querySelector('[data-m=done]').classList.add('on');
 document.getElementById('extra').oninput=e=>{EXTRA=+e.target.value;showStats()};
 function setMount(k){MOUNT=k;(k==='팔'?body.J.handR:body.g).add(gun.g);if(k==='팔'){gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6}else{gun.g.position.set(-.78,1.44,-.05);gun.g.rotation.x=0}}
 setMount('팔');
+let TORSO=false;document.getElementById('torsoBtn').onclick=e=>{TORSO=!TORSO;e.target.classList.toggle('on',TORSO);e.target.textContent=TORSO?'몸통 멈추기':'몸통 돌려 보기';if(!TORSO)body.g.rotation.y=0};
 let walking=false;const wb=document.getElementById('walk');wb.onclick=()=>{walking=!walking;wb.classList.toggle('on',walking);wb.textContent=walking?'멈춤':'걷기'};
 addEventListener('resize',()=>{resize3();sizePix()});
 
@@ -480,7 +481,7 @@ function applyBody(){const k=BODY_T[BODY].k;body.g.scale.set(SIZE.body*k,SIZE.bo
 const _applySize=applySize;applySize=function(){_applySize();if(body&&BODY_T)applyBody()};
 function setBody(k){BODY=k;const B=SIM.C.bodies[k];WT.바디=B.wt;applyBody();
  document.querySelectorAll('#bodyBtns button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
- document.getElementById('bodyInfo').innerHTML=`${k} 바디 <small>장갑 두께 ${B.armor}mm · 무게 ${B.wt} · 내구도 ${B.hp}</small><div class="bar" title="방호력"><i style="width:${B.armor/300*100}%"></i></div><small>방호력 ${B.armor} / 300mm (5성 중장갑 기준)</small>`;
+ document.getElementById('bodyInfo').innerHTML=`${k} 바디 <small>장갑 두께 ${B.armor}mm · 무게 ${B.wt} · 내구도 ${B.hp}</small><div class="bar" title="방호력"><i style="width:${B.armor/300*100}%"></i></div><small>방호력 ${B.armor} / 300mm (5성 중장갑 기준) · 몸통 회전 초당 ${SIM.C.torsoTurn[k]}°(머리 등급 따라 ±)</small>`;
  showStats();flash(document.getElementById('pix'))}
 function setAmmo(k){AMMO=k;document.querySelectorAll('#ammoBtns button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  document.getElementById('ammoInfo').textContent=k==='철갑탄'?'관통 높음(가까이 45mm), 비스듬히 맞으면 튕김':'관통 절반, 못 뚫어도 50% 피해, 하체·무기·방패 1.5배'}
@@ -558,7 +559,7 @@ function captureEnemy(E){const keep={legs:legKey,body:BODY,shield:SHIELD,mount:M
 const bcv=document.getElementById('bcv'),bx=bcv.getContext('2d');bx.imageSmoothingEnabled=false;
 let S=null,SPR={},FX=[],FL=[],speed=1,simAcc=0,ordSlow=0,lastFloat={A:0,B:0},flashT={A:0,B:0},evIdx=0,bLast=0,hudT=0,shake=0;
 const X=x=>40+x/SIM.C.arena*400,GY=200;
-function startBattle(){if(SIM.starsOf(myBuild())>SIM.STARS.budget)return;
+function startBattle(){if(SIM.starsOf(myBuild())>SIM.STARS.budget)return;if(TORSO)document.getElementById('torsoBtn').click();body.g.rotation.y=0;
  const E=ENEMY[ENEMY_K];BATTLE=true;
  const me=snapSprite();const en=captureEnemy(E);SPR={A:me.c,B:en.c};
  const A=myBuild();A.area=me.area;const B={...E.b,area:en.area,headGrade:3};
@@ -571,18 +572,19 @@ document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.datase
 document.getElementById('bSkip').onclick=()=>{if(!S)return;while(!S.over){SIM.aiOrders(S,'B');SIM.step(S)}};
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(S&&!S.over&&SIM.order(S,'A',b.dataset.o)){float('A',b.dataset.o+'!','#fff',1);updOrd();if(speed>1)ordSlow=1.5}});
 function updOrd(){const n=S?S.A.ordersLeft:3;document.getElementById('ordLeft').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o]').forEach(b=>b.disabled=!S||S.over||n<=0)}
-function botY(b){return GY+b.z*6}
+const FY0=160,FY1=228;const yOf=y=>FY0+y/SIM.C.depth*(FY1-FY0);function botY(b){return yOf(b.y)}const dScale=b=>.82+.3*b.y/SIM.C.depth;
 function float(who,txt,col,big){const b=S[who];const now=S.time;if(!big&&now-lastFloat[who]<.14)return;lastFloat[who]=now;
  FL.push({x:X(b.x)+(Math.random()*16-8),y:botY(b)-70-Math.random()*18,txt,col,t:0,big})}
-const RES_TXT={bounce:['튕김','#c8c8d0'],block:['막음','#6fb6ff'],dodge:['빗나감','#9a90b0'],miss:null};
+const RES_TXT={cover:['엄폐','#c8c8d0'],bounce:['튕김','#c8c8d0'],block:['막음','#6fb6ff'],dodge:['빗나감','#9a90b0'],miss:null};
 function handleEvents(){
  for(;evIdx<S.events.length;evIdx++){const e=S.events[evIdx];
   if(e.type==='shot'){const tgt=e.who==='A'?'B':'A';FX.push({...e,tgt,born:S.time});}
   else if(e.type==='weak'){float(e.who,'약점! '+e.txt,'#ffd21f',1);shake=.25}
   else if(e.type==='broken'){float(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);shake=.3}
   else if(e.type==='reload'){float(e.who,'재장전','#ff9a1f',1)}
+  else if(e.type==='coverBroken'){shake=.2}
   else if(e.type==='order'&&e.who==='B'){float('B',e.kind+'!','#fff',1)}}}
-function arrive(f){if(!f.res||f.res==='miss')return;
+function arrive(f){if(!f.res||f.res==='miss')return;if(f.side&&f.side!=='정면'&&(f.res==='pen'||f.res==='bounce'||f.res==='chem'))float(f.tgt,f.side+'!','#ff9a1f',1);if(f.push>.5)float(f.tgt,'밀림','#ffb347',0);
  if(f.res==='pen'||f.res==='chem'){float(f.tgt,String(Math.round(f.dmg)),f.res==='chem'?'#a8ff9a':'#ffffff',f.dmg>=10);flashT[f.tgt]=.06;if(f.dmg>=10)shake=Math.max(shake,.12)}
  else{const r=RES_TXT[f.res];if(r)float(f.tgt,r[0],r[1],f.res==='block')}}
 function bFrame(now){
@@ -600,21 +602,33 @@ function drawBattle(dt){
  bx.fillStyle='#1f3fbf';bx.fillRect(170,16,140,26);bx.fillStyle='#ffd21f';bx.font='14px "Black Han Sans",sans-serif';bx.textAlign='center';bx.fillText('강철 돔 · 1대1',240,35);
  bx.fillStyle='#5a3f6e';bx.fillRect(-10,150,W+20,100);bx.strokeStyle='#7a5a8e';bx.lineWidth=1;
  for(let i=0;i<=10;i++){bx.beginPath();bx.moveTo(40+i*40,150);bx.lineTo(240+(i*40-200)*1.6,250);bx.stroke()}
- for(const y of[165,185,212]){bx.beginPath();bx.moveTo(0,y);bx.lineTo(W,y);bx.stroke()}
- // 로봇
- for(const w of['A','B']){const b=S[w],sp=SPR[w],sc=96/RES,sz=RES*sc;const x=X(b.x),y=botY(b)-RES*.86*sc;
-  bx.save();bx.translate(x,y+(b.dead?18:0));if(w==='B')bx.scale(-1,1);if(b.dead){bx.rotate(.5);bx.globalAlpha=.6}
+ for(const y of[0,.25,.5,.75,1]){const yy=FY0+y*(FY1-FY0);bx.beginPath();bx.moveTo(30,yy);bx.lineTo(W-30,yy);bx.stroke()}
+ // 돔 벽(도주로 차단): 양 끝과 뒤
+ bx.fillStyle='#2a1f3a';bx.fillRect(18,148,20,84);bx.fillRect(W-38,148,20,84);bx.fillStyle='#ffd21f';for(let i=0;i<5;i++){bx.fillRect(18,152+i*16,20,4);bx.fillRect(W-38,152+i*16,20,4)}
+ // 엄폐물 + 로봇을 앞뒤 순서로
+ const items=[...S.covers.map(c=>({y:c.y,c})),...['A','B'].map(w=>({y:S[w].y,w}))].sort((p,q)=>p.y-q.y);
+ for(const it of items){
+  if(it.c){const c=it.c,x=X(c.x),y=yOf(c.y),wpx=c.r*2*10,st=c.hp<=0?3:c.hp/c.max>.66?0:c.hp/c.max>.33?1:2,h=(c.type==='barrier'?34:c.type==='crate'?26:16)*(st===3?.3:st===2?.6:1);
+   const col=c.type==='barrier'?['#9aa0b4','#5d6276']:c.type==='crate'?['#b98a4e','#6e4e26']:['#d24a3a','#7a2218'];
+   bx.fillStyle='rgba(10,5,20,.35)';bx.fillRect(x-wpx/2,y-3,wpx,6);bx.fillStyle=col[1];bx.fillRect(x-wpx/2,y-h,wpx,h);bx.fillStyle=col[0];bx.fillRect(x-wpx/2+2,y-h+2,wpx-4,h*.45);
+   bx.strokeStyle='#0b0716';bx.lineWidth=2;bx.strokeRect(x-wpx/2,y-h,wpx,h);if(st>0&&st<3){bx.strokeStyle='#0b0716';bx.beginPath();bx.moveTo(x-wpx*.2,y-h);bx.lineTo(x,y-h*.4);bx.lineTo(x+wpx*.15,y-h*.7);bx.stroke()}continue}
+  const w=it.w,b=S[w],sp=SPR[w],sc=96/RES*dScale(b),sz=RES*sc;const x=X(b.x),fy=botY(b),y=fy-RES*.86*sc;
+  // 바닥 표시: 흰 화살표 = 하체가 가는 방향, 노란 화살표 = 몸통이 보는 방향
+  bx.fillStyle='rgba(10,5,20,.45)';bx.beginPath();bx.ellipse(x,fy,26*dScale(b),7,0,0,7);bx.fill();
+  if(!b.dead){bx.lineWidth=3;for(const[h,c,l]of[[b.hL,'#ffffff',26],[b.hT,'#ffd21f',34]]){bx.strokeStyle=c;bx.beginPath();bx.moveTo(x,fy);const ex=x+Math.cos(h)*l,ey=fy+Math.sin(h)*l*.3;bx.lineTo(ex,ey);bx.stroke();bx.fillStyle=c;bx.beginPath();bx.arc(ex,ey,3,0,7);bx.fill()}}
+  bx.save();bx.translate(x,y+(b.dead?18:0));if(Math.cos(b.hT)<0)bx.scale(-1,1);if(b.dead){bx.rotate(.5);bx.globalAlpha=.6}
   const bob=b.moving&&!b.dead?Math.sin(S.time*14)*1.5:0;bx.drawImage(sp,-sz/2,bob,sz,sz);
   if(flashT[w]>0){bx.globalCompositeOperation='lighter';bx.globalAlpha=.6;bx.drawImage(sp,-sz/2,bob,sz,sz);flashT[w]-=dt}
   if(w==='B'&&S.B.w.kind==='근접'&&b.hp.weapon>0){bx.globalCompositeOperation='source-over';bx.globalAlpha=1;bx.fillStyle='#e8eef8';bx.fillRect(sz*.18,sz*.42,6,30);bx.fillStyle='#0b0716';bx.fillRect(sz*.18-2,sz*.42+28,10,4)}
   bx.restore();
   if(b.reloadT>0&&!b.dead){bx.fillStyle='#0b0716';bx.fillRect(x-20,y-6,40,5);bx.fillStyle='#ff9a1f';bx.fillRect(x-20,y-6,40*(1-b.reloadT/b.w.reload),5)}
-  if(b.t.head>0){bx.fillStyle='#ffd21f';bx.fillText('⚡',x+(w==='A'?14:-14),y+14)}}
+  if(b.t.head>0){bx.fillStyle='#ffd21f';bx.fillText('⚡',x+14,y+14)}
+  if(!b.dead&&b.mode&&b.mode!=='거리'){bx.font='10px "Do Hyeon",sans-serif';bx.fillStyle='#fff';bx.strokeStyle='#0b0716';bx.lineWidth=3;bx.strokeText(b.mode,x,fy+18);bx.fillText(b.mode,x,fy+18)}}
  // 탄
  FX=FX.filter(f=>{const tt=f.arrive>f.t?(S.time-f.t)/(f.arrive-f.t):1;const sh=S[f.who],tg=S[f.tgt];
-  if(f.kind==='근접'){if(S.time-f.t<.15){bx.strokeStyle='#fff';bx.lineWidth=3;bx.beginPath();bx.arc(X(tg.x),botY(tg)-50,22,-1.2,1.2*(f.who==='A'?1:-1)+ (f.who==='A'?0:Math.PI));bx.stroke()}else{if(!f.done){f.done=1;arrive(f)}return false}return true}
+  if(f.kind==='근접'){if(S.time-f.t<.15){bx.strokeStyle='#fff';bx.lineWidth=3;bx.beginPath();bx.arc(X(tg.x),botY(tg)-50,22,-1.2,1.2*(Math.cos(sh.hT)>0?1:-1)+(Math.cos(sh.hT)>0?0:Math.PI));bx.stroke()}else{if(!f.done){f.done=1;arrive(f)}return false}return true}
   if(tt>=1){if(!f.done){f.done=1;arrive(f)}return false}
-  const x0=X(f.from)+(f.who==='A'?22:-22),y0=botY(sh)-52,x1=X(tg.x),y1=botY(tg)-46+(f.res==='dodge'?-24:0);
+  const cov=f.res==='cover'&&S.covers.find(c=>c.id===f.cover);const x0=X(f.from)+(Math.cos(sh.hT)>0?22:-22),y0=yOf(f.fromY??sh.y)-52,x1=cov?X(cov.x):X(tg.x),y1=cov?yOf(cov.y)-18:botY(tg)-46+(f.res==='dodge'?-24:0);
   const x=x0+(x1-x0)*tt,y=y0+(y1-y0)*tt;
   if(f.kind==='소구경'){bx.strokeStyle='#ffe27a';bx.lineWidth=2;bx.beginPath();bx.moveTo(x,y);bx.lineTo(x-(x1-x0)*.04,y-(y1-y0)*.04);bx.stroke()}
   else if(f.kind==='대구경'){bx.fillStyle='#ffb347';bx.fillRect(x-4,y-3,8,6);bx.fillStyle='rgba(255,180,80,.35)';bx.fillRect(x-(x1-x0)*.15,y-2,(x1-x0)*.15,4)}
@@ -629,7 +643,7 @@ function drawHud(){for(const w of['A','B']){const b=S[w],el=document.getElementB
  if(b.reloadT>0)chips.push(`<span class="chip">재장전 ${b.reloadT.toFixed(1)}초</span>`);else if(b.w.mag)chips.push(`<span class="chip">탄 ${b.ammo}/${b.w.mag}</span>`);
  chips.push(`<span class="chip">머리 ${b.t.head>0||b.hp.head<=0?'프로그램(고장)':SIM.C.headGrade[b.b.headGrade||3].name}</span>`);if(b.t.head>0)chips.push('<span class="chip red">머리 고장</span>');if(b.t.leg>0)chips.push(`<span class="chip red">${b.b.legs==='이족'?'넘어짐':'궤도 이탈'}</span>`);
  if(b.t.jam>0)chips.push('<span class="chip red">탄 걸림</span>');if(b.t.bodyDown>0)chips.push('<span class="chip red">출력 저하</span>');if(b.corr)chips.push(`<span class="chip">부식 +${Math.round(b.corr*100)}%</span>`);
- if(b.ld.r)chips.push(`<span class="chip red">과적 ×${b.ld.expo.toFixed(2)}</span>`);if(b.order)chips.push(`<span class="chip">${b.order}</span>`);
+ if(b.ld.r)chips.push(`<span class="chip red">과적 ×${b.ld.expo.toFixed(2)}</span>`);if(b.order)chips.push(`<span class="chip">${b.order}</span>`);if(b.mode&&b.mode!=='거리')chips.push(`<span class="chip">${b.mode}</span>`);if(b.st.flanked)chips.push(`<span class="chip red">옆·뒤 맞음 ${b.st.flanked}</span>`);
  el.innerHTML=`<h3>${w==='A'?'내 로봇':'상대 · '+ENEMY[ENEMY_K].label} <small>${b.guns.map(g=>g.w.name).join(' + ')}</small></h3>`+partRow('바디',b.hp.body,b.max.body,b.armor.body,b.zone.body)+partRow('하체',b.hp.legs,b.max.legs,b.armor.legs,b.zone.legs)+partRow('무기',b.hp.weapon,b.max.weapon,b.armor.weapon,b.zone.weapon)+b.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],b.hp[g.part],b.max[g.part],b.armor[g.part],b.zone[g.part])).join('')+partRow('머리',b.hp.head,b.max.head,b.armor.head,b.zone.head)+(b.b.shield?partRow('방패',b.hp.shield,b.max.shield,b.armor.shield,b.zone.shield):'')+`<div class="chips">${chips.join('')}</div>`}}
 const SLOT_EL={ammo:'slotWeapon',shield:'slotShield',legs:'slotLegs',body:'slotBody',order:'slotGo'};
 function showResult(){updOrd();drawHud();const won=S.winner==='A',rs=SIM.reasons(S,'A'),st=S.A.st;
@@ -686,6 +700,7 @@ function frame(now){
  if(MOUNT==='팔'){body.J.armR.rotation.x=-.35;body.J.elR.rotation.x=-1.25}else{body.J.armR.rotation.x=.05;body.J.elR.rotation.x=-.35}body.g.rotation.x=.06;
  body.J.armL.rotation.x=walking?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;body.J.elL.rotation.x=-.35;
  head.rotation.y=walking?0:Math.sin(t*.7)*.12;
+ if(TORSO){const sp=(SIM.C.torsoTurn[BODY]||90)*Math.PI/180;body.g.rotation.y=Math.sin(t*sp/1.6)*1.6}   // 하체는 그대로, 몸통만 돎(전차 포탑처럼)
  gun.br.rotation.z+=walking?dt*12:0;
  if(performance.now()-lastTouch>2500&&!pts.size)yaw+=dt*.35;
  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,1.3+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,1.72,0);

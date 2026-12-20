@@ -5,10 +5,19 @@
 (function (root) {
 // SIM-START
 const C = {
-  arena: 40, dt: 0.05, maxT: 90,
+  arena: 40, depth: 8.4, dt: 0.05, maxT: 90,
+  // 방향: 하체 방향(이동)과 몸통 방향(조준)이 따로. 맞은 쪽에 따라 장갑·약점 게이지가 달라짐(정면/측면/후면)
+  side: { 정면: { deg: 45, armor: 1, gauge: 1 }, 측면: { deg: 135, armor: .7, gauge: 2 }, 후면: { deg: 180, armor: .45, gauge: 3 } },
+  fireArc: 60,                                   // 몸통 정면 ±60° 안에 있어야 쏨
+  torsoTurn: { 경량: 110, 표준: 75, 중장갑: 45 }, // 몸통 회전 °/초 (머리 등급 배율 곱함)
+  knock: { k: 1.6, legMass: { 이족: 20, 캐터필러: 60 } },   // 대구경에 밀리는 거리 = k × 피해 ÷ 무게
+  // 엄폐물(A 강철 돔 데모판, 맵 스레드 dome-layout.json을 40×8.4m로 옮김). 대구경은 2배, 화학은 1.5배로 부숨
+  covers: [{ id: 'LB', type: 'barrier', x: 10.8, y: 1.8, r: 1.6, hp: 300 }, { id: 'RB', type: 'barrier', x: 29.2, y: 1.8, r: 1.6, hp: 300 },
+    { id: 'LF', type: 'crate', x: 14.8, y: 6.6, r: 1.3, hp: 150 }, { id: 'RF', type: 'crate', x: 25.2, y: 6.6, r: 1.3, hp: 150 },
+    { id: 'DR', type: 'drums', x: 20, y: 0.9, r: 1.0, hp: 40 }],
   legs: {
-    이족: { load: 60, hp: 70, armor: 20, spd: 4.0, strafe: 4.0, area: [.45, .20, .22, .13] },
-    캐터필러: { load: 100, hp: 120, armor: 60, spd: 1.8, strafe: 1.5, area: [.35, .38, .17, .10] },
+    이족: { load: 60, hp: 70, armor: 20, spd: 4.0, strafe: 3.0, turn: 360, area: [.45, .20, .22, .13] },
+    캐터필러: { load: 100, hp: 120, armor: 60, spd: 1.8, strafe: 1.0, turn: 60, area: [.35, .38, .17, .10] },
   },
   bodies: {
     경량: { wt: 15, hp: 100, armor: 30 },
@@ -38,7 +47,7 @@ const C = {
   zones: 3,                                     // 부위마다 3칸(위·가운데·아래). 맞은 칸의 장갑으로 관통 계산
   corrode: { pct: [.10, .13, .16, .19, .22, .26, .30, .35, .40, .50], cells: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], hold: 6, regen: .05 },   // 화학 등급별 약화%·칸 수, 6초 뒤 초당 5%p 회복
   orders: { uses: 3, dur: 4 },
-  headGrade: { 1: { name: '프로그램', smart: 0, auto: false, dodge: .8, acc: -.05, guns: 1 }, 3: { name: '보조 판단', smart: .3, auto: true, dodge: 1, acc: .05, guns: 2 }, 5: { name: 'AI', smart: .7, auto: true, timing: true, dodge: 1.25, acc: .12, guns: 4 } },   // guns = 한꺼번에 쏠 수 있는 무기 수(사격 통제)
+  headGrade: { 1: { name: '프로그램', smart: 0, auto: false, dodge: .8, acc: -.05, guns: 1, turn: .7 }, 3: { name: '보조 판단', smart: .3, auto: true, dodge: 1, acc: .05, guns: 2, turn: 1 }, 5: { name: 'AI', smart: .7, auto: true, timing: true, dodge: 1.25, acc: .12, guns: 4, turn: 1.2 } },   // guns = 한꺼번에 쏠 수 있는 무기 수(사격 통제)
 };
 const PARTS = ['body', 'legs', 'weapon', 'head'];
 const PART_KO = { body: '바디', legs: '하체', weapon: '무기', head: '머리', shield: '방패', weapon2: '무기2', weapon3: '무기3', weapon4: '무기4' };
@@ -62,7 +71,7 @@ function loadOf(b) {
   return { tot, load: L.load, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: C.overload.self * r };
 }
 
-function makeBot(b, x, dir) {
+function makeBot(b, x, dir, y) {
   const L = C.legs[b.legs], B = C.bodies[b.body], w = gw(b);
   const WL = wlist(b).map(x => gradeW(x.key, x.grade));
   const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: C.head.hp, shield: b.shield ? B.hp * C.shield.hpRatio : 0 };
@@ -75,7 +84,7 @@ function makeBot(b, x, dir) {
   WL.forEach((x, i) => { if (i) armor[GUN_PARTS[i]] = wArm(x); });
   const guns = WL.map((x, i) => ({ w: x, part: GUN_PARTS[i], ammo: x.mag, reloadT: 0, cd: .5 + i * .3, jam: 0 }));
   const parts = ['body', 'legs', 'head', 'shield', ...GUN_PARTS.slice(0, WL.length)];
-  return { b, L, B, w, ld: loadOf(b), baseArmor: { ...armor }, x, z: 0, zdir: 1, dir, hp, max: { ...hp }, armor: { ...armor },
+  return { b, L, B, w, ld: loadOf(b), baseArmor: { ...armor }, x, y: y == null ? C.depth / 2 : y, hL: dir > 0 ? 0 : Math.PI, hT: dir > 0 ? 0 : Math.PI, vx: 0, vy: 0, z: 0, zdir: 1, dir, hp, max: { ...hp }, armor: { ...armor },
     gauge: Object.fromEntries(parts.map(k => [k, 0])), guns,
     zone: Object.fromEntries(parts.map(k => [k, Array.from({ length: C.zones }, () => ({ c: 0, t: 0, hit: 0 }))])), weakUsed: {}, ammo: w.mag, reloadT: 0, cd: 0.5,
     t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0 }, order: null, orderT: 0, ordersLeft: C.orders.uses, dead: false, moving: false, st };
@@ -87,10 +96,22 @@ function headMul(bot, k) { return (bot.hp.head <= 0 ? C.headDead[k] : 1) * (bot.
 
 function create(buildA, buildB, seed) {
   const R = rng(seed == null ? (Math.random() * 1e9) | 0 : seed);
-  const A = makeBot(buildA, 6, 1), B = makeBot(buildB, C.arena - 6, -1);
-  return { C, R, A, B, time: 0, over: false, winner: null, events: [] };
+  const A = makeBot(buildA, 5, 1), B = makeBot(buildB, C.arena - 5, -1);
+  return { C, R, A, B, time: 0, over: false, winner: null, events: [], covers: C.covers.map(c => ({ ...c, max: c.hp })) };
 }
 
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
+function turnTo(h, goal, maxStep) { const d = wrap(goal - h); return h + Math.max(-maxStep, Math.min(maxStep, d)); }
+function sideOf(b, a, part) { const h = part === 'legs' ? b.hL : b.hT, rel = Math.abs(wrap(angTo(b, a) - h)) * 180 / Math.PI;
+  return rel <= C.side.정면.deg ? '정면' : rel <= C.side.측면.deg ? '측면' : '후면'; }
+function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그 엄폐물
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+  for (const c of S.covers) { if (c.hp <= 0) continue; const t = ((c.x - a.x) * dx + (c.y - a.y) * dy) / L2; if (t < .15 || t > .92) continue;
+    const px = a.x + dx * t - c.x, py = a.y + dy * t - c.y; if (px * px + py * py < c.r * c.r) return c; }
+  return null;
+}
 function order(S, who, kind) {        // 이동 지시: 붙어라 / 벌려라 / 피해라
   const bot = S[who]; if (bot.ordersLeft <= 0 || bot.dead) return false;
   bot.ordersLeft--; bot.order = kind; bot.orderT = C.orders.dur; S.events.push({ t: S.time, type: 'order', who, kind }); return true;
@@ -132,18 +153,21 @@ function damagePart(S, bot, part, dmg, who, gaugeMul, cell) {
 }
 
 function shoot(S, a, b, aw, bw, w) {
-  const R = S.R, d = Math.abs(a.x - b.x), ammo = C.ammo[a.b.ammo] || C.ammo.철갑탄;
+  const R = S.R, d = dist(a, b), ammo = C.ammo[a.b.ammo] || C.ammo.철갑탄;
   a.st.shots++; b.st.enemyShots++;
   const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
-  const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, to: b.x };
+  const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
   S.events.push(ev);
   if (R() > (w.acc + brain(a).acc) * (1 - d / 100) * headMul(a, 'acc')) { a.st.miss++; ev.res = 'miss'; return; }
   if (ranged) {
-    const legMul = b.hp.legs <= 0 ? (b.b.legs === '이족' ? 0 : .4) : 1, stun = b.t.leg > 0 ? 0 : 1;
-    const strafe = b.L.strafe * (1 - b.ld.spdCut) * legMul * stun * (b.order === '피해라' ? 2 : 1);
-    const p = Math.min(C.dodgeMax, strafe * travel / C.dodgeK * brain(b).dodge) * headMul(b, 'dodge');
+    // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
+    const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
+    const p = Math.min(C.dodgeMax, perp * travel / C.dodgeK * brain(b).dodge) * headMul(b, 'dodge');
     if (R() < p) { a.st.dodged++; b.st.iDodged++; ev.res = 'dodge'; return; }
   }
+  if (ranged) { const c = coverBetween(S, a, b); if (c) {   // 엄폐물이 대신 맞음
+    const cd = w.dmg * (w.kind === '대구경' ? 2 : w.kind === '화학' ? 1.5 : 1); c.hp = Math.max(0, c.hp - cd); ev.res = 'cover'; ev.cover = c.id; ev.dmg = cd; b.st.covered = (b.st.covered || 0) + 1;
+    if (c.hp <= 0) S.events.push({ t: S.time, type: 'coverBroken', id: c.id }); return; } }
   a.st.hits++; b.st.enemyHits++;
   // 맞는 부위 = 전투 화면에서 보이는 면적 비율. 조립 화면이 도트에서 센 값(b.area: 바디·하체·무기·머리·방패)을 그대로 씀
   let u = R(), part = 'body'; const area = b.b.area || b.L.area, P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
@@ -166,6 +190,7 @@ function shoot(S, a, b, aw, bw, w) {
   let cell = Math.floor(R() * C.zones);
   if (smart && part !== 'shield') { const Z = b.zone[part]; cell = Z.indexOf(Z.reduce((m, z) => z.c > m.c ? z : m, Z[cell])); }
   ev.cell = cell; ev.smart = smart;
+  const side = sideOf(b, a, part), SD = C.side[side]; ev.side = side; if (side !== '정면') { a.st.flank = (a.st.flank || 0) + 1; b.st.flanked = (b.st.flanked || 0) + 1; }
   ev.part = part;
   let dmg = w.dmg * (w.kind === '근접' ? 1 : ammo.dmg);
   if (w.kind === '소구경') dmg *= d <= w.range ? 1 - .4 * d / w.range : .3;
@@ -188,12 +213,15 @@ function shoot(S, a, b, aw, bw, w) {
     if (w.kind !== '근접') pen *= ammo.pen;
     let mult = 1;
     if (isAP) { const r = R(); mult = r < C.angle[0][0] ? 1 : r < C.angle[0][0] + C.angle[1][0] ? C.angle[1][1] : 0; }
-    const eff = b.armor[part] * (1 - b.zone[part][cell].c) * (mult || 1);
+    const eff = b.armor[part] * SD.armor * (1 - b.zone[part][cell].c) * (mult || 1);
     if (mult !== 0 && pen >= eff) { a.st.pens++; b.st.enemyPens++; gaugeMul = 1 + C.penGauge; ev.res = 'pen'; }
     else { dmg *= w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail; a.st.bounces++; ev.res = 'bounce'; }
     if (w.kind !== '근접' && (part === 'legs' || part === 'weapon')) dmg *= ammo.breaker;
   }
-  ev.part = damagePart(S, b, part, dmg, bw, gaugeMul, cell); ev.dmg = dmg; a.st.dealt += dmg;
+  ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
+  if (w.kind === '대구경') {   // 넉백: 무거울수록 덜 밀림. 벽(돔 가장자리)에 막힘
+    const mass = b.ld.tot + C.knock.legMass[b.b.legs], push = C.knock.k * dmg / mass, ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1);
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(C.depth - 1, b.y + uy * push)); ev.push = push; }
 }
 
 function stepBot(S, a, b, aw, bw, dt) {
@@ -202,17 +230,49 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.t.head > 0) a.st.headStunT += dt;
   for (const k in a.zone) for (const z of a.zone[k]) { if (z.hit > 0) z.hit -= dt; if (z.t > 0) z.t -= dt; else if (z.c > 0) z.c = Math.max(0, z.c - C.corrode.regen * dt); }
   if (a.orderT > 0) { a.orderT -= dt; if (a.orderT <= 0) a.order = null; }
-  const d = Math.abs(a.x - b.x), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기;
-  let pref = alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1; if (a.order === '붙어라') pref = 1.5; if (a.order === '벌려라') pref = C.arena - 4;
-  const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? 0 : .4) : 1;
-  const spd = a.L.spd * (1 - a.ld.spdCut) * legMul * (a.t.leg > 0 ? 0 : 1) * (a.t.bodyDown > 0 ? .7 : 1);
-  let mv = 0; if (d > pref + 1) mv = 1; else if (d < pref - 1) mv = -1;
-  const dirTo = Math.sign(b.x - a.x) || a.dir;
-  a.x = Math.max(1, Math.min(C.arena - 1, a.x + mv * dirTo * spd * dt));
-  if (Math.abs(a.x - b.x) < 1) a.x = b.x - dirTo * 1;
-  a.moving = mv !== 0;
-  const strafe = a.L.strafe * (1 - a.ld.spdCut) * legMul * (a.t.leg > 0 ? 0 : 1) * (a.order === '피해라' ? 2 : 1);
-  a.z += a.zdir * strafe * dt * .25; if (Math.abs(a.z) > 1) { a.z = Math.sign(a.z); a.zdir *= -1; }
+  const d = dist(a, b), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기, br = brain(a);
+  let pref = alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1;
+  const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? 0 : .4) : 1, stop = a.t.leg > 0 ? 0 : 1;
+  const spd = a.L.spd * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1);
+  const toE = angTo(a, b), away = toE + Math.PI;
+  // 어디로 갈지(목표 지점) 고르기
+  let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
+  const meleeMe = w.kind === '근접', allReload = alive.length && alive.every(g => g.reloadT > 0);
+  const losing = a.hp.body / a.max.body < .4 && b.hp.body / b.max.body > a.hp.body / a.max.body + .15;
+  if (a.order === '붙어라') { pref = 1.5; gx = b.x; gy = b.y; mode = '붙기'; }
+  else if (a.order === '벌려라') { gx = a.x + Math.cos(away) * 20; gy = a.y + Math.sin(away) * 20; mode = '벌리기'; }
+  else if (a.order === '돌아라' || (br.smart >= .3 && a.L.turn > b.L.turn && !meleeMe && !losing)) {   // 상대 옆·뒤로 돌아 들어감
+    const r = Math.max(pref, 4), back = b.hT + Math.PI, s = wrap(angTo(b, a) - back) > 0 ? 1 : -1;
+    const tgt = back + s * Math.max(0, Math.abs(wrap(angTo(b, a) - back)) - .5);
+    gx = b.x + Math.cos(tgt) * r; gy = b.y + Math.sin(tgt) * r; mode = '돌기'; }
+  else if (br.auto && !meleeMe && (losing || (allReload && d < 12))) {   // 도주: 느린 기체는 벽을 등지고(배수의 진), 빠른 기체는 엄폐물 뒤로
+    if (a.L.turn < 120) { const walls = [[1, a.y], [C.arena - 1, a.y], [a.x, 1], [a.x, C.depth - 1]].sort((p, q) => Math.hypot(p[0] - a.x, p[1] - a.y) - Math.hypot(q[0] - a.x, q[1] - a.y));
+      gx = walls[0][0]; gy = walls[0][1]; mode = '벽 등지기'; }
+    else { const cs = S.covers.filter(c => c.hp > 0).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
+      if (cs) { const ca = Math.atan2(cs.y - b.y, cs.x - b.x); gx = cs.x + Math.cos(ca) * (cs.r + 1.2); gy = cs.y + Math.sin(ca) * (cs.r + 1.2); mode = '엄폐'; }
+      else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
+  a.mode = mode;
+  gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
+  // 속도 = 목표 쪽 + 옆걸음(회피)
+  let vx = 0, vy = 0; const gd = Math.hypot(gx - a.x, gy - a.y);
+  if (gd > .6) { vx = (gx - a.x) / gd * spd; vy = (gy - a.y) / gd * spd; }
+  if (mode === '거리' || mode === '돌기' || a.order === '피해라') {
+    const st = a.L.strafe * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
+    vx += Math.cos(pa) * st; vy += Math.sin(pa) * st;
+    if ((a.y < 1.6 && Math.sin(pa) < 0) || (a.y > C.depth - 1.6 && Math.sin(pa) > 0) || S.R() < dt * .25) a.zdir *= -1; }
+  // 하체는 움직이는 방향으로 돌고(하체 회전 속도), 캐터필러는 돌아가는 동안 느림
+  const vm = Math.hypot(vx, vy);
+  if (vm > .2) { a.hL = turnTo(a.hL, Math.atan2(vy, vx), a.L.turn * Math.PI / 180 * dt);
+    const off = Math.abs(wrap(Math.atan2(vy, vx) - a.hL)); const k = a.b.legs === '캐터필러' ? Math.max(.15, Math.cos(off)) : Math.max(.6, Math.cos(off / 2));
+    vx *= k; vy *= k; }
+  // 몸통은 하체와 따로 상대를 향해 돔(바디 무게·머리 통제에 따라). 도망치면서 뒤로 쏠 수 있음
+  a.hT = turnTo(a.hT, toE, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
+  a.vx = vx; a.vy = vy;
+  a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
+  for (const c of S.covers) { if (c.hp <= 0) continue; const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + .6) { a.x = c.x + ox / (od || 1) * (c.r + .6); a.y = c.y + oy / (od || 1) * (c.r + .6); } }
+  const nd = dist(a, b); if (nd < 1) { a.x -= Math.cos(toE) * (1 - nd); a.y -= Math.sin(toE) * (1 - nd); }
+  a.moving = vm > .3;
+  const strafe = vm;
   if (a.ld.self > 0 && (a.moving || strafe > 0) && a.hp.legs > 0) { const sd = a.max.legs * a.ld.self * dt; a.hp.legs = Math.max(0, a.hp.legs - sd); a.st.selfDmg += sd; }
   // 무기마다 자기 탄창·재장전으로 따로 쏨. 무기가 다 부서지면 박치기
   const list = alive.length ? alive : [a.punch || (a.punch = { w: C.weapons.박치기, part: 'weapon', ammo: 0, reloadT: 0, cd: .5, jam: 0 })];
@@ -224,6 +284,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (slots <= 0) continue; slots--;
     g.cd -= dt;
     if (g.cd > 0 || g.jam > 0) continue;
+    if (Math.abs(wrap(toE - a.hT)) * 180 / Math.PI > (gw.kind === '근접' ? 75 : C.fireArc)) continue;   // 몸통이 아직 안 돌았으면 못 쏨
     if (d > gw.range && gw.kind === '근접') continue;
     if (d > gw.range * 2.2) continue;       // 너무 멀면 안 쏨
     shoot(S, a, b, aw, bw, gw);
@@ -250,7 +311,7 @@ function aiOrders(S, who) {
   const a = S[who], b = S[who === 'A' ? 'B' : 'A'];
   if (a.ordersLeft <= 0 || a.order) return;
   const br = brain(a); if (!br.auto) return;
-  const d = Math.abs(a.x - b.x);
+  const d = dist(a, b);
   if (a.w.kind === '근접' && d > 10 && b.reloadT > 0) order(S, who, '붙어라');
   else if (a.reloadT > 0 && d < 10 && a.w.kind !== '근접') order(S, who, '벌려라');
   else if (br.timing && b.w.kind === '대구경' && b.reloadT <= 0 && b.cd < .4 && d > 15 && a.w.kind !== '대구경') order(S, who, '피해라');
@@ -281,6 +342,10 @@ function reasons(S, who) {
     out.push({ s: .7, bad: true, slot: 'shield', title: me.guns.length > 1 ? '무기가 모두 부서져 박치기로 싸웠어요' : '내 무기가 부서져 박치기로 싸웠어요', tip: me.w.kind === '근접' ? '근접 무기도 대구경·화학에는 부서져요.' : '원거리 무기 장갑은 5mm로 얇아요. 무기 앞에 방패를 달아 보세요.' });
   if (me.st.enemyShots > 10 && me.st.iDodged / me.st.enemyShots < .08 && op.w.speed > 0)
     out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했어요`, tip: `${op.w.name}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어려워요. 장갑이나 방패로 버티는 쪽이 나아요.' : '느린 편이에요. 이족과 "피해라" 지시로 더 피할 수 있어요.'}` });
+  if ((me.st.flanked || 0) > 6 && me.st.enemyHits && me.st.flanked / me.st.enemyHits > .25)
+    out.push({ s: .3 + me.st.flanked / me.st.enemyHits, bad: true, slot: 'body', title: `옆·뒤를 ${me.st.flanked}번 맞았어요`, tip: `옆은 장갑 70%, 뒤는 45%만 막고 약점이 2~3배로 차요. 몸통이 빨리 도는 가벼운 바디로 바꾸거나, "벌려라"로 벽을 등지면 뒤를 안 잡혀요.` });
+  if ((me.st.flank || 0) > 6 && me.st.hits && me.st.flank / me.st.hits > .25)
+    out.push({ s: .3 + me.st.flank / me.st.hits, bad: false, good: true, slot: 'legs', title: `상대 옆·뒤를 ${me.st.flank}번 쳤어요`, tip: '빠른 하체로 돌아 들어가 얇은 쪽 장갑을 노렸어요.' });
   if (op.st.iBlocked > 5)
     out.push({ s: op.st.iBlocked / Math.max(1, me.st.hits), bad: true, slot: 'ammo', title: `상대 방패가 내 공격을 ${op.st.iBlocked}번 막았어요`, tip: '고폭탄은 방패를 1.5배로 부숴요. 방패가 없는 부위가 맞기를 노릴 수도 있어요.' });
   // 잘한 점
