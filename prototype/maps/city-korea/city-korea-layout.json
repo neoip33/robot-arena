@@ -1,0 +1,238 @@
+{
+  "_설명": "한국 도심 전장(가상 서울 구도심) 배치·크기·내구도. 단위 m, 원점 = 전투 구역 가운데 바닥. x = 좌우(왼쪽 -), y = 위, z = 앞뒤(카메라 쪽 +). 수치는 제안이며 config/rules.json으로 옮겨 쓰면 됨.",
+  "arena": {
+    "width_m": 40,
+    "depth_m": 8.4,
+    "x": [
+      -20,
+      20
+    ],
+    "z": [
+      -4.2,
+      4.2
+    ],
+    "floor": "평평한 아스팔트 도로. 높낮이 없음",
+    "lanes_z": {
+      "back": -3.0,
+      "mid": 0.0,
+      "front": 3.0
+    },
+    "meleeLane": "mid (가운데 줄은 항상 비워 돌격로로 둠)",
+    "spawn": {
+      "player": [
+        -17,
+        0,
+        0
+      ],
+      "enemy": [
+        17,
+        0,
+        0
+      ]
+    },
+    "walls": {
+      "back": {
+        "z": -8.5,
+        "type": "붙어 선 2~4층 상가 줄(7~14m)",
+        "note": "인도(z -9~-5) 뒤. 부서지지 않는 배경 벽"
+      },
+      "left": {
+        "x": -21.5,
+        "type": "은행 건물 모퉁이 14m",
+        "breakable": false
+      },
+      "right": {
+        "x": 21.5,
+        "type": "지하철 출구 빌딩 24m",
+        "breakable": false
+      },
+      "front": {
+        "z": 5.2,
+        "type": "가드레일 1m",
+        "note": "카메라 쪽이라 낮게"
+      }
+    },
+    "water": "없음"
+  },
+  "coverRule": "같은 줄, 상대 쪽에 있는 엄폐물이 그 높이만큼 로봇을 가리고, 가려진 부분으로 오는 탄을 대신 맞음. 돔 규칙과 같음. 3D에서는 레이캐스트로 판정해도 결과가 같게 높이·폭을 맞춰 둠",
+  "frontRowRule": "카메라 쪽(앞줄, z >= 2) 엄폐물은 2.4m 이하만. 뒤 물체에 가려진 로봇은 팀색 윤곽선으로 비쳐 보이게(내 편 #7fe8ff, 상대 #ff5a4a). 반투명 처리는 쓰지 않음",
+  "covers": [
+    {
+      "id": "shopL",
+      "type": "shop2f",
+      "name": "2층 상가(편의점)",
+      "pos": [
+        -9,
+        0,
+        -3.6
+      ],
+      "size": [
+        7,
+        7,
+        2.4
+      ],
+      "hp": 900,
+      "lane": "back"
+    },
+    {
+      "id": "shopR",
+      "type": "shop2f",
+      "name": "2층 상가(떡집)",
+      "pos": [
+        9,
+        0,
+        -3.6
+      ],
+      "size": [
+        7,
+        7,
+        2.4
+      ],
+      "hp": 900,
+      "lane": "back"
+    },
+    {
+      "id": "busL",
+      "type": "busStop",
+      "name": "버스 정류장",
+      "pos": [
+        -5,
+        0,
+        3.3
+      ],
+      "size": [
+        3.2,
+        2.4,
+        1.2
+      ],
+      "hp": 300,
+      "lane": "front"
+    },
+    {
+      "id": "busR",
+      "type": "busStop",
+      "name": "버스 정류장",
+      "pos": [
+        5,
+        0,
+        3.3
+      ],
+      "size": [
+        3.2,
+        2.4,
+        1.2
+      ],
+      "hp": 300,
+      "lane": "front"
+    },
+    {
+      "id": "lpg",
+      "type": "lpgRack",
+      "name": "LPG 가스통 더미",
+      "pos": [
+        0,
+        0,
+        -5.2
+      ],
+      "size": [
+        1.9,
+        1.2,
+        0.6
+      ],
+      "hp": 80,
+      "lane": "back-edge",
+      "onDestroy": {
+        "explode": true,
+        "fireZoneRadius_m": 3,
+        "note": "엄폐 아님. 돔의 연료통과 같은 역할"
+      }
+    },
+    {
+      "id": "carL",
+      "type": "car",
+      "name": "승용차",
+      "pos": [
+        -17,
+        0,
+        3.8
+      ],
+      "size": [
+        4.2,
+        1.7,
+        1.8
+      ],
+      "hp": 200,
+      "lane": "front",
+      "note": "장식 겸 낮은 엄폐"
+    },
+    {
+      "id": "carR",
+      "type": "car",
+      "name": "승용차",
+      "pos": [
+        17.5,
+        0,
+        -4.6
+      ],
+      "size": [
+        4.2,
+        1.7,
+        1.8
+      ],
+      "hp": 200,
+      "lane": "back"
+    }
+  ],
+  "stages": {
+    "thresholds": [
+      1.0,
+      0.66,
+      0.33,
+      0
+    ],
+    "names": [
+      "온전",
+      "흠집",
+      "반파",
+      "잔해"
+    ],
+    "visual": [
+      "그대로",
+      "유리 깨짐·간판 기울어짐",
+      "높이 60%·위층 무너짐·잔해",
+      "1m 이하 잔해 더미, 엄폐 안 됨"
+    ],
+    "halfHeight": 0.6,
+    "rubbleBlocks": false,
+    "persist": "경기 끝까지 유지(라운드 사이 복구 없음)"
+  },
+  "damageToCover": {
+    "largeCaliber": 2.0,
+    "corrosion": 1.5,
+    "melee": 1.0
+  },
+  "scale": {
+    "robot_m": 8,
+    "human_m": 1.7,
+    "shop1f_m": 4,
+    "shop2f_m": 7,
+    "building4f_m": 14,
+    "apt15f_m": 45,
+    "note": "로봇 8m = 2층 상가 어깨 높이. 고층은 배경만"
+  },
+  "backdrop": {
+    "dem": "seoul-dem.json (코페르니쿠스 GLO-30, 북위 37.56~37.76, 동경 126.86~127.10, 2칸 묶음: x 49m, z 61.6m)",
+    "viewpoint_cell": [
+      342,
+      216
+    ],
+    "verticalExaggeration": 2.5,
+    "credit": "Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+    "note": "실제 높이로는 산이 빌딩에 가려 산만 2.5배. 먼 도시 건물은 임의 생성(실제 건물 아님)",
+    "terrainStep": 2,
+    "city": {
+      "minDist": 120
+    }
+  },
+  "names": "간판은 업종 이름만(편의점, 떡집, 분식…). 실제 상호·상표·실제 건물 배치 없음"
+}

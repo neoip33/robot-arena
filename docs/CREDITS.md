@@ -4,6 +4,7 @@
 |---|---|---|
 | three.js r187 (prototype/vendor/three, 저장소에 포함) | 3D 조립 화면·3D 전투 | MIT |
 | 글꼴 Orbit, IBM Plex Sans KR (prototype/vendor/fonts, @fontsource 5.3.1의 woff2) | 화면 글자 | SIL OFL 1.1 |
+| 먼 배경 지형 고도 자료 Copernicus DEM GLO-30 (prototype/maps/*/…-dem.json) | 서울 도심·부산 항구 먼 배경 | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
 | Black Han Sans, Do Hyeon 글꼴 (Google Fonts) | 화면 글자 | SIL Open Font License |
 | 효과음: 100 CC0 metal and wood SFX — rubberduck (https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | casing_heavy, hc_fire_1, hc_fire_2, hc_ready, hc_reload, land 외 | CC0 |
 | 효과음: 100 CC0 SFX — rubberduck (https://opengameart.org/content/100-cc0-sfx) | round_start_bell | CC0 |
