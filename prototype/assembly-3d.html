@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>조립 공방 시제품: 3D 조립 + 도트 변환</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap">
+<style>
+:root{--co:#1f3fbf;--co2:#16308f;--ye:#ffd21f;--re:#e8262b;--ink:#0b0716;--paper:#fff8e6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:'Do Hyeon',system-ui,sans-serif;
+ background:repeating-conic-gradient(from 0deg at 50% 38%,var(--co) 0 4deg,var(--co2) 4deg 8deg);}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px 6px;flex-wrap:wrap}
+h1{margin:0;font-family:'Black Han Sans',sans-serif;font-size:30px;color:var(--ye);letter-spacing:1px;
+ -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink)}
+.tag{background:var(--re);color:#fff;font-family:'Black Han Sans';padding:4px 14px;border:3px solid var(--ink);transform:skewX(-12deg);box-shadow:4px 4px 0 var(--ink);font-size:18px}
+.sub{color:#fff;font-size:16px;opacity:.9;width:100%}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding:8px 18px 18px;max-width:1280px;margin:0 auto}
+.panel{background:var(--paper);border:4px solid var(--ink);box-shadow:7px 7px 0 var(--ink);position:relative}
+.ttl{position:absolute;top:-16px;left:14px;z-index:2;background:var(--ye);border:3px solid var(--ink);padding:2px 14px;
+ font-family:'Black Han Sans';font-size:18px;transform:skewX(-12deg);box-shadow:3px 3px 0 var(--ink)}
+#view3d{width:100%;height:440px;display:block;touch-action:none;cursor:grab;
+ background:radial-gradient(circle at 50% 45%,#4f6fe8 0,#2a49c9 55%,#1a2f8c 100%)}
+#view3d:active{cursor:grabbing}
+.hint{position:absolute;right:10px;bottom:8px;color:#fff;font-size:14px;text-shadow:1px 1px 0 var(--ink);pointer-events:none}
+.pixwrap{height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+ background:linear-gradient(#2b1d4a 0 62%,#3d2a5c 62% 63%,#5a3f6e 63% 100%);image-rendering:pixelated}
+#pix{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.small{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px}
+#pix1{image-rendering:pixelated;background:#2b1d4a;border:1px solid #fff4}
+.ctrl{grid-column:1/-1;padding:22px 16px 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.slot{border:3px solid var(--ink);background:#fff;padding:8px 10px 10px}
+.slot b{display:block;font-family:'Black Han Sans';font-size:15px;color:var(--co);margin-bottom:6px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+button{font-family:'Black Han Sans';font-size:16px;padding:7px 12px;border:3px solid var(--ink);background:#fff;cursor:pointer;
+ box-shadow:3px 3px 0 var(--ink);transform:skewX(-8deg)}
+button.on{background:var(--re);color:#fff}
+button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.fixed{font-size:17px}
+.fixed small{display:block;color:#666;font-size:13px}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st{border:3px solid var(--ink);background:var(--ink);color:#fff;padding:6px 10px;font-size:15px}
+.st em{font-style:normal;color:var(--ye);font-family:'Black Han Sans';font-size:19px;margin-left:6px}
+.bar{height:10px;background:#333;margin-top:4px;border:1px solid #fff4}.bar i{display:block;height:100%;background:var(--ye)}
+.flash{animation:fl .5s}
+@keyframes fl{0%{filter:brightness(3)}100%{filter:none}}
+.note{grid-column:1/-1;color:#fff;font-size:14px;opacity:.9;padding:0 4px}
+@media (max-width:760px){
+ main{grid-template-columns:1fr;padding:8px 10px 14px;gap:22px}
+ h1{font-size:24px}
+ #view3d{height:320px}.pixwrap{height:300px}
+ .ctrl{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}
+}
+</style></head>
+<body>
+<header>
+ <h1>조립 공방</h1><span class="tag">말벌</span>
+ <div class="sub">3D 모델 하나로 조립 화면과 전투 도트를 함께 만드는 시제품. 하체를 바꾸면 양쪽이 같이 바뀝니다.</div>
+</header>
+<main>
+ <section class="panel"><div class="ttl">3D 조립 화면</div><canvas id="view3d"></canvas><div class="hint">끌어서 돌리기 · 휠/두 손가락으로 확대</div></section>
+ <section class="panel"><div class="ttl">전투 도트 (같은 모델)</div>
+  <div class="pixwrap"><canvas id="pix"></canvas>
+   <div class="small">실제 크기 <canvas id="pix1"></canvas></div></div>
+ </section>
+ <section class="panel ctrl"><div class="ttl">부품</div>
+  <div class="slot"><b>하체</b><div class="btns" id="legBtns"></div></div>
+  <div class="slot"><b>바디</b><div class="fixed">경량 바디<small>시제품은 고정</small></div></div>
+  <div class="slot"><b>머리</b><div class="fixed">바이저 머리<small>시제품은 고정</small></div></div>
+  <div class="slot"><b>무기</b><div class="fixed">소구경포<small>시제품은 고정</small></div></div>
+  <div class="slot"><b>동작</b><div class="btns"><button id="walk">걷기</button></div></div>
+  <div class="slot"><b>도트 해상도</b><div class="btns" id="resBtns"></div></div>
+  <div class="slot" style="grid-column:span 2"><b>도트 변환 보기</b><div class="btns" id="modeBtns"></div></div>
+  <div class="stats" id="stats"></div>
+ </section>
+ <div class="note">수치는 시제품용 임시값입니다. 도트는 3D 장면을 작은 해상도로 찍은 뒤 부품마다 정해 둔 4단계 색으로 바꾸고, 외곽선과 부품 사이 틈을 넣어 만듭니다.</div>
+</main>
+<script src="three.min.js"></script>
+<script>
+'use strict';
+const T=THREE;
+/* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
+const RAMP={
+ white:['#ffffff','#dfe4f6','#98a0cc','#474a84'],
+ blue:['#8fbaff','#2f62e0','#1d3a9a','#141f58'],
+ red:['#ff9a94','#e8262b','#9a1530','#4a0d30'],
+ yellow:['#fff3a0','#ffd21f','#c98a12','#6b3a10'],
+ steel:['#e2e6ee','#aeb7c0','#6c7685','#383c4e'],
+ dark:['#7c8294','#474c60','#2b2f40','#16161f'],
+ visor:['#f0ffff','#9cf2ff','#35b4f5','#1f5fb0'],
+ black:['#55556a','#2c2c3a','#1c1c28','#0e0e16']};
+const MATS=Object.keys(RAMP), OUT='#0b0716';
+const grad=(()=>{const d=new Uint8Array([60,60,60,255,130,130,130,255,200,200,200,255,255,255,255,255]);const t=new T.DataTexture(d,4,1,T.RGBAFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t})();
+const toon={};for(const k of MATS){toon[k]=new T.MeshToonMaterial({color:new T.Color(RAMP[k][1]),gradientMap:grad});if(k==='visor'){toon[k].emissive=new T.Color('#2aa6e0');toon[k].emissiveIntensity=.6}}
+const hullMat=new T.ShaderMaterial({side:T.BackSide,uniforms:{w:{value:.028}},
+ vertexShader:'uniform float w;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w,1.);}',
+ fragmentShader:'void main(){gl_FragColor=vec4(.043,.027,.086,1.);}'});
+const edgeMat=new T.LineBasicMaterial({color:0x0b0716});
+
+/* ── 모양 도우미: 모서리를 깎은 상자, 위아래 굵기가 다른 상자 ── */
+function cbox(w,h,d,ch=.04,top=1){
+ ch=Math.min(ch,w/3,h/3,d/3);const s=new T.Shape();const x=w/2-ch,y=h/2-ch;
+ s.moveTo(-x,-y);s.lineTo(x,-y);s.lineTo(x,y);s.lineTo(-x,y);s.closePath();
+ const g=new T.ExtrudeGeometry(s,{depth:d-2*ch,bevelEnabled:true,bevelThickness:ch,bevelSize:ch,bevelSegments:1,steps:1});
+ g.translate(0,0,-(d-2*ch)/2);
+ if(top!==1){const p=g.attributes.position;for(let i=0;i<p.count;i++){const u=(p.getY(i)+h/2)/h,k=1+(top-1)*u;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*(1+(top-1)*u*.5))}g.computeVertexNormals()}
+ return g}
+const cyl=(r1,r2,h,n=12)=>new T.CylinderGeometry(r1,r2,h,n);
+let PART_ID=0;
+/* 부품 조각 하나 = 셀 음영 몸체 + 외곽선 껍질 + 모서리 선. 외곽선은 3D 화면에만(layer 1) */
+function piece(geo,mat,parent,x=0,y=0,z=0){
+ const m=new T.Mesh(geo,toon[mat]);m.position.set(x,y,z);m.userData={mat:MATS.indexOf(mat),part:++PART_ID};
+ let hg=geo.clone();hg.deleteAttribute('normal');hg.deleteAttribute('uv');hg=T.mergeVertices(hg);hg.computeVertexNormals();
+ const h=new T.Mesh(hg,hullMat);h.layers.set(1);m.add(h);
+ const e=new T.LineSegments(new T.EdgesGeometry(geo,35),edgeMat);e.layers.set(1);m.add(e);
+ parent.add(m);return m}
+const joint=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
+
+/* ── 머리: 바이저형. 크게(2.5등신) ── */
+function makeHead(){
+ const g=new T.Group();
+ piece(cbox(.86,.72,.82,.1),'white',g,0,.36,0);
+ piece(cbox(.9,.26,.86,.08),'blue',g,0,.68,-.02);            // 투구
+ piece(cbox(.74,.15,.1,.03),'visor',g,0,.42,.41);             // 눈 띠
+ piece(cbox(.5,.2,.12,.04),'steel',g,0,.18,.4);               // 입 가리개
+ for(const s of[-1,1]){
+  const f=piece(cbox(.08,.42,.08,.02),'yellow',g,s*.16,.92,.3);f.rotation.z=-s*.75;   // V자 뿔
+  piece(cbox(.08,.26,.32,.03),'steel',g,s*.46,.34,0);          // 귀
+ }
+ piece(cbox(.16,.16,.16,.04),'red',g,0,.82,.36);               // 이마 보석
+ return g}
+
+/* ── 바디: 경량. 팔 관절과 무기 손잡이 위치를 알려줌 ── */
+function makeBody(){
+ const g=new T.Group(),J={};
+ piece(cbox(.5,.3,.42,.06),'dark',g,0,.12,0);                 // 허리
+ piece(cbox(.82,.62,.6,.08,1.18),'white',g,0,.58,0);           // 가슴
+ piece(cbox(.6,.32,.12,.05),'red',g,0,.66,.31);                // 가슴판
+ for(const s of[-1,1])piece(cbox(.16,.16,.08,.03),'yellow',g,s*.16,.66,.37);
+ piece(cbox(.5,.4,.26,.06),'steel',g,0,.6,-.4);                // 등짐
+ for(const s of[-1,1])piece(cyl(.07,.1,.22),'dark',g,s*.14,.36,-.45);
+ J.neck=joint(g,0,.9,0);
+ for(const s of[-1,1]){
+  const sh=joint(g,s*.58,.74,0);J[s<0?'armR':'armL']=sh;
+  piece(cbox(.4,.32,.46,.08),'blue',sh,s*.04,.06,0);           // 어깨 덮개
+  if(s>0)for(let i=0;i<3;i++)piece(cbox(.42,.05,.47,.01),i%2?'black':'yellow',sh,s*.04,.0+i*.07,0); // 노랑·검정 줄무늬 한 군데
+  piece(cbox(.22,.4,.22,.05),'steel',sh,0,-.28,0);
+  const el=joint(sh,0,-.48,0);J[s<0?'elR':'elL']=el;
+  piece(cbox(.26,.42,.28,.06),'white',el,0,-.2,0);
+  piece(cbox(.2,.18,.2,.05),'dark',el,0,-.46,0);
+  J[s<0?'handR':'handL']=joint(el,0,-.5,0);
+ }
+ return{g,J}}
+
+/* ── 무기: 소구경포 ── */
+function makeGun(){
+ const g=new T.Group();
+ piece(cbox(.2,.24,.62,.04),'dark',g,0,0,.16);
+ piece(cbox(.14,.12,.3,.03),'steel',g,0,.16,.1);
+ piece(cyl(.13,.13,.12,14),'black',g,0,-.16,.08).rotation.z=Math.PI/2;   // 탄창
+ const br=joint(g,0,0,.5);
+ for(let i=0;i<3;i++){const a=i*2.094;piece(cyl(.035,.035,.56,8),'steel',br,Math.cos(a)*.06,Math.sin(a)*.06,.24).rotation.x=Math.PI/2}
+ piece(cyl(.1,.1,.08,12),'yellow',br,0,0,.5).rotation.x=Math.PI/2;
+ return{g,br}}
+
+/* ── 하체 2종. 같은 약속: g(그룹), hip(허리 높이), update(t,걷는중) ── */
+const LEGS={
+ 이족:{label:'이족',spd:'빠름',load:60,make(){
+  const g=new T.Group(),L=[];
+  piece(cbox(.6,.24,.42,.06),'dark',g,0,1.32,0);
+  for(const s of[-1,1]){
+   const hip=joint(g,s*.24,1.26,0);
+   piece(cbox(.24,.5,.26,.05),'steel',hip,0,-.26,0);
+   const kn=joint(hip,0,-.54,0);
+   piece(cbox(.2,.22,.24,.05),'blue',kn,0,0,.06);
+   piece(cbox(.28,.56,.32,.07,.85),'white',kn,0,-.32,0);
+   const an=joint(kn,0,-.62,0);
+   piece(cbox(.3,.14,.56,.05),'red',an,0,-.04,.08);
+   L.push({hip,kn,an,s});
+  }
+  return{g,hip:1.36,update(t,w){for(const l of L){const ph=t*7+(l.s>0?Math.PI:0);
+   const sw=w?Math.sin(ph)*.55:Math.sin(t*1.5)*.03,bend=w?Math.max(0,Math.cos(ph))*.9:.08;
+   l.hip.rotation.x=-sw-bend*.3;l.kn.rotation.x=bend;l.an.rotation.x=sw+bend*.3-bend}},
+   bob(t,w){return w?-Math.abs(Math.sin(t*7))*.06:Math.sin(t*1.5)*.015}}}},
+ 캐터필러:{label:'캐터필러',spd:'느림',load:100,make(){
+  const g=new T.Group(),wheels=[],cleats=[];
+  piece(cbox(.62,.32,.6,.07),'dark',g,0,.84,0);
+  piece(cbox(.9,.14,.9,.05),'steel',g,0,.68,0);
+  const R=.26,Lh=.62,cy=.32;   // 궤도: 둥근 직사각형 경로
+  for(const s of[-1,1]){
+   const pod=joint(g,s*.48,0,0);
+   piece(cbox(.34,.62,1.84,.18),'black',pod,0,cy,0);
+   piece(cbox(.38,.18,1.4,.05),'blue',pod,0,cy+.36,0);
+   for(let i=0;i<4;i++){const w=piece(cyl(.17,.17,.1,10),'steel',pod,s*.18,cy,-.6+i*.4);w.rotation.z=Math.PI/2;wheels.push(w);
+    piece(cbox(.06,.07,.07,.01),'dark',w,0,.06,.09)}
+   for(let i=0;i<18;i++)cleats.push({m:piece(cbox(.36,.05,.12,.015),'steel',pod,0,0,0),i});
+  }
+  const per=2*Lh*2+2*Math.PI*R;
+  function place(c,u){u=((u%per)+per)%per;let x,y,a;const top=cy+R+.04,bot=cy-R-.04;
+   if(u<2*Lh){x=Lh-u;y=top;a=0}else if(u<2*Lh+Math.PI*R){const q=(u-2*Lh)/R;x=-Lh-Math.sin(q)*(R+.04);y=cy+Math.cos(q)*(R+.04);a=q}
+   else if(u<4*Lh+Math.PI*R){x=-Lh+(u-2*Lh-Math.PI*R);y=bot;a=Math.PI}else{const q=(u-4*Lh-Math.PI*R)/R;x=Lh+Math.sin(q)*(R+.04);y=cy-Math.cos(q)*(R+.04);a=Math.PI+q}
+   c.m.position.set(0,y,x);c.m.rotation.x=-a}
+  let roll=0;
+  return{g,hip:.98,update(t,w,dt){roll+=w?dt*1.6:0;for(const c of cleats)place(c,c.i/18*per-roll);for(const k of wheels)k.rotation.x=roll/.17},
+   bob(t,w){return w?Math.sin(t*30)*.006:Math.sin(t*1.5)*.006}}}}};
+
+/* ── 조립: 하체 위에 바디, 바디 목에 머리, 오른손에 무기 ── */
+const scene=new T.Scene();
+const robot=new T.Group();scene.add(robot);
+const body=makeBody();robot.add(body.g);
+const head=makeHead();body.J.neck.add(head);
+const gun=makeGun();body.J.handR.add(gun.g);gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6;head.scale.setScalar(1.3);
+let legs=null,legKey='이족';
+function setLegs(k){
+ if(legs){robot.remove(legs.g);legs.g.traverse(o=>{o.geometry&&o.geometry.dispose()})}
+ legKey=k;legs=LEGS[k].make();robot.add(legs.g);
+ document.querySelectorAll('#legBtns button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ showStats();for(const id of['view3d','pix'])flash(document.getElementById(id));
+}
+function flash(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+
+/* 빛: 전투 카메라 기준 왼쪽 위에서 */
+const key=new T.DirectionalLight(0xffffff,2.6);key.position.set(-6,9,-4);scene.add(key);
+const fill=new T.AmbientLight(0xffffff,.9);scene.add(fill);
+const ground=new T.Mesh(new T.CircleGeometry(1.6,40),new T.MeshBasicMaterial({color:0x10205e,transparent:true,opacity:.45}));
+ground.rotation.x=-Math.PI/2;ground.position.y=.001;ground.layers.set(1);scene.add(ground);
+
+/* ── 3D 화면 ── */
+const cv=document.getElementById('view3d');
+const R3=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));
+const cam=new T.PerspectiveCamera(32,1,.1,100);cam.layers.enable(1);
+let yaw=-.9,pitch=.18,dist=innerWidth<760?10.5:8.6,lastTouch=0,drag=null,pinch=null;const pts=new Map();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastTouch=performance.now()});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
+ if(pts.size===1){yaw-=(e.clientX-p[0])*.01;pitch=Math.max(-.3,Math.min(1.2,pitch+(e.clientY-p[1])*.008))}
+ else{const o=[...pts.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);dist=Math.max(5,Math.min(16,dist*d0/Math.max(1,d1)))}
+ pts.set(e.pointerId,[e.clientX,e.clientY]);lastTouch=performance.now()});
+const up=e=>pts.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(5,Math.min(16,dist*(1+Math.sign(e.deltaY)*.08)));lastTouch=performance.now()},{passive:false});
+function resize3(){const w=cv.clientWidth,h=cv.clientHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+
+/* ── 도트 변환: 고정된 전투 카메라(옆에서, 살짝 앞)로 작게 찍기 ── */
+let RES=112,MODE='done';
+const bcam=new T.OrthographicCamera(-2.35,2.35,2.35,-2.35,.1,50);
+bcam.position.set(-9,3.2,4.2);bcam.lookAt(0,2.0,0);bcam.position.y+=0;bcam.updateMatrixWorld();
+bcam.position.add(new T.Vector3(0,0,0));
+let rt,buf1,buf2;
+const pixC=document.getElementById('pix'),pg=pixC.getContext('2d'),pix1=document.getElementById('pix1'),p1g=pix1.getContext('2d');
+function setRes(r){RES=r;rt&&rt.dispose();rt=new T.WebGLRenderTarget(r,r,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+ buf1=new Uint8Array(r*r*4);buf2=new Uint8Array(r*r*4);pixC.width=pix1.width=r;pixC.height=pix1.height=r;sizePix();
+ document.querySelectorAll('#resBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.r===r))}
+function sizePix(){const box=pixC.parentElement,avail=Math.min(box.clientWidth-20,box.clientHeight-60);const k=Math.max(1,Math.floor(avail/RES));pixC.style.width=pixC.style.height=RES*k+'px'}
+const litMat=new T.MeshLambertMaterial({color:0xffffff});
+const idCache={};const idMat=(m,p)=>idCache[m+'_'+p]||(idCache[m+'_'+p]=new T.MeshBasicMaterial({color:new T.Color().setRGB((m+1)/255,(p%250+1)/255,1/255)}));
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const RGB=MATS.map(k=>RAMP[k].map(hex)),OUTC=hex(OUT);
+function renderPixel(){
+ const W=RES;
+ // 1) 밝기: 흰 재질로 빛만 찍기
+ scene.overrideMaterial=litMat;fill.intensity=.35;R3.setRenderTarget(rt);R3.setClearColor(0,0);R3.clear();R3.render(scene,bcam);R3.readRenderTargetPixels(rt,0,0,W,W,buf1);
+ // 2) 부품 번호: 조각마다 다른 색
+ scene.overrideMaterial=null;fill.intensity=.9;const saved=[];
+ robot.traverse(o=>{if(o.isMesh&&o.userData.mat!==undefined){saved.push([o,o.material]);o.material=idMat(o.userData.mat,o.userData.part)}});
+ R3.clear();R3.render(scene,bcam);R3.readRenderTargetPixels(rt,0,0,W,W,buf2);
+ for(const[o,m]of saved)o.material=m;R3.setRenderTarget(null);
+ // 3) 합치기: 재질의 4단계 색 + 틈 + 외곽선 + 그림자
+ const img=pg.createImageData(W,W),d=img.data,at=(x,y)=>((W-1-y)*W+x)*4;
+ const filled=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&buf2[at(x,y)+3]>0;
+ const put=(x,y,c,a=255)=>{const i=(y*W+x)*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=a};
+ const gy=Math.round(W*.86);   // 그림자
+ for(let y=gy-3;y<=gy+3;y++)for(let x=0;x<W;x++){const dx=(x-W*.5)/(W*.24),dy=(y-gy)/3.2;if(dx*dx+dy*dy<1)put(x,y,[20,10,40],150)}
+ for(let y=0;y<W;y++)for(let x=0;x<W;x++){
+  const i=at(x,y);
+  if(buf2[i+3]>0){
+   const m=buf2[i]-1,part=buf2[i+1],lum=buf1[i]/255;
+   if(MODE==='raw'){put(x,y,[buf1[i],buf1[i],buf1[i]]);continue}
+   let s=lum>.78?0:lum>.48?1:lum>.24?2:3;if(MATS[m]==='visor')s=Math.min(s,1);
+   let c=RGB[m][s];
+   if(MODE==='done'){
+    const l=filled(x-1,y)&&buf2[at(x-1,y)+1]!==part,u=filled(x,y-1)&&buf2[at(x,y-1)+1]!==part;
+    if(l||u)c=RGB[m][3];      // 부품 사이 어두운 틈
+   }
+   put(x,y,c);
+  }else if(MODE!=='raw'&&(filled(x-1,y)||filled(x+1,y)||filled(x,y-1)||filled(x,y+1)))put(x,y,OUTC);
+ }
+ pg.clearRect(0,0,W,W);pg.putImageData(img,0,0);p1g.clearRect(0,0,W,W);p1g.putImageData(img,0,0);
+}
+
+/* ── 화면 아래 정보 ── */
+function showStats(){const L=LEGS[legKey],wt=15+15;   // 경량 바디 15 + 소구경포 15
+ document.getElementById('stats').innerHTML=
+ `<div class="st">속도<em>${L.spd}</em></div>`+
+ `<div class="st">적재량<em>${L.load}</em></div>`+
+ `<div class="st">하중<em>${wt} / ${L.load}</em><div class="bar"><i style="width:${wt/L.load*100}%"></i></div></div>`}
+
+/* 버튼 */
+const lb=document.getElementById('legBtns');for(const k in LEGS){const b=document.createElement('button');b.textContent=LEGS[k].label;b.dataset.k=k;b.onclick=()=>setLegs(k);lb.appendChild(b)}
+const rb=document.getElementById('resBtns');for(const r of[80,112,160]){const b=document.createElement('button');b.textContent=r;b.dataset.r=r;b.onclick=()=>setRes(r);rb.appendChild(b)}
+const mb=document.getElementById('modeBtns');for(const[k,t]of[['raw','1. 빛만 찍기'],['flat','2. 4단계 색'],['done','3. 틈+외곽선(완성)']]){const b=document.createElement('button');b.textContent=t;b.dataset.m=k;b.onclick=()=>{MODE=k;mb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===k))};mb.appendChild(b)}
+mb.querySelector('[data-m=done]').classList.add('on');
+let walking=false;const wb=document.getElementById('walk');wb.onclick=()=>{walking=!walking;wb.classList.toggle('on',walking);wb.textContent=walking?'멈춤':'걷기'};
+addEventListener('resize',()=>{resize3();sizePix()});
+
+/* ── 매 프레임 ── */
+setLegs('이족');setRes(112);resize3();
+let t0=performance.now(),acc=0,tPrev=t0;
+function frame(now){
+ const t=(now-t0)/1000,dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;
+ legs.update(t,walking,dt);
+ body.g.position.y=legs.hip+legs.bob(t,walking);
+ body.J.armR.rotation.x=-.35;body.J.elR.rotation.x=-1.25;
+ body.J.armL.rotation.x=walking?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;body.J.elL.rotation.x=-.35;
+ head.rotation.y=walking?0:Math.sin(t*.7)*.12;
+ gun.br.rotation.z+=walking?dt*12:0;
+ if(performance.now()-lastTouch>2500&&!pts.size)yaw+=dt*.35;
+ cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,1.9+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,1.85,0);
+ R3.setClearColor(0,0);R3.render(scene,cam);
+ acc+=dt;if(acc>=1/12){acc=0;renderPixel()}   // 도트는 1초에 12장(손그림 느낌)
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body></html>
