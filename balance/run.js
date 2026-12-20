@@ -32,7 +32,7 @@ function build(leg, body, weapons, o = {}) {
   while (left >= 0.25 && guard++ < 200) { let moved = false; for (const s of slots) { const c = 0.5 * cost(s); if (st[s] < 5 && left >= c - 1e-9) { st[s] += 0.5; left -= c; moved = true; } } if (!moved) break; }
   const ws = weapons.map((w, i) => { const [line0, x0] = w.split('/')[0].split(':'), style = w.split('/')[1] || (i === 0 ? o.wstyle : undefined); const line = line0, x = x0; return line === '근접' ? { line, kind: x || '한손', star: st['w' + i], roll, style } : { line, el: x, star: st['w' + i], roll, style }; });
   return { name: o.name || `${leg}·${body}·${weapons.join('+')}${o.shield ? '+방패(' + (o.shield === true ? '정면' : o.shield) + ')' : ''}`,
-    legs: { type: leg, star: st.legs, roll }, body: { type: body, star: body === '없음' ? 0 : st.body, roll, layout: o.layout }, head: { style: o.style || '유격대', star: st.head, roll },
+    legs: { type: leg, star: st.legs, roll }, body: { type: body, star: body === '없음' ? 0 : st.body, roll, layout: o.layout, form: o.form }, head: { style: o.style || '유격대', star: st.head, roll },
     weapons: ws, shield: o.shield ? { star: st.shield, roll, cover: o.shield === true ? '정면' : o.shield } : null };
 }
 const ace = (leg, body, weapons, o = {}) => { const b = build(leg, body, weapons, { ...o, stars: 99, roll: 1 }); return b; };
@@ -431,6 +431,58 @@ if (on(23)) {
   const avg = (b, map) => { let w = 0, dr = 0; for (const f of field) { const r = duel(b, f, Math.round(N / 2), map); w += r.win; dr += r.ringout || 0; } return pc(w / field.length) + (map === '부산' ? ` (${pc(dr / field.length)})` : ''); };
   log('| 기체 | 평지 | 도시 4채 | 부산 앞줄 없음 | 부산 앞줄 있음 |'); log('|---|---|---|---|---|');
   for (const [nm, b] of tests) { const row = [avg(b, '평지'), avg(b, '도시')]; P.앞줄_켜기 = false; row.push(avg(b, '부산')); P.앞줄_켜기 = true; row.push(avg(b, '부산')); log(`| ${nm} | ${row.join(' | ')} |`); }
+}
+
+// ===== 24. 바디 형태 4갈래 + 윗몸·하체 자유 조합: 형태별 승률과 사기 조합 =====
+function formOK(form, ws) {
+  const FD = R.바디_형태[form] || {}; if (ws.length > (FD.자리 || []).length) return false;
+  for (const w of ws) { const [line, k] = w.split(':'); if (line !== '근접') continue; if (FD.근접 === true) continue; if (FD.근접 === '한손_직결' && (k || '한손') === '한손') continue; return false; }
+  return true;
+}
+if (on(24)) {
+  log('\n## 24. 바디 형태 (인간형·포탑형·차체형·맨뼈대) × 하체 자유 조합 리그전 (11성, 하중 안 가장 두꺼운 바디)');
+  const wsets = [...W1.map(w => [w]), ['화학:부식', '소구경'], ['화학:전기', '대구경'], ['소구경', '근접'], ['대구경', '소구경'], ['화학:부식', '미사일'], ['미사일', '소구경'], ['화학:전기', '소구경', '대구경'], ['화학:부식', '미사일', '소구경'], ['소구경', '소구경', '대구경']];
+  const forms = ['인간형', '포탑형', '차체형', '맨뼈대'];
+  const C = [];
+  for (const leg of LEGS) for (const ws of wsets) for (const form of forms) {
+    if (!formOK(form, ws)) continue;
+    const loadMul = form === '차체형' && leg !== '이족' ? R.바디_형태.차체형.캐터_4족_적재 : 1;
+    const ww = ws.reduce((t, x) => t + R.밸런스.무기[x.split(':')[0]].무게 * (form === '포탑형' && /대구경|미사일/.test(x) && ws.indexOf(x) === ws.findIndex(y => /대구경|미사일/.test(y)) ? R.바디_형태.포탑형.포탑_큰무기_무게 : 1), 0);
+    let body = '경량'; if (form === '맨뼈대') body = '없음'; else for (const b of ['중장갑', '표준', '경량']) if (R.밸런스.바디[b].무게 + ww <= R.밸런스.하체[leg].적재 * loadMul) { body = b; break; }
+    if (form !== '맨뼈대' && R.밸런스.바디[body].무게 + ww > R.밸런스.하체[leg].적재 * loadMul + 10) continue;
+    const b = build(leg, body, ws, { form: form === '맨뼈대' ? undefined : form }); b.name = `${leg}·${form}·${body === '없음' ? '' : body + '·'}${ws.join('+')}`; b.form = form; C.push(b);
+  }
+  const n = Math.max(16, Math.round(N / 12)); const score = C.map(() => 0);
+  for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const r = duel(C[i], C[j], n); score[i] += r.win; score[j] += 1 - r.win; }
+  const rank = C.map((c, i) => ({ c, s: score[i] / (C.length - 1) })).sort((a, b) => b.s - a.s);
+  log(`후보 ${C.length}종. 위 10개:`);
+  rank.slice(0, 10).forEach((x, k) => log(`${k + 1}. ${x.c.name} ${pc(x.s)}`));
+  const by = f => { const g = {}; for (const x of rank) { const k = f(x.c); (g[k] = g[k] || []).push(x.s); } return Object.entries(g).map(([k, v]) => `${k} ${pc(v.reduce((a, b) => a + b, 0) / v.length)} (최고 ${pc(Math.max(...v))}, ${v.length}종)`).join(', '); };
+  log('- 형태별: ' + by(c => c.form));
+  log('- 하체×형태: ' + by(c => c.legs.type + '·' + c.form));
+  log('- 무기 수: ' + by(c => c.weapons.length + '개'));
+  log('위 5개 각각을 가장 잘 잡는 조립:');
+  for (const x of rank.slice(0, 5)) { let best = null, bw = 0; for (const c of C) { const r = 1 - duel(x.c, c, Math.round(N / 3)).win; if (r > bw) { bw = r; best = c; } } log(`- ${x.c.name} ← ${best.name} ${pc(bw)}`); }
+  log('60% 넘는 조합: ' + (rank.filter(x => x.s > 0.6).map(x => `${x.c.name} ${pc(x.s)}`).join(', ') || '없음'));
+}
+
+// ===== 25. 비동기 대전: 공격(사람 조종) 대 방어(AI가 남의 편성을 운용) =====
+if (on(25)) {
+  log('\n## 25. 비동기 대전: 사람이 조종하는 공격 쪽 대 AI가 운용하는 방어 쪽 (같은 33성 팀끼리)');
+  const teams = {
+    '고른 팀': [build('4족', '중장갑', ['화학:부식', '소구경']), build('이족', '경량', ['소구경']), build('캐터필러', '중장갑', ['대구경'])],
+    '근접 섞은 팀': [build('이족', '경량', ['근접']), build('4족', '표준', ['화학:전기', '소구경']), build('캐터필러', '표준', ['미사일'])],
+    '미사일 포대': [build('캐터필러', '중장갑', ['미사일'], { form: '차체형' }), build('4족', '경량', ['미사일', '소구경'], { form: '포탑형' }), build('이족', '경량', ['소구경'])],
+  };
+  const ATK = { swap: 'smart', ult: 'good', policy: 'smart', swapGap: 0.15 }, DEF = { swap: 'smart', ult: 'good' };
+  const names = Object.keys(teams);
+  for (const dm of [1, 1.05, 1.1]) {
+    const rows = [];
+    for (const a of names) for (const d of names) { const dt = teams[d].map(b => ({ ...b, trait: dm !== 1 ? { 주는피해: dm } : null })); rows.push(E.matches(R, teams[a], dt, ATK, DEF, N, 31)); }
+    log(`- 방어 쪽 주는 피해 ×${dm}: 공격 쪽 평균 승률 ${pc(rows.reduce((x, y) => x + y, 0) / rows.length)} (같은 팀끼리 ${pc(names.reduce((t, n, i) => t + rows[i * names.length + i], 0) / names.length)})`);
+  }
+  { const best = names.map(d => Math.max(...names.map(a => E.matches(R, teams[a], teams[d], ATK, DEF, N, 31)))); log(`- 공격 쪽이 상대 편성을 보고 3팀 중 가장 맞는 팀을 고르면: 평균 ${pc(best.reduce((x, y) => x + y, 0) / best.length)} (방어 ×1)`); }
+  log('(참고) 둘 다 AI면: ' + pc(names.reduce((t, n) => t + E.matches(R, teams[n], teams[n], DEF, DEF, N, 31), 0) / names.length));
 }
 
 if (!pick.length) require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');
