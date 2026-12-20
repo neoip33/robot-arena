@@ -167,7 +167,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 </main>
 <div id="b3d" role="dialog" aria-label="3D 전투">
  <div class="top"><h2>3D 전투 · 시험</h2><span id="b3title" style="color:var(--tx);font-size:13px"></span>
-  <div class="r"><span class="fps" id="b3fps"></span><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3again">다시</button><button id="b3close">닫기</button></div></div>
+  <div class="r"><span class="fps" id="b3fps"></span><span style="color:var(--mu);font-size:12px">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3again">다시</button><button id="b3close">닫기</button></div></div>
  <div id="b3stage"><canvas id="b3cv"></canvas><canvas id="b3ov"></canvas></div>
  <div class="ords">이동 지시 <button data-o3="붙어라">붙어라</button><button data-o3="벌려라">벌려라</button><button data-o3="피해라">피해라</button><button data-o3="돌아라">돌아 들어가라</button><span id="b3ord"></span></div>
  <div class="bot"><div class="side" id="b3hudA"></div><div class="side en" id="b3hudB"></div></div>
@@ -188,7 +188,11 @@ input[type=range]{accent-color:var(--am);height:28px}
 <script type="module">
 import * as T0 from 'three';
 import {mergeVertices} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js';
-window.THREE={...T0,mergeVertices};
+import {EffectComposer} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/OutputPass.js';
+window.THREE={...T0,mergeVertices,EffectComposer,RenderPass,UnrealBloomPass,OutputPass};
 </script>
 <script type="module">
 'use strict';
@@ -1092,7 +1096,7 @@ function updCover3(g){const c=g.userData.c,r=c.hp/c.max,st=c.hp<=0?3:r>.66?0:r>.
  if(!first){const p=g.position;burst3(p.x,1+(st===3?0:.6),p.z,st===3?40:16,'debris');if(st===3)boom3(p.x,.6,p.z,1.2,'대구경')}}
 
 /* ── 불꽃·연기·폭발: 점 두 묶음(더하기 빛 / 연기)으로 그리기 2번에 끝냄 ── */
-const PMAX=1400;
+const PMAX=3200;
 function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(PMAX*3),3));g.setAttribute('col',new T.Float32BufferAttribute(new Float32Array(PMAX*4),4));g.setAttribute('size',new T.Float32BufferAttribute(new Float32Array(PMAX),1));
  const m=new T.ShaderMaterial({uniforms:{uS:{value:400}},transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,
   vertexShader:'attribute vec4 col;attribute float size;uniform float uS;varying vec4 vC;void main(){vC=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*uS/-mv.z;gl_Position=projectionMatrix*mv;}',
@@ -1104,7 +1108,7 @@ const COLS={spark:[[1,.95,.7],[1,.6,.12]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.
 function burst3(x,y,z,n,kind){for(let i=0;i<n;i++){const a=Math.random()*6.28,u=Math.random()*2-1,s=(kind==='debris'?2:3)+Math.random()*4;
  part3(P3A,{x,y,z,vx:Math.cos(a)*Math.sqrt(1-u*u)*s,vy:Math.abs(u)*s+1,vz:Math.sin(a)*Math.sqrt(1-u*u)*s,g:-9,t:0,life:.25+Math.random()*.35,size:.07+Math.random()*.05,col:COLS[kind==='debris'?'spark':kind]||COLS.spark})}}
 function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:1.6,col:dark?[[.12,.14,.17],[.06,.07,.09]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.55:.35})}
-function boom3(x,y,z,r,kind){const c=kind==='화학'?COLS.chem:COLS.boom;
+function boom3(x,y,z,r,kind){const c=kind==='화학'?COLS.chem:COLS.boom;light3({x,y:y+.3,z},kind==='화학'?0x8dff7a:0xff9a40,r*55,.4);
  for(let i=0;i<14;i++)part3(P3A,{x:x+(Math.random()-.5)*r*.6,y:y+(Math.random()-.5)*r*.6,z:z+(Math.random()-.5)*r*.4,vx:(Math.random()-.5)*r,vy:(Math.random())*r,vz:(Math.random()-.5)*r,g:0,t:0,life:.35+Math.random()*.2,size:r*(.6+Math.random()*.6),grow:.8,col:c});
  for(let i=0;i<6;i++)smoke3(x+(Math.random()-.5)*r,y+(Math.random()-.5)*r*.5,z,1,r*.7,1.4);burst3(x,y,z,Math.round(10+r*14),kind==='화학'?'chem':'spark');FLASH3=Math.max(FLASH3,Math.min(1,r*.5))}
 function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.position.array,C=sys.geometry.attributes.col.array,Z=sys.geometry.attributes.size.array;let n=0;
@@ -1124,7 +1128,7 @@ function makeShots(){const mk=(geo,col,n=128,op=.95,lit)=>{const mat=lit?new T.M
  const mis=new T.CylinderGeometry(.06,.06,.5,8);mis.rotateX(Math.PI/2);
  const cas=new T.CylinderGeometry(.025,.025,.1,6);
  return{core:mk(tr,0xfff4c0),glow:mk(tr,0xffb030,128,.35),shell:mk(shell,0xffc060,32),mis:mk(mis,0xd8dde6,32,1,true),glob:mk(shell,0x8dff7a,64,.85),
-  flash:mk(cone,0xffd27a,48,.9),casing:mk(cas,0xd8a23a,200,1,true)}}
+  flash:mk(cone,0xffd27a,48,.9),casing:mk(cas,0xd8a23a,200,1,true),chip:mk(new T.BoxGeometry(1,1,1),0x2a2e3a,160,1,true)}}
 const _q=new T.Quaternion(),_s=new T.Vector3(),_z=new T.Vector3(0,0,1),_M=new T.Matrix4(),_d=new T.Vector3();
 function inst(m,i,pos,dir,sx,sy,sz){if(i>=m.instanceMatrix.count)return;if(dir&&dir.lengthSq()>1e-8)_q.setFromUnitVectors(_z,_d.copy(dir).normalize());else _q.identity();_s.set(sx,sy,sz);_M.compose(pos,_q,_s);m.setMatrixAt(i,_M)}
 function gunOf(R,part){const i=Math.max(0,SIM.GUN_PARTS.indexOf(part||'weapon'));return R.guns[i]||R.guns[0]}
@@ -1132,10 +1136,10 @@ function muzzleOf(R,part){const g=gunOf(R,part);if(!g||!g.g.visible)return{p:R.b
  const p=g.br.localToWorld(new T.Vector3(0,0,.8)),q=g.br.localToWorld(new T.Vector3(0,0,1.8));return{p,d:q.sub(p).normalize()}}
 let CAS=[],FLS=[],RIC=[],MAGS=[];
 function muzzleFx(R,e,mz){const k=e.kind;
- if(k==='소구경'){FLS.push({p:mz.p.clone(),d:mz.d.clone(),t:0,life:.05,s:.35+Math.random()*.2});part3(P3A,{x:mz.p.x,y:mz.p.y,z:mz.p.z,vx:0,vy:0,vz:0,g:0,t:0,life:.05,size:.35,col:COLS.boom});
+ if(k==='소구경'){light3(mz.p,0xffc070,14,.06);FLS.push({p:mz.p.clone(),d:mz.d.clone(),t:0,life:.05,s:.35+Math.random()*.2});part3(P3A,{x:mz.p.x,y:mz.p.y,z:mz.p.z,vx:0,vy:0,vz:0,g:0,t:0,life:.05,size:.35,col:COLS.boom});
   // 탄피: 총 옆(카메라 쪽)으로 튀어 바닥에 튕김
   const side=new T.Vector3(0,0,1);CAS.push({p:mz.p.clone().addScaledVector(mz.d,-.7),v:side.multiplyScalar(1.6+Math.random()).add(new T.Vector3((Math.random()-.5)*.6,2+Math.random()*1.2,0)),r:new T.Vector3(Math.random()*6,Math.random()*6,0),rv:new T.Vector3(Math.random()*20,Math.random()*20,0),t:0})}
- else if(k==='대구경'){FLS.push({p:mz.p.clone(),d:mz.d.clone(),t:0,life:.12,s:1.4});boom3(mz.p.x+mz.d.x*.5,mz.p.y,mz.p.z+mz.d.z*.5,.6,'대구경');
+ else if(k==='대구경'){light3(mz.p.clone().addScaledVector(mz.d,.6),0xff9a40,90,.25);FLS.push({p:mz.p.clone(),d:mz.d.clone(),t:0,life:.12,s:1.4});boom3(mz.p.x+mz.d.x*.5,mz.p.y,mz.p.z+mz.d.z*.5,.6,'대구경');
   for(let i=0;i<10;i++){const a=i/10*6.28;part3(P3S,{x:mz.p.x,y:mz.p.y,z:mz.p.z,vx:mz.d.x*2+Math.cos(a)*.8,vy:Math.sin(a)*.8+.3,vz:mz.d.z*2+Math.cos(a)*.5,g:0,t:0,life:1.1,size:.45,grow:2,col:[[.7,.74,.8],[.4,.44,.5]],a:.4})}
   const f=R.mirror.position;for(let i=0;i<10;i++)smoke3(f.x+(Math.random()-.5)*1.4,.1,f.z+(Math.random()-.5)*.5,0,.35,.7);B3.shake=Math.max(B3.shake,.3)}
  else if(k==='미사일'){FLS.push({p:mz.p.clone(),d:mz.d.clone().negate(),t:0,life:.15,s:.8});for(let i=0;i<8;i++)smoke3(mz.p.x,mz.p.y,mz.p.z,0,.4,.9)}
@@ -1143,16 +1147,16 @@ function muzzleFx(R,e,mz){const k=e.kind;
 // 날아가는 길: 미사일만 위로 휘는 곡선(유도), 나머지는 직선
 function pathAt(f,tt,out){if(f.e.kind==='미사일'){const c=f.ctrl,u=1-tt;out.set(u*u*f.from.x+2*u*tt*c.x+tt*tt*f.to.x,u*u*f.from.y+2*u*tt*c.y+tt*tt*f.to.y,u*u*f.from.z+2*u*tt*c.z+tt*tt*f.to.z)}else out.lerpVectors(f.from,f.to,tt);return out}
 const _a=new T.Vector3(),_b=new T.Vector3();
-function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,shell:0,mis:0,glob:0,flash:0,casing:0};
- B3.FX=B3.FX.filter(f=>{const k=f.e.kind;
+function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,shell:0,mis:0,glob:0,flash:0,casing:0,chip:0};
+ chipsTick(dt,X,n);B3.FX=B3.FX.filter(f=>{const k=f.e.kind;
   if(k==='근접'){const R=B3.R[f.e.who],c=R.mirror.position,sd=R.mirror.scale.x,el=(S.time-f.t0)/.18;   // 휘두르는 궤적: 위에서 앞아래로 쓸어내리는 빛 호
    if(el<1){for(let i=0;i<4;i++){const a=-1.2+(el+i*.05)*2.6;part3(P3A,{x:c.x+sd*(.9+Math.cos(a)*1.1),y:2+Math.sin(-a)*1.1,z:c.z+.4,vx:0,vy:0,vz:0,g:0,t:0,life:.18,size:.28,col:COLS.white})}return true}
    if(!f.done){f.done=1;arrive3(f)}return false}
   const tt=(S.time-f.t0)/(f.t1-f.t0);if(tt>=1){if(!f.done){f.done=1;arrive3(f)}return false}if(tt<0)return true;
   const p=pathAt(f,tt,_a),q=pathAt(f,Math.max(0,tt-.04),_b),dir=p.clone().sub(q);if(dir.lengthSq()<1e-8)dir.copy(f.to).sub(f.from);
   if(k==='소구경'){const len=Math.min(2.2,f.from.distanceTo(p));inst(X.core,n.core++,p,dir,.06,.06,len);inst(X.glow,n.glow++,p,dir,.2,.2,len*.8)}
-  else if(k==='대구경'){inst(X.shell,n.shell++,p,dir,.32,.32,.8);inst(X.glow,n.glow++,p,dir,.34,.34,Math.min(3,f.from.distanceTo(p)));if(Math.random()<.9)smoke3(p.x,p.y,p.z,0,.22,.6)}
-  else if(k==='미사일'){inst(X.mis,n.mis++,p,dir,1,1,1);smoke3(p.x,p.y,p.z,0,.28,1.2);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:.08,size:.3,col:COLS.fire})}
+  else if(k==='대구경'){trail3(f,p,k);light3(p,0xffb060,10,.04);inst(X.shell,n.shell++,p,dir,.32,.32,.8);inst(X.glow,n.glow++,p,dir,.3,.3,Math.min(1.4,f.from.distanceTo(p)))}
+  else if(k==='미사일'){trail3(f,p,k);light3(p,0xff6a3a,8,.04);inst(X.mis,n.mis++,p,dir,1,1,1);smoke3(p.x,p.y,p.z,0,.28,1.2);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:.08,size:.3,col:COLS.fire})}
   else{inst(X.glob,n.glob++,p,dir,.26,.26,.4);const c=X.glob.material.color;for(let i=0;i<2;i++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.8,vy:-.5-Math.random(),vz:(Math.random()-.5)*.8,g:-6,t:0,life:.35,size:.1,col:[[1,1,1],[c.r,c.g,c.b]]})}
   return true});
  // 튕겨 나간 탄(빗맞은 각도로 날아감)
@@ -1164,19 +1168,19 @@ function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,shell:0,mis:0,glob:
  // 버린 탄창: 바닥에 떨어져 잠시 남음
  MAGS=MAGS.filter(m=>{m.t+=dt;if(m.t>3){B3.scene.remove(m.o);return false}if(!m.rest){m.v.y-=12*dt;m.o.position.addScaledVector(m.v,dt);m.o.rotation.x+=m.rv*dt;if(m.o.position.y<.08){m.o.position.y=.08;if(Math.abs(m.v.y)<1){m.rest=1}else{m.v.y*=-.3;m.v.x*=.4;m.v.z*=.4;m.rv*=.4}}}return true})}
 /* 명중 지점: 관통=탄 방향으로 뜨거운 주황 불꽃+구멍 빛, 튕김=하얀 불꽃과 튕겨 나가는 탄, 막음=파란 고리, 화학=속성 색 튐 */
-function arrive3(f){const e=f.e,p=f.to,dir=f.to.clone().sub(f.from).normalize();
+function arrive3(f){const e=f.e,p=f.to,dir=f.to.clone().sub(f.from).normalize();const big=e.kind==='대구경'||e.kind==='미사일';
  if(e.res==='miss'||e.res==='dodge'){if(e.res==='dodge')float3(f.tw,'빗나감','#9a90b0',0);if(e.kind==='대구경'||e.kind==='미사일'){const g=p.clone().addScaledVector(dir,3);g.y=.1;boom3(g.x,.3,g.z,.6,e.kind)}return}
- if(e.res==='cover'){burst3(p.x,p.y,p.z,e.kind==='대구경'?20:6,'debris');for(let i=0;i<3;i++)smoke3(p.x,p.y,p.z,0,.25,.6);if(e.kind==='대구경'||e.kind==='미사일')boom3(p.x,p.y,p.z,.8,'대구경');return}
+ if(e.res==='cover'){chips3(p,dir,big?12:2);burst3(p.x,p.y,p.z,e.kind==='대구경'?20:6,'debris');for(let i=0;i<3;i++)smoke3(p.x,p.y,p.z,0,.25,.6);if(e.kind==='대구경'||e.kind==='미사일')boom3(p.x,p.y,p.z,.8,'대구경');return}
  if(e.side&&e.side!=='정면'&&(e.res==='pen'||e.res==='bounce'||e.res==='chem'))float3(f.tw,e.side+'!','#ff9a1f',1);
- const big=e.kind==='대구경'||e.kind==='미사일';
- if(e.res==='pen'){B3.R[f.tw].flash=.08;if(e.dmg>=15)hitcam3(f.tw,p,(f.tw==='A'?'1호 ':'철벽 ')+SIM.PART_KO[e.part]+' 관통 '+Math.round(e.dmg),f.tw==='A'?'#ff5a4a':'#f2b134');float3(f.tw,String(Math.round(e.dmg)),'#ffffff',e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
+
+ if(e.res==='pen'){B3.R[f.tw].flash=.08;light3(p,0xffa050,big?40:8,big?.25:.08);chips3(p,dir,big?14:3);if(e.dmg>=15)hitcam3(f.tw,p,(f.tw==='A'?'1호 ':'철벽 ')+SIM.PART_KO[e.part]+' 관통 '+Math.round(e.dmg),f.tw==='A'?'#ff5a4a':'#f2b134');float3(f.tw,String(Math.round(e.dmg)),'#ffffff',e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
   for(let i=0;i<(big?24:10);i++){const s=2+Math.random()*4;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:dir.x*s+(Math.random()-.5)*2.5,vy:dir.y*s+Math.random()*2.5,vz:dir.z*s+(Math.random()-.5)*2.5,g:-9,t:0,life:.3+Math.random()*.3,size:.08,col:COLS.fire})}
   part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:big?1.2:.6,size:big?.4:.18,col:[[1,.7,.3],[.6,.1,0]]});   // 달아오른 구멍
   if(big)boom3(p.x,p.y,p.z,.9,e.kind);smoke3(p.x,p.y,p.z,1,.2,.8);if(e.dmg>=10)B3.shake=Math.max(B3.shake,.15)}
  else if(e.res==='chem'){const c=new T.Color(ELEM_COL[e.elem]||ELEM_COL.부식);B3.R[f.tw].flash=.05;float3(f.tw,String(Math.round(e.dmg)),'#'+c.getHexString(),e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
   for(let i=0;i<14;i++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*3,vy:Math.random()*2,vz:(Math.random()-.5)*3,g:-6,t:0,life:.5,size:.14,col:[[1,1,1],[c.r,c.g,c.b]]});
   for(let i=0;i<3;i++)part3(P3S,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.4,vy:.3,vz:.2,g:0,t:0,life:1.4,size:.4,grow:1.5,col:[[c.r,c.g,c.b],[c.r*.4,c.g*.4,c.b*.4]],a:.35})}
- else if(e.res==='bounce'){float3(f.tw,'튕김','#c8c8d0',0);burst3(p.x,p.y,p.z,big?12:6,'white');
+ else if(e.res==='bounce'){light3(p,0xdfe8ff,big?18:5,.06);float3(f.tw,'튕김','#c8c8d0',0);burst3(p.x,p.y,p.z,big?12:6,'white');
   const v=new T.Vector3(-dir.x*(.3+Math.random()*.5),.6+Math.random()*.8,(Math.random()-.5)*1.6).normalize().multiplyScalar(e.kind==='소구경'?16:12);RIC.push({p:p.clone(),v,t:0,life:.25})}
  else if(e.res==='block'){float3(f.tw,'막음','#6fb6ff',1);burst3(p.x,p.y,p.z,big?18:8,'blue');for(let i=0;i<12;i++){const a=i/12*6.28;part3(P3A,{x:p.x,y:p.y+Math.sin(a)*.1,z:p.z+Math.cos(a)*.1,vx:0,vy:Math.sin(a)*1.6,vz:Math.cos(a)*1.6,g:0,t:0,life:.25,size:.12,col:COLS.blue})}}}
 /* 재장전: 탄창이 비면 팔을 내리고 총을 기울여 빈 탄창을 버리고, 끝나면 철컥(불꽃) */
@@ -1199,6 +1203,31 @@ function drawHitcamFrame(g){const h=B3.hc;if(!h||!h.box)return;const[x,y,w,hh]=h
  // 맞은 곳 표시 십자
  const cx=x+w/2,cy=y+hh/2+4,s=10+6*Math.max(0,1-h.t/.3);g.strokeStyle=h.col;g.beginPath();g.moveTo(cx-s-6,cy);g.lineTo(cx-s,cy);g.moveTo(cx+s,cy);g.lineTo(cx+s+6,cy);g.moveTo(cx,cy-s-6);g.lineTo(cx,cy-s);g.moveTo(cx,cy+s);g.lineTo(cx,cy+s+6);g.stroke();g.globalAlpha=1;g.textAlign='center'}
 
+/* ── 빛(참고 화면 반영): 포구 화염·폭발·명중·날아가는 포탄이 스스로 빛나 주변 로봇·바닥·엄폐물을 비춤 + 빛 번짐 + 오래 남아 퍼지는 연기 궤적 ──
+ 화질: 높음 = 빛 6개 + 빛 번짐 + 연기 길게 / 보통 = 빛 3개 / 낮음 = 빛 없음, 연기 짧게. 빛 개수는 화질을 바꿀 때만 바뀜(그 사이 셰이더 다시 만들지 않음) */
+const Q3={높음:{lights:6,bloom:true,trail:1},보통:{lights:3,bloom:false,trail:.7},낮음:{lights:0,bloom:false,trail:.4}};
+let QUAL3=innerWidth<760?'보통':'높음';
+let LREQ=[];
+function light3(p,col,int,life){if(!B3||!B3.lp||!B3.lp.length)return;LREQ.push({p:p.clone?p.clone():new T.Vector3(p.x,p.y,p.z),col,int,life,t:0})}
+function lightsTick(dt){const L=B3.lp||[];LREQ=LREQ.filter(r=>(r.t+=dt)<r.life);const now=LREQ.map(r=>({r,k:r.int*(1-r.t/r.life)})).sort((a,b)=>b.k-a.k);
+ L.forEach((l,i)=>{const q=now[i];if(!q){l.intensity=0;return}l.position.copy(q.r.p);l.color.set(q.r.col);l.intensity=q.k})}
+// 연기 궤적: 지난 자리부터 지금 자리까지 촘촘히 남김. 오래 남고 천천히 커지며 위로 흩어짐
+function trail3(f,p,kind){const lp=f.lp||f.from;const d=lp.distanceTo(p),n=Math.min(12,Math.ceil(d/.14)),tq=Q3[QUAL3].trail;
+ for(let i=1;i<=n;i++){const q=lp.clone().lerp(p,i/n);part3(P3S,{x:q.x,y:q.y,z:q.z,vx:(Math.random()-.5)*.12,vy:.12+Math.random()*.1,vz:(Math.random()-.5)*.12,g:0,t:0,life:(kind==='미사일'?4:2.6)*tq*(.8+Math.random()*.4),size:kind==='미사일'?.26:.22,grow:kind==='미사일'?4:3.2,col:[[.85,.86,.88],[.55,.58,.62]],a:kind==='미사일'?.55:.45})}
+ f.lp=p.clone()}
+// 파편: 맞은 곳에서 튀는 어두운 쇳조각
+let CHIPS=[];
+function chips3(p,dir,n){for(let i=0;i<n;i++)CHIPS.push({p:p.clone(),v:new T.Vector3(dir.x*-2+(Math.random()-.5)*4,1.5+Math.random()*3,dir.z*-2+(Math.random()-.5)*4),r:new T.Vector3(Math.random()*6,Math.random()*6,Math.random()*6),rv:new T.Vector3(Math.random()*15,Math.random()*15,0),t:0,s:.04+Math.random()*.06})}
+function chipsTick(dt,X,n){CHIPS=CHIPS.filter(c=>{c.t+=dt;if(c.t>1.6)return false;if(!c.rest){c.v.y-=12*dt;c.p.addScaledVector(c.v,dt);c.r.addScaledVector(c.rv,dt);if(c.p.y<.03){c.p.y=.03;if(Math.abs(c.v.y)<.8)c.rest=1;else{c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5}}}
+  _q.setFromEuler(new T.Euler(c.r.x,c.r.y,c.r.z));_s.setScalar(c.s*(c.t>1.3?1-(c.t-1.3)/.3:1));_M.compose(c.p,_q,_s);if(n.chip<160)X.chip.setMatrixAt(n.chip++,_M);return true})}
+function setQual3(q){QUAL3=q;document.querySelectorAll('[data-q3]').forEach(b=>b.classList.toggle('on',b.dataset.q3===q));if(B3)setupFx3()}
+function setupFx3(){const b=B3,Q=Q3[QUAL3];for(const l of b.lp||[])b.scene.remove(l);b.lp=[];
+ for(let i=0;i<Q.lights;i++){const l=new T.PointLight(0xffb060,0,7,2);l.layers.enable(L3);b.scene.add(l);b.lp.push(l)}
+ b.lights[2].intensity=Q.lights?.62:.85;   // 빛이 보이게 바탕 조명을 조금 낮춤
+ if(Q.bloom&&!b.comp){const C=new T.EffectComposer(b.ren);C.addPass(new T.RenderPass(b.scene,b.cam));b.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),.85,.45,.82);C.addPass(b.bloom);C.addPass(new T.OutputPass());b.comp=C;resize3D()}
+ b.useComp=!!Q.bloom}
+document.querySelectorAll('[data-q3]').forEach(b=>b.onclick=()=>setQual3(b.dataset.q3));
+
 /* ── 장면 상태 ── */
 let B3=null,FLASH3=0;
 const b3cv=document.getElementById('b3cv'),b3ov=document.getElementById('b3ov'),b3g=b3ov.getContext('2d');
@@ -1217,18 +1246,18 @@ function open3D(){
  const RA=makeRobot3D(b3Spec(TEAM[CUR])),RB=makeRobot3D(b3Spec({legs:E.b.legs,body:E.b.body,equip:[{key:E.b.weapon}],shield:E.b.shield},E.paint));
  for(const R of[RA,RB]){scene.add(R.mirror);const sh=new T.Mesh(new T.CircleGeometry(.9,24),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.45,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.01;sh.layers.set(L3);scene.add(sh);R.shadow=sh}
  const covers=sim.covers.map(c=>{const g=makeCover3(c);scene.add(g);updCover3(g);return g});
- P3A=makePts(true);P3S=makePts(false);CAS=[];FLS=[];RIC=[];MAGS=[];scene.add(P3S);scene.add(P3A);
+ P3A=makePts(true);P3S=makePts(false);CHIPS=[];LREQ=[];CAS=[];FLS=[];RIC=[];MAGS=[];scene.add(P3S);scene.add(P3A);
  const shots=makeShots();for(const k in shots)scene.add(shots[k]);
  B3={S:sim,scene,cam,ren,R:{A:RA,B:RB},covers,shots,FX:[],FL:[],evIdx:0,acc:0,speed:B3speed,t:0,last:performance.now(),shake:0,cx:0,hw:9,
   intro:{t:0,dur:3.1},kill:null,dome,fps:{n:0,t:0,txt:''},lights};
  document.getElementById('b3title').textContent=`1호 (${TEAM[CUR].legs}·${TEAM[CUR].body}) 대 철벽 (캐터필러·중장갑·천둥포)`;
- document.getElementById('b3d').classList.add('open');resize3D();ord3();requestAnimationFrame(tick3D)}
+ document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);resize3D();ord3();requestAnimationFrame(tick3D)}
 function close3D(){if(!B3)return;const b=B3;B3=null;document.getElementById('b3d').classList.remove('open');
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
- b.ren.renderLists.dispose()}
+ if(b.comp)b.comp.dispose();for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}
 let REN3=null;
 let B3speed=1;
-function resize3D(){if(!B3)return;const w=b3cv.clientWidth,h=b3cv.clientHeight;B3.ren.setSize(w,h,false);B3.cam.aspect=w/h;B3.cam.updateProjectionMatrix();
+function resize3D(){if(!B3)return;const w=b3cv.clientWidth,h=b3cv.clientHeight;B3.ren.setSize(w,h,false);if(B3.comp){B3.comp.setPixelRatio(B3.ren.getPixelRatio());B3.comp.setSize(w,h)}B3.cam.aspect=w/h;B3.cam.updateProjectionMatrix();
  const dpr=Math.min(devicePixelRatio,2);b3ov.width=w*dpr;b3ov.height=h*dpr;b3g.setTransform(dpr,0,0,dpr,0,0);
  const uS=h*B3.ren.getPixelRatio()/(2*Math.tan(B3.cam.fov*Math.PI/360));P3A.material.uniforms.uS.value=uS;P3S.material.uniforms.uS.value=uS}
 addEventListener('resize',()=>resize3D());
@@ -1320,8 +1349,8 @@ function tick3D(now){if(!B3)return;if(b3cv.clientWidth!==B3.cw||b3cv.clientHeigh
  if(b.kill&&b.kill.t>=b.kill.dur&&!b.kill.shown){b.kill.shown=true}
  for(const g of b.covers)updCover3(g);
  shots3(dt);tickPts(P3A,dt);tickPts(P3S,dt);
- FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=.85+FLASH3*1.4;
- camera3(dt);b.ren.info.autoReset=false;b.ren.info.reset();b.ren.render(b.scene,b.cam);renderHitcam(dt);
+ FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(dt);
+ camera3(dt);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);renderHitcam(dt);
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
  overlay3(dt);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}
  requestAnimationFrame(tick3D)}
