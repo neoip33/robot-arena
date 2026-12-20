@@ -125,12 +125,26 @@ function unitState(x, dir) {
 
 function newRound(R, A, Bt, map, opts) {
   const L = R.밸런스.경기장.길이;
-  const F = { t: 0, map: map || '평지', p: [unitState(L * 0.15, 1), unitState(L * 0.85, -1)], r: [A, Bt], fire: [], log: { ult: [0, 0], ringout: false, shots: [0, 0], hits: [0, 0], dmg: [0, 0], bodyDmg: [0, 0], dist: 0, n: 0 }, opts: opts || {} };
+  const F = { t: 0, map: map || '평지', p: [unitState(L * 0.15, 1), unitState(L * 0.85, -1)], r: [A, Bt], fire: [], log: { ult: [0, 0], ringout: false, shots: [0, 0], hits: [0, 0], dmg: [0, 0], bodyDmg: [0, 0], dist: 0, n: 0, bldHits: 0 }, opts: opts || {} };
+  if (F.map === '도시') F.bld = (opts && opts.bld) || makeBuildings(R);
   for (const r of [A, Bt]) { r.gauge = { body: 0, legs: 0, head: 0 }; r.trig = { body: 0, legs: 0, head: 0 }; r.weapons.forEach(w => { w.gauge = 0; w.gTrig = 0; w.cdLeft = 0.5; w.ammo = w.mag; w.reloadLeft = 0; }); }
   return F;
 }
 
 function useW(R, rb) { const f = R.무기_파손.파괴후_남는_화력 || 0; return rb.weapons.filter(w => w.hp > 0 || f > 0); }
+function makeBuildings(R) { // 경기장 가운데쪽에 건물을 고르게 둠 (양쪽 대칭)
+  const C = R.밸런스.맵.도시, L = R.밸런스.경기장.길이, n = C.건물_수, out = [];
+  for (let k = 0; k < n; k++) out.push({ x: L * (0.2 + 0.6 * (k + 0.5) / n), hp: C.내구도, max: C.내구도 });
+  return out;
+}
+function coverFor(R, F, i, d) { // i가 쏜 탄 앞을 막는, 상대 바로 앞의 성한 건물
+  if (!F.bld) return null;
+  const me = F.p[i], op = F.p[1 - i], C = R.밸런스.맵.도시;
+  const lo = Math.min(me.x, op.x), hi = Math.max(me.x, op.x);
+  let best = null;
+  for (const b of F.bld) if (b.hp > 0 && b.x > lo && b.x < hi && Math.abs(b.x - op.x) <= C.엄폐_거리 && (!best || Math.abs(b.x - op.x) < Math.abs(best.x - op.x))) best = b;
+  return best;
+}
 function headBroken(F, i) { return F.p[i].headDown > 0 || F.r[i].headPerma; }
 function judgeOf(R, F, i) { return headBroken(F, i) ? R.머리_등급.기능표[0].회피 : F.r[i].judge; }
 
@@ -231,6 +245,15 @@ function shoot(R, F, i, w, d, rnd) {
     if (F.map === '엄폐' && d > B.맵.엄폐.숨는_거리 && rnd() < B.맵.엄폐.막힘_확률) acc = 0;
   }
   if (rnd() >= Math.max(0.05, acc)) return;
+  // 도시 맵: 상대가 건물 뒤에 있으면 탄이 먼저 건물에 맞음. 무기마다 건물 피해와 뚫고 들어가는 피해가 다름
+  const CW = R.밸런스.맵.도시 && R.밸런스.맵.도시.무기[w.line];
+  const cov = (w.line !== '근접' && !w.ram && !(CW && CW.넘김 && rnd() < CW.넘김)) ? coverFor(R, F, i, d) : null;
+  if (cov) {
+    const C = R.밸런스.맵.도시.무기[w.line] || { 건물: 1, 관통: 0 };
+    cov.hp = Math.max(0, cov.hp - w.dmg * C.건물); F.log.bldHits++;
+    if (C.관통 > 0) { F.log.hits[i]++; hit(R, F, i, w, d, rnd, C.관통); }
+    return;
+  }
   F.log.hits[i]++;
   hit(R, F, i, w, d, rnd, 1);
 }
@@ -375,6 +398,12 @@ function step(R, F, dt, rnd) {
     if (F.map === '물') { const edge = Math.min(me.x, L - me.x), back = -dir; const toEdge = (back < 0 && me.x < L / 2) || (back > 0 && me.x > L / 2);
       if (moveDir === back && toEdge && edge < B.맵.물.물러남_한계) moveDir = 0;
       if (edge < B.맵.물.위험_거리 && v > 0) { me.x += (me.x < L / 2 ? 1 : -1) * v * dt * 0.6; } }
+    // 도시 맵: 쏠 거리에 있으면 내 쪽 가까운 건물 뒤로 들어감 (원거리 기체만)
+    if (F.bld && moveDir === 0 && v > 0 && !rb.weapons.some(w => w.line === '근접' && w.hp > 0)) {
+      const C = R.밸런스.맵.도시; let tgt = null;
+      for (const b of F.bld) if (b.hp > 0) { const spot = b.x - dir * C.엄폐_거리 * 0.5; const nd = Math.abs(op.x - spot); const inRange = rb.weapons.some(w => w.hp > 0 && nd <= w.range); if (inRange && Math.sign(op.x - b.x) === dir && Math.abs(spot - me.x) < C.찾는_거리 && (!tgt || Math.abs(spot - me.x) < Math.abs(tgt - me.x))) tgt = spot; }
+      if (tgt != null && Math.abs(tgt - me.x) > 0.8) { me.x += Math.sign(tgt - me.x) * v * dt * 0.7; me.inCover = true; }
+    }
     me.moving = moveDir !== 0 && v > 0;
     if (me.moving) {
       // 뒤로 빠질 때는 쏘면서 물러나므로 느림. 원형 경기장이라 벽에 막히지 않고 돌아 나감(물 맵만 가장자리가 위험)
@@ -475,10 +504,11 @@ function score(R, me, en) { // 교체 판단용 간단 점수: 상성 + 남은 �
 function match(R, tA, tB, aiA, aiB, rnd, map) {
   const T = [tA.map(b => makeRobot(R, b)), tB.map(b => makeRobot(R, b))], AI = [aiA, aiB];
   const cur = [0, 0]; let rounds = 0;
+  const bldState = map === '도시' ? makeBuildings(R) : undefined; // 부서진 건물은 경기 끝까지 그대로
   const alive = s => T[s].filter(r => !r.dead);
   while (alive(0).length && alive(1).length && rounds < R.밸런스.경기장.최대_라운드) {
     rounds++;
-    const opts = { ult: [AI[0].ult || null, AI[1].ult || null], policy: [AI[0].policy || null, AI[1].policy || null] };
+    const opts = { ult: [AI[0].ult || null, AI[1].ult || null], policy: [AI[0].policy || null, AI[1].policy || null], bld: bldState };
     const A = T[0][cur[0]], Bt = T[1][cur[1]];
     fightRound(R, A, Bt, rnd, map, opts);
     // 정비
@@ -518,4 +548,4 @@ function matches(R, tA, tB, aiA, aiB, n, seed, map) {
   return w / n;
 }
 
-module.exports = { shieldCost, loadRules, rng32, makeRobot, buildStars, duel, match, matches, fightRound, LINES };
+module.exports = { makeBuildings, shieldCost, loadRules, rng32, makeRobot, buildStars, duel, match, matches, fightRound, LINES };

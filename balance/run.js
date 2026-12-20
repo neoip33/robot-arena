@@ -339,4 +339,31 @@ if (on(18)) {
   }
 }
 
+
+// ===== 19. 도시 맵: 부서지는 건물 =====
+if (on(19)) {
+  const C = R.밸런스.맵.도시, save = [C.건물_수, C.내구도];
+  log('\n## 19. 도시 맵: 부서지는 건물과 대구경 관통');
+  log(`건물 ${C.건물_수}채, 내구도 ${C.내구도}. 소구경은 건물에 막힘(건물 피해 ${C.무기.소구경.건물}배), 대구경은 건물을 부수며 뒤로 ${C.무기.대구경.관통 * 100}% 들어감, 미사일 ${C.무기.미사일.관통 * 100}%, 화학 ${C.무기.화학.관통 * 100}%(상태이상은 들어감), 근접은 건물 상관없음.`);
+  const field = [build('4족', '중장갑', ['화학:부식', '소구경']), build('4족', '표준', ['소구경']), build('캐터필러', '중장갑', ['대구경']), build('이족', '경량', ['근접']), build('4족', '표준', ['화학:전기']), build('캐터필러', '표준', ['미사일'])];
+  const tests = [['이족·경량·소구경', build('이족', '경량', ['소구경'])], ['4족·표준·소구경', build('4족', '표준', ['소구경'])], ['캐터필러·중장갑·대구경', build('캐터필러', '중장갑', ['대구경'])], ['4족·표준·대구경', build('4족', '표준', ['대구경'])], ['캐터필러·표준·미사일', build('캐터필러', '표준', ['미사일'])], ['이족·경량·근접', build('이족', '경량', ['근접'])], ['4족·중장갑·화학+소구경', build('4족', '중장갑', ['화학:부식', '소구경'])], ['4족·표준·화학(전기)', build('4족', '표준', ['화학:전기'])]];
+  const avg = (b, map) => field.reduce((t, f) => t + duel(b, f, Math.round(N / 2), map).win, 0) / field.length;
+  const cfgs = [['평지', null], ['건물 2채·300', [2, 300]], ['건물 4채·300', [4, 300]], ['건물 6채·300', [6, 300]], ['건물 4채·150', [4, 150]], ['건물 4채·600', [4, 600]]];
+  log('| 기체 | ' + cfgs.map(c => c[0]).join(' | ') + ' |'); log('|' + '---|'.repeat(cfgs.length + 1));
+  for (const [nm, b] of tests) {
+    const row = [];
+    for (const [, c] of cfgs) { if (c) [C.건물_수, C.내구도] = c; row.push(pc(avg(b, c ? '도시' : '평지'))); }
+    log(`| ${nm} | ${row.join(' | ')} |`);
+  }
+  [C.건물_수, C.내구도] = save;
+  // 전멸전에서 건물이 언제 다 부서지나, 후반 쏠림
+  const t1 = [build('4족', '중장갑', ['화학:부식', '소구경']), build('캐터필러', '중장갑', ['대구경']), build('이족', '경량', ['근접'])];
+  const t2 = [build('4족', '표준', ['소구경']), build('캐터필러', '표준', ['미사일']), build('4족', '표준', ['화학:전기'])];
+  const ai = { swap: 'smart', ult: 'good' };
+  log(`\n전멸전(3대): 대구경·화학 팀 대 소구경·미사일 팀 — 평지 ${pc(E.matches(R, t1, t2, ai, ai, N, 8, '평지'))}, 도시 ${pc(E.matches(R, t1, t2, ai, ai, N, 8, '도시'))}`);
+  const rnd = E.rng32(3); let left = [0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0];
+  for (let k = 0; k < 60; k++) { const bld = E.makeBuildings(R); const A = E.makeRobot(R, t1[1]), B = E.makeRobot(R, t2[1]); for (let r = 0; r < 6; r++) { if (A.dead || B.dead) break; E.fightRound(R, A, B, rnd, '도시', { bld }); left[r] += bld.filter(b => b.hp > 0).length / bld.length; cnt[r]++; } }
+  log('캐터필러 대구경 대 캐터필러 미사일이 계속 싸울 때, 라운드 끝마다 남은 건물: ' + left.map((v, r) => cnt[r] ? `${r + 1}R ${pc(v / cnt[r])}` : '').filter(Boolean).join(', '));
+}
+
 if (!pick.length) require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');
