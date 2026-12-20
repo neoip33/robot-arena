@@ -10,7 +10,7 @@ let N = 300; const pick = [];
 for (let k = 0; k < args.length; k++) {
   const a = args[k];
   if (a.startsWith('--n=')) N = +a.slice(4);
-  else if (a === '--set') { const [p, v] = args[++k].split('='); const ks = p.split('.'); let o = R; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = isNaN(+v) ? v : +v; }
+  else if (a === '--set') { const [p, v] = args[++k].split('='); const ks = p.split('.'); let o = R; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = /^[\[{]/.test(v) ? JSON.parse(v) : isNaN(+v) ? v : +v; }
   else pick.push(+a);
 }
 const on = i => !pick.length || pick.includes(i);
@@ -30,9 +30,9 @@ function build(leg, body, weapons, o = {}) {
   for (const s of slots) st[s] = 0.5, left -= 0.5 * cost(s);
   let guard = 0;
   while (left >= 0.25 && guard++ < 200) { let moved = false; for (const s of slots) { const c = 0.5 * cost(s); if (st[s] < 5 && left >= c - 1e-9) { st[s] += 0.5; left -= c; moved = true; } } if (!moved) break; }
-  const ws = weapons.map((w, i) => { const [line, x] = w.split(':'); return line === '근접' ? { line, kind: x || '한손', star: st['w' + i], roll } : { line, el: x, star: st['w' + i], roll }; });
+  const ws = weapons.map((w, i) => { const [line0, x0] = w.split('/')[0].split(':'), style = w.split('/')[1] || (i === 0 ? o.wstyle : undefined); const line = line0, x = x0; return line === '근접' ? { line, kind: x || '한손', star: st['w' + i], roll, style } : { line, el: x, star: st['w' + i], roll, style }; });
   return { name: o.name || `${leg}·${body}·${weapons.join('+')}${o.shield ? '+방패(' + (o.shield === true ? '정면' : o.shield) + ')' : ''}`,
-    legs: { type: leg, star: st.legs, roll }, body: { type: body, star: body === '없음' ? 0 : st.body, roll }, head: { style: o.style || '유격대', star: st.head, roll },
+    legs: { type: leg, star: st.legs, roll }, body: { type: body, star: body === '없음' ? 0 : st.body, roll, layout: o.layout }, head: { style: o.style || '유격대', star: st.head, roll },
     weapons: ws, shield: o.shield ? { star: st.shield, roll, cover: o.shield === true ? '정면' : o.shield } : null };
 }
 const ace = (leg, body, weapons, o = {}) => { const b = build(leg, body, weapons, { ...o, stars: 99, roll: 1 }); return b; };
@@ -364,6 +364,73 @@ if (on(19)) {
   const rnd = E.rng32(3); let left = [0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0];
   for (let k = 0; k < 60; k++) { const bld = E.makeBuildings(R); const A = E.makeRobot(R, t1[1]), B = E.makeRobot(R, t2[1]); for (let r = 0; r < 6; r++) { if (A.dead || B.dead) break; E.fightRound(R, A, B, rnd, '도시', { bld }); left[r] += bld.filter(b => b.hp > 0).length / bld.length; cnt[r]++; } }
   log('캐터필러 대구경 대 캐터필러 미사일이 계속 싸울 때, 라운드 끝마다 남은 건물: ' + left.map((v, r) => cnt[r] ? `${r + 1}R ${pc(v / cnt[r])}` : '').filter(Boolean).join(', '));
+}
+
+// ===== 20. 미사일 부품 10종 (robot-parts.json) =====
+const PARTS = require('../robot-parts.json').parts;
+// 무기 하나를 부품 그대로(등급·유형) 달고, 남은 별(11 − 무기 별)을 하체·바디·머리에 고르게 나눔
+function withPart(leg, body, part, o = {}) {
+  const b = build(leg, body, ['미사일'], { stars: 11, ...o });
+  let left = 11 - part.star; const sl = [b.legs, b.body, b.head]; sl.forEach(x => x.star = 0.5); left -= 1.5;
+  while (left >= 0.5 - 1e-9) { let mv = false; for (const x of sl) if (x.star < 5 && left >= 0.5 - 1e-9) { x.star += 0.5; left -= 0.5; mv = true; } if (!mv) break; }
+  b.weapons[0] = { line: '미사일', star: part.star, roll: 0, style: part.style }; b.name = `${leg}·${body}·${part.name}`; return b;
+}
+if (on(20)) {
+  log('\n## 20. 미사일 부품 10종 (robot-parts.json, 로봇 1대 11성 안에서)');
+  const mis = PARTS.filter(p => p.family === '미사일').sort((a, b) => a.star - b.star);
+  const field = [build('4족', '중장갑', ['화학:부식', '소구경']), build('4족', '표준', ['소구경']), build('이족', '경량', ['소구경']), build('캐터필러', '중장갑', ['대구경']), build('이족', '경량', ['근접']), build('4족', '표준', ['화학:전기'])];
+  const avg = (b, map) => field.reduce((t, f) => t + duel(b, f, Math.round(N / 2), map).win, 0) / field.length;
+  log('기준(같은 상대 6종): 11성 고른 기체 평균. 캐터필러·중장갑·대구경 ' + pc(avg(build('캐터필러', '중장갑', ['대구경']))) + ', 4족·표준·소구경 ' + pc(avg(build('4족', '표준', ['소구경']))));
+  log('| 부품 | 등급·유형 | 캐터필러·중장갑 평지 | 도시 | 4족·경량 평지 | 도시 | 이족·경량 평지 |');
+  log('|---|---|---|---|---|---|---|');
+  for (const p of mis) {
+    const c = withPart('캐터필러', '중장갑', p), f = withPart('4족', '경량', p), bi = withPart('이족', '경량', p);
+    log(`| ${p.name} | ${p.star}성 ${p.style} | ${pc(avg(c, '평지'))} | ${pc(avg(c, '도시'))} | ${pc(avg(f, '평지'))} | ${pc(avg(f, '도시'))} | ${pc(avg(bi, '평지'))} |`);
+  }
+  // 발사대 파괴
+  const foes = [build('이족', '경량', ['근접']), build('4족', '표준', ['소구경']), build('4족', '표준', ['대구경'])];
+  const run = (b) => { let lost = 0, win = 0, n = 0, aw = 0, an = 0; for (const f of foes) { const rnd = E.rng32(9); for (let k = 0; k < N / 2; k++) { const A = E.makeRobot(R, b), B = E.makeRobot(R, f); E.fightRound(R, A, B, rnd); n++; const gone = A.weapons.find(w => w.line === '미사일').hp <= 0; const won = (B.dead && !A.dead) || (!A.dead && !B.dead && A.hp.body / A.max.body > B.hp.body / B.max.body); if (gone) { lost++; an++; if (won) aw++; } if (won) win++; } } return `승률 ${pc(win / n)}, 발사대 파괴 ${pc(lost / n)}, 파괴된 판 승률 ${an ? pc(aw / an) : '-'}`; };
+  const mid = mis.find(p => p.star === 3);
+  log(`\n발사대가 부서졌을 때 (${mid.name} 3성, 근접·소구경·대구경 상대 한 라운드):`);
+  log(`- 미사일만 (캐터필러·중장갑): ${run(withPart('캐터필러', '중장갑', mid))}`);
+  const sh = withPart('캐터필러', '표준', mid); sh.shield = { star: 1, roll: 0, cover: '무기' }; sh.body.star = Math.max(0.5, sh.body.star - 0.5);
+  log(`- 발사대 방패 (캐터필러·표준): ${run(sh)}`);
+  const two = withPart('캐터필러', '표준', mid); two.weapons.push({ line: '소구경', star: 1, roll: 0 }); two.head.star = Math.max(0.5, two.head.star - 1);
+  log(`- 보조 소구경 1성 (캐터필러·표준): ${run(two)}`);
+}
+
+// ===== 21. 바디 장갑 배치 6유형 =====
+if (on(21)) {
+  log('\n## 21. 바디 장갑 배치 6유형 (11성, 같은 기체에 배치만 바꿈, 같은 상대 6종 평균)');
+  const field = [build('4족', '중장갑', ['화학:부식', '소구경']), build('4족', '표준', ['소구경']), build('이족', '경량', ['소구경']), build('캐터필러', '중장갑', ['대구경']), build('이족', '경량', ['근접']), build('4족', '표준', ['화학:전기'])];
+  const avg = b => field.reduce((t, f) => t + duel(b, f, Math.round(N / 2)).win, 0) / field.length;
+  const L = Object.keys(R.장갑배치).filter(k => k[0] !== '_');
+  const bases = [['캐터필러', '중장갑', ['대구경']], ['4족', '표준', ['소구경']], ['이족', '경량', ['소구경']], ['이족', '표준', ['근접']], ['4족', '중장갑', ['화학:부식', '소구경']]];
+  log('| 기체 | ' + L.join(' | ') + ' |'); log('|' + '---|'.repeat(L.length + 1));
+  for (const [lg, bd, ws] of bases) log(`| ${lg}·${bd}·${ws.join('+')} | ` + L.map(l => pc(avg(build(lg, bd, ws, { layout: l })))).join(' | ') + ' |');
+}
+
+// ===== 22. 무기 유형 5종 =====
+if (on(22)) {
+  log('\n## 22. 무기 유형 (같은 무기끼리, 균형형 상대 승률. 목표 42~58%)');
+  const ST = ['속사형', '강타형', '장거리형', '경량형'];
+  log('| 무기 | ' + ST.join(' | ') + ' |'); log('|' + '---|'.repeat(ST.length + 1));
+  for (const w of ['근접', '소구경', '대구경', '미사일', '화학:부식']) {
+    const leg = w === '대구경' || w === '미사일' ? '캐터필러' : '4족', body = '표준';
+    log(`| ${w} | ` + ST.map(st => pc(duel(build(leg, body, [w], { wstyle: st }), build(leg, body, [w])).win)).join(' | ') + ' |');
+  }
+}
+
+// ===== 23. 부산 항구 (앞줄 낮은 컨테이너 둘지 뺄지) =====
+if (on(23)) {
+  const P = R.밸런스.맵.부산;
+  log('\n## 23. 부산 항구: 앞줄 낮은 컨테이너 2개 (맵 스레드 배치)');
+  log(`뒷줄 건물 4채(내구도 ${P.내구도}) + 앞줄 낮은 컨테이너 2개(내구도 ${P.앞줄_내구도}, 아래 ${P.앞줄_가림 * 100}%만 가림, 바로 옆이 바다). 같은 상대 6종 평균, 괄호는 바다에 빠진 비율.`);
+  const field = [build('4족', '중장갑', ['화학:부식', '소구경']), build('4족', '표준', ['소구경']), build('캐터필러', '중장갑', ['대구경']), build('이족', '경량', ['근접']), build('4족', '표준', ['화학:전기']), build('캐터필러', '표준', ['미사일'])];
+  const tests = [['이족·경량·소구경', build('이족', '경량', ['소구경'])], ['4족·표준·소구경', build('4족', '표준', ['소구경'])], ['캐터필러·중장갑·대구경', build('캐터필러', '중장갑', ['대구경'])], ['4족·표준·대구경', build('4족', '표준', ['대구경'])], ['캐터필러·표준·미사일', build('캐터필러', '표준', ['미사일'])], ['이족·경량·근접', build('이족', '경량', ['근접'])], ['4족·중장갑·화학+소구경', build('4족', '중장갑', ['화학:부식', '소구경'])], ['4족·표준·화학(전기)', build('4족', '표준', ['화학:전기'])]];
+  const avg = (b, map) => { let w = 0, dr = 0; for (const f of field) { const r = duel(b, f, Math.round(N / 2), map); w += r.win; dr += r.ringout || 0; } return pc(w / field.length) + (map === '부산' ? ` (${pc(dr / field.length)})` : ''); };
+  log('| 기체 | 평지 | 도시 4채 | 부산 앞줄 없음 | 부산 앞줄 있음 |'); log('|---|---|---|---|---|');
+  for (const [nm, b] of tests) { const row = [avg(b, '평지'), avg(b, '도시')]; P.앞줄_켜기 = false; row.push(avg(b, '부산')); P.앞줄_켜기 = true; row.push(avg(b, '부산')); log(`| ${nm} | ${row.join(' | ')} |`); }
 }
 
 if (!pick.length) require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');
