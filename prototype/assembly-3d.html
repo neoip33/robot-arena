@@ -299,6 +299,10 @@ function renderPixel(){
  pg.clearRect(0,0,W,W);pg.putImageData(img,0,0);p1g.clearRect(0,0,W,W);p1g.putImageData(img,0,0);
 }
 
+/* ── 도색: 주색(white)·보조색(blue)·포인트(red)·장식(yellow) 4칸의 4단계 색만 바꾸면 3D와 도트가 함께 바뀜. 화면은 나중에 ── */
+const PAINT_SLOTS={주색:'white',보조색:'blue',포인트:'red',장식:'yellow'};
+function setPaint(p){for(const k in p){const m=PAINT_SLOTS[k];if(!m)continue;RAMP[m]=p[k];toon[m].color.set(p[k][1]);RGB[MATS.indexOf(m)]=p[k].map(hex)}}
+window.setPaint=setPaint;
 /* ── 부위별 보이는 면적 = 맞는 확률. 전투 도트에서 직접 셈 ── */
 const SLOTS=['바디','하체','무기','머리'],TARGETS={이족:[.45,.20,.22,.13],캐터필러:[.35,.38,.17,.10]};let AREA=[0,0,0,0];
 function applySize(){if(!legs||!head)return;body.g.scale.setScalar(SIZE.body);head.scale.setScalar(SIZE.head/SIZE.body);gun.g.scale.setScalar(SIZE.gun/SIZE.body);const w=SIZE.legW[legKey];legs.g.scale.set(w,1,w)}
