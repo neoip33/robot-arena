@@ -98,6 +98,7 @@ import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUt
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {currentLib} from './current-model.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const T={...THREE,mergeVertices};
 const PHONE=()=>innerWidth<760;
 
@@ -437,6 +438,10 @@ addView('지금','셀 음영 + 외곽선',buildCurrent());
 addView('시안 1','코드만 · 매끈한 미래형',buildA());
 const img=new Image();img.src='assets/armor-spritecook.jpg';await img.decode();
 addView('시안 2','그림 AI + 코드 · 거친 군용형',buildB(mapsFrom(img)));
+/* (선택) 3D 생성 AI 결과: assets/gen3d.glb가 있으면 네 번째 칸에 같은 조명으로 넣음. 한 덩어리라 걷기·파손은 안 됨 */
+try{const r=await fetch('assets/gen3d.glb');if(r.ok){const gl=await new GLTFLoader().parseAsync(await r.arrayBuffer(),'');const m=gl.scene,box=new T.Box3().setFromObject(m),sz=box.getSize(new T.Vector3());
+ const k=3.3/sz.y;m.scale.setScalar(k);box.setFromObject(m);const c=box.getCenter(new T.Vector3());m.position.set(-c.x,-box.min.y,-c.z);const root=new T.Group();root.add(m);
+ root.traverse(o=>{if(o.isMesh)o.castShadow=true});addView('3D 생성 AI',window.GEN3D_LABEL||'Meshy · 그림 → 3D 한 덩어리',{root,armorL:[],animate:()=>{},stats:()=>countStats(root)})}}catch(e){console.warn('gen3d',e)}
 for(const v of VIEWS)v.cam.layers.enableAll();
 
 /* ───────── 조작 ───────── */
@@ -457,8 +462,8 @@ function tickDeb(v,dt){for(const d of v.deb){if(d.rest)continue;d.vy-=9.8*dt;d.m
 /* ───────── 화면 나누기와 그리기 ───────── */
 const LBL=document.getElementById('labels');
 function layout(){const w=cv.clientWidth,h=cv.clientHeight,ph=PHONE();
- return VIEWS.map((v,i)=>ph?{x:0,y:i*h/3,w,h:h/3}:{x:i*w/3,y:0,w:w/3,h})}
-function resize(){const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false)}
+ const n=VIEWS.length;return VIEWS.map((v,i)=>ph?{x:0,y:i*h/n,w,h:h/n}:{x:i*w/n,y:0,w:w/n,h})}
+function resize(){if(PHONE())cv.style.height=(320*VIEWS.length)+'px';else cv.style.height='';const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false)}
 addEventListener('resize',resize);resize();
 let last=performance.now(),t=0,fpsN=0,fpsT=0,statTick=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(SPIN&&!drag&&CAM==='near')yaw+=dt*.35;
