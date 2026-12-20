@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>낮은 등급 기체 2대 · Tripo 조립 시안</title>
-<meta name="claude:search" content="Tripo 3D 생성 AI로 만든 로봇 부위를 코드 관절 뼈대에 조립한 낮은 등급 전투 로봇 두 대(이족 경량 소구경, 캐터필러 중장갑 대구경)를 같은 조명으로 돌려 보는 3D 시안 화면. 앞·옆·뒤 보기, 걷기, 조각이 떨어지는 파손, 뼈대만 보기 버튼과 크레딧 사용표가 있다.">
+<title>낮은 등급 기체 시안 · 사람형·전차형·역관절</title>
+<meta name="claude:search" content="Tripo 3D 생성 AI로 만든 로봇 부위를 코드 관절 뼈대에 조립한 낮은 등급 전투 로봇 세 대(사람형 이족, 팔 없는 캐터필러 전차형, 역관절 이족 포탑형)를 같은 조명으로 돌려 보는 3D 시안 화면. 앞·옆·뒤 보기, 걷기, 조각 파손, 윗몸 바꿔 끼우기 버튼이 있어요. 메카 조립 게임의 부품 시안 뷰어예요.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbit&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 :root{--bg:#0c131d;--pn:rgba(18,30,44,.86);--ln:#2c4a63;--ln2:#3d6585;--am:#f2b134;--cy:#7fe8ff;--dg:#ff5a4a;--tx:#d8e6f2;--mu:#7f97ab;--ok:#5fe0a0}
@@ -37,32 +37,41 @@ figcaption{color:var(--mu);font-size:12px;margin-top:4px}
 .note{color:var(--mu);font-size:12px}
 @media (max-width:760px){.grid{grid-template-columns:1fr}#cv{height:960px}h1{font-size:19px}}
 </style></head><body>
-<header><h1>낮은 등급 기체 2대 · Tripo 조립 시안</h1>
+<header><h1>낮은 등급 기체 시안 · 사람형·전차형·역관절</h1>
 <p class="sub">부품 지시서(0.5~2성)의 묘사문으로 Tripo가 만든 부위 4개씩을 같은 관절 뼈대에 조립했어요. 조명·카메라가 같아요. 끌어서 돌려 보거나 앞·옆·뒤 버튼을 눌러 보세요. (시험용, 본편 아님)</p></header>
 <div class="bar">
  <span class="lab">방향</span><button data-yaw="front">앞</button><button data-yaw="side">옆</button><button data-yaw="back">뒤</button><button data-yaw="q">비스듬히</button>
  <span class="lab">보기</span><button data-cam="near" class="on">가까이</button><button data-cam="battle">전투 거리</button>
  <span class="lab">동작</span><button id="spin" class="on">자동 회전</button><button id="walk">걷기</button>
  <span class="lab">파손</span><button id="dmg">왼쪽 조각 떨어짐</button><button id="xray">뼈대만</button>
+ <span class="lab">교체</span><button id="mix">윗몸 돌려 끼우기</button>
 </div>
 <div id="wrap"><canvas id="cv"></canvas><div id="labels"></div><div id="fps"></div></div>
-<main><div class="grid" style="grid-template-columns:1fr 1fr">
- <div class="card"><h2>기체 A · 이족 경량 소구경</h2><ul>
-  <li>하체: 짚신(1성) 이족 · 몸통: 케찰(0.5성) 경량, 팔 포함 · 머리: 유격대 낮은 등급 · 무기: 소구경 기관포 낮은 등급</li>
-  <li>무기는 오른손에 들어요. 걸을 때 무릎·발목이 따로 꺾여요.</li>
-  <li>아쉬운 점: 무기 손잡이가 커서 권총처럼 보이고, 다리 사이로 안쪽 뼈대가 조금 보여요. 다리·몸통은 앞선 부품 묘사문(0.5~2성 확정본 이전 판)으로 만들었어요.</li></ul></div>
- <div class="card"><h2>기체 B · 캐터필러 중장갑 대구경</h2><ul>
-  <li>하체: 달구지(1.5성) 캐터필러 · 몸통: 항아리(0.5성) 중장갑, 팔 포함 · 머리: 파수꾼(1.5성) 저격수 · 무기: 불랑기포(1.5성) 대구경</li>
-  <li>대포는 오른쪽 어깨 위에 얹었어요. 하체는 움직이지 않고 몸통만 흔들려요.</li>
-  <li>아쉬운 점: 하체가 "높은 화물 상자" 묘사대로 상자형이라 몸통보다 좁아 보여요(좌우로 1.6배 늘림). 처음 만든 대포는 장갑차째 나오고 머리는 통처럼 나와 두 개를 다시 만들었어요.</li></ul></div>
+<main><div class="grid">
+ <div class="card"><h2>기체 A · 사람형 이족 (기준)</h2><ul>
+  <li>짚신 다리 · 케찰 몸통(팔 있음) · 유격대 머리 · 소구경 기관포. 무기는 오른손에 들어요.</li>
+  <li>비교용으로 그대로 두었어요. 키 약 8m 기준이에요.</li></ul></div>
+ <div class="card"><h2>기체 B′ · 캐터필러 전차형 (다시 만듦)</h2><ul>
+  <li>사람 상반신을 빼고 넓고 낮은 궤도 차체 위에 팔 없는 포탑형 바디를 얹었어요. 대포는 포탑 앞 포가(둥근 받침)에 바로 물려요. 머리는 작은 센서탑이에요.</li>
+  <li>크기: 폭은 이족의 약 2배, 길이 약 2.2배, 키는 더 낮아요. 같은 카메라에서 화면을 가장 크게 차지해요.</li>
+  <li>아쉬운 점: 센서탑 밑에 검은 받침판이 보이고, 대포가 차체에 비해 아직 가늘어요. 포탑과 센서탑은 한 모델에서 위아래를 잘라 두 부위로 나눴어요.</li></ul></div>
+ <div class="card"><h2>기체 C · 역관절 이족 포탑형 (새 안)</h2><ul>
+  <li>무릎이 뒤로 꺾이는 새다리형 하체에 팔 없는 둥근 포탑 상체를 얹었어요. 기관포 2문은 포탑 위 양쪽 자리에 바로 물려요.</li>
+  <li>걷기를 누르면 무릎이 뒤로 접히는 걸음으로 움직여요.</li>
+  <li>아쉬운 점: 머리(유격대)가 포탑 앞에 반쯤 묻혀 보여요. 포탑형 전용 작은 머리가 있으면 더 깔끔해요.</li></ul></div>
 </div>
+<div class="card wide"><h2>부위 교체와 장착 자리</h2><ul>
+ <li><b>윗몸 돌려 끼우기</b> 버튼을 누르면 세 하체에 다른 기체의 바디·머리·무기를 바꿔 끼워요(3가지 조합 × 3대). 팔 없는 바디도 사람형 다리·궤도·역관절 어디에나 끼워지고, <b>왼쪽 조각 떨어짐</b>으로 조각이 떨어지면 안쪽 뼈대가 보여요.</li>
+ <li>장착 자리는 바디 형태마다 위치가 달라져야 해요. 바디 모델마다 이름은 같은 4칸(주무장 왼쪽·오른쪽, 위 왼쪽·오른쪽)과 머리 자리 좌표를 함께 저장하는 방식으로 만들었어요. 사람형은 손·어깨, 포탑형은 포탑 옆·위, 전차형은 포탑 앞(포가)·윗면이에요.</li>
+ <li>하체마다 윗면 높이를 저장해 두고, 다른 바디를 끼우면 그 높이에 맞춰 내려앉혀요. 남은 문제: 사람형 바디(팔 있음)를 궤도 위에 끼우면 팔이 차체를 뚫고 내려가요. 팔 있는 바디를 궤도에 끼울 때는 팔 자세를 바꾸거나, 부품 규칙으로 막을지 정해야 해요.</li></ul></div>
 <div class="card wide"><h2>크레딧 사용 (Tripo, 부위 1개 ≈ 45크레딧: 최신 v3.5 + 2K 색 + 금속 재질)</h2>
  <table><tr><th>항목</th><th>개수</th><th>크레딧</th></tr>
  <tr><td>조립 시험용 "말벌" 부위 (그림 4장 → 3D)</td><td>4</td><td>180 (무료 90 + 유료 90)</td></tr>
  <tr><td>기체 A 부위</td><td>4</td><td>180</td></tr>
  <tr><td>기체 B 부위</td><td>4</td><td>180</td></tr>
  <tr><td>기체 B 다시 만들기 (대포, 머리)</td><td>2</td><td>90</td></tr>
- <tr><td><b>합계</b> (유료 구독 뒤 540, 오늘 밤 한도 1,500 중)</td><td>14</td><td><b>630</b></td></tr></table>
+ <tr><td>비인간형 다시 만들기 (궤도 차체, 포탑, 센서탑, 역관절 다리, 포탑 상체)</td><td>5</td><td>225</td></tr>
+ <tr><td><b>합계</b> (유료 구독 뒤 765, 오늘 밤 한도 1,500 중)</td><td>19</td><td><b>855</b></td></tr></table>
  <p class="note">파일 내려받기는 크레딧이 들지 않아요. 한 달 3,000크레딧이면 부위 약 66개를 만들 수 있어요. 0.5~2성 부품 지시서는 72개라 전부 만들면 약 3,240크레딧(다시 만들기 빼고)이에요.</p></div>
 <div class="card wide"><h2>코드 모델과 비교</h2><p>같은 조명·카메라로 시안 1(코드만)과 Tripo 조립 모델을 나란히 놓고, 머리·몸통·하체·무기를 하나씩 바꿔 끼워 보는 화면: <a href="tripo.html" style="color:var(--cy)">코드 vs Tripo 비교 열기</a></p>
  <h3>폰 부담</h3><p>로봇 1대에 그리기 24~43회, 삼각형 약 4만 개. 지금 3D 전투의 코드 로봇(그리기 약 120회)보다 그리기 횟수는 적고, 삼각형은 코드 시안 1(약 3.6만)과 비슷해요. 그림 파일이 부위마다 2K라 메모리를 더 써요(로봇 1대 내려받기 약 6MB). 3대씩 6대가 나오는 전투에서는 그림을 1K로 줄이는 것을 추천해요.</p></div></main>
@@ -147,7 +156,12 @@ function fitGeo(parts,f,mode){const box=new T.Box3();for(const p of parts){p.geo
  else if(mode==='body'){k=f.w/sz.x;t=new T.Vector3(-c.x*k,f.top-box.max.y*k,-c.z*k+f.z)}
  else if(mode==='legs'){k=f.h/sz.y;t=new T.Vector3(-c.x*k,-box.min.y*k,-c.z*k+f.z)}
  else{k=f.len/sz.z;t=new T.Vector3(-c.x*k,-c.y*k+f.y,-c.z*k+f.z)}
- const sx=f.sx||1;for(const p of parts){p.geo.scale(k*sx,k,k);p.geo.translate(t.x*sx,t.y,t.z)}return{k,box:new T.Box3(box.min.clone().multiplyScalar(k).add(t),box.max.clone().multiplyScalar(k).add(t))}}
+ const sx=f.sx||1,sq=f.sz||1;for(const p of parts){p.geo.scale(k*sx,k,k*sq);p.geo.translate(t.x*sx,t.y,t.z*sq)}return{k,box:new T.Box3(box.min.clone().multiplyScalar(k).add(t),box.max.clone().multiplyScalar(k).add(t))}}
+/* 원본 높이(0~1) 범위의 삼각형만 남기고 안 쓰는 정점은 버림: 한 모델에서 일부만 부위로 쓸 때 */
+function keepY(parts,lo,hi){for(const p of parts){const g=split(p.geo,v=>v.y>=lo&&v.y<=hi?'k':'x').k;if(!g){p.geo=new T.BufferGeometry();continue}
+ const I=g.index.array,map=new Map(),idx=[];for(const i of I){if(!map.has(i))map.set(i,map.size);idx.push(map.get(i))}
+ const ng=new T.BufferGeometry();for(const n in g.attributes){const A=g.attributes[n],it=A.itemSize,arr=new Float32Array(map.size*it);for(const [o,nw] of map)for(let c=0;c<it;c++)arr[nw*it+c]=A.getComponent(o,c);ng.setAttribute(n,new T.BufferAttribute(arr,it))}
+ ng.setIndex(idx);ng.computeBoundingSphere();p.geo=ng}}
 /* 삼각형을 무게중심 위치로 나눔(정점은 함께 쓰고 순서표만 나눔 → 메모리 거의 그대로) */
 function split(geo,classify){if(!geo.index){geo=T.mergeVertices(geo)}const I=geo.index.array,P=geo.attributes.position,B={},a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
  for(let i=0;i<I.length;i+=3){a.fromBufferAttribute(P,I[i]);b.fromBufferAttribute(P,I[i+1]);c.fromBufferAttribute(P,I[i+2]);a.add(b).add(c).multiplyScalar(1/3);const k=classify(a);(B[k]||(B[k]=[])).push(I[i],I[i+1],I[i+2])}
@@ -170,6 +184,7 @@ async function buildMachine(M){
  for(const k of['hipR','knR','anR','hipL','knL','anL','neck','shR','elR','handR','shL','elL','handL']){const base=k.replace(/[RL]$/,''),sd=k.endsWith('R')?-1:1,w=jw[base]||jw[k];if(!w)continue;setW(k,[w[0]*(k==='neck'?1:sd),w[1],w[2]])}
  J.root.updateMatrixWorld(true);
  const [H,Bd,L,G]=await Promise.all([M.head.file,M.body.file,M.legs.file,M.gun.file].map(loadPart));
+ [[H,M.head],[Bd,M.body],[L,M.legs],[G,M.gun]].forEach(([arr,c])=>{if(c.keepY)keepY(arr,...c.keepY)});
  if(M.tint)for(const arr of[H,Bd,L,G])for(const p of arr){if(!p.mat.userData.tinted){p.mat.color.multiplyScalar(M.tint);p.mat.userData.tinted=1}}
  const add=(m,left)=>{armor.push(m);if(left)armorL.push(m);return m};
  const dbg=location.search.includes('ortho');
@@ -200,7 +215,7 @@ async function buildMachine(M){
  if(M.frameBox){const [bw,bh,bd,by]=M.frameBox;const core=new T.Mesh(new T.BoxGeometry(bw,bh,bd),FM);core.position.set(0,by,0);J.body.add(core);frame.push(core);for(const sx of[-1,1]){const r=new T.Mesh(new T.CylinderGeometry(.05,.05,bh*1.1,8),HM);r.position.set(sx*bw*.35,by,bd*.52);J.body.add(r);frame.push(r)}}
  for(const s of['R','L']){const sh=JN['sh'+s],el=JN['el'+s],hd=JN['hand'+s];if(!M.body.armless){ball(sh,.1*k);bone(sh,el.position.clone(),.06*k);bone(sh,el.position.clone().add(new T.Vector3(0,0,-.07)),.025,HM);ball(el,.085*k);bone(el,hd.position.clone(),.055*k);ball(hd,.07*k)}
   if(M.legs.type!=='tracks'){const hp=JN['hip'+s],kn=JN['kn'+s],an=JN['an'+s];ball(hp,.11*k);bone(hp,kn.position.clone(),.07*k);bone(hp,kn.position.clone().add(new T.Vector3(0,0,-.08)),.025,HM);ball(kn,.1*k);bone(kn,an.position.clone(),.065*k);ball(an,.085*k);
-   const ft=new T.Mesh(new T.BoxGeometry(.22,.1,.36),FM);ft.position.set(0,-.18,.04);an.add(ft);frame.push(ft)}}
+   if(!M.legs.reverse){const ft=new T.Mesh(new T.BoxGeometry(.22,.1,.36),FM);ft.position.set(0,-.18,.04);an.add(ft);frame.push(ft)}}}
  {const sp=new T.Mesh(new T.CylinderGeometry(.13*k,.15*k,.5,10),FM);sp.position.set(0,.3,0);J.body.add(sp);frame.push(sp);const nk=new T.Mesh(new T.CylinderGeometry(.07,.09,.2,10),FM);nk.position.set(0,.05,0);J.head.add(nk);frame.push(nk)}
  J.legs.updateMatrixWorld(true);
  const bodyY=M.bodyY,tracks=M.legs.type==='tracks',held=M.gun.mount==='hand'||!M.gun.mount,rev=M.legs.reverse;
@@ -216,7 +231,13 @@ async function buildMachine(M){
 const VIEWS=[];
 function addView(name,sub,R){const s=makeStage();s.add(R.root);VIEWS.push({name,sub,R,scene:s,cam:new T.PerspectiveCamera(30,1,.1,100),deb:[]})}
 const MCH=await (await fetch('assets/tripo/machines.json')).json();
-for(const M of MCH.machines)addView(M.name,M.sub,await buildMachine(M));
+// ?mix=k: i번 하체에 (i+k)번 윗몸(바디·머리·무기)을 끼움. 높이는 하체 윗면(legs.top) 차이만큼 옮김
+const MIX=+(new URLSearchParams(location.search).get('mix')||0)%MCH.machines.length;
+function mixed(i){const Ms=MCH.machines,L=Ms[i],U=Ms[(i+MIX)%Ms.length];if(!MIX)return L;const M=JSON.parse(JSON.stringify(U)),dy=L.legs.top-(U.body.seat??U.legs.top);
+ M.legs=JSON.parse(JSON.stringify(L.legs));M.bodyY+=dy;M.body.fit.top+=dy;for(const k in M.body.joints)M.body.joints[k][1]+=dy;
+ M.name=`${L.name.split('·')[0].trim()} 하체 + ${U.name.split('·')[0].trim()} 윗몸`;M.sub=L.sub.split('·')[0]+'·'+U.sub.split('·').slice(1).join('·');return M}
+for(let i=0;i<MCH.machines.length;i++){const M=mixed(i);addView(M.name,M.sub,await buildMachine(M))}
+{const b=document.getElementById('mix');if(MIX)b.classList.add('on');b.textContent=MIX?`윗몸 돌려 끼우기 (${MIX}/2)`:'윗몸 돌려 끼우기';b.onclick=()=>{const q=new URLSearchParams(location.search);const n=(MIX+1)%MCH.machines.length;if(n)q.set('mix',n);else q.delete('mix');location.search=q.toString()}}
 for(const v of VIEWS)v.cam.layers.enableAll();
 
 /* ───────── 조작 ───────── */
