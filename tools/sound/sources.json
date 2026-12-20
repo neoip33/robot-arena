@@ -1,0 +1,1014 @@
+{
+ "sfx_packs": [
+  {
+   "slug": "100-cc0-metal-and-wood-sfx",
+   "title": "100 CC0 metal and wood SFX",
+   "author": "rubberduck",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "used_in": [
+    "casing_heavy",
+    "hc_fire_1",
+    "hc_fire_2",
+    "hc_ready",
+    "hc_reload",
+    "land",
+    "part_attach",
+    "part_break",
+    "part_detach",
+    "penetrate_1",
+    "penetrate_2",
+    "penetrate_3",
+    "shield_break"
+   ]
+  },
+  {
+   "slug": "100-cc0-sfx",
+   "title": "100 CC0 SFX",
+   "author": "rubberduck",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/100-cc0-sfx",
+   "used_in": [
+    "round_start_bell"
+   ]
+  },
+  {
+   "slug": "20-sword-sound-effects-attacks-and-clashes",
+   "title": "20 Sword Sound Effects (Attacks and Clashes)",
+   "author": "StarNinjas",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+   "used_in": [
+    "melee_hit_light_1",
+    "melee_hit_light_2"
+   ]
+  },
+  {
+   "slug": "31-pings-and-metal-filing-sounds",
+   "title": "31 pings and metal filing sounds",
+   "author": "bart",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
+   "used_in": [
+    "overload_alarm",
+    "overload_creak",
+    "ricochet_1",
+    "ricochet_2"
+   ]
+  },
+  {
+   "slug": "33-metal-clang-sounds-cast-iron-pans",
+   "title": "33 metal clang sounds from cast iron pans",
+   "author": "bart",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans",
+   "used_in": [
+    "penetrate_1",
+    "penetrate_2",
+    "penetrate_3",
+    "shield_block_1",
+    "shield_block_2"
+   ]
+  },
+  {
+   "slug": "35-wooden-crackshitsdestructions",
+   "title": "35 wooden cracks/hits/destructions",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+   "used_in": [
+    "building_crack_1"
+   ]
+  },
+  {
+   "slug": "40-cc0-water-splash-slime-sfx",
+   "title": "40 CC0 water / splash / slime SFX",
+   "author": "rubberduck",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+   "used_in": [
+    "chem_spray",
+    "corrode_hit",
+    "corrode_loop",
+    "splash_sink"
+   ]
+  },
+  {
+   "slug": "50-cc0-sci-fi-sfx",
+   "title": "50 CC0 Sci-Fi SFX",
+   "author": "rubberduck",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+   "used_in": [
+    "head_glitch"
+   ]
+  },
+  {
+   "slug": "63-digital-sound-effects-lasers-phasers-space-etc",
+   "title": "63 Digital sound effects",
+   "author": "Kenney",
+   "license": "CC0 (페이지 확인)",
+   "url": "https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc",
+   "used_in": [
+    "cutin_whoosh",
+    "ult_ready"
+   ]
+  },
+  {
+   "slug": "68-workshop-sounds",
+   "title": "68 Workshop Sounds",
+   "author": "bart",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/68-workshop-sounds",
+   "used_in": [
+    "casing_1",
+    "casing_2",
+    "casing_3",
+    "knockback_scrape"
+   ]
+  },
+  {
+   "slug": "7-mechanical-clicks-and-buzzes",
+   "title": "7 mechanical clicks and buzzes",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/7-mechanical-clicks-and-buzzes",
+   "used_in": [
+    "empty_click"
+   ]
+  },
+  {
+   "slug": "75-cc0-breaking-falling-hit-sfx",
+   "title": "75 CC0 breaking / falling / hit sfx",
+   "author": "rubberduck",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+   "used_in": [
+    "building_collapse_2",
+    "debris_1",
+    "part_break",
+    "shield_break"
+   ]
+  },
+  {
+   "slug": "85-short-music-jingles",
+   "title": "85 short music jingles",
+   "author": "Kenney",
+   "license": "CC0 (페이지 확인)",
+   "url": "https://opengameart.org/content/85-short-music-jingles",
+   "used_in": [
+    "jingle_gacha_high",
+    "jingle_gacha_low",
+    "jingle_gacha_mid"
+   ]
+  },
+  {
+   "slug": "air-whoosh",
+   "title": "Air whoosh",
+   "author": "pyranostudios",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/air-whoosh",
+   "used_in": [
+    "cutin_whoosh",
+    "melee_swing_heavy_1",
+    "melee_swing_heavy_2",
+    "melee_swing_light_1",
+    "melee_swing_light_2"
+   ]
+  },
+  {
+   "slug": "battle-at-sea",
+   "title": "Battle at sea",
+   "author": "Thimras",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/battle-at-sea",
+   "used_in": [
+    "building_collapse_1",
+    "building_collapse_2",
+    "explosion_large_1",
+    "explosion_large_2",
+    "hc_fire_1",
+    "hc_fire_2",
+    "robot_down"
+   ]
+  },
+  {
+   "slug": "breaking-rock",
+   "title": "Breaking Rock",
+   "author": "themightyglider",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/breaking-rock",
+   "used_in": [
+    "building_crack_2",
+    "miss_ground"
+   ]
+  },
+  {
+   "slug": "catching-fire",
+   "title": "Catching fire",
+   "author": "themightyglider",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/catching-fire",
+   "used_in": [
+    "fire_ignite"
+   ]
+  },
+  {
+   "slug": "cave-in",
+   "title": "Cave In",
+   "author": "StarNinjas",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/cave-in",
+   "used_in": [
+    "building_collapse_1",
+    "dust_settle"
+   ]
+  },
+  {
+   "slug": "chain-winch-sounds",
+   "title": "Chain winch sounds",
+   "author": "bart",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/chain-winch-sounds",
+   "used_in": [
+    "hc_reload",
+    "overload_creak",
+    "track_loop"
+   ]
+  },
+  {
+   "slug": "chunky-explosion",
+   "title": "Chunky Explosion",
+   "author": "Joth",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/chunky-explosion",
+   "used_in": [
+    "explosion_large_1"
+   ]
+  },
+  {
+   "slug": "defect-motor-loop",
+   "title": "(defect) motor loop",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/defect-motor-loop",
+   "used_in": [
+    "servo_3"
+   ]
+  },
+  {
+   "slug": "electric-buzz",
+   "title": "Electric Buzz",
+   "author": "themightyglider",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/electric-buzz",
+   "used_in": [
+    "elec_loop"
+   ]
+  },
+  {
+   "slug": "electricity-game-sound-pack",
+   "title": "Electricity Game Sound Pack",
+   "author": "faxcorp",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/electricity-game-sound-pack",
+   "used_in": [
+    "building_collapse_1",
+    "elec_hit",
+    "elec_loop",
+    "entrance",
+    "robot_down",
+    "splash_sink",
+    "ult_charge",
+    "weakpoint_break"
+   ]
+  },
+  {
+   "slug": "explosion-somewhere-far",
+   "title": "Explosion somewhere far",
+   "author": "pauliuw",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/explosion-somewhere-far",
+   "used_in": [
+    "explosion_distant"
+   ]
+  },
+  {
+   "slug": "fire-crackling",
+   "title": "Fire Crackling",
+   "author": "AntumDeluge",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/fire-crackling",
+   "used_in": [
+    "fire_loop"
+   ]
+  },
+  {
+   "slug": "flare-ignition",
+   "title": "Flare ignition",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/flare-ignition",
+   "used_in": [
+    "fire_ignite"
+   ]
+  },
+  {
+   "slug": "freeze-spell-0",
+   "title": "Freeze Spell",
+   "author": "artisticdude",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/freeze-spell-0",
+   "used_in": [
+    "ice_hit"
+   ]
+  },
+  {
+   "slug": "gun-reload-sounds",
+   "title": "Gun reload sounds",
+   "author": "SpringySpringo",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/gun-reload-sounds",
+   "used_in": [
+    "sg_reload_in",
+    "sg_reload_out"
+   ]
+  },
+  {
+   "slug": "hit-sounds",
+   "title": "Hit sounds",
+   "author": "pauliuw",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/hit-sounds",
+   "used_in": [
+    "melee_hit_heavy_1",
+    "melee_hit_heavy_2"
+   ]
+  },
+  {
+   "slug": "ice-breakingshattering",
+   "title": "Ice breaking/shattering",
+   "author": "IgnasD",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/ice-breakingshattering",
+   "used_in": [
+    "ice_hit",
+    "ice_shatter"
+   ]
+  },
+  {
+   "slug": "impact",
+   "title": "Impact",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/impact",
+   "used_in": [
+    "building_crack_1",
+    "building_crack_2",
+    "melee_hit_light_1",
+    "melee_hit_light_2",
+    "miss_ground",
+    "penetrate_1",
+    "penetrate_2",
+    "penetrate_3",
+    "weakpoint_break"
+   ]
+  },
+  {
+   "slug": "interface-sounds",
+   "title": "Interface Sounds",
+   "author": "Kenney",
+   "license": "CC0 (페이지 확인)",
+   "url": "https://opengameart.org/content/interface-sounds",
+   "used_in": [
+    "dmg_count",
+    "head_glitch",
+    "ui_back",
+    "ui_click",
+    "ui_close",
+    "ui_error",
+    "ui_open",
+    "ult_ready"
+   ]
+  },
+  {
+   "slug": "jump-landing",
+   "title": "Jump Landing",
+   "author": "Macro",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/jump-landing",
+   "used_in": [
+    "land"
+   ]
+  },
+  {
+   "slug": "machine-shutting-down",
+   "title": "Machine shutting down",
+   "author": "Cough-E",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/machine-shutting-down",
+   "used_in": [
+    "robot_down"
+   ]
+  },
+  {
+   "slug": "mech-stomp-step-sound",
+   "title": "Mech Stomp / Step Sound",
+   "author": "hc",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/mech-stomp-step-sound",
+   "used_in": [
+    "entrance",
+    "step_biped_1",
+    "step_biped_2",
+    "step_biped_3",
+    "step_biped_4",
+    "step_heavy_1",
+    "step_heavy_2"
+   ]
+  },
+  {
+   "slug": "mechanical-explosion",
+   "title": "Mechanical Explosion",
+   "author": "Spring Spring",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/mechanical-explosion",
+   "used_in": [
+    "explosion_small_2"
+   ]
+  },
+  {
+   "slug": "mechanical-sounds",
+   "title": "Mechanical Sounds",
+   "author": "BMacZero",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/mechanical-sounds",
+   "used_in": [
+    "hc_ready",
+    "part_attach",
+    "sg_fire_1",
+    "sg_fire_2",
+    "sg_fire_3"
+   ]
+  },
+  {
+   "slug": "metal-footsteps-on-concrete",
+   "title": "Metal footsteps on concrete",
+   "author": "Thimras",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/metal-footsteps-on-concrete",
+   "used_in": [
+    "land",
+    "step_biped_1",
+    "step_biped_2",
+    "step_biped_3",
+    "step_biped_4",
+    "step_heavy_1",
+    "step_heavy_2",
+    "track_loop"
+   ]
+  },
+  {
+   "slug": "metal-impact-sounds",
+   "title": "Metal Impact Sounds",
+   "author": "BMacZero",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/metal-impact-sounds",
+   "used_in": [
+    "ricochet_3",
+    "shield_block_1",
+    "shield_block_2"
+   ]
+  },
+  {
+   "slug": "missile-sound",
+   "title": "Missile sound",
+   "author": "mikeask",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/missile-sound",
+   "used_in": [
+    "missile_launch_1",
+    "missile_launch_2"
+   ]
+  },
+  {
+   "slug": "motor-sound-effect",
+   "title": "Motor Sound Effect",
+   "author": "EZduzziteh",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/motor-sound-effect",
+   "used_in": [
+    "servo_1",
+    "turret_turn_loop"
+   ]
+  },
+  {
+   "slug": "moving-boulder",
+   "title": "Moving Boulder",
+   "author": "themightyglider",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/moving-boulder",
+   "used_in": [
+    "melee_hit_heavy_1",
+    "melee_hit_heavy_2",
+    "step_heavy_1",
+    "step_heavy_2"
+   ]
+  },
+  {
+   "slug": "rocket-engine",
+   "title": "Rocket Engine",
+   "author": "theMinesAreShakin",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/rocket-engine",
+   "used_in": [
+    "missile_fly_loop"
+   ]
+  },
+  {
+   "slug": "rocket-launch",
+   "title": "Rocket launch",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/rocket-launch",
+   "used_in": [
+    "missile_launch_1"
+   ]
+  },
+  {
+   "slug": "sci-fi-sounds",
+   "title": "Sci-Fi Sounds",
+   "author": "Kenney",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/sci-fi-sounds",
+   "used_in": [
+    "explosion_large_2",
+    "explosion_small_1",
+    "explosion_small_2",
+    "missile_fly_loop",
+    "missile_launch_2",
+    "ricochet_1",
+    "ricochet_2",
+    "ricochet_3",
+    "shield_break",
+    "turret_turn_loop",
+    "ult_charge"
+   ]
+  },
+  {
+   "slug": "sci-fi-vehicle-sound",
+   "title": "Sci-Fi Vehicle Sound",
+   "author": "Ogrebane",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/sci-fi-vehicle-sound",
+   "used_in": [
+    "servo_2"
+   ]
+  },
+  {
+   "slug": "scrapes",
+   "title": "Scrapes",
+   "author": "AntumDeluge",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/scrapes",
+   "used_in": [
+    "penetrate_1",
+    "penetrate_2",
+    "penetrate_3"
+   ]
+  },
+  {
+   "slug": "short-alarm",
+   "title": "Short alarm",
+   "author": "yd",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/short-alarm",
+   "used_in": [
+    "overload_alarm",
+    "weakpoint_break"
+   ]
+  },
+  {
+   "slug": "steam-boiler-sound-loop",
+   "title": "Steam boiler sound loop",
+   "author": "bart",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/steam-boiler-sound-loop",
+   "used_in": [
+    "track_loop"
+   ]
+  },
+  {
+   "slug": "steam-release-sounds",
+   "title": "Steam release sounds",
+   "author": "bart",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/steam-release-sounds",
+   "used_in": [
+    "chem_spray",
+    "corrode_hit",
+    "entrance"
+   ]
+  },
+  {
+   "slug": "stone-rock-or-wood-moved-sound",
+   "title": "Stone, rock or wood moved sound",
+   "author": "pauliuw",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/stone-rock-or-wood-moved-sound",
+   "used_in": [
+    "debris_2"
+   ]
+  },
+  {
+   "slug": "swishes-sound-pack",
+   "title": "Swishes Sound Pack",
+   "author": "artisticdude",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/swishes-sound-pack",
+   "used_in": [
+    "melee_swing_heavy_1",
+    "melee_swing_heavy_2",
+    "melee_swing_light_1",
+    "melee_swing_light_2",
+    "ricochet_1",
+    "ricochet_2",
+    "ricochet_3"
+   ]
+  },
+  {
+   "slug": "synthesized-fire-sound-effect",
+   "title": "Synthesized Fire Sound Effect",
+   "author": "Spring Spring",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/synthesized-fire-sound-effect",
+   "used_in": [
+    "tree_fire"
+   ]
+  },
+  {
+   "slug": "the-free-firearm-sound-library",
+   "title": "The Free Firearm Sound Library",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (올린 사람 bart)",
+   "license": "CC0 (페이지 확인)",
+   "url": "https://opengameart.org/content/the-free-firearm-sound-library",
+   "used_in": [
+    "hc_fire_1",
+    "hc_fire_2",
+    "sg_fire_1",
+    "sg_fire_2",
+    "sg_fire_3"
+   ]
+  },
+  {
+   "slug": "tiny-naval-battle-sounds-set",
+   "title": "Tiny Naval Battle Sounds Set",
+   "author": "qubodup",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/tiny-naval-battle-sounds-set",
+   "used_in": [
+    "explosion_small_1",
+    "sg_fire_1",
+    "sg_fire_2",
+    "sg_fire_3",
+    "splash_sink"
+   ]
+  },
+  {
+   "slug": "voiceover-pack-fighter-40-taunts",
+   "title": "Voiceover Pack: Fighter (40+ taunts)",
+   "author": "Kenney",
+   "license": "CC0 (페이지 확인)",
+   "url": "https://opengameart.org/content/voiceover-pack-fighter-40-taunts",
+   "used_in": [
+    "round_start_bell",
+    "voice_fight",
+    "voice_final_round",
+    "voice_ready",
+    "voice_round_1",
+    "voice_round_2",
+    "voice_winner"
+   ]
+  }
+ ],
+ "music": [
+  {
+   "name": "title_play_now",
+   "role": "타이틀·주제곡",
+   "title": "Anime-esque Intro-Outro Theme",
+   "author": "CleytonKauffman",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/anime-esque-intro-outro-theme",
+   "loop": false,
+   "ko": "애니 오프닝풍 짧은 곡(34초). 타이틀 화면, 예고편"
+  },
+  {
+   "name": "assembly_hero_preparing",
+   "role": "조립·메뉴",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "신스 영웅풍, 차분하게 반복. 조립 화면 1순위"
+  },
+  {
+   "name": "assembly_starlightsaber",
+   "role": "조립·메뉴",
+   "title": "Starlightsaber",
+   "author": "iamoneabe",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/starlightsaber",
+   "loop": true,
+   "ko": "영웅풍 오케스트라, 반복. 조립 화면 2순위"
+  },
+  {
+   "name": "battle_determination",
+   "role": "일반 전투",
+   "title": "Determination - Anime Style Music",
+   "author": "HydroGene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/determination-anime-style-music",
+   "loop": true,
+   "ko": "애니풍 록·메탈, 끊김 없이 반복. 일반전 1순위"
+  },
+  {
+   "name": "battle_hero_marching",
+   "role": "일반 전투",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "빠른 신스 영웅풍. 일반전 2순위"
+  },
+  {
+   "name": "battle_theme_a",
+   "role": "일반 전투",
+   "title": "Battle Theme A",
+   "author": "cynicmusic",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/battle-theme-a",
+   "loop": true,
+   "ko": "금관·현악 전투곡. 일반전 3순위"
+  },
+  {
+   "name": "boss_jrpg_rock_intro",
+   "role": "보스",
+   "title": "JRPG Epic Rock Battle Theme #1",
+   "author": "HydroGene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+   "loop": false,
+   "ko": "보스곡 1순위의 도입부(2초), 끝나면 아래 반복부로"
+  },
+  {
+   "name": "boss_jrpg_rock_loop",
+   "role": "보스",
+   "title": "JRPG Epic Rock Battle Theme #1",
+   "author": "HydroGene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+   "loop": true,
+   "ko": "보스곡 1순위 반복부. 서사적인 록"
+  },
+  {
+   "name": "boss_symphonic_metal_opening",
+   "role": "보스",
+   "title": "Boss Battle #2 [Symphonic Metal]",
+   "author": "nene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/boss-battle-2-symphonic-metal",
+   "loop": false,
+   "ko": "보스곡 2순위 도입부 (원본 압축 파일의 이름이 거꾸로라 바로잡음)"
+  },
+  {
+   "name": "boss_symphonic_metal_loop",
+   "role": "보스",
+   "title": "Boss Battle #2 [Symphonic Metal]",
+   "author": "nene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/boss-battle-2-symphonic-metal",
+   "loop": true,
+   "ko": "보스곡 2순위 반복부. 금관이 들어간 심포닉 메탈"
+  },
+  {
+   "name": "boss_epic_orchestra",
+   "role": "보스",
+   "title": "Boss Battle Music",
+   "author": "Juhani Junkala (SubspaceAudio)",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/boss-battle-music",
+   "loop": true,
+   "ko": "보스곡 3순위. 웅장한 오케스트라, 끊김 없이 반복"
+  },
+  {
+   "name": "final_unchained_destiny",
+   "role": "결승",
+   "title": "Unchained Destiny [Rock]",
+   "author": "nene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/unchained-destiny-rock",
+   "loop": true,
+   "ko": "결승 1순위. 현악 + 록, 도입부 뒤 반복"
+  },
+  {
+   "name": "final_hero_fighting",
+   "role": "결승",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "결승 2순위. 신스 영웅풍 보스곡"
+  },
+  {
+   "name": "final_determined_pursuit",
+   "role": "결승",
+   "title": "Determined Pursuit (epic orchestra loop)",
+   "author": "Emma_MA",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/determined-pursuit-epic-orchestra-loop",
+   "loop": true,
+   "ko": "결승 3순위. 급박한 현악과 호른"
+  },
+  {
+   "name": "win_heavy_fanfare",
+   "role": "승리",
+   "title": "Victory Fanfare Short",
+   "author": "cynicmusic",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/victory-fanfare-short",
+   "loop": false,
+   "ko": "승리 팡파르 1순위(12초). 금관"
+  },
+  {
+   "name": "win_brass_fanfare",
+   "role": "승리",
+   "title": "Just a random fanfare",
+   "author": "Spring Spring",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/just-a-random-fanfare",
+   "loop": false,
+   "ko": "승리 팡파르 2순위(12초). 금관·심벌"
+  },
+  {
+   "name": "result_hero_joyful",
+   "role": "결과 화면",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "이긴 뒤 결과·보상 화면 반복곡"
+  },
+  {
+   "name": "lose_hero_sadness",
+   "role": "패배",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "패배 화면 곡"
+  }
+ ]
+}
