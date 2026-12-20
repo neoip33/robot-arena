@@ -20,11 +20,11 @@ main{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding:8px 18px 18p
 .panel{background:var(--pn);border:1px solid var(--ln);border-radius:6px;position:relative;backdrop-filter:blur(6px)}
 .ttl{position:absolute;top:-11px;left:14px;z-index:2;background:var(--bg);border:1px solid var(--ln2);border-radius:6px;padding:1px 10px;
  font-family:'Orbit';font-size:13px;color:var(--cy);letter-spacing:1px}
-#view3d{width:100%;height:440px;display:block;touch-action:none;cursor:grab;border-radius:6px;
+#view3d{width:100%;height:400px;display:block;touch-action:none;cursor:grab;border-radius:6px;
  background:radial-gradient(circle at 50% 45%,#1d3650 0,#122437 55%,#0a1420 100%)}
 #view3d:active{cursor:grabbing}
 .hint{position:absolute;right:10px;bottom:8px;color:var(--mu);font-size:12px;pointer-events:none}
-.pixwrap{height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:6px;
+.pixwrap{height:100%;min-height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:6px;
  background:linear-gradient(#0f1d2c 0 62%,#2c4a63 62% 62.4%,#13283b 62.4% 100%);image-rendering:pixelated}
 #pix{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .small{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:13px}
@@ -43,7 +43,9 @@ button:active{background:rgba(127,232,255,.2)}
 .dev{grid-column:1/-1;border:1px dashed var(--ln);border-radius:6px;background:rgba(0,0,0,.2);padding:6px 10px;color:var(--mu)}.dev summary{cursor:pointer;font-weight:600}
 .devg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
 @media(max-width:700px){.devg{grid-template-columns:1fr 1fr}}
-.pal{margin:6px 0}.pfilter{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:6px;color:var(--mu);font-size:12px}.pfilter button{padding:2px 8px;font-size:12px}
+.vwrap{position:relative}.dock{border-top:1px solid var(--ln);padding:6px 8px 8px}.dockh{font-family:'Orbit','IBM Plex Sans KR';font-size:12px;color:var(--cy);letter-spacing:.5px;margin-bottom:4px}
+main>.panel{min-width:0}.dock .cards{gap:5px}.dock .card{flex:0 0 auto;width:86px;padding:3px 4px}.dock .card img{width:76px;height:50px}.dock .card small{font-size:9px}
+.pal{margin:0}.pfilter{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:6px;color:var(--mu);font-size:12px}.pfilter button{padding:2px 8px;font-size:12px}
 .cards{display:flex;gap:6px;flex-wrap:wrap}
 .card{border:1px solid var(--ln);border-radius:6px;background:var(--pn2);padding:4px 6px;width:108px;cursor:grab;touch-action:none;user-select:none;text-align:center;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--cy);transform:translateY(-1px)}
@@ -115,7 +117,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 @media (max-width:760px){
  main{grid-template-columns:1fr;padding:8px 10px 14px;gap:22px}
  h1{font-size:21px}
- #view3d{height:320px}.pixwrap{height:300px}
+ #view3d{height:300px}.pixwrap{height:300px;min-height:0}
  .ctrl{grid-template-columns:1fr 1fr}.rec{grid-column:1/-1}.stats{grid-template-columns:1fr}.area{grid-template-columns:1fr 1fr}
 }
 </style></head>
@@ -125,7 +127,7 @@ input[type=range]{accent-color:var(--am);height:28px}
  <div class="sub">3D 모델 하나로 조립 화면과 전투 도트를 함께 만드는 시제품. 하체를 바꾸면 양쪽이 같이 바뀝니다.</div>
 </header>
 <main>
- <section class="panel"><div class="ttl">3D 조립 화면</div><canvas id="view3d"></canvas><div class="hint">끌어서 돌리기 · 휠/두 손가락으로 확대</div></section>
+ <section class="panel p3d"><div class="ttl">3D 조립 화면</div><div class="vwrap"><canvas id="view3d"></canvas><div class="hint">끌어서 돌리기 · 휠/두 손가락으로 확대</div></div><div class="dock"><div class="dockh">④ 무기·방패 · 카드를 바로 위 로봇에 끌어다 놓기</div><div class="pal" id="palette"></div></div></section>
  <section class="panel"><div class="ttl">전투 도트 (같은 모델)</div>
   <div class="pixwrap"><canvas id="pix"></canvas>
    <div class="small">실제 크기 <canvas id="pix1"></canvas></div></div>
@@ -135,7 +137,7 @@ input[type=range]{accent-color:var(--am);height:28px}
   <div class="slot" id="slotLegs"><b>① 하체 · 적재량을 정해요</b><div class="btns" id="legBtns"></div></div>
   <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div><div class="btns" style="margin-top:6px"><button id="torsoBtn">몸통 돌려 보기</button></div></div>
   <div class="slot" id="slotHead" style="grid-column:span 2"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small></div>
-  <div class="slot" id="slotWeapon" style="grid-column:1/-1"><b>④ 무기·방패 · 카드를 끌어다 로봇 몸 아무 데나 붙이기 (무기 최대 4개, 방패는 제한 없음)</b><div class="pal" id="palette"></div><div id="equipList"></div><small id="shieldInfo" style="display:block;margin:2px 0 4px;color:var(--mu)"></small><small id="dragInfo">아래 카드를 3D 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small></div>
+  <div class="slot" id="slotWeapon" style="grid-column:1/-1"><b>④ 붙인 무기·방패 · 등급과 탄 고르기 (무기 최대 4개, 방패는 제한 없음)</b><div id="equipList"></div><small id="shieldInfo" style="display:block;margin:2px 0 4px;color:var(--mu)"></small><small id="dragInfo">3D 화면 밑의 카드를 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small></div>
   <div class="slot" id="slotArmor" style="grid-column:1/-1"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 보기 켜기</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
   <div class="slot" id="slotGo" style="grid-column:1/-1"><b>⑤ 출전 · 상대 팀 선봉 고르기 (나머지 둘이 뒤따라요)</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button></div>
   <div class="rec" id="rec"></div>
