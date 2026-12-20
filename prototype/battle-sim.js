@@ -22,12 +22,12 @@ const C = {
   bodies: {
     경량: { wt: 15, hp: 100, armor: 30 },
     표준: { wt: 25, hp: 120, armor: 60 },
-    중장갑: { wt: 40, hp: 150, armor: 140 },
+    중장갑: { wt: 40, hp: 140, armor: 140 },
   },
   head: { wt: 5, hp: 40, armor: 15 },
   weaponArmor: { 원거리: 5, 한손: 30, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정)
   weapons: {
-    말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 50, dmg: 4, rof: 8, mag: 40, reload: 3, pen: [45, 22], range: 24, speed: 40, acc: .85, pref: 8 },
+    말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 50, dmg: 4, rof: 8, mag: 40, reload: 3, pen: [80, 40], range: 24, speed: 40, acc: .85, pref: 8 },
     대포: { name: '천둥포', kind: '대구경', wt: 50, hp: 50, dmg: 40, rof: .5, mag: 4, reload: 6, pen: [160, 160], range: 60, speed: 120, acc: .8, pref: 30 },
     검: { name: '한손검', kind: '근접', hands: 1, wt: 20, hp: 75, dmg: 16, rof: 1.2, mag: 0, reload: 0, pen: [120, 120], range: 3, speed: 0, acc: .9, pref: 1.5 },
     부식포: { name: '부식포', kind: '화학', wt: 25, hp: 50, dmg: 4, rof: 3, mag: 15, reload: 4, pen: null, range: 20, speed: 30, acc: .8, pref: 14, grade: 3, headGauge: 2, stack: .03, stackMax: 20 },
@@ -42,7 +42,10 @@ const C = {
   weakRatio: .5, penGauge: .5,
   headStun: { acc: .7, rof: .8, dodge: .7, dur: 4 },
   headDead: { acc: .8, rof: .8, dodge: .7 },
-  overload: { spdPer5: .1, spdMax: .8, expo: 1.5, self: .02 },
+  overload: { spdPer5: .1, spdMax: .8, expo: 2.5, self: .06, acc: .6 },   // 밸런스 PR 7: 게이지 1+2.5r, 자체 파손 초당 6r%(서 있으면 절반), 명중 -0.6r
+  multiFire: 1.15,   // 밸런스 PR 7: 무기 n개면 각 무기 발사 속도 ÷(1+1.15×(n-1))
+  partialPen: 3,     // 밸런스 PR 7: 못 뚫어도 (관통÷두께)³만큼 들어감(최소는 탄의 기본값)
+  bodyMove: { 경량: 1.05, 표준: 1, 중장갑: .8 },
   dodgeK: 4, dodgeMax: .7,
   zones: 3,                                     // 부위마다 3칸(위·가운데·아래). 맞은 칸의 장갑으로 관통 계산
   corrode: { pct: [.10, .13, .16, .19, .22, .26, .30, .35, .40, .50], cells: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], hold: 6, regen: .05 },   // 화학 등급별 약화%·칸 수, 6초 뒤 초당 5%p 회복
@@ -158,7 +161,7 @@ function shoot(S, a, b, aw, bw, w) {
   const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
   S.events.push(ev);
-  if (R() > (w.acc + brain(a).acc) * (1 - d / 100) * headMul(a, 'acc')) { a.st.miss++; ev.res = 'miss'; return; }
+  if (R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r) * (1 - d / 100) * headMul(a, 'acc')) { a.st.miss++; ev.res = 'miss'; return; }
   if (ranged) {
     // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
     const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
@@ -215,7 +218,7 @@ function shoot(S, a, b, aw, bw, w) {
     if (isAP) { const r = R(); mult = r < C.angle[0][0] ? 1 : r < C.angle[0][0] + C.angle[1][0] ? C.angle[1][1] : 0; }
     const eff = b.armor[part] * SD.armor * (1 - b.zone[part][cell].c) * (mult || 1);
     if (mult !== 0 && pen >= eff) { a.st.pens++; b.st.enemyPens++; gaugeMul = 1 + C.penGauge; ev.res = 'pen'; }
-    else { dmg *= w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail; a.st.bounces++; ev.res = 'bounce'; }
+    else { const base = w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail, part = mult === 0 ? 0 : Math.pow(Math.min(1, pen / eff), C.partialPen); dmg *= Math.max(base, part); a.st.bounces++; ev.res = 'bounce'; }
     if (w.kind !== '근접' && (part === 'legs' || part === 'weapon')) dmg *= ammo.breaker;
   }
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
@@ -233,7 +236,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   const d = dist(a, b), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기, br = brain(a);
   let pref = alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1;
   const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? 0 : .4) : 1, stop = a.t.leg > 0 ? 0 : 1;
-  const spd = a.L.spd * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1);
+  const bm = C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1);
   const toE = angTo(a, b), away = toE + Math.PI;
   // 어디로 갈지(목표 지점) 고르기
   let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
@@ -257,7 +260,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   let vx = 0, vy = 0; const gd = Math.hypot(gx - a.x, gy - a.y);
   if (gd > .6) { vx = (gx - a.x) / gd * spd; vy = (gy - a.y) / gd * spd; }
   if (mode === '거리' || mode === '돌기' || a.order === '피해라') {
-    const st = a.L.strafe * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
+    const st = a.L.strafe * bm * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
     vx += Math.cos(pa) * st; vy += Math.sin(pa) * st;
     if ((a.y < 1.6 && Math.sin(pa) < 0) || (a.y > C.depth - 1.6 && Math.sin(pa) > 0) || S.R() < dt * .25) a.zdir *= -1; }
   // 하체는 움직이는 방향으로 돌고(하체 회전 속도), 캐터필러는 돌아가는 동안 느림
@@ -273,7 +276,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   const nd = dist(a, b); if (nd < 1) { a.x -= Math.cos(toE) * (1 - nd); a.y -= Math.sin(toE) * (1 - nd); }
   a.moving = vm > .3;
   const strafe = vm;
-  if (a.ld.self > 0 && (a.moving || strafe > 0) && a.hp.legs > 0) { const sd = a.max.legs * a.ld.self * dt; a.hp.legs = Math.max(0, a.hp.legs - sd); a.st.selfDmg += sd; }
+  if (a.ld.self > 0 && (a.moving || strafe > 0) && a.hp.legs > 0) { const sd = a.max.legs * a.ld.self * dt * (a.moving ? 1 : .5); a.hp.legs = Math.max(0, a.hp.legs - sd); a.st.selfDmg += sd; }
   // 무기마다 자기 탄창·재장전으로 따로 쏨. 무기가 다 부서지면 박치기
   const list = alive.length ? alive : [a.punch || (a.punch = { w: C.weapons.박치기, part: 'weapon', ammo: 0, reloadT: 0, cd: .5, jam: 0 })];
   // 머리 등급 = 사격 통제: 한꺼번에 쏠 수 있는 무기 수(1성 1개, 3성 2개, 5성 4개). 나머지는 앞 무기가 재장전할 때 번갈아 쏨
@@ -288,7 +291,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (d > gw.range && gw.kind === '근접') continue;
     if (d > gw.range * 2.2) continue;       // 너무 멀면 안 쏨
     shoot(S, a, b, aw, bw, gw);
-    g.cd = 1 / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1));
+    g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1));
     if (gw.mag) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
   }
   const m = a.guns[0]; a.ammo = m.ammo; a.reloadT = m.reloadT;

@@ -42,6 +42,9 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
 .pal{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.pal div{border:3px solid var(--ink);background:var(--ye);padding:6px 9px;font-weight:700;cursor:grab;touch-action:none;user-select:none;box-shadow:3px 3px 0 var(--ink)}.pal small{display:block;font-weight:400;font-size:11px}
 .eq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:2px dashed #999;padding:4px 0}.eq b{min-width:64px}.eq button{padding:2px 7px}
 .ghost{position:fixed;pointer-events:none;z-index:99;border:3px solid var(--ink);background:var(--ye);padding:6px 9px;font-weight:700;opacity:.85;transform:translate(-50%,-50%)}
+.team .btns button{min-width:110px}.team .btns button small{display:block;font-size:11px}
+.pit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.pit .rb{border:3px solid var(--ink);background:#fff;padding:6px}.pit .rb.cur{outline:3px solid var(--re)}.pit .rb.dead{opacity:.45}.pit .rb .mini{height:6px;background:#ddd;margin:2px 0}.pit .rb .mini i{display:block;height:100%;background:#2fb14a}
+@media(max-width:700px){.pit{grid-template-columns:1fr}}
 .stars{font-weight:700;margin:4px 0}.stars.over{color:var(--re)}
 button:disabled{opacity:.45;cursor:not-allowed}
 .stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -113,13 +116,14 @@ input[type=range]{accent-color:var(--re);height:28px}
    <div class="small">실제 크기 <canvas id="pix1"></canvas></div></div>
  </section>
  <section class="panel ctrl"><div class="ttl">부품</div>
+  <div class="slot team" id="slotTeam" style="grid-column:1/-1"><b>내 팀 3대 · 3대 전멸전 (팀 별 합계 33성)</b><div class="btns" id="teamBtns"></div><small id="teamInfo"></small></div>
   <div class="slot" id="slotLegs"><b>① 하체 · 적재량을 정해요</b><div class="btns" id="legBtns"></div></div>
   <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div><div class="btns" style="margin-top:6px"><button id="torsoBtn">몸통 돌려 보기</button></div></div>
   <div class="slot" id="slotHead"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small></div>
   <div class="slot" id="slotWeapon" style="grid-column:span 2"><b>④ 무기 · 끌어다 로봇 몸 아무 데나 붙이기 (최대 4개)</b><div class="pal" id="palette"></div><div id="equipList"></div><small id="dragInfo">아래 카드를 3D 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small><div class="btns" id="ammoBtns" style="margin-top:6px"></div><small id="ammoInfo"></small></div>
   <div class="slot" id="slotShield"><b>⑤ 방패 · 빠른 자리 (④에서 끌어다 붙여도 돼요)</b><div class="btns" id="shieldBtns"></div><small id="shieldInfo"></small></div>
   <div class="slot" id="slotArmor" style="grid-column:span 3"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 보기 켜기</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
-  <div class="slot" id="slotGo" style="grid-column:span 3"><b>⑥ 출전 · 상대 고르기</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button></div>
+  <div class="slot" id="slotGo" style="grid-column:span 3"><b>⑥ 출전 · 상대 팀 선봉 고르기 (나머지 둘이 뒤따라요)</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button></div>
   <div class="rec" id="rec"></div>
   <details class="dev"><summary>개발용 도구 (플레이어에게는 안 보여요)</summary><div class="devg">
   <div class="slot" style="grid-column:span 2"><b>하중 시험 · 짐을 더 실어 보기</b><input type="range" id="extra" min="0" max="80" step="5" value="0" aria-label="추가 짐" style="width:100%"><small id="extraTxt">추가 짐 0</small></div>
@@ -135,7 +139,7 @@ input[type=range]{accent-color:var(--re);height:28px}
 <div id="battle" role="dialog" aria-label="전투">
  <div class="bwrap">
   <div class="btop"><h2 id="bTitle">전투</h2><span id="bTime"></span>
-   <div class="sp"><button data-sp=".5">슬로우 ×½</button><button data-sp="1" class="on">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button id="bSkip">결과로</button></div></div>
+   <div class="sp"><button data-sp=".5">슬로우 ×½</button><button data-sp="1" class="on">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button id="bSkip">라운드 건너뛰기</button></div></div>
   <canvas id="bcv" width="480" height="240"></canvas>
   <div class="legend"><span>튕김=못 뚫음(10%)</span><span style="color:#fff">숫자=관통</span><span style="color:#ffd21f">약점!</span><span style="color:#6fb6ff">막음=방패</span><span style="color:#a8ff9a">부식(오른쪽 3칸=맞은 자리)</span><span style="color:#ff9a1f">재장전 · 측면!/후면!=얇은 쪽에 맞음</span><span>바닥 흰 화살표=하체 방향, 노란 화살표=몸통 방향</span></div>
   <div class="ords">이동 지시 <button data-o="붙어라">붙어라</button><button data-o="벌려라">벌려라</button><button data-o="피해라">피해라</button><button data-o="돌아라">돌아 들어가라</button><span id="ordLeft"></span></div>
@@ -352,8 +356,10 @@ const head=makeHead();body.J.neck.add(head);
 const gun=makeGun();body.J.handR.add(gun.g);gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6;tag(body.g,0);tag(gun.g,2);tag(head,3);
 let legs=null,legKey='이족';
 function setLegs(k){
- if(legs){robot.remove(legs.g);legs.g.traverse(o=>{o.geometry&&o.geometry.dispose()})}
- legKey=k;legs=LEGS[k].make();robot.add(legs.g);tag(legs.g,1);applySize();
+ const kids=[];   // 하체에 붙인 무기·방패는 새 하체로 옮김
+ if(legs){for(const c of[...legs.g.children])if(c.userData.equip){kids.push([c,c.position.clone(),c.rotation.clone()]);legs.g.remove(c)}
+  robot.remove(legs.g);legs.g.traverse(o=>{o.geometry&&o.geometry.dispose()})}
+ legKey=k;legs=LEGS[k].make();robot.add(legs.g);tag(legs.g,1);for(const[c,p,r]of kids){legs.g.add(c);c.position.copy(p);c.rotation.copy(r)}applySize();
  document.querySelectorAll('#legBtns button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  showStats();for(const id of['view3d','pix'])flash(document.getElementById(id));
 }
@@ -474,8 +480,9 @@ const SIM=window.BattleSim;let BATTLE=false;
 const BODY_T={경량:{k:1},표준:{k:1.06},중장갑:{k:1.13}};let BODY='경량',AMMO='철갑탄',SHIELD=null,HEADG=3;
 const HEAD_TXT={1:'정해진 순서로만 움직여요. 보이는 곳 아무 데나 쏘고 회피 반응이 느려요.',3:'가끔(30%) 약해진 곳을 골라 노리고, 재장전 때 거리를 벌려요.',5:'자주(70%) 부식된 칸·고장 직전 부위·방패 없는 곳을 노리고, 상대 장전 타이밍에 맞춰 피해요.'};
 let WG=3;
-function updStars(){const st=SIM.starsOf(myBuild()),B=SIM.STARS.budget,el=document.getElementById('starInfo'),go=document.getElementById('goBtn');if(!el)return;
- el.className='stars'+(st>B?' over':'');el.textContent=`별 합계 ${st} / ${B}성 (3대 33성을 한 대에 11성씩)`+(st>B?` · ${st-B}성 넘쳤어요. 머리나 무기 등급을 낮추거나, 무기·방패를 떼야 출전할 수 있어요`:` · 하체 2 + 바디 2 + 머리 ${HEADG} + 무기 ${EQUIP.map(e=>e.grade).join('+')}${SHIELD?' + 방패 1':''}`);go.disabled=st>B}
+function teamStars(){return TEAM.map((t,i)=>i===CUR?SIM.starsOf(myBuild()):SIM.starsOf(buildOf(t)))}
+function updStars(){const el=document.getElementById('starInfo'),go=document.getElementById('goBtn');if(!el||typeof TEAM==='undefined')return;const ts=teamStars(),st=ts[CUR],tot=ts.reduce((a,b)=>a+b,0),B=SIM.STARS.budget*3;
+ el.className='stars'+(tot>B?' over':'');el.textContent=`${CUR+1}호 ${st}성 (하체 2 + 바디 2 + 머리 ${HEADG} + 무기 ${EQUIP.map(e=>e.grade).join('+')}${SHIELD?' + 방패 1':''}) · 팀 합계 ${tot} / ${B}성`+(tot>B?` · ${tot-B}성 넘쳤어요. 머리·무기 등급을 낮추거나 무기·방패를 떼야 출전할 수 있어요`:'');go.disabled=tot>B;renderTeam()}
 function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구 머리 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`;updStars()}
 function applyBody(){const k=BODY_T[BODY].k;body.g.scale.set(SIZE.body*k,SIZE.body,SIZE.body*k)}
 const _applySize=applySize;applySize=function(){_applySize();if(body&&BODY_T)applyBody()};
@@ -488,7 +495,7 @@ function setAmmo(k){AMMO=k;document.querySelectorAll('#ammoBtns button').forEach
 /* 방패: 카메라 쪽(전투 화면에서 보이는 쪽)에 붙여 그 부위를 가림 → 가린 면적만큼 방패가 대신 맞음 */
 let shieldG=null;
 function makeShield(h,d){const g=new T.Group();piece(cbox(.1,h,d,.04),'blue',g,0,0,0);piece(cbox(.12,h*.82,d*.18,.02),'yellow',g,-.01,0,d*.3);
- detail(cbox(.04,h*.6,.05,.01),'dark',g,-.06,0,-d*.15);tag(g,4);return g}
+ detail(cbox(.04,h*.6,.05,.01),'dark',g,-.06,0,-d*.15);tag(g,4);g.userData.equip=true;return g}
 function setShield(k){SHIELD=k;WT.방패=k?SIM.C.shield.wt:0;setTimeout(updStars);
  if(shieldG){shieldG.parent&&shieldG.parent.remove(shieldG);shieldG=null}
  if(k==='head'){shieldG=makeShield(.62,.72);body.g.add(shieldG);shieldG.position.set(-.5,1.32,.18);shieldG.rotation.y=-.35}
@@ -499,11 +506,33 @@ function setShield(k){SHIELD=k;WT.방패=k?SIM.C.shield.wt:0;setTimeout(updStars
  const ab=document.getElementById('ammoBtns');for(const k of['철갑탄','고폭탄']){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>setAmmo(k);ab.appendChild(b)}
  const hb=document.getElementById('headBtns');for(const[g,t]of[[1,'1성 프로그램'],[3,'3성 보조 판단'],[5,'5성 AI']]){const b=document.createElement('button');b.textContent=t;b.dataset.k=g;b.onclick=()=>setHead(g);hb.appendChild(b)}
  const sb=document.getElementById('shieldBtns');for(const[k,t]of[['','없음'],['head','머리 앞'],['weapon','무기 앞']]){const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.onclick=()=>setShield(k||null);sb.appendChild(b)}}
+/* ── 팀 3대: 탭으로 바꿔 가며 조립. 조립 상태를 통째로 저장/불러오기 ── */
+const parName=g=>g.parent===body.J.handR?'hand':g.parent===body.J.elR?'elR':legs&&g.parent===legs.g?'legs':'body';
+const parOf=n=>n==='hand'?body.J.handR:n==='elR'?body.J.elR:n==='legs'?legs.g:body.g;
+const tOf=g=>({par:parName(g),pos:g.position.toArray(),rot:[g.rotation.x,g.rotation.y,g.rotation.z]});
+function putT(g,t){parOf(t.par).add(g);g.position.fromArray(t.pos);g.rotation.set(...t.rot)}
+function snapBuild(){return{legs:legKey,body:BODY,head:HEADG,ammo:AMMO,equip:EQUIP.map(e=>({key:e.key,grade:e.grade,t:tOf(e.g)})),shield:SHIELD,shieldT:shieldG?tOf(shieldG):null}}
+function buildOf(t){const eq=t.equip.length?t.equip:[{key:'말벌',grade:3}];return{legs:t.legs,body:t.body,weapon:eq[0].key,weapons:eq.map(e=>({key:e.key,grade:e.grade})),ammo:t.ammo,shield:t.shield,extra:0,headGrade:t.head}}
+const SIDE_SPOTS=[{par:'body',pos:[-.78,1.44,-.05],rot:[0,0,0]},{par:'body',pos:[-.7,.9,.15],rot:[0,0,0]},{par:'legs',pos:[-.55,.9,.1],rot:[0,0,0]}];
+function loadBuild(t){setLegs(t.legs);setBody(t.body);setHead(t.head);setAmmo(t.ammo);
+ for(const e of EQUIP.slice(1))e.g.parent&&e.g.parent.remove(e.g);EQUIP.length=1;
+ const m=t.equip[0]||{key:'말벌',grade:3};EQUIP[0].grade=m.grade;if(m.t){putT(gun.g,m.t);MOUNT=m.t.par==='hand'?'팔':'어깨'}else setMount('팔');
+ t.equip.slice(1).forEach((e,i)=>{const g=WKEYS[e.key].make();g.userData.equip=true;putT(g,e.t||SIDE_SPOTS[i%3]);EQUIP.push({key:e.key,grade:e.grade,g})});
+ if(t.shield==='free'&&t.shieldT){setShield(null);shieldG=makeShield(.7,.7);putT(shieldG,t.shieldT);SHIELD='free';WT.방패=SIM.C.shield.wt}else setShield(t.shield||null);
+ renderEquip()}
+const TEAM=[{legs:'이족',body:'경량',head:3,ammo:'철갑탄',equip:[{key:'말벌',grade:3}],shield:null},
+ {legs:'캐터필러',body:'중장갑',head:3,ammo:'고폭탄',equip:[{key:'말벌',grade:3}],shield:'head'},
+ {legs:'이족',body:'표준',head:3,ammo:'철갑탄',equip:[{key:'말벌',grade:3},{key:'부식포',grade:1}],shield:null}];
+let CUR=0;
+function renderTeam(){const el=document.getElementById('teamBtns');if(!el)return;const ts=teamStars();el.innerHTML='';
+ TEAM.forEach((t,i)=>{const b=document.createElement('button');const bt=i===CUR?snapBuild():t;b.innerHTML=`${i+1}호<small>${bt.legs}·${bt.body}·무기${bt.equip.length} · ${ts[i]}성</small>`;b.classList.toggle('on',i===CUR);
+  b.onclick=()=>{if(i===CUR)return;TEAM[CUR]=snapBuild();CUR=i;loadBuild(TEAM[i])};el.appendChild(b)});
+ document.getElementById('teamInfo').textContent='탭을 눌러 3대를 따로 조립해요. 경기는 상대 3대를 먼저 다 부수면 이기고, 라운드 사이에 교체나 수리 중 하나를 골라요.'}
 /* ── 무기 여러 개 + 끌어다 붙이기 ── */
 const WKEYS={말벌:{label:'말벌',sub:'소구경 속사 · 무게 15',make(){return makeGun().g}},
  부식포:{label:'부식포',sub:'화학 · 무게 25',make(){const g=makeGun().g;g.scale.setScalar(.85);piece(cyl(.13,.13,.4,12),'visor',g,0,.34,.05).rotation.x=Math.PI/2;return g}},
  대포:{label:'천둥포',sub:'대구경 · 무게 50',make(){const g=makeGun().g;g.scale.setScalar(1.45);return g}}};
-const EQUIP=[{key:'말벌',grade:3,g:gun.g}];
+const EQUIP=[{key:'말벌',grade:3,g:gun.g}];gun.g.userData.equip=true;
 const saveT=g=>({p:g.parent,pos:g.position.clone(),rot:g.rotation.clone()});
 function loadT(g,t){t.p.add(g);g.position.copy(t.pos);g.rotation.copy(t.rot)}
 function retag(){EQUIP.forEach((e,i)=>tag(e.g,i?4+i:2))}
@@ -533,7 +562,7 @@ addEventListener('pointermove',e=>{if(!DRAG)return;if(ghost){ghost.style.left=e.
 addEventListener('pointerup',e=>{if(!DRAG)return;const d=DRAG;DRAG=null;if(ghost){ghost.remove();ghost=null}const info=document.getElementById('dragInfo');
  if(d.newKey){const h=surfaceAt(e.clientX,e.clientY);if(!h){info.textContent='로봇 몸 위에 놓아 주세요.';return}
   if(d.newKey==='방패'){if(!shieldG){setShield(null);shieldG=makeShield(.7,.7);SHIELD='free';WT.방패=SIM.C.shield.wt;document.querySelectorAll('#shieldBtns button').forEach(b=>b.classList.remove('on'));document.getElementById('shieldInfo').textContent='끌어다 붙인 방패 · 무게 10 · 정면 공격 70% 막음'}attach(shieldG,h,true)}
-  else{if(EQUIP.length>=4){info.textContent='무기는 4개까지 달 수 있어요.';return}const g=WKEYS[d.newKey].make();attach(g,h,false);EQUIP.push({key:d.newKey,grade:1,g})}
+  else{if(EQUIP.length>=4){info.textContent='무기는 4개까지 달 수 있어요.';return}const g=WKEYS[d.newKey].make();g.userData.equip=true;attach(g,h,false);EQUIP.push({key:d.newKey,grade:1,g})}
   info.textContent='붙였어요. 맞는 면적이 바로 다시 계산돼요(오른쪽 막대).';renderEquip();return}
  if(d.g===gun.g)MOUNT=gun.g.parent===body.J.handR?'팔':'어깨';renderEquip()});
 cv.addEventListener('pointerdown',e=>{if(ARMOR)return;const r=cv.getBoundingClientRect();pray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
@@ -559,14 +588,45 @@ function captureEnemy(E){const keep={legs:legKey,body:BODY,shield:SHIELD,mount:M
 const bcv=document.getElementById('bcv'),bx=bcv.getContext('2d');bx.imageSmoothingEnabled=false;
 let S=null,SPR={},FX=[],FL=[],speed=1,simAcc=0,ordSlow=0,lastFloat={A:0,B:0},flashT={A:0,B:0},evIdx=0,bLast=0,hudT=0,shake=0;
 const X=x=>40+x/SIM.C.arena*400,GY=200;
-function startBattle(){if(SIM.starsOf(myBuild())>SIM.STARS.budget)return;if(TORSO)document.getElementById('torsoBtn').click();body.g.rotation.y=0;
- const E=ENEMY[ENEMY_K];BATTLE=true;
- const me=snapSprite();const en=captureEnemy(E);SPR={A:me.c,B:en.c};
- const A=myBuild();A.area=me.area;const B={...E.b,area:en.area,headGrade:3};
- S=SIM.create(A,B);FX=[];FL=[];evIdx=0;shake=0;
- document.getElementById('bTitle').textContent=`출전 · 상대 ${E.label}`;
+function startBattle(){if(teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3)return;if(TORSO)document.getElementById('torsoBtn').click();body.g.rotation.y=0;
+ BATTLE=true;TEAM[CUR]=snapBuild();
+ // 내 3대를 차례로 3D에 올려 도트로 찍고, 상대 3대도 찍음
+ const my=TEAM.map((t,i)=>{loadBuild(t);const sp=snapSprite();return{name:(i+1)+'호',build:{...buildOf(t),area:sp.area},spr:sp.c,hp:null,dead:false}});loadBuild(TEAM[CUR]);
+ const order=[ENEMY_K,...Object.keys(ENEMY).filter(k=>k!==ENEMY_K)];
+ const en=order.map(k=>{const sp=captureEnemy(ENEMY[k]);return{key:k,name:ENEMY[k].label,build:{...ENEMY[k].b,area:sp.area,headGrade:3},spr:sp.c,hp:null,dead:false}});
+ M={my,en,ia:CUR,ib:0,round:0,log:[]};startRound()}
+let M=null;
+function applyHp(bot,hp){if(!hp)return;for(const k in hp){if(bot.hp[k]==null)continue;bot.hp[k]=Math.min(bot.max[k],hp[k]);if(bot.hp[k]<=0){bot['lost_'+k]=1;if(k==='weapon')bot.st.weaponLost=true}}}
+function startRound(){M.round++;const a=M.my[M.ia],b=M.en[M.ib];ENEMY_K=b.key;
+ S=SIM.create(a.build,b.build);applyHp(S.A,a.hp);applyHp(S.B,b.hp);SPR={A:a.spr,B:b.spr};FX=[];FL=[];evIdx=0;shake=0;simAcc=0;
+ document.getElementById('bTitle').textContent=`${M.round}라운드 · ${a.name} 대 ${b.name}`;
  document.getElementById('bResult').style.display='none';document.getElementById('battle').classList.add('open');
- updOrd();bLast=performance.now();requestAnimationFrame(bFrame)}
+ updOrd();bLast=performance.now();if(!LOOP){LOOP=true;requestAnimationFrame(bFrame)}}
+const TEAMDOTS=list=>list.map((r,i)=>r.dead?'✕':'●').join(' ');
+function roundEnd(){const a=M.my[M.ia],b=M.en[M.ib];a.hp={...S.A.hp};b.hp={...S.B.hp};if(S.A.dead)a.dead=true;if(S.B.dead)b.dead=true;
+ M.log.push(`${M.round}R ${a.name} 대 ${b.name}: ${S.A.dead&&S.B.dead?'둘 다 파괴':S.B.dead?b.name+' 파괴':S.A.dead?a.name+' 파괴':'시간 끝(파손은 남음)'}`);
+ const myLeft=M.my.filter(r=>!r.dead).length,enLeft=M.en.filter(r=>!r.dead).length;
+ if(!myLeft||!enLeft||M.round>=12){let won=enLeft===0&&myLeft>0;if(myLeft&&enLeft){const f=l=>l.reduce((s,r)=>s+(r.dead?0:r.hp.body/(r.build.body?SIM.C.bodies[r.build.body].hp:1)),0);won=f(M.my)>=f(M.en)}showResult(won);return}
+ showPit()}
+// 정비: 교체 또는 수리 중 하나(라운드마다 직접 고름). 상대 AI도 고름
+function enemyPit(){const b=M.en[M.ib];if(b.dead){M.ib=M.en.findIndex(r=>!r.dead);return `상대가 ${M.en[M.ib].name}을(를) 내보냈어요`}
+ const others=M.en.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ib);const ratio=b.hp.body/SIM.C.bodies[b.build.body].hp;
+ if(ratio<.35&&others.length){M.ib=others[0][1];return `상대가 ${M.en[M.ib].name}(으)로 교체했어요`}
+ const mx=SIM.create(b.build,b.build).A.max;let best=null,bl=0;for(const k in b.hp){if(mx[k]==null||k==='body'&&b.hp.body<=0)continue;const lost=mx[k]-b.hp[k];if(lost>bl){bl=lost;best=k}}
+ if(best){const heal=bl*(b.hp[best]<=0?.2:.4);b.hp[best]+=heal;return `상대가 ${b.name}의 ${SIM.PART_KO[best]}를 수리했어요(+${Math.round(heal)})`}return '상대는 그대로 나와요'}
+function showPit(){updOrd();drawHud();const a=M.my[M.ia],rs=SIM.reasons(S,'A'),el=document.getElementById('bResult');el.style.display='block';
+ const maxOf=r=>SIM.create(r.build,r.build).A.max;
+ const card=(r,i,cur)=>{const mx=maxOf(r),bar=k=>`<div class="mini" title="${SIM.PART_KO[k]}"><i style="width:${Math.max(0,r.hp?r.hp[k]/mx[k]:1)*100}%"></i></div>`;
+  return `<div class="rb ${cur?'cur':''} ${r.dead?'dead':''}"><b>${r.name}${r.dead?' (파괴)':cur?' (방금 싸움)':''}</b>${['body','legs','weapon','head'].map(k=>`<small>${SIM.PART_KO[k]}</small>${bar(k)}`).join('')}${!r.dead&&!cur?`<button data-swap="${i}">${a.dead?'이 로봇 내보내기':'교체하기'}</button>`:''}</div>`};
+ let rep='';if(!a.dead){const mx=maxOf(a);rep='<div class="btns"><b>또는 수리 (부위 1곳, 잃은 내구도의 40%, 완파는 20%)</b>'+Object.keys(a.hp).filter(k=>mx[k]!=null&&a.hp[k]<mx[k]&&!(k==='body'&&a.hp.body<=0)).map(k=>{const lost=mx[k]-a.hp[k],h=Math.round(lost*(a.hp[k]<=0?.2:.4));return `<button data-rep="${k}">${SIM.PART_KO[k]} +${h}</button>`}).join('')+'</div>'}
+ el.innerHTML=`<h2>${M.round}라운드 끝 · ${M.log[M.log.length-1].split(': ')[1]}</h2><small>내 팀 ${TEAMDOTS(M.my)} · 상대 팀 ${TEAMDOTS(M.en)}</small>
+ <div class="rcards">${rs.slice(0,2).map(r=>`<div class="rc ${r.bad?'':'good'}"><b>${r.bad?'아쉬운 점':'잘한 점'} · ${r.title}</b><p>${r.tip}</p></div>`).join('')}</div>
+ <h3>정비 · 교체나 수리 중 하나만 골라요</h3><div class="pit">${M.my.map((r,i)=>card(r,i,i===M.ia)).join('')}</div>${rep}<p id="pitMsg"></p>`;
+ const go=msg=>{const em=enemyPit();el.querySelector('#pitMsg').textContent=msg+' · '+em;el.querySelectorAll('button').forEach(b=>b.disabled=true);setTimeout(startRound,1100)};
+ el.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{M.ia=+b.dataset.swap;go(`${M.my[M.ia].name}을(를) 내보내요`)});
+ el.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const k=b.dataset.rep,mx=maxOf(a),lost=mx[k]-a.hp[k];a.hp[k]+=lost*(a.hp[k]<=0?.2:.4);go(`${a.name}의 ${SIM.PART_KO[k]}를 수리했어요`)});
+ if(a.dead&&M.my.filter(r=>!r.dead).length===1){const i=M.my.findIndex(r=>!r.dead);M.ia=i;go(`남은 ${M.my[i].name}이(가) 나가요`)}
+ el.scrollIntoView({behavior:'smooth',block:'nearest'})}
 document.getElementById('goBtn').onclick=startBattle;
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
 document.getElementById('bSkip').onclick=()=>{if(!S)return;while(!S.over){SIM.aiOrders(S,'B');SIM.step(S)}};
@@ -587,12 +647,13 @@ function handleEvents(){
 function arrive(f){if(!f.res||f.res==='miss')return;if(f.side&&f.side!=='정면'&&(f.res==='pen'||f.res==='bounce'||f.res==='chem'))float(f.tgt,f.side+'!','#ff9a1f',1);if(f.push>.5)float(f.tgt,'밀림','#ffb347',0);
  if(f.res==='pen'||f.res==='chem'){float(f.tgt,String(Math.round(f.dmg)),f.res==='chem'?'#a8ff9a':'#ffffff',f.dmg>=10);flashT[f.tgt]=.06;if(f.dmg>=10)shake=Math.max(shake,.12)}
  else{const r=RES_TXT[f.res];if(r)float(f.tgt,r[0],r[1],f.res==='block')}}
+let LOOP=false;
 function bFrame(now){
- if(!BATTLE)return;const dt=Math.min(.1,(now-bLast)/1000);bLast=now;
+ if(!BATTLE||!S){LOOP=false;return}LOOP=true;const dt=Math.min(.1,(now-bLast)/1000);bLast=now;
  // 배속: 남는 시간을 모아 두어 ×½도 끊김 없이 흐름. 이동 지시 직후 1.5초는 ×1로 내려 결과를 보여줌
  if(!S.over){ordSlow=Math.max(0,ordSlow-dt);const sp=ordSlow>0?Math.min(speed,1):speed;simAcc+=dt*sp;while(simAcc>=SIM.C.dt&&!S.over){simAcc-=SIM.C.dt;SIM.aiOrders(S,'B');SIM.step(S)}}
  handleEvents();drawBattle(dt);hudT-=dt;if(hudT<=0){hudT=.1;drawHud()}
- if(S.over&&!S.shown){S.shown=1;setTimeout(showResult,700)}
+ if(S.over&&!S.shown){S.shown=1;setTimeout(roundEnd,700)}
  requestAnimationFrame(bFrame)}
 function drawBattle(dt){
  const W=480,H=240;bx.save();shake=Math.max(0,shake-dt);if(shake)bx.translate((Math.random()-.5)*6*shake/.3,(Math.random()-.5)*4*shake/.3);
@@ -644,21 +705,21 @@ function drawHud(){for(const w of['A','B']){const b=S[w],el=document.getElementB
  chips.push(`<span class="chip">머리 ${b.t.head>0||b.hp.head<=0?'프로그램(고장)':SIM.C.headGrade[b.b.headGrade||3].name}</span>`);if(b.t.head>0)chips.push('<span class="chip red">머리 고장</span>');if(b.t.leg>0)chips.push(`<span class="chip red">${b.b.legs==='이족'?'넘어짐':'궤도 이탈'}</span>`);
  if(b.t.jam>0)chips.push('<span class="chip red">탄 걸림</span>');if(b.t.bodyDown>0)chips.push('<span class="chip red">출력 저하</span>');if(b.corr)chips.push(`<span class="chip">부식 +${Math.round(b.corr*100)}%</span>`);
  if(b.ld.r)chips.push(`<span class="chip red">과적 ×${b.ld.expo.toFixed(2)}</span>`);if(b.order)chips.push(`<span class="chip">${b.order}</span>`);if(b.mode&&b.mode!=='거리')chips.push(`<span class="chip">${b.mode}</span>`);if(b.st.flanked)chips.push(`<span class="chip red">옆·뒤 맞음 ${b.st.flanked}</span>`);
- el.innerHTML=`<h3>${w==='A'?'내 로봇':'상대 · '+ENEMY[ENEMY_K].label} <small>${b.guns.map(g=>g.w.name).join(' + ')}</small></h3>`+partRow('바디',b.hp.body,b.max.body,b.armor.body,b.zone.body)+partRow('하체',b.hp.legs,b.max.legs,b.armor.legs,b.zone.legs)+partRow('무기',b.hp.weapon,b.max.weapon,b.armor.weapon,b.zone.weapon)+b.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],b.hp[g.part],b.max[g.part],b.armor[g.part],b.zone[g.part])).join('')+partRow('머리',b.hp.head,b.max.head,b.armor.head,b.zone.head)+(b.b.shield?partRow('방패',b.hp.shield,b.max.shield,b.armor.shield,b.zone.shield):'')+`<div class="chips">${chips.join('')}</div>`}}
+ el.innerHTML=`<h3>${w==='A'?'내 '+(M?M.my[M.ia].name:'로봇'):'상대 · '+ENEMY[ENEMY_K].label}${M?' <small>'+TEAMDOTS(w==='A'?M.my:M.en)+'</small>':''} <small>${b.guns.map(g=>g.w.name).join(' + ')}</small></h3>`+partRow('바디',b.hp.body,b.max.body,b.armor.body,b.zone.body)+partRow('하체',b.hp.legs,b.max.legs,b.armor.legs,b.zone.legs)+partRow('무기',b.hp.weapon,b.max.weapon,b.armor.weapon,b.zone.weapon)+b.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],b.hp[g.part],b.max[g.part],b.armor[g.part],b.zone[g.part])).join('')+partRow('머리',b.hp.head,b.max.head,b.armor.head,b.zone.head)+(b.b.shield?partRow('방패',b.hp.shield,b.max.shield,b.armor.shield,b.zone.shield):'')+`<div class="chips">${chips.join('')}</div>`}}
 const SLOT_EL={ammo:'slotWeapon',shield:'slotShield',legs:'slotLegs',body:'slotBody',order:'slotGo'};
-function showResult(){updOrd();drawHud();const won=S.winner==='A',rs=SIM.reasons(S,'A'),st=S.A.st;
+function showResult(won){updOrd();drawHud();const rs=SIM.reasons(S,'A'),st=S.A.st;
  const el=document.getElementById('bResult');el.style.display='block';
- el.innerHTML=`<h2 style="color:${won?'#1f8f3f':'#e8262b'}">${won?'승리!':'패배'} <small style="font-size:16px;color:#333">${S.time.toFixed(1)}초 · 명중 ${st.hits}/${st.shots} · 관통 ${st.pens} · 튕김 ${st.bounces} · 막음 ${st.iBlocked}</small></h2>
+ el.innerHTML=`<h2 style="color:${won?'#1f8f3f':'#e8262b'}">${won?'승리! 상대 팀을 이겼어요':'패배'} <small style="font-size:16px;color:#333">${M.round}라운드 · 내 팀 ${TEAMDOTS(M.my)} · 상대 팀 ${TEAMDOTS(M.en)}</small></h2><small>${M.log.join(' / ')}</small><p><small>마지막 라운드: 명중 ${st.hits}/${st.shots} · 관통 ${st.pens} · 튕김 ${st.bounces} · 막음 ${st.iBlocked}</small></p>
  <div class="rcards">${(rs.length?rs:[{title:won?'깔끔한 승리':'아슬아슬했어요',tip:'같은 상대와 다시 붙어 보세요.',slot:'order',bad:!won}]).map((r,i)=>`<div class="rc ${r.bad?'':'good'}"><b>${r.bad?'진 이유':'잘한 점'} ${rs.length>1?i+1:''} · ${r.title}</b><p>${r.tip}</p>${r.bad&&r.slot!=='order'?`<button data-fix="${r.slot}">이 칸 고치러 가기</button>`:''}</div>`).join('')}</div>
- <div class="btns"><button id="bAgain">같은 상대 다시</button><button id="bBack">조립으로 돌아가기</button></div>`;
+ <div class="btns"><button id="bAgain">같은 상대 팀과 다시</button><button id="bBack">조립으로 돌아가기</button></div>`;
  el.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>backToAssembly(b.dataset.fix));
  document.getElementById('bAgain').onclick=()=>{BATTLE=false;startBattle()};document.getElementById('bBack').onclick=()=>backToAssembly(null);
  el.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function backToAssembly(slot){BATTLE=false;document.getElementById('battle').classList.remove('open');S=null;
+function backToAssembly(slot){BATTLE=false;document.getElementById('battle').classList.remove('open');S=null;M=null;
  document.querySelectorAll('.slot.hl').forEach(x=>x.classList.remove('hl'));
  if(slot){const el=document.getElementById(SLOT_EL[slot]);el.classList.add('hl');el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.classList.remove('hl'),3500)}}
 /* ── 장갑 보기: 상대 무기 관통력과 내 장갑(맞는 각도 포함)을 비교해 색칠 ── */
-const THREATS=[['말벌 가까이',45,1],['말벌 멀리',22,1],['천둥포(대구경)',160,1],['한손검(근접)',120,0],['고폭탄 말벌',22,0]];
+const THREATS=[['말벌 가까이',80,1],['말벌 멀리',40,1],['천둥포(대구경)',160,1],['한손검(근접)',120,0],['고폭탄 말벌',40,0]];
 let ARMOR=false,THREAT=0;
 const armorCache={};
 function armorMat(mm){const k=mm+'_'+THREAT;if(armorCache[k])return armorCache[k];const t=THREATS[THREAT];
@@ -685,7 +746,8 @@ cv.addEventListener('pointermove',e=>{if(!ARMOR||pts.size)return;const r=cv.getB
  const deg=Math.round(Math.acos(Math.min(1,c))*180/Math.PI),k=!t[2]?1:c>.5?1:c>.2?1.4:0,eff=k?Math.round(a*k):'튕김';
  document.getElementById('armorInfo').textContent=`${SLOT_KO[q]} · 두께 ${a}mm · 맞는 각도 ${deg}° · 실제 방호 ${eff}${k?'mm':''} → ${t[0]} ${t[1]}mm: ${!k?'튕김':t[1]>=a*k*1.3?'뚫림':t[1]>=a*k?'겨우 뚫림':'못 뚫음'}`});
 setBody('경량');setAmmo('철갑탄');setShield(null);renderEquip();setHead(3);
-window.__battle={startBattle,get S(){return S},backToAssembly,setBody,setShield,setAmmo};
+loadBuild(TEAM[0]);
+window.__battle={startBattle,get S(){return S},get M(){return M},backToAssembly,setBody,setShield,setAmmo};
 
 /* ── 매 프레임 ── */
 setLegs('이족');setRes(112);resize3();
