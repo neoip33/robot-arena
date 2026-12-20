@@ -14,7 +14,7 @@
  },
  "music": {
   "title": {
-   "file": "title_play_now",
+   "file": "title_epic_main_menu",
    "loop": true
   },
   "assembly": {
@@ -22,20 +22,24 @@
    "loop": true
   },
   "battle": {
-   "file": "battle_determination",
-   "loop": true
+   "file": "battle_fight_better_future",
+   "loop": true,
+   "alt": [
+    "battle_arcade_metal",
+    "battle_determination"
+   ]
   },
   "boss": {
-   "intro": "boss_symphonic_metal_opening",
-   "file": "boss_symphonic_metal_loop",
+   "intro": "boss_metal8_opening",
+   "file": "boss_metal8_loop",
    "loop": true
   },
   "final": {
-   "file": "final_unchained_destiny",
+   "file": "final_mega_boss",
    "loop": true
   },
   "win": {
-   "file": "win_heavy_fanfare",
+   "file": "win_victory_sting",
    "loop": false
   },
   "result": {
@@ -45,6 +49,15 @@
   "lose": {
    "file": "lose_hero_sadness",
    "loop": false
+  },
+  "training": {
+   "file": "battle_fast_fight",
+   "loop": true
+  },
+  "ult_finish": {
+   "file": "ending_epic_choir",
+   "loop": false,
+   "note": "경기를 끝내는 결정타 연출(5~8초)에서 앞부분만"
   }
  },
  "events": {
@@ -61,8 +74,11 @@
   },
   "shot.대구경": {
    "files": [
-    "hc_fire_1",
-    "hc_fire_2"
+    "hc_fire_3",
+    "hc_fire_4",
+    "hc_fire_5",
+    "hc_fire_6",
+    "hc_fire_1"
    ],
    "vol": 1.0,
    "pitch": 0.04,
@@ -70,13 +86,15 @@
   },
   "shot.미사일": {
    "files": [
-    "missile_launch_1",
-    "missile_launch_2"
+    "missile_launch_3",
+    "missile_launch_4",
+    "missile_launch_5",
+    "missile_launch_1"
    ],
    "vol": 0.9,
    "pitch": 0.06,
    "max": 4,
-   "note": "일제 사격은 0.08초 간격으로 발수만큼, max 4"
+   "note": "한 발씩. 일제 사격은 salvo.*"
   },
   "shot.화학": {
    "files": [
@@ -187,13 +205,14 @@
   },
   "hit.cover": {
    "files": [
+    "debris_3",
+    "debris_4",
     "debris_1",
     "debris_2"
    ],
    "vol": 0.7,
    "pitch": 0.06,
-   "max": 3,
-   "note": "엄폐물·건물이 대신 맞음"
+   "max": 3
   },
   "hit.miss": {
    "files": [
@@ -225,13 +244,14 @@
   },
   "explode.large": {
    "files": [
+    "explosion_large_3",
+    "explosion_large_4",
     "explosion_large_1",
     "explosion_large_2"
    ],
    "vol": 1.0,
    "pitch": 0.04,
-   "max": 2,
-   "note": "탄약고 유폭·로봇 완파·궁극기"
+   "max": 2
   },
   "hitstop": {
    "files": [
@@ -279,7 +299,7 @@
   "kill": {
    "files": [
     "robot_down",
-    "explosion_large_1"
+    "explosion_huge"
    ],
    "vol": 1.0,
    "pitch": 0,
@@ -384,6 +404,7 @@
   },
   "cover.stage1": {
    "files": [
+    "building_crack_3",
     "building_crack_1",
     "building_crack_2"
    ],
@@ -394,29 +415,31 @@
   },
   "cover.stage2": {
    "files": [
-    "building_crack_2",
-    "debris_1"
+    "building_half_1",
+    "building_half_2"
    ],
-   "vol": 0.9,
+   "vol": 1.0,
    "pitch": 0.04,
    "max": 2,
-   "note": "흠집→반파, 둘 다"
+   "note": "흠집→반파"
   },
   "coverBroken": {
    "files": [
-    "building_collapse_1",
-    "building_collapse_2"
+    "building_collapse_3",
+    "building_collapse_4",
+    "building_collapse_1"
    ],
    "vol": 1.0,
    "pitch": 0.04,
    "max": 1,
-   "note": "반파→잔해, 2초 뒤 dust_settle"
+   "note": "반파→잔해, 1.5초 뒤 cover.dust"
   },
   "cover.dust": {
    "files": [
+    "dust_settle_2",
     "dust_settle"
    ],
-   "vol": 0.6,
+   "vol": 0.5,
    "pitch": 0,
    "max": 1
   },
@@ -431,27 +454,28 @@
   },
   "step.이족": {
    "files": [
-    "step_biped_1",
-    "step_biped_2",
-    "step_biped_3",
-    "step_biped_4"
+    "step_mech_1",
+    "step_mech_2",
+    "step_mech_3",
+    "step_mech_4",
+    "step_mech_5",
+    "step_mech_6"
    ],
    "vol": 0.45,
-   "pitch": 0.06,
+   "pitch": 0.05,
    "max": 4,
    "note": "발이 닿을 때"
   },
   "step.4족": {
    "files": [
-    "step_biped_1",
-    "step_biped_2",
-    "step_biped_3",
-    "step_biped_4"
+    "step_quad_1",
+    "step_quad_2",
+    "step_quad_3",
+    "step_quad_4"
    ],
    "vol": 0.4,
-   "pitch": 0.1,
-   "max": 6,
-   "note": "높이 0.9배로"
+   "pitch": 0.06,
+   "max": 6
   },
   "step.heavy": {
    "files": [
@@ -465,7 +489,7 @@
   },
   "track": {
    "files": [
-    "track_loop"
+    "track_loop_2"
    ],
    "vol": 0.45,
    "pitch": 0,
@@ -475,14 +499,14 @@
   },
   "servo": {
    "files": [
+    "servo_4",
+    "servo_5",
     "servo_1",
-    "servo_2",
-    "servo_3"
+    "servo_2"
    ],
    "vol": 0.3,
    "pitch": 0.08,
-   "max": 2,
-   "note": "방향 바꿀 때"
+   "max": 2
   },
   "turret": {
    "files": [
@@ -546,6 +570,8 @@
   },
   "ult.charge": {
    "files": [
+    "ult_charge_2",
+    "ult_charge_3",
     "ult_charge"
    ],
    "vol": 1.0,
@@ -562,7 +588,9 @@
   },
   "ult.boom": {
    "files": [
-    "explosion_large_2"
+    "ult_impact_1",
+    "ult_impact_2",
+    "ult_impact_3"
    ],
    "vol": 1.0,
    "pitch": 0,
@@ -578,6 +606,7 @@
   },
   "ui.click": {
    "files": [
+    "ui_click_2",
     "ui_click"
    ],
    "vol": 0.6,
@@ -646,23 +675,233 @@
    ],
    "vol": 0.8,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "note": "0.5~2.5성"
   },
   "gacha.mid": {
    "files": [
+    "gacha_rare",
     "jingle_gacha_mid"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "3~4성"
+  },
+  "gacha.high": {
+   "files": [
+    "gacha_legend",
+    "jingle_gacha_high"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "4.5~5성, 둘 다"
+  },
+  "salvo.4": {
+   "files": [
+    "missile_salvo_4"
+   ],
+   "vol": 1.0,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "미사일 4발 이하 일제 사격"
+  },
+  "salvo.8": {
+   "files": [
+    "missile_salvo_8"
+   ],
+   "vol": 1.0,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "5발 이상"
+  },
+  "missile.smoke": {
+   "files": [
+    "missile_smoke"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "발사 0.3초 뒤 연기 꼬리"
+  },
+  "missile.incoming": {
+   "files": [
+    "missile_incoming"
+   ],
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 3,
+   "note": "도착 1초 전, 맞는 쪽이 플레이어일 때"
+  },
+  "explode.huge": {
+   "files": [
+    "explosion_huge"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "탄약고 유폭·경기 끝 결정타"
+  },
+  "coverBroken.missile": {
+   "files": [
+    "building_collapse_5"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "미사일·대구경으로 무너질 때"
+  },
+  "cover.glass": {
+   "files": [
+    "glass_break_1",
+    "glass_break_2",
+    "glass_break_3"
+   ],
+   "vol": 0.7,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "유리 있는 건물이 맞을 때 가끔"
+  },
+  "track.start": {
+   "files": [
+    "track_start"
+   ],
+   "vol": 0.6,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "멈췄다 출발할 때"
+  },
+  "hydraulic": {
+   "files": [
+    "hydraulic_1",
+    "hydraulic_2"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "무기 전개·착지 뒤"
+  },
+  "ult.start": {
+   "files": [
+    "ult_braam"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "궁극기 버튼 누른 순간"
+  },
+  "ult.riser": {
+   "files": [
+    "ult_riser"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "흑백 정지 직전"
+  },
+  "ult.shockwave": {
+   "files": [
+    "ult_shockwave"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1
+  },
+  "ult.elec": {
+   "files": [
+    "ult_emp"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "전기 궁극기"
+  },
+  "ui.hover": {
+   "files": [
+    "ui_hover"
+   ],
+   "vol": 0.4,
+   "pitch": 0,
+   "max": 2
+  },
+  "ui.confirm": {
+   "files": [
+    "ui_confirm"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1
+  },
+  "ui.notify": {
+   "files": [
+    "ui_notify"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1
+  },
+  "ui.scan": {
+   "files": [
+    "ui_scan"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "note": "부품 정보 보기"
+  },
+  "gacha.open": {
+   "files": [
+    "gacha_open"
    ],
    "vol": 0.8,
    "pitch": 0,
    "max": 1
   },
-  "gacha.high": {
+  "gacha.reveal": {
    "files": [
-    "jingle_gacha_high"
+    "gacha_reveal"
    ],
-   "vol": 0.9,
+   "vol": 0.8,
    "pitch": 0,
    "max": 1
+  },
+  "merge.ok": {
+   "files": [
+    "gacha_success"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1
+  },
+  "crowd.loop": {
+   "files": [
+    "crowd_loop"
+   ],
+   "vol": 0.25,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "경기 내내 작게"
+  },
+  "crowd.cheer": {
+   "files": [
+    "crowd_cheer_1",
+    "crowd_cheer_2"
+   ],
+   "vol": 0.6,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "결정타·승리"
+  },
+  "crowd.gasp": {
+   "files": [
+    "crowd_gasp"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "note": "약점 파손·역전"
   }
  }
 }
