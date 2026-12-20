@@ -7,7 +7,8 @@
 - **메카만.** 이름이 동물·곤충·신화여도 몸은 기계. 동물 다리·꼬리·날개·털·더듬이 금지. 이름은 색·무늬·장식 **한 군데**에만, 이름의 형상은 궁극기 혼령으로만 (CLAUDE.md 확정)
 - **유명 로봇 연상 금지:** 흰·파·빨 삼색, V자 뿔, 사람 같은 쌍눈, 둥근 통 투구 + 사람 비율
 - **톤:** 건메탈(어두운 회색 금속) 판 + 가는 청록 발광 줄 + 작은 호박색 표시. 판 끝에 두께가 보이게 모따기
-- **실루엣은 종류마다 1개.** 등급은 실루엣을 바꾸지 않고 판 겹 수·배관 정리·장식·발광으로 올라감
+- **인간형을 고집하지 않는다.** 바디는 인간형·포탑형·차체형·발사대형 4갈래, 팔은 인간형에만. 캐터필러·4족에는 포탑형·차체형 덩어리가 기본
+- **하체마다 화면 크기와 무게감이 확실히 다르다.** 이족 < 4족 < 캐터필러(가장 크고 낮고 넓음)
 - **보이는 면적 = 맞는 확률.** 아래 면적 목표를 외곽선 크기로 지킴. 장식(안테나·피스톤·불빛)은 면적에 넣지 않음. config/rules.json 전투.목표_면적_비율·면적 (이족 바디45 하체20 무기22 머리13 / 4족 40·29·19·12 / 캐터필러 35·38·17·10)
 - **좌표 약속(Tripo 결과를 끼울 때):** 위 = +Y, 앞 = +Z, 로봇 키 약 8m(시제품 단위로 약 2.9). 부품마다 기준점(원점)을 연결 관절 자리에 둠
 
@@ -35,12 +36,58 @@ red white and blue tricolor, V-shaped horn or crest, two human-like eyes, rounde
 |---|---|---|
 | hip | 하체 윗면 가운데 (이족 1.52, 캐터필러 1.04, 4족 제안 1.25) | 바디 허리판 |
 | neck | 바디 위 가운데 (바디 기준 1.12) | 머리 목 고리 |
-| armL / armR | 바디 양 어깨 (±0.74, 0.98) | 팔(어깨 장갑) |
+| armL / armR | 바디 양 어깨 (인간형만, ±0.74, 0.98) | 팔 |
+| 주무장 L·R / 위 L·R | 형태마다 다름 (아래 바디 형태 표) | 무기·방패 4칸 |
 | elL / elR | 팔꿈치 | 방패 팔뚝 받침 |
-| handL / handR | 손 | 무기 손잡이 |
+| handL / handR | 손 (인간형만) | 무기 손잡이 |
 | 어깨 무기 자리 | 어깨 장갑 윗면 | 대구경·미사일·어깨 방패 |
 | 등 자리 | 등 추진기 사이 | 미사일 포드·화학 탱크 |
 | MZ (총구점) | 무기 끝 | 탄이 시작하는 점 |
+
+## 4-2. 바디 형태 4갈래와 장착 자리 [제안, 윤호 2026-12-20 "인간형 고집 말 것, 팔 없어도 됨, 캐터필러 압도감"]
+
+바디는 무게급(경량·표준·중장갑)과 따로 **형태**를 가진다. 어떤 하체에도 어떤 형태든 얹을 수 있지만(기획 확정: 자유 조립), 하체마다 기본으로 어울리는 형태가 있다.
+
+| 형태 | 생김새 | 장착 자리 4칸 | 근접 무기 | 어울리는 하체 |
+|---|---|---|---|---|
+| 인간형 | 각진 메카 상체 + 팔 2개. 사람 비율 금지: 가슴 블록이 넓고 낮으며 목은 짧고 머리는 어깨 사이에 낮게 묻힘. 팔은 굵은 기계팔(손은 무기 쥐는 집게) | 팔L·팔R(손으로 쥠) + 어깨L·어깨R | 한손·양손 근접 모두 가능 | 이족 기본, 4족도 어울림 |
+| 포탑형 | 팔 없는 회전 포탑. 넓은 포탑 고리 위에 납작하고 각진 포탑 덩어리, 무기는 포탑 옆과 위에 직접 붙음. 센서 머리는 포탑 윗면 한쪽에 작게 | 포탑 옆L·옆R(팔 자리 대신, 무기 직결) + 포탑 위L·위R(어깨 자리 대신) | 직결 근접만(아래 맞출 점 1) | 4족·캐터필러 기본, 이족에 얹으면 '걷는 포탑' |
+| 차체형 | 팔 없는 낮고 넓은 고정 차체(포곽). 하체와 한 덩어리로 이어진 큰 장갑 상자, 앞판에 무기 구멍 2개. 전체 높이를 가장 낮게, 폭과 길이로 압도 | 앞 포곽L·R(팔 자리 대신, 앞으로만 쏨) + 윗면L·R(어깨 자리 대신) | 앞 충각·도저날 직결만(맞출 점 1) | 캐터필러 기본(4족도 가능) |
+| 발사대형 | 팔 없는 무기 받침대. 작고 단단한 장갑 핵 위에 크게 솟은 무기 받침 틀(랙)이 실루엣을 지배. 받침 틀은 뼈대가 보이는 격자 | 랙 앞L·R + 랙 뒤L·R (4자리 모두 받침대, 미사일·대구경을 얹기 좋음) | 불가 권장(맞출 점 1) | 4족·캐터필러 기본 |
+
+자리 이름은 형태가 달라도 4칸으로 같게 둔다: **주무장 자리 L·R**(인간형=팔, 포탑형=포탑 옆, 차체형=앞 포곽, 발사대형=랙 앞)와 **위 자리 L·R**(인간형=어깨, 포탑형=포탑 위, 차체형=윗면, 발사대형=랙 뒤). 그래서 기획의 '장착 자리 4개(팔 2, 어깨 2)'와 별·하중 규칙을 그대로 쓴다. 기획 확정대로 무기·방패는 끌어다 몸 아무 데나 붙이고, 가장 가까운 자리에 맞춰진다.
+
+| 무게급 | 형태에 더해지는 차이 |
+|---|---|
+| 경량 | 판이 얇고 크기가 작음, 경사 20° |
+| 표준 | 보통 크기, 경사 30° |
+| 중장갑 | 두껍고 크며 앞판이 40°로 크게 누움 |
+
+### 하체별 크기와 무게감 (면적 목표는 그대로)
+
+| 하체 | 화면에서 보이는 크기 |
+|---|---|
+| 이족 | 전체 키 8m 기준, 폭은 키의 0.45. 가늘고 높은 날렵한 실루엣 |
+| 4족 | 전체 키 약 6.5m, 폭 이족의 1.4배, 길이 1.6배. 낮게 깔린 넓은 자세, 다리가 굵음 |
+| 캐터필러 | 전체 키 약 6m(가장 낮음), 폭 이족의 1.9배, 길이 2.2배. 궤도 높이가 전체의 40%, 굵은 바퀴·두꺼운 스커트·앞 경사판·배기관으로 압도감. 화면에서 가장 크고 무거워 보여야 함 |
+
+### 바디 30종의 형태
+
+| 형태 | 바디 |
+|---|---|
+| 인간형 | 케찰, 두정갑, 가죽 갑옷, 방패연, 사슬갑옷, 로리카, 알바트로스, 오요로이, 해동청, 발키리, 트롤, 봉황 |
+| 포탑형 | 면갑, 맷돌, 마트료시카, 모아이, 브리간딘, 이지스, 콜로세움 |
+| 차체형 | 항아리, 가마솥, 현무, 앙코르, 피라미드, 판옥선, 장성 |
+| 발사대형 | 종이학, 콘도르, 천마, 자금성 |
+
+### 기획과 맞출 점
+
+- **1. 팔 없는 바디의 근접 무기** [밸런스·기획 결정 필요]. 제안: 인간형만 한손·양손 근접을 쥔다. 포탑형·차체형은 한손 근접을 '직결 근접'(포탑 옆·앞판에 피스톤으로 찌르거나 휘두르는 날, 충각)으로 달 수 있고 양손 근접은 못 단다. 발사대형은 근접 불가. 근접 기체를 만들려면 인간형을 고르게 되어 형태 선택이 전략이 됨
+- **2. 팔 하중 규칙** [밸런스 확인]. 기획은 '팔에 무거운 무기를 들면 명중 저하'. 직결 자리(포탑 옆·포곽)는 팔이 아니라서 명중 저하가 없으면 포탑·차체형이 늘 유리하다. 제안: 직결 자리는 명중 저하 없음 대신 조준 회전이 느림(포탑형은 포탑 회전 속도, 차체형은 하체가 돌아야 조준 = 캐터필러에서 가장 느림)
+- **3. 방패** [기획 확인]. 팔 없는 바디는 방패를 팔에 못 듦 → 주무장 자리나 앞판에 고정. 팔 방패의 '공격 속도 -15%'는 직결 방패에 적용하지 않고 대신 그 자리 무기 1칸을 씀
+- **4. 전체 크기 차이** [맵·밸런스 확인]. 하체마다 로봇 전체 크기가 다르지만 맞는 확률은 부위 비율(면적 목표)로 정하므로 그대로. 다만 큰 캐터필러 기체는 낮은 엄폐물(부산 앞줄 컨테이너 등)에 덜 가려질 수 있어 맵 쪽에서 가림 높이를 볼 것
+- **5. 조립 코드의 관절 이름** [개발·Tripo 확인]. 지금 시제품은 armL/armR·handL/handR가 있는 인간형 하나. 팔 없는 바디를 끼우려면 바디마다 4자리 이름(주무장L·R, 위L·R)과 neck 위치를 내보내는 방식이 필요
+- **6. 바디 데이터** robot-parts.json 바디 30종에 `형태` 칸을 넣었다(능력치는 그대로, 겉모습 갈래만). 형태별 능력치 차이를 둘지는 밸런스 결정
 
 ## 5. 하체 (3종류 × 낮음·중간·높음)
 
@@ -49,11 +96,11 @@ red white and blue tricolor, V-shaped horn or crest, two human-like eyes, rounde
 - 장갑이 보이는 방식: 정강이 앞판과 허벅지 앞판만 두껍게, 뒤쪽은 피스톤과 뼈대가 드러나 얇아 보이게
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
 - 이름 장식: 발등을 감싼 케이블 엮음(짚을 엮은 무늬) 한 군데
-- 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분)
+- 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분). 전체 크기: 전체 키 8m 기준, 폭은 키의 0.45. 가늘고 높은 날렵한 실루엣
 - 연결부: 위: 허리 관절 hip(좌우 다리 사이 가운데, 시제품 높이 1.52). 아래: 바닥
 
 ```
-two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, woven cable wrapping around the foot pads, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, slender tall agile stance, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, woven cable wrapping around the foot pads, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 이족 · 중간 — 캥거루 (3성)  `leg-이족-중간`
@@ -61,11 +108,11 @@ two-legged mech leg unit with straight knees, short thighs, long slim shins, wid
 - 장갑이 보이는 방식: 정강이 앞판과 허벅지 앞판만 두껍게, 뒤쪽은 피스톤과 뼈대가 드러나 얇아 보이게
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 발뒤꿈치에 굵은 도약용 스프링 피스톤 한 쌍
-- 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분)
+- 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분). 전체 크기: 전체 키 8m 기준, 폭은 키의 0.45. 가늘고 높은 날렵한 실루엣
 - 연결부: 위: 허리 관절 hip(좌우 다리 사이 가운데, 시제품 높이 1.52). 아래: 바닥
 
 ```
-two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a pair of heavy spring pistons at the heels for jumping, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, slender tall agile stance, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a pair of heavy spring pistons at the heels for jumping, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 이족 · 높음 — 축지 (5성)  `leg-이족-높음`
@@ -73,11 +120,11 @@ two-legged mech leg unit with straight knees, short thighs, long slim shins, wid
 - 장갑이 보이는 방식: 정강이 앞판과 허벅지 앞판만 두껍게, 뒤쪽은 피스톤과 뼈대가 드러나 얇아 보이게
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔
 - 이름 장식: 발목에 순간 이동 방출 핀(청록 빛이 새는 얇은 날개판 2장) — 고유 기믹 '축지'
-- 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분)
+- 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분). 전체 크기: 전체 키 8m 기준, 폭은 키의 0.45. 가늘고 높은 날렵한 실루엣
 - 연결부: 위: 허리 관절 hip(좌우 다리 사이 가운데, 시제품 높이 1.52). 아래: 바닥
 
 ```
-two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, thin blink-emitter fins at the ankles leaking cyan light, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, slender tall agile stance, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, thin blink-emitter fins at the ankles leaking cyan light, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 4족 · 낮음 — 조랑말 (0.5성)  `leg-4족-낮음`
@@ -85,11 +132,11 @@ two-legged mech leg unit with straight knees, short thighs, long slim shins, wid
 - 장갑이 보이는 방식: 골반 틀 윗면과 앞쪽 다리 정강이판이 두껍고, 다리 안쪽은 뼈대가 보임
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
 - 이름 장식: 짧고 굵은 다리, 장식 없음. 앞 골반에 작은 견인 고리
-- 면적 목표: 하체 29% (이족보다 크고 캐터필러보다 작게)
+- 면적 목표: 하체 29% (이족보다 크고 캐터필러보다 작게). 전체 크기: 전체 키 약 6.5m, 폭 이족의 1.4배, 길이 1.6배. 낮게 깔린 넓은 자세, 다리가 굵음
 - 연결부: 위: hip(골반 틀 윗면 가운데, 제안 높이 1.25). 아래: 바닥 4점
 
 ```
-four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, short sturdy legs and a small towing hook on the front of the pelvis frame, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, low wide heavy stance, thick legs, broad footprint, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, short sturdy legs and a small towing hook on the front of the pelvis frame, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 4족 · 중간 — 백호 (3성)  `leg-4족-중간`
@@ -97,11 +144,11 @@ four-legged mech walker chassis, low wide square pelvis frame, four mechanical l
 - 장갑이 보이는 방식: 골반 틀 윗면과 앞쪽 다리 정강이판이 두껍고, 다리 안쪽은 뼈대가 보임
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 골반 틀과 정강이에 흰 사선 줄무늬 도색(무늬로만)
-- 면적 목표: 하체 29% (이족보다 크고 캐터필러보다 작게)
+- 면적 목표: 하체 29% (이족보다 크고 캐터필러보다 작게). 전체 크기: 전체 키 약 6.5m, 폭 이족의 1.4배, 길이 1.6배. 낮게 깔린 넓은 자세, 다리가 굵음
 - 연결부: 위: hip(골반 틀 윗면 가운데, 제안 높이 1.25). 아래: 바닥 4점
 
 ```
-four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, white diagonal stripe paint pattern on the pelvis frame and shins, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, low wide heavy stance, thick legs, broad footprint, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, white diagonal stripe paint pattern on the pelvis frame and shins, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 4족 · 높음 — 슬레이프니르 (5성)  `leg-4족-높음`
@@ -109,231 +156,231 @@ four-legged mech walker chassis, low wide square pelvis frame, four mechanical l
 - 장갑이 보이는 방식: 골반 틀 윗면과 앞쪽 다리 정강이판이 두껍고, 다리 안쪽은 뼈대가 보임
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔
 - 이름 장식: 다리마다 피스톤 2개(합쳐서 8개, '여덟 다리'의 흔적) — 고유 기믹 '여덟 발굽'
-- 면적 목표: 하체 29% (이족보다 크고 캐터필러보다 작게)
+- 면적 목표: 하체 29% (이족보다 크고 캐터필러보다 작게). 전체 크기: 전체 키 약 6.5m, 폭 이족의 1.4배, 길이 1.6배. 낮게 깔린 넓은 자세, 다리가 굵음
 - 연결부: 위: hip(골반 틀 윗면 가운데, 제안 높이 1.25). 아래: 바닥 4점
 
 ```
-four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, twin hydraulic pistons on every leg, eight pistons in total, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, low wide heavy stance, thick legs, broad footprint, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, twin hydraulic pistons on every leg, eight pistons in total, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 캐터필러 · 낮음 — 달구지 (1.5성)  `leg-캐터필러-낮음`
-- 실루엣: 좌우 궤도 두 줄 위에 넓은 평판 차체. 궤도 옆을 큰 측면 덮개(스커트)가 가림. 앞이 살짝 경사진 쐐기형
+- 실루엣: 좌우의 높고 굵은 궤도 두 줄 위에 넓고 긴 평판 차체. 궤도 옆을 두꺼운 측면 덮개(스커트)가 가림. 앞은 경사판, 뒤에 배기관. 하체만으로도 전차 차체 같은 덩어리
 - 장갑이 보이는 방식: 측면 스커트가 두꺼운 판으로 보이게(끝 단면에 겹이 보임). 궤도 바퀴는 스커트 아래로 일부만 노출
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
 - 이름 장식: 스커트가 나무판처럼 가로로 덧댄 철판 띠
-- 면적 목표: 하체 38% (몸을 가려 대신 맞아 줌, 가장 크게)
+- 면적 목표: 하체 38% (몸을 가려 대신 맞아 줌, 가장 크게). 전체 크기: 전체 키 약 6m(가장 낮음), 폭 이족의 1.9배, 길이 2.2배. 궤도 높이가 전체의 40%, 굵은 바퀴·두꺼운 스커트·앞 경사판·배기관으로 압도감. 화면에서 가장 크고 무거워 보여야 함
 - 연결부: 위: hip(차체 윗면 가운데, 시제품 높이 1.04). 아래: 바닥
 
 ```
-twin tracked mech lower body, wide flat hull on two caterpillar tracks, large thick side skirt armor covering the tracks, slightly sloped wedge front, road wheels partly visible under the skirts, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, side skirts made of horizontal bolted steel slats like wooden planks, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+massive twin tracked mech lower body, wide long hull on two tall heavy caterpillar tracks, large thick side skirt armor covering the tracks, slightly sloped wedge front, road wheels partly visible under the skirts, massive imposing tank-like tracked chassis, very wide and long, tall heavy track units, thick armored skirts, sloped front glacis, exhaust stacks, the heaviest and largest silhouette, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, side skirts made of horizontal bolted steel slats like wooden planks, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 캐터필러 · 중간 — 거북선 (3성)  `leg-캐터필러-중간`
-- 실루엣: 좌우 궤도 두 줄 위에 넓은 평판 차체. 궤도 옆을 큰 측면 덮개(스커트)가 가림. 앞이 살짝 경사진 쐐기형
+- 실루엣: 좌우의 높고 굵은 궤도 두 줄 위에 넓고 긴 평판 차체. 궤도 옆을 두꺼운 측면 덮개(스커트)가 가림. 앞은 경사판, 뒤에 배기관. 하체만으로도 전차 차체 같은 덩어리
 - 장갑이 보이는 방식: 측면 스커트가 두꺼운 판으로 보이게(끝 단면에 겹이 보임). 궤도 바퀴는 스커트 아래로 일부만 노출
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 스커트 윗면에 육각형 판 무늬(등딱지 무늬는 무늬로만), 앞에 작은 충각
-- 면적 목표: 하체 38% (몸을 가려 대신 맞아 줌, 가장 크게)
+- 면적 목표: 하체 38% (몸을 가려 대신 맞아 줌, 가장 크게). 전체 크기: 전체 키 약 6m(가장 낮음), 폭 이족의 1.9배, 길이 2.2배. 궤도 높이가 전체의 40%, 굵은 바퀴·두꺼운 스커트·앞 경사판·배기관으로 압도감. 화면에서 가장 크고 무거워 보여야 함
 - 연결부: 위: hip(차체 윗면 가운데, 시제품 높이 1.04). 아래: 바닥
 
 ```
-twin tracked mech lower body, wide flat hull on two caterpillar tracks, large thick side skirt armor covering the tracks, slightly sloped wedge front, road wheels partly visible under the skirts, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, hexagonal plate pattern on the top of the skirts and a small ram plate at the front, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+massive twin tracked mech lower body, wide long hull on two tall heavy caterpillar tracks, large thick side skirt armor covering the tracks, slightly sloped wedge front, road wheels partly visible under the skirts, massive imposing tank-like tracked chassis, very wide and long, tall heavy track units, thick armored skirts, sloped front glacis, exhaust stacks, the heaviest and largest silhouette, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, hexagonal plate pattern on the top of the skirts and a small ram plate at the front, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ### 캐터필러 · 높음 — 베헤모스 (5성)  `leg-캐터필러-높음`
-- 실루엣: 좌우 궤도 두 줄 위에 넓은 평판 차체. 궤도 옆을 큰 측면 덮개(스커트)가 가림. 앞이 살짝 경사진 쐐기형
+- 실루엣: 좌우의 높고 굵은 궤도 두 줄 위에 넓고 긴 평판 차체. 궤도 옆을 두꺼운 측면 덮개(스커트)가 가림. 앞은 경사판, 뒤에 배기관. 하체만으로도 전차 차체 같은 덩어리
 - 장갑이 보이는 방식: 측면 스커트가 두꺼운 판으로 보이게(끝 단면에 겹이 보임). 궤도 바퀴는 스커트 아래로 일부만 노출
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔
 - 이름 장식: 차체 앞 좌우에 땅에 박는 거대한 고정 말뚝 2개 — 고유 기믹 '땅울림'
-- 면적 목표: 하체 38% (몸을 가려 대신 맞아 줌, 가장 크게)
+- 면적 목표: 하체 38% (몸을 가려 대신 맞아 줌, 가장 크게). 전체 크기: 전체 키 약 6m(가장 낮음), 폭 이족의 1.9배, 길이 2.2배. 궤도 높이가 전체의 40%, 굵은 바퀴·두꺼운 스커트·앞 경사판·배기관으로 압도감. 화면에서 가장 크고 무거워 보여야 함
 - 연결부: 위: hip(차체 윗면 가운데, 시제품 높이 1.04). 아래: 바닥
 
 ```
-twin tracked mech lower body, wide flat hull on two caterpillar tracks, large thick side skirt armor covering the tracks, slightly sloped wedge front, road wheels partly visible under the skirts, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, two massive ground-anchor stakes at the front corners of the hull, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+massive twin tracked mech lower body, wide long hull on two tall heavy caterpillar tracks, large thick side skirt armor covering the tracks, slightly sloped wedge front, road wheels partly visible under the skirts, massive imposing tank-like tracked chassis, very wide and long, tall heavy track units, thick armored skirts, sloped front glacis, exhaust stacks, the heaviest and largest silhouette, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, two massive ground-anchor stakes at the front corners of the hull, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-## 6. 바디 (3종 × 등급대, 각자 장갑 배치)
+## 6. 바디 (무게급 3 × 등급대, 형태 4갈래가 모두 나오게)
 
-### 경량 · 낮음 — 케찰 (0.5성, 표준형)  `body-경량-낮음`
-- 실루엣: 좁은 가슴과 가는 허리, 등에 추진기 한 쌍. 어깨 블록은 작게. 위에서 보면 앞뒤로 긴 날렵한 몸
-- 장갑이 보이는 방식: 경사 20°. 장갑 배치 표준형: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
+### 경량·인간형 · 낮음 — 케찰 (0.5성, 인간형, 표준형)  `body-경량-낮음`
+- 실루엣: [인간형] 각진 메카 상체 + 팔 2개. 사람 비율 금지: 가슴 블록이 넓고 낮으며 목은 짧고 머리는 어깨 사이에 낮게 묻힘. 팔은 굵은 기계팔(손은 무기 쥐는 집게). [경량] 판이 얇고 크기가 작음, 경사 20°
+- 장갑이 보이는 방식: 장갑 배치 표준형: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
-- 이름 장식: 가슴판에 긴 꼬리 깃 모양 안테나 한 줄(장식 한 군데)
-- 면적 목표: 바디 45%(이족 기준) 중 가장 작은 쪽. 어깨 폭 = 하체 폭의 1.3배 이내
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 가슴판의 긴 안테나 한 줄
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 팔L·팔R(손으로 쥠) + 어깨L·어깨R
 
 ```
-light mech torso, narrow chest, slim waist, compact shoulder blocks, pair of thrusters on the back, sleek elongated shape, front plate clearly thickest, side plates thinner, rear plate thinnest, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, a single long thin antenna streamer on the chest, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+angular mech upper body with two heavy mechanical arms, wide low chest block, very short neck, head sunk low between the shoulders, not human proportions, small and light with thin plates, front plate clearly thickest, side plates thinner, rear plate thinnest, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, a single long thin antenna streamer on the chest, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 경량 · 중간 — 알바트로스 (3성, 표준형)  `body-경량-중간`
-- 실루엣: 좁은 가슴과 가는 허리, 등에 추진기 한 쌍. 어깨 블록은 작게. 위에서 보면 앞뒤로 긴 날렵한 몸
-- 장갑이 보이는 방식: 경사 20°. 장갑 배치 표준형: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
+### 경량·발사대형 · 중간 — 콘도르 (2.5성, 발사대형, 경사형)  `body-경량-중간`
+- 실루엣: [발사대형] 팔 없는 무기 받침대. 작고 단단한 장갑 핵 위에 크게 솟은 무기 받침 틀(랙)이 실루엣을 지배. 받침 틀은 뼈대가 보이는 격자. [경량] 판이 얇고 크기가 작음, 경사 20°
+- 장갑이 보이는 방식: 장갑 배치 경사형: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
-- 이름 장식: 등 추진기에 긴 수평 안정판 한 쌍
-- 면적 목표: 바디 45%(이족 기준) 중 가장 작은 쪽. 어깨 폭 = 하체 폭의 1.3배 이내
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 랙 양옆으로 길게 뻗은 수평 안정판 한 쌍(새 날개 모양 금지, 판으로만)
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 랙 앞L·R + 랙 뒤L·R (4자리 모두 받침대, 미사일·대구경을 얹기 좋음)
 
 ```
-light mech torso, narrow chest, slim waist, compact shoulder blocks, pair of thrusters on the back, sleek elongated shape, front plate clearly thickest, side plates thinner, rear plate thinnest, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a pair of long horizontal stabilizer vanes on the back thrusters, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless mech weapon platform body, small armored core under a large raised lattice weapon rack frame that dominates the silhouette, no arms, no human torso, small and light with thin plates, thin but steeply sloped faceted wedge plates on every face, sharp edges, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a pair of long horizontal stabilizer plates extending from the rack, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 경량 · 높음 — 봉황 (5성, 경사형)  `body-경량-높음`
-- 실루엣: 좁은 가슴과 가는 허리, 등에 추진기 한 쌍. 어깨 블록은 작게. 위에서 보면 앞뒤로 긴 날렵한 몸
-- 장갑이 보이는 방식: 경사 20°. 장갑 배치 경사형: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면, 날 선 모서리
+### 경량·인간형 · 높음 — 봉황 (5성, 인간형, 경사형)  `body-경량-높음`
+- 실루엣: [인간형] 각진 메카 상체 + 팔 2개. 사람 비율 금지: 가슴 블록이 넓고 낮으며 목은 짧고 머리는 어깨 사이에 낮게 묻힘. 팔은 굵은 기계팔(손은 무기 쥐는 집게). [경량] 판이 얇고 크기가 작음, 경사 20°
+- 장갑이 보이는 방식: 장갑 배치 경사형: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔
-- 이름 장식: 등 추진기 둘레에 호박색 불꽃 모양 배기판 — 고유 기믹 '불꽃 날개'
-- 면적 목표: 바디 45%(이족 기준) 중 가장 작은 쪽. 어깨 폭 = 하체 폭의 1.3배 이내
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 등 추진기 둘레의 호박색 불꽃 모양 배기판 — 고유 기믹 '불꽃 날개'
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 팔L·팔R(손으로 쥠) + 어깨L·어깨R
 
 ```
-light mech torso, narrow chest, slim waist, compact shoulder blocks, pair of thrusters on the back, sleek elongated shape, thin but steeply sloped faceted wedge plates on every face, sharp edges, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, amber flame-shaped exhaust vanes around the back thrusters, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+angular mech upper body with two heavy mechanical arms, wide low chest block, very short neck, head sunk low between the shoulders, not human proportions, small and light with thin plates, thin but steeply sloped faceted wedge plates on every face, sharp edges, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, amber flame-shaped exhaust vanes around the back thrusters, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 표준 · 낮음 — 가죽 갑옷 (1성, 표준형)  `body-표준-낮음`
-- 실루엣: 각진 가슴 블록, 큰 어깨, 가운데 흡기구, 쌍발 추진기 등짐 (시제품 기본 바디). 균형 잡힌 사다리꼴
-- 장갑이 보이는 방식: 경사 30°. 장갑 배치 표준형: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
+### 표준·인간형 · 낮음 — 가죽 갑옷 (1성, 인간형, 표준형)  `body-표준-낮음`
+- 실루엣: [인간형] 각진 메카 상체 + 팔 2개. 사람 비율 금지: 가슴 블록이 넓고 낮으며 목은 짧고 머리는 어깨 사이에 낮게 묻힘. 팔은 굵은 기계팔(손은 무기 쥐는 집게). [표준] 보통 크기, 경사 30°
+- 장갑이 보이는 방식: 장갑 배치 표준형: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
-- 이름 장식: 가슴판을 가로지르는 고정 띠(벨트형 철판) 2줄
-- 면적 목표: 바디 45%(이족 기준)
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 가슴판을 가로지르는 띠 2줄과 버클
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 팔L·팔R(손으로 쥠) + 어깨L·어깨R
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, front plate clearly thickest, side plates thinner, rear plate thinnest, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, two belt-like steel straps across the chest plate, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+angular mech upper body with two heavy mechanical arms, wide low chest block, very short neck, head sunk low between the shoulders, not human proportions, medium size, front plate clearly thickest, side plates thinner, rear plate thinnest, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, two belt-like steel straps with buckles across the chest, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 표준 · 중간 — 오요로이 (3성, 측면 강화형)  `body-표준-중간`
-- 실루엣: 각진 가슴 블록, 큰 어깨, 가운데 흡기구, 쌍발 추진기 등짐 (시제품 기본 바디). 균형 잡힌 사다리꼴
-- 장갑이 보이는 방식: 경사 30°. 장갑 배치 측면 강화형: 몸통 옆을 따라 길게 뻗은 두꺼운 옆판(어깨에서 허리까지). 앞에서 보면 폭이 넓어 보임
+### 표준·포탑형 · 중간 — 브리간딘 (3.5성, 포탑형, 사방 균등형)  `body-표준-중간`
+- 실루엣: [포탑형] 팔 없는 회전 포탑. 넓은 포탑 고리 위에 납작하고 각진 포탑 덩어리, 무기는 포탑 옆과 위에 직접 붙음. 센서 머리는 포탑 윗면 한쪽에 작게. [표준] 보통 크기, 경사 30°
+- 장갑이 보이는 방식: 장갑 배치 사방 균등형: 모든 면이 같은 두께의 상자 껍데기. 경사가 적어 수직에 가까운 면(-10°)
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
-- 이름 장식: 옆판이 가로 판 여러 장을 끈으로 엮은 미늘 구조
-- 면적 목표: 바디 45%(이족 기준)
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 포탑 겉에 작은 사각 판을 징으로 박아 겹친 무늬
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 포탑 옆L·옆R(팔 자리 대신, 무기 직결) + 포탑 위L·위R(어깨 자리 대신)
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, long thick flank armor plates running down both sides from shoulder to waist, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, flank plates built from overlapping horizontal lamellar strips laced together, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, uniform boxy armor shell with the same plate thickness on every side, nearly vertical faces, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, small square plates riveted in overlapping rows over the turret, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 표준 · 높음 — 콜로세움 (5성, 사방 균등형)  `body-표준-높음`
-- 실루엣: 각진 가슴 블록, 큰 어깨, 가운데 흡기구, 쌍발 추진기 등짐 (시제품 기본 바디). 균형 잡힌 사다리꼴
-- 장갑이 보이는 방식: 경사 30°. 장갑 배치 사방 균등형: 모든 면이 같은 두께의 상자 껍데기. 경사가 적어 수직에 가까운 면(-10°). 모서리 단면이 사방 같음
+### 표준·발사대형 · 높음 — 자금성 (4.5성, 발사대형, 후면 강화형)  `body-표준-높음`
+- 실루엣: [발사대형] 팔 없는 무기 받침대. 작고 단단한 장갑 핵 위에 크게 솟은 무기 받침 틀(랙)이 실루엣을 지배. 받침 틀은 뼈대가 보이는 격자. [표준] 보통 크기, 경사 30°
+- 장갑이 보이는 방식: 장갑 배치 후면 강화형: 뒤를 덮는 두꺼운 장갑판. 앞은 보통, 옆은 얇음
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔
-- 이름 장식: 가슴 둘레에 아치 구멍이 줄지어 뚫린 띠(원형 경기장 아치) — 고유 기믹 '엄지 들기'
-- 면적 목표: 바디 45%(이족 기준)
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 랙 지붕이 겹처마처럼 층층이 꺾인 판 — 고유 기믹 '금지 구역'
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 랙 앞L·R + 랙 뒤L·R (4자리 모두 받침대, 미사일·대구경을 얹기 좋음)
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, uniform boxy armor shell with the same plate thickness on every side, nearly vertical faces, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, a band of small arch-shaped openings around the chest, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless mech weapon platform body, small armored core under a large raised lattice weapon rack frame that dominates the silhouette, no arms, no human torso, medium size, thick armored rear plating covering the back, normal front, thin sides, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, layered tiered roof-like plates on top of the rack, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 중장갑 · 낮음 — 항아리 (0.5성, 경사형)  `body-중장갑-낮음`
-- 실루엣: 넓고 두꺼운 상자형 몸통, 앞판이 40°로 크게 누움. 어깨는 판으로 덮인 큰 덩어리. 허리가 거의 없음
-- 장갑이 보이는 방식: 경사 40° (옆에서 보면 확실히 누운 앞판). 장갑 배치 경사형: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면, 날 선 모서리
+### 중장갑·차체형 · 낮음 — 항아리 (0.5성, 차체형, 경사형)  `body-중장갑-낮음`
+- 실루엣: [차체형] 팔 없는 낮고 넓은 고정 차체(포곽). 하체와 한 덩어리로 이어진 큰 장갑 상자, 앞판에 무기 구멍 2개. 전체 높이를 가장 낮게, 폭과 길이로 압도. [중장갑] 두껍고 크며 앞판이 40°로 크게 누움
+- 장갑이 보이는 방식: 장갑 배치 경사형: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
-- 이름 장식: 배가 불룩한 둥근 동체에 입구 같은 목 테두리(무늬·형태 한 군데만)
-- 면적 목표: 바디 45%(이족)·35%(캐터필러) 그대로, 대신 두께로 무거워 보이게
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 불룩한 둥근 차체에 두꺼운 테두리
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 앞 포곽L·R(팔 자리 대신, 앞으로만 쏨) + 윗면L·R(어깨 자리 대신)
 
 ```
-heavy armored mech torso, wide thick box hull, front glacis plate sloped back at forty degrees, massive plated shoulders, almost no waist, thin but steeply sloped faceted wedge plates on every face, sharp edges, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, a bulging rounded hull with a thick rim collar around the neck, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless low wide casemate mech hull, fixed non-rotating armored box merged with the chassis, two forward weapon embrasures in the front plate, very low imposing profile, no arms, no human torso, large and heavy with thick plates and a steeply sloped front at forty degrees, thin but steeply sloped faceted wedge plates on every face, sharp edges, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, a bulging rounded hull with a thick rim, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 중장갑 · 중간 — 모아이 (3성, 정면 집중형)  `body-중장갑-중간`
-- 실루엣: 넓고 두꺼운 상자형 몸통, 앞판이 40°로 크게 누움. 어깨는 판으로 덮인 큰 덩어리. 허리가 거의 없음
-- 장갑이 보이는 방식: 경사 40° (옆에서 보면 확실히 누운 앞판). 장갑 배치 정면 집중형: 가슴 앞에 거대한 방패 같은 앞판 덩어리(+5° 더 누움). 옆과 뒤는 뼈대·배관이 드러날 만큼 얇음 — 옆을 돌면 약해 보여야 함
+### 중장갑·포탑형 · 중간 — 모아이 (3성, 포탑형, 정면 집중형)  `body-중장갑-중간`
+- 실루엣: [포탑형] 팔 없는 회전 포탑. 넓은 포탑 고리 위에 납작하고 각진 포탑 덩어리, 무기는 포탑 옆과 위에 직접 붙음. 센서 머리는 포탑 윗면 한쪽에 작게. [중장갑] 두껍고 크며 앞판이 40°로 크게 누움
+- 장갑이 보이는 방식: 장갑 배치 정면 집중형: 앞에 거대한 방패 같은 앞판 덩어리(+5° 더 누움). 옆과 뒤는 뼈대·배관이 드러날 만큼 얇음
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
-- 이름 장식: 앞판이 길고 평평한 석판 같은 덩어리, 돌 질감 도장
-- 면적 목표: 바디 45%(이족)·35%(캐터필러) 그대로, 대신 두께로 무거워 보이게
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 포탑 앞판이 길고 평평한 석판 같은 덩어리, 돌 질감 도장
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 포탑 옆L·옆R(팔 자리 대신, 무기 직결) + 포탑 위L·위R(어깨 자리 대신)
 
 ```
-heavy armored mech torso, wide thick box hull, front glacis plate sloped back at forty degrees, massive plated shoulders, almost no waist, one huge shield-like front armor block, sides and back skeletal with exposed frame and pipes, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a tall flat monolithic front slab with a stone-like matte finish, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, large and heavy with thick plates and a steeply sloped front at forty degrees, one huge shield-like front armor block, sides and back skeletal with exposed frame and pipes, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a tall flat monolithic front slab on the turret with a stone-like matte finish, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 중장갑 · 높음 — 장성 (5성, 정면 집중형)  `body-중장갑-높음`
-- 실루엣: 넓고 두꺼운 상자형 몸통, 앞판이 40°로 크게 누움. 어깨는 판으로 덮인 큰 덩어리. 허리가 거의 없음
-- 장갑이 보이는 방식: 경사 40° (옆에서 보면 확실히 누운 앞판). 장갑 배치 정면 집중형: 가슴 앞에 거대한 방패 같은 앞판 덩어리(+5° 더 누움). 옆과 뒤는 뼈대·배관이 드러날 만큼 얇음 — 옆을 돌면 약해 보여야 함
+### 중장갑·차체형 · 높음 — 장성 (5성, 차체형, 정면 집중형)  `body-중장갑-높음`
+- 실루엣: [차체형] 팔 없는 낮고 넓은 고정 차체(포곽). 하체와 한 덩어리로 이어진 큰 장갑 상자, 앞판에 무기 구멍 2개. 전체 높이를 가장 낮게, 폭과 길이로 압도. [중장갑] 두껍고 크며 앞판이 40°로 크게 누움
+- 장갑이 보이는 방식: 장갑 배치 정면 집중형: 앞에 거대한 방패 같은 앞판 덩어리(+5° 더 누움). 옆과 뒤는 뼈대·배관이 드러날 만큼 얇음
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔
-- 이름 장식: 앞판 윗변이 성가퀴처럼 톱니 모양, 어깨에 봉화 발광구 — 고유 기믹 '봉화'
-- 면적 목표: 바디 45%(이족)·35%(캐터필러) 그대로, 대신 두께로 무거워 보이게
-- 연결부: 아래: 허리판이 하체 hip에 얹힘. 위: neck(몸통 위 가운데, 시제품 높이 바디 기준 1.12). 양옆: 어깨 armL/armR(±0.74, 0.98) → 팔꿈치 elL/elR → 손 handL/handR. 어깨 위 무기 자리(어깨 장갑 윗면), 등 자리(추진기 사이)
+- 이름 장식: 차체 앞판 윗변이 성가퀴처럼 톱니 모양, 윗면에 봉화 발광구 — 고유 기믹 '봉화'
+- 면적 목표: 바디 45%(이족)·40%(4족)·35%(캐터필러). 팔 없는 형태는 팔 면적을 몸통 폭으로 채움
+- 연결부: 아래: 하체 hip. 위: neck(머리). 장착 4칸: 앞 포곽L·R(팔 자리 대신, 앞으로만 쏨) + 윗면L·R(어깨 자리 대신)
 
 ```
-heavy armored mech torso, wide thick box hull, front glacis plate sloped back at forty degrees, massive plated shoulders, almost no waist, one huge shield-like front armor block, sides and back skeletal with exposed frame and pipes, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, crenellated battlement-like top edge on the front plate and beacon lights on the shoulders, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless low wide casemate mech hull, fixed non-rotating armored box merged with the chassis, two forward weapon embrasures in the front plate, very low imposing profile, no arms, no human torso, large and heavy with thick plates and a steeply sloped front at forty degrees, one huge shield-like front armor block, sides and back skeletal with exposed frame and pipes, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, crenellated battlement-like top edge on the front plate and beacon lights on the roof, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-## 7. 장갑 배치 6유형 비교 (같은 표준 바디)
+## 7. 장갑 배치 6유형 비교 (같은 표준 포탑형)
 
-### 표준형 · 중간 — 표준 바디 3성 기준 비교용  `layout-표준형`
-- 실루엣: 표준 바디 실루엣 그대로
+### 표준형 · 중간 — 표준 포탑형 3성 기준 비교용  `layout-표준형`
+- 실루엣: 표준 포탑형 실루엣 그대로(판이 잘 보이는 형태라 비교용으로 씀)
 - 장갑이 보이는 방식: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
 - 등급이 오르면: 배치 비교라 등급 고정(중간)
 - 이름 장식: 없음. 배치 차이만 보이게
-- 면적 목표: 바디 45% 유지 (배치는 두께만 바꾸고 외곽선 크기는 ±5% 안)
-- 연결부: 표준 바디와 같음
+- 면적 목표: 외곽선 크기는 ±5% 안
+- 연결부: 포탑형과 같음
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, front plate clearly thickest, side plates thinner, rear plate thinnest, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, front plate clearly thickest, side plates thinner, rear plate thinnest, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 정면 집중형 · 중간 — 표준 바디 3성 기준 비교용  `layout-정면 집중형`
-- 실루엣: 표준 바디 실루엣 그대로
-- 장갑이 보이는 방식: 가슴 앞에 거대한 방패 같은 앞판 덩어리(+5° 더 누움). 옆과 뒤는 뼈대·배관이 드러날 만큼 얇음 — 옆을 돌면 약해 보여야 함
+### 정면 집중형 · 중간 — 표준 포탑형 3성 기준 비교용  `layout-정면 집중형`
+- 실루엣: 표준 포탑형 실루엣 그대로(판이 잘 보이는 형태라 비교용으로 씀)
+- 장갑이 보이는 방식: 앞에 거대한 방패 같은 앞판 덩어리(+5° 더 누움). 옆과 뒤는 뼈대·배관이 드러날 만큼 얇음
 - 등급이 오르면: 배치 비교라 등급 고정(중간)
 - 이름 장식: 없음. 배치 차이만 보이게
-- 면적 목표: 바디 45% 유지 (배치는 두께만 바꾸고 외곽선 크기는 ±5% 안)
-- 연결부: 표준 바디와 같음
+- 면적 목표: 외곽선 크기는 ±5% 안
+- 연결부: 포탑형과 같음
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, one huge shield-like front armor block, sides and back skeletal with exposed frame and pipes, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, one huge shield-like front armor block, sides and back skeletal with exposed frame and pipes, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 사방 균등형 · 중간 — 표준 바디 3성 기준 비교용  `layout-사방 균등형`
-- 실루엣: 표준 바디 실루엣 그대로
-- 장갑이 보이는 방식: 모든 면이 같은 두께의 상자 껍데기. 경사가 적어 수직에 가까운 면(-10°). 모서리 단면이 사방 같음
+### 사방 균등형 · 중간 — 표준 포탑형 3성 기준 비교용  `layout-사방 균등형`
+- 실루엣: 표준 포탑형 실루엣 그대로(판이 잘 보이는 형태라 비교용으로 씀)
+- 장갑이 보이는 방식: 모든 면이 같은 두께의 상자 껍데기. 경사가 적어 수직에 가까운 면(-10°)
 - 등급이 오르면: 배치 비교라 등급 고정(중간)
 - 이름 장식: 없음. 배치 차이만 보이게
-- 면적 목표: 바디 45% 유지 (배치는 두께만 바꾸고 외곽선 크기는 ±5% 안)
-- 연결부: 표준 바디와 같음
+- 면적 목표: 외곽선 크기는 ±5% 안
+- 연결부: 포탑형과 같음
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, uniform boxy armor shell with the same plate thickness on every side, nearly vertical faces, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, uniform boxy armor shell with the same plate thickness on every side, nearly vertical faces, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 경사형 · 중간 — 표준 바디 3성 기준 비교용  `layout-경사형`
-- 실루엣: 표준 바디 실루엣 그대로
-- 장갑이 보이는 방식: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면, 날 선 모서리
+### 경사형 · 중간 — 표준 포탑형 3성 기준 비교용  `layout-경사형`
+- 실루엣: 표준 포탑형 실루엣 그대로(판이 잘 보이는 형태라 비교용으로 씀)
+- 장갑이 보이는 방식: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면
 - 등급이 오르면: 배치 비교라 등급 고정(중간)
 - 이름 장식: 없음. 배치 차이만 보이게
-- 면적 목표: 바디 45% 유지 (배치는 두께만 바꾸고 외곽선 크기는 ±5% 안)
-- 연결부: 표준 바디와 같음
+- 면적 목표: 외곽선 크기는 ±5% 안
+- 연결부: 포탑형과 같음
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, thin but steeply sloped faceted wedge plates on every face, sharp edges, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, thin but steeply sloped faceted wedge plates on every face, sharp edges, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 후면 강화형 · 중간 — 표준 바디 3성 기준 비교용  `layout-후면 강화형`
-- 실루엣: 표준 바디 실루엣 그대로
-- 장갑이 보이는 방식: 등을 덮는 두꺼운 등딱지형 장갑판(추진기를 감쌈). 앞은 보통, 옆은 얇음
+### 후면 강화형 · 중간 — 표준 포탑형 3성 기준 비교용  `layout-후면 강화형`
+- 실루엣: 표준 포탑형 실루엣 그대로(판이 잘 보이는 형태라 비교용으로 씀)
+- 장갑이 보이는 방식: 뒤를 덮는 두꺼운 장갑판. 앞은 보통, 옆은 얇음
 - 등급이 오르면: 배치 비교라 등급 고정(중간)
 - 이름 장식: 없음. 배치 차이만 보이게
-- 면적 목표: 바디 45% 유지 (배치는 두께만 바꾸고 외곽선 크기는 ±5% 안)
-- 연결부: 표준 바디와 같음
+- 면적 목표: 외곽선 크기는 ±5% 안
+- 연결부: 포탑형과 같음
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, thick armored rear carapace covering the back and thrusters, normal front, thin sides, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, thick armored rear plating covering the back, normal front, thin sides, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 측면 강화형 · 중간 — 표준 바디 3성 기준 비교용  `layout-측면 강화형`
-- 실루엣: 표준 바디 실루엣 그대로
-- 장갑이 보이는 방식: 몸통 옆을 따라 길게 뻗은 두꺼운 옆판(어깨에서 허리까지). 앞에서 보면 폭이 넓어 보임
+### 측면 강화형 · 중간 — 표준 포탑형 3성 기준 비교용  `layout-측면 강화형`
+- 실루엣: 표준 포탑형 실루엣 그대로(판이 잘 보이는 형태라 비교용으로 씀)
+- 장갑이 보이는 방식: 옆을 따라 길게 뻗은 두꺼운 옆판. 앞에서 보면 폭이 넓어 보임
 - 등급이 오르면: 배치 비교라 등급 고정(중간)
 - 이름 장식: 없음. 배치 차이만 보이게
-- 면적 목표: 바디 45% 유지 (배치는 두께만 바꾸고 외곽선 크기는 ±5% 안)
-- 연결부: 표준 바디와 같음
+- 면적 목표: 외곽선 크기는 ±5% 안
+- 연결부: 포탑형과 같음
 
 ```
-standard mech torso, angular chest block, broad shoulders, central air intake, twin thruster backpack, balanced trapezoid shape, long thick flank armor plates running down both sides from shoulder to waist, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
+armless rotating mech turret on a wide turret ring, flat angular turret housing, weapons bolted directly to its sides and top, small offset sensor head on the roof, no arms, no human torso, medium size, long thick flank armor plates running down both sides, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
 ## 8. 머리 5성향
@@ -344,7 +391,7 @@ standard mech torso, angular chest block, broad shoulders, central air intake, t
 - 등급이 오르면: 등급 = 두뇌 세대: 1성 '프로그램' 고정 카메라 상자 1~2개·노출 배선 → 3성 센서 여러 개·덮개 → 5성 'AI' 판 틈으로 청록 코어 빛이 보이고 센서 조각이 미세하게 떠 움직임
 - 이름 장식: 활시위처럼 휜 얇은 안테나 한 줄
 - 면적 목표: 머리 10~13% (가장 작게. 맞으면 치명적이라 일부러 작음)
-- 연결부: 아래: 목 고리가 바디 neck에 끼움. 머리 안 기준점 = 목 고리 가운데
+- 연결부: 아래: 목 고리 → 바디 neck. 인간형은 어깨 사이에 낮게, 포탑형·차체형·발사대형은 윗면 한쪽에 작게 얹음(센서 탑)
 
 ```
 long low mech sensor head with one thin horizontal visor slit and a long telescopic lens protruding on one side only, short rangefinder antenna, small compact head, a thin curved bowstring-like antenna, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -356,7 +403,7 @@ long low mech sensor head with one thin horizontal visor slit and a long telesco
 - 등급이 오르면: 등급 = 두뇌 세대: 1성 '프로그램' 고정 카메라 상자 1~2개·노출 배선 → 3성 센서 여러 개·덮개 → 5성 'AI' 판 틈으로 청록 코어 빛이 보이고 센서 조각이 미세하게 떠 움직임
 - 이름 장식: 이마에 초승달 모양 호박색 발광판 — 고유 기믹 '사냥감 표시'
 - 면적 목표: 머리 10~13% (가장 작게. 맞으면 치명적이라 일부러 작음)
-- 연결부: 아래: 목 고리가 바디 neck에 끼움. 머리 안 기준점 = 목 고리 가운데
+- 연결부: 아래: 목 고리 → 바디 neck. 인간형은 어깨 사이에 낮게, 포탑형·차체형·발사대형은 윗면 한쪽에 작게 얹음(센서 탑)
 
 ```
 forward-pointing wedge mech sensor head with three small lenses stacked vertically on one cheek, downward-looking sensor under the chin, small compact head, an amber crescent-shaped glowing plate on the forehead, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -368,7 +415,7 @@ forward-pointing wedge mech sensor head with three small lenses stacked vertical
 - 등급이 오르면: 등급 = 두뇌 세대: 1성 '프로그램' 고정 카메라 상자 1~2개·노출 배선 → 3성 센서 여러 개·덮개 → 5성 'AI' 판 틈으로 청록 코어 빛이 보이고 센서 조각이 미세하게 떠 움직임
 - 이름 장식: 옆면에 미궁 무늬가 새겨진 판
 - 면적 목표: 머리 10~13% (가장 작게. 맞으면 치명적이라 일부러 작음)
-- 연결부: 아래: 목 고리가 바디 neck에 끼움. 머리 안 기준점 = 목 고리 가운데
+- 연결부: 아래: 목 고리 → 바디 neck. 인간형은 어깨 사이에 낮게, 포탑형·차체형·발사대형은 윗면 한쪽에 작게 얹음(센서 탑)
 
 ```
 wide flat mech head with a row of small scanner lenses arranged in an arc along the brow, rotating scanner ring around the neck collar, small compact head, a labyrinth pattern engraved on the side plates, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -380,7 +427,7 @@ wide flat mech head with a row of small scanner lenses arranged in an arc along 
 - 등급이 오르면: 등급 = 두뇌 세대: 1성 '프로그램' 고정 카메라 상자 1~2개·노출 배선 → 3성 센서 여러 개·덮개 → 5성 'AI' 판 틈으로 청록 코어 빛이 보이고 센서 조각이 미세하게 떠 움직임
 - 이름 장식: 이마 장갑 옆에 폭풍 소용돌이 무늬 — 고유 기믹 '큰뱀 베기'
 - 면적 목표: 머리 10~13% (가장 작게. 맞으면 치명적이라 일부러 작음)
-- 연결부: 아래: 목 고리가 바디 neck에 끼움. 머리 안 기준점 = 목 고리 가운데
+- 연결부: 아래: 목 고리 → 바디 neck. 인간형은 어깨 사이에 낮게, 포탑형·차체형·발사대형은 윗면 한쪽에 작게 얹음(센서 탑)
 
 ```
 low compact armored ramming mech head, heavy protruding brow armor, recessed narrow sensor slit underneath, small compact head, a storm swirl pattern on the brow armor, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -392,7 +439,7 @@ low compact armored ramming mech head, heavy protruding brow armor, recessed nar
 - 등급이 오르면: 등급 = 두뇌 세대: 1성 '프로그램' 고정 카메라 상자 1~2개·노출 배선 → 3성 센서 여러 개·덮개 → 5성 'AI' 판 틈으로 청록 코어 빛이 보이고 센서 조각이 미세하게 떠 움직임
 - 이름 장식: 시야창 테두리가 반쯤 투명해지는 위장 패널 — 고유 기믹 '둔갑'
 - 면적 목표: 머리 10~13% (가장 작게. 맞으면 치명적이라 일부러 작음)
-- 연결부: 아래: 목 고리가 바디 neck에 끼움. 머리 안 기준점 = 목 고리 가운데
+- 연결부: 아래: 목 고리 → 바디 neck. 인간형은 어깨 사이에 낮게, 포탑형·차체형·발사대형은 윗면 한쪽에 작게 얹음(센서 탑)
 
 ```
 small streamlined mech head with a wraparound curved visor and asymmetric sensor fins swept straight back horizontally, small compact head, a semi-transparent camouflage panel around the visor edge, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -406,7 +453,7 @@ small streamlined mech head with a wraparound curved visor and asymmetric sensor
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 총열 위에 활 몸통처럼 휜 안정판 한 쌍 + 숲 녹색 줄무늬
 - 면적 목표: 무기 22% 안(이족). 팔 길이를 넘지 않음
-- 연결부: 손잡이 → handR(또는 handL). 어깨 위 장착 시 밑면 받침판 → 어깨 무기 자리. 총구 끝 = 총구점 MZ
+- 연결부: 주무장 자리(인간형은 손 handR로 쥠, 다른 형태는 밑면 받침판 직결) 또는 위 자리. 총구 끝 = MZ
 
 ```
 compact arm-mounted mech autocannon with a drum or box magazine, barrel shroud and short flash hider, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, a pair of bow-limb-shaped curved stabilizer fins over the barrel and a forest green stripe, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -418,7 +465,7 @@ compact arm-mounted mech autocannon with a drum or box magazine, barrel shroud a
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 개머리 뒤 냉각 핀 9장이 부채처럼 펼쳐짐(꼬리 수의 흔적, 형상은 궁극기 혼령으로만)
 - 면적 목표: 무기 22% 안(이족). 팔 길이를 넘지 않음
-- 연결부: 손잡이 → handR(또는 handL). 어깨 위 장착 시 밑면 받침판 → 어깨 무기 자리. 총구 끝 = 총구점 MZ
+- 연결부: 주무장 자리(인간형은 손 handR로 쥠, 다른 형태는 밑면 받침판 직결) 또는 위 자리. 총구 끝 = MZ
 
 ```
 compact arm-mounted mech autocannon with a drum or box magazine, barrel shroud and short flash hider, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, nine slender cooling fins fanned out behind the stock, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -430,7 +477,7 @@ compact arm-mounted mech autocannon with a drum or box magazine, barrel shroud a
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 포신을 감은 강화 고리 12개(열두 과업)
 - 면적 목표: 무기 22% 안. 포신이 길어도 가늘게, 약실 덩어리로 무게감
-- 연결부: 어깨 위 받침판 → 어깨 무기 자리(팔에 들 때는 손잡이 → handR). 포구 끝 = MZ
+- 연결부: 위 자리 또는 주무장 자리(포탑 옆·포곽 직결이 가장 자연스러움). 포구 끝 = MZ
 
 ```
 long shoulder-mounted mech heavy cannon, thick recoil cylinders, large muzzle brake, bulky breech block, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, twelve reinforcement rings around the barrel, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -442,7 +489,7 @@ long shoulder-mounted mech heavy cannon, thick recoil cylinders, large muzzle br
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 검게 그을린 마감 + 약실 옆 길고 각진 칼날형 방열판 한 쌍
 - 면적 목표: 무기 22% 안. 포신이 길어도 가늘게, 약실 덩어리로 무게감
-- 연결부: 어깨 위 받침판 → 어깨 무기 자리(팔에 들 때는 손잡이 → handR). 포구 끝 = MZ
+- 연결부: 위 자리 또는 주무장 자리(포탑 옆·포곽 직결이 가장 자연스러움). 포구 끝 = MZ
 
 ```
 long shoulder-mounted mech heavy cannon, thick recoil cylinders, large muzzle brake, bulky breech block, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, burnt black finish and a pair of long angular blade-vane heat sinks beside the breech, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -454,7 +501,7 @@ long shoulder-mounted mech heavy cannon, thick recoil cylinders, large muzzle br
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 포드 양옆 날개 모양 안정판, 끝이 녹아내린 듯한 금색
 - 면적 목표: 무기 17~22%. 등이나 어깨 위에 얹는 상자
-- 연결부: 밑면 받침판 → 어깨 무기 자리 또는 등 자리. 발사관 출구 가운데 = MZ
+- 연결부: 위 자리(발사대형은 4칸 모두). 발사관 출구 가운데 = MZ
 
 ```
 box-shaped mech missile launcher pod with launch tubes angled upward thirty to forty-five degrees, hinged armored cover, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, wing-shaped stabilizers on both sides of the pod with melted gold tips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -466,7 +513,7 @@ box-shaped mech missile launcher pod with launch tubes angled upward thirty to f
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 발사관 3묶음 + 덮개에 금색 태양 원판
 - 면적 목표: 무기 17~22%. 등이나 어깨 위에 얹는 상자
-- 연결부: 밑면 받침판 → 어깨 무기 자리 또는 등 자리. 발사관 출구 가운데 = MZ
+- 연결부: 위 자리(발사대형은 4칸 모두). 발사관 출구 가운데 = MZ
 
 ```
 box-shaped mech missile launcher pod with launch tubes angled upward thirty to forty-five degrees, hinged armored cover, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, three clustered tube banks and a golden sun disc emblem on the cover, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -478,7 +525,7 @@ box-shaped mech missile launcher pod with launch tubes angled upward thirty to f
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 노즐 둘레에 판결문 판 같은 검은 패 6장
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, orange glow, wide flame nozzle, twin fuel tanks, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, six black tablet-like plates around the nozzle, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -490,7 +537,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 전극이 번개 모양으로 꺾인 금색 가지
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, white-blue electric arcs, twin-prong electrode emitter with capacitor rings, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, golden lightning-bolt shaped electrode prongs, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -502,7 +549,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 탱크 표면을 덮은 육각 통풍구 수십 개(파리 떼 형상 금지, 무늬로만)
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, murky acid green glow, pressure canister and long spray lance with drip guards, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, dozens of tiny hexagonal vents covering the tank, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -514,7 +561,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 노즐을 감은 여러 가닥의 냉각 배관 다발(뱀 형상 금지)
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, pale icy blue glow, cryo cannon with ring-shaped cooling fins, frost on the nozzle, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, bundles of coiled coolant tubes wrapped around the nozzle, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -526,7 +573,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개). 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 도끼날 뒤 용머리 대신 단순한 매듭 무늬 각인
 - 면적 목표: 무기 22% 안 (얇아서 실제로 더 작음 → 잘 안 맞음)
-- 연결부: 손잡이 → handR. 칼끝 = 공격점
+- 연결부: 인간형: 손 handR. 포탑형·차체형: 주무장 자리에 직결 근접(피스톤 찌르기·충각, 맞출 점 1). 칼끝 = 공격점
 
 ```
 one-handed mech melee weapon, realistic forged metal, cyan glowing groove along the edge, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, simple knotwork engraving on the axe head, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -538,7 +585,7 @@ one-handed mech melee weapon, realistic forged metal, cyan glowing groove along 
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 금색 십자 손잡이 + 칼날 밑동에 바위 조각이 붙은 듯한 거친 질감 고리
 - 면적 목표: 무기 22% 안 (얇아서 실제로 더 작음 → 잘 안 맞음)
-- 연결부: 손잡이 → handR. 칼끝 = 공격점
+- 연결부: 인간형: 손 handR. 포탑형·차체형: 주무장 자리에 직결 근접(피스톤 찌르기·충각, 맞출 점 1). 칼끝 = 공격점
 
 ```
 one-handed mech melee weapon, realistic forged metal, cyan glowing groove along the edge, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, golden crossguard and a rough rock-textured ring at the base of the blade, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -550,7 +597,7 @@ one-handed mech melee weapon, realistic forged metal, cyan glowing groove along 
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 길고 휜 날, 칼날 발광이 청록 대신 짙은 보라(요도)
 - 면적 목표: 무기 22% 안. 길어도 자루는 가늘게
-- 연결부: 두 손잡이 → handR·handL. 날 끝 = 공격점
+- 연결부: 인간형만: 두 손 handR·handL. 날 끝 = 공격점
 
 ```
 two-handed mech polearm or great blade, long shaft, heavy head, two grip positions, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, long curved blade with a deep violet glowing edge instead of cyan, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -562,7 +609,7 @@ two-handed mech polearm or great blade, long shaft, heavy head, two grip positio
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 넓은 언월 날 + 자루 위쪽 청록 비늘 무늬 판(용 형상 금지)
 - 면적 목표: 무기 22% 안. 길어도 자루는 가늘게
-- 연결부: 두 손잡이 → handR·handL. 날 끝 = 공격점
+- 연결부: 인간형만: 두 손 handR·handL. 날 끝 = 공격점
 
 ```
 two-handed mech polearm or great blade, long shaft, heavy head, two grip positions, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, broad crescent glaive blade and a teal scale-pattern plate on the upper shaft, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -574,7 +621,7 @@ two-handed mech polearm or great blade, long shaft, heavy head, two grip positio
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 없음. 등급은 두께와 테두리 겹 수로만
 - 면적 목표: 방패는 가린 부위 대신 맞음. 정면 좌우 60°를 가리는 크기 = 바디 정면의 약 40%
-- 연결부: 안쪽 받침 → 팔뚝(elL 아래) 또는 어깨 무기 자리. 양손 무기면 어깨형만
+- 연결부: 인간형: 팔뚝(elL 아래) 또는 어깨. 팔 없는 형태: 주무장 자리나 앞판에 고정(맞출 점 3)
 
 ```
 arm-mounted angular mech shield, pentagonal shape wider at the top, center ridge with sloped faces, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -586,7 +633,7 @@ arm-mounted angular mech shield, pentagonal shape wider at the top, center ridge
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 없음 (계열 공용)
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, orange glow, wide flame nozzle, twin fuel tanks, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -598,7 +645,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 없음 (계열 공용)
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, white-blue electric arcs, twin-prong electrode emitter with capacitor rings, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -610,7 +657,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 없음 (계열 공용)
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, murky acid green glow, pressure canister and long spray lance with drip guards, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
@@ -622,7 +669,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 - 등급이 오르면: 판 2겹, 배관은 덮개 안으로 정리, 패널 선과 호박색 스텐실 표시, 가는 청록 발광 줄 1~2개, 3.5성부터 경사가 커짐
 - 이름 장식: 없음 (계열 공용)
 - 면적 목표: 무기 22% 안 (탱크는 무기 면적에 포함)
-- 연결부: 손잡이 → handR, 탱크 → 등 자리(호스는 장식). 노즐 끝 = MZ
+- 연결부: 주무장 자리(분사기) + 탱크는 등·차체 뒤(장식, 무기 면적에 포함). 노즐 끝 = MZ
 
 ```
 arm-mounted mech chemical projector with a nozzle, connected by a hose to a pressurized tank, pale icy blue glow, cryo cannon with ring-shaped cooling fins, frost on the nozzle, mid-tier military production version: two layers of clean armor plates, pipes hidden under covers, crisp panel lines, amber stencil markings, one or two thin cyan light strips, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
