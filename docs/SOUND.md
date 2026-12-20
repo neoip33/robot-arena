@@ -380,3 +380,13 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 | (선택) BOOM Cinematic Metal / SoundMorph Robotic Lifeforms 2 | 139달러~ / 249달러 | 금속 연출음 / 로봇 관절·발걸음 4,100파일 | 각 사이트 라이선스 확인 |
 
 추천 순서: ① Sonniss 무료 묶음 받기 → ② 대포(Cannons) 구매 → ③ 건물 파괴가 부족하면 Destruction. 사면 원본은 `/mnt/project-files/sound/paid/`처럼 공개되지 않는 곳에 두고, 게임에 섞인 결과물만 저장소에 넣는다.
+
+## 10. 데모 기본 배정 [임시, 2026-12-20]
+
+윤호: "데모에서 플레이 영상으로 확인해야지 하나씩 들으면 몰라" → 음악·효과음을 음향팀이 임시로 정해 데모에 먼저 붙이고, 플레이하며 바꾼다.
+
+- 배정표: `assets/sounds/sound-map.json` (battle-sim.js 이벤트 이름 → 소리 파일, 크기, 높이 흔들기, 동시 최대 개수, 반복 여부, 재생 규칙). 만드는 코드 `tools/sound/sound_map.py`.
+- 작은 묶음: `assets/sounds/demo/` 효과음 92개 + 음악 9곡. 브라우저는 OGG나 MP3 한쪽만 받으므로 실제로 받는 양은 약 6~7MB.
+- 음악 기본: 타이틀 title_play_now / 조립 assembly_hero_preparing / 일반전 battle_determination / 보스 boss_symphonic_metal(시작→반복) / 결승 final_unchained_destiny / 승리 win_heavy_fanfare / 결과 result_hero_joyful / 패배 lose_hero_sadness.
+- 효과음 키는 `shot.<계열>`, `hit.<결과>`(pen·bounce·block·chem·cover·miss·dodge), `broken.<부위>`, `cover.stage1·stage2`·`coverBroken`(건물 흠집→반파→잔해), `step.<하체>`, `track`, `reload.<계열>`, `ult.*`, `ui.*`, `gacha.*`.
+- 파일 이름은 바꾸지 않는다. 더 좋은 소리를 찾으면 같은 이름의 내용만 바꿔서, 개발 쪽 코드를 고칠 필요가 없게 한다.
