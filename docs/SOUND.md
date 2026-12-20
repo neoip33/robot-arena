@@ -380,3 +380,42 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 | (선택) BOOM Cinematic Metal / SoundMorph Robotic Lifeforms 2 | 139달러~ / 249달러 | 금속 연출음 / 로봇 관절·발걸음 4,100파일 | 각 사이트 라이선스 확인 |
 
 추천 순서: ① Sonniss 무료 묶음 받기 → ② 대포(Cannons) 구매 → ③ 건물 파괴가 부족하면 Destruction. 사면 원본은 `/mnt/project-files/sound/paid/`처럼 공개되지 않는 곳에 두고, 게임에 섞인 결과물만 저장소에 넣는다.
+
+## 10. 데모 기본 배정 [임시, 2026-12-20]
+
+윤호: "데모에서 플레이 영상으로 확인해야지 하나씩 들으면 몰라" → 음악·효과음을 음향팀이 임시로 정해 데모에 먼저 붙이고, 플레이하며 바꾼다.
+
+- 배정표: `assets/sounds/sound-map.json` (battle-sim.js 이벤트 이름 → 소리 파일, 크기, 높이 흔들기, 동시 최대 개수, 반복 여부, 재생 규칙). 만드는 코드 `tools/sound/sound_map.py`.
+- 작은 묶음: `assets/sounds/demo/` 효과음 92개 + 음악 9곡. 브라우저는 OGG나 MP3 한쪽만 받으므로 실제로 받는 양은 약 6~7MB.
+- 음악 기본: 타이틀 title_play_now / 조립 assembly_hero_preparing / 일반전 battle_determination / 보스 boss_symphonic_metal(시작→반복) / 결승 final_unchained_destiny / 승리 win_heavy_fanfare / 결과 result_hero_joyful / 패배 lose_hero_sadness.
+- 효과음 키는 `shot.<계열>`, `hit.<결과>`(pen·bounce·block·chem·cover·miss·dodge), `broken.<부위>`, `cover.stage1·stage2`·`coverBroken`(건물 흠집→반파→잔해), `step.<하체>`, `track`, `reload.<계열>`, `ult.*`, `ui.*`, `gacha.*`.
+- 파일 이름은 바꾸지 않는다. 더 좋은 소리를 찾으면 같은 이름의 내용만 바꿔서, 개발 쪽 코드를 고칠 필요가 없게 한다.
+
+## 11. 3단계: 무료 소리 더 모으기 (2026-12-20)
+
+윤호: "음향은 우선 최대한 서치로 확보해". 구매는 뒤로 미루고 CC0만 찾았다. Freesound 접속은 윤호가 허용했다.
+
+- Freesound에서 CC0 검색 48번 → 329개를 받고, 소리마다 페이지에서 CC0인지 다시 확인함. 그중 68개로 **새 효과음 66개**를 만들어 효과음은 모두 **167개**.
+- OpenGameArt에서 CC0 음악 19곡을 더 받아 **음악 후보는 37곡**(애플 루프로 만든 곡은 뺌).
+- 데모 배정표 `sound-map.json`을 새 소리로 바꿨다(파일 이름은 그대로, 키만 추가). 데모 묶음은 효과음 148개, 음악 11곡이고, 형식 하나당 약 10MB.
+
+| 채운 곳 | 새 소리 |
+|---|---|
+| 대포 | hc_fire_3~6 (실제 곡사포·전차포·야포 녹음 + 저음 겹치기) |
+| 큰 폭발 | explosion_large_3/4, explosion_huge, explosion_distant_2 |
+| 도시 건물 4단계 | 흠집 building_crack_3 → 반파 building_half_1/2 → 잔해 building_collapse_3~5 → 먼지 dust_settle_2, 유리 glass_break_1~3, 잔해 debris_3/4 |
+| 미사일 | missile_launch_3~5, 일제사격 missile_salvo_4/8, 날아옴 missile_incoming, 연기 missile_smoke |
+| 하체별 움직임 | 이족 step_mech_1~6, 4족 step_quad_1~4, 캐터필러 track_loop_2(실제 궤도 녹음)·track_start, 관절 servo_4/5, 유압 hydraulic_1/2 |
+| 궁극기 | ult_braam(시작), ult_charge_2/3, ult_riser, ult_impact_1~3, ult_shockwave, ult_emp |
+| 화면·뽑기 | ui_hover/confirm/click_2/notify/scan, gacha_open/reveal/rare/legend/success |
+| 관중 | crowd_loop, crowd_cheer_1/2, crowd_gasp |
+| 음악 | 일반전 6곡, 보스 3곡(시작+반복 2쌍 포함), 결승 2곡, 타이틀 1, 조립 1, 결정타 합창 1, 승리·결과 3 |
+
+### 11-1. 무료로는 끝내 부족한 것 (나중에 유료 묶음이나 직접 제작)
+
+1. **원본 음질**: Freesound는 로그인 없이 미리듣기 파일(약 128kbps)만 받을 수 있다. 데모에는 충분하지만 발매판은 원본 WAV로 바꾸는 게 좋다. 윤호가 Freesound에 무료로 가입하면 같은 소리의 원본을 받을 수 있다(번호는 `tools/sound/sources.json`).
+2. **대포의 "대표 소리" 한 방**: 실제 포 녹음은 생겼지만, 게임 얼굴이 될 만큼 정돈된 소리는 아니다. 발매 전 BOOM Cannons(9-6장)를 사서 hc_fire를 같은 이름으로 바꾸는 계획은 그대로다.
+3. **큰 콘크리트 건물이 길게 무너지는 소리**: 나무 건물과 벽돌 붕괴는 있지만 빌딩 규모의 붕괴는 짧은 것들을 겹쳐 만든 수준이다(BOOM Destruction 후보).
+4. **4족 발걸음과 캐터필러**: 각각 원본 녹음 1개에서 나눈 것이라 오래 들으면 반복이 느껴질 수 있다.
+5. **무기별 전용 궁극기 소리(14종)**: 공용 궁극기 소리는 충분하다. 무기마다 다른 맛은 궁극기 연출을 만들 때 위 소리를 겹쳐서 만든다.
+6. **오리지널 주제 멜로디**와 **한국어 아나운서 목소리**: 무료 자료로는 구할 수 없다. 작곡과 녹음이 필요하다(8장 2·3번).
