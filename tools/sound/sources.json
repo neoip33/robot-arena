@@ -1009,6 +1009,887 @@
    "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
    "loop": true,
    "ko": "패배 화면 곡"
+  },
+  {
+   "name": "battle_fight_better_future",
+   "role": "일반전",
+   "title": "Fight for Better Future [Rock/Metal]",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/fight-for-better-future-rockmetal",
+   "loop": true,
+   "ko": "록·메탈 전투곡(68초), 빠르고 단단함"
+  },
+  {
+   "name": "battle_arcade_metal",
+   "role": "일반전",
+   "title": "Synth/Metal Climax Theme",
+   "author": "Gradoa",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/synthmetal-climax-theme",
+   "loop": true,
+   "ko": "신스+메탈(3분), 미래형 화면과 잘 맞음"
+  },
+  {
+   "name": "battle_cyber_march",
+   "role": "일반전",
+   "title": "Cyber March",
+   "author": "iamoneabe",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/cyber-march",
+   "loop": true,
+   "ko": "사이버 행진곡(4분), 전자음"
+  },
+  {
+   "name": "battle_fast_fight",
+   "role": "일반전",
+   "title": "Fast fight / battle music (looped)",
+   "author": "XCVG",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/fast-fight-battle-music-looped",
+   "loop": true,
+   "ko": "짧은 반복 전투곡(24초), 훈련소용"
+  },
+  {
+   "name": "battle_it_takes_a_hero",
+   "role": "일반전",
+   "title": "It Takes A Hero",
+   "author": "Zane Little Music",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/it-takes-a-hero",
+   "loop": true,
+   "ko": "영웅풍 관현악 전투곡(2분 34초)"
+  },
+  {
+   "name": "battle_theme_b",
+   "role": "일반전",
+   "title": "Battle Theme B for RPG",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/battle-theme-b-for-rpg",
+   "loop": true,
+   "ko": "관현악 전투곡 B(66초)"
+  },
+  {
+   "name": "boss_metal6",
+   "role": "보스",
+   "title": "Boss Battle #6 Metal",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-6-metal",
+   "loop": true,
+   "ko": "보스 메탈(3분 29초)"
+  },
+  {
+   "name": "boss_metal8_opening",
+   "role": "보스",
+   "title": "Boss Battle #8 Metal",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-8-metal",
+   "loop": false,
+   "ko": "보스 메탈 8 시작(9초) → 반복으로 이어짐"
+  },
+  {
+   "name": "boss_metal8_loop",
+   "role": "보스",
+   "title": "Boss Battle #8 Metal",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-8-metal",
+   "loop": true,
+   "ko": "보스 메탈 8 반복(50초)"
+  },
+  {
+   "name": "boss_metal9_opening",
+   "role": "보스",
+   "title": "Boss Battle #9 [Metal]",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-9-metal",
+   "loop": false,
+   "ko": "보스 메탈 9 시작(16초)"
+  },
+  {
+   "name": "boss_metal9_loop",
+   "role": "보스",
+   "title": "Boss Battle #9 [Metal]",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-9-metal",
+   "loop": true,
+   "ko": "보스 메탈 9 반복(42초)"
+  },
+  {
+   "name": "final_mega_boss",
+   "role": "결승",
+   "title": "The Final Mega Boss!",
+   "author": "Umplix",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/the-final-mega-boss",
+   "loop": true,
+   "ko": "최종 보스 전자음+록(3분 18초), 라이벌 결전"
+  },
+  {
+   "name": "final_savior_of_humanity",
+   "role": "결승",
+   "title": "Savior of Humanity",
+   "author": "northivanastan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/savior-of-humanity",
+   "loop": true,
+   "ko": "장대한 결전곡(3분 31초)"
+  },
+  {
+   "name": "title_epic_main_menu",
+   "role": "타이틀·주제곡",
+   "title": "Epic Main Menu Theme ~ Loop",
+   "author": "CleytonKauffman",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/epic-main-menu-theme-loop",
+   "loop": true,
+   "ko": "웅장한 메뉴 반복곡(1분 44초)"
+  },
+  {
+   "name": "assembly_mecha_collection",
+   "role": "조립",
+   "title": "Mecha Collection",
+   "author": "Jonathan So",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/mecha-collection",
+   "loop": true,
+   "ko": "메카 느낌 곡(2분 18초), 조립·보관함"
+  },
+  {
+   "name": "ending_epic_choir",
+   "role": "연출",
+   "title": "Epic Endgame Cinematic",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/epic-endgame-cinematic",
+   "loop": false,
+   "ko": "합창 연출곡(91초), 결정타·엔딩"
+  },
+  {
+   "name": "result_victory_theme",
+   "role": "결과",
+   "title": "Victory Theme for RPG",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/victory-theme-for-rpg",
+   "loop": true,
+   "ko": "승리 결과 화면(56초)"
+  },
+  {
+   "name": "win_victory_sting",
+   "role": "승리",
+   "title": "Victory sting",
+   "author": "congusbongus",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/victory-sting",
+   "loop": false,
+   "ko": "짧은 승리 팡파르(7초)"
+  },
+  {
+   "name": "win_winner_is",
+   "role": "승리",
+   "title": "And the winner is",
+   "author": "congusbongus",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/and-the-winner-is",
+   "loop": false,
+   "ko": "아주 짧은 승리 알림(3초)"
+  }
+ ],
+ "freesound": [
+  {
+   "id": "105287",
+   "title": "Stein Aufschlag mit langem Decay 10.wav",
+   "author": "mbezzola",
+   "license": "CC0",
+   "url": "https://freesound.org/people/mbezzola/sounds/105287/",
+   "used_in": [
+    "building_crack_3"
+   ]
+  },
+  {
+   "id": "127845",
+   "title": "Tank fire Mixed.wav",
+   "author": "GaryQ",
+   "license": "CC0",
+   "url": "https://freesound.org/people/GaryQ/sounds/127845/",
+   "used_in": [
+    "hc_fire_5"
+   ]
+  },
+  {
+   "id": "132929",
+   "title": "Explosion and Rubble/Debris",
+   "author": "deleted_user_1887925",
+   "license": "CC0",
+   "url": "https://freesound.org/people/deleted_user_1887925/sounds/132929/",
+   "used_in": [
+    "building_collapse_5"
+   ]
+  },
+  {
+   "id": "151858",
+   "title": "Missile firing fl.mp3",
+   "author": "NHMWretched",
+   "license": "CC0",
+   "url": "https://freesound.org/people/NHMWretched/sounds/151858/",
+   "used_in": [
+    "missile_launch_4",
+    "missile_salvo_4",
+    "missile_salvo_8"
+   ]
+  },
+  {
+   "id": "155934",
+   "title": "Rocks Crumbling from room or cave",
+   "author": "ALLANZ10D",
+   "license": "CC0",
+   "url": "https://freesound.org/people/ALLANZ10D/sounds/155934/",
+   "used_in": [
+    "dust_settle_2"
+   ]
+  },
+  {
+   "id": "175430",
+   "title": "Excalibur Howitzer Shot",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/175430/",
+   "used_in": [
+    "hc_fire_4"
+   ]
+  },
+  {
+   "id": "177242",
+   "title": "Cinematic Impact",
+   "author": "deleted_user_3277771",
+   "license": "CC0",
+   "url": "https://freesound.org/people/deleted_user_3277771/sounds/177242/",
+   "used_in": [
+    "ult_impact_3"
+   ]
+  },
+  {
+   "id": "182429",
+   "title": "Explosion",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/182429/",
+   "used_in": [
+    "explosion_large_4"
+   ]
+  },
+  {
+   "id": "189779",
+   "title": "Big Boom",
+   "author": "unfa",
+   "license": "CC0",
+   "url": "https://freesound.org/people/unfa/sounds/189779/",
+   "used_in": [
+    "explosion_huge"
+   ]
+  },
+  {
+   "id": "211957",
+   "title": "mech_step_001.ogg",
+   "author": "pgi",
+   "license": "CC0",
+   "url": "https://freesound.org/people/pgi/sounds/211957/",
+   "used_in": [
+    "step_mech_5"
+   ]
+  },
+  {
+   "id": "212941",
+   "title": "hydraulics.wav",
+   "author": "nuckan",
+   "license": "CC0",
+   "url": "https://freesound.org/people/nuckan/sounds/212941/",
+   "used_in": [
+    "hydraulic_1"
+   ]
+  },
+  {
+   "id": "213041",
+   "title": "mech_step_002.ogg",
+   "author": "pgi",
+   "license": "CC0",
+   "url": "https://freesound.org/people/pgi/sounds/213041/",
+   "used_in": [
+    "step_mech_6"
+   ]
+  },
+  {
+   "id": "221528",
+   "title": "Glass Break",
+   "author": "unfa",
+   "license": "CC0",
+   "url": "https://freesound.org/people/unfa/sounds/221528/",
+   "used_in": [
+    "glass_break_1"
+   ]
+  },
+  {
+   "id": "221567",
+   "title": "cheering and clapping crowd 2",
+   "author": "AlaskaRobotics",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AlaskaRobotics/sounds/221567/",
+   "used_in": [
+    "crowd_cheer_2"
+   ]
+  },
+  {
+   "id": "222517",
+   "title": "Dramatic Hit",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/222517/",
+   "used_in": [
+    "ult_impact_1"
+   ]
+  },
+  {
+   "id": "232137",
+   "title": "rock falling 010.wav",
+   "author": "yottasounds",
+   "license": "CC0",
+   "url": "https://freesound.org/people/yottasounds/sounds/232137/",
+   "used_in": [
+    "building_crack_3"
+   ]
+  },
+  {
+   "id": "237422",
+   "title": "Hover 1",
+   "author": "plasterbrain",
+   "license": "CC0",
+   "url": "https://freesound.org/people/plasterbrain/sounds/237422/",
+   "used_in": [
+    "ui_hover"
+   ]
+  },
+  {
+   "id": "239137",
+   "title": "Artillery Gunfire",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/239137/",
+   "used_in": [
+    "hc_fire_6"
+   ]
+  },
+  {
+   "id": "259285",
+   "title": "Launch.wav",
+   "author": "Philip_Daniels",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Philip_Daniels/sounds/259285/",
+   "used_in": [
+    "missile_launch_5"
+   ]
+  },
+  {
+   "id": "264592",
+   "title": "servomotor.wav",
+   "author": "vacuumfan7072",
+   "license": "CC0",
+   "url": "https://freesound.org/people/vacuumfan7072/sounds/264592/",
+   "used_in": [
+    "servo_4"
+   ]
+  },
+  {
+   "id": "321143",
+   "title": "Concrete and Glass breaking in dumpster",
+   "author": "OverlookHotelRecords",
+   "license": "CC0",
+   "url": "https://freesound.org/people/OverlookHotelRecords/sounds/321143/",
+   "used_in": [
+    "glass_break_3"
+   ]
+  },
+  {
+   "id": "324898",
+   "title": "Crowd shock.wav",
+   "author": "deleted_user_2104797",
+   "license": "CC0",
+   "url": "https://freesound.org/people/deleted_user_2104797/sounds/324898/",
+   "used_in": [
+    "crowd_gasp"
+   ]
+  },
+  {
+   "id": "329800",
+   "title": "t26_moving_01.wav",
+   "author": "greatmganga",
+   "license": "CC0",
+   "url": "https://freesound.org/people/greatmganga/sounds/329800/",
+   "used_in": [
+    "track_loop_2"
+   ]
+  },
+  {
+   "id": "365132",
+   "title": "Crowd Cheering",
+   "author": "SoundsExciting",
+   "license": "CC0",
+   "url": "https://freesound.org/people/SoundsExciting/sounds/365132/",
+   "used_in": [
+    "crowd_cheer_1"
+   ]
+  },
+  {
+   "id": "366091",
+   "title": "Huge Explosion Part 1 - Shockwave",
+   "author": "bevibeldesign",
+   "license": "CC0",
+   "url": "https://freesound.org/people/bevibeldesign/sounds/366091/",
+   "used_in": [
+    "ult_shockwave"
+   ]
+  },
+  {
+   "id": "367997",
+   "title": "Sci Fi Interface",
+   "author": "Jofae",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Jofae/sounds/367997/",
+   "used_in": [
+    "ui_scan"
+   ]
+  },
+  {
+   "id": "372086",
+   "title": "Distant Explosion",
+   "author": "Mr_KeybOred",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Mr_KeybOred/sounds/372086/",
+   "used_in": [
+    "explosion_distant_2"
+   ]
+  },
+  {
+   "id": "402500",
+   "title": "door, open, space hatch, hydraulic.wav",
+   "author": "pointparkcinema",
+   "license": "CC0",
+   "url": "https://freesound.org/people/pointparkcinema/sounds/402500/",
+   "used_in": [
+    "hydraulic_2"
+   ]
+  },
+  {
+   "id": "416080",
+   "title": "Air release",
+   "author": "davidlay1",
+   "license": "CC0",
+   "url": "https://freesound.org/people/davidlay1/sounds/416080/",
+   "used_in": [
+    "missile_smoke"
+   ]
+  },
+  {
+   "id": "418861",
+   "title": "Brick Falling.mp3",
+   "author": "LittleRainySeasons",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LittleRainySeasons/sounds/418861/",
+   "used_in": [
+    "building_half_2"
+   ]
+  },
+  {
+   "id": "424295",
+   "title": "Fenway Ambience 1.m4a",
+   "author": "Douglas711",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Douglas711/sounds/424295/",
+   "used_in": [
+    "crowd_loop"
+   ]
+  },
+  {
+   "id": "427803",
+   "title": "Cinematic Hit With Horns.wav",
+   "author": "DeVern",
+   "license": "CC0",
+   "url": "https://freesound.org/people/DeVern/sounds/427803/",
+   "used_in": [
+    "ult_impact_2"
+   ]
+  },
+  {
+   "id": "431316",
+   "title": "BRAAM-HIT",
+   "author": "vykroft",
+   "license": "CC0",
+   "url": "https://freesound.org/people/vykroft/sounds/431316/",
+   "used_in": [
+    "ult_braam"
+   ]
+  },
+  {
+   "id": "441373",
+   "title": "Heavy Artillery Shot",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/441373/",
+   "used_in": [
+    "hc_fire_3"
+   ]
+  },
+  {
+   "id": "448004",
+   "title": "break-window.mp3",
+   "author": "Kneeling",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Kneeling/sounds/448004/",
+   "used_in": [
+    "glass_break_2"
+   ]
+  },
+  {
+   "id": "456965",
+   "title": "Short Success Sound Glockenspiel Treasure Video Game.mp3",
+   "author": "FunWithSound",
+   "license": "CC0",
+   "url": "https://freesound.org/people/FunWithSound/sounds/456965/",
+   "used_in": [
+    "gacha_success"
+   ]
+  },
+  {
+   "id": "475889",
+   "title": "ESE - WHOOSH - EPIC - Level Up.wav",
+   "author": "EpicSoundEffects",
+   "license": "CC0",
+   "url": "https://freesound.org/people/EpicSoundEffects/sounds/475889/",
+   "used_in": [
+    "gacha_legend"
+   ]
+  },
+  {
+   "id": "505670",
+   "title": "Robot / Mech movement",
+   "author": "Breviceps",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Breviceps/sounds/505670/",
+   "used_in": [
+    "servo_5"
+   ]
+  },
+  {
+   "id": "521377",
+   "title": "Rocket Launch",
+   "author": "Jarusca",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Jarusca/sounds/521377/",
+   "used_in": [
+    "missile_launch_5",
+    "missile_salvo_4",
+    "missile_salvo_8"
+   ]
+  },
+  {
+   "id": "528561",
+   "title": "Soft UI Button Click",
+   "author": "Jummit",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Jummit/sounds/528561/",
+   "used_in": [
+    "ui_click_2"
+   ]
+  },
+  {
+   "id": "557594",
+   "title": "Battle Mech walks (fast & slow sequence)",
+   "author": "Breviceps",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Breviceps/sounds/557594/",
+   "used_in": [
+    "step_quad_1",
+    "step_quad_2",
+    "step_quad_3",
+    "step_quad_4"
+   ]
+  },
+  {
+   "id": "567249",
+   "title": "Bricks/Stones/Rocks/Gravel Falling",
+   "author": "iwanPlays",
+   "license": "CC0",
+   "url": "https://freesound.org/people/iwanPlays/sounds/567249/",
+   "used_in": [
+    "debris_4"
+   ]
+  },
+  {
+   "id": "567251",
+   "title": "Stones Falling",
+   "author": "iwanPlays",
+   "license": "CC0",
+   "url": "https://freesound.org/people/iwanPlays/sounds/567251/",
+   "used_in": [
+    "debris_3"
+   ]
+  },
+  {
+   "id": "587193",
+   "title": "explosion_big_02.ogg",
+   "author": "derplayer",
+   "license": "CC0",
+   "url": "https://freesound.org/people/derplayer/sounds/587193/",
+   "used_in": [
+    "explosion_large_3"
+   ]
+  },
+  {
+   "id": "587194",
+   "title": "explosion_big_01.ogg",
+   "author": "derplayer",
+   "license": "CC0",
+   "url": "https://freesound.org/people/derplayer/sounds/587194/",
+   "used_in": [
+    "explosion_large_4"
+   ]
+  },
+  {
+   "id": "610361",
+   "title": "Charge up",
+   "author": "BrickDeveloper171",
+   "license": "CC0",
+   "url": "https://freesound.org/people/BrickDeveloper171/sounds/610361/",
+   "used_in": [
+    "ult_charge_3"
+   ]
+  },
+  {
+   "id": "657945",
+   "title": "SciFi Inspect Sound, UI, or In-Game Notification 01.wav",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/657945/",
+   "used_in": [
+    "ui_notify"
+   ]
+  },
+  {
+   "id": "659677",
+   "title": "Shiny Object of Value - Rare Loot Find",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/659677/",
+   "used_in": [
+    "gacha_rare"
+   ]
+  },
+  {
+   "id": "676451",
+   "title": "Anime Charge Sound.wav",
+   "author": "TheLittleCrow",
+   "license": "CC0",
+   "url": "https://freesound.org/people/TheLittleCrow/sounds/676451/",
+   "used_in": [
+    "ult_charge_2"
+   ]
+  },
+  {
+   "id": "685256",
+   "title": "Riser sound effect short.wav",
+   "author": "syntheffects",
+   "license": "CC0",
+   "url": "https://freesound.org/people/syntheffects/sounds/685256/",
+   "used_in": [
+    "ult_riser"
+   ]
+  },
+  {
+   "id": "702245",
+   "title": "GUNArtl_69thFieldArtilleryGun01_InMotionAudio_FREESampleSunday.wav",
+   "author": "InMotionAudio",
+   "license": "CC0",
+   "url": "https://freesound.org/people/InMotionAudio/sounds/702245/",
+   "used_in": [
+    "hc_fire_4"
+   ]
+  },
+  {
+   "id": "703247",
+   "title": "Big falling debris (crash)",
+   "author": "xkeril",
+   "license": "CC0",
+   "url": "https://freesound.org/people/xkeril/sounds/703247/",
+   "used_in": [
+    "building_collapse_3"
+   ]
+  },
+  {
+   "id": "703248",
+   "title": "Fall debris (crash)",
+   "author": "xkeril",
+   "license": "CC0",
+   "url": "https://freesound.org/people/xkeril/sounds/703248/",
+   "used_in": [
+    "building_half_2"
+   ]
+  },
+  {
+   "id": "712918",
+   "title": "building collapse / demolition",
+   "author": "greyfeather",
+   "license": "CC0",
+   "url": "https://freesound.org/people/greyfeather/sounds/712918/",
+   "used_in": [
+    "building_collapse_3"
+   ]
+  },
+  {
+   "id": "715067",
+   "title": "achievement-sparkle",
+   "author": "SkySpeira",
+   "license": "CC0",
+   "url": "https://freesound.org/people/SkySpeira/sounds/715067/",
+   "used_in": [
+    "gacha_reveal"
+   ]
+  },
+  {
+   "id": "719426",
+   "title": "Missile or bomb, incoming whoosh and explosion",
+   "author": "zapsplat.com",
+   "license": "CC0",
+   "url": "https://freesound.org/people/zapsplat.com/sounds/719426/",
+   "used_in": [
+    "missile_incoming"
+   ]
+  },
+  {
+   "id": "771164",
+   "title": "Treasure Chest Open",
+   "author": "steprock",
+   "license": "CC0",
+   "url": "https://freesound.org/people/steprock/sounds/771164/",
+   "used_in": [
+    "gacha_open"
+   ]
+  },
+  {
+   "id": "813053",
+   "title": "Big robot footstep 002",
+   "author": "AudioPapkin",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AudioPapkin/sounds/813053/",
+   "used_in": [
+    "step_mech_1"
+   ]
+  },
+  {
+   "id": "813054",
+   "title": "Big robot footstep 003",
+   "author": "AudioPapkin",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AudioPapkin/sounds/813054/",
+   "used_in": [
+    "step_mech_2"
+   ]
+  },
+  {
+   "id": "813055",
+   "title": "Big robot footstep 004",
+   "author": "AudioPapkin",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AudioPapkin/sounds/813055/",
+   "used_in": [
+    "step_mech_3"
+   ]
+  },
+  {
+   "id": "813056",
+   "title": "Big robot footstep",
+   "author": "AudioPapkin",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AudioPapkin/sounds/813056/",
+   "used_in": [
+    "step_mech_4"
+   ]
+  },
+  {
+   "id": "829103",
+   "title": "Smashed/demolished brick wall crumbling/caving in",
+   "author": "Squirrel_404",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Squirrel_404/sounds/829103/",
+   "used_in": [
+    "building_half_1"
+   ]
+  },
+  {
+   "id": "845932",
+   "title": "Building Collapse",
+   "author": "craigsmith",
+   "license": "CC0",
+   "url": "https://freesound.org/people/craigsmith/sounds/845932/",
+   "used_in": [
+    "building_collapse_4"
+   ]
+  },
+  {
+   "id": "849062",
+   "title": "tracks moving",
+   "author": "christerljung",
+   "license": "CC0",
+   "url": "https://freesound.org/people/christerljung/sounds/849062/",
+   "used_in": [
+    "track_start"
+   ]
+  },
+  {
+   "id": "853281",
+   "title": "Deep Boom Heavy Cannon Fire - Game SFX (2 of 2)",
+   "author": "el_boss",
+   "license": "CC0",
+   "url": "https://freesound.org/people/el_boss/sounds/853281/",
+   "used_in": [
+    "hc_fire_3"
+   ]
+  },
+  {
+   "id": "854476",
+   "title": "M142 HIMARS Rocket Launch 8",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/854476/",
+   "used_in": [
+    "missile_launch_3",
+    "missile_salvo_4",
+    "missile_salvo_8"
+   ]
+  },
+  {
+   "id": "881278",
+   "title": "EMP Blast",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/881278/",
+   "used_in": [
+    "ult_emp"
+   ]
+  },
+  {
+   "id": "886119",
+   "title": "Sci-Fi Confirmation Chime - Prismatic HUD",
+   "author": "oddwaveaudio",
+   "license": "CC0",
+   "url": "https://freesound.org/people/oddwaveaudio/sounds/886119/",
+   "used_in": [
+    "ui_confirm"
+   ]
   }
  ]
 }

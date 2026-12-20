@@ -80,6 +80,52 @@ EV = {
   'overload.alarm': v(['overload_alarm'], .7, 0, 1),
   'gacha.low': v(['jingle_gacha_low'], .8, 0, 1), 'gacha.mid': v(['jingle_gacha_mid'], .8, 0, 1), 'gacha.high': v(['jingle_gacha_high'], .9, 0, 1),
 }
+
+# ---- 3단계 보강 (Freesound CC0) ----
+EV.update({
+  'shot.대구경':   v(['hc_fire_3','hc_fire_4','hc_fire_5','hc_fire_6','hc_fire_1'], 1.0, .04, 2),
+  'shot.미사일':   v(['missile_launch_3','missile_launch_4','missile_launch_5','missile_launch_1'], .9, .06, 4, note='한 발씩. 일제 사격은 salvo.*'),
+  'salvo.4':       v(['missile_salvo_4'], 1.0, .03, 1, note='미사일 4발 이하 일제 사격'),
+  'salvo.8':       v(['missile_salvo_8'], 1.0, .03, 1, note='5발 이상'),
+  'missile.smoke': v(['missile_smoke'], .5, .05, 2, note='발사 0.3초 뒤 연기 꼬리'),
+  'missile.incoming': v(['missile_incoming'], .7, .05, 3, note='도착 1초 전, 맞는 쪽이 플레이어일 때'),
+  'explode.large': v(['explosion_large_3','explosion_large_4','explosion_large_1','explosion_large_2'], 1.0, .04, 2),
+  'explode.huge':  v(['explosion_huge'], 1.0, 0, 1, note='탄약고 유폭·경기 끝 결정타'),
+  'kill':          v(['robot_down','explosion_huge'], 1.0, 0, 1, note='둘 다 재생'),
+  'cover.stage1':  v(['building_crack_3','building_crack_1','building_crack_2'], .8, .05, 2, note='온전→흠집'),
+  'cover.stage2':  v(['building_half_1','building_half_2'], 1.0, .04, 2, note='흠집→반파'),
+  'coverBroken':   v(['building_collapse_3','building_collapse_4','building_collapse_1'], 1.0, .04, 1, note='반파→잔해, 1.5초 뒤 cover.dust'),
+  'coverBroken.missile': v(['building_collapse_5'], 1.0, 0, 1, note='미사일·대구경으로 무너질 때'),
+  'cover.dust':    v(['dust_settle_2','dust_settle'], .5, 0, 1),
+  'cover.glass':   v(['glass_break_1','glass_break_2','glass_break_3'], .7, .06, 2, note='유리 있는 건물이 맞을 때 가끔'),
+  'hit.cover':     v(['debris_3','debris_4','debris_1','debris_2'], .7, .06, 3),
+  'step.이족':     v(['step_mech_1','step_mech_2','step_mech_3','step_mech_4','step_mech_5','step_mech_6'], .45, .05, 4, note='발이 닿을 때'),
+  'step.4족':      v(['step_quad_1','step_quad_2','step_quad_3','step_quad_4'], .4, .06, 6),
+  'track':         v(['track_loop_2'], .45, 0, 2, loop=True, note='캐터필러, 속도에 맞춰 재생 속도 0.8~1.2'),
+  'track.start':   v(['track_start'], .6, .03, 1, note='멈췄다 출발할 때'),
+  'servo':         v(['servo_4','servo_5','servo_1','servo_2'], .3, .08, 2),
+  'hydraulic':     v(['hydraulic_1','hydraulic_2'], .5, .05, 2, note='무기 전개·착지 뒤'),
+  'ult.start':     v(['ult_braam'], 1.0, 0, 1, note='궁극기 버튼 누른 순간'),
+  'ult.charge':    v(['ult_charge_2','ult_charge_3','ult_charge'], 1.0, 0, 1),
+  'ult.riser':     v(['ult_riser'], .9, 0, 1, note='흑백 정지 직전'),
+  'ult.boom':      v(['ult_impact_1','ult_impact_2','ult_impact_3'], 1.0, 0, 1),
+  'ult.shockwave': v(['ult_shockwave'], .9, 0, 1), 'ult.elec': v(['ult_emp'], .9, 0, 1, note='전기 궁극기'),
+  'ui.hover': v(['ui_hover'], .4, 0, 2), 'ui.confirm': v(['ui_confirm'], .6, 0, 1), 'ui.click': v(['ui_click_2','ui_click'], .6, 0, 3),
+  'ui.notify': v(['ui_notify'], .6, 0, 1), 'ui.scan': v(['ui_scan'], .5, 0, 1, note='부품 정보 보기'),
+  'gacha.open': v(['gacha_open'], .8, 0, 1), 'gacha.reveal': v(['gacha_reveal'], .8, 0, 1),
+  'gacha.low': v(['jingle_gacha_low'], .8, 0, 1, note='0.5~2.5성'), 'gacha.mid': v(['gacha_rare','jingle_gacha_mid'], .9, 0, 1, note='3~4성'),
+  'gacha.high': v(['gacha_legend','jingle_gacha_high'], 1.0, 0, 1, note='4.5~5성, 둘 다'), 'merge.ok': v(['gacha_success'], .8, 0, 1),
+  'crowd.loop': v(['crowd_loop'], .25, 0, 1, loop=True, note='경기 내내 작게'),
+  'crowd.cheer': v(['crowd_cheer_1','crowd_cheer_2'], .6, .03, 1, note='결정타·승리'),
+  'crowd.gasp': v(['crowd_gasp'], .5, 0, 1, note='약점 파손·역전'),
+})
+MUSIC['title'] = {'file': 'title_epic_main_menu', 'loop': True}
+MUSIC['battle'] = {'file': 'battle_fight_better_future', 'loop': True, 'alt': ['battle_arcade_metal', 'battle_determination']}
+MUSIC['training'] = {'file': 'battle_fast_fight', 'loop': True}
+MUSIC['boss'] = {'intro': 'boss_metal8_opening', 'file': 'boss_metal8_loop', 'loop': True}
+MUSIC['final'] = {'file': 'final_mega_boss', 'loop': True}
+MUSIC['win'] = {'file': 'win_victory_sting', 'loop': False}
+MUSIC['ult_finish'] = {'file': 'ending_epic_choir', 'loop': False, 'note': '경기를 끝내는 결정타 연출(5~8초)에서 앞부분만'}
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',

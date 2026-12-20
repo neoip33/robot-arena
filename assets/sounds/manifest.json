@@ -1863,6 +1863,1040 @@
    "loop": false,
    "ogg": "sfx/ogg/jingle_gacha_high.ogg",
    "mp3": "sfx/mp3/jingle_gacha_high.mp3"
+  },
+  {
+   "name": "hc_fire_3",
+   "cat": "무기",
+   "ko": "대구경 발사 3 (중포, 묵직한 꼬리)",
+   "dur": 2.05,
+   "sources": [
+    [
+     "freesound:441373",
+     "Heavy Artillery Shot — LilMati"
+    ],
+    [
+     "freesound:853281",
+     "Deep Boom Heavy Cannon Fire - Game SFX (2 of 2) — el_boss"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_fire_3.ogg",
+   "mp3": "sfx/mp3/hc_fire_3.mp3"
+  },
+  {
+   "name": "hc_fire_4",
+   "cat": "무기",
+   "ko": "대구경 발사 4 (곡사포)",
+   "dur": 0.87,
+   "sources": [
+    [
+     "freesound:175430",
+     "Excalibur Howitzer Shot — qubodup"
+    ],
+    [
+     "freesound:702245",
+     "GUNArtl_69thFieldArtilleryGun01_InMotionAudio_FREESampleSunday.wav — InMotionAudio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_fire_4.ogg",
+   "mp3": "sfx/mp3/hc_fire_4.mp3"
+  },
+  {
+   "name": "hc_fire_5",
+   "cat": "무기",
+   "ko": "대구경 발사 5 (전차포)",
+   "dur": 2.6,
+   "sources": [
+    [
+     "freesound:127845",
+     "Tank fire Mixed.wav — GaryQ"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_fire_5.ogg",
+   "mp3": "sfx/mp3/hc_fire_5.mp3"
+  },
+  {
+   "name": "hc_fire_6",
+   "cat": "무기",
+   "ko": "대구경 발사 6 (야포)",
+   "dur": 2.97,
+   "sources": [
+    [
+     "freesound:239137",
+     "Artillery Gunfire — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_fire_6.ogg",
+   "mp3": "sfx/mp3/hc_fire_6.mp3"
+  },
+  {
+   "name": "explosion_large_3",
+   "cat": "폭발",
+   "ko": "큰 폭발 3",
+   "dur": 3.16,
+   "sources": [
+    [
+     "freesound:587193",
+     "explosion_big_02.ogg — derplayer"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_large_3.ogg",
+   "mp3": "sfx/mp3/explosion_large_3.mp3"
+  },
+  {
+   "name": "explosion_large_4",
+   "cat": "폭발",
+   "ko": "큰 폭발 4 (낮고 길게)",
+   "dur": 2.84,
+   "sources": [
+    [
+     "freesound:182429",
+     "Explosion — qubodup"
+    ],
+    [
+     "freesound:587194",
+     "explosion_big_01.ogg — derplayer"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_large_4.ogg",
+   "mp3": "sfx/mp3/explosion_large_4.mp3"
+  },
+  {
+   "name": "explosion_huge",
+   "cat": "폭발",
+   "ko": "아주 큰 폭발 (결정타·탄약고 유폭)",
+   "dur": 4.5,
+   "sources": [
+    [
+     "freesound:189779",
+     "Big Boom — unfa"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_huge.ogg",
+   "mp3": "sfx/mp3/explosion_huge.mp3"
+  },
+  {
+   "name": "explosion_distant_2",
+   "cat": "폭발",
+   "ko": "먼 곳 폭발 2",
+   "dur": 4.31,
+   "sources": [
+    [
+     "freesound:372086",
+     "Distant Explosion — Mr_KeybOred"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_distant_2.ogg",
+   "mp3": "sfx/mp3/explosion_distant_2.mp3"
+  },
+  {
+   "name": "building_crack_3",
+   "cat": "건물",
+   "ko": "건물 금감 3 (온전→흠집: 돌 조각 떨어짐)",
+   "dur": 1.25,
+   "sources": [
+    [
+     "freesound:105287",
+     "Stein Aufschlag mit langem Decay 10.wav — mbezzola"
+    ],
+    [
+     "freesound:232137",
+     "rock falling 010.wav — yottasounds"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_crack_3.ogg",
+   "mp3": "sfx/mp3/building_crack_3.mp3"
+  },
+  {
+   "name": "building_half_1",
+   "cat": "건물",
+   "ko": "건물 반파 1 (흠집→반파: 벽이 무너져 내림)",
+   "dur": 3.08,
+   "sources": [
+    [
+     "freesound:829103",
+     "Smashed/demolished brick wall crumbling/caving in — Squirrel_404"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_half_1.ogg",
+   "mp3": "sfx/mp3/building_half_1.mp3"
+  },
+  {
+   "name": "building_half_2",
+   "cat": "건물",
+   "ko": "건물 반파 2 (큰 덩어리 + 벽돌)",
+   "dur": 3.44,
+   "sources": [
+    [
+     "freesound:703248",
+     "Fall debris (crash) — xkeril"
+    ],
+    [
+     "freesound:418861",
+     "Brick Falling.mp3 — LittleRainySeasons"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_half_2.ogg",
+   "mp3": "sfx/mp3/building_half_2.mp3"
+  },
+  {
+   "name": "building_collapse_3",
+   "cat": "건물",
+   "ko": "건물 무너짐 3 (반파→잔해)",
+   "dur": 4.27,
+   "sources": [
+    [
+     "freesound:712918",
+     "building collapse / demolition — greyfeather"
+    ],
+    [
+     "freesound:703247",
+     "Big falling debris (crash) — xkeril"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_collapse_3.ogg",
+   "mp3": "sfx/mp3/building_collapse_3.mp3"
+  },
+  {
+   "name": "building_collapse_4",
+   "cat": "건물",
+   "ko": "건물 무너짐 4 (길게)",
+   "dur": 6.0,
+   "sources": [
+    [
+     "freesound:845932",
+     "Building Collapse — craigsmith"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_collapse_4.ogg",
+   "mp3": "sfx/mp3/building_collapse_4.mp3"
+  },
+  {
+   "name": "building_collapse_5",
+   "cat": "건물",
+   "ko": "건물 무너짐 5 (폭발과 함께)",
+   "dur": 5.99,
+   "sources": [
+    [
+     "freesound:132929",
+     "Explosion and Rubble/Debris — deleted_user_1887925"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_collapse_5.ogg",
+   "mp3": "sfx/mp3/building_collapse_5.mp3"
+  },
+  {
+   "name": "debris_3",
+   "cat": "건물",
+   "ko": "잔해 떨어짐 3",
+   "dur": 4.06,
+   "sources": [
+    [
+     "freesound:567251",
+     "Stones Falling — iwanPlays"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/debris_3.ogg",
+   "mp3": "sfx/mp3/debris_3.mp3"
+  },
+  {
+   "name": "debris_4",
+   "cat": "건물",
+   "ko": "잔해 떨어짐 4",
+   "dur": 4.16,
+   "sources": [
+    [
+     "freesound:567249",
+     "Bricks/Stones/Rocks/Gravel Falling — iwanPlays"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/debris_4.ogg",
+   "mp3": "sfx/mp3/debris_4.mp3"
+  },
+  {
+   "name": "glass_break_1",
+   "cat": "건물",
+   "ko": "유리 깨짐 1",
+   "dur": 0.54,
+   "sources": [
+    [
+     "freesound:221528",
+     "Glass Break — unfa"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/glass_break_1.ogg",
+   "mp3": "sfx/mp3/glass_break_1.mp3"
+  },
+  {
+   "name": "glass_break_2",
+   "cat": "건물",
+   "ko": "유리 깨짐 2 (창문)",
+   "dur": 2.59,
+   "sources": [
+    [
+     "freesound:448004",
+     "break-window.mp3 — Kneeling"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/glass_break_2.ogg",
+   "mp3": "sfx/mp3/glass_break_2.mp3"
+  },
+  {
+   "name": "glass_break_3",
+   "cat": "건물",
+   "ko": "콘크리트와 유리 와르르",
+   "dur": 1.91,
+   "sources": [
+    [
+     "freesound:321143",
+     "Concrete and Glass breaking in dumpster — OverlookHotelRecords"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/glass_break_3.ogg",
+   "mp3": "sfx/mp3/glass_break_3.mp3"
+  },
+  {
+   "name": "dust_settle_2",
+   "cat": "건물",
+   "ko": "무너진 뒤 돌 부스러짐 (길게)",
+   "dur": 10.0,
+   "sources": [
+    [
+     "freesound:155934",
+     "Rocks Crumbling from room or cave — ALLANZ10D"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/dust_settle_2.ogg",
+   "mp3": "sfx/mp3/dust_settle_2.mp3"
+  },
+  {
+   "name": "missile_launch_3",
+   "cat": "무기",
+   "ko": "미사일 발사 3 (다연장)",
+   "dur": 3.6,
+   "sources": [
+    [
+     "freesound:854476",
+     "M142 HIMARS Rocket Launch 8 — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_launch_3.ogg",
+   "mp3": "sfx/mp3/missile_launch_3.mp3"
+  },
+  {
+   "name": "missile_launch_4",
+   "cat": "무기",
+   "ko": "미사일 발사 4",
+   "dur": 4.64,
+   "sources": [
+    [
+     "freesound:151858",
+     "Missile firing fl.mp3 — NHMWretched"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_launch_4.ogg",
+   "mp3": "sfx/mp3/missile_launch_4.mp3"
+  },
+  {
+   "name": "missile_launch_5",
+   "cat": "무기",
+   "ko": "미사일 발사 5 (짧고 날카롭게)",
+   "dur": 4.31,
+   "sources": [
+    [
+     "freesound:521377",
+     "Rocket Launch — Jarusca"
+    ],
+    [
+     "freesound:259285",
+     "Launch.wav — Philip_Daniels"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_launch_5.ogg",
+   "mp3": "sfx/mp3/missile_launch_5.mp3"
+  },
+  {
+   "name": "missile_salvo_4",
+   "cat": "무기",
+   "ko": "미사일 일제사격 4발",
+   "dur": 2.09,
+   "sources": [
+    [
+     "freesound:854476",
+     "M142 HIMARS Rocket Launch 8 — qubodup"
+    ],
+    [
+     "freesound:151858",
+     "Missile firing fl.mp3 — NHMWretched"
+    ],
+    [
+     "freesound:521377",
+     "Rocket Launch — Jarusca"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_salvo_4.ogg",
+   "mp3": "sfx/mp3/missile_salvo_4.mp3"
+  },
+  {
+   "name": "missile_salvo_8",
+   "cat": "무기",
+   "ko": "미사일 일제사격 8발",
+   "dur": 2.26,
+   "sources": [
+    [
+     "freesound:854476",
+     "M142 HIMARS Rocket Launch 8 — qubodup"
+    ],
+    [
+     "freesound:151858",
+     "Missile firing fl.mp3 — NHMWretched"
+    ],
+    [
+     "freesound:521377",
+     "Rocket Launch — Jarusca"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_salvo_8.ogg",
+   "mp3": "sfx/mp3/missile_salvo_8.mp3"
+  },
+  {
+   "name": "missile_incoming",
+   "cat": "무기",
+   "ko": "미사일 날아옴 (휘익)",
+   "dur": 1.9,
+   "sources": [
+    [
+     "freesound:719426",
+     "Missile or bomb, incoming whoosh and explosion — zapsplat.com"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_incoming.ogg",
+   "mp3": "sfx/mp3/missile_incoming.mp3"
+  },
+  {
+   "name": "missile_smoke",
+   "cat": "무기",
+   "ko": "미사일 연기 쉭 (발사 뒤 꼬리)",
+   "dur": 2.5,
+   "sources": [
+    [
+     "freesound:416080",
+     "Air release — davidlay1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_smoke.ogg",
+   "mp3": "sfx/mp3/missile_smoke.mp3"
+  },
+  {
+   "name": "step_mech_1",
+   "cat": "움직임",
+   "ko": "큰 로봇 발걸음 1 (이족)",
+   "dur": 1.2,
+   "sources": [
+    [
+     "freesound:813053",
+     "Big robot footstep 002 — AudioPapkin"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_mech_1.ogg",
+   "mp3": "sfx/mp3/step_mech_1.mp3"
+  },
+  {
+   "name": "step_mech_2",
+   "cat": "움직임",
+   "ko": "큰 로봇 발걸음 2 (이족)",
+   "dur": 1.2,
+   "sources": [
+    [
+     "freesound:813054",
+     "Big robot footstep 003 — AudioPapkin"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_mech_2.ogg",
+   "mp3": "sfx/mp3/step_mech_2.mp3"
+  },
+  {
+   "name": "step_mech_3",
+   "cat": "움직임",
+   "ko": "큰 로봇 발걸음 3 (이족)",
+   "dur": 1.2,
+   "sources": [
+    [
+     "freesound:813055",
+     "Big robot footstep 004 — AudioPapkin"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_mech_3.ogg",
+   "mp3": "sfx/mp3/step_mech_3.mp3"
+  },
+  {
+   "name": "step_mech_4",
+   "cat": "움직임",
+   "ko": "큰 로봇 발걸음 4 (이족)",
+   "dur": 1.2,
+   "sources": [
+    [
+     "freesound:813056",
+     "Big robot footstep — AudioPapkin"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_mech_4.ogg",
+   "mp3": "sfx/mp3/step_mech_4.mp3"
+  },
+  {
+   "name": "step_mech_5",
+   "cat": "움직임",
+   "ko": "큰 로봇 발걸음 5 (이족)",
+   "dur": 1.2,
+   "sources": [
+    [
+     "freesound:211957",
+     "mech_step_001.ogg — pgi"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_mech_5.ogg",
+   "mp3": "sfx/mp3/step_mech_5.mp3"
+  },
+  {
+   "name": "step_mech_6",
+   "cat": "움직임",
+   "ko": "큰 로봇 발걸음 6 (이족)",
+   "dur": 1.2,
+   "sources": [
+    [
+     "freesound:213041",
+     "mech_step_002.ogg — pgi"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_mech_6.ogg",
+   "mp3": "sfx/mp3/step_mech_6.mp3"
+  },
+  {
+   "name": "step_quad_1",
+   "cat": "움직임",
+   "ko": "4족 발걸음 1 (가볍고 빠름)",
+   "dur": 0.53,
+   "sources": [
+    [
+     "freesound:557594",
+     "Battle Mech walks (fast & slow sequence) — Breviceps"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_quad_1.ogg",
+   "mp3": "sfx/mp3/step_quad_1.mp3"
+  },
+  {
+   "name": "step_quad_2",
+   "cat": "움직임",
+   "ko": "4족 발걸음 2 (가볍고 빠름)",
+   "dur": 0.53,
+   "sources": [
+    [
+     "freesound:557594",
+     "Battle Mech walks (fast & slow sequence) — Breviceps"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_quad_2.ogg",
+   "mp3": "sfx/mp3/step_quad_2.mp3"
+  },
+  {
+   "name": "step_quad_3",
+   "cat": "움직임",
+   "ko": "4족 발걸음 3 (가볍고 빠름)",
+   "dur": 0.53,
+   "sources": [
+    [
+     "freesound:557594",
+     "Battle Mech walks (fast & slow sequence) — Breviceps"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_quad_3.ogg",
+   "mp3": "sfx/mp3/step_quad_3.mp3"
+  },
+  {
+   "name": "step_quad_4",
+   "cat": "움직임",
+   "ko": "4족 발걸음 4 (가볍고 빠름)",
+   "dur": 0.51,
+   "sources": [
+    [
+     "freesound:557594",
+     "Battle Mech walks (fast & slow sequence) — Breviceps"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_quad_4.ogg",
+   "mp3": "sfx/mp3/step_quad_4.mp3"
+  },
+  {
+   "name": "track_loop_2",
+   "cat": "움직임",
+   "ko": "캐터필러 굴러감 2 (실제 궤도 녹음, 반복)",
+   "dur": 10.6,
+   "sources": [
+    [
+     "freesound:329800",
+     "t26_moving_01.wav — greatmganga"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/track_loop_2.ogg",
+   "mp3": "sfx/mp3/track_loop_2.mp3"
+  },
+  {
+   "name": "track_start",
+   "cat": "움직임",
+   "ko": "캐터필러 출발",
+   "dur": 3.55,
+   "sources": [
+    [
+     "freesound:849062",
+     "tracks moving — christerljung"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/track_start.ogg",
+   "mp3": "sfx/mp3/track_start.mp3"
+  },
+  {
+   "name": "servo_4",
+   "cat": "움직임",
+   "ko": "관절 모터 4 (짧게)",
+   "dur": 1.32,
+   "sources": [
+    [
+     "freesound:264592",
+     "servomotor.wav — vacuumfan7072"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/servo_4.ogg",
+   "mp3": "sfx/mp3/servo_4.mp3"
+  },
+  {
+   "name": "servo_5",
+   "cat": "움직임",
+   "ko": "로봇 몸 움직임 (철컥 위잉)",
+   "dur": 0.99,
+   "sources": [
+    [
+     "freesound:505670",
+     "Robot / Mech movement — Breviceps"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/servo_5.ogg",
+   "mp3": "sfx/mp3/servo_5.mp3"
+  },
+  {
+   "name": "hydraulic_1",
+   "cat": "움직임",
+   "ko": "유압 피스톤",
+   "dur": 0.84,
+   "sources": [
+    [
+     "freesound:212941",
+     "hydraulics.wav — nuckan"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hydraulic_1.ogg",
+   "mp3": "sfx/mp3/hydraulic_1.mp3"
+  },
+  {
+   "name": "hydraulic_2",
+   "cat": "움직임",
+   "ko": "유압 해치 쉬익",
+   "dur": 1.86,
+   "sources": [
+    [
+     "freesound:402500",
+     "door, open, space hatch, hydraulic.wav — pointparkcinema"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hydraulic_2.ogg",
+   "mp3": "sfx/mp3/hydraulic_2.mp3"
+  },
+  {
+   "name": "ult_charge_2",
+   "cat": "연출",
+   "ko": "궁극기 모으기 2 (애니풍)",
+   "dur": 3.02,
+   "sources": [
+    [
+     "freesound:676451",
+     "Anime Charge Sound.wav — TheLittleCrow"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_charge_2.ogg",
+   "mp3": "sfx/mp3/ult_charge_2.mp3"
+  },
+  {
+   "name": "ult_charge_3",
+   "cat": "연출",
+   "ko": "궁극기 모으기 3 (길게 차오름)",
+   "dur": 3.2,
+   "sources": [
+    [
+     "freesound:610361",
+     "Charge up — BrickDeveloper171"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_charge_3.ogg",
+   "mp3": "sfx/mp3/ult_charge_3.mp3"
+  },
+  {
+   "name": "ult_impact_1",
+   "cat": "연출",
+   "ko": "궁극기 결정타 1 (극적인 쾅)",
+   "dur": 4.5,
+   "sources": [
+    [
+     "freesound:222517",
+     "Dramatic Hit — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_impact_1.ogg",
+   "mp3": "sfx/mp3/ult_impact_1.mp3"
+  },
+  {
+   "name": "ult_impact_2",
+   "cat": "연출",
+   "ko": "궁극기 결정타 2 (금관 쾅)",
+   "dur": 3.87,
+   "sources": [
+    [
+     "freesound:427803",
+     "Cinematic Hit With Horns.wav — DeVern"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_impact_2.ogg",
+   "mp3": "sfx/mp3/ult_impact_2.mp3"
+  },
+  {
+   "name": "ult_impact_3",
+   "cat": "연출",
+   "ko": "궁극기 결정타 3 (영화풍)",
+   "dur": 5.0,
+   "sources": [
+    [
+     "freesound:177242",
+     "Cinematic Impact — deleted_user_3277771"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_impact_3.ogg",
+   "mp3": "sfx/mp3/ult_impact_3.mp3"
+  },
+  {
+   "name": "ult_braam",
+   "cat": "연출",
+   "ko": "궁극기 시작 \"부와앙\"",
+   "dur": 4.5,
+   "sources": [
+    [
+     "freesound:431316",
+     "BRAAM-HIT — vykroft"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_braam.ogg",
+   "mp3": "sfx/mp3/ult_braam.mp3"
+  },
+  {
+   "name": "ult_riser",
+   "cat": "연출",
+   "ko": "궁극기 차오름 → 쾅",
+   "dur": 2.75,
+   "sources": [
+    [
+     "freesound:685256",
+     "Riser sound effect short.wav — syntheffects"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_riser.ogg",
+   "mp3": "sfx/mp3/ult_riser.mp3"
+  },
+  {
+   "name": "ult_shockwave",
+   "cat": "연출",
+   "ko": "충격파",
+   "dur": 2.75,
+   "sources": [
+    [
+     "freesound:366091",
+     "Huge Explosion Part 1 - Shockwave — bevibeldesign"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_shockwave.ogg",
+   "mp3": "sfx/mp3/ult_shockwave.mp3"
+  },
+  {
+   "name": "ult_emp",
+   "cat": "연출",
+   "ko": "전기 궁극기 펑",
+   "dur": 2.43,
+   "sources": [
+    [
+     "freesound:881278",
+     "EMP Blast — Qvantor"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_emp.ogg",
+   "mp3": "sfx/mp3/ult_emp.mp3"
+  },
+  {
+   "name": "ui_hover",
+   "cat": "화면",
+   "ko": "버튼 위에 올림",
+   "dur": 0.15,
+   "sources": [
+    [
+     "freesound:237422",
+     "Hover 1 — plasterbrain"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_hover.ogg",
+   "mp3": "sfx/mp3/ui_hover.mp3"
+  },
+  {
+   "name": "ui_confirm",
+   "cat": "화면",
+   "ko": "확인 (미래형 차임)",
+   "dur": 0.46,
+   "sources": [
+    [
+     "freesound:886119",
+     "Sci-Fi Confirmation Chime - Prismatic HUD — oddwaveaudio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_confirm.ogg",
+   "mp3": "sfx/mp3/ui_confirm.mp3"
+  },
+  {
+   "name": "ui_click_2",
+   "cat": "화면",
+   "ko": "부드러운 클릭",
+   "dur": 0.08,
+   "sources": [
+    [
+     "freesound:528561",
+     "Soft UI Button Click — Jummit"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_click_2.ogg",
+   "mp3": "sfx/mp3/ui_click_2.mp3"
+  },
+  {
+   "name": "ui_notify",
+   "cat": "화면",
+   "ko": "알림 (미래형)",
+   "dur": 0.52,
+   "sources": [
+    [
+     "freesound:657945",
+     "SciFi Inspect Sound, UI, or In-Game Notification 01.wav — LilMati"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_notify.ogg",
+   "mp3": "sfx/mp3/ui_notify.mp3"
+  },
+  {
+   "name": "ui_scan",
+   "cat": "화면",
+   "ko": "정보 보기 (미래형)",
+   "dur": 0.5,
+   "sources": [
+    [
+     "freesound:367997",
+     "Sci Fi Interface — Jofae"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_scan.ogg",
+   "mp3": "sfx/mp3/ui_scan.mp3"
+  },
+  {
+   "name": "gacha_open",
+   "cat": "뽑기",
+   "ko": "뽑기 상자 열림",
+   "dur": 1.34,
+   "sources": [
+    [
+     "freesound:771164",
+     "Treasure Chest Open — steprock"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gacha_open.ogg",
+   "mp3": "sfx/mp3/gacha_open.mp3"
+  },
+  {
+   "name": "gacha_reveal",
+   "cat": "뽑기",
+   "ko": "부품 공개 반짝",
+   "dur": 1.31,
+   "sources": [
+    [
+     "freesound:715067",
+     "achievement-sparkle — SkySpeira"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gacha_reveal.ogg",
+   "mp3": "sfx/mp3/gacha_reveal.mp3"
+  },
+  {
+   "name": "gacha_rare",
+   "cat": "뽑기",
+   "ko": "희귀 부품 (3~4성)",
+   "dur": 0.51,
+   "sources": [
+    [
+     "freesound:659677",
+     "Shiny Object of Value - Rare Loot Find — LilMati"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gacha_rare.ogg",
+   "mp3": "sfx/mp3/gacha_rare.mp3"
+  },
+  {
+   "name": "gacha_legend",
+   "cat": "뽑기",
+   "ko": "전설 부품 (4.5~5성)",
+   "dur": 4.16,
+   "sources": [
+    [
+     "freesound:475889",
+     "ESE - WHOOSH - EPIC - Level Up.wav — EpicSoundEffects"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gacha_legend.ogg",
+   "mp3": "sfx/mp3/gacha_legend.mp3"
+  },
+  {
+   "name": "gacha_success",
+   "cat": "뽑기",
+   "ko": "합성 성공",
+   "dur": 2.39,
+   "sources": [
+    [
+     "freesound:456965",
+     "Short Success Sound Glockenspiel Treasure Video Game.mp3 — FunWithSound"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gacha_success.ogg",
+   "mp3": "sfx/mp3/gacha_success.mp3"
+  },
+  {
+   "name": "crowd_cheer_1",
+   "cat": "경기",
+   "ko": "관중 함성 1 (승리·결정타)",
+   "dur": 5.97,
+   "sources": [
+    [
+     "freesound:365132",
+     "Crowd Cheering — SoundsExciting"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/crowd_cheer_1.ogg",
+   "mp3": "sfx/mp3/crowd_cheer_1.mp3"
+  },
+  {
+   "name": "crowd_cheer_2",
+   "cat": "경기",
+   "ko": "관중 함성 2 (박수)",
+   "dur": 6.0,
+   "sources": [
+    [
+     "freesound:221567",
+     "cheering and clapping crowd 2 — AlaskaRobotics"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/crowd_cheer_2.ogg",
+   "mp3": "sfx/mp3/crowd_cheer_2.mp3"
+  },
+  {
+   "name": "crowd_gasp",
+   "cat": "경기",
+   "ko": "관중 놀람 (약점 파손·역전)",
+   "dur": 2.76,
+   "sources": [
+    [
+     "freesound:324898",
+     "Crowd shock.wav — deleted_user_2104797"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/crowd_gasp.ogg",
+   "mp3": "sfx/mp3/crowd_gasp.mp3"
+  },
+  {
+   "name": "crowd_loop",
+   "cat": "경기",
+   "ko": "경기장 관중 웅성 (반복)",
+   "dur": 19.0,
+   "sources": [
+    [
+     "freesound:424295",
+     "Fenway Ambience 1.m4a — Douglas711"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/crowd_loop.ogg",
+   "mp3": "sfx/mp3/crowd_loop.mp3"
   }
  ],
  "music": [
@@ -2099,6 +3133,215 @@
    "loop": true,
    "ko": "패배 화면 곡",
    "ogg": "music/lose_hero_sadness.ogg"
+  },
+  {
+   "name": "battle_fight_better_future",
+   "role": "일반전",
+   "title": "Fight for Better Future [Rock/Metal]",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/fight-for-better-future-rockmetal",
+   "loop": true,
+   "ko": "록·메탈 전투곡(68초), 빠르고 단단함",
+   "ogg": "music/battle_fight_better_future.ogg"
+  },
+  {
+   "name": "battle_arcade_metal",
+   "role": "일반전",
+   "title": "Synth/Metal Climax Theme",
+   "author": "Gradoa",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/synthmetal-climax-theme",
+   "loop": true,
+   "ko": "신스+메탈(3분), 미래형 화면과 잘 맞음",
+   "ogg": "music/battle_arcade_metal.ogg"
+  },
+  {
+   "name": "battle_cyber_march",
+   "role": "일반전",
+   "title": "Cyber March",
+   "author": "iamoneabe",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/cyber-march",
+   "loop": true,
+   "ko": "사이버 행진곡(4분), 전자음",
+   "ogg": "music/battle_cyber_march.ogg"
+  },
+  {
+   "name": "battle_fast_fight",
+   "role": "일반전",
+   "title": "Fast fight / battle music (looped)",
+   "author": "XCVG",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/fast-fight-battle-music-looped",
+   "loop": true,
+   "ko": "짧은 반복 전투곡(24초), 훈련소용",
+   "ogg": "music/battle_fast_fight.ogg"
+  },
+  {
+   "name": "battle_it_takes_a_hero",
+   "role": "일반전",
+   "title": "It Takes A Hero",
+   "author": "Zane Little Music",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/it-takes-a-hero",
+   "loop": true,
+   "ko": "영웅풍 관현악 전투곡(2분 34초)",
+   "ogg": "music/battle_it_takes_a_hero.ogg"
+  },
+  {
+   "name": "battle_theme_b",
+   "role": "일반전",
+   "title": "Battle Theme B for RPG",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/battle-theme-b-for-rpg",
+   "loop": true,
+   "ko": "관현악 전투곡 B(66초)",
+   "ogg": "music/battle_theme_b.ogg"
+  },
+  {
+   "name": "boss_metal6",
+   "role": "보스",
+   "title": "Boss Battle #6 Metal",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-6-metal",
+   "loop": true,
+   "ko": "보스 메탈(3분 29초)",
+   "ogg": "music/boss_metal6.ogg"
+  },
+  {
+   "name": "boss_metal8_opening",
+   "role": "보스",
+   "title": "Boss Battle #8 Metal",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-8-metal",
+   "loop": false,
+   "ko": "보스 메탈 8 시작(9초) → 반복으로 이어짐",
+   "ogg": "music/boss_metal8_opening.ogg"
+  },
+  {
+   "name": "boss_metal8_loop",
+   "role": "보스",
+   "title": "Boss Battle #8 Metal",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-8-metal",
+   "loop": true,
+   "ko": "보스 메탈 8 반복(50초)",
+   "ogg": "music/boss_metal8_loop.ogg"
+  },
+  {
+   "name": "boss_metal9_opening",
+   "role": "보스",
+   "title": "Boss Battle #9 [Metal]",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-9-metal",
+   "loop": false,
+   "ko": "보스 메탈 9 시작(16초)",
+   "ogg": "music/boss_metal9_opening.ogg"
+  },
+  {
+   "name": "boss_metal9_loop",
+   "role": "보스",
+   "title": "Boss Battle #9 [Metal]",
+   "author": "nene",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/boss-battle-9-metal",
+   "loop": true,
+   "ko": "보스 메탈 9 반복(42초)",
+   "ogg": "music/boss_metal9_loop.ogg"
+  },
+  {
+   "name": "final_mega_boss",
+   "role": "결승",
+   "title": "The Final Mega Boss!",
+   "author": "Umplix",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/the-final-mega-boss",
+   "loop": true,
+   "ko": "최종 보스 전자음+록(3분 18초), 라이벌 결전",
+   "ogg": "music/final_mega_boss.ogg"
+  },
+  {
+   "name": "final_savior_of_humanity",
+   "role": "결승",
+   "title": "Savior of Humanity",
+   "author": "northivanastan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/savior-of-humanity",
+   "loop": true,
+   "ko": "장대한 결전곡(3분 31초)",
+   "ogg": "music/final_savior_of_humanity.ogg"
+  },
+  {
+   "name": "title_epic_main_menu",
+   "role": "타이틀·주제곡",
+   "title": "Epic Main Menu Theme ~ Loop",
+   "author": "CleytonKauffman",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/epic-main-menu-theme-loop",
+   "loop": true,
+   "ko": "웅장한 메뉴 반복곡(1분 44초)",
+   "ogg": "music/title_epic_main_menu.ogg"
+  },
+  {
+   "name": "assembly_mecha_collection",
+   "role": "조립",
+   "title": "Mecha Collection",
+   "author": "Jonathan So",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/mecha-collection",
+   "loop": true,
+   "ko": "메카 느낌 곡(2분 18초), 조립·보관함",
+   "ogg": "music/assembly_mecha_collection.ogg"
+  },
+  {
+   "name": "ending_epic_choir",
+   "role": "연출",
+   "title": "Epic Endgame Cinematic",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/epic-endgame-cinematic",
+   "loop": false,
+   "ko": "합창 연출곡(91초), 결정타·엔딩",
+   "ogg": "music/ending_epic_choir.ogg"
+  },
+  {
+   "name": "result_victory_theme",
+   "role": "결과",
+   "title": "Victory Theme for RPG",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/victory-theme-for-rpg",
+   "loop": true,
+   "ko": "승리 결과 화면(56초)",
+   "ogg": "music/result_victory_theme.ogg"
+  },
+  {
+   "name": "win_victory_sting",
+   "role": "승리",
+   "title": "Victory sting",
+   "author": "congusbongus",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/victory-sting",
+   "loop": false,
+   "ko": "짧은 승리 팡파르(7초)",
+   "ogg": "music/win_victory_sting.ogg"
+  },
+  {
+   "name": "win_winner_is",
+   "role": "승리",
+   "title": "And the winner is",
+   "author": "congusbongus",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/and-the-winner-is",
+   "loop": false,
+   "ko": "아주 짧은 승리 알림(3초)",
+   "ogg": "music/win_winner_is.ogg"
   }
  ]
 }
