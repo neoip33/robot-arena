@@ -110,6 +110,7 @@ input[type=range]{accent-color:var(--re);height:28px}
   <div class="slot" id="slotHead"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small></div>
   <div class="slot" id="slotWeapon"><b>④ 무기 · 장착 위치 · 탄</b><div class="fixed">말벌 <small>소구경 속사포 · 무게 15 · 탄창 40발 · 재장전 3초</small></div><div class="btns" id="mountBtns"></div><div class="btns" id="ammoBtns" style="margin-top:6px"></div><small id="ammoInfo"></small></div>
   <div class="slot" id="slotShield"><b>⑤ 방패 · 원하는 자리에</b><div class="btns" id="shieldBtns"></div><small id="shieldInfo"></small></div>
+  <div class="slot" id="slotArmor" style="grid-column:span 3"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 보기 켜기</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
   <div class="slot" id="slotGo" style="grid-column:span 3"><b>⑥ 출전 · 상대 고르기</b><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button></div>
   <div class="slot" style="grid-column:span 2"><b>하중 시험 · 짐을 더 실어 보기</b><input type="range" id="extra" min="0" max="80" step="5" value="0" aria-label="추가 짐" style="width:100%"><small id="extraTxt">추가 짐 0</small></div>
   <div class="rec" id="rec"></div>
@@ -589,6 +590,33 @@ function showResult(){updOrd();drawHud();const won=S.winner==='A',rs=SIM.reasons
 function backToAssembly(slot){BATTLE=false;document.getElementById('battle').classList.remove('open');S=null;
  document.querySelectorAll('.slot.hl').forEach(x=>x.classList.remove('hl'));
  if(slot){const el=document.getElementById(SLOT_EL[slot]);el.classList.add('hl');el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.classList.remove('hl'),3500)}}
+/* ── 장갑 보기: 상대 무기 관통력과 내 장갑(맞는 각도 포함)을 비교해 색칠 ── */
+const THREATS=[['말벌 가까이',45,1],['말벌 멀리',22,1],['천둥포(대구경)',160,1],['한손검(근접)',120,0],['고폭탄 말벌',22,0]];
+let ARMOR=false,THREAT=0;
+const armorCache={};
+function armorMat(mm){const k=mm+'_'+THREAT;if(armorCache[k])return armorCache[k];const t=THREATS[THREAT];
+ return armorCache[k]=new T.ShaderMaterial({uniforms:{uA:{value:mm},uP:{value:t[1]},uAng:{value:t[2]}},
+ vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float uA,uP,uAng;varying vec3 vN;void main(){float c=abs(vN.z);float k=c>.5?1.:(c>.2?1.4:99.);if(uAng<.5)k=1.;
+  float eff=uA*k;vec3 col=uP>=eff*1.3?vec3(.25,.85,.3):(uP>=eff?vec3(1.,.82,.12):vec3(.9,.18,.16));
+  gl_FragColor=vec4(col*(.55+.45*c),1.);}`})}
+function partArmor(q){return q===0?SIM.C.bodies[BODY].armor:q===1?SIM.C.legs[legKey].armor:q===2?SIM.C.weaponArmor.원거리:q===3?SIM.C.head.armor:SIM.C.shield.armor}
+const SLOT_KO=['바디','하체','무기','머리','방패'];
+function armorSwap(on){robot.traverse(o=>{if(!o.isMesh)return;if(o.userData.mat===undefined){if(o.material===hullMat)return;if(on){o.userData.vis=o.visible;o.visible=false}else o.visible=o.userData.vis;return}
+ if(on){o.userData.orig=o.material;o.material=armorMat(partArmor(o.userData.slot||0))}else if(o.userData.orig){o.material=o.userData.orig}})}
+{const tb=document.getElementById('threatBtns');THREATS.forEach((t,i)=>{const b=document.createElement('button');b.textContent=`${t[0]} ${t[1]}mm`;b.dataset.t=i;if(!i)b.classList.add('on');
+ b.onclick=()=>{THREAT=i;tb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));armorSummary()};tb.appendChild(b)})}
+document.getElementById('armorBtn').onclick=e=>{ARMOR=!ARMOR;e.target.classList.toggle('on',ARMOR);e.target.textContent=ARMOR?'장갑 보기 끄기':'장갑 보기 켜기';armorSummary()};
+function armorSummary(){if(!ARMOR)return;const t=THREATS[THREAT];const parts=[0,1,2,3].concat(SHIELD?[4]:[]).map(q=>{const a=partArmor(q);return`${SLOT_KO[q]} ${a}mm ${t[1]>=a*1.3?'뚫림':t[1]>=a?'정면만 뚫림':'못 뚫음'}`});
+ document.getElementById('armorInfo').textContent=`${t[0]} 관통력 ${t[1]}mm → `+parts.join(' · ')+(t[2]?'':' (각도 영향 없음)')}
+const ray=new T.Raycaster();ray.layers.enable(1);
+cv.addEventListener('pointermove',e=>{if(!ARMOR||pts.size)return;const r=cv.getBoundingClientRect();
+ ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
+ const hit=ray.intersectObject(robot,true).find(h=>h.object.userData.mat!==undefined&&h.face);if(!hit)return;
+ const q=hit.object.userData.slot||0,a=partArmor(q),t=THREATS[THREAT];
+ const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld),c=Math.abs(n.dot(ray.ray.direction));
+ const deg=Math.round(Math.acos(Math.min(1,c))*180/Math.PI),k=!t[2]?1:c>.5?1:c>.2?1.4:0,eff=k?Math.round(a*k):'튕김';
+ document.getElementById('armorInfo').textContent=`${SLOT_KO[q]} · 두께 ${a}mm · 맞는 각도 ${deg}° · 실제 방호 ${eff}${k?'mm':''} → ${t[0]} ${t[1]}mm: ${!k?'튕김':t[1]>=a*k*1.3?'뚫림':t[1]>=a*k?'겨우 뚫림':'못 뚫음'}`});
 setBody('경량');setAmmo('철갑탄');setShield(null);setHead(3);
 window.__battle={startBattle,get S(){return S},backToAssembly,setBody,setShield,setAmmo};
 
@@ -610,7 +638,7 @@ function frame(now){
  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,1.3+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,1.72,0);
  for(const f of body.J.flames){const k=.75+Math.random()*.35+(walking?.4:0);f.scale.set(1,k,1);f.position.y=.39-.25*k}
  for(const q of GLOWS)q.material.opacity=.6+Math.random()*.3;
- R3.setClearColor(0,0);R3.render(scene,cam);
+ R3.setClearColor(0,0);if(ARMOR)armorSwap(true);R3.render(scene,cam);if(ARMOR)armorSwap(false);
  acc+=dt;if(acc>=1/12){acc=0;renderPixel()}   // 도트는 1초에 12장(손그림 느낌)
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
