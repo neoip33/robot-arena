@@ -24,29 +24,31 @@ export async function buildBusanPort(THREE, opt = {}) {
   const container = (p, x, y, z, col, o = {}) => box(p, 6.1, 2.6, 2.44, x, y, z, ribMat(col), o);
 
   // ── 부두 바닥과 바다 ──
-  const G = groups.ground, wz = layout.arena.water.edgeZ, wy = layout.arena.water.surfaceY;
-  box(G, 90, .6, 18, 0, -.6, wz - 9, toon(0x4a4e54));
-  for (const z of [-4.2, 4.2 - .1]) box(G, 90, .03, .15, 0, 0, z, basic(0xc9a23a));          // 구역 앞뒤 선(노랑)
-  for (let x = -40; x < 40; x += 6.6) box(G, .12, .03, 2.6, x, 0, -7, basic(0x8a8f94));          // 컨테이너 자리 표시
-  for (let x = -44; x < 44; x += 2.2) box(G, 1.1, .03, .5, x, 0, 0, basic(0x6a6a5a));             // 가운데 돌격로 점선(흐린 노랑)
-  box(G, 90, 1.6 + .6, .6, 0, wy - .6, wz + .3, toon(0x3a3e44));                                 // 안벽 앞면
-  for (let x = -42; x < 42; x += 4) box(G, 1.6, 1.4, .35, x, wy + .1, wz + .75, toon(0x15171a)); // 방현재(검은 고무)
-  for (let x = -40; x < 40; x += 8) { cyl(G, .25, .32, .55, x + 2, 0, wz - .35, toon(0x2a2c30), 10); cyl(G, .36, .36, .1, x + 2, .55, wz - .35, toon(0x2a2c30), 10); }
-  box(G, 90, .02, .2, 0, 0, wz - .1, basic(0xf2b134));                                            // 부두 끝 경고선
+  // 경기장 크기(layout.arena): 40×8.4m 기준으로 그린 부두·가장자리를 폭·깊이 배율(SX, SZ)만큼 늘림. 벽 자리는 layout.arena.walls
+  const AR = layout.arena, SX = (AR.width_m || 40) / 40, SZ = (AR.depth_m || 8.4) / 8.4, WB = AR.walls.back.z, WL = AR.walls.left.x, WR = AR.walls.right.x;
+  const G = groups.ground, wz = AR.water.edgeZ, wy = AR.water.surfaceY;
+  box(G, 90 * SX, .6, 18 * SZ, 0, -.6, wz - 9 * SZ, toon(0x4a4e54));
+  for (const z of [AR.z[0], AR.z[1] - .1]) box(G, 90 * SX, .03, .15, 0, 0, z, basic(0xc9a23a));          // 구역 앞뒤 선(노랑)
+  for (let x = -40 * SX; x < 40 * SX; x += 6.6) box(G, .12, .03, 2.6, x, 0, WB + 2.5, basic(0x8a8f94));          // 컨테이너 자리 표시
+  for (let x = -44 * SX; x < 44 * SX; x += 2.2) box(G, 1.1, .03, .5, x, 0, 0, basic(0x6a6a5a));             // 가운데 돌격로 점선(흐린 노랑)
+  box(G, 90 * SX, 1.6 + .6, .6, 0, wy - .6, wz + .3, toon(0x3a3e44));                                 // 안벽 앞면
+  for (let x = -42 * SX; x < 42 * SX; x += 4) box(G, 1.6, 1.4, .35, x, wy + .1, wz + .75, toon(0x15171a)); // 방현재(검은 고무)
+  for (let x = -40 * SX; x < 40 * SX; x += 8) { cyl(G, .25, .32, .55, x + 2, 0, wz - .35, toon(0x2a2c30), 10); cyl(G, .36, .36, .1, x + 2, .55, wz - .35, toon(0x2a2c30), 10); }
+  box(G, 90 * SX, .02, .2, 0, 0, wz - .1, basic(0xf2b134));                                            // 부두 끝 경고선
   // 바다: 짙은 청록 + 물결 띠
   const W = groups.water;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), toon(0x1a3e4c)); sea.rotation.x = -Math.PI / 2; sea.position.set(0, wy, wz + 200); W.add(sea);
   const foam = [];
-  for (let i = 0; i < 60; i++) { const m = box(W, 2 + r() * 6, .02, .15, (r() - .5) * 80, wy + .02, wz + 1 + r() * 30, basic(i % 3 ? 0x2a5a68 : 0x3f7a88)); foam.push(m); }
+  for (let i = 0; i < 60; i++) { const m = box(W, 2 + r() * 6, .02, .15, (r() - .5) * 80 * SX, wy + .02, wz + 1 + r() * 30, basic(i % 3 ? 0x2a5a68 : 0x3f7a88)); foam.push(m); }
   // 불빛 반사: 크레인·창고 조명 아래 바다에 흔들리는 띠
-  for (const [x, c] of [[-23, 0xff5a4a], [23, 0xffd8a0], [-8, 0xffd8a0], [8, 0xffd8a0]]) for (let i = 0; i < 9; i++) { const m = box(W, .4 + r() * 1.6, .02, .25, x + (r() - .5) * 2, wy + .03, wz + 2 + i * 1.6 + r(), basic(c)); m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .55 - i * .05; foam.push(m); }
+  for (const [x, c] of [[WL, 0xff5a4a], [WR, 0xffd8a0], [-8 * SX, 0xffd8a0], [8 * SX, 0xffd8a0]]) for (let i = 0; i < 9; i++) { const m = box(W, .4 + r() * 1.6, .02, .25, x + (r() - .5) * 2, wy + .03, wz + 2 + i * 1.6 + r(), basic(c)); m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .55 - i * .05; foam.push(m); }
 
   // ── 가장자리: 뒤 컨테이너 벽, 양 끝 크레인·창고, 조명탑 ──
   const E = groups.edge;
   { const bat = CCOL.map(() => new K.BoxBatch(6.1 / 3, 2.6));
-    for (let row = 0; row < 2; row++) for (let x = -44; x < 44; x += 6.3) { const n = 4 + Math.floor(r() * 2) - row; for (let k = 0; k < n; k++) bat[Math.floor(r() * CCOL.length)].add(6.1, 2.6, 2.44, x + 3.05 + (r() - .5) * .2, k * 2.6, -10.8 - row * 2.6); }
+    for (let row = 0; row < 2; row++) for (let x = -44 * SX; x < 44 * SX; x += 6.3) { const n = 4 + Math.floor(r() * 2) - row; for (let k = 0; k < n; k++) bat[Math.floor(r() * CCOL.length)].add(6.1, 2.6, 2.44, x + 3.05 + (r() - .5) * .2, k * 2.6, WB - 1.3 - row * 2.6); }
     bat.forEach((b, i) => { if (b.idx.length) E.add(b.mesh(ribMat(CCOL[i], 1, 1))); }); }
-  for (const x of [-12, 12]) { cyl(E, .25, .35, 26, x, 0, -8.6, toon(0x5a6068), 8); box(E, 3, .6, .8, x, 26, -8.6, toon(0x2a2e34)); box(E, 2.6, .3, .1, x, 25.8, -8.15, basic(0xffd8a0)); }
+  for (const x of [-12 * SX, 12 * SX]) { cyl(E, .25, .35, 26, x, 0, WB + .9, toon(0x5a6068), 8); box(E, 3, .6, .8, x, 26, WB + .9, toon(0x2a2e34)); box(E, 2.6, .3, .1, x, 25.8, WB + 1.35, basic(0xffd8a0)); }
   // 안벽 크레인(STS): 다리 4개, 위 거더, 바다 쪽 붐
   const cranes = {};
   const crane = (cx, side) => { const g = new THREE.Group(); g.position.set(cx, 0, 0); E.add(g);
@@ -65,12 +67,12 @@ export async function buildBusanPort(THREE, opt = {}) {
     for (let i = 0; i < 4; i++) box(g, 1.2, .3, .3, side * (2 + i * 3), 29.4, wz - 1.3, warn);
     const lamp = box(g, .6, .6, .6, 0, 30.8, wz - .6, basic(0xff5a4a));
     return (cranes[side < 0 ? 'left' : 'right'] = { group: g, boom, damage: 0, setDamage(t) { this.damage = t; boom.rotation.x = t * .32; boom.position.y = 36 - t * 2; lamp.visible = t < .5; } }); };
-  crane(-23, -1); crane(23, 1);
+  crane(WL, -1); crane(WR, 1);
   // 오른쪽 창고 14m
-  box(E, 12, 14, 16, 29, 0, -2, toon(0x6a6f74)); box(E, 12.2, .8, 16.2, 29, 14, -2, toon(0x3a4048));
-  for (let i = 0; i < 3; i++) box(E, .1, 6, 4, 22.95, 0, -6 + i * 5, ribMat(0x4a5058, 1, 3));
-  box(E, .1, 1.4, 7, 22.94, 9, -2, K.signMat('3번 창고', '#13304a', '#dff6ff'));
-  box(E, 3, 10, 8, -27, 0, -2, toon(0x4a5058)); // 왼쪽 크레인 뒤 관리동(끝 벽을 메움)
+  box(E, 12, 14, 16, WR + 6, 0, -2, toon(0x6a6f74)); box(E, 12.2, .8, 16.2, WR + 6, 14, -2, toon(0x3a4048));
+  for (let i = 0; i < 3; i++) box(E, .1, 6, 4, WR - .05, 0, -6 + i * 5, ribMat(0x4a5058, 1, 3));
+  box(E, .1, 1.4, 7, WR - .06, 9, -2, K.signMat('3번 창고', '#13304a', '#dff6ff'));
+  box(E, 3, 10, 8, WL - 4, 0, -2, toon(0x4a5058)); // 왼쪽 크레인 뒤 관리동(끝 벽을 메움)
 
   // ── 엄폐물 ──
   const rub = [toon(0x5a5e64), toon(0x3a3e44), toon(0x6a5040)];

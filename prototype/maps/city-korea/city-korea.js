@@ -26,23 +26,25 @@ export async function buildCityKorea(THREE, opt = {}) {
   for (const [k, g] of Object.entries(groups)) { g.name = k; root.add(g); }
 
   // ── 도로(전투 구역)와 인도, 차선 ──
+  // 경기장 크기(layout.arena): 40×8.4m 기준으로 그린 바닥·가장자리를 폭·깊이 배율(SX, SZ)만큼 늘림. 벽 자리는 layout.arena.walls
+  const AR = layout.arena, SX = (AR.width_m || 40) / 40, SZ = (AR.depth_m || 8.4) / 8.4, WB = AR.walls.back.z, WL = AR.walls.left.x, WR = AR.walls.right.x;
   const G = groups.ground;
-  box(G, 80, .2, 10, 0, -.2, 0, toon(0x2a2e34));
-  box(G, 80, .25, 4, 0, -.2, -7, toon(0x5a5a5e)); box(G, 80, .25, 3, 0, -.2, 6.5, toon(0x5a5a5e));
-  for (const z of [-1.55, -1.3, 1.45]) box(G, 80, .04, .12, 0, 0, z, basic(0xd8a830));
-  for (let x = -40; x < 40; x += 6) for (const z of [-3.8, 3.8]) box(G, 3, .04, .12, x, 0, z, basic(0xb0b4b8));
+  box(G, 80 * SX, .2, 10 * SZ, 0, -.2, 0, toon(0x2a2e34));
+  box(G, 80 * SX, .25, 4 * SZ, 0, -.2, -7 * SZ, toon(0x5a5a5e)); box(G, 80 * SX, .25, 3 * SZ, 0, -.2, 6.5 * SZ, toon(0x5a5a5e));
+  for (const z of [-1.55, -1.3, 1.45]) box(G, 80 * SX, .04, .12, 0, 0, z * SZ, basic(0xd8a830));
+  for (let x = -40 * SX; x < 40 * SX; x += 6) for (const z of [-3.8, 3.8]) box(G, 3, .04, .12, x, 0, z * SZ, basic(0xb0b4b8));
   for (let i = 0; i < 9; i++) box(G, .5, .04, 4, (i - 4), 0, 0, basic(0xc8ccd0));
-  box(G, 80, .9, .15, 0, 0, layout.arena.walls.front.z, toon(0x7a8590)); box(G, 80, .12, .2, 0, .9, layout.arena.walls.front.z, basic(0xf2b134));
+  box(G, 80 * SX, .9, .15, 0, 0, AR.walls.front.z, toon(0x7a8590)); box(G, 80 * SX, .12, .2, 0, .9, AR.walls.front.z, basic(0xf2b134));
 
   // ── 구역 가장자리: 뒤 상가 줄, 양 끝 건물 (부서지지 않음) ──
   const E = groups.edge;
   const signs = ['분식', '철물점', '약국', '세탁소', '문구', '국밥', '수선', '꽃집', '사진관', '안경', '빵집', '서점'];
-  let sx = -44, si = 0;
-  while (sx < 44) { const w = 6 + Math.floor(r() * 5), h = [7, 7, 10.5, 10.5, 14][Math.floor(r() * 5)];
-    box(E, w, h, 4, sx + w / 2, 0, -10.5, bldMat(w, h, si)); box(E, w * .8, 1, .1, sx + w / 2, 3, -8.45, signMat(signs[si % signs.length], ['#13304a', '#3a2a14', '#1a3a2a', '#3a1a1e'][si % 4], '#e8eef2'));
-    box(E, w, .4, 4.1, sx + w / 2, h, -10.5, toon(0x3a4048)); sx += w; si++; }
-  box(E, 6, 14, 10, -24.5, 0, 0, bldMat(6, 14, 1)); box(E, .2, 1.2, 6, -21.45, 5, 0, signMat('은행', '#13304a', '#dff6ff'));
-  box(E, 6, 24, 10, 24.5, 0, 0, bldMat(6, 24, 3)); box(E, .2, 1.2, 6, 21.45, 6, 0, signMat('지하철', '#13304a', '#7fe8ff'));
+  let sx = -44 * SX, si = 0;
+  while (sx < 44 * SX) { const w = 6 + Math.floor(r() * 5), h = [7, 7, 10.5, 10.5, 14][Math.floor(r() * 5)];
+    box(E, w, h, 4, sx + w / 2, 0, WB - 2, bldMat(w, h, si)); box(E, w * .8, 1, .1, sx + w / 2, 3, WB + .05, signMat(signs[si % signs.length], ['#13304a', '#3a2a14', '#1a3a2a', '#3a1a1e'][si % 4], '#e8eef2'));
+    box(E, w, .4, 4.1, sx + w / 2, h, WB - 2, toon(0x3a4048)); sx += w; si++; }
+  box(E, 6, 14, 10 * SZ, WL - 3, 0, 0, bldMat(6, 14, 1)); box(E, .2, 1.2, 6, WL + .05, 5, 0, signMat('은행', '#13304a', '#dff6ff'));
+  box(E, 6, 24, 10 * SZ, WR + 3, 0, 0, bldMat(6, 24, 3)); box(E, .2, 1.2, 6, WR - .05, 6, 0, signMat('지하철', '#13304a', '#7fe8ff'));
 
   // ── 엄폐물: 단계별로 다시 지음 ──
   const rub = [toon(0x8a8070), toon(0x6a6458), toon(0x4a4a4e)];
