@@ -1,0 +1,2104 @@
+{
+ "note": "경로는 assets/sounds/ 기준. 모든 원본은 CC0, 출처는 docs/CREDITS.md와 tools/sound/sources.json",
+ "sfx": [
+  {
+   "name": "sg_fire_1",
+   "cat": "무기",
+   "ko": "소구경 발사 1 (연사 때 번갈아 재생)",
+   "dur": 0.57,
+   "sources": [
+    [
+     "the-free-firearm-sound-library",
+     "AK-47 근거리 단발"
+    ],
+    [
+     "tiny-naval-battle-sounds-set",
+     "GunShot"
+    ],
+    [
+     "mechanical-sounds",
+     "lightclunk1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sg_fire_1.ogg",
+   "mp3": "sfx/mp3/sg_fire_1.mp3"
+  },
+  {
+   "name": "sg_fire_2",
+   "cat": "무기",
+   "ko": "소구경 발사 2 (연사 때 번갈아 재생)",
+   "dur": 0.56,
+   "sources": [
+    [
+     "the-free-firearm-sound-library",
+     "AK-47 근거리 단발"
+    ],
+    [
+     "tiny-naval-battle-sounds-set",
+     "GunShot"
+    ],
+    [
+     "mechanical-sounds",
+     "lightclunk1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sg_fire_2.ogg",
+   "mp3": "sfx/mp3/sg_fire_2.mp3"
+  },
+  {
+   "name": "sg_fire_3",
+   "cat": "무기",
+   "ko": "소구경 발사 3 (연사 때 번갈아 재생)",
+   "dur": 0.56,
+   "sources": [
+    [
+     "the-free-firearm-sound-library",
+     "AK-47 근거리 단발"
+    ],
+    [
+     "tiny-naval-battle-sounds-set",
+     "GunShot"
+    ],
+    [
+     "mechanical-sounds",
+     "lightclunk1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sg_fire_3.ogg",
+   "mp3": "sfx/mp3/sg_fire_3.mp3"
+  },
+  {
+   "name": "hc_fire_1",
+   "cat": "무기",
+   "ko": "대구경 발사 1",
+   "dur": 2.0,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_fire_1"
+    ],
+    [
+     "the-free-firearm-sound-library",
+     "Springfield 1917 근거리"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_fire_1.ogg",
+   "mp3": "sfx/mp3/hc_fire_1.mp3"
+  },
+  {
+   "name": "hc_fire_2",
+   "cat": "무기",
+   "ko": "대구경 발사 2 (더 낮음)",
+   "dur": 2.14,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_fire_1"
+    ],
+    [
+     "the-free-firearm-sound-library",
+     "Springfield 1917 근거리"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_fire_2.ogg",
+   "mp3": "sfx/mp3/hc_fire_2.mp3"
+  },
+  {
+   "name": "missile_launch_1",
+   "cat": "무기",
+   "ko": "미사일 발사 (한 발)",
+   "dur": 2.4,
+   "sources": [
+    [
+     "rocket-launch",
+     "launch"
+    ],
+    [
+     "missile-sound",
+     "missile launch"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_launch_1.ogg",
+   "mp3": "sfx/mp3/missile_launch_1.mp3"
+  },
+  {
+   "name": "missile_launch_2",
+   "cat": "무기",
+   "ko": "미사일 발사 (짧게, 일제 사격용)",
+   "dur": 5.0,
+   "sources": [
+    [
+     "missile-sound",
+     "missile launch"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "thrusterFire_000"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/missile_launch_2.ogg",
+   "mp3": "sfx/mp3/missile_launch_2.mp3"
+  },
+  {
+   "name": "missile_fly_loop",
+   "cat": "무기",
+   "ko": "미사일 비행 (반복)",
+   "dur": 2.7,
+   "sources": [
+    [
+     "rocket-engine",
+     "rocket_engine.001"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "spaceEngineSmall_000"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/missile_fly_loop.ogg",
+   "mp3": "sfx/mp3/missile_fly_loop.mp3"
+  },
+  {
+   "name": "chem_spray",
+   "cat": "무기",
+   "ko": "화학 무기 발사 (뿜기, 속성 공용)",
+   "dur": 0.86,
+   "sources": [
+    [
+     "steam-release-sounds",
+     "steam hisses #2"
+    ],
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "slime_09"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_spray.ogg",
+   "mp3": "sfx/mp3/chem_spray.mp3"
+  },
+  {
+   "name": "melee_swing_light_1",
+   "cat": "무기",
+   "ko": "근접 한손 휘두름 1",
+   "dur": 0.36,
+   "sources": [
+    [
+     "swishes-sound-pack",
+     "swish-3"
+    ],
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_swing_light_1.ogg",
+   "mp3": "sfx/mp3/melee_swing_light_1.mp3"
+  },
+  {
+   "name": "melee_swing_light_2",
+   "cat": "무기",
+   "ko": "근접 한손 휘두름 2",
+   "dur": 0.36,
+   "sources": [
+    [
+     "swishes-sound-pack",
+     "swish-7"
+    ],
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_swing_light_2.ogg",
+   "mp3": "sfx/mp3/melee_swing_light_2.mp3"
+  },
+  {
+   "name": "melee_swing_heavy_1",
+   "cat": "무기",
+   "ko": "근접 양손 휘두름 1 (무겁게)",
+   "dur": 1.73,
+   "sources": [
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-5"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_swing_heavy_1.ogg",
+   "mp3": "sfx/mp3/melee_swing_heavy_1.mp3"
+  },
+  {
+   "name": "melee_swing_heavy_2",
+   "cat": "무기",
+   "ko": "근접 양손 휘두름 2 (무겁게)",
+   "dur": 1.91,
+   "sources": [
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-5"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_swing_heavy_2.ogg",
+   "mp3": "sfx/mp3/melee_swing_heavy_2.mp3"
+  },
+  {
+   "name": "sg_reload_out",
+   "cat": "재장전",
+   "ko": "소구경 탄창 빼기",
+   "dur": 0.45,
+   "sources": [
+    [
+     "gun-reload-sounds",
+     "assaultriflereload1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sg_reload_out.ogg",
+   "mp3": "sfx/mp3/sg_reload_out.mp3"
+  },
+  {
+   "name": "sg_reload_in",
+   "cat": "재장전",
+   "ko": "소구경 탄창 넣기·장전 철컥",
+   "dur": 0.44,
+   "sources": [
+    [
+     "gun-reload-sounds",
+     "assaultriflereload1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sg_reload_in.ogg",
+   "mp3": "sfx/mp3/sg_reload_in.mp3"
+  },
+  {
+   "name": "hc_reload",
+   "cat": "재장전",
+   "ko": "대구경 장전 (무거운 포탄 밀어 넣기)",
+   "dur": 1.26,
+   "sources": [
+    [
+     "chain-winch-sounds",
+     "winch #7"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_close_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_reload.ogg",
+   "mp3": "sfx/mp3/hc_reload.mp3"
+  },
+  {
+   "name": "hc_ready",
+   "cat": "재장전",
+   "ko": "대구경 장전 완료 \"철컥\" (피해라 신호)",
+   "dur": 0.76,
+   "sources": [
+    [
+     "mechanical-sounds",
+     "clank1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "lock_open_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_ready.ogg",
+   "mp3": "sfx/mp3/hc_ready.mp3"
+  },
+  {
+   "name": "empty_click",
+   "cat": "재장전",
+   "ko": "탄 다 씀 (빈 격발)",
+   "dur": 0.41,
+   "sources": [
+    [
+     "7-mechanical-clicks-and-buzzes",
+     "mechanical_clicks-05"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/empty_click.ogg",
+   "mp3": "sfx/mp3/empty_click.mp3"
+  },
+  {
+   "name": "casing_1",
+   "cat": "재장전",
+   "ko": "탄피 떨어짐 1",
+   "dur": 0.41,
+   "sources": [
+    [
+     "68-workshop-sounds",
+     "clink1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/casing_1.ogg",
+   "mp3": "sfx/mp3/casing_1.mp3"
+  },
+  {
+   "name": "casing_2",
+   "cat": "재장전",
+   "ko": "탄피 떨어짐 2",
+   "dur": 0.38,
+   "sources": [
+    [
+     "68-workshop-sounds",
+     "clink2"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/casing_2.ogg",
+   "mp3": "sfx/mp3/casing_2.mp3"
+  },
+  {
+   "name": "casing_3",
+   "cat": "재장전",
+   "ko": "탄피 떨어짐 3",
+   "dur": 0.46,
+   "sources": [
+    [
+     "68-workshop-sounds",
+     "clink3"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/casing_3.ogg",
+   "mp3": "sfx/mp3/casing_3.mp3"
+  },
+  {
+   "name": "casing_heavy",
+   "cat": "재장전",
+   "ko": "대구경 탄피 (큰 놋쇠통이 구름)",
+   "dur": 2.08,
+   "sources": [
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_falling_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/casing_heavy.ogg",
+   "mp3": "sfx/mp3/casing_heavy.mp3"
+  },
+  {
+   "name": "ricochet_1",
+   "cat": "맞음",
+   "ko": "튕김 1 (관통 실패: 높은 깡 + 튀어 나가는 소리)",
+   "dur": 0.63,
+   "sources": [
+    [
+     "31-pings-and-metal-filing-sounds",
+     "pings and scrapes - Marker #25"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "impactMetal"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-11"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ricochet_1.ogg",
+   "mp3": "sfx/mp3/ricochet_1.mp3"
+  },
+  {
+   "name": "ricochet_2",
+   "cat": "맞음",
+   "ko": "튕김 2 (관통 실패: 높은 깡 + 튀어 나가는 소리)",
+   "dur": 0.69,
+   "sources": [
+    [
+     "31-pings-and-metal-filing-sounds",
+     "pings and scrapes - Marker #26"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "impactMetal"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-11"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ricochet_2.ogg",
+   "mp3": "sfx/mp3/ricochet_2.mp3"
+  },
+  {
+   "name": "ricochet_3",
+   "cat": "맞음",
+   "ko": "튕김 3 (관통 실패: 높은 깡 + 튀어 나가는 소리)",
+   "dur": 0.72,
+   "sources": [
+    [
+     "metal-impact-sounds",
+     "bing1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "impactMetal"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-11"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ricochet_3.ogg",
+   "mp3": "sfx/mp3/ricochet_3.mp3"
+  },
+  {
+   "name": "penetrate_1",
+   "cat": "맞음",
+   "ko": "관통 1 (낮은 쿵 + 금속 찢김)",
+   "dur": 0.9,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/penetrate_1.ogg",
+   "mp3": "sfx/mp3/penetrate_1.mp3"
+  },
+  {
+   "name": "penetrate_2",
+   "cat": "맞음",
+   "ko": "관통 2 (낮은 쿵 + 금속 찢김)",
+   "dur": 0.9,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/penetrate_2.ogg",
+   "mp3": "sfx/mp3/penetrate_2.mp3"
+  },
+  {
+   "name": "penetrate_3",
+   "cat": "맞음",
+   "ko": "관통 3 (낮은 쿵 + 금속 찢김)",
+   "dur": 0.9,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/penetrate_3.ogg",
+   "mp3": "sfx/mp3/penetrate_3.mp3"
+  },
+  {
+   "name": "melee_hit_light_1",
+   "cat": "맞음",
+   "ko": "근접 한손 명중 \"챙\" 1",
+   "dur": 0.5,
+   "sources": [
+    [
+     "20-sword-sound-effects-attacks-and-clashes",
+     "sword_clash.2"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_hit_light_1.ogg",
+   "mp3": "sfx/mp3/melee_hit_light_1.mp3"
+  },
+  {
+   "name": "melee_hit_light_2",
+   "cat": "맞음",
+   "ko": "근접 한손 명중 \"챙\" 2",
+   "dur": 0.39,
+   "sources": [
+    [
+     "20-sword-sound-effects-attacks-and-clashes",
+     "sword_clash.4"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_hit_light_2.ogg",
+   "mp3": "sfx/mp3/melee_hit_light_2.mp3"
+  },
+  {
+   "name": "melee_hit_heavy_1",
+   "cat": "맞음",
+   "ko": "근접 양손 명중 \"쾅\" 1",
+   "dur": 0.86,
+   "sources": [
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_hit_heavy_1.ogg",
+   "mp3": "sfx/mp3/melee_hit_heavy_1.mp3"
+  },
+  {
+   "name": "melee_hit_heavy_2",
+   "cat": "맞음",
+   "ko": "근접 양손 명중 \"쾅\" 2",
+   "dur": 0.86,
+   "sources": [
+    [
+     "hit-sounds",
+     "Hard Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_hit_heavy_2.ogg",
+   "mp3": "sfx/mp3/melee_hit_heavy_2.mp3"
+  },
+  {
+   "name": "shield_block_1",
+   "cat": "맞음",
+   "ko": "방패 막기 \"텅\" 1",
+   "dur": 0.52,
+   "sources": [
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "Marker #22"
+    ],
+    [
+     "metal-impact-sounds",
+     "thud2"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/shield_block_1.ogg",
+   "mp3": "sfx/mp3/shield_block_1.mp3"
+  },
+  {
+   "name": "shield_block_2",
+   "cat": "맞음",
+   "ko": "방패 막기 \"텅\" 2",
+   "dur": 1.65,
+   "sources": [
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "Marker #27"
+    ],
+    [
+     "metal-impact-sounds",
+     "thud2"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/shield_block_2.ogg",
+   "mp3": "sfx/mp3/shield_block_2.mp3"
+  },
+  {
+   "name": "shield_break",
+   "cat": "맞음",
+   "ko": "방패 파괴",
+   "dur": 2.09,
+   "sources": [
+    [
+     "75-cc0-breaking-falling-hit-sfx",
+     "bfh1_metal_falling_01"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_falling_01"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "explosionCrunch_000"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/shield_break.ogg",
+   "mp3": "sfx/mp3/shield_break.mp3"
+  },
+  {
+   "name": "explosion_small_1",
+   "cat": "폭발",
+   "ko": "작은 폭발 1 (미사일 착탄)",
+   "dur": 1.44,
+   "sources": [
+    [
+     "tiny-naval-battle-sounds-set",
+     "ExplosionMetal"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "explosionCrunch_002"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_small_1.ogg",
+   "mp3": "sfx/mp3/explosion_small_1.mp3"
+  },
+  {
+   "name": "explosion_small_2",
+   "cat": "폭발",
+   "ko": "작은 폭발 2",
+   "dur": 1.63,
+   "sources": [
+    [
+     "mechanical-explosion",
+     "mechanical_explosion"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "lowFrequency_explosion_000"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_small_2.ogg",
+   "mp3": "sfx/mp3/explosion_small_2.mp3"
+  },
+  {
+   "name": "explosion_large_1",
+   "cat": "폭발",
+   "ko": "큰 폭발 1 (대구경 착탄)",
+   "dur": 2.6,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_hit_ship_short"
+    ],
+    [
+     "chunky-explosion",
+     "Chunky Explosion"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_large_1.ogg",
+   "mp3": "sfx/mp3/explosion_large_1.mp3"
+  },
+  {
+   "name": "explosion_large_2",
+   "cat": "폭발",
+   "ko": "큰 폭발 2",
+   "dur": 3.0,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_hit_1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "lowFrequency_explosion_001"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_large_2.ogg",
+   "mp3": "sfx/mp3/explosion_large_2.mp3"
+  },
+  {
+   "name": "explosion_distant",
+   "cat": "폭발",
+   "ko": "먼 폭발 (화면 밖)",
+   "dur": 2.86,
+   "sources": [
+    [
+     "explosion-somewhere-far",
+     "explosion_somewhere_far"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/explosion_distant.ogg",
+   "mp3": "sfx/mp3/explosion_distant.mp3"
+  },
+  {
+   "name": "miss_ground",
+   "cat": "폭발",
+   "ko": "빗나간 탄이 바닥에 맞음",
+   "dur": 0.44,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactStone"
+    ],
+    [
+     "breaking-rock",
+     "rock_break"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/miss_ground.ogg",
+   "mp3": "sfx/mp3/miss_ground.mp3"
+  },
+  {
+   "name": "fire_ignite",
+   "cat": "속성",
+   "ko": "화염: 불붙음 \"화르륵\"",
+   "dur": 1.14,
+   "sources": [
+    [
+     "flare-ignition",
+     "ignition"
+    ],
+    [
+     "catching-fire",
+     "flame"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/fire_ignite.ogg",
+   "mp3": "sfx/mp3/fire_ignite.mp3"
+  },
+  {
+   "name": "fire_loop",
+   "cat": "속성",
+   "ko": "화염: 타는 동안 (반복)",
+   "dur": 3.19,
+   "sources": [
+    [
+     "fire-crackling",
+     "fire-1"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/fire_loop.ogg",
+   "mp3": "sfx/mp3/fire_loop.mp3"
+  },
+  {
+   "name": "elec_hit",
+   "cat": "속성",
+   "ko": "전기: 방전 \"찌직\"",
+   "dur": 1.0,
+   "sources": [
+    [
+     "electricity-game-sound-pack",
+     "hit / groundhit"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/elec_hit.ogg",
+   "mp3": "sfx/mp3/elec_hit.mp3"
+  },
+  {
+   "name": "elec_loop",
+   "cat": "속성",
+   "ko": "전기: 머리 고장 중 지직거림 (반복)",
+   "dur": 2.4,
+   "sources": [
+    [
+     "electricity-game-sound-pack",
+     "crackleelectricityloop"
+    ],
+    [
+     "electric-buzz",
+     "buzz"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/elec_loop.ogg",
+   "mp3": "sfx/mp3/elec_loop.mp3"
+  },
+  {
+   "name": "corrode_hit",
+   "cat": "속성",
+   "ko": "부식: 맞음 \"치익\"",
+   "dur": 0.91,
+   "sources": [
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "slime_10"
+    ],
+    [
+     "steam-release-sounds",
+     "steam hisses #1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/corrode_hit.ogg",
+   "mp3": "sfx/mp3/corrode_hit.mp3"
+  },
+  {
+   "name": "corrode_loop",
+   "cat": "속성",
+   "ko": "부식: 녹는 동안 보글보글 (반복)",
+   "dur": 7.03,
+   "sources": [
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "loop_bubbles_02"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/corrode_loop.ogg",
+   "mp3": "sfx/mp3/corrode_loop.mp3"
+  },
+  {
+   "name": "ice_hit",
+   "cat": "속성",
+   "ko": "빙결: 얼어붙음 \"쩡\"",
+   "dur": 1.22,
+   "sources": [
+    [
+     "freeze-spell-0",
+     "freeze"
+    ],
+    [
+     "ice-breakingshattering",
+     "LedasLuzta"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ice_hit.ogg",
+   "mp3": "sfx/mp3/ice_hit.mp3"
+  },
+  {
+   "name": "ice_shatter",
+   "cat": "속성",
+   "ko": "빙결: 풀릴 때 깨짐",
+   "dur": 1.1,
+   "sources": [
+    [
+     "ice-breakingshattering",
+     "LedasLuzta33"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ice_shatter.ogg",
+   "mp3": "sfx/mp3/ice_shatter.mp3"
+  },
+  {
+   "name": "weakpoint_break",
+   "cat": "파손",
+   "ko": "약점 게이지 터짐 (경고음 + 큰 스파크)",
+   "dur": 1.71,
+   "sources": [
+    [
+     "short-alarm",
+     "alarm"
+    ],
+    [
+     "electricity-game-sound-pack",
+     "death_1"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/weakpoint_break.ogg",
+   "mp3": "sfx/mp3/weakpoint_break.mp3"
+  },
+  {
+   "name": "part_break",
+   "cat": "파손",
+   "ko": "부위 완전 파손 (금속이 떨어져 나감)",
+   "dur": 0.9,
+   "sources": [
+    [
+     "75-cc0-breaking-falling-hit-sfx",
+     "bfh1_metal_falling_02"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/part_break.ogg",
+   "mp3": "sfx/mp3/part_break.mp3"
+  },
+  {
+   "name": "head_glitch",
+   "cat": "파손",
+   "ko": "머리 고장 (잡음 + 삐비빅 경보)",
+   "dur": 0.58,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "glitch_002"
+    ],
+    [
+     "50-cc0-sci-fi-sfx",
+     "retro_beep_02"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/head_glitch.ogg",
+   "mp3": "sfx/mp3/head_glitch.mp3"
+  },
+  {
+   "name": "robot_down",
+   "cat": "파손",
+   "ko": "로봇 전투 불능 (큰 폭발 → 기계가 꺼짐)",
+   "dur": 3.0,
+   "sources": [
+    [
+     "electricity-game-sound-pack",
+     "deathboom"
+    ],
+    [
+     "machine-shutting-down",
+     "MachinePowerOff"
+    ],
+    [
+     "battle-at-sea",
+     "cannon_hit_ship_short"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/robot_down.ogg",
+   "mp3": "sfx/mp3/robot_down.mp3"
+  },
+  {
+   "name": "overload_creak",
+   "cat": "파손",
+   "ko": "과적 삐걱 (하중 초과로 금속이 신음)",
+   "dur": 2.91,
+   "sources": [
+    [
+     "31-pings-and-metal-filing-sounds",
+     "scrape #19"
+    ],
+    [
+     "chain-winch-sounds",
+     "winch #9"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/overload_creak.ogg",
+   "mp3": "sfx/mp3/overload_creak.mp3"
+  },
+  {
+   "name": "splash_sink",
+   "cat": "파손",
+   "ko": "침수 (풍덩 + 거품 + 합선)",
+   "dur": 2.49,
+   "sources": [
+    [
+     "tiny-naval-battle-sounds-set",
+     "WaterSurfaceExplosion01"
+    ],
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "splash_04, bubble_01"
+    ],
+    [
+     "electricity-game-sound-pack",
+     "powerdown"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/splash_sink.ogg",
+   "mp3": "sfx/mp3/splash_sink.mp3"
+  },
+  {
+   "name": "knockback_scrape",
+   "cat": "파손",
+   "ko": "밀려남 (발이 바닥을 긁음)",
+   "dur": 1.0,
+   "sources": [
+    [
+     "68-workshop-sounds",
+     "dragging metal"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/knockback_scrape.ogg",
+   "mp3": "sfx/mp3/knockback_scrape.mp3"
+  },
+  {
+   "name": "hitstop_thump",
+   "cat": "파손",
+   "ko": "적중 멈춤 순간의 짧은 저음 (큰 한 방에만)",
+   "dur": 0.18,
+   "sources": [
+    [
+     "직접 생성",
+     "사인파 55Hz"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hitstop_thump.ogg",
+   "mp3": "sfx/mp3/hitstop_thump.mp3"
+  },
+  {
+   "name": "step_biped_1",
+   "cat": "움직임",
+   "ko": "이족 발소리 1",
+   "dur": 0.54,
+   "sources": [
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_03"
+    ],
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_biped_1.ogg",
+   "mp3": "sfx/mp3/step_biped_1.mp3"
+  },
+  {
+   "name": "step_biped_2",
+   "cat": "움직임",
+   "ko": "이족 발소리 2",
+   "dur": 0.59,
+   "sources": [
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_09"
+    ],
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_biped_2.ogg",
+   "mp3": "sfx/mp3/step_biped_2.mp3"
+  },
+  {
+   "name": "step_biped_3",
+   "cat": "움직임",
+   "ko": "이족 발소리 3",
+   "dur": 0.51,
+   "sources": [
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_14"
+    ],
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_biped_3.ogg",
+   "mp3": "sfx/mp3/step_biped_3.mp3"
+  },
+  {
+   "name": "step_biped_4",
+   "cat": "움직임",
+   "ko": "이족 발소리 4",
+   "dur": 0.56,
+   "sources": [
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_22"
+    ],
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_biped_4.ogg",
+   "mp3": "sfx/mp3/step_biped_4.mp3"
+  },
+  {
+   "name": "step_heavy_1",
+   "cat": "움직임",
+   "ko": "무거운 발소리 (4족·큰 기체) 1",
+   "dur": 0.74,
+   "sources": [
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_25"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_heavy_1.ogg",
+   "mp3": "sfx/mp3/step_heavy_1.mp3"
+  },
+  {
+   "name": "step_heavy_2",
+   "cat": "움직임",
+   "ko": "무거운 발소리 (4족·큰 기체) 2",
+   "dur": 0.82,
+   "sources": [
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_25"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/step_heavy_2.ogg",
+   "mp3": "sfx/mp3/step_heavy_2.mp3"
+  },
+  {
+   "name": "track_loop",
+   "cat": "움직임",
+   "ko": "캐터필러 굴러감 (반복) — 금속 덜컥임과 엔진 저음을 겹쳐 만듦",
+   "dur": 2.75,
+   "sources": [
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_01~12"
+    ],
+    [
+     "steam-boiler-sound-loop",
+     "generator_loop"
+    ],
+    [
+     "chain-winch-sounds",
+     "winch #8"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/track_loop.ogg",
+   "mp3": "sfx/mp3/track_loop.mp3"
+  },
+  {
+   "name": "servo_1",
+   "cat": "움직임",
+   "ko": "관절 모터 \"위잉\" 1",
+   "dur": 1.29,
+   "sources": [
+    [
+     "motor-sound-effect",
+     "motor_looping"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/servo_1.ogg",
+   "mp3": "sfx/mp3/servo_1.mp3"
+  },
+  {
+   "name": "servo_2",
+   "cat": "움직임",
+   "ko": "관절 모터 \"위잉\" 2",
+   "dur": 1.12,
+   "sources": [
+    [
+     "sci-fi-vehicle-sound",
+     "sci-fi 1_2"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/servo_2.ogg",
+   "mp3": "sfx/mp3/servo_2.mp3"
+  },
+  {
+   "name": "servo_3",
+   "cat": "움직임",
+   "ko": "관절 모터 \"위잉\" 3",
+   "dur": 0.69,
+   "sources": [
+    [
+     "defect-motor-loop",
+     "fan_interval"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/servo_3.ogg",
+   "mp3": "sfx/mp3/servo_3.mp3"
+  },
+  {
+   "name": "turret_turn_loop",
+   "cat": "움직임",
+   "ko": "몸통 회전 (반복, 느린 기체는 낮게 재생)",
+   "dur": 5.21,
+   "sources": [
+    [
+     "motor-sound-effect",
+     "motor_looping"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "engineCircular_001"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/turret_turn_loop.ogg",
+   "mp3": "sfx/mp3/turret_turn_loop.mp3"
+  },
+  {
+   "name": "land",
+   "cat": "움직임",
+   "ko": "착지·넘어짐 \"쿵\"",
+   "dur": 0.59,
+   "sources": [
+    [
+     "jump-landing",
+     "Jump 1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "metal-footsteps-on-concrete",
+     "metal_steps_25"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/land.ogg",
+   "mp3": "sfx/mp3/land.mp3"
+  },
+  {
+   "name": "entrance",
+   "cat": "움직임",
+   "ko": "등장 (기동 → 증기 → 착지)",
+   "dur": 2.45,
+   "sources": [
+    [
+     "electricity-game-sound-pack",
+     "powerup"
+    ],
+    [
+     "steam-release-sounds",
+     "steam hisses #3"
+    ],
+    [
+     "mech-stomp-step-sound",
+     "stomp"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/entrance.ogg",
+   "mp3": "sfx/mp3/entrance.mp3"
+  },
+  {
+   "name": "building_crack_1",
+   "cat": "건물",
+   "ko": "균열 1",
+   "dur": 1.75,
+   "sources": [
+    [
+     "35-wooden-crackshitsdestructions",
+     "crack03"
+    ],
+    [
+     "impact",
+     "qubodupImpactStone"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_crack_1.ogg",
+   "mp3": "sfx/mp3/building_crack_1.mp3"
+  },
+  {
+   "name": "building_crack_2",
+   "cat": "건물",
+   "ko": "균열 2",
+   "dur": 0.62,
+   "sources": [
+    [
+     "breaking-rock",
+     "rock_break"
+    ],
+    [
+     "impact",
+     "qubodupImpactStone"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_crack_2.ogg",
+   "mp3": "sfx/mp3/building_crack_2.mp3"
+  },
+  {
+   "name": "building_collapse_1",
+   "cat": "건물",
+   "ko": "건물 붕괴 (크게)",
+   "dur": 5.34,
+   "sources": [
+    [
+     "cave-in",
+     "cave_in"
+    ],
+    [
+     "battle-at-sea",
+     "cannon_hit_wall_no_splash"
+    ],
+    [
+     "electricity-game-sound-pack",
+     "deathboom"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_collapse_1.ogg",
+   "mp3": "sfx/mp3/building_collapse_1.mp3"
+  },
+  {
+   "name": "building_collapse_2",
+   "cat": "건물",
+   "ko": "벽 무너짐 (작게)",
+   "dur": 1.9,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_hit_wall_1"
+    ],
+    [
+     "75-cc0-breaking-falling-hit-sfx",
+     "bfh1_falling_04"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/building_collapse_2.ogg",
+   "mp3": "sfx/mp3/building_collapse_2.mp3"
+  },
+  {
+   "name": "debris_1",
+   "cat": "건물",
+   "ko": "잔해 떨어짐 1",
+   "dur": 1.38,
+   "sources": [
+    [
+     "75-cc0-breaking-falling-hit-sfx",
+     "bfh1_falling_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/debris_1.ogg",
+   "mp3": "sfx/mp3/debris_1.mp3"
+  },
+  {
+   "name": "debris_2",
+   "cat": "건물",
+   "ko": "잔해 떨어짐 2",
+   "dur": 0.85,
+   "sources": [
+    [
+     "stone-rock-or-wood-moved-sound",
+     "stone rock or wood moved sound"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/debris_2.ogg",
+   "mp3": "sfx/mp3/debris_2.mp3"
+  },
+  {
+   "name": "dust_settle",
+   "cat": "건물",
+   "ko": "먼지 가라앉음 (무너진 뒤 여운)",
+   "dur": 2.37,
+   "sources": [
+    [
+     "cave-in",
+     "cave_in 뒷부분"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/dust_settle.ogg",
+   "mp3": "sfx/mp3/dust_settle.mp3"
+  },
+  {
+   "name": "tree_fire",
+   "cat": "건물",
+   "ko": "나무·숲에 불 번짐",
+   "dur": 3.0,
+   "sources": [
+    [
+     "synthesized-fire-sound-effect",
+     "fire_sound_effect"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/tree_fire.ogg",
+   "mp3": "sfx/mp3/tree_fire.mp3"
+  },
+  {
+   "name": "cutin_whoosh",
+   "cat": "연출",
+   "ko": "대사·궁극기 컷인 \"샥\"",
+   "dur": 0.44,
+   "sources": [
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "63-digital-sound-effects-lasers-phasers-space-etc",
+     "phaserUp2"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/cutin_whoosh.ogg",
+   "mp3": "sfx/mp3/cutin_whoosh.mp3"
+  },
+  {
+   "name": "ult_ready",
+   "cat": "연출",
+   "ko": "궁극기 준비됨 \"띠링\"",
+   "dur": 0.52,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "confirmation_002"
+    ],
+    [
+     "63-digital-sound-effects-lasers-phasers-space-etc",
+     "pepSound3"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_ready.ogg",
+   "mp3": "sfx/mp3/ult_ready.mp3"
+  },
+  {
+   "name": "ult_charge",
+   "cat": "연출",
+   "ko": "궁극기 접근·기 모으기",
+   "dur": 5.6,
+   "sources": [
+    [
+     "electricity-game-sound-pack",
+     "chargestart"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "thrusterFire_003"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_charge.ogg",
+   "mp3": "sfx/mp3/ult_charge.mp3"
+  },
+  {
+   "name": "ult_freeze",
+   "cat": "연출",
+   "ko": "흑백 정지 \"키잉\" (모든 소리를 끊고 이것만)",
+   "dur": 1.0,
+   "sources": [
+    [
+     "직접 생성",
+     "사인파 3.2kHz + 6.4kHz"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_freeze.ogg",
+   "mp3": "sfx/mp3/ult_freeze.mp3"
+  },
+  {
+   "name": "dmg_count",
+   "cat": "연출",
+   "ko": "피해 숫자 쌓이는 \"다다닥\"",
+   "dur": 0.59,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "click_002"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/dmg_count.ogg",
+   "mp3": "sfx/mp3/dmg_count.mp3"
+  },
+  {
+   "name": "ui_click",
+   "cat": "화면",
+   "ko": "버튼 누름",
+   "dur": 0.02,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "click_001"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_click.ogg",
+   "mp3": "sfx/mp3/ui_click.mp3"
+  },
+  {
+   "name": "ui_back",
+   "cat": "화면",
+   "ko": "뒤로 가기",
+   "dur": 0.06,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "back_002"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_back.ogg",
+   "mp3": "sfx/mp3/ui_back.mp3"
+  },
+  {
+   "name": "ui_error",
+   "cat": "화면",
+   "ko": "안 되는 버튼 / 33성 초과",
+   "dur": 0.1,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "error_004"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_error.ogg",
+   "mp3": "sfx/mp3/ui_error.mp3"
+  },
+  {
+   "name": "ui_open",
+   "cat": "화면",
+   "ko": "창 열기",
+   "dur": 0.21,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "maximize_003"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_open.ogg",
+   "mp3": "sfx/mp3/ui_open.mp3"
+  },
+  {
+   "name": "ui_close",
+   "cat": "화면",
+   "ko": "창 닫기",
+   "dur": 0.31,
+   "sources": [
+    [
+     "Kenney Interface Sounds",
+     "close_002"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_close.ogg",
+   "mp3": "sfx/mp3/ui_close.mp3"
+  },
+  {
+   "name": "part_attach",
+   "cat": "조립",
+   "ko": "부품 끼우기 \"철컹\"",
+   "dur": 0.68,
+   "sources": [
+    [
+     "mechanical-sounds",
+     "clank1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_close_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/part_attach.ogg",
+   "mp3": "sfx/mp3/part_attach.mp3"
+  },
+  {
+   "name": "part_detach",
+   "cat": "조립",
+   "ko": "부품 빼기",
+   "dur": 0.57,
+   "sources": [
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_open_01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/part_detach.ogg",
+   "mp3": "sfx/mp3/part_detach.mp3"
+  },
+  {
+   "name": "overload_alarm",
+   "cat": "조립",
+   "ko": "하중 초과 경고 (한 번만)",
+   "dur": 2.4,
+   "sources": [
+    [
+     "short-alarm",
+     "alarm"
+    ],
+    [
+     "31-pings-and-metal-filing-sounds",
+     "scrape #19"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/overload_alarm.ogg",
+   "mp3": "sfx/mp3/overload_alarm.mp3"
+  },
+  {
+   "name": "round_start_bell",
+   "cat": "경기",
+   "ko": "라운드 시작 공",
+   "dur": 1.01,
+   "sources": [
+    [
+     "100-cc0-sfx",
+     "gong_02"
+    ],
+    [
+     "Kenney Fighter voice",
+     "fight"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/round_start_bell.ogg",
+   "mp3": "sfx/mp3/round_start_bell.mp3"
+  },
+  {
+   "name": "voice_ready",
+   "cat": "목소리",
+   "ko": "아나운서 \"Ready\" (영어, 임시)",
+   "dur": 0.89,
+   "sources": [
+    [
+     "voiceover-pack-fighter-40-taunts",
+     "ready"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/voice_ready.ogg",
+   "mp3": "sfx/mp3/voice_ready.mp3"
+  },
+  {
+   "name": "voice_fight",
+   "cat": "목소리",
+   "ko": "아나운서 \"Fight!\" (영어, 임시)",
+   "dur": 0.66,
+   "sources": [
+    [
+     "voiceover-pack-fighter-40-taunts",
+     "fight"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/voice_fight.ogg",
+   "mp3": "sfx/mp3/voice_fight.mp3"
+  },
+  {
+   "name": "voice_round_1",
+   "cat": "목소리",
+   "ko": "아나운서 \"Round 1\" (영어, 임시)",
+   "dur": 1.29,
+   "sources": [
+    [
+     "voiceover-pack-fighter-40-taunts",
+     "round_1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/voice_round_1.ogg",
+   "mp3": "sfx/mp3/voice_round_1.mp3"
+  },
+  {
+   "name": "voice_round_2",
+   "cat": "목소리",
+   "ko": "아나운서 \"Round 2\" (영어, 임시)",
+   "dur": 1.3,
+   "sources": [
+    [
+     "voiceover-pack-fighter-40-taunts",
+     "round_2"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/voice_round_2.ogg",
+   "mp3": "sfx/mp3/voice_round_2.mp3"
+  },
+  {
+   "name": "voice_final_round",
+   "cat": "목소리",
+   "ko": "아나운서 \"Final round\" (영어, 임시)",
+   "dur": 1.53,
+   "sources": [
+    [
+     "voiceover-pack-fighter-40-taunts",
+     "final_round"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/voice_final_round.ogg",
+   "mp3": "sfx/mp3/voice_final_round.mp3"
+  },
+  {
+   "name": "voice_winner",
+   "cat": "목소리",
+   "ko": "아나운서 \"Winner\" (영어, 임시)",
+   "dur": 1.27,
+   "sources": [
+    [
+     "voiceover-pack-fighter-40-taunts",
+     "winner"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/voice_winner.ogg",
+   "mp3": "sfx/mp3/voice_winner.mp3"
+  },
+  {
+   "name": "jingle_gacha_low",
+   "cat": "경기",
+   "ko": "뽑기 0.5~2성",
+   "dur": 0.47,
+   "sources": [
+    [
+     "85-short-music-jingles",
+     "jingles_HIT01"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jingle_gacha_low.ogg",
+   "mp3": "sfx/mp3/jingle_gacha_low.mp3"
+  },
+  {
+   "name": "jingle_gacha_mid",
+   "cat": "경기",
+   "ko": "뽑기 2.5~4성",
+   "dur": 0.24,
+   "sources": [
+    [
+     "85-short-music-jingles",
+     "jingles_HIT07"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jingle_gacha_mid.ogg",
+   "mp3": "sfx/mp3/jingle_gacha_mid.mp3"
+  },
+  {
+   "name": "jingle_gacha_high",
+   "cat": "경기",
+   "ko": "뽑기 4.5~5성",
+   "dur": 1.14,
+   "sources": [
+    [
+     "85-short-music-jingles",
+     "jingles_HIT15"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jingle_gacha_high.ogg",
+   "mp3": "sfx/mp3/jingle_gacha_high.mp3"
+  }
+ ],
+ "music": [
+  {
+   "name": "title_play_now",
+   "role": "타이틀·주제곡",
+   "title": "Anime-esque Intro-Outro Theme",
+   "author": "CleytonKauffman",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/anime-esque-intro-outro-theme",
+   "loop": false,
+   "ko": "애니 오프닝풍 짧은 곡(34초). 타이틀 화면, 예고편",
+   "ogg": "music/title_play_now.ogg"
+  },
+  {
+   "name": "assembly_hero_preparing",
+   "role": "조립·메뉴",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "신스 영웅풍, 차분하게 반복. 조립 화면 1순위",
+   "ogg": "music/assembly_hero_preparing.ogg"
+  },
+  {
+   "name": "assembly_starlightsaber",
+   "role": "조립·메뉴",
+   "title": "Starlightsaber",
+   "author": "iamoneabe",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/starlightsaber",
+   "loop": true,
+   "ko": "영웅풍 오케스트라, 반복. 조립 화면 2순위",
+   "ogg": "music/assembly_starlightsaber.ogg"
+  },
+  {
+   "name": "battle_determination",
+   "role": "일반 전투",
+   "title": "Determination - Anime Style Music",
+   "author": "HydroGene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/determination-anime-style-music",
+   "loop": true,
+   "ko": "애니풍 록·메탈, 끊김 없이 반복. 일반전 1순위",
+   "ogg": "music/battle_determination.ogg"
+  },
+  {
+   "name": "battle_hero_marching",
+   "role": "일반 전투",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "빠른 신스 영웅풍. 일반전 2순위",
+   "ogg": "music/battle_hero_marching.ogg"
+  },
+  {
+   "name": "battle_theme_a",
+   "role": "일반 전투",
+   "title": "Battle Theme A",
+   "author": "cynicmusic",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/battle-theme-a",
+   "loop": true,
+   "ko": "금관·현악 전투곡. 일반전 3순위",
+   "ogg": "music/battle_theme_a.ogg"
+  },
+  {
+   "name": "boss_jrpg_rock_intro",
+   "role": "보스",
+   "title": "JRPG Epic Rock Battle Theme #1",
+   "author": "HydroGene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+   "loop": false,
+   "ko": "보스곡 1순위의 도입부(2초), 끝나면 아래 반복부로",
+   "ogg": "music/boss_jrpg_rock_intro.ogg"
+  },
+  {
+   "name": "boss_jrpg_rock_loop",
+   "role": "보스",
+   "title": "JRPG Epic Rock Battle Theme #1",
+   "author": "HydroGene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+   "loop": true,
+   "ko": "보스곡 1순위 반복부. 서사적인 록",
+   "ogg": "music/boss_jrpg_rock_loop.ogg"
+  },
+  {
+   "name": "boss_symphonic_metal_opening",
+   "role": "보스",
+   "title": "Boss Battle #2 [Symphonic Metal]",
+   "author": "nene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/boss-battle-2-symphonic-metal",
+   "loop": false,
+   "ko": "보스곡 2순위 도입부 (원본 압축 파일의 이름이 거꾸로라 바로잡음)",
+   "ogg": "music/boss_symphonic_metal_opening.ogg"
+  },
+  {
+   "name": "boss_symphonic_metal_loop",
+   "role": "보스",
+   "title": "Boss Battle #2 [Symphonic Metal]",
+   "author": "nene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/boss-battle-2-symphonic-metal",
+   "loop": true,
+   "ko": "보스곡 2순위 반복부. 금관이 들어간 심포닉 메탈",
+   "ogg": "music/boss_symphonic_metal_loop.ogg"
+  },
+  {
+   "name": "boss_epic_orchestra",
+   "role": "보스",
+   "title": "Boss Battle Music",
+   "author": "Juhani Junkala (SubspaceAudio)",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/boss-battle-music",
+   "loop": true,
+   "ko": "보스곡 3순위. 웅장한 오케스트라, 끊김 없이 반복",
+   "ogg": "music/boss_epic_orchestra.ogg"
+  },
+  {
+   "name": "final_unchained_destiny",
+   "role": "결승",
+   "title": "Unchained Destiny [Rock]",
+   "author": "nene",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/unchained-destiny-rock",
+   "loop": true,
+   "ko": "결승 1순위. 현악 + 록, 도입부 뒤 반복",
+   "ogg": "music/final_unchained_destiny.ogg"
+  },
+  {
+   "name": "final_hero_fighting",
+   "role": "결승",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "결승 2순위. 신스 영웅풍 보스곡",
+   "ogg": "music/final_hero_fighting.ogg"
+  },
+  {
+   "name": "final_determined_pursuit",
+   "role": "결승",
+   "title": "Determined Pursuit (epic orchestra loop)",
+   "author": "Emma_MA",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/determined-pursuit-epic-orchestra-loop",
+   "loop": true,
+   "ko": "결승 3순위. 급박한 현악과 호른",
+   "ogg": "music/final_determined_pursuit.ogg"
+  },
+  {
+   "name": "win_heavy_fanfare",
+   "role": "승리",
+   "title": "Victory Fanfare Short",
+   "author": "cynicmusic",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/victory-fanfare-short",
+   "loop": false,
+   "ko": "승리 팡파르 1순위(12초). 금관",
+   "ogg": "music/win_heavy_fanfare.ogg"
+  },
+  {
+   "name": "win_brass_fanfare",
+   "role": "승리",
+   "title": "Just a random fanfare",
+   "author": "Spring Spring",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/just-a-random-fanfare",
+   "loop": false,
+   "ko": "승리 팡파르 2순위(12초). 금관·심벌",
+   "ogg": "music/win_brass_fanfare.ogg"
+  },
+  {
+   "name": "result_hero_joyful",
+   "role": "결과 화면",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "이긴 뒤 결과·보상 화면 반복곡",
+   "ogg": "music/result_hero_joyful.ogg"
+  },
+  {
+   "name": "lose_hero_sadness",
+   "role": "패배",
+   "title": "[6 tracks]Shooting Synth Hero",
+   "author": "MintoDog",
+   "license": [
+    "CC0"
+   ],
+   "url": "https://opengameart.org/content/6-tracksshooting-synth-hero",
+   "loop": true,
+   "ko": "패배 화면 곡",
+   "ogg": "music/lose_hero_sadness.ogg"
+  }
+ ]
+}
