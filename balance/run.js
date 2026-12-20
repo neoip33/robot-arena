@@ -485,4 +485,64 @@ if (on(25)) {
   log('(참고) 둘 다 AI면: ' + pc(names.reduce((t, n) => t + E.matches(R, teams[n], teams[n], DEF, DEF, N, 31), 0) / names.length));
 }
 
+// ===== 26. 화력 집중: 5성 캐터필러 + 2성 무기 4~5개 (윤호 2026-12-21) =====
+function custom(leg, body, ws, st, o = {}) { // 부위별 별을 직접 정함
+  const b = build(leg, body, ws, { ...o, stars: 11 });
+  b.legs.star = st.legs; b.body.star = body === '없음' ? 0 : st.body; b.head.star = st.head; b.weapons.forEach(w => w.star = st.w);
+  b.name = o.name || b.name; return b;
+}
+if (on(26)) {
+  const L = R.밸런스.하체.캐터필러;
+  log('\n## 26. 화력 집중 기체: 5성 캐터필러 + 2성 무기 여러 개');
+  log(`캐터필러 적재 ${L.적재_등급 ? L.적재_등급.join('→') + ' (등급 따라)' : L.적재 + ' (고정)'}, 차체형(자리 5, 캐터필러면 적재 +10%). 머리 동시 사격 ${JSON.stringify(R.머리_등급.동시_사격.표)}.`);
+  const sets = [['소구경×4', ['소구경', '소구경', '소구경', '소구경']], ['소구경×2+대구경+부식', ['소구경', '소구경', '대구경', '화학:부식']], ['소구경×3+부식+대구경 (5개)', ['소구경', '소구경', '소구경', '화학:부식', '대구경']], ['소구경×2+미사일+전기', ['소구경', '소구경', '미사일', '화학:전기']]];
+  const heads = [4.5, 2.5];
+  const balanced = [build('4족', '중장갑', ['화학:부식', '소구경']), build('이족', '경량', ['소구경']), build('캐터필러', '중장갑', ['대구경'])];
+  const foes = { '고른 11성': balanced[0], '이족 소구경 11성': balanced[1], '캐터필러 대구경 11성': balanced[2], '4족 전기 화학 11성': build('4족', '표준', ['화학:전기']), '이족 근접 11성': build('이족', '경량', ['근접']), '캐터필러 미사일 11성': build('캐터필러', '표준', ['미사일']) };
+  const ai = { swap: 'smart', ult: 'good' };
+  log('| 조립 | 별 | 무게/적재 | 1대1 평균(11성 상대 6종) | 가장 센 천적 | 팀전(나머지 두 대 나눠 33성) 대 고른 팀 |'); log('|---|---|---|---|---|---|');
+  for (const [nm, ws] of sets) for (const hd of heads) {
+    const ace = custom('캐터필러', '경량', ws, { legs: 5, body: 1, head: hd, w: 2 }, { form: '차체형', name: `${nm}, 머리 ${hd}성` });
+    const rb = E.makeRobot(R, ace), stars = E.buildStars(R, ace);
+    let t = 0, worst = null, wv = 1; for (const [fn, f] of Object.entries(foes)) { const w = duel(ace, f, Math.round(N / 2)).win; t += w; if (w < wv) { wv = w; worst = fn; } }
+    const rest = 33 - stars, a = Math.floor(rest), m1 = Math.round(rest / 2 * 2) / 2, m2 = rest - m1;
+    const team = [ace, build('4족', '표준', ['화학:전기', '소구경'], { stars: m1 }), build('이족', '경량', ['근접'], { stars: m2 })];
+    const tw = E.matches(R, team, balanced, ai, ai, N, 41);
+    log(`| ${nm}, 머리 ${hd}성 | ${stars} | ${Math.round(rb.weight)}/${Math.round(rb.load)}${rb.overR > 0 ? ' 과적' : ''} | ${pc(t / Object.keys(foes).length)} | ${worst} ${pc(1 - wv)} | ${pc(tw)} |`);
+  }
+  const ref = custom('캐터필러', '중장갑', ['대구경'], { legs: 5, body: 3, head: 4.5, w: 5 }, { name: '비교: 같은 별 몰빵 한 무기(캐터필러 5·중장갑 3·머리 4.5·대구경 5)' });
+  { let t = 0; for (const f of Object.values(foes)) t += duel(ref, f, Math.round(N / 2)).win;
+    const rest = 33 - E.buildStars(R, ref), m1 = Math.round(rest / 2 * 2) / 2;
+    const tw = E.matches(R, [ref, build('4족', '표준', ['화학:전기', '소구경'], { stars: m1 }), build('이족', '경량', ['근접'], { stars: rest - m1 })], balanced, ai, ai, N, 41);
+    log(`| ${ref.name} | ${E.buildStars(R, ref)} | - | ${pc(t / Object.keys(foes).length)} | - | ${pc(tw)} |`); }
+  { // 머리 동시 사격 제한을 끄면 (무기 수만큼 다 쏨)
+    const T = R.머리_등급.동시_사격, keep = T.켜기; T.켜기 = false;
+    const ace = custom('캐터필러', '경량', ['소구경', '소구경', '소구경', '화학:부식', '대구경'], { legs: 5, body: 1, head: 2.5, w: 2 }, { form: '차체형' });
+    let t = 0; for (const f of Object.values(foes)) t += duel(ace, f, Math.round(N / 2)).win; T.켜기 = keep;
+    log(`| 비교: 5개 조립, 머리 2.5성, 머리 제한 끔(5개 모두 사격) | ${E.buildStars(R, ace)} | - | ${pc(t / Object.keys(foes).length)} | - | - |`); }
+}
+
+// ===== 27. 보스를 여러 다른 조립으로 깰 수 있나 (윤호 2026-12-21 "공식은 없어") =====
+if (on(27)) {
+  log('\n## 27. 보스마다 서로 다른 팀 6개로 도전 (잘 씀, 내 팀 합계 = 보스 별)');
+  const smart = { swap: 'smart', ult: 'good', policy: 'smart', swapGap: 0.15 }, bossAI = { swap: 'smart', ult: 'good', policy: 'smart' };
+  const BT = R.PVE.보스_특성 || {};
+  const teams = {
+    '고른 팀': S => [build('이족', '경량', ['근접'], { stars: S, shield: '정면' }), build('4족', '표준', ['화학:부식', '소구경'], { stars: S }), build('캐터필러', '중장갑', ['대구경'], { stars: S })],
+    '미사일 포대': S => [build('4족', '경량', ['미사일', '소구경'], { stars: S, form: '포탑형' }), build('캐터필러', '표준', ['화학:부식', '미사일'], { stars: S, form: '차체형' }), build('캐터필러', '표준', ['미사일', '소구경'], { stars: S, form: '차체형' })],
+    '근접 돌격': S => [build('이족', '경량', ['근접:양손'], { stars: S }), build('4족', '중장갑', ['소구경', '근접'], { stars: S }), build('이족', '표준', ['근접'], { stars: S, shield: '정면' })],
+    '화학 전문': S => [build('4족', '표준', ['화학:전기', '소구경'], { stars: S }), build('이족', '경량', ['화학:화염'], { stars: S }), build('4족', '중장갑', ['화학:부식', '대구경'], { stars: S })],
+    '화력 집중 에이스': S => { const tot = S * 3, ace = custom('캐터필러', '경량', ['소구경', '소구경', '대구경', '화학:부식'], { legs: 5, body: 1, head: 4.5, w: 2 }, { form: '차체형' }); const r = tot - E.buildStars(R, ace), a = Math.round(r) / 2; return [ace, build('4족', '표준', ['화학:전기', '소구경'], { stars: a }), build('이족', '경량', ['근접'], { stars: r - a })]; },
+    '느린 포격대': S => [build('캐터필러', '중장갑', ['대구경'], { stars: S }), build('캐터필러', '중장갑', ['대구경', '소구경'], { stars: S, form: '차체형' }), build('4족', '중장갑', ['대구경'], { stars: S })],
+  };
+  log('| 보스 | ' + Object.keys(teams).join(' | ') + ' |'); log('|---|' + Object.keys(teams).map(() => '---|').join(''));
+  for (const [name, def] of Object.entries(BT)) {
+    if (name.startsWith('_')) continue;
+    const S = def.별 / 3;
+    const boss = def.기체.map(x => { const b = build(x.하체, x.바디, x.무기, { stars: x.별 || S, style: x.머리 || '유격대', shield: x.방패 }); const K = R.PVE.보스_특성_세기 ?? 1; b.trait = { 주는피해: (def.난이도 ?? 1) * ((x.특성 && x.특성.주는피해) || 1) }; if (x.특성) b.trait = { ...x.특성, 주는피해: b.trait.주는피해, 받는피해: x.특성.받는피해 && Object.fromEntries(Object.entries(x.특성.받는피해).map(([k2, v]) => [k2, 1 + (v - 1) * K])) }; return b; });
+    const row = Object.values(teams).map(f => { const me = f(S); const rot = k => me.slice(k).concat(me.slice(0, k)); return pc([0, 1, 2].reduce((t, k) => t + E.matches(R, rot(k), boss, smart, bossAI, Math.round(N / 3), 51 + k), 0) / 3); });
+    log(`| ${name} (${def.별}성) | ${row.join(' | ')} |`);
+  }
+}
+
 if (!pick.length) require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');

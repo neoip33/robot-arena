@@ -197,6 +197,15 @@ function activeWeapons(R, F, i, d) {
   const intact = alive.filter(w => w.hp > 0); if (intact.length && intact.length < alive.length) return activeWeaponsFrom(R, F, i, d, intact);
   return activeWeaponsFrom(R, F, i, d, alive);
 }
+function slowK(R, B, F, i) { // 여러 무기 동시 사격 감속: 머리(통제 장치) 등급이 높을수록 덜 느려짐. 머리 고장이면 0.5성 값
+  const T = B.여러무기.동시_감속_머리; if (!Array.isArray(T)) return B.여러무기.동시_감속_계수;
+  const h = F.r[i].build.head; return headBroken(F, i) ? T[0] : lerpStar(T, h.star, h.roll, R);
+}
+function gunsOf(R, F, i) { // 머리 등급별 동시 사격 수 (config 머리_등급.동시_사격). 없으면 제한 없음
+  const T = R.머리_등급 && R.머리_등급.동시_사격; if (!T || !T.켜기) return 0;
+  if (headBroken(F, i)) return 1;
+  const st = F.r[i].build.head.star; let g = 1; for (const [s, n] of T.표) if (st >= s) g = n; return g;
+}
 function activeWeaponsFrom(R, F, i, d, alive) {
   if (alive.length === 1) return alive;
   const inR = alive.filter(w => d <= w.range + 1);
@@ -476,18 +485,26 @@ function step(R, F, dt, rnd) {
     if (me.ice > 0) rate *= B.속성.빙결.공속;
     if (headBroken(F, i)) rate *= 1 - (rb.headPerma ? R.머리_고장.완전파손.공격속도_감소 : R.머리_고장.고장중.공격속도_감소);
     if (me.outLow > 0) rate *= 0.8;
-    const act = activeWeapons(R, F, i, d);
-    const alive = useW(R, rb);
+    let act = activeWeapons(R, F, i, d);
+    const alive0 = useW(R, rb);
     const mode = B.여러무기.발사;
+    // 머리 = 사격 통제: 한꺼번에 쏘는 무기 수(머리 등급별, 고장 나면 1개). 나머지는 앞 무기가 재장전할 때 번갈아 쏨
+    let alive = alive0;
+    const g = gunsOf(R, F, i);
+    if (mode === '동시_감속' && g && alive0.length > g) {
+      const ready = alive0.filter(w => !(w.mag && (w.ammo <= 0 || w.reloadLeft > 0)));
+      const pool = (ready.length ? ready : alive0).slice().sort((a, b) => (d <= b.range + 1) - (d <= a.range + 1) || b.dmg / b.cd - a.dmg / a.cd);
+      alive = pool.slice(0, g); act = alive;
+    }
     for (const w of (alive.length ? alive : act)) {
       let r2 = rate;
       if (w.line === '근접' && me.meleeSlow > 0) r2 *= 0.5;
-      if (mode === '동시_감속' && alive.length > 1) r2 /= 1 + B.여러무기.동시_감속_계수 * (alive.length - 1);
+      if (mode === '동시_감속' && alive.length > 1) r2 /= 1 + slowK(R, B, F, i) * (alive.length - 1);
       if (w.hp <= 0) r2 *= 0.5;
       w.cdLeft = (w.cdLeft || 0) - dt * r2;
     }
     if (act[0].ram) { act[0].cdLeft = (me.ramCd || 0) - dt * rate; me.ramCd = act[0].cdLeft; }
-    for (const w of alive) if (w.reloadLeft > 0) { w.reloadLeft -= dt; if (w.reloadLeft <= 0) w.ammo = w.mag; }
+    for (const w of alive0) if (w.reloadLeft > 0) { w.reloadLeft -= dt; if (w.reloadLeft <= 0) w.ammo = w.mag; }
     for (const w of act) {
       if (w.line === '소구경' && me.jam > 0) continue;
       if (w.mag && w.ammo <= 0) continue;
