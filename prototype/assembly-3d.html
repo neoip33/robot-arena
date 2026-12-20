@@ -82,6 +82,7 @@ window.THREE={...T0,mergeVertices};
 <script type="module">
 'use strict';
 const T=THREE;
+const HEAD_SCALE=1.0;   // 머리 크기. 1.3이면 2.5등신, 1.0이면 3등신. 맞는 확률과는 상관없음
 /* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
 const RAMP={
  white:['#ffffff','#dfe4f6','#98a0cc','#474a84'],
@@ -212,7 +213,7 @@ const scene=new T.Scene();
 const robot=new T.Group();scene.add(robot);
 const body=makeBody();robot.add(body.g);
 const head=makeHead();body.J.neck.add(head);
-const gun=makeGun();body.J.handR.add(gun.g);gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6;head.scale.setScalar(1.3);
+const gun=makeGun();body.J.handR.add(gun.g);gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6;head.scale.setScalar(HEAD_SCALE);
 let legs=null,legKey='이족';
 function setLegs(k){
  if(legs){robot.remove(legs.g);legs.g.traverse(o=>{o.geometry&&o.geometry.dispose()})}
