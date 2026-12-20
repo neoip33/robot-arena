@@ -45,6 +45,12 @@ const PART_KO = { body: '바디', legs: '하체', weapon: '무기', head: '머�
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+// 무기 등급(1·3·5성): 피해·관통·내구도가 오름. 별 예산(로봇 1대 11성 = 3대 33성)으로 머리와 나눠 씀
+const WGRADE = { 1: { dmg: .8, pen: .78, hp: .85 }, 3: { dmg: 1, pen: 1, hp: 1 }, 5: { dmg: 1.2, pen: 1.22, hp: 1.15 } };
+const STARS = { budget: 11, legs: 2, body: 2, shield: 1 };
+function gw(b) { const w = C.weapons[b.weapon], g = WGRADE[b.weaponGrade || 3]; if (g === WGRADE[3]) return w;
+  return { ...w, dmg: w.dmg * g.dmg, hp: w.hp * g.hp, pen: w.pen ? w.pen.map(v => Math.round(v * g.pen)) : null }; }
+function starsOf(b) { return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield : 0) + (b.headGrade || 3) + (b.weaponGrade || 3); }
 function loadOf(b) {
   const L = C.legs[b.legs], w = C.weapons[b.weapon];
   const tot = (b.body ? C.bodies[b.body].wt : 0) + C.head.wt + w.wt + (b.shield ? C.shield.wt : 0) + (b.extra || 0);
@@ -53,7 +59,7 @@ function loadOf(b) {
 }
 
 function makeBot(b, x, dir) {
-  const L = C.legs[b.legs], B = C.bodies[b.body], w = C.weapons[b.weapon];
+  const L = C.legs[b.legs], B = C.bodies[b.body], w = gw(b);
   const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: C.head.hp, shield: b.shield ? B.hp * C.shield.hpRatio : 0 };
   const st = { shots: 0, hits: 0, miss: 0, dodged: 0, pens: 0, bounces: 0, blockedByEnemy: 0, dealt: 0,
     taken: { body: 0, legs: 0, weapon: 0, head: 0, shield: 0 }, takenReload: 0, takenAll: 0, enemyShots: 0, iDodged: 0,
@@ -261,7 +267,7 @@ function reasons(S, who) {
   return won ? pick.slice(0, 1) : pick.slice(0, 3);
 }
 
-const API = { C, PART_KO, loadOf, create, step, order, aiOrders, run, reasons };
+const API = { C, PART_KO, loadOf, create, step, order, aiOrders, run, reasons, starsOf, STARS, WGRADE };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

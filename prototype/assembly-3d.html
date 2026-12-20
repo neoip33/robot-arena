@@ -36,6 +36,11 @@ button.on{background:var(--re);color:#fff}
 button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .fixed{font-size:17px}
 .fixed small{display:block;color:#666;font-size:13px}
+.dev{grid-column:1/-1;border:3px dashed var(--ink);background:#eee;padding:6px 10px}.dev summary{cursor:pointer;font-weight:700}
+.devg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+@media(max-width:700px){.devg{grid-template-columns:1fr 1fr}}
+.stars{font-weight:700;margin:4px 0}.stars.over{color:var(--re)}
+button:disabled{opacity:.45;cursor:not-allowed}
 .stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .st{border:3px solid var(--ink);background:var(--ink);color:#fff;padding:6px 10px;font-size:15px}
 .st em{font-style:normal;color:var(--ye);font-family:'Black Han Sans';font-size:19px;margin-left:6px}
@@ -108,15 +113,17 @@ input[type=range]{accent-color:var(--re);height:28px}
   <div class="slot" id="slotLegs"><b>① 하체 · 적재량을 정해요</b><div class="btns" id="legBtns"></div></div>
   <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div></div>
   <div class="slot" id="slotHead"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small></div>
-  <div class="slot" id="slotWeapon"><b>④ 무기 · 장착 위치 · 탄</b><div class="fixed">말벌 <small>소구경 속사포 · 무게 15 · 탄창 40발 · 재장전 3초</small></div><div class="btns" id="mountBtns"></div><div class="btns" id="ammoBtns" style="margin-top:6px"></div><small id="ammoInfo"></small></div>
+  <div class="slot" id="slotWeapon"><b>④ 무기 · 장착 위치 · 탄</b><div class="fixed">말벌 <small>소구경 속사포 · 무게 15 · 탄창 40발 · 재장전 3초</small></div><div class="btns" id="wgBtns"></div><div class="btns" id="mountBtns" style="margin-top:6px"></div><div class="btns" id="ammoBtns" style="margin-top:6px"></div><small id="ammoInfo"></small></div>
   <div class="slot" id="slotShield"><b>⑤ 방패 · 원하는 자리에</b><div class="btns" id="shieldBtns"></div><small id="shieldInfo"></small></div>
   <div class="slot" id="slotArmor" style="grid-column:span 3"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 보기 켜기</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
-  <div class="slot" id="slotGo" style="grid-column:span 3"><b>⑥ 출전 · 상대 고르기</b><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button></div>
-  <div class="slot" style="grid-column:span 2"><b>하중 시험 · 짐을 더 실어 보기</b><input type="range" id="extra" min="0" max="80" step="5" value="0" aria-label="추가 짐" style="width:100%"><small id="extraTxt">추가 짐 0</small></div>
+  <div class="slot" id="slotGo" style="grid-column:span 3"><b>⑥ 출전 · 상대 고르기</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button></div>
   <div class="rec" id="rec"></div>
+  <details class="dev"><summary>개발용 도구 (플레이어에게는 안 보여요)</summary><div class="devg">
+  <div class="slot" style="grid-column:span 2"><b>하중 시험 · 짐을 더 실어 보기</b><input type="range" id="extra" min="0" max="80" step="5" value="0" aria-label="추가 짐" style="width:100%"><small id="extraTxt">추가 짐 0</small></div>
   <div class="slot"><b>동작</b><div class="btns"><button id="walk">걷기</button></div></div>
   <div class="slot"><b>도트 해상도</b><div class="btns" id="resBtns"></div></div>
   <div class="slot" style="grid-column:span 2"><b>도트 변환 보기</b><div class="btns" id="modeBtns"></div></div>
+  </div></details>
   <div class="stats" id="stats"></div>
   <div class="area" id="area"></div>
  </section>
@@ -463,7 +470,11 @@ addEventListener('resize',()=>{resize3();sizePix()});
 const SIM=window.BattleSim;let BATTLE=false;
 const BODY_T={경량:{k:1},표준:{k:1.06},중장갑:{k:1.13}};let BODY='경량',AMMO='철갑탄',SHIELD=null,HEADG=3;
 const HEAD_TXT={1:'정해진 순서로만 움직여요. 보이는 곳 아무 데나 쏘고 회피 반응이 느려요.',3:'가끔(30%) 약해진 곳을 골라 노리고, 재장전 때 거리를 벌려요.',5:'자주(70%) 부식된 칸·고장 직전 부위·방패 없는 곳을 노리고, 상대 장전 타이밍에 맞춰 피해요.'};
-function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구 머리 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`}
+let WG=3;
+function updStars(){const st=SIM.starsOf(myBuild()),B=SIM.STARS.budget,el=document.getElementById('starInfo'),go=document.getElementById('goBtn');if(!el)return;
+ el.className='stars'+(st>B?' over':'');el.textContent=`별 합계 ${st} / ${B}성 (3대 33성을 한 대에 11성씩)`+(st>B?` · ${st-B}성 넘쳤어요. 머리나 무기 등급을 낮추거나 방패를 빼야 출전할 수 있어요`:` · 하체 2 + 바디 2 + 머리 ${HEADG} + 무기 ${WG}${SHIELD?' + 방패 1':''}`);go.disabled=st>B}
+function setWG(g){WG=g;document.querySelectorAll('#wgBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));updStars()}
+function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구 머리 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`;updStars()}
 function applyBody(){const k=BODY_T[BODY].k;body.g.scale.set(SIZE.body*k,SIZE.body,SIZE.body*k)}
 const _applySize=applySize;applySize=function(){_applySize();if(body&&BODY_T)applyBody()};
 function setBody(k){BODY=k;const B=SIM.C.bodies[k];WT.바디=B.wt;applyBody();
@@ -476,7 +487,7 @@ function setAmmo(k){AMMO=k;document.querySelectorAll('#ammoBtns button').forEach
 let shieldG=null;
 function makeShield(h,d){const g=new T.Group();piece(cbox(.1,h,d,.04),'blue',g,0,0,0);piece(cbox(.12,h*.82,d*.18,.02),'yellow',g,-.01,0,d*.3);
  detail(cbox(.04,h*.6,.05,.01),'dark',g,-.06,0,-d*.15);tag(g,4);return g}
-function setShield(k){SHIELD=k;WT.방패=k?SIM.C.shield.wt:0;
+function setShield(k){SHIELD=k;WT.방패=k?SIM.C.shield.wt:0;setTimeout(updStars);
  if(shieldG){shieldG.parent&&shieldG.parent.remove(shieldG);shieldG=null}
  if(k==='head'){shieldG=makeShield(.62,.72);body.g.add(shieldG);shieldG.position.set(-.5,1.32,.18);shieldG.rotation.y=-.35}
  if(k==='weapon'){shieldG=makeShield(.95,.62);body.J.elR.add(shieldG);shieldG.position.set(-.24,-.42,.12);shieldG.rotation.set(-.2,-.2,0)}
@@ -484,6 +495,7 @@ function setShield(k){SHIELD=k;WT.방패=k?SIM.C.shield.wt:0;
  document.getElementById('shieldInfo').textContent=k?`무게 10 · 정면 공격 70% 막음 · 내구도 = 바디의 40%`:'방패 없음';showStats();flash(document.getElementById('pix'))}
 {const bb=document.getElementById('bodyBtns');for(const k in BODY_T){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>setBody(k);bb.appendChild(b)}
  const ab=document.getElementById('ammoBtns');for(const k of['철갑탄','고폭탄']){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>setAmmo(k);ab.appendChild(b)}
+ const wb=document.getElementById('wgBtns');for(const[g,t]of[[1,'말벌 1성 (피해·관통 -20%)'],[3,'말벌 3성'],[5,'말벌 5성 (피해·관통 +20%)']]){const b=document.createElement('button');b.textContent=t;b.dataset.k=g;b.onclick=()=>setWG(g);wb.appendChild(b)}
  const hb=document.getElementById('headBtns');for(const[g,t]of[[1,'1성 프로그램'],[3,'3성 보조 판단'],[5,'5성 AI']]){const b=document.createElement('button');b.textContent=t;b.dataset.k=g;b.onclick=()=>setHead(g);hb.appendChild(b)}
  const sb=document.getElementById('shieldBtns');for(const[k,t]of[['','없음'],['head','머리 앞'],['weapon','무기 앞']]){const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.onclick=()=>setShield(k||null);sb.appendChild(b)}}
 /* 상대 3종: 같은 3D 부품을 다른 조합·도색으로 찍어서 도트로 */
@@ -495,7 +507,7 @@ let ENEMY_K='철벽';
 {const eb=document.getElementById('enemyBtns');for(const k in ENEMY){const b=document.createElement('button');b.className='enemy';b.dataset.k=k;b.innerHTML=`${ENEMY[k].label}<small>${ENEMY[k].desc}</small>`;b.onclick=()=>{ENEMY_K=k;eb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===k))};eb.appendChild(b)}
  eb.querySelector('button').classList.add('on')}
 function snapSprite(){renderPixel();const c=document.createElement('canvas');c.width=c.height=RES;c.getContext('2d').drawImage(pixC,0,0);const a=AREA.slice(),t=a.reduce((x,y)=>x+y,0)||1;return{c,area:a.map(v=>v/t)}}
-function myBuild(){return{legs:legKey,body:BODY,weapon:'말벌',ammo:AMMO,shield:SHIELD,extra:EXTRA,headGrade:HEADG}}
+function myBuild(){return{legs:legKey,body:BODY,weapon:'말벌',ammo:AMMO,shield:SHIELD,extra:EXTRA,headGrade:HEADG,weaponGrade:WG}}
 function captureEnemy(E){const keep={legs:legKey,body:BODY,shield:SHIELD,mount:MOUNT,ramp:{white:RAMP.white,blue:RAMP.blue},walking};
  walking=false;setLegs(E.b.legs);setBody(E.b.body);setShield(E.b.shield);setMount('팔');setPaint(E.paint);
  if(E.b.weapon==='검')gun.g.visible=false;if(E.b.weapon==='대포')gun.g.scale.multiplyScalar(1.5);
@@ -505,7 +517,7 @@ function captureEnemy(E){const keep={legs:legKey,body:BODY,shield:SHIELD,mount:M
 const bcv=document.getElementById('bcv'),bx=bcv.getContext('2d');bx.imageSmoothingEnabled=false;
 let S=null,SPR={},FX=[],FL=[],speed=1,simAcc=0,ordSlow=0,lastFloat={A:0,B:0},flashT={A:0,B:0},evIdx=0,bLast=0,hudT=0,shake=0;
 const X=x=>40+x/SIM.C.arena*400,GY=200;
-function startBattle(){
+function startBattle(){if(SIM.starsOf(myBuild())>SIM.STARS.budget)return;
  const E=ENEMY[ENEMY_K];BATTLE=true;
  const me=snapSprite();const en=captureEnemy(E);SPR={A:me.c,B:en.c};
  const A=myBuild();A.area=me.area;const B={...E.b,area:en.area,headGrade:3};
@@ -617,7 +629,7 @@ cv.addEventListener('pointermove',e=>{if(!ARMOR||pts.size)return;const r=cv.getB
  const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld),c=Math.abs(n.dot(ray.ray.direction));
  const deg=Math.round(Math.acos(Math.min(1,c))*180/Math.PI),k=!t[2]?1:c>.5?1:c>.2?1.4:0,eff=k?Math.round(a*k):'튕김';
  document.getElementById('armorInfo').textContent=`${SLOT_KO[q]} · 두께 ${a}mm · 맞는 각도 ${deg}° · 실제 방호 ${eff}${k?'mm':''} → ${t[0]} ${t[1]}mm: ${!k?'튕김':t[1]>=a*k*1.3?'뚫림':t[1]>=a*k?'겨우 뚫림':'못 뚫음'}`});
-setBody('경량');setAmmo('철갑탄');setShield(null);setHead(3);
+setBody('경량');setAmmo('철갑탄');setShield(null);setWG(3);setHead(3);
 window.__battle={startBattle,get S(){return S},backToAssembly,setBody,setShield,setAmmo};
 
 /* ── 매 프레임 ── */
