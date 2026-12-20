@@ -71,7 +71,9 @@ function makeRobot(R, b) {
   const loadMul = (form === '차체형' && b.legs.type !== '이족' && FD.캐터_4족_적재) ? FD.캐터_4족_적재 : 1;
   if (form === '차체형' && FD.앞장갑) faces.정면 = Math.min(PM, faces.정면 * FD.앞장갑);
   const weight = BD.무게 * lyW + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
-  const load = L.적재 * loadMul, over = weight - load, r = Math.max(0, over) / load;
+  const SH = b.legs.shape || {}; // 하체 형상(생김새)이 정하는 배율: 굵고 넓으면 적재↑, 가늘고 길면 속도↑ (robot-parts.json 하체 stats.형상)
+  const baseLoad = Array.isArray(L.적재_등급) ? lerpStar(L.적재_등급, b.legs.star, b.legs.roll, R) : L.적재; // 하체 등급이 오르면 적재가 늚
+  const load = baseLoad * loadMul * (SH.적재 || 1), over = weight - load, r = Math.max(0, over) / load;
   const H = R.하중;
   const speedOver = over > 0 ? 1 - Math.min(H.속도_감소_최대, H.속도_감소_5당 * Math.floor(over / 5)) : 1;
   const T = b.trait || {};
@@ -81,8 +83,8 @@ function makeRobot(R, b) {
   return {
     name: b.name || '', build: b, stars: buildStars(R, b),
     legType: b.legs.type, bodyType: b.body.type, style: b.head.style,
-    speed: L.속도 * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1) * (T.속도 || 1), lat: L.횡이동 * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1) * (T.횡이동 || 1),
-    kbRes: L.밀림_저항, accBonus: (L.명중_보너스 || 0) * (b.legs.type === '4족' ? lsp : 1), legBroke: L.완파_속도,
+    speed: L.속도 * (SH.속도 || 1) * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1) * (T.속도 || 1), lat: L.횡이동 * (SH.횡이동 || 1) * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1) * (T.횡이동 || 1),
+    kbRes: L.밀림_저항 * (SH.밀림_저항 || 1), accBonus: (L.명중_보너스 || 0) * (b.legs.type === '4족' ? lsp : 1), legBroke: L.완파_속도,
     armor: BD.장갑, thick: plate, faces, slope, layout: b.body.layout || '표준형', lyGauge: LY.게이지 || {}, acidWeak: BD.부식_추가피해 || 0,
     rofBonus: BD.공속_보너스 || 0, repairBonus: (BD.수리_보너스 || 0) * (b.body.type === '표준' ? bsp : 1),
     radar: B.머리.레이더_기본 + B.머리.레이더_별당 * b.head.star, sensor: B.머리.명중_기본 * hq,
