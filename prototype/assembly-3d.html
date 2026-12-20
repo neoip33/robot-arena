@@ -92,17 +92,17 @@ const T=THREE;
 const SIZE={head:1.1,body:1,gun:1.25,legW:{이족:.85,캐터필러:.92}};
 /* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
 const RAMP={
- white:['#ffffff','#dfe4f6','#98a0cc','#474a84'],
- blue:['#8fbaff','#2f62e0','#1d3a9a','#141f58'],
- red:['#ff9a94','#e8262b','#9a1530','#4a0d30'],
- yellow:['#fff3a0','#ffd21f','#c98a12','#6b3a10'],
+ white:['#fff6b0','#ffd21f','#d09a10','#6b4a08'],   // 주색: 말벌 노랑
+ blue:['#5f6376','#363a4c','#23252f','#111118'],    // 보조색: 검정
+ red:['#ffc07a','#f07a1a','#a8440e','#4e1e08'],     // 포인트: 주황
+ yellow:['#fffbe0','#ffe866','#d8b21c','#6b5208'],  // 장식: 밝은 노랑
  steel:['#e2e6ee','#aeb7c0','#6c7685','#383c4e'],
  dark:['#7c8294','#474c60','#2b2f40','#16161f'],
- visor:['#f0ffff','#9cf2ff','#35b4f5','#1f5fb0'],
+ visor:['#fff0e0','#ff9a40','#e04a18','#7a1a08'],   // 겹눈: 주황빛
  black:['#55556a','#2c2c3a','#1c1c28','#0e0e16']};
 const MATS=Object.keys(RAMP), OUT='#0b0716';
 const grad=(()=>{const d=new Uint8Array([60,60,60,255,130,130,130,255,200,200,200,255,255,255,255,255]);const t=new T.DataTexture(d,4,1,T.RGBAFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t})();
-const toon={};for(const k of MATS){toon[k]=new T.MeshToonMaterial({color:new T.Color(RAMP[k][1]),gradientMap:grad});if(k==='visor'){toon[k].emissive=new T.Color('#2aa6e0');toon[k].emissiveIntensity=.6}}
+const toon={};for(const k of MATS){toon[k]=new T.MeshToonMaterial({color:new T.Color(RAMP[k][1]),gradientMap:grad});if(k==='visor'){toon[k].emissive=new T.Color('#e05a10');toon[k].emissiveIntensity=.6}}
 const hullMat=new T.ShaderMaterial({side:T.BackSide,uniforms:{w:{value:.028}},
  vertexShader:'uniform float w;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w,1.);}',
  fragmentShader:'void main(){gl_FragColor=vec4(.043,.027,.086,1.);}'});
@@ -135,7 +135,7 @@ function prism(pts,w,ch=.015){const s=new T.Shape();pts.forEach(([z,y],i)=>i?s.l
 const glowMat=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
 const GLOWS=[];function glow(parent,r,c,x,y,z){const m=new T.Mesh(new T.SphereGeometry(r,10,8),glowMat(c));m.position.set(x,y,z);m.layers.set(1);parent.add(m);GLOWS.push(m);return m}
 
-/* ── 머리: 작고 날카롭게. 쌍안 눈, V자 뿔, 뒤 볏 ── */
+/* ── 머리: 작고 날카롭게. 넓은 겹눈 띠, 뒤로 뻗은 더듬이 ── */
 function makeHead(){
  const g=new T.Group();
  piece(cbox(.42,.36,.44,.06),'white',g,0,.22,.0);                       // 얼굴
@@ -145,13 +145,15 @@ function makeHead(){
  detail(cbox(.26,.02,.02,.004),'black',g,0,.12,.262);detail(cbox(.26,.02,.02,.004),'black',g,0,.08,.262);
  piece(cbox(.12,.08,.06,.02),'red',g,0,.0,.2);                           // 턱
  for(const s of[-1,1]){
-  const e=piece(cbox(.13,.05,.04,.012),'visor',g,s*.095,.27,.215);e.rotation.z=s*.22;   // 쌍안 눈(살짝 치켜뜸)
-  glow(g,.045,0x9cf2ff,s*.095,.27,.24);
-  const f=piece(prism([[0,0],[.06,.02],[.03,.5],[0,.55]],.05),'yellow',g,s*.06,.47,.25);f.rotation.z=-s*.85;  // V자 뿔
+  const e=piece(cbox(.22,.14,.07,.025),'visor',g,s*.11,.28,.2);e.rotation.y=-s*.35;e.rotation.z=s*.12;   // 겹눈(옆으로 감싸는 큰 눈)
+  glow(g,.05,0xff8a30,s*.11,.28,.24);
+  const an=joint(g,s*.1,.5,.18);an.rotation.set(-.8,0,-s*.55);           // 더듬이: 뒤로 휘어 뻗음
+  piece(cyl(.025,.035,.42,6),'blue',an,0,.21,0);
+  const a2=joint(an,0,.42,0);a2.rotation.x=-.6;piece(cyl(.015,.025,.34,6),'blue',a2,0,.17,0);piece(cbox(.05,.08,.05,.01),'yellow',a2,0,.36,0);
   piece(cyl(.08,.08,.1,10),'red',g,s*.25,.26,0).rotation.z=Math.PI/2;   // 귀 센서
   detail(cyl(.012,.012,.32,6),'steel',g,s*.27,.42,-.08).rotation.x=-.5;  // 안테나
  }
- piece(prism([[0,.38],[.1,.42],[.0,.72],[-.08,.7],[-.22,.5]],.06),'red',g,0,0,-.02);   // 볏
+ piece(prism([[0,.38],[.1,.42],[.0,.62],[-.08,.6],[-.22,.48]],.06),'blue',g,0,0,-.02);   // 볏
  piece(cbox(.1,.1,.06,.02),'yellow',g,0,.48,.26);                        // 이마 보석
  return g}
 
@@ -161,12 +163,13 @@ function makeBody(){
  piece(cbox(.52,.22,.4,.05),'dark',g,0,.1,0);                            // 골반
  for(const s of[-1,1]){const sk=piece(prism([[.22,.2],[.24,-.18],[.04,-.12],[.02,.2]],.2),'blue',g,s*.14,0,0);sk.rotation.z=s*.12;  // 앞치마 장갑
   const ss=piece(cbox(.08,.34,.34,.02),'white',g,s*.3,.02,0);ss.rotation.z=s*.18}
- piece(cbox(.42,.12,.34,.03),'steel',g,0,.28,0);piece(cbox(.46,.12,.36,.03),'steel',g,0,.4,0);   // 마디진 배
+ for(let i=0;i<4;i++)piece(cbox(.42+i*.02,.07,.34+i*.01,.02),i%2?'yellow':'black',g,0,.24+i*.07,0);   // 마디진 배: 노랑·검정 줄
  piece(cbox(1.1,.6,.72,.08,1.22),'white',g,0,.76,0);                     // 가슴
  for(const s of[-1,1]){const v=piece(prism([[.36,.98],[.4,.88],[.38,.58],[.34,.55]],.38),'red',g,s*.22,0,0);v.rotation.y=-s*.18;  // V자 가슴판
   const gr=piece(cbox(.2,.16,.06,.02),'yellow',g,s*.24,.86,.4);
   for(let i=0;i<3;i++)detail(cbox(.18,.022,.02,.004),'black',g,s*.24,.81+i*.05,.435)}
- piece(prism([[.4,.7],[.46,.62],[.4,.52],[.34,.62]],.16),'yellow',g,0,0,0);  // 가운데 문장
+ for(let i=0;i<2;i++)piece(prism([[.39,.6+i*.14],[.43,.56+i*.14],[.39,.5+i*.14],[.37,.52+i*.14]],.5),'black',g,0,0,0);   // 가슴 검정 줄 2개
+ detail(prism([[-.62,.5],[-.74,.3],[-.66,.48]],.08),'blue',g,0,0,0);   // 침(등 아래)
  piece(cbox(.66,.12,.5,.04),'blue',g,0,1.1,0);                           // 깃 장갑
  // 등짐 + 추진기 + 날개
  piece(cbox(.66,.56,.3,.06),'steel',g,0,.84,-.48);
@@ -175,7 +178,7 @@ function makeBody(){
   piece(cyl(.09,.14,.2,12),'dark',g,s*.18,.5,-.56);
   glow(g,.07,0xffb347,s*.18,.39,-.56);
   const fl=new T.Mesh(new T.ConeGeometry(.08,.5,10),glowMat(0xff9a2e));fl.rotation.x=Math.PI;fl.position.set(s*.18,.14,-.56);fl.layers.set(1);g.add(fl);J.flames.push(fl);
-  const w=piece(prism([[0,0],[-.5,.55],[-.62,.5],[-.18,-.04]],.05),'blue',g,s*.32,.92,-.58);w.rotation.z=-s*.5;   // 날개
+  const w=piece(prism([[0,0],[-.5,.55],[-.62,.5],[-.18,-.04]],.05),'steel',g,s*.32,.92,-.58);w.rotation.z=-s*.5;   // 날개(연기색 금속)
   detail(prism([[-.3,.3],[-.52,.53],[-.58,.5],[-.34,.27]],.055),'yellow',w,0,0,0);
  }
  J.neck=joint(g,0,1.16,0);
@@ -192,6 +195,7 @@ function makeBody(){
   piece(new T.SphereGeometry(.12,10,8),'dark',el,0,0,0);
   detail(cyl(.025,.025,.3,6),'steel',el,0,-.12,-.13);                    // 팔꿈치 피스톤
   piece(cbox(.3,.48,.34,.06,.8),'white',el,0,-.26,0);                    // 팔뚝(아래가 넓음)
+  piece(cbox(.33,.07,.37,.015),'black',el,0,-.2,0);piece(cbox(.35,.07,.39,.015),'black',el,0,-.34,0);
   piece(cbox(.34,.1,.38,.03),'red',el,0,-.48,0);                         // 소매
   piece(prism([[-.2,-.05],[-.3,-.1],[-.24,-.4],[-.18,-.38]],.05),'yellow',el,s*.12,0,0);  // 팔 지느러미
   piece(cbox(.2,.18,.2,.05),'dark',el,0,-.62,0);
@@ -230,6 +234,7 @@ const LEGS={
    const kn=joint(hip,0,-.6,0);
    piece(prism([[.06,.12],[.26,.02],[.18,-.14],[.04,-.1]],.24),'red',kn,0,0,0);   // 무릎 뿔 장갑
    piece(cbox(.3,.66,.38,.07,.72),'white',kn,0,-.38,0);                  // 종아리(아래로 벌어짐)
+   for(let i=0;i<2;i++){const w=.26+i*.04;piece(cbox(w+.03,.07,w+.11,.015),'black',kn,0,-.24-i*.16,0)}
    piece(cbox(.32,.12,.4,.03),'blue',kn,0,-.58,0);
    detail(cbox(.2,.18,.04,.01),'dark',kn,0,-.32,-.2);glow(kn,.04,0xffb347,0,-.38,-.22);   // 종아리 분사구
    const an=joint(kn,0,-.72,0);
@@ -341,7 +346,7 @@ function renderPixel(){
   if(buf2[i+3]>0){
    const m=buf2[i]-1,part=buf2[i+1],lum=buf1[i]/255;cnt[buf2[i+2]-1]++;
    if(MODE==='raw'){put(x,y,[buf1[i],buf1[i],buf1[i]]);continue}
-   let s=lum>.78?0:lum>.48?1:lum>.24?2:3;if(MATS[m]==='visor')s=Math.min(s,1);
+   let s=lum>.72?0:lum>.4?1:lum>.18?2:3;if(MATS[m]==='visor')s=Math.min(s,1);
    let c=RGB[m][s];
    if(MODE==='done'){
     const l=filled(x-1,y)&&buf2[at(x-1,y)+1]!==part,u=filled(x,y-1)&&buf2[at(x,y-1)+1]!==part;
