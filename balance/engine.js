@@ -66,7 +66,8 @@ function makeRobot(R, b) {
   const PM = DR.판_최대_mm || 300, slope = ((DR.기본_경사_도 || {})[b.body.type] || 0) + (LY.경사_더하기 || 0);
   const faces = { 정면: Math.min(PM, plate * LY.정면), 측면: Math.min(PM, plate * LY.측면), 후면: Math.min(PM, plate * LY.후면) };
   const weight = BD.무게 * lyW + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
-  const over = weight - L.적재, r = Math.max(0, over) / L.적재;
+  const LOAD = Array.isArray(L.적재_등급) ? lerpStar(L.적재_등급, b.legs.star, b.legs.roll, R) : L.적재; // 하체 등급이 오르면 적재가 늚
+  const over = weight - LOAD, r = Math.max(0, over) / LOAD;
   const H = R.하중;
   const speedOver = over > 0 ? 1 - Math.min(H.속도_감소_최대, H.속도_감소_5당 * Math.floor(over / 5)) : 1;
   const T = b.trait || {};
@@ -82,7 +83,7 @@ function makeRobot(R, b) {
     rofBonus: BD.공속_보너스 || 0, repairBonus: (BD.수리_보너스 || 0) * (b.body.type === '표준' ? bsp : 1),
     radar: B.머리.레이더_기본 + B.머리.레이더_별당 * b.head.star, sensor: B.머리.명중_기본 * hq,
     control: hq, judge: headStage(R, b.head.star).회피, hspec: hsp, aimP: headStage(R, b.head.star).약점식별,
-    weight, load: L.적재, overR: r, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
+    weight, load: LOAD, overR: r, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
     hp: { body: bodyMax, legs: legMax, head: headMax }, max: { body: bodyMax, legs: legMax, head: headMax },
     gauge: { body: 0, legs: 0, head: 0 }, trig: { body: 0, legs: 0, head: 0 }, headPerma: false,
     weapons, shield, trait: b.trait || null, dead: false, drowned: false,
