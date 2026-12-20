@@ -66,18 +66,18 @@ function wlist(b) { return (b.weapons && b.weapons.length ? b.weapons : [{ key: 
 function gradeW(key, grade) { const w = C.weapons[key], g = WGRADE[grade || 3]; if (g === WGRADE[3]) return w;
   return { ...w, dmg: w.dmg * g.dmg, hp: w.hp * g.hp, pen: w.pen ? w.pen.map(v => Math.round(v * g.pen)) : null }; }
 function gw(b) { const x = wlist(b)[0]; return gradeW(x.key, x.grade); }
-function starsOf(b) { return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield : 0) + (b.headGrade || 3) + wlist(b).reduce((s, x) => s + (x.grade || 3), 0); }
+function starsOf(b) { return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield * (b.shields || 1) : 0) + (b.headGrade || 3) + wlist(b).reduce((s, x) => s + (x.grade || 3), 0); }
 function loadOf(b) {
   const L = C.legs[b.legs];
-  const tot = (b.body ? C.bodies[b.body].wt : 0) + C.head.wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + (b.shield ? C.shield.wt : 0) + (b.extra || 0);
+  const tot = (b.body ? C.bodies[b.body].wt : 0) + C.head.wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + (b.shield ? C.shield.wt * (b.shields || 1) : 0) + (b.extra || 0);
   const over = Math.max(0, tot - L.load), r = over / L.load;
   return { tot, load: L.load, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: C.overload.self * r };
 }
 
 function makeBot(b, x, dir, y) {
   const L = C.legs[b.legs], B = C.bodies[b.body], w = gw(b);
-  const WL = wlist(b).map(x => gradeW(x.key, x.grade));
-  const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: C.head.hp, shield: b.shield ? B.hp * C.shield.hpRatio : 0 };
+  const WL = wlist(b).map(x => ({ ...gradeW(x.key, x.grade), ammoKey: x.ammo || b.ammo }));   // 무기마다 탄을 따로 고름
+  const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: C.head.hp, shield: b.shield ? B.hp * C.shield.hpRatio * (b.shields || 1) : 0 };
   WL.forEach((x, i) => { if (i) hp[GUN_PARTS[i]] = x.hp; });
   const wArm = x => x.kind === '근접' ? (x.hands === 2 ? C.weaponArmor.양손 : C.weaponArmor.한손) : C.weaponArmor.원거리;
   const st = { shots: 0, hits: 0, miss: 0, dodged: 0, pens: 0, bounces: 0, blockedByEnemy: 0, dealt: 0,
@@ -156,7 +156,7 @@ function damagePart(S, bot, part, dmg, who, gaugeMul, cell) {
 }
 
 function shoot(S, a, b, aw, bw, w) {
-  const R = S.R, d = dist(a, b), ammo = C.ammo[a.b.ammo] || C.ammo.철갑탄;
+  const R = S.R, d = dist(a, b), ammo = C.ammo[w.ammoKey || a.b.ammo] || C.ammo.철갑탄;
   a.st.shots++; b.st.enemyShots++;
   const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
