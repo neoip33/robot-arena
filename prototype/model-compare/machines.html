@@ -63,7 +63,7 @@ figcaption{color:var(--mu);font-size:12px;margin-top:4px}
 <div class="card wide"><h2>부위 교체와 장착 자리</h2><ul>
  <li><b>윗몸 돌려 끼우기</b> 버튼을 누르면 세 하체에 다른 기체의 바디·머리·무기를 바꿔 끼워요(3가지 조합 × 3대). 팔 없는 바디도 사람형 다리·궤도·역관절 어디에나 끼워지고, <b>왼쪽 조각 떨어짐</b>으로 조각이 떨어지면 안쪽 뼈대가 보여요.</li>
  <li>장착 자리는 바디 형태마다 위치가 달라져야 해요. 바디 모델마다 이름은 같은 4칸(주무장 왼쪽·오른쪽, 위 왼쪽·오른쪽)과 머리 자리 좌표를 함께 저장하는 방식으로 만들었어요. 사람형은 손·어깨, 포탑형은 포탑 옆·위, 전차형은 포탑 앞(포가)·윗면이에요.</li>
- <li>하체마다 윗면 높이를 저장해 두고, 다른 바디를 끼우면 그 높이에 맞춰 내려앉혀요. 남은 문제: 사람형 바디(팔 있음)를 궤도 위에 끼우면 팔이 차체를 뚫고 내려가요. 팔 있는 바디를 궤도에 끼울 때는 팔 자세를 바꾸거나, 부품 규칙으로 막을지 정해야 해요.</li></ul></div>
+ <li>하체마다 윗면 높이를 저장해 두고, 다른 바디를 끼우면 그 높이에 맞춰 내려앉혀요. 팔 있는 바디를 궤도 위에 끼우면 팔을 앞으로 들어 차체 위에 두는 자세로 바뀌어서, 팔이 차체를 뚫지 않아요(고침).</li></ul></div>
 <div class="card wide"><h2>크레딧 사용 (Tripo, 부위 1개 ≈ 45크레딧: 최신 v3.5 + 2K 색 + 금속 재질)</h2>
  <table><tr><th>항목</th><th>개수</th><th>크레딧</th></tr>
  <tr><td>조립 시험용 "말벌" 부위 (그림 4장 → 3D)</td><td>4</td><td>180 (무료 90 + 유료 90)</td></tr>
@@ -219,10 +219,13 @@ async function buildMachine(M){
  {const sp=new T.Mesh(new T.CylinderGeometry(.13*k,.15*k,.5,10),FM);sp.position.set(0,.3,0);J.body.add(sp);frame.push(sp);const nk=new T.Mesh(new T.CylinderGeometry(.07,.09,.2,10),FM);nk.position.set(0,.05,0);J.head.add(nk);frame.push(nk)}
  J.legs.updateMatrixWorld(true);
  const bodyY=M.bodyY,tracks=M.legs.type==='tracks',held=M.gun.mount==='hand'||!M.gun.mount,rev=M.legs.reverse;
+ // 팔 있는 바디가 궤도 위에 있으면 팔을 앞으로 들어 차체 위에 둠(내리면 차체를 뚫음)
+ const armsUp=tracks&&!M.body.armless;
  function animate(t,walk){
   if(!tracks){poseBiped(J,t,walk);if(rev)for(const L of[J.legR,J.legL]){const bend=L.kn.rotation.x,sw=-L.hip.rotation.x-bend*.3;L.hip.rotation.x=-sw+bend*.6;L.kn.rotation.x=-bend*1.3;L.an.rotation.x=sw+bend*.7}}
   J.body.position.y=bodyY+(tracks?(walk?Math.sin(t*14)*.012:Math.sin(t*1.5)*.01):(walk?-Math.abs(Math.sin(t*7))*.06-.04:Math.sin(t*1.5)*.015-.04));
   J.body.rotation.x=tracks||M.body.armless?0:.06;
+  if(armsUp){const b=Math.sin(t*1.5)*.03;J.armR.rotation.x=-1.05;J.elR.rotation.x=-.55;J.armL.rotation.x=-1.0+b;J.elL.rotation.x=-.75;return}
   if(held){J.armR.rotation.x=-.35;J.elR.rotation.x=-1.25}else{J.armR.rotation.x=walk?-Math.sin(t*7)*.3:.04;J.elR.rotation.x=-.3}
   J.armL.rotation.x=walk?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;J.elL.rotation.x=-.35}
  return{root:J.root,J,armorL,armor,frame,animate,stats:()=>countStats(J.root)}}
@@ -233,8 +236,8 @@ function addView(name,sub,R){const s=makeStage();s.add(R.root);VIEWS.push({name,
 const MCH=await (await fetch('assets/tripo/machines.json')).json();
 // ?mix=k: i번 하체에 (i+k)번 윗몸(바디·머리·무기)을 끼움. 높이는 하체 윗면(legs.top) 차이만큼 옮김
 const MIX=+(new URLSearchParams(location.search).get('mix')||0)%MCH.machines.length;
-function mixed(i){const Ms=MCH.machines,L=Ms[i],U=Ms[(i+MIX)%Ms.length];if(!MIX)return L;const M=JSON.parse(JSON.stringify(U)),dy=L.legs.top-(U.body.seat??U.legs.top);
- M.legs=JSON.parse(JSON.stringify(L.legs));M.bodyY+=dy;M.body.fit.top+=dy;for(const k in M.body.joints)M.body.joints[k][1]+=dy;
+function mixed(i){const Ms=MCH.machines,L=Ms[i],U=Ms[(i+MIX)%Ms.length];if(!MIX)return L;const M=JSON.parse(JSON.stringify(U));let dy=L.legs.top-(U.body.seat??U.legs.top);
+ M.legs=JSON.parse(JSON.stringify(L.legs));if(L.legs.type==='tracks'&&!U.body.armless)dy+=U.body.trackLift??.2;M.bodyY+=dy;M.body.fit.top+=dy;for(const k in M.body.joints)M.body.joints[k][1]+=dy;
  M.name=`${L.name.split('·')[0].trim()} 하체 + ${U.name.split('·')[0].trim()} 윗몸`;M.sub=L.sub.split('·')[0]+'·'+U.sub.split('·').slice(1).join('·');return M}
 for(let i=0;i<MCH.machines.length;i++){const M=mixed(i);addView(M.name,M.sub,await buildMachine(M))}
 {const b=document.getElementById('mix');if(MIX)b.classList.add('on');b.textContent=MIX?`윗몸 돌려 끼우기 (${MIX}/2)`:'윗몸 돌려 끼우기';b.onclick=()=>{const q=new URLSearchParams(location.search);const n=(MIX+1)%MCH.machines.length;if(n)q.set('mix',n);else q.delete('mix');location.search=q.toString()}}

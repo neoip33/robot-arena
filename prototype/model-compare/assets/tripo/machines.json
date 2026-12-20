@@ -73,7 +73,9 @@
      "armX": 0.5,
      "elY": 1.42,
      "topY": 9
-    }
+    },
+    "seat": 1.78,
+    "trackLift": 0.0
    },
    "head": {
     "file": "mA-head",
