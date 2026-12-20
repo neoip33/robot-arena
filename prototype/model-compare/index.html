@@ -31,7 +31,7 @@ main{max-width:1280px;margin:0 auto;padding:16px 18px 40px}
 .card.rec{border-color:var(--am)}
 .tag{display:inline-block;border:1px solid var(--am);color:var(--am);border-radius:6px;padding:0 8px;font-size:12px;margin-left:6px}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-top:1px solid var(--ln);padding:5px 6px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:400}
-.imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.imgs figure{margin:0;flex:1 1 180px}.imgs img{width:100%;border-radius:6px;border:1px solid var(--ln);display:block}
+.imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.imgs figure{margin:0;flex:1 1 180px}.imgs img{width:100%;max-height:340px;object-fit:contain;background:#0a1119;border-radius:6px;border:1px solid var(--ln);display:block}
 figcaption{color:var(--mu);font-size:12px;margin-top:4px}
 .wide{margin-top:14px}
 .note{color:var(--mu);font-size:12px}
@@ -90,6 +90,43 @@ figcaption{color:var(--mu);font-size:12px;margin-top:4px}
  <ul><li>통과: V자 뿔, 흰·파·빨 삼색, 쌍눈, 곤충·동물 모양 없음.</li>
  <li><b>주의 하나:</b> 둥근 통 투구에 가로 바이저, 사람 같은 비율의 두꺼운 갑옷이라 메카보다는 "강화복 입은 병사" 느낌이에요. 특정 작품을 베꼈다고 보긴 어렵지만, 유명 SF 게임의 강화복 병사들과 비슷한 인상이 있어요. 쓸 경우 머리를 우리 투구형(앞으로 나온 차양 + 턱 가리개)으로 바꾸고, 어깨를 더 넓혀 메카 비율로 고치는 게 좋아요.</li></ul>
 </div>
+<div class="card wide rec"><h2>시안 4 · 3D 생성 AI (Tripo로 보임, 색까지 입힌 결과) <span class="tag">윤호가 가장 마음에 들어 함</span></h2>
+ <p>같은 디자인 그림 한 장으로 만든 결과예요. 색·재질까지 자동으로 입혀졌어요.</p>
+ <div class="imgs">
+  <figure><img src="assets/tripo-front.jpg" alt="Tripo 결과 앞"><figcaption>앞</figcaption></figure>
+  <figure><img src="assets/tripo-side.jpg" alt="Tripo 결과 옆"><figcaption>옆</figcaption></figure>
+ </div>
+ <h3>1. 세부 품질</h3>
+ <ul><li><b>지금까지 중 가장 "팔 수 있는 상품"에 가까워요.</b> 건메탈 반사, 판 이음새, 청록 발광선, 총의 호박색 경고 줄무늬가 디자인 그림과 거의 같고, 우리 "세련된 미래형" 톤과 잘 맞아요.</li>
+ <li>Meshy(시안 3)보다 모서리가 또렷하고 손·관절이 덜 뭉개졌어요. 다만 세부의 상당 부분이 실제 모양이 아니라 <b>그림(질감)으로 그려진 것</b>이라, 옆에서 빛이 바뀌면 납작해 보일 수 있어요. 파일을 받아 우리 조명에서 돌려 봐야 확실해요.</li></ul>
+ <h3>2. 부위별 따로 만들어 조립이 되는가</h3>
+ <ul><li><b>될 가능성이 높아요, 단 방법을 정해야 해요.</b> 아래 4장은 SpriteCook으로 같은 로봇을 부위별로 나눠 그린 그림이에요(머리·몸통과 팔·골반과 다리·무기). 이걸 하나씩 Tripo에 넣으면 부위별 3D가 나와요. 제가 관절 위치와 크기를 맞춰 시안 1의 뼈대에 붙이면, 하체·바디·머리·무기 교체가 돼요.</li>
+ <li>Tripo에는 만든 모델을 부위로 나눠 주는 기능(분할, 1회 40크레딧)도 있어서, 팔을 어깨·팔뚝으로 나누는 데 쓸 수 있어요.</li>
+ <li><b>장갑판 파손은 "판 단위"가 아니라 "조각 단위"로 바꿔요.</b> AI 모델은 장갑과 속 뼈대가 한 겹이라, 팔뚝·허벅지 같은 조각 하나를 통째로 떨어뜨리고 그 안의 코드 뼈대(시안 1)를 보여 주는 방식이 현실적이에요.</li>
+ <li>위험: 따로 만든 부위끼리 색·질감이 미묘하게 달라질 수 있고(같은 그림에서 나눠 그려 줄였음), 세트 하나에 시험 생성이 여러 번 필요해요.</li></ul>
+ <div class="imgs"><figure style="flex:1 1 100%"><img src="assets/parts-sheet-spritecook.jpg" alt="SpriteCook 부위별 그림"><figcaption>부위별 그림(SpriteCook 12크레딧). Tripo에 하나씩 넣을 수 있게 4장으로 잘라 두었어요.</figcaption></figure></div>
+ <h3>3. 요금과 상업 이용: Tripo와 Meshy (윤호가 본 요금 화면 기준, 2026-12-20)</h3>
+ <table>
+ <tr><th></th><th>Tripo 무료</th><th>Tripo 가운데(Pro)</th><th>Meshy Pro</th></tr>
+ <tr><td>월 요금</td><td>0원</td><td>약 1.8만 원(2년 묶음이면 월 약 1.3만 원, 2년 총 32만 원)</td><td>28,869원(첫 달 17,321원)</td></tr>
+ <tr><td>크레딧/월</td><td>200(약 13개)</td><td>3,000(약 200개, 개당 약 67원)</td><td>1,000(최대 130개)</td></tr>
+ <tr><td>내려받기</td><td>제한됨</td><td>무제한 일괄 내보내기</td><td>무제한</td></tr>
+ <tr><td>상업 이용</td><td>안 됨(공개·비상업)</td><td>됨(비공개 모델)</td><td>됨(비공개 라이선스)</td></tr>
+ <tr><td>부위 나누기</td><td>1회 체험</td><td>스마트 분할 포함(1회 40크레딧)</td><td>없음(자르기는 블렌더 등에서 직접)</td></tr>
+ <tr><td>MCP</td><td>있음</td><td>있음</td><td>있음(API 포함)</td></tr>
+ </table>
+ <p class="note">160종 계산: 부품 하나를 3번쯤 다시 뽑고 분할까지 하면 약 100~150크레딧 → Tripo 가운데 요금제로 한 달에 20~30종, 6~8달(약 11~14만 원). 같은 일을 Meshy Pro로 하면 한 달에 7~10종이라 더 오래 걸려요. 품질(시안 3 대 4)과 가격 모두 Tripo가 유리해요. 게임 안에 들어가므로 스팀 AI 사용 공개 필수.</p>
+ <h3>스마트 분할이 우리 구조에 맞나 (Tripo 공식 문서)</h3>
+ <ul><li><b>부위 나누기에는 쓸 만해요.</b> "직접 지정" 방식에서 "머리, 몸통, 팔, 다리, 무기"처럼 말로 적으면 그대로 나눠 주고, 나눈 조각마다 이름 붙이기·합치기·지우기가 돼요. 한 번에 40크레딧.</li>
+ <li><b>장갑판과 속 뼈대 분리는 안 돼요.</b> 겉면을 자르는 기능이라 판을 떼어 내면 속이 비어 있어요(구멍 메우기 기능은 유료). 그래서 파손은 "조각 하나가 통째로 떨어지고 그 안의 코드 뼈대가 보이는" 방식으로 가요.</li>
+ <li>문서상 질감을 입히기 <b>전에</b> 나누는 걸 권해요. 순서: 형태 생성 → 분할 → 질감.</li></ul>
+ <h3>MCP로 제가 직접 만들 수 있나</h3>
+ <ul><li><b>지금 이 작업 환경에서는 바로는 안 돼요.</b> Tripo 공식 MCP는 윤호 컴퓨터의 블렌더(무료 3D 프로그램)와 Tripo 추가 기능을 띄워서 쓰는 방식이에요. 클라우드에서 쓰려면 Tripo API 키를 따로 받아 설정해야 하는데, API는 웹 요금제와 결제가 따로일 수 있어 가입 후 확인이 필요해요.</li>
+ <li>당장은 윤호가 Tripo 웹에서 만들고 GLB 파일을 올려 주면, 제가 비교 화면에 넣고 관절에 맞춰 붙이는 게 가장 빨라요.</li></ul>
+ <h3>4. 닮은꼴 점검</h3>
+ <ul><li>통과: 뿔, 흰·파·빨 삼색, 쌍눈, 곤충·동물 모양 없음.</li>
+ <li><b>주의:</b> 매끈한 통 투구에 가는 가로 바이저, 사람 비율의 두꺼운 검은 갑옷이라 유명 SF 영화·게임의 경찰 로봇이나 강화복 병사를 떠올릴 수 있어요. 머리에 우리 투구형의 앞으로 나온 차양과 턱 가리개를 키우고, 어깨를 더 넓혀 메카 비율로 바꾸면 피할 수 있어요(디자인 그림 단계에서 고치면 됨).</li></ul>
+</div>
 <div class="card wide"><h2>한눈에 비교</h2>
 <table>
 <tr><th></th><th>지금</th><th>시안 1 · 코드만</th><th>시안 2 · 그림 AI + 코드</th><th>시안 3 · 3D 생성 AI (Meshy)</th></tr>
@@ -103,12 +140,13 @@ figcaption{color:var(--mu);font-size:12px;margin-top:4px}
 <p class="note">폰 성능 숫자: "그리기"는 한 화면을 그릴 때 그래픽 칩에 보내는 명령 수(적을수록 좋음, 폰은 전체 100~200회 안이 편함), "삼각형"은 모델 면의 수(폰은 로봇 한 대 2만~5만 개면 넉넉). 지금 모델은 게임 안에서 관절별로 합쳐 그리고, 시안 1·2는 처음부터 관절·재질별로 합쳐서 만들었어요.</p>
 </div>
 
-<div class="card wide rec"><h2>추천 <span class="tag">시안 1을 바탕으로, 시안 2의 두 가지만 섞기</span></h2>
+<div class="card wide rec"><h2>추천 <span class="tag">시안 4(Tripo) 겉모습 + 시안 1(코드) 뼈대</span></h2>
 <ul>
-<li><b>형태와 조립 구조는 시안 1(코드)로 갑니다.</b> 파손·도색·등급별 변형·폰 성능·라이선스가 모두 깔끔하고 돈이 안 들어요.</li>
-<li><b>SpriteCook은 "디자인 그림 뽑기"에 씁니다.</b> 부품 세트마다 그림을 몇 장 뽑아 윤호가 고르고, 고른 그림대로 코드로 만들면 디자인이 빨리 정해지고 "다 똑같은" 느낌을 피할 수 있어요. 게임에 그림이 직접 들어가지 않으면 스팀 AI 공개 대상이 아니에요(2026년 1월 스팀 개정: 플레이어가 보는 결과물만 공개, 개발 중 참고·도구는 제외. 출시 전 다시 확인).</li>
-<li><b>표면 무늬 그림은 조립 화면에서만 켭니다(선택).</b> 가까이 볼 때만 효과가 커서, 전투에서는 끄면 폰이 가벼워요. 쓰면 스팀에 AI 사용 공개가 필요해요.</li>
-<li><b>3D 생성 AI(Meshy)는 "그대로 쓰기"는 비추천, "참고·굽기 재료"로는 쓸 만해요.</b> 세부는 가장 풍부하지만 한 덩어리라 조립·파손 구조에 맞추려면 부품마다 다시 자르고 붙여야 해요. 쓴다면 유료 요금제(내려받기·상업용)와 블렌더 굽기 작업을 같이 준비해야 해요. 자세한 내용은 위 시안 3 칸.</li>
+<li><b>겉모습은 Tripo로 만든 부위별 모델(시안 4)을 씁니다.</b> 품질이 가장 높고 우리 톤에 맞으며, 160종 비용도 몇 달 구독료 수준이에요.</li>
+<li><b>뼈대·관절·파손·도색 구조는 시안 1의 코드를 그대로 씁니다.</b> AI 모델 조각을 관절에 붙이고, 파손 때 조각이 떨어지면 안의 코드 뼈대가 보이게 해요. 도색은 AI 질감 위에 색을 곱하는 방식으로 이어 가요.</li>
+<li><b>SpriteCook은 디자인 그림과 부위별 그림 뽑기에 씁니다.</b> Tripo에 넣을 재료예요.</li>
+<li><b>다음 시험(결제는 윤호 결정):</b> Tripo 가운데 요금제 한 달로 부위 4개(머리·몸통·다리·무기)를 만들어 GLB로 받기 → 제가 관절에 맞춰 조립·파손·폰 성능까지 이 화면에서 확인. 이게 되면 4세트 16종부터 진행.</li>
+<li>닮은꼴: 지금 머리는 SF 경찰 로봇·강화복 병사 느낌이 있어 디자인 그림 단계에서 차양·턱 가리개를 키워 고쳐요.</li>
 </ul></div>
 </main>
 
