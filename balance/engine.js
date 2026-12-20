@@ -47,19 +47,25 @@ function makeRobot(R, b) {
     const P = R.관통.관통력_mm, MG = R.탄창[w.line];
     const mag = MG ? Math.round(lerpStar(MG.탄수 || MG.일제사격_발, w.star, w.roll, R)) : 0;
     const hp = W.내구도 * m * (w.line === '근접' ? R.무기_파손.근접무기_내구도_배율 : 1);
+    const Y = (R.무기유형 && R.무기유형[w.style || '균형형']) || [1, 1, 1, 1]; // 무기 유형: 피해, 발사간격, 사거리, 무게
     return { line: w.line, kind: two ? '양손' : (w.line === '근접' ? '한손' : null), el: w.el || null, star: w.star,
-      dmg: W.피해 * m * (two ? B.무기.근접.양손_피해배율 : 1), cd: W.재장전 / (two ? K.양손.공속_배율 : 1),
-      mag, ammo: mag, reload: MG ? MG.재장전_초 : 0, reloadLeft: 0, salvo: !!(MG && MG.일제사격_발),
+      dmg: W.피해 * m * (two ? B.무기.근접.양손_피해배율 : 1) * Y[0], cd: W.재장전 / (two ? K.양손.공속_배율 : 1) * Y[1], salvoGap: (W.일제사격_간격 || 0) * Y[1], style: w.style || '균형형',
+      mag, ammo: mag, reload: MG ? MG.재장전_초 * Y[1] : 0, reloadLeft: 0, salvo: !!(MG && MG.일제사격_발),
       penMM: P[w.line] && Array.isArray(P[w.line]) ? lerpStar(P[w.line], w.star, w.roll, R) * (two ? K.양손.관통_배율 : 1) : 0,
-      armMM: w.line === '근접' ? (two ? R.무기_장갑_mm.근접_양손 : R.무기_장갑_mm.근접_한손) : R.무기_장갑_mm.원거리_고정, acidStar: w.star, range: W.사거리 * (w.line === '근접' ? 1 : 1),
-      weight: W.무게, hp, max: hp, gauge: 0, gTrig: 0, cdLeft: 0.5, kb: W.밀어내기 || 0,
+      armMM: w.line === '근접' ? (two ? R.무기_장갑_mm.근접_양손 : R.무기_장갑_mm.근접_한손) : R.무기_장갑_mm.원거리_고정, acidStar: w.star, range: W.사거리 * (w.line === '근접' ? 1 : Y[2]),
+      weight: W.무게 * Y[3], hp, max: hp, gauge: 0, gTrig: 0, cdLeft: 0.5, kb: W.밀어내기 || 0,
       shell: W.탄속 ? W.탄속 * (R.탄속[w.line] || 1) : 0, pen: W.관통 || 0, splash: W.범위 || 0, spec: sp(R, w.star, w.roll) };
   });
   const S = R.밸런스.방패;
   const SP = R.방패, shHP = BD.내구도 * SP.방패_내구도_바디대비 * (R.밸런스.방패.성능_배율 || 1) * q(R, b.shield ? b.shield.star : 1, b.shield && b.shield.roll);
   const shield = b.shield ? { cover: b.shield.cover || '정면', onArm: (b.shield.cover || '정면') === '정면', hp: shHP, max: shHP } : null;
   if (shield && weapons.some(w => w.kind === '양손') && shield.onArm) shield.onArm = false, shield.cover = '정면', shield.back = true; // 양손이면 팔 방패 불가 → 어깨에 단 정면 방패로 취급
-  const weight = BD.무게 + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
+  const DR = B.방향 || {}, LY = (R.장갑배치 && R.장갑배치[b.body.layout || '표준형']) || { 정면: 1, 측면: 0.6, 후면: 0.4, 경사_더하기: 0 };
+  const lyW = 1 + (DR.무게_반영 || 0) * ((LY.정면 + 2 * LY.측면 + LY.후면) / 2.6 - 1);
+  const plate = b.body.type === '없음' ? 0 : lerpStar(R.관통.바디_장갑_mm[b.body.type], b.body.star, b.body.roll, R);
+  const PM = DR.판_최대_mm || 300, slope = ((DR.기본_경사_도 || {})[b.body.type] || 0) + (LY.경사_더하기 || 0);
+  const faces = { 정면: Math.min(PM, plate * LY.정면), 측면: Math.min(PM, plate * LY.측면), 후면: Math.min(PM, plate * LY.후면) };
+  const weight = BD.무게 * lyW + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
   const over = weight - L.적재, r = Math.max(0, over) / L.적재;
   const H = R.하중;
   const speedOver = over > 0 ? 1 - Math.min(H.속도_감소_최대, H.속도_감소_5당 * Math.floor(over / 5)) : 1;
@@ -72,7 +78,7 @@ function makeRobot(R, b) {
     legType: b.legs.type, bodyType: b.body.type, style: b.head.style,
     speed: L.속도 * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1) * (T.속도 || 1), lat: L.횡이동 * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1) * (T.횡이동 || 1),
     kbRes: L.밀림_저항, accBonus: (L.명중_보너스 || 0) * (b.legs.type === '4족' ? lsp : 1), legBroke: L.완파_속도,
-    armor: BD.장갑, thick: b.body.type === '없음' ? 0 : lerpStar(R.관통.바디_장갑_mm[b.body.type], b.body.star, b.body.roll, R), acidWeak: BD.부식_추가피해 || 0,
+    armor: BD.장갑, thick: plate, faces, slope, layout: b.body.layout || '표준형', lyGauge: LY.게이지 || {}, acidWeak: BD.부식_추가피해 || 0,
     rofBonus: BD.공속_보너스 || 0, repairBonus: (BD.수리_보너스 || 0) * (b.body.type === '표준' ? bsp : 1),
     radar: B.머리.레이더_기본 + B.머리.레이더_별당 * b.head.star, sensor: B.머리.명중_기본 * hq,
     control: hq, judge: headStage(R, b.head.star).회피, hspec: hsp, aimP: headStage(R, b.head.star).약점식별,
@@ -126,14 +132,21 @@ function unitState(x, dir) {
 function newRound(R, A, Bt, map, opts) {
   const L = R.밸런스.경기장.길이;
   const F = { t: 0, map: map || '평지', p: [unitState(L * 0.15, 1), unitState(L * 0.85, -1)], r: [A, Bt], fire: [], log: { ult: [0, 0], ringout: false, shots: [0, 0], hits: [0, 0], dmg: [0, 0], bodyDmg: [0, 0], dist: 0, n: 0, bldHits: 0 }, opts: opts || {} };
-  if (F.map === '도시') F.bld = (opts && opts.bld) || makeBuildings(R);
+  if (F.map === '도시' || F.map === '부산') F.bld = (opts && opts.bld) || makeBuildings(R, F.map);
   for (const r of [A, Bt]) { r.gauge = { body: 0, legs: 0, head: 0 }; r.trig = { body: 0, legs: 0, head: 0 }; r.weapons.forEach(w => { w.gauge = 0; w.gTrig = 0; w.cdLeft = 0.5; w.ammo = w.mag; w.reloadLeft = 0; }); }
   return F;
 }
 
 function useW(R, rb) { const f = R.무기_파손.파괴후_남는_화력 || 0; return rb.weapons.filter(w => w.hp > 0 || f > 0); }
-function makeBuildings(R) { // 경기장 가운데쪽에 건물을 고르게 둠 (양쪽 대칭)
-  const C = R.밸런스.맵.도시, L = R.밸런스.경기장.길이, n = C.건물_수, out = [];
+function makeBuildings(R, map) { // 경기장 가운데쪽에 건물을 고르게 둠 (양쪽 대칭)
+  const C = R.밸런스.맵.도시, L = R.밸런스.경기장.길이, out = [];
+  if (map === '부산') { // 맵 스레드 배치(40m 폭)를 그대로 옮김: 뒷줄 건물 4채 + 앞줄 낮은 컨테이너(바다 옆)
+    const P = R.밸런스.맵.부산;
+    for (const x of P.건물_x) out.push({ x: L * (x + 20) / 40, hp: P.내구도, max: P.내구도 });
+    if (P.앞줄_켜기) for (const x of P.앞줄_x) out.push({ x: L * (x + 20) / 40, hp: P.앞줄_내구도, max: P.앞줄_내구도, low: true });
+    return out;
+  }
+  const n = C.건물_수;
   for (let k = 0; k < n; k++) out.push({ x: L * (0.2 + 0.6 * (k + 0.5) / n), hp: C.내구도, max: C.내구도 });
   return out;
 }
@@ -248,7 +261,7 @@ function shoot(R, F, i, w, d, rnd) {
   // 도시 맵: 상대가 건물 뒤에 있으면 탄이 먼저 건물에 맞음. 무기마다 건물 피해와 뚫고 들어가는 피해가 다름
   const CW = R.밸런스.맵.도시 && R.밸런스.맵.도시.무기[w.line];
   const cov = (w.line !== '근접' && !w.ram && !(CW && CW.넘김 && rnd() < CW.넘김)) ? coverFor(R, F, i, d) : null;
-  if (cov) {
+  if (cov && !(cov.low && rnd() >= R.밸런스.맵.부산.앞줄_가림)) { // 낮은 엄폐물은 아랫부분만 가림
     const C = R.밸런스.맵.도시.무기[w.line] || { 건물: 1, 관통: 0 };
     cov.hp = Math.max(0, cov.hp - w.dmg * C.건물); F.log.bldHits++;
     if (C.관통 > 0) { F.log.hits[i]++; hit(R, F, i, w, d, rnd, C.관통); }
@@ -287,6 +300,7 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
     if (rnd() < pb * (w.line === '미사일' ? 1 : 1)) { const cut = R.방패.막기_피해감소; ob.shield.hp = Math.max(0, ob.shield.hp - dmg * cut); dmg *= 1 - cut; F.log.blocks = (F.log.blocks || 0) + 1; if (w.kb) w = { ...w, kb: w.kb * 0.5 }; }
   }
   let part = forcedPart || pickPart(R, F, ob, rb, rnd, i);
+  const face = pickFace(R, rb, ob, w, rnd);
   const [pn, pw, onAcid] = part;
   // 부위 방패: 머리나 무기(로켓 발사대 등) 위에 달면 그 부위로 오는 탄을 높은 확률로 막음. 화학은 못 막음
   if (ob.shield && ob.shield.hp > 0 && ob.shield.cover !== '정면' && w.line !== '화학' && ((ob.shield.cover === '머리' && pn === 'head') || (ob.shield.cover === '무기' && pn === 'wep'))) {
@@ -298,7 +312,10 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
     if (w.line !== '화학') {
       // 부식: 맞은 칸만 약해짐. 등급이 높을수록 약화 %와 칸 수가 큼
       const onCell = op.acidT > 0 && (onAcid || rnd() < op.acidCells / R.부식.부위당_칸);
-      const thick = ob.thick * (onCell ? 1 - op.acidCut : 1);
+      const DR = B.방향;
+      let base = ob.thick;
+      if (DR && DR.켜기) { base = ob.faces[face]; if (face === '정면' && w.line !== '근접' && w.line !== '박치기') base /= Math.cos(ob.slope * Math.PI / 180); }
+      const thick = base * (onCell ? 1 - op.acidCut : 1);
       let pen = w.penMM || B.관통_보조.박치기_mm;
       if (w.line === '소구경') { const f = Math.min(1, Math.max(0, (d - w.range * 0.25) / (w.range * 0.75))); pen = w.penMM * (1 - f * (1 - R.관통.관통력_mm.소구경_먼거리_배율)); }
       if (pen < thick) { dmg *= Math.max(R.관통.못뚫을때_피해, Math.pow(pen / thick, B.관통_보조.부분관통_지수)); F.log.bounce = (F.log.bounce || 0) + 1; }
@@ -318,16 +335,34 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
     if (w.el === '빙결') op.ice = E.둔화초 * res * (F.map === '빙판' ? B.맵.빙판.둔화초_배율 : 1);
   }
   F.log.dmg[i] += dmg; if (pn === 'body') F.log.bodyDmg[i] += dmg;
+  F.faceG = faceGauge(R, ob, face); F.log.face = F.log.face || { 정면: 0, 측면: 0, 후면: 0 }; F.log.face[face]++;
   applyDamage(R, F, 1 - i, pn, pw, dmg, w);
+  F.faceG = 1;
   // 밀어내기
   if (w.kb && !ob.dead) knock(R, F, i, w.kb);
 }
+
+// 맞는 면: 기본 + 근접 + 공격자 하체(돌아 들어가기) + 방어자 하체(회전이 느리면 옆을 잘 내줌)
+function pickFace(R, rb, ob, w, rnd) {
+  const D = R.밸런스.방향; if (!D || !D.켜기) return '정면';
+  const add = (w.line === '근접' ? D.근접_더하기 : 0) + (D.공격자_하체[rb.legType] || 0) + (D.방어자_하체[ob.legType] || 0);
+  const side = Math.max(0, D.기본.측면 + add * (1 - D.후면_비율)), rear = Math.max(0, D.기본.후면 + add * D.후면_비율);
+  const u = rnd(); return u < rear ? '후면' : u < rear + side ? '측면' : '정면';
+}
+function faceGauge(R, ob, face) { const D = R.밸런스.방향; if (!D || !D.켜기) return 1; return (ob.lyGauge && ob.lyGauge[face]) || D.약점게이지[face] || 1; }
 
 function knock(R, F, i, kb) {
   const op = F.p[1 - i], ob = F.r[1 - i], L = R.밸런스.경기장.길이;
   const push = kb / ob.kbRes * (F.map === '빙판' ? R.밸런스.맵.빙판.밀림_배율 : 1) * (1 + ob.overR);
   const dir = Math.sign(op.x - F.p[i].x) || 1;
   op.x += dir * push;
+  if (F.map === '부산' && F.bld) { // 앞줄(낮은 컨테이너 옆)은 바다와 가까움: 밀리면 일부가 바다 쪽으로, 쌓이면 침수
+    const P = R.밸런스.맵.부산, C = R.밸런스.맵.도시;
+    op.sea = Math.max(0, (op.sea || 0) - (F.t - (op.seaT || 0)) * P.바다_복귀_초당); op.seaT = F.t;
+    const front = F.bld.some(b => b.low && Math.abs(b.x - op.x) <= C.엄폐_거리);
+    op.sea += push * (front ? P.앞줄_바다쪽_비율 : P.뒷줄_바다쪽_비율);
+    if (op.sea > (front ? P.앞줄_바다까지 : P.가운데_바다까지)) { ob.dead = true; ob.drowned = true; ob.hp.body = 0; F.log.ringout = true; return; }
+  }
   if (F.map === '물' && (op.x < 0 || op.x > L)) {
     if (F.map === '물') { ob.dead = true; ob.drowned = true; ob.hp.body = 0; F.log.ringout = true; }
     op.x = Math.max(0, Math.min(L, op.x));
@@ -338,7 +373,7 @@ function mainLine(rb) { const w = rb.weapons.filter(w => w.hp > 0); if (!w.lengt
 
 function applyDamage(R, F, j, pn, pw, dmg, w) {
   const rb = F.r[j], u = F.p[j], K = R.밸런스.약점, HB = R.머리_고장;
-  let gm = rb.gaugeMul;
+  let gm = rb.gaugeMul * (F.faceG || 1);
   if (pn === 'wep') {
     pw.hp = Math.max(0, pw.hp - dmg);
     pw.gauge += dmg * gm / (pw.max * K.게이지_내구도비);
@@ -452,7 +487,7 @@ function step(R, F, dt, rnd) {
       const cdl = w.ram ? me.ramCd : w.cdLeft;
       if (cdl <= 0 && d <= w.range + 1) {
         let ncd = w.cd * (0.9 + 0.2 * rnd());
-        if (w.mag) { w.ammo--; if (w.salvo) ncd = B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1); }
+        if (w.mag) { w.ammo--; if (w.salvo) ncd = w.salvoGap || B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1); }
         if (w.ram) me.ramCd = ncd; else w.cdLeft = ncd;
         if (mode === '번갈아' && !w.ram) for (const o of alive) if (o !== w) o.cdLeft = Math.max(o.cdLeft, ncd * 0.5);
         shoot(R, F, i, w, d, rnd);
@@ -475,7 +510,7 @@ function fightRound(R, A, Bt, rnd, map, opts) {
 
 // 1대1 라운드 하나만 (둘 다 새 로봇)
 function duel(R, bA, bB, n, seed, map, opts) {
-  const rnd = rng32(seed || 1); let w = 0, t = 0, ties = 0;
+  const rnd = rng32(seed || 1); let w = 0, t = 0, ties = 0, drown = 0;
   for (let k = 0; k < n; k++) {
     const swap = k & 1;
     const A = makeRobot(R, swap ? bB : bA), Bt = makeRobot(R, swap ? bA : bB);
@@ -484,9 +519,9 @@ function duel(R, bA, bB, n, seed, map, opts) {
     let win;
     if (me.dead && !en.dead) win = 0; else if (en.dead && !me.dead) win = 1;
     else { const a = me.hp.body / me.max.body, b = en.hp.body / en.max.body; win = a > b ? 1 : a < b ? 0 : 0.5; ties++; }
-    w += win; t += F.t;
+    w += win; t += F.t; if (me.drowned) drown++;
   }
-  return { win: w / n, time: t / n, timeout: ties / n };
+  return { win: w / n, time: t / n, timeout: ties / n, ringout: drown / n };
 }
 
 // ---------- 3대 전멸전 ----------
@@ -504,7 +539,7 @@ function score(R, me, en) { // 교체 판단용 간단 점수: 상성 + 남은 �
 function match(R, tA, tB, aiA, aiB, rnd, map) {
   const T = [tA.map(b => makeRobot(R, b)), tB.map(b => makeRobot(R, b))], AI = [aiA, aiB];
   const cur = [0, 0]; let rounds = 0;
-  const bldState = map === '도시' ? makeBuildings(R) : undefined; // 부서진 건물은 경기 끝까지 그대로
+  const bldState = (map === '도시' || map === '부산') ? makeBuildings(R, map) : undefined; // 부서진 건물은 경기 끝까지 그대로
   const alive = s => T[s].filter(r => !r.dead);
   while (alive(0).length && alive(1).length && rounds < R.밸런스.경기장.최대_라운드) {
     rounds++;
