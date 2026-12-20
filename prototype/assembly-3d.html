@@ -57,7 +57,7 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
 </style></head>
 <body>
 <header>
- <h1>조립 공방</h1><span class="tag">말벌 강습형</span>
+ <h1>조립 공방</h1><span class="tag">대표 기종 · 무기 말벌</span>
  <div class="sub">3D 모델 하나로 조립 화면과 전투 도트를 함께 만드는 시제품. 하체를 바꾸면 양쪽이 같이 바뀝니다.</div>
 </header>
 <main>
@@ -69,8 +69,8 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
  <section class="panel ctrl"><div class="ttl">부품</div>
   <div class="slot"><b>하체</b><div class="btns" id="legBtns"></div></div>
   <div class="slot"><b>바디</b><div class="fixed">경량 바디<small>시제품은 고정</small></div></div>
-  <div class="slot"><b>머리</b><div class="fixed">겹눈 머리<small>시제품은 고정</small></div></div>
-  <div class="slot"><b>무기</b><div class="fixed">벌집 발사통 (소구경)<small>시제품은 고정</small></div></div>
+  <div class="slot"><b>머리</b><div class="fixed">투구 머리<small>시제품은 고정</small></div></div>
+  <div class="slot"><b>무기</b><div class="fixed">말벌 (소구경 속사포)<small>시제품은 고정</small></div></div>
   <div class="slot"><b>동작</b><div class="btns"><button id="walk">걷기</button></div></div>
   <div class="slot"><b>도트 해상도</b><div class="btns" id="resBtns"></div></div>
   <div class="slot" style="grid-column:span 2"><b>도트 변환 보기</b><div class="btns" id="modeBtns"></div></div>
@@ -89,13 +89,13 @@ window.THREE={...T0,mergeVertices};
 'use strict';
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
-const SIZE={head:1.3,body:1.12,gun:1.3,legW:{이족:.7,캐터필러:.84}};
+const SIZE={head:1.32,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
 /* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
 const RAMP={
- white:['#fff6b0','#ffd21f','#d09a10','#6b4a08'],   // 주색: 말벌 노랑
+ white:['#e4e8e0','#aab2a8','#6b746c','#363c38'],   // 주색: 건메탈
  blue:['#5f6376','#363a4c','#23252f','#111118'],    // 보조색: 검정
- red:['#ffc07a','#f07a1a','#a8440e','#4e1e08'],     // 포인트: 주황
- yellow:['#fffbe0','#ffe866','#d8b21c','#6b5208'],  // 장식: 밝은 노랑
+ red:['#ffd08a','#ff9a1f','#bc5a10','#5a2608'],     // 포인트: 신호 주황
+ yellow:['#fff3a0','#ffd21f','#c98a12','#6b3a10'],  // 장식: 경고 노랑(무기 줄무늬)
  steel:['#e2e6ee','#aeb7c0','#6c7685','#383c4e'],
  dark:['#7c8294','#474c60','#2b2f40','#16161f'],
  visor:['#fff0e0','#ff9a40','#e04a18','#7a1a08'],   // 겹눈: 주황빛
@@ -136,70 +136,80 @@ const wingMat=new T.MeshToonMaterial({color:0xcfefff,gradientMap:grad,transparen
 const glowMat=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
 const GLOWS=[];function glow(parent,r,c,x,y,z){const m=new T.Mesh(new T.SphereGeometry(r,10,8),glowMat(c));m.position.set(x,y,z);m.layers.set(1);parent.add(m);GLOWS.push(m);return m}
 
-/* ── 머리: 시안 1. 작은 각진 머리, 가로 한 줄 겹눈 고글, 턱, 휘어진 더듬이 ── */
+/* ── 머리: 투구형. 가로 틈새 바이저 하나, 턱 가리개, 한쪽에만 뒤로 누운 센서 날 ── */
 function makeHead(){
  const g=new T.Group();
- piece(cyl(.07,.08,.14,8),'steel',g,0,.02,0);                            // 목
- piece(cbox(.4,.36,.4,.1),'white',g,0,.26,0);                            // 얼굴(노랑, 각을 깎음)
- piece(cbox(.3,.12,.34,.06,.7),'white',g,0,.47,-.01);                    // 정수리
- piece(cbox(.46,.09,.12,.03),'visor',g,0,.29,.17);                       // 한 줄 겹눈 고글
- for(let i=0;i<5;i++)detail(cbox(.035,.035,.02,.008),'yellow',g,-.14+i*.07,.29,.235);   // 겹눈 알갱이
- glow(g,.06,0xff8a30,0,.29,.22);
- for(const s of[-1,1]){
-  const m=piece(prism([[0,0],[.06,-.02],[.02,-.16]],.05),'blue',g,s*.06,.12,.16);m.rotation.z=s*.35;   // 턱
-  const an=joint(g,s*.05,.5,.04);an.rotation.set(-.25,0,-s*.55);         // 더듬이: 위로 솟아 바깥으로 휨
-  piece(cyl(.018,.024,.3,6),'blue',an,0,.15,0);
-  const a2=joint(an,0,.3,0);a2.rotation.z=-s*.9;piece(cyl(.014,.018,.26,6),'blue',a2,0,.13,0);
- }
+ piece(cyl(.09,.1,.14,8),'blue',g,0,.03,0);                              // 목
+ piece(cbox(.42,.34,.46,.08),'white',g,0,.24,0);                         // 투구 몸
+ piece(prism([[.24,.44],[.3,.36],[.24,.3],[-.22,.32],[-.26,.44]],.48),'white',g,0,0,0);   // 앞으로 나온 이마 차양
+ piece(cbox(.36,.06,.06,.015),'visor',g,0,.27,.215);                     // 가로 틈새 바이저
+ glow(g,.05,0xff8a30,.08,.27,.24);
+ piece(prism([[.24,.2],[.27,.12],[.2,.04],[.12,.06],[.14,.2]],.34),'blue',g,0,0,0);   // 턱 가리개
+ for(let i=0;i<3;i++)detail(cbox(.02,.08,.02,.004),'black',g,-.06+i*.06,.12,.25);
+ for(const s of[-1,1]){piece(cbox(.08,.2,.26,.03),'blue',g,s*.24,.22,-.02)}   // 옆 귀 장갑
+ piece(prism([[.0,0],[.05,.04],[-.3,.24],[-.36,.22]],.04),'red',g,.25,.3,-.02); // 센서 날(왼쪽 하나만)
+ detail(cyl(.012,.012,.28,6),'steel',g,-.22,.42,-.1).rotation.x=-.6;   // 짧은 안테나
  return g}
 
-/* ── 바디: 시안 1. 각진 노랑 가슴 + 검정 줄, 가는 허리 관절, 꼬리 독침 포드, 투명 날개 ── */
+/* ── 바디: 각진 장갑 메카. 목을 감싸는 깃 장갑, 가운데 흡기구, 큰 어깨, 쌍발 추진기 등짐 ── */
 function makeBody(){
  const g=new T.Group(),J={flames:[]};
- piece(prism([[.2,.16],[.24,-.04],[-.24,-.04],[-.2,.16]],.5),'blue',g,0,0,0);   // 골반(검정)
- piece(cyl(.08,.09,.34,10),'steel',g,0,.3,0);                            // 가는 허리
- // 꼬리 독침 포드: 허리 뒤에 매달린 노랑 배, 검정 줄 2개, 끝에 침
- const pod=joint(g,0,.12,-.3);pod.rotation.x=.45;
- const ab=new T.SphereGeometry(.24,14,10);ab.scale(1,1.25,1);piece(ab,'white',pod,0,-.12,-.08);
- for(let i=0;i<2;i++){const b=new T.CylinderGeometry(.235-i*.03,.24-i*.03,.07,14);piece(b,'blue',pod,0,-.04-i*.15,-.08)}
- piece(new T.ConeGeometry(.06,.22,8),'blue',pod,0,-.5,-.08).rotation.x=Math.PI;
- // 가슴: 각지게(모서리를 크게 깎음), 검정 줄 2개, 깃 보석
- piece(cbox(.86,.62,.58,.16,1.2),'white',g,0,.78,0);
- piece(cbox(.9,.08,.62,.03,1.14),'blue',g,0,.74,0);piece(cbox(.84,.07,.56,.03,1.04),'blue',g,0,.56,0);
- piece(prism([[.3,1.04],[.33,.99],[.31,.94],[.27,.99]],.16),'red',g,0,0,0);
- piece(cbox(.32,.1,.3,.03),'blue',g,0,1.1,0);
- // 날개 추진기: 3D에만 보이는 투명 날개(전투 도트에서는 접힘)
+ piece(cbox(.54,.24,.42,.05),'blue',g,0,.1,0);                           // 골반
+ for(const s of[-1,1]){const sk=piece(prism([[.24,.22],[.26,-.16],[.06,-.12],[.04,.22]],.22),'white',g,s*.15,0,0);sk.rotation.z=s*.1;   // 앞치마 장갑
+  const ss=piece(cbox(.08,.36,.36,.02),'white',g,s*.31,.02,0);ss.rotation.z=s*.16}
+ piece(cbox(.48,.26,.38,.05),'blue',g,0,.36,0);                          // 허리(굵게)
+ piece(cbox(1.08,.62,.72,.1,1.18),'white',g,0,.78,0);                    // 가슴
+ piece(cbox(.4,.3,.08,.03),'blue',g,0,.74,.38);                          // 가운데 흡기구
+ for(let i=0;i<4;i++)detail(cbox(.34,.025,.02,.004),'black',g,0,.64+i*.065,.425);
  for(const s of[-1,1]){
-  const wr=joint(g,s*.16,.98,-.34);wr.rotation.set(-.3,0,-s*.85);
-  const wg=new T.Mesh(prism([[0,0],[.08,1.1],[.3,1.16],[.34,.06]],.02,.006),wingMat);wg.rotation.y=s*Math.PI/2;wg.layers.set(1);wr.add(wg);
-  const wo=new T.Mesh(new T.EdgesGeometry(wg.geometry,30),edgeMat);wo.layers.set(1);wg.add(wo);
-  detail(cyl(.05,.06,.12,8),'dark',g,s*.16,.95,-.32);glow(g,.05,0xffb347,s*.16,.92,-.36);
+  piece(prism([[.38,.98],[.42,.88],[.4,.62],[.34,.58]],.26),'blue',g,s*.38,0,0);   // 가슴 옆 판(두 가지 색)
+  detail(cbox(.04,.2,.16,.01),'dark',g,s*.56,.74,.12);                   // 옆 통풍구
+  const c=piece(prism([[.22,1.04],[.26,1.3],[.1,1.34],[-.1,1.06]],.12),'blue',g,s*.28,0,0);c.rotation.z=s*.12;   // 깃 장갑(목을 감쌈)
  }
- J.neck=joint(g,0,1.14,0);
+ piece(cbox(.12,.08,.06,.02),'red',g,0,.98,.38);                         // 가슴 표시등
+ // 등짐 + 쌍발 추진기
+ piece(cbox(.74,.6,.34,.06),'blue',g,0,.82,-.5);
  for(const s of[-1,1]){
-  const sh=joint(g,s*.56,1.0,0);J[s<0?'armR':'armL']=sh;
-  piece(prism([[.22,.18],[.26,0],[-.22,-.02],[-.24,.14],[0,.24]],.36),'blue',sh,s*.12,0,0);   // 각진 검정 어깨
-  piece(cyl(.08,.07,.38,8),'steel',sh,0,-.24,0);
-  const el=joint(sh,0,-.46,0);J[s<0?'elR':'elL']=el;
-  piece(new T.SphereGeometry(.09,8,6),'dark',el,0,0,0);
-  piece(cbox(.24,.4,.26,.05,.85),'white',el,0,-.22,0);                    // 노랑 팔뚝
-  piece(cbox(.26,.08,.28,.02),'blue',el,0,-.42,0);                        // 검정 소매
-  piece(cbox(.18,.16,.18,.04),'blue',el,0,-.53,0);                        // 주먹
-  J[s<0?'handR':'handL']=joint(el,0,-.52,0);
+  piece(cbox(.2,.5,.3,.05),'white',g,s*.34,.86,-.56);                   // 추진기 덮개
+  piece(cyl(.1,.15,.22,12),'dark',g,s*.34,.5,-.58);
+  glow(g,.08,0xffb347,s*.34,.38,-.58);
+  const fl=new T.Mesh(new T.ConeGeometry(.09,.55,10),glowMat(0xff9a2e));fl.rotation.x=Math.PI;fl.position.set(s*.34,.12,-.58);fl.layers.set(1);g.add(fl);J.flames.push(fl);
+  detail(cyl(.04,.04,.3,8),'steel',g,s*.14,1.0,-.68).rotation.x=Math.PI/2;   // 보조 분사구
+ }
+ J.neck=joint(g,0,1.12,0);
+ for(const s of[-1,1]){
+  const sh=joint(g,s*.74,.98,0);J[s<0?'armR':'armL']=sh;
+  piece(cyl(.13,.13,.16,12),'dark',sh,-s*.06,0,0).rotation.z=Math.PI/2;
+  piece(cbox(.48,.42,.62,.08,.88),'white',sh,s*.08,.06,0);             // 어깨 장갑
+  piece(prism([[.32,.24],[.34,.32],[-.32,.36],[-.34,.26]],.52),'blue',sh,s*.08,0,0);   // 위 판
+  piece(cbox(.06,.3,.5,.02),'blue',sh,s*.33,0,0);                        // 옆 판
+  piece(cbox(.04,.1,.4,.01),'red',sh,s*.37,.04,0);                       // 옆 주황 줄
+  piece(cyl(.1,.09,.34,10),'steel',sh,0,-.3,0);
+  const el=joint(sh,0,-.5,0);J[s<0?'elR':'elL']=el;
+  piece(new T.SphereGeometry(.12,10,8),'dark',el,0,0,0);
+  detail(cyl(.025,.025,.3,6),'steel',el,0,-.12,-.13);                    // 팔꿈치 피스톤
+  piece(cbox(.3,.48,.34,.06,.8),'white',el,0,-.26,0);                    // 팔뚝
+  piece(cbox(.34,.1,.38,.03),'red',el,0,-.48,0);
+  piece(cbox(.2,.18,.2,.05),'dark',el,0,-.62,0);
+  J[s<0?'handR':'handL']=joint(el,0,-.62,0);
  }
  return{g,J}}
 
-/* ── 무기: 벌집 발사통(소구경 다연장). 검정 육각 통에 주황 탄구 3×3 ── */
+/* ── 무기 "말벌": 소구경 속사포. 이름은 여기에만: 노랑·검정 줄 덮개와 침처럼 가는 6연장 총열 ── */
 function makeGun(){
  const g=new T.Group();
- piece(cyl(.26,.26,.58,6),'blue',g,0,0,.2).rotation.x=Math.PI/2;          // 육각 통
- piece(cyl(.27,.27,.06,6),'yellow',g,0,0,.47).rotation.x=Math.PI/2;       // 앞 테두리
- const br=joint(g,0,0,.5);
- for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(i&&j&&Math.abs(i)+Math.abs(j)>2)continue;
-  piece(cyl(.055,.055,.06,10),'red',br,i*.13,j*.13,0).rotation.x=Math.PI/2;
-  detail(cyl(.03,.03,.065,8),'yellow',br,i*.13-.012,j*.13+.012,.0).rotation.x=Math.PI/2}
- piece(cbox(.16,.12,.3,.03),'steel',g,0,.28,.1);                          // 손잡이 덮개
- detail(cbox(.06,.06,.2,.01),'dark',g,.22,0,.1);glow(g,.025,0xff4040,0,.36,.2);
+ piece(cbox(.24,.3,.78,.05),'blue',g,0,0,.2);
+ piece(prism([[-.1,.15],[.5,.15],[.6,.08],[.6,-.04],[-.1,-.04]],.28),'yellow',g,0,.06,0);   // 덮개
+ for(let i=0;i<4;i++)piece(prism([[.0+i*.14,.16],[.07+i*.14,.16],[.13+i*.14,-.05],[.06+i*.14,-.05]],.29),'black',g,0,.06,0);   // 노랑·검정 줄
+ piece(cyl(.04,.04,.26,8),'black',g,0,.3,.14).rotation.x=Math.PI/2;      // 조준경
+ glow(g,.025,0xff4040,0,.3,.28);
+ piece(cyl(.16,.16,.14,16),'dark',g,0,-.2,.06).rotation.z=Math.PI/2;     // 탄창 드럼
+ for(let i=0;i<5;i++)detail(cbox(.05,.04,.06,.01),'yellow',g,-.1,-.08-i*.05,.1+i*.03);   // 탄띠
+ const br=joint(g,0,0,.62);
+ for(let i=0;i<6;i++){const a=i*1.047;piece(cyl(.025,.025,.66,6),'steel',br,Math.cos(a)*.075,Math.sin(a)*.075,.3).rotation.x=Math.PI/2}
+ piece(cyl(.13,.13,.06,12),'dark',br,0,0,.08).rotation.x=Math.PI/2;
+ piece(cyl(.11,.11,.05,12),'red',br,0,0,.6).rotation.x=Math.PI/2;
+ piece(new T.ConeGeometry(.05,.14,8),'red',br,0,0,.7).rotation.x=Math.PI/2;   // 침 모양 총구 끝
  return{g,br}}
 
 /* ── 하체 2종. 같은 약속: g(그룹), hip(허리 높이), update(t,걷는중) ── */
@@ -211,12 +221,12 @@ const LEGS={
    const hip=joint(g,s*.22,1.42,0);
    piece(new T.SphereGeometry(.11,10,8),'dark',hip,0,0,0);
    piece(cyl(.08,.07,.5,8),'steel',hip,0,-.28,-.02);                     // 허벅지 뼈대
-   piece(cbox(.26,.46,.26,.05,1.15),'blue',hip,0,-.27,.02);              // 허벅지(검정)
+   piece(cbox(.26,.46,.26,.05,1.15),'white',hip,0,-.27,.02);             // 허벅지 장갑
    detail(cyl(.022,.022,.34,6),'steel',hip,s*.1,-.3,-.06);               // 피스톤
    const kn=joint(hip,0,-.6,0);
-   piece(new T.SphereGeometry(.1,8,6),'steel',kn,0,0,0);                  // 무릎 관절
+   piece(prism([[.06,.12],[.24,.04],[.18,-.14],[.04,-.1]],.26),'red',kn,0,0,0);   // 무릎 장갑(주황)
    piece(cbox(.3,.66,.38,.07,.72),'white',kn,0,-.38,0);                  // 종아리(아래로 벌어짐)
-   for(let i=0;i<2;i++){const w=.26+i*.04;piece(cbox(w+.03,.07,w+.11,.015),'black',kn,0,-.24-i*.16,0)}
+   piece(cbox(.34,.12,.42,.03),'blue',kn,0,-.6,0);
    detail(cbox(.2,.18,.04,.01),'dark',kn,0,-.32,-.2);glow(kn,.04,0xffb347,0,-.38,-.22);   // 종아리 분사구
    const an=joint(kn,0,-.72,0);
    piece(new T.SphereGeometry(.08,8,6),'dark',an,0,0,0);
