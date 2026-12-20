@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로봇 모델 품질 비교: 지금 · 시안 1 · 시안 2</title>
+<meta name="claude:search" content="같은 전투 로봇 한 대를 여러 방법으로 만든 3D 모델을 나란히 돌려 보는 비교 화면. 지금 쓰는 셀 음영 모델, 코드만으로 다듬은 매끈한 미래형 시안, 그림 생성 AI의 디자인 그림과 표면 무늬를 쓴 거친 군용형 시안을 같은 조명과 카메라로 보여 주고, 3D 생성 AI 결과 캡처도 함께 놓았다. 전투 거리 보기, 걷기, 장갑판 파손 보기 버튼과 성능·비용·라이선스 비교표가 있다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbit&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{--bg:#0c131d;--pn:rgba(18,30,44,.86);--ln:#2c4a63;--ln2:#3d6585;--am:#f2b134;--cy:#7fe8ff;--dg:#ff5a4a;--tx:#d8e6f2;--mu:#7f97ab;--ok:#5fe0a0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tx);font:14px/1.6 'IBM Plex Sans KR',system-ui,sans-serif;
+ background:linear-gradient(rgba(127,232,255,.04) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(127,232,255,.04) 1px,transparent 1px) 0 0/32px 32px,var(--bg)}
+header{padding:16px 18px 4px;max-width:1280px;margin:0 auto}
+h1{margin:0;font:400 24px 'Orbit',sans-serif;letter-spacing:2px;color:#eef6fc}
+.sub{color:var(--mu);margin:4px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 18px;max-width:1280px;margin:0 auto}
+.bar .lab{color:var(--mu);font-size:12px;margin-left:6px}
+button{background:#122233;border:1px solid var(--ln);color:var(--tx);border-radius:6px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+button.on{border-color:var(--am);color:var(--am);background:rgba(242,177,52,.08)}
+#wrap{position:relative;max-width:1280px;margin:0 auto;padding:0 18px}
+#cv{display:block;width:100%;height:min(64vh,560px);border:1px solid var(--ln);border-radius:6px;touch-action:none;cursor:grab;background:#05090f}
+.vl{position:absolute;pointer-events:none;padding:8px 10px;font-size:12px;color:var(--mu)}
+.vl b{display:block;font:400 15px 'Orbit';color:var(--cy);letter-spacing:1px}
+.vl .k{color:var(--am)}
+.vl .st{position:absolute;left:10px;white-space:nowrap}
+#fps{position:absolute;right:28px;top:8px;color:var(--mu);font-size:12px;pointer-events:none}
+main{max-width:1280px;margin:0 auto;padding:16px 18px 40px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:14px 16px}
+.card h2{margin:0 0 6px;font:400 17px 'Orbit';color:var(--cy);letter-spacing:1px}
+.card h3{margin:12px 0 4px;font-size:13px;color:var(--am)}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.card.rec{border-color:var(--am)}
+.tag{display:inline-block;border:1px solid var(--am);color:var(--am);border-radius:6px;padding:0 8px;font-size:12px;margin-left:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-top:1px solid var(--ln);padding:5px 6px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:400}
+.imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.imgs figure{margin:0;flex:1 1 180px}.imgs img{width:100%;max-height:340px;object-fit:contain;background:#0a1119;border-radius:6px;border:1px solid var(--ln);display:block}
+figcaption{color:var(--mu);font-size:12px;margin-top:4px}
+.wide{margin-top:14px}
+.note{color:var(--mu);font-size:12px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}#cv{height:960px}h1{font-size:19px}}
+</style></head><body>
+<header><h1>로봇 모델 품질 비교</h1>
+<p class="sub">같은 로봇(기본 이족 · 건메탈 장갑 · 투구 머리와 가로 바이저 · 큰 어깨 · 속사포 "말벌")을 세 가지 방법으로 만들었어요. 조명·카메라·자세·걷는 동작이 모두 같아요. 끌면 셋이 함께 돌아가요.</p></header>
+<div class="bar">
+ <span class="lab">보기</span><button data-cam="near" class="on">가까이 (조립 화면)</button><button data-cam="battle">전투 거리 (실제 크기)</button>
+ <span class="lab">동작</span><button id="spin" class="on">자동 회전</button><button id="walk">걷기</button>
+ <span class="lab">조립 구조 확인</span><button id="dmg">왼팔·왼다리 파손</button>
+</div>
+<div id="wrap"><canvas id="cv"></canvas><div id="labels"></div><div id="fps"></div></div>
+<main>
+<div class="grid">
+ <div class="card"><h2>지금</h2>
+  <p>코드로 각진 상자를 쌓고 셀 음영(만화풍 3단계 명암)과 검은 외곽선을 입힌 것. 도트 변환을 위해 만든 모델이라 3D로 가까이 보면 납작하고 장난감 같아요.</p>
+  <h3>폰 성능</h3><p id="perf0" class="note"></p></div>
+ <div class="card"><h2>시안 1 · 코드만</h2>
+  <p>외부 도구 없이 코드로 끝까지 끌어올린 것. 모서리를 둥글게 깎아 빛이 맺히게 하고, 장갑판을 겹치고 틈을 냈어요. 금속 반사(주변 풍경이 비침), 호박색·청록 발광, 피스톤·배관·통풍구 같은 세부 부품을 넣었어요. 세련된 미래형 방향.</p>
+  <h3>장점</h3><ul><li>돈이 안 들고, 라이선스·AI 공개 걱정이 없어요</li><li>숫자(크기·각도)로 만들어서 등급별 변형(장갑 두께, 장식 추가)을 코드로 자동 생성할 수 있어요</li><li>부위가 처음부터 따로라 조립·파손 구조에 딱 맞아요</li><li>도색 기능과 바로 이어져요(재질 색만 바꾸면 됨)</li></ul>
+  <h3>단점</h3><ul><li>곡면·유기적 형태(근육 같은 굴곡, 복잡한 조각)는 어려워요</li><li>표면 무늬(긁힘·볼트·판 이음새)는 모양으로 직접 만들어야 해서 손이 많이 가요</li><li>부품 하나에 제 작업 기준 30분~1시간</li></ul>
+  <h3>폰 성능</h3><p id="perf1" class="note"></p></div>
+ <div class="card"><h2>시안 2 · 도구 사용</h2>
+  <p>SpriteCook(그림 생성 AI)으로 ① 디자인 그림을 먼저 뽑고 그 그림대로 각진 다면체 형태를 잡고, ② 장갑 표면 무늬 그림을 뽑아 모든 부품 표면에 입혔어요. 같은 그림에서 요철(노멀 맵)과 광택 차이를 코드로 뽑아 판 이음새·볼트·긁힘이 빛에 반응해요. 거칠고 묵직한 군용 방향.</p>
+  <h3>장점</h3><ul><li>디자인 그림을 먼저 보고 고를 수 있어 "무엇을 만들지"가 빨리 정해져요</li><li>표면 그림 한 장을 160종 전체에 같이 써서, 부품이 늘어도 비용이 거의 안 늘어요</li><li>가까이서 보면 표면 밀도가 가장 높아요</li></ul>
+  <h3>단점</h3><ul><li>전투 거리에서는 표면 무늬가 너무 작아 거의 안 보여요(조립 화면용 효과)</li><li>그림 AI는 3D 모델을 직접 만들지 못해요. 형태는 결국 코드로 만들어요</li><li>무늬 그림이 게임 화면에 나오므로 스팀에 "AI로 만든 그림 사용"을 공개해야 해요</li><li>무늬 그림 1장당 8크레딧, 무료 잔액이 적어 여러 장 시험하려면 유료 요금제 필요</li></ul>
+  <h3>폰 성능</h3><p id="perf2" class="note"></p></div>
+</div>
+
+<div class="card wide"><h2>시안 2에 쓴 생성 그림 (SpriteCook, 이번에 16크레딧 사용 · 잔액 24)</h2>
+ <div class="imgs">
+  <figure><img src="assets/concept-spritecook.jpg" alt="SpriteCook이 그린 디자인 그림"><figcaption>① 디자인 그림. 조건: 바이저 하나, 뿔·쌍눈·삼색 없음, 큰 어깨, 속사포. 시안 2의 형태(다면체 어깨, 청록 줄빛, 큰 발)를 여기서 가져왔어요.</figcaption></figure>
+  <figure><img src="assets/armor-spritecook.jpg" alt="SpriteCook이 그린 장갑 표면 무늬"><figcaption>② 이어 붙일 수 있는 장갑 표면 그림. 색·요철·광택 3장으로 바꿔 모든 부품에 씌움.</figcaption></figure>
+  <figure><img src="assets/cc0-quaternius-mech.jpg" alt="Quaternius 무료 메카 모델 소개 그림"><figcaption>참고: 무료(CC0) 3D 메카 모델(Quaternius). 만화풍·녹슨 칠·쌍눈이라 우리 방향과 안 맞고, 내려받기가 구글 드라이브라 여기선 막혀서 쓰지 않았어요.</figcaption></figure>
+ </div></div>
+
+<div class="card wide"><h2>시안 3 · 3D 생성 AI (Meshy, 윤호가 직접 시험)</h2>
+ <p>시안 2의 디자인 그림 한 장을 Meshy "이미지로 3D"에 넣어 나온 결과예요. 무료 요금제는 파일 내려받기가 유료라 화면 캡처로만 비교해요(색 없는 회색 모델).</p>
+ <div class="imgs">
+  <figure><img src="assets/meshy-front.jpg" alt="Meshy 결과 앞"><figcaption>앞</figcaption></figure>
+  <figure><img src="assets/meshy-side.jpg" alt="Meshy 결과 옆"><figcaption>옆</figcaption></figure>
+  <figure><img src="assets/meshy-back.jpg" alt="Meshy 결과 뒤"><figcaption>뒤</figcaption></figure>
+  <figure><img src="assets/meshy-top.jpg" alt="Meshy 결과 위"><figcaption>위</figcaption></figure>
+ </div>
+ <h3>1. 코드 모델보다 얼마나 나은가</h3>
+ <ul><li><b>형태 밀도는 확실히 위예요.</b> 장갑판이 여러 겹으로 겹치고, 무릎·발목의 원판 관절, 허리 배관, 계단식 발처럼 코드로는 부품당 몇 시간 걸릴 세부가 한 번에 나와요. 뒤쪽까지 그럴듯하게 채워져 있어요.</li>
+ <li><b>대신 가까이 보면 녹은 듯 뭉개진 곳이 있어요.</b> 손가락·총 몸통·작은 볼트가 흐물흐물하고, 모서리가 칼같이 서지 않아요. 유료 상품 기준이면 손질이 필요해요.</li>
+ <li>색과 재질이 없는 상태라, 질감을 입히는 단계(유료 내려받기 또는 별도 작업)가 더 필요해요. 삼각형 수는 보통 수십만 개라 폰용으로 줄이는 작업도 필수예요(자동 줄이기 기능 있음).</li></ul>
+ <h3>2. 부위 교체·장갑판 파손을 살리려면</h3>
+ <ul><li><b>한 덩어리 그대로는 못 써요.</b> 하체·바디·머리·무기가 붙어 있고, 장갑판과 속 뼈대도 한 겹으로 녹아 있어서 "판이 떨어지고 뼈대가 드러나는" 연출이 안 돼요.</li>
+ <li><b>방법 A, 부위별로 따로 생성:</b> 머리만, 다리만, 무기만 그린 그림을 넣어 부품마다 따로 만들고, 관절 위치에 맞춰 붙여요. 부품 160종이면 생성 160~600회(유료 요금제 몇 달)에, 크기·관절 맞추기 손질이 부품당 1~2시간이에요. 같은 세트끼리 생김새가 안 맞는 일이 잦아요.</li>
+ <li><b>방법 B, 섞어 쓰기(추천):</b> 뼈대·관절·파손 구조는 시안 1의 코드 그대로 두고, Meshy 모델은 <b>겉 장갑판의 모양 참고와 세부 무늬(노멀 맵) 굽기 재료</b>로만 써요. 코드 장갑판 위에 AI 모델의 요철을 그림으로 구워 입히면, 삼각형은 적게 유지하면서 겹친 판·볼트 느낌을 얻어요. 이 굽기 작업은 블렌더(무료) 같은 3D 프로그램이 필요해서, 제가 이 환경에서 바로 하긴 어렵고 따로 준비가 필요해요.</li>
+ <li><b>방법 C, 장갑판만 잘라 쓰기:</b> 블렌더에서 판 몇 장을 잘라 따로 붙이는 방법. 품질은 가장 좋지만 부품당 2~4시간 수작업이라 160종에는 사람 손(외주)이 필요해요.</li></ul>
+ <h3>3. 유명 로봇 연상 점검</h3>
+ <ul><li>통과: V자 뿔, 흰·파·빨 삼색, 쌍눈, 곤충·동물 모양 없음.</li>
+ <li><b>주의 하나:</b> 둥근 통 투구에 가로 바이저, 사람 같은 비율의 두꺼운 갑옷이라 메카보다는 "강화복 입은 병사" 느낌이에요. 특정 작품을 베꼈다고 보긴 어렵지만, 유명 SF 게임의 강화복 병사들과 비슷한 인상이 있어요. 쓸 경우 머리를 우리 투구형(앞으로 나온 차양 + 턱 가리개)으로 바꾸고, 어깨를 더 넓혀 메카 비율로 고치는 게 좋아요.</li></ul>
+</div>
+<div class="card wide rec"><h2>시안 4 · 3D 생성 AI (Tripo로 보임, 색까지 입힌 결과) <span class="tag">윤호가 가장 마음에 들어 함</span></h2>
+ <p>같은 디자인 그림 한 장으로 만든 결과예요. 색·재질까지 자동으로 입혀졌어요.</p>
+ <div class="imgs">
+  <figure><img src="assets/tripo-front.jpg" alt="Tripo 결과 앞"><figcaption>앞</figcaption></figure>
+  <figure><img src="assets/tripo-side.jpg" alt="Tripo 결과 옆"><figcaption>옆</figcaption></figure>
+ </div>
+ <h3>1. 세부 품질</h3>
+ <ul><li><b>지금까지 중 가장 "팔 수 있는 상품"에 가까워요.</b> 건메탈 반사, 판 이음새, 청록 발광선, 총의 호박색 경고 줄무늬가 디자인 그림과 거의 같고, 우리 "세련된 미래형" 톤과 잘 맞아요.</li>
+ <li>Meshy(시안 3)보다 모서리가 또렷하고 손·관절이 덜 뭉개졌어요. 다만 세부의 상당 부분이 실제 모양이 아니라 <b>그림(질감)으로 그려진 것</b>이라, 옆에서 빛이 바뀌면 납작해 보일 수 있어요. 파일을 받아 우리 조명에서 돌려 봐야 확실해요.</li></ul>
+ <h3>2. 부위별 따로 만들어 조립이 되는가</h3>
+ <ul><li><b>될 가능성이 높아요, 단 방법을 정해야 해요.</b> 아래 4장은 SpriteCook으로 같은 로봇을 부위별로 나눠 그린 그림이에요(머리·몸통과 팔·골반과 다리·무기). 이걸 하나씩 Tripo에 넣으면 부위별 3D가 나와요. 제가 관절 위치와 크기를 맞춰 시안 1의 뼈대에 붙이면, 하체·바디·머리·무기 교체가 돼요.</li>
+ <li>Tripo에는 만든 모델을 부위로 나눠 주는 기능(분할, 1회 40크레딧)도 있어서, 팔을 어깨·팔뚝으로 나누는 데 쓸 수 있어요.</li>
+ <li><b>장갑판 파손은 "판 단위"가 아니라 "조각 단위"로 바꿔요.</b> AI 모델은 장갑과 속 뼈대가 한 겹이라, 팔뚝·허벅지 같은 조각 하나를 통째로 떨어뜨리고 그 안의 코드 뼈대(시안 1)를 보여 주는 방식이 현실적이에요.</li>
+ <li>위험: 따로 만든 부위끼리 색·질감이 미묘하게 달라질 수 있고(같은 그림에서 나눠 그려 줄였음), 세트 하나에 시험 생성이 여러 번 필요해요.</li></ul>
+ <div class="imgs"><figure style="flex:1 1 100%"><img src="assets/parts-sheet-spritecook.jpg" alt="SpriteCook 부위별 그림"><figcaption>부위별 그림(SpriteCook 12크레딧). Tripo에 하나씩 넣을 수 있게 4장으로 잘라 두었어요.</figcaption></figure></div>
+ <h3>3. 요금과 상업 이용: Tripo와 Meshy (윤호가 본 요금 화면 기준, 2026-12-20)</h3>
+ <table>
+ <tr><th></th><th>Tripo 무료</th><th>Tripo 가운데(Pro)</th><th>Meshy Pro</th></tr>
+ <tr><td>월 요금</td><td>0원</td><td>약 1.8만 원(2년 묶음이면 월 약 1.3만 원, 2년 총 32만 원)</td><td>28,869원(첫 달 17,321원)</td></tr>
+ <tr><td>크레딧/월</td><td>200(약 13개)</td><td>3,000(약 200개, 개당 약 67원)</td><td>1,000(최대 130개)</td></tr>
+ <tr><td>내려받기</td><td>제한됨</td><td>무제한 일괄 내보내기</td><td>무제한</td></tr>
+ <tr><td>상업 이용</td><td>안 됨(공개·비상업)</td><td>됨(비공개 모델)</td><td>됨(비공개 라이선스)</td></tr>
+ <tr><td>부위 나누기</td><td>1회 체험</td><td>스마트 분할 포함(1회 40크레딧)</td><td>없음(자르기는 블렌더 등에서 직접)</td></tr>
+ <tr><td>MCP</td><td>있음</td><td>있음</td><td>있음(API 포함)</td></tr>
+ </table>
+ <p class="note">160종 계산: 부품 하나를 3번쯤 다시 뽑고 분할까지 하면 약 100~150크레딧 → Tripo 가운데 요금제로 한 달에 20~30종, 6~8달(약 11~14만 원). 같은 일을 Meshy Pro로 하면 한 달에 7~10종이라 더 오래 걸려요. 품질(시안 3 대 4)과 가격 모두 Tripo가 유리해요. 게임 안에 들어가므로 스팀 AI 사용 공개 필수.</p>
+ <h3>스마트 분할이 우리 구조에 맞나 (Tripo 공식 문서)</h3>
+ <ul><li><b>부위 나누기에는 쓸 만해요.</b> "직접 지정" 방식에서 "머리, 몸통, 팔, 다리, 무기"처럼 말로 적으면 그대로 나눠 주고, 나눈 조각마다 이름 붙이기·합치기·지우기가 돼요. 한 번에 40크레딧.</li>
+ <li><b>장갑판과 속 뼈대 분리는 안 돼요.</b> 겉면을 자르는 기능이라 판을 떼어 내면 속이 비어 있어요(구멍 메우기 기능은 유료). 그래서 파손은 "조각 하나가 통째로 떨어지고 그 안의 코드 뼈대가 보이는" 방식으로 가요.</li>
+ <li>문서상 질감을 입히기 <b>전에</b> 나누는 걸 권해요. 순서: 형태 생성 → 분할 → 질감.</li></ul>
+ <h3>MCP로 제가 직접 만들 수 있나</h3>
+ <ul><li><b>지금 이 작업 환경에서는 바로는 안 돼요.</b> Tripo 공식 MCP는 윤호 컴퓨터의 블렌더(무료 3D 프로그램)와 Tripo 추가 기능을 띄워서 쓰는 방식이에요. 클라우드에서 쓰려면 Tripo API 키를 따로 받아 설정해야 하는데, API는 웹 요금제와 결제가 따로일 수 있어 가입 후 확인이 필요해요.</li>
+ <li>당장은 윤호가 Tripo 웹에서 만들고 GLB 파일을 올려 주면, 제가 비교 화면에 넣고 관절에 맞춰 붙이는 게 가장 빨라요.</li></ul>
+ <h3>4. 닮은꼴 점검</h3>
+ <ul><li>통과: 뿔, 흰·파·빨 삼색, 쌍눈, 곤충·동물 모양 없음.</li>
+ <li><b>주의:</b> 매끈한 통 투구에 가는 가로 바이저, 사람 비율의 두꺼운 검은 갑옷이라 유명 SF 영화·게임의 경찰 로봇이나 강화복 병사를 떠올릴 수 있어요. 머리에 우리 투구형의 앞으로 나온 차양과 턱 가리개를 키우고, 어깨를 더 넓혀 메카 비율로 바꾸면 피할 수 있어요(디자인 그림 단계에서 고치면 됨).</li></ul>
+</div>
+<div class="card wide"><h2>한눈에 비교</h2>
+<table>
+<tr><th></th><th>지금</th><th>시안 1 · 코드만</th><th>시안 2 · 그림 AI + 코드</th><th>시안 3 · 3D 생성 AI (Meshy)</th></tr>
+<tr><th>가까이 보는 품질</th><td>낮음</td><td>높음, 깔끔</td><td>높음, 표면이 가장 촘촘</td><td>형태 디테일 최고(겹친 판·관절), 단 작은 부분이 뭉개짐</td></tr>
+<tr><th>전투 거리 품질</th><td>보통</td><td>높음(빛 맺힘·발광이 잘 보임)</td><td>시안 1과 비슷(무늬는 안 보임)</td><td>비슷하거나 더 지저분</td></tr>
+<tr><th>조립·파손 구조</th><td>맞음</td><td>맞음: 부위·관절별로 따로, 장갑판과 속 뼈대 분리</td><td>맞음: 시안 1과 같은 뼈대</td><td>한 덩어리로 나와서 부위 자르기·뼈대 새로 만들기 필요(부품당 1~3시간 손질)</td></tr>
+<tr><th>160종 확장 비용</th><td>-</td><td>0원, 작업 시간만(부품당 30~60분)</td><td>무늬 그림 5~10장(약 40~80크레딧, 유료 요금제 1달이면 충분) + 시안 1과 같은 작업 시간</td><td>부품당 생성 1~4회 + 손질(1~3시간). 160종이면 유료 요금제 몇 달 + 손질 시간이 가장 큼</td></tr>
+<tr><th>라이선스</th><td>우리 것</td><td>우리 것. three.js는 MIT(출처 표기)</td><td>SpriteCook 약관: 만든 결과물을 쓰고 배포할 수 있음, 출처 표기 의무 없음, 요금제 구분 없음. 단 "남의 결과물과 비슷할 수 있으니 독창성은 사용자 책임". 게임 안에 그림이 들어가면 스팀 AI 공개 필요</td><td>Meshy 무료: 월 100크레딧(이미지→3D 1개에 20~25, 약 4~5개), CC BY 4.0이라 출처 표기 필수. 유료(월 약 2~3만 원부터)는 표기 없이 상업 사용. 스팀 AI 공개 필수</td></tr>
+<tr><th>닮은꼴 위험</th><td>낮음</td><td>낮음(직접 설계)</td><td>중간: AI 그림이 기존 작품을 닮을 수 있어 매번 눈으로 걸러야 함(이번 그림은 통과)</td><td>중간~높음</td></tr>
+</table>
+<p class="note">폰 성능 숫자: "그리기"는 한 화면을 그릴 때 그래픽 칩에 보내는 명령 수(적을수록 좋음, 폰은 전체 100~200회 안이 편함), "삼각형"은 모델 면의 수(폰은 로봇 한 대 2만~5만 개면 넉넉). 지금 모델은 게임 안에서 관절별로 합쳐 그리고, 시안 1·2는 처음부터 관절·재질별로 합쳐서 만들었어요.</p>
+</div>
+
+<div class="card wide rec"><h2>추천 <span class="tag">시안 4(Tripo) 겉모습 + 시안 1(코드) 뼈대</span></h2>
+<ul>
+<li><b>겉모습은 Tripo로 만든 부위별 모델(시안 4)을 씁니다.</b> 품질이 가장 높고 우리 톤에 맞으며, 160종 비용도 몇 달 구독료 수준이에요.</li>
+<li><b>뼈대·관절·파손·도색 구조는 시안 1의 코드를 그대로 씁니다.</b> AI 모델 조각을 관절에 붙이고, 파손 때 조각이 떨어지면 안의 코드 뼈대가 보이게 해요. 도색은 AI 질감 위에 색을 곱하는 방식으로 이어 가요.</li>
+<li><b>SpriteCook은 디자인 그림과 부위별 그림 뽑기에 씁니다.</b> Tripo에 넣을 재료예요.</li>
+<li><b>다음 시험(결제는 윤호 결정):</b> Tripo 가운데 요금제 한 달로 부위 4개(머리·몸통·다리·무기)를 만들어 GLB로 받기 → 제가 관절에 맞춰 조립·파손·폰 성능까지 이 화면에서 확인. 이게 되면 4세트 16종부터 진행.</li>
+<li>닮은꼴: 지금 머리는 SF 경찰 로봇·강화복 병사 느낌이 있어 디자인 그림 단계에서 차양·턱 가리개를 키워 고쳐요.</li>
+</ul></div>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {currentLib} from './current-model.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const T={...THREE,mergeVertices};
+const PHONE=()=>innerWidth<760;
+
+/* ───────── 공용: 렌더러, 같은 조명, 같은 반사 풍경 ───────── */
+const cv=document.getElementById('cv');
+const ren=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+ren.setPixelRatio(Math.min(devicePixelRatio,PHONE()?1.5:2));
+ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+ren.setScissorTest(true);
+const pm=new T.PMREMGenerator(ren);const ENV=pm.fromScene(new RoomEnvironment(),.04).texture;
+
+function makeStage(){
+ const s=new T.Scene();s.background=new T.Color(0x070d15);s.environment=ENV;s.environmentIntensity=1.0;
+ // 3D 전투와 같은 조명 세 개(주광·뒤 파란 빛·전체 빛) + 바닥 그림자
+ const key=new T.DirectionalLight(0xffffff,2.4);key.position.set(-6,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+ Object.assign(key.shadow.camera,{left:-3,right:3,top:5,bottom:-1,near:1,far:30});key.shadow.bias=-.0004;key.shadow.normalBias=.02;
+ const rim=new T.DirectionalLight(0x9fc4ff,1.6);rim.position.set(5,4,-8);
+ s.add(key,rim,new T.AmbientLight(0xffffff,.55));
+ const fl=new T.Mesh(new T.CircleGeometry(2.6,48),new T.MeshLambertMaterial({color:0x0e1a26}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+ const ring=new T.Mesh(new T.RingGeometry(2.56,2.6,64),new T.MeshBasicMaterial({color:0x2c4a63}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;s.add(ring);
+ return s}
+
+/* ───────── 공용: 자세와 걷기 (지금 게임의 3D 전투 자세와 같은 숫자) ───────── */
+function poseBiped(J,t,walk){
+ for(const s of[-1,1]){const L=s<0?J.legR:J.legL,ph=t*7+(s>0?Math.PI:0);
+  const sw=walk?Math.sin(ph)*.55:Math.sin(t*1.5)*.03,bend=walk?Math.max(0,Math.cos(ph))*.9:.14;
+  L.hip.rotation.z=s*(walk?.02:.07);L.an.rotation.z=-s*(walk?.02:.07);
+  L.hip.rotation.x=-sw-bend*.3;L.kn.rotation.x=bend;L.an.rotation.x=sw+bend*.3-bend}
+ J.body.position.y=1.52+(walk?-Math.abs(Math.sin(t*7))*.06-.04:Math.sin(t*1.5)*.015-.04);
+ J.body.rotation.x=.06;J.armR.rotation.x=-.35;J.elR.rotation.x=-1.25;
+ J.armL.rotation.x=walk?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;J.elL.rotation.x=-.35;
+ if(J.barrel)J.barrel.rotation.z+=walk?.0:.0;
+}
+
+/* ───────── 지금 모델 ───────── */
+function buildCurrent(){
+ const C=currentLib(T);
+ for(const k in C.toon)C.toon[k].toneMapped=false;C.hullMat.toneMapped=false;
+ const root=new T.Group(),bd=C.makeBody(),hd=C.makeHead(),lg=C.LEGS.이족.make(),gun=C.makeGun();
+ bd.J.neck.add(hd);root.add(lg.g,bd.g);bd.J.handR.add(gun.g);gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6;
+ bd.g.scale.setScalar(C.SIZE.body);hd.scale.setScalar(C.SIZE.head/C.SIZE.body);gun.g.scale.setScalar(C.SIZE.gun/C.SIZE.body);lg.g.scale.set(.82,1,.82);
+ const hips=lg.g.children.filter(o=>o.isGroup);const leg=s=>{const hip=hips.find(h=>Math.sign(h.position.x)===s),kn=hip.children.find(o=>o.isGroup),an=kn.children.find(o=>o.isGroup);return{hip,kn,an}};
+ const J={body:bd.g,armR:bd.J.armR,armL:bd.J.armL,elR:bd.J.elR,elL:bd.J.elL,legR:leg(-1),legL:leg(1)};
+ root.traverse(o=>{if(o.isMesh&&o.userData.mat!==undefined)o.castShadow=true});
+ for(const f of bd.J.flames)f.visible=false;
+ const white=C.MATS.indexOf('white');
+ // 왼쪽 팔·다리의 장갑(주색) 조각 = 파손 때 떨어지는 판
+ const armorL=[];for(const g of[J.armL,J.legL.hip])g.traverse(o=>{if(o.isMesh&&o.userData.mat===white)armorL.push(o)});
+ return{root,J,armorL,animate:(t,w)=>poseBiped(J,t,w),stats:()=>countStats(root,true)}}
+
+/* ───────── 새 모델 공용: 관절 뼈대 + 합치기 도우미 ───────── */
+function skeleton(){
+ const root=new T.Group(),j=(p,x,y,z,side)=>{const g=new T.Group();g.position.set(x,y,z);g.userData.side=side||'';p.add(g);return g};
+ const legs=j(root,0,0,0),J={root,legs};
+ for(const s of[-1,1]){const side=s<0?'R':'L',hip=j(legs,s*.18,1.42,0,side),kn=j(hip,0,-.6,0,side),an=j(kn,0,-.72,0,side);J[s<0?'legR':'legL']={hip,kn,an}}
+ const body=j(root,0,1.52,0);body.scale.setScalar(1.02);J.body=body;
+ const neck=j(body,0,1.12,0);J.neck=neck;const head=j(neck,0,0,0);head.scale.setScalar(1.29);J.head=head;
+ for(const s of[-1,1]){const side=s<0?'R':'L',sh=j(body,s*.74,.98,0,side),el=j(sh,0,-.5,0,side),hd=j(el,0,-.62,0,side);J[s<0?'armR':'armL']=sh;J[s<0?'elR':'elL']=el;J[s<0?'handR':'handL']=hd}
+ const gun=j(J.handR,0,-.02,.04);gun.rotation.x=1.6;gun.scale.setScalar(1.225);J.gun=gun;
+ return J}
+
+const _m=new T.Matrix4(),_q=new T.Quaternion(),_e=new T.Euler(),_s=new T.Vector3(),_p=new T.Vector3();
+/* 조각을 관절·재질·(장갑/뼈대)별 바구니에 모았다가 한 덩어리로 합침 → 그리기 횟수가 확 줄어듦 */
+function Asm(MAT,opt={}){
+ const B=new Map();
+ function add(joint,geo,mat,o={}){
+  let g=geo.index?geo.toNonIndexed():geo.clone();
+  for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
+  if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+  g.clearGroups();
+  _e.set(...(o.r||[0,0,0]));_q.setFromEuler(_e);_p.set(...(o.p||[0,0,0]));_s.set(...(o.s?(o.s.length?o.s:[o.s,o.s,o.s]):[1,1,1]));
+  _m.compose(_p,_q,_s);g.applyMatrix4(_m);
+  if(opt.boxUV)boxUV(g,opt.tile||1.1);
+  const armor=o.armor!==undefined?o.armor:!!MAT[mat].userData.armor,key=joint.uuid+'|'+mat+'|'+(armor?1:0);
+  if(!B.has(key))B.set(key,{joint,mat,armor,geos:[]});B.get(key).geos.push(g)}
+ function finish(){const armorL=[];
+  for(const b of B.values()){const geo=mergeGeometries(b.geos,false);b.geos.forEach(x=>x.dispose());
+   const m=new T.Mesh(geo,MAT[b.mat]);m.castShadow=!MAT[b.mat].userData.glow;m.userData.armor=b.armor;b.joint.add(m);
+   if((b.armor||MAT[b.mat].userData.glow)&&b.joint.userData.side==='L')armorL.push(m)}
+  return armorL}
+ return{add,finish}}
+/* 상자 투영 좌표: 면이 향한 방향에 따라 무늬를 펴서 씌움(부품마다 따로 펴는 작업 없이 자동) */
+function boxUV(g,tile){const P=g.attributes.position,U=g.attributes.uv,a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3();
+ for(let i=0;i<P.count;i+=3){a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1);c.fromBufferAttribute(P,i+2);n.crossVectors(b.clone().sub(a),c.clone().sub(a));
+  const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
+  for(let k=0;k<3;k++){const v=k?k===1?b:c:a;let u,w;if(ax>=ay&&ax>=az){u=v.z;w=v.y}else if(ay>=az){u=v.x;w=v.z}else{u=v.x;w=v.y}U.setXY(i+k,u/tile+.37,w/tile+.11)}}
+ U.needsUpdate=true}
+
+/* 모양 도우미 */
+const rbox=(w,h,d,r=.03,seg=2)=>new RoundedBoxGeometry(w,h,d,seg,Math.min(r,w/2-.001,h/2-.001,d/2-.001));
+function cbox(w,h,d,ch=.04,top=1,seg=1){ch=Math.min(ch,w/3,h/3,d/3);const s=new T.Shape(),x=w/2-ch,y=h/2-ch;
+ s.moveTo(-x,-y);s.lineTo(x,-y);s.lineTo(x,y);s.lineTo(-x,y);s.closePath();
+ const g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-2*ch),bevelEnabled:true,bevelThickness:ch,bevelSize:ch,bevelSegments:seg,steps:1});g.translate(0,0,-(d-2*ch)/2);
+ if(top!==1){const p=g.attributes.position;for(let i=0;i<p.count;i++){const u=(p.getY(i)+h/2)/h,k=1+(top-1)*u;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*(1+(top-1)*u*.5))}g.computeVertexNormals()}
+ return g}
+/* 옆 단면(z,y)을 x 두께로 뽑기 */
+function side(pts,w,b=.012,seg=2){const s=new T.Shape();pts.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
+ const g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,w-2*b),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:seg,steps:1});g.translate(0,0,-(w-2*b)/2);g.rotateY(Math.PI/2);return g}
+/* 앞 단면(x,y)을 z 두께로 뽑기 */
+function front(pts,d,b=.012,seg=2){const s=new T.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();
+ const g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-2*b),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:seg,steps:1});g.translate(0,0,-(d-2*b)/2);return g}
+const cyl=(r1,r2,h,n=16)=>new T.CylinderGeometry(r1,r2,h,n);
+const RX=Math.PI/2;
+
+/* ───────── 시안 1: 코드만으로 끌어올림 ───────── */
+function noiseTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256);
+ for(let i=0;i<256*256;i++){const x=i%256,y=i/256|0;const v=150+30*Math.sin(x*.05+Math.sin(y*.11)*2)+Math.random()*40;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}
+ g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function matsA(){const rn=noiseTex(),M={};
+ const P=(k,o,ud={})=>{M[k]=new T.MeshPhysicalMaterial(o);M[k].userData=ud};
+ P('armor',{color:0x737c86,metalness:.62,roughness:.32,roughnessMap:rn,clearcoat:.35,clearcoatRoughness:.25},{armor:1});
+ P('armor2',{color:0x3d434b,metalness:.6,roughness:.4,roughnessMap:rn},{armor:1});
+ P('frame',{color:0x1e2228,metalness:.55,roughness:.5});
+ P('chrome',{color:0xd2d7de,metalness:1,roughness:.14});
+ P('rubber',{color:0x0c0d10,metalness:0,roughness:.9});
+ P('groove',{color:0x101216,metalness:.5,roughness:.6},{armor:1});
+ P('amber',{color:0x2a1800,emissive:0xf2b134,emissiveIntensity:2.6,roughness:.3},{glow:1});
+ P('cyan',{color:0x05161a,emissive:0x7fe8ff,emissiveIntensity:2.2,roughness:.3},{glow:1});
+ P('hazA',{color:0xc98a12,metalness:.3,roughness:.45},{armor:1});
+ P('hazB',{color:0x15161a,metalness:.3,roughness:.5},{armor:1});
+ return M}
+
+function buildA(){
+ const J=skeleton(),M=matsA(),A=Asm(M),a=A.add;
+ /* 머리: 매끈한 투구, 앞으로 나온 이마 차양, 가로 바이저 하나, 턱 가리개, 한쪽만 센서 */
+ const H=J.head;
+ a(H,cyl(.08,.1,.16,12),'frame',{p:[0,.03,0]});
+ a(H,rbox(.4,.3,.44,.11,4),'armor',{p:[0,.25,-.01]});
+ a(H,side([[.25,.42],[.29,.35],[.24,.31],[-.2,.34],[-.24,.42]],.44,.014),'armor',{});
+ a(H,rbox(.38,.055,.05,.02),'frame',{p:[0,.275,.225]});
+ a(H,rbox(.34,.028,.03,.012),'amber',{p:[0,.276,.245]});
+ a(H,side([[.25,.22],[.27,.13],[.2,.06],[.1,.07],[.12,.22]],.3,.012),'armor2',{});
+ for(let i=0;i<3;i++)a(H,rbox(.016,.06,.02,.006),'frame',{p:[-.05+i*.05,.14,.262]});
+ for(const s of[-1,1]){a(H,rbox(.07,.2,.24,.025),'armor2',{p:[s*.225,.22,-.03]});a(H,cyl(.035,.035,.02,12),'frame',{p:[s*.262,.22,-.03],r:[0,0,RX]})}
+ a(H,cyl(.012,.012,.02,8),'cyan',{p:[.272,.22,-.03],r:[0,0,RX]});
+ a(H,side([[0,0],[.05,.035],[-.26,.2],[-.31,.18]],.035,.008),'armor',{p:[.24,.3,-.03]});
+ a(H,cyl(.008,.008,.24,6),'chrome',{p:[-.2,.42,-.12],r:[-.6,0,0]});
+ /* 바디 */
+ const Bd=J.body;
+ a(Bd,rbox(.5,.22,.38,.05),'frame',{p:[0,.1,0]});
+ for(const s of[-1,1]){a(Bd,side([[.23,.2],[.25,-.14],[.07,-.11],[.05,.2]],.2,.012),'armor',{p:[s*.14,0,0],r:[0,0,s*.1]});
+  a(Bd,rbox(.07,.32,.32,.02),'armor2',{p:[s*.3,.03,0],r:[0,0,s*.16]})}
+ a(Bd,cyl(.12,.14,.3,16),'frame',{p:[0,.36,0]});
+ for(let i=0;i<3;i++)a(Bd,cyl(.15,.15,.03,18),'rubber',{p:[0,.27+i*.08,0]});
+ a(Bd,rbox(.3,.09,.1,.025),'armor',{p:[0,.34,.15]});a(Bd,rbox(.28,.08,.1,.025),'armor',{p:[0,.44,.15]});
+ for(const s of[-1,1]){a(Bd,cyl(.018,.018,.32,8),'chrome',{p:[s*.16,.37,-.07]});a(Bd,cyl(.022,.022,.3,8),'rubber',{p:[s*.1,.36,-.13]})}
+ a(Bd,rbox(1.0,.56,.64,.07),'armor2',{p:[0,.78,-.01]});
+ for(const s of[-1,1]){
+  a(Bd,front([[0,-.26],[.46,-.18],[.54,.1],[.5,.3],[.06,.32],[0,.24]].map(([x,y])=>[x*s,y]),.12,.018,3),'armor',{p:[s*.02,.78,.31],r:[s*-.05,0,0]});
+  a(Bd,rbox(.24,.012,.012,.004),'cyan',{p:[s*.3,.66,.385],r:[0,0,s*.35]});
+  a(Bd,side([[.36,.98],[.41,.88],[.39,.62],[.33,.58]],.24,.014),'armor2',{p:[s*.39,0,0]});
+  a(Bd,rbox(.035,.2,.16,.01),'frame',{p:[s*.53,.74,.12]});for(let i=0;i<4;i++)a(Bd,rbox(.04,.012,.15,.004),'armor2',{p:[s*.54,.66+i*.05,.12]});
+  a(Bd,side([[.22,1.04],[.26,1.28],[.1,1.33],[-.1,1.06]],.11,.012),'armor2',{p:[s*.28,0,0],r:[0,0,s*.12]});
+ }
+ a(Bd,rbox(.012,.46,.012,.004),'cyan',{p:[0,.79,.36]});
+ for(const s of[-1,1]){a(Bd,rbox(.4,.008,.01,.003),'groove',{p:[s*.27,.86,.39],r:[s*-.05,0,s*.08]});a(Bd,rbox(.008,.2,.01,.003),'groove',{p:[s*.4,.76,.385]})}
+ a(Bd,rbox(.36,.16,.06,.02),'frame',{p:[0,.58,.34]});for(let i=0;i<3;i++)a(Bd,rbox(.32,.014,.04,.005),'armor2',{p:[0,.53+i*.045,.36]});
+ a(Bd,side([[.32,1.08],[.42,1.0],[.4,.92],[.3,.96]],.86,.014),'armor',{});
+ a(Bd,rbox(.07,.025,.02,.008),'amber',{p:[.33,.98,.43]});
+ // 등짐·추진기
+ a(Bd,rbox(.72,.56,.32,.07),'armor2',{p:[0,.82,-.5]});
+ for(const s of[-1,1]){a(Bd,rbox(.2,.5,.3,.06),'armor',{p:[s*.34,.86,-.56]});a(Bd,cyl(.1,.15,.22,20),'frame',{p:[s*.34,.5,-.58]});
+  a(Bd,cyl(.11,.11,.02,20),'amber',{p:[s*.34,.39,-.58]});a(Bd,cyl(.04,.04,.3,12),'chrome',{p:[s*.14,1.0,-.68],r:[RX,0,0]})}
+ // 어깨·팔
+ for(const s of[-1,1]){const sh=s<0?J.armR:J.armL,el=s<0?J.elR:J.elL;
+  a(sh,cyl(.13,.13,.16,18),'frame',{p:[-s*.06,0,0],r:[0,0,RX]});
+  a(sh,rbox(.46,.4,.6,.09,4),'armor',{p:[s*.08,.06,0]});
+  a(sh,side([[.31,.25],[.33,.32],[-.31,.36],[-.33,.27]],.5,.014),'armor2',{p:[s*.08,0,0]});
+  a(sh,rbox(.05,.28,.48,.02),'armor2',{p:[s*.32,0,0]});
+  a(sh,rbox(.48,.1,.54,.035),'armor',{p:[s*.1,-.2,.02]});a(sh,rbox(.44,.08,.48,.03),'armor2',{p:[s*.1,-.29,.04]});
+  a(sh,rbox(.012,.06,.34,.004),'amber',{p:[s*.35,.05,0]});for(const z of[-.12,.12])a(sh,rbox(.44,.008,.01,.003),'groove',{p:[s*.08,.255,z]});a(sh,rbox(.008,.008,.56,.003),'groove',{p:[s*.2,.262,0]});a(sh,cyl(.014,.014,.01,8),'cyan',{p:[s*.36,.18,.2],r:[0,0,RX]});
+  a(sh,cyl(.09,.08,.36,14),'frame',{p:[0,-.3,0]});a(sh,cyl(.02,.02,.3,8),'chrome',{p:[s*.07,-.3,-.07]});
+  a(el,new T.SphereGeometry(.11,12,8),'frame',{});
+  a(el,cyl(.022,.022,.3,8),'chrome',{p:[0,-.12,-.13]});
+  a(el,cyl(.08,.09,.44,14),'frame',{p:[0,-.26,0]});
+  a(el,side([[.18,0],[.2,-.44],[-.08,-.48],[-.15,-.04]],.3,.016,3),'armor',{});
+  a(el,rbox(.07,.34,.28,.02),'armor2',{p:[s*.16,-.26,0]});
+  a(el,rbox(.006,.24,.006,.002),'cyan',{p:[s*.2,-.26,.08]});
+  a(el,rbox(.32,.09,.36,.025),'armor2',{p:[0,-.48,0]});
+  a(el,rbox(.2,.18,.2,.04),'frame',{p:[0,-.62,0]});for(let i=0;i<4;i++)a(el,rbox(.04,.1,.05,.012),'rubber',{p:[-.06+i*.04,-.72,.08]});
+ }
+ /* 다리 */
+ a(J.legs,rbox(.5,.2,.36,.05),'frame',{p:[0,1.48,0]});
+ for(const s of[-1,1]){const L=s<0?J.legR:J.legL;
+  a(L.hip,new T.SphereGeometry(.1,12,8),'frame',{});
+  a(L.hip,cyl(.07,.06,.5,14),'frame',{p:[0,-.28,-.02]});a(L.hip,cyl(.02,.02,.34,8),'chrome',{p:[s*.09,-.3,-.07]});
+  a(L.hip,rbox(.2,.38,.1,.035),'armor',{p:[0,-.26,.09]});a(L.hip,rbox(.07,.34,.18,.02),'armor2',{p:[s*.11,-.28,0]});
+  a(L.hip,rbox(.006,.22,.006,.002),'cyan',{p:[s*.05,-.26,.142]});a(L.hip,rbox(.18,.008,.01,.003),'groove',{p:[0,-.14,.142]});
+  a(L.kn,new T.SphereGeometry(.09,12,8),'frame',{});
+  a(L.kn,side([[.06,.12],[.22,.04],[.17,-.14],[.04,-.1]],.22,.014),'armor2',{});
+  a(L.kn,cyl(.06,.075,.6,14),'frame',{p:[0,-.36,0]});a(L.kn,cyl(.02,.02,.4,8),'chrome',{p:[0,-.36,-.11]});
+  a(L.kn,cbox(.3,.62,.36,.05,.72,3),'armor',{p:[0,-.4,.01]});
+  a(L.kn,side([[.21,-.1],[.24,-.44],[.18,-.5],[.15,-.12]],.24,.012),'armor2',{});
+  a(L.kn,rbox(.008,.26,.008,.003),'cyan',{p:[0,-.3,.235]});a(L.kn,rbox(.3,.008,.01,.003),'groove',{p:[0,-.5,.185],r:[-.1,0,0]});a(L.kn,rbox(.008,.4,.01,.003),'groove',{p:[s*.1,-.4,.19],r:[-.12,0,0]});
+  a(L.kn,rbox(.3,.1,.36,.025),'armor2',{p:[0,-.64,0]});
+  a(L.kn,rbox(.18,.14,.03,.01),'frame',{p:[0,-.34,-.19]});a(L.kn,cyl(.03,.03,.01,12),'amber',{p:[0,-.38,-.205],r:[RX,0,0]});
+  a(L.an,new T.SphereGeometry(.075,10,8),'frame',{});
+  a(L.an,side([[-.22,.02],[.32,-.02],[.38,-.12],[-.26,-.12]],.34,.016,3),'armor2',{});
+  a(L.an,side([[.18,-.01],[.36,-.06],[.37,-.12],[.2,-.12]],.32,.012),'armor',{});
+  a(L.an,side([[-.26,-.02],[-.34,-.12],[-.18,-.12]],.26,.01),'armor',{});
+  a(L.an,rbox(.36,.025,.6,.01),'rubber',{p:[0,-.125,.04]});
+ }
+ /* 무기 "말벌": 이름은 덮개 줄무늬와 가는 6연장 총열에만 */
+ const G=J.gun;
+ a(G,rbox(.22,.28,.76,.04),'armor2',{p:[0,0,.2]});
+ a(G,side([[-.1,.15],[.5,.15],[.6,.08],[.6,-.04],[-.1,-.04]],.26,.012),'hazA',{p:[0,.06,0]});
+ for(let i=0;i<4;i++)a(G,side([[i*.14,.162],[.06+i*.14,.162],[.12+i*.14,-.05],[.06+i*.14,-.05]],.27,.0),'hazB',{p:[0,.06,0]});
+ a(G,cyl(.035,.035,.24,12),'frame',{p:[0,.29,.14],r:[RX,0,0]});a(G,cyl(.02,.02,.01,10),'cyan',{p:[0,.29,.265],r:[RX,0,0]});
+ a(G,cyl(.15,.15,.13,24),'frame',{p:[0,-.2,.06],r:[0,0,RX]});a(G,cyl(.152,.152,.02,24),'chrome',{p:[0,-.2,.06],r:[0,0,RX]});
+ const br=new T.Group();br.position.set(0,0,.62);G.add(br);J.barrel=br;
+ for(let i=0;i<6;i++){const q=i*Math.PI/3;a(br,cyl(.022,.022,.66,10),'chrome',{p:[Math.cos(q)*.07,Math.sin(q)*.07,.3],r:[RX,0,0]})}
+ for(const z of[.08,.36,.6])a(br,cyl(.12,.12,.04,20),'frame',{p:[0,0,z],r:[RX,0,0]});
+ a(br,new T.TorusGeometry(.1,.008,6,24),'amber',{p:[0,0,.625]});
+ const armorL=A.finish();
+ return{root:J.root,J,armorL,animate:(t,w)=>{poseBiped(J,t,w);br.rotation.z=t*(w?3:1)},stats:()=>countStats(J.root)}}
+
+/* ───────── 시안 2: SpriteCook 디자인 그림 + 표면 무늬 그림 ───────── */
+function mapsFrom(img){
+ const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.drawImage(img,0,0,N,N);
+ const src=g.getImageData(0,0,N,N).data,L=new Float32Array(N*N);for(let i=0;i<N*N;i++)L[i]=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;
+ const at=(x,y)=>L[((y+N)%N)*N+((x+N)%N)];
+ const nc=document.createElement('canvas');nc.width=nc.height=N;const ng=nc.getContext('2d'),nd=ng.createImageData(N,N);
+ const rc=document.createElement('canvas');rc.width=rc.height=N;const rg=rc.getContext('2d'),rd=rg.createImageData(N,N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(at(x+1,y-1)+2*at(x+1,y)+at(x+1,y+1))-(at(x-1,y-1)+2*at(x-1,y)+at(x-1,y+1));
+  const dy=(at(x-1,y+1)+2*at(x,y+1)+at(x+1,y+1))-(at(x-1,y-1)+2*at(x,y-1)+at(x+1,y-1));
+  let nx=-dx*2.2,ny=dy*2.2,nz=1;const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;const i=(y*N+x)*4;
+  nd.data[i]=(nx*.5+.5)*255;nd.data[i+1]=(ny*.5+.5)*255;nd.data[i+2]=(nz*.5+.5)*255;nd.data[i+3]=255;
+  const r=Math.min(1,Math.max(.12,.75-L[y*N+x]*1.1));rd.data[i]=rd.data[i+1]=rd.data[i+2]=r*255;rd.data[i+3]=255}
+ ng.putImageData(nd,0,0);rg.putImageData(rd,0,0);
+ const tx=(cvs,srgb)=>{const t=new T.CanvasTexture(cvs);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;return t};
+ return{map:tx(c,true),normal:tx(nc),rough:tx(rc)}}
+function matsB(X){const M={};
+ const S=(k,o,ud={})=>{M[k]=new T.MeshStandardMaterial({flatShading:true,...o});M[k].userData=ud};
+ S('armor',{color:new T.Color().setRGB(1.25,1.3,1.38),map:X.map,normalMap:X.normal,normalScale:new T.Vector2(1,1),roughnessMap:X.rough,roughness:1,metalness:.78},{armor:1});
+ S('armor2',{color:new T.Color().setRGB(.95,.98,1.05),map:X.map,normalMap:X.normal,roughnessMap:X.rough,roughness:1,metalness:.75},{armor:1});
+ S('frame',{color:new T.Color().setRGB(.42,.43,.46),map:X.map,normalMap:X.normal,roughnessMap:X.rough,roughness:1.1,metalness:.6});
+ S('chrome',{color:0xc4c9d0,metalness:1,roughness:.2,flatShading:false});
+ S('rubber',{color:0x0b0c0e,metalness:.1,roughness:.85});
+ S('amber',{color:0x2a1800,emissive:0xf2b134,emissiveIntensity:2.6},{glow:1});
+ S('cyan',{color:0x05161a,emissive:0x7fe8ff,emissiveIntensity:2.4},{glow:1});
+ S('hazA',{color:new T.Color().setRGB(1.6,1.05,.3),map:X.map,normalMap:X.normal,metalness:.3,roughness:.6},{armor:1});
+ S('hazB',{color:0x141518,metalness:.3,roughness:.6},{armor:1});
+ return M}
+/* 그림처럼 모서리를 크게 깎은 다면체 판 */
+const fb=(w,h,d,ch=.06,top=1)=>cbox(w,h,d,ch,top,1);
+function buildB(X){
+ const J=skeleton(),M=matsB(X),A=Asm(M,{boxUV:true,tile:1.15}),a=A.add;
+ /* 머리: 그림의 둥근 투구(다면체 반구) + 가로 바이저 */
+ const H=J.head;
+ a(H,cyl(.09,.1,.16,8),'frame',{p:[0,.03,0]});
+ a(H,new T.IcosahedronGeometry(.22,1),'armor',{p:[0,.26,-.01],s:[.98,.84,1.08]});
+ a(H,fb(.34,.07,.12,.025),'frame',{p:[0,.26,.17]});
+ a(H,fb(.3,.026,.04,.01),'amber',{p:[0,.262,.22]});
+ a(H,side([[.24,.2],[.26,.14],[.18,.06],[.08,.07],[.1,.2]],.28,.0),'armor2',{});
+ for(const s of[-1,1])a(H,cyl(.06,.07,.08,6),'armor2',{p:[s*.215,.24,0],r:[0,0,RX]});
+ a(H,cyl(.02,.02,.01,6),'cyan',{p:[.262,.24,0],r:[0,0,RX]});
+ /* 바디: 각진 가슴, 청록 줄빛, 드러난 허리 뼈대 */
+ const Bd=J.body;
+ a(Bd,fb(.5,.24,.4,.07),'frame',{p:[0,.1,0]});
+ a(Bd,front([[-.14,.2],[.14,.2],[.1,-.12],[-.1,-.12]],.14,0),'armor',{p:[0,.02,.2]});
+ for(const s of[-1,1])a(Bd,fb(.12,.3,.34,.05),'armor2',{p:[s*.29,.04,0],r:[0,0,s*.14]});
+ a(Bd,cyl(.13,.15,.32,8),'frame',{p:[0,.36,0]});
+ for(let i=0;i<4;i++)a(Bd,cyl(.05,.05,.3,6),'rubber',{p:[-.09+i*.06,.37,.1]});
+ a(Bd,fb(.98,.56,.64,.14,1.14),'armor2',{p:[0,.8,-.02]});
+ for(const s of[-1,1]){
+  a(Bd,front([[.02,-.24],[.36,-.2],[.5,-.02],[.48,.26],[.1,.3],[.02,.18]].map(([x,y])=>[x*s,y]),.14,.0),'armor',{p:[0,.8,.3],r:[s*-.04,0,0]});
+  a(Bd,front([[.06,-.02],[.2,.06],[.2,.085],[.06,.005]].map(([x,y])=>[x*s,y]),.02,0),'cyan',{p:[s*.1,.78,.375]});
+  a(Bd,rbox(.014,.16,.014,.005),'cyan',{p:[s*.44,.86,.32],r:[0,0,s*.3]});
+  a(Bd,fb(.14,.36,.5,.05),'armor',{p:[s*.47,.78,0]});
+ }
+ a(Bd,fb(.22,.22,.16,.05),'armor',{p:[0,.5,.24]});
+ a(Bd,front([[-.3,.0],[.3,.0],[.22,.16],[-.22,.16]],.5,0),'armor2',{p:[0,1.04,0]});
+ a(Bd,fb(.7,.56,.32,.1),'armor2',{p:[0,.82,-.5]});
+ for(const s of[-1,1]){a(Bd,fb(.22,.46,.3,.06),'armor',{p:[s*.34,.86,-.58]});a(Bd,cyl(.1,.15,.22,8),'frame',{p:[s*.34,.5,-.58]});a(Bd,cyl(.11,.11,.02,8),'amber',{p:[s*.34,.39,-.58]})}
+ // 어깨: 그림의 큰 다면체 어깨
+ for(const s of[-1,1]){const sh=s<0?J.armR:J.armL,el=s<0?J.elR:J.elL;
+  a(sh,cyl(.14,.14,.16,8),'frame',{p:[-s*.06,0,0],r:[0,0,RX]});
+  a(sh,new T.DodecahedronGeometry(.3,0),'armor',{p:[s*.1,.08,0],s:[.95,.82,1.12],r:[0,0,s*.15]});
+  a(sh,fb(.16,.3,.5,.05),'armor2',{p:[s*.3,-.06,0]});
+  a(sh,rbox(.012,.16,.012,.004),'cyan',{p:[s*.38,-.02,.16]});
+  a(sh,fb(.42,.12,.46,.04),'armor2',{p:[s*.1,-.24,.02]});
+  a(sh,cyl(.1,.09,.36,8),'frame',{p:[0,-.3,0]});
+  a(el,new T.IcosahedronGeometry(.12,0),'frame',{});
+  a(el,cyl(.09,.1,.44,8),'frame',{p:[0,-.26,0]});
+  a(el,fb(.3,.46,.32,.08,.86),'armor',{p:[0,-.26,.02]});
+  a(el,fb(.12,.3,.22,.04),'armor2',{p:[s*.16,-.24,0]});
+  a(el,fb(.3,.1,.34,.03),'armor2',{p:[0,-.5,0]});
+  a(el,fb(.2,.18,.2,.05),'frame',{p:[0,-.62,0]});for(let i=0;i<4;i++)a(el,fb(.045,.11,.05,.012),'rubber',{p:[-.065+i*.043,-.72,.08]});
+ }
+ /* 다리: 굵은 종아리, 계단식 큰 발 */
+ a(J.legs,fb(.52,.22,.38,.07),'frame',{p:[0,1.48,0]});
+ for(const s of[-1,1]){const L=s<0?J.legR:J.legL;
+  a(L.hip,new T.IcosahedronGeometry(.11,0),'frame',{});
+  a(L.hip,cyl(.08,.07,.5,8),'frame',{p:[0,-.28,-.02]});
+  a(L.hip,fb(.26,.42,.2,.06,1.08),'armor',{p:[0,-.27,.06]});
+  a(L.hip,rbox(.012,.14,.012,.004),'cyan',{p:[s*.06,-.24,.165]});
+  a(L.kn,new T.IcosahedronGeometry(.1,0),'frame',{});
+  a(L.kn,fb(.22,.2,.12,.04),'armor2',{p:[0,0,.12]});
+  a(L.kn,cyl(.07,.08,.6,8),'frame',{p:[0,-.36,0]});
+  a(L.kn,fb(.34,.66,.4,.09,.74),'armor',{p:[0,-.38,.01]});
+  a(L.kn,front([[-.1,.0],[.1,0],[.08,-.32],[-.08,-.32]],.06,0),'armor2',{p:[0,-.14,.22]});
+  a(L.kn,rbox(.012,.18,.012,.004),'cyan',{p:[s*.12,-.34,.21]});
+  a(L.kn,fb(.34,.12,.42,.04),'armor2',{p:[0,-.63,0]});
+  a(L.an,new T.IcosahedronGeometry(.08,0),'frame',{});
+  a(L.an,fb(.38,.12,.56,.04),'armor2',{p:[0,-.07,.04]});
+  a(L.an,fb(.32,.08,.22,.03),'armor',{p:[0,0,.18]});
+  a(L.an,fb(.36,.1,.2,.035),'armor',{p:[0,-.05,.3]});
+  a(L.an,fb(.28,.1,.16,.03),'armor',{p:[0,-.06,-.22]});
+ }
+ /* 무기 */
+ const G=J.gun;
+ a(G,fb(.24,.3,.76,.05),'armor2',{p:[0,0,.2]});
+ a(G,fb(.27,.14,.32,.03),'hazA',{p:[0,.14,.12]});
+ for(let i=0;i<3;i++)a(G,side([[-.02+i*.11,.212],[.03+i*.11,.212],[.08+i*.11,.068],[.03+i*.11,.068]],.275,0),'hazB',{});
+ a(G,fb(.12,.1,.24,.025),'frame',{p:[0,.25,.36]});
+ a(G,cyl(.15,.15,.13,8),'frame',{p:[0,-.2,.06],r:[0,0,RX]});
+ const br=new T.Group();br.position.set(0,0,.62);G.add(br);J.barrel=br;
+ for(let i=0;i<6;i++){const q=i*Math.PI/3;a(br,cyl(.026,.026,.6,8),'chrome',{p:[Math.cos(q)*.075,Math.sin(q)*.075,.28],r:[RX,0,0]})}
+ for(const z of[.06,.5])a(br,cyl(.13,.13,.06,8),'frame',{p:[0,0,z],r:[RX,0,0]});
+ a(br,new T.TorusGeometry(.105,.009,4,8),'amber',{p:[0,0,.535]});
+ const armorL=A.finish();
+ return{root:J.root,J,armorL,animate:(t,w)=>{poseBiped(J,t,w);br.rotation.z=t*(w?3:1)},stats:()=>countStats(J.root)}}
+
+/* ───────── 성능 숫자 ───────── */
+function countStats(root,legacy){let calls=0,tris=0;const hosts=new Map();
+ root.traverse(o=>{if(!(o.isMesh||o.isLineSegments))return;let v=true;for(let p=o;p;p=p.parent)if(!p.visible){v=false;break}if(!v)return;
+  calls++;const g=o.geometry,n=g.index?g.index.count:g.attributes.position.count;if(o.isMesh)tris+=n/3;
+  if(legacy){let h=o.parent;while(h&&(h.isMesh||h.isLineSegments))h=h.parent;const kind=o.isLineSegments?'e':o.material.type==='ShaderMaterial'?'h':o.material.blending===T.AdditiveBlending?'g':o.material.emissive&&o.material.emissiveIntensity>0?'v':'t';
+   if(!hosts.has(h))hosts.set(h,new Set());hosts.get(h).add(kind)}});
+ let merged=0;for(const s of hosts.values())merged+=s.size;
+ return{calls,tris:Math.round(tris),merged:legacy?merged:calls}}
+
+/* ───────── 세 무대 만들기 ───────── */
+const VIEWS=[];
+function addView(name,sub,R){const s=makeStage();s.add(R.root);R.root.traverse(o=>{if(o.isMesh)o.castShadow=o.castShadow!==false});VIEWS.push({name,sub,R,scene:s,cam:new T.PerspectiveCamera(30,1,.1,100),deb:[]})}
+addView('지금','셀 음영 + 외곽선',buildCurrent());
+addView('시안 1','코드만 · 매끈한 미래형',buildA());
+const img=new Image();img.src='assets/armor-spritecook.jpg';await img.decode();
+addView('시안 2','그림 AI + 코드 · 거친 군용형',buildB(mapsFrom(img)));
+/* (선택) 3D 생성 AI 결과: assets/gen3d.glb가 있으면 네 번째 칸에 같은 조명으로 넣음. 한 덩어리라 걷기·파손은 안 됨 */
+try{const r=await fetch('assets/gen3d.glb');if(r.ok){const gl=await new GLTFLoader().parseAsync(await r.arrayBuffer(),'');const m=gl.scene,box=new T.Box3().setFromObject(m),sz=box.getSize(new T.Vector3());
+ const k=3.3/sz.y;m.scale.setScalar(k);box.setFromObject(m);const c=box.getCenter(new T.Vector3());m.position.set(-c.x,-box.min.y,-c.z);const root=new T.Group();root.add(m);
+ root.traverse(o=>{if(o.isMesh)o.castShadow=true});addView('3D 생성 AI',window.GEN3D_LABEL||'Meshy · 그림 → 3D 한 덩어리',{root,armorL:[],animate:()=>{},stats:()=>countStats(root)})}}catch(e){console.warn('gen3d',e)}
+for(const v of VIEWS)v.cam.layers.enableAll();
+
+/* ───────── 조작 ───────── */
+let CAM='near',SPIN=true,WALK=false,DMG=false,yaw=-.6,pitch=.12,drag=null;
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{CAM=b.dataset.cam;document.querySelectorAll('[data-cam]').forEach(x=>x.classList.toggle('on',x===b))});
+const tg=(id,f)=>{const b=document.getElementById(id);b.onclick=()=>{const v=f();b.classList.toggle('on',v)}};
+tg('spin',()=>SPIN=!SPIN);tg('walk',()=>WALK=!WALK);
+tg('dmg',()=>{DMG=!DMG;for(const v of VIEWS){for(const m of v.R.armorL){m.visible=!DMG;if(DMG)dropPlate(v,m)}if(!DMG){for(const d of v.deb)v.scene.remove(d.m);v.deb=[]}}return DMG});
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.008;pitch=Math.max(-.2,Math.min(.9,drag.pitch+(e.clientY-drag.y)*.005))});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+/* 장갑판이 떨어지는 조각: 원래 판을 복사해 바닥으로 떨어뜨림 */
+function dropPlate(v,m){m.updateWorldMatrix(true,false);const c=new T.Mesh(m.geometry,m.material);c.castShadow=true;m.matrixWorld.decompose(c.position,c.quaternion,c.scale);
+ v.scene.add(c);v.deb.push({m:c,vx:(Math.random()-.3)*.6,vy:.4+Math.random()*.6,vz:(Math.random()-.2)*.8,w:new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(6),rest:false})}
+function tickDeb(v,dt){for(const d of v.deb){if(d.rest)continue;d.vy-=9.8*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;
+ d.m.rotateOnWorldAxis(d.w.clone().normalize(),d.w.length()*dt);if(d.m.position.y<.08){d.m.position.y=.08;if(Math.abs(d.vy)<1.2){d.rest=true}else{d.vy*=-.3;d.vx*=.5;d.vz*=.5;d.w.multiplyScalar(.4)}}}}
+
+/* ───────── 화면 나누기와 그리기 ───────── */
+const LBL=document.getElementById('labels');
+function layout(){const w=cv.clientWidth,h=cv.clientHeight,ph=PHONE();
+ const n=VIEWS.length;return VIEWS.map((v,i)=>ph?{x:0,y:i*h/n,w,h:h/n}:{x:i*w/n,y:0,w:w/n,h})}
+function resize(){if(PHONE())cv.style.height=(320*VIEWS.length)+'px';else cv.style.height='';const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false)}
+addEventListener('resize',resize);resize();
+let last=performance.now(),t=0,fpsN=0,fpsT=0,statTick=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(SPIN&&!drag&&CAM==='near')yaw+=dt*.35;
+ const L=layout(),H=cv.clientHeight,ph=PHONE();
+ for(let i=0;i<VIEWS.length;i++){const v=VIEWS[i],r=L[i];v.R.animate(t,WALK);tickDeb(v,dt);
+  const c=v.cam;c.aspect=r.w/r.h;
+  if(CAM==='near'){c.fov=30;const d=ph?9:7.6,cy=1.6;c.position.set(Math.sin(yaw)*Math.cos(pitch)*d,cy+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);c.lookAt(0,cy-.05,0)}
+  else{ // 전투 화면과 같은 옆 15° 시점, 로봇이 실제 전투에서 보이는 키(PC 약 215px, 폰 약 110px)
+   c.fov=30;const px=ph?110:215,half=3.3*r.h/(2*px),d=half/Math.tan(15*Math.PI/180),el=15*Math.PI/180;c.position.set(-Math.cos(el)*d,1.6+Math.sin(el)*d,.6);c.lookAt(0,1.6,0)}
+  c.updateProjectionMatrix();
+  const y=H-r.y-r.h;ren.setViewport(r.x,y,r.w,r.h);ren.setScissor(r.x,y,r.w,r.h);ren.render(v.scene,c)}
+ fpsN++;fpsT+=dt;if(fpsT>.5){document.getElementById('fps').textContent=`${Math.round(fpsN/fpsT)}fps`;fpsN=0;fpsT=0}
+ if((statTick++%30)===0)labels(L);
+ requestAnimationFrame(frame)}
+function labels(L){LBL.innerHTML='';VIEWS.forEach((v,i)=>{const r=L[i],s=v.R.stats(),d=document.createElement('div');d.className='vl';
+ d.style.left=(18+r.x)+'px';d.style.top=r.y+'px';d.style.width=r.w+'px';d.style.height=r.h+'px';
+ const draw=i===0?`그리기 ${s.calls}회 (게임 안에서 합치면 약 ${s.merged}회)`:`그리기 ${s.calls}회`;
+ d.innerHTML=`<b>${v.name}</b>${v.sub}<div class="st" style="bottom:8px">${draw} · 삼각형 ${(s.tris/1000).toFixed(1)}천 개</div>`;LBL.appendChild(d);
+ const p=document.getElementById('perf'+i);if(p)p.textContent=`로봇 한 대: ${draw}, 삼각형 ${s.tris.toLocaleString()}개.`+(i===2?' 무늬 그림 3장(색·요철·광택, 각 512px)을 160종이 함께 씀.':i===1?' 그림 파일 없음(작은 잡티 무늬 1장도 코드로 만듦).':'')})}
+window.__ready=true;requestAnimationFrame(frame);
+</script>
+</body></html>
