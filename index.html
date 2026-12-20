@@ -120,7 +120,8 @@ function step(F,R,dt,rng,ev=()=>{}){
   return true});
 }
 const over=(F,R)=>R[0].body<=0||R[1].body<=0||F.t>=LIMIT;
-const winner=R=>R[0].body>=R[1].body?0:1;
+// 바디가 같으면(동시 파괴 포함) 하체+웨폰 합으로, 그래도 같으면 동전 던지기
+const winner=(R,rng=Math.random)=>{const d=R[0].body-R[1].body||(R[0].leg+R[0].wep)-(R[1].leg+R[1].wep);return d?(d>0?0:1):(rng()<.5?0:1)};
 const repair=(r,part)=>{r[part]+=(MAX[part]-r[part])*FIX};
 /*SIM-END*/
 
@@ -252,10 +253,11 @@ function panel(){
  }else if(S.ph==='break'){
   const [a,b]=R(),alive=a.body>0,foe=W[b.type];
   const seen=[...new Set(S.seen)].join(', ');
+  const fixable=['body','leg','wep'].filter(k=>pc(a,k)<100);
   p.innerHTML=`<h2>${S.last?'라운드를 내줬습니다':'라운드를 따냈습니다'}</h2>
   <p class="info"><b>상대 분석</b><br>${foe.bot}: ${arm(b)}, ${W[LOSES[b.type]].n}에 약함${b.body>0?`<br>남은 상태: 바디 ${pc(b,'body')}%, 하체 ${pc(b,'leg')}%, 웨폰 ${pc(b,'wep')}%`:'<br>파괴됨. 다음에는 다른 로봇이 나옵니다.'}<br>지금까지 본 무기: ${seen}</p>
   <p><b>교체와 수리 중 하나만 할 수 있습니다.</b></p>
-  ${alive?'<div class="grid fix">'+['body','leg','wep'].map(k=>{const aft=Math.round((a[k]+(MAX[k]-a[k])*FIX)/MAX[k]*100);return`<button data-c="fix:${k}" aria-pressed="${choice==='fix:'+k}" ${pc(a,k)>=100?'disabled':''}><b>${PN[k]} 수리</b><small>${pc(a,k)}% → ${aft}%<br>${W[a.type].bot} 계속 출전</small></button>`}).join('')+'</div>':''}
+  ${alive&&fixable.length?`<div class="grid fix" style="grid-template-columns:repeat(${fixable.length},minmax(0,1fr))">`+fixable.map(k=>{const aft=Math.round((a[k]+(MAX[k]-a[k])*FIX)/MAX[k]*100);return`<button data-c="fix:${k}" aria-pressed="${choice==='fix:'+k}"><b>${PN[k]} 수리</b><small>${pc(a,k)}% → ${aft}%<br>${W[a.type].bot} 계속 출전</small></button>`}).join('')+'</div>':''}
   <div class="grid">
   ${S.team[0].map((r,i)=>i===S.on[0]||r.body<=0?'':`<button data-c="swap:${i}" aria-pressed="${choice==='swap:'+i}"><canvas data-bot="${r.type}" data-r="${i}"></canvas><b>${W[r.type].bot} 투입</b><small>${arm(r)} · 바디 ${pc(r,'body')}%<br>강함: ${W[BEATS[r.type]].n}</small></button>`).join('')}</div>
   <button class="go" id="next" ${choice?'':'disabled'}>${choice?'다음 라운드':'하나를 고르세요'}</button>`;
@@ -281,6 +283,8 @@ function foeMove(mine){
 }
 function finish(){
  S.last=winner(R());S.win[S.last]++;
+ // 라운드가 끝나면 날아가던 탄과 상태이상(불길 포함)을 치움
+ S.F.shots=[];for(const u of S.F.p)Object.assign(u,{dot:0,heat:0,stun:0,ice:0,acid:0,vx:0,vy:0});
  if(S.win[S.last]===2){S.ph='end';if(!S.last){S.tix++;saveTix()}}else S.ph='break';
  render();scrollTo(0,0);
 }
@@ -308,7 +312,7 @@ function loop(ms){
  draw(t,dt);requestAnimationFrame(loop);
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,choice}));
-const boot=d=>{if(d?.S){S=d.S;choice=d.choice;if(S.ph!=='pick'&&!('el' in S)){S={ph:'pick',sel:[],el:'fire',tix:S.tix,speed:1}}S.el=S.el||'fire'}render();document.fonts?.ready.then(thumbs);requestAnimationFrame(loop)};
+const boot=d=>{if(d?.S){S=d.S;choice=d.choice;if(S.ph!=='pick'&&!('el' in S)){S={ph:'pick',sel:[],el:'fire',tix:S.tix,speed:1}}S.el=S.el||'fire';if(S.F&&S.ph!=='fight'){S.F.shots=[];for(const u of S.F.p)u.dot=0}}render();document.fonts?.ready.then(thumbs);requestAnimationFrame(loop)};
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script></body></html>
