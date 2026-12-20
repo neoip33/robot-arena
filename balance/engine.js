@@ -403,7 +403,7 @@ function useUlt(R, F, i, rnd) {
   me.ultUsed = true; F.log.ult[i]++;
   // 상대가 피할 수 있는 상태면 덜 들어감
   const lat = latSpeed(R, F, 1 - i, false) * judgeOf(R, F, 1 - i);
-  const dodge = Math.min(0.6, 0.035 * lat);
+  const dodge = Math.min(U.회피_최대 ?? 0.6, (U.회피_계수 ?? 0.035) * lat);
   const dmg = ob.max.body * U.바디_피해_비율 * (1 - dodge);
   applyDamage(R, F, 1 - i, 'body', null, dmg, null);
 }
