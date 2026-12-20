@@ -97,10 +97,25 @@ function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
 function brain(bot) { return C.headGrade[bot.t.head > 0 || bot.hp.head <= 0 ? 1 : (bot.b.headGrade || 3)]; }
 function headMul(bot, k) { return (bot.hp.head <= 0 ? C.headDead[k] : 1) * (bot.t.head > 0 ? C.headStun[k] : 1); }
 
-function create(buildA, buildB, seed) {
+// 도시 맵(서울 도심·부산 항구): 맵 스레드 layout.json의 엄폐물을 전투 좌표(x 0~40, y 0~8.4)로 옮김. w×d 상자 판정.
+// 규칙은 config/rules.json 밸런스.맵.도시·부산 (BALANCE.md 16·22장): 건물 4채 내구 300, 앞줄 낮은 엄폐물은 35%만 가림
+const MAPS = {
+  city: { rule: 'city', covers: [
+    { id: 'shopL', type: 'shop2f', x: 11, y: 0.6, w: 7, d: 2.4, hp: 300, block: 1 }, { id: 'shopR', type: 'shop2f', x: 29, y: 0.6, w: 7, d: 2.4, hp: 300, block: 1 },
+    { id: 'busL', type: 'busStop', x: 15, y: 7.5, w: 3.2, d: 1.2, hp: 300, block: .35 }, { id: 'busR', type: 'busStop', x: 25, y: 7.5, w: 3.2, d: 1.2, hp: 300, block: .35 },
+    { id: 'carL', type: 'car', x: 3, y: 8.0, w: 4.2, d: 1.8, hp: 200, block: .35 }] },
+  busan: { rule: 'city', water: 8.8, covers: [
+    { id: 'stackL', type: 'containerStack', x: 13.5, y: 1.0, w: 6.1, d: 2.44, hp: 300, block: 1 }, { id: 'stackR', type: 'containerStack', x: 26.5, y: 1.0, w: 6.1, d: 2.44, hp: 300, block: 1 },
+    { id: 'tankL', type: 'storageTank', x: 5.5, y: 1.2, w: 3.2, d: 3.2, hp: 300, block: 1 }, { id: 'tankR', type: 'storageTank', x: 34.5, y: 1.2, w: 3.2, d: 3.2, hp: 300, block: 1 },
+    { id: 'openL', type: 'openTop', x: 10, y: 7.2, w: 6.1, d: 2.44, hp: 150, block: .35 }, { id: 'openR', type: 'openTop', x: 30, y: 7.2, w: 6.1, d: 2.44, hp: 150, block: .35 }] } };
+// 건물 = 탄이 엄폐물에 주는 피해 배율, 관통 = 뒤의 로봇에게 들어가는 비율, 넘김 = 위로 넘어가 엄폐를 무시할 확률
+const CITY_RULE = { 소구경: { b: .3, p: 0 }, 대구경: { b: 2, p: .8 }, 미사일: { b: 1.5, p: .35, over: .5 }, 화학: { b: .3, p: .25 }, 근접: { b: 0, p: 1 } };
+function create(buildA, buildB, seed, opt) {
   const R = rng(seed == null ? (Math.random() * 1e9) | 0 : seed);
   const A = makeBot(buildA, 5, 1), B = makeBot(buildB, C.arena - 5, -1);
-  return { C, R, A, B, time: 0, over: false, winner: null, events: [], covers: C.covers.map(c => ({ ...c, max: c.hp })) };
+  const M = opt && MAPS[opt.map];
+  return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0,
+    covers: (M ? M.covers : C.covers).map(c => ({ ...c, r: c.r || Math.max(c.w, c.d) / 2, max: c.hp })) };
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -111,8 +126,17 @@ function sideOf(b, a, part) { const h = part === 'legs' ? b.hL : b.hT, rel = Mat
   return rel <= C.side.정면.deg ? '정면' : rel <= C.side.측면.deg ? '측면' : '후면'; }
 function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그 엄폐물
   const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
-  for (const c of S.covers) { if (c.hp <= 0) continue; const t = ((c.x - a.x) * dx + (c.y - a.y) * dy) / L2; if (t < .15 || t > .92) continue;
+  for (const c of S.covers) { if (c.hp <= 0) continue;
+    if (c.w) {   // 상자: 선분이 [.15, .92] 구간에서 상자를 지나는지(슬랩 방식)
+      let t0 = .15, t1 = .92; for (const [o, dd, lo, hi] of [[a.x, dx, c.x - c.w / 2, c.x + c.w / 2], [a.y, dy, c.y - c.d / 2, c.y + c.d / 2]]) {
+        if (Math.abs(dd) < 1e-9) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let u0 = (lo - o) / dd, u1 = (hi - o) / dd; if (u0 > u1) [u0, u1] = [u1, u0]; t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); }
+      if (t0 <= t1) return c; continue; }
+    const t = ((c.x - a.x) * dx + (c.y - a.y) * dy) / L2; if (t < .15 || t > .92) continue;
     const px = a.x + dx * t - c.x, py = a.y + dy * t - c.y; if (px * px + py * py < c.r * c.r) return c; }
+  // 도시: 건물 바로 옆(1.5m 안)에 붙어 선 로봇은 쏘는 쪽에 건물이 있으면 건물이 먼저 맞음(뒷줄 건물은 경기 구역 끝이라 뒤로 숨을 자리가 없음)
+  if (S.rule === 'city') for (const c of S.covers) { if (c.hp <= 0 || !c.w || c.block < 1) continue;
+    const ex = Math.max(0, Math.abs(b.x - c.x) - c.w / 2), ey = Math.max(0, Math.abs(b.y - c.y) - c.d / 2);
+    if (Math.hypot(ex, ey) < 1.5 && (c.x - b.x) * (a.x - b.x) > 0 && Math.abs(c.x - b.x) > c.w / 2 - 1) return c; }
   return null;
 }
 function order(S, who, kind) {        // 이동 지시: 붙어라 / 벌려라 / 피해라
@@ -168,9 +192,13 @@ function shoot(S, a, b, aw, bw, w) {
     const p = Math.min(C.dodgeMax, perp * travel / C.dodgeK * brain(b).dodge) * headMul(b, 'dodge');
     if (R() < p) { a.st.dodged++; b.st.iDodged++; ev.res = 'dodge'; return; }
   }
-  if (ranged) { const c = coverBetween(S, a, b); if (c) {   // 엄폐물이 대신 맞음
-    const cd = w.dmg * (w.kind === '대구경' ? 2 : w.kind === '화학' ? 1.5 : 1); c.hp = Math.max(0, c.hp - cd); ev.res = 'cover'; ev.cover = c.id; ev.dmg = cd; b.st.covered = (b.st.covered || 0) + 1;
-    if (c.hp <= 0) S.events.push({ t: S.time, type: 'coverBroken', id: c.id }); return; } }
+  let passMul = 1;
+  if (ranged) { const c = coverBetween(S, a, b); const CR = S.rule === 'city' ? CITY_RULE[w.kind] || { b: 1, p: 0 } : null;
+    if (c && (!CR || ((c.block == null || R() < c.block) && !(CR.over && R() < CR.over)))) {   // 엄폐물이 대신 맞음(도시: 낮은 엄폐물은 일부만 가리고, 미사일은 절반이 위로 넘어감)
+    const cd = w.dmg * (CR ? CR.b : w.kind === '대구경' ? 2 : w.kind === '화학' ? 1.5 : 1); c.hp = Math.max(0, c.hp - cd); ev.cover = c.id; ev.coverDmg = cd;
+    if (c.hp <= 0) S.events.push({ t: S.time, type: 'coverBroken', id: c.id });
+    if (!CR || !CR.p) { ev.res = 'cover'; ev.dmg = cd; b.st.covered = (b.st.covered || 0) + 1; return; }
+    passMul = CR.p; ev.through = CR.p; } }   // 도시: 대구경 80%·미사일 35%·화학 25%는 건물을 뚫고 뒤의 로봇에게
   a.st.hits++; b.st.enemyHits++;
   // 맞는 부위 = 전투 화면에서 보이는 면적 비율. 조립 화면이 도트에서 센 값(b.area: 바디·하체·무기·머리·방패)을 그대로 씀
   let u = R(), part = 'body'; const area = b.b.area || b.L.area, P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
@@ -197,6 +225,7 @@ function shoot(S, a, b, aw, bw, w) {
   ev.part = part;
   let dmg = w.dmg * (w.kind === '근접' ? 1 : ammo.dmg);
   if (w.kind === '소구경') dmg *= d <= w.range ? 1 - .4 * d / w.range : .3;
+  dmg *= passMul;
   if (w.kind === '근접' && a.t.slowAtk > 0) dmg *= 1;
   // 방패가 가린 부위면 방패가 먼저 받음(정면)
   const covered = b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield);
@@ -224,7 +253,8 @@ function shoot(S, a, b, aw, bw, w) {
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
   if (w.kind === '대구경') {   // 넉백: 무거울수록 덜 밀림. 벽(돔 가장자리)에 막힘
     const mass = b.ld.tot + C.knock.legMass[b.b.legs], push = C.knock.k * dmg / mass, ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1);
-    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(C.depth - 1, b.y + uy * push)); ev.push = push; }
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water ? uy * push + push * .3 : uy * push))); ev.push = push;
+    if (S.water && b.y > S.water && !b.dead) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.drown = true; S.events.push({ t: S.time, type: 'drown', who: bw }); } }
 }
 
 function stepBot(S, a, b, aw, bw, dt) {
@@ -252,7 +282,9 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (a.L.turn < 120) { const walls = [[1, a.y], [C.arena - 1, a.y], [a.x, 1], [a.x, C.depth - 1]].sort((p, q) => Math.hypot(p[0] - a.x, p[1] - a.y) - Math.hypot(q[0] - a.x, q[1] - a.y));
       gx = walls[0][0]; gy = walls[0][1]; mode = '벽 등지기'; }
     else { const cs = S.covers.filter(c => c.hp > 0).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
-      if (cs) { const ca = Math.atan2(cs.y - b.y, cs.x - b.x); gx = cs.x + Math.cos(ca) * (cs.r + 1.2); gy = cs.y + Math.sin(ca) * (cs.r + 1.2); mode = '엄폐'; }
+      if (cs) { const ca = Math.atan2(cs.y - b.y, cs.x - b.x), ux = Math.cos(ca), uy = Math.sin(ca);
+        const rr = cs.w ? Math.min(cs.w / 2 / Math.max(1e-3, Math.abs(ux)), cs.d / 2 / Math.max(1e-3, Math.abs(uy))) : cs.r;   // 상자는 상대 반대쪽 면 바로 뒤
+        gx = cs.x + ux * (rr + 1.2); gy = cs.y + uy * (rr + 1.2); mode = '엄폐'; }
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
   a.mode = mode;
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
@@ -272,7 +304,9 @@ function stepBot(S, a, b, aw, bw, dt) {
   a.hT = turnTo(a.hT, toE, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
   a.vx = vx; a.vy = vy;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
-  for (const c of S.covers) { if (c.hp <= 0) continue; const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + .6) { a.x = c.x + ox / (od || 1) * (c.r + .6); a.y = c.y + oy / (od || 1) * (c.r + .6); } }
+  for (const c of S.covers) { if (c.hp <= 0) continue;
+    if (c.w) { const hx = c.w / 2 + .6, hy = c.d / 2 + .6, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) { if (hx - Math.abs(ox) < hy - Math.abs(oy)) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = c.y + Math.sign(oy || 1) * hy; } continue; }
+    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + .6) { a.x = c.x + ox / (od || 1) * (c.r + .6); a.y = c.y + oy / (od || 1) * (c.r + .6); } }
   const nd = dist(a, b); if (nd < 1) { a.x -= Math.cos(toE) * (1 - nd); a.y -= Math.sin(toE) * (1 - nd); }
   a.moving = vm > .3;
   const strafe = vm;
