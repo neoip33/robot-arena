@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body style="margin:0;background:#222"><canvas id="c" width="1200" height="400"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const f=new URLSearchParams(location.search).get('f');const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);const g=await L.loadAsync(f);
+const s=new T.Scene();s.background=new T.Color(0x303840);const r=new T.WebGLRenderer({canvas:c,antialias:true});r.toneMapping=T.ACESFilmicToneMapping;
+s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.add(new T.DirectionalLight(0xffffff,2).translateX(-3).translateY(5).translateZ(4));
+s.add(g.scene);const box=new T.Box3().setFromObject(g.scene),sz=box.getSize(new T.Vector3()),ce=box.getCenter(new T.Vector3());let tris=0,mats=[];
+g.scene.traverse(o=>{if(o.isMesh){tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;const m=o.material;mats.push({type:m.type,map:!!m.map,normal:!!m.normalMap,mr:!!m.metalnessMap,met:m.metalness,rough:m.roughness,emis:!!m.emissiveMap,attrs:Object.keys(o.geometry.attributes)})}});
+console.log(JSON.stringify({f,min:box.min.toArray().map(v=>+v.toFixed(3)),max:box.max.toArray().map(v=>+v.toFixed(3)),tris,mats}));
+const cam=new T.OrthographicCamera();const R=Math.max(sz.x,sz.y,sz.z)*.6;r.setScissorTest(true);
+[[0,0,1],[1,0,0],[0,0,-1]].forEach((d,i)=>{cam.left=-R;cam.right=R;cam.top=R;cam.bottom=-R;cam.near=.01;cam.far=100;cam.position.copy(ce).add(new T.Vector3(...d).multiplyScalar(10));cam.lookAt(ce);cam.updateProjectionMatrix();r.setViewport(i*400,0,400,400);r.setScissor(i*400,0,400,400);r.render(s,cam)});
+window.__ready=true;
+</script></body></html>

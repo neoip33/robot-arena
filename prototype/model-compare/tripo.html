@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tripo 부위 조립 시험</title>
+<meta name="claude:search" content="코드로 만든 로봇 모델과 Tripo 3D 생성 AI 부위를 같은 관절 뼈대에 끼운 로봇을 나란히 돌려 보는 비교 화면. 머리·몸통·하체·무기를 하나씩 코드 부위와 바꿔 끼우고, 걷기와 조각이 떨어지는 파손, 뼈대만 보기를 시험할 수 있다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbit&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 :root{--bg:#0c131d;--pn:rgba(18,30,44,.86);--ln:#2c4a63;--ln2:#3d6585;--am:#f2b134;--cy:#7fe8ff;--dg:#ff5a4a;--tx:#d8e6f2;--mu:#7f97ab;--ok:#5fe0a0}
@@ -52,7 +53,7 @@ figcaption{color:var(--mu);font-size:12px;margin-top:4px}
  <div class="card"><h2>시안 1 · 코드만</h2><p>지금까지의 추천안. 모든 부품을 코드로 깎아 만든 것.</p><h3>폰 성능</h3><p id="perf0" class="note"></p></div>
  <div class="card"><h2>Tripo 조립</h2><p>Tripo가 그림 한 장씩으로 만든 부위 4개를 관절 위치에서 잘라(위팔·아래팔·허벅지·정강이·발) 코드 뼈대에 붙였어요. 파손 때는 Tripo 조각이 통째로 떨어지고 안쪽 코드 뼈대가 드러나요.</p><h3>폰 성능</h3><p id="perf1" class="note"></p></div>
 </div>
-<div class="card wide" id="notes"><h2>시험 결과</h2><div id="notesBody">(작성 중)</div></div>
+<div class="card wide" id="notes"><h2>시험 결과</h2><div id="notesBody"><ul><li>조립: 통으로 나온 Tripo 모델을 관절 높이에서 잘라(위팔·아래팔·허벅지·정강이·발) 각 관절에 붙였어요. 정점은 그대로 두고 삼각형만 나눠서 모양 손실이 없어요.</li><li>교체: 위 버튼으로 머리·몸통·하체·무기를 코드 부위와 바꿔 끼울 수 있어요. 어깨·무릎 관절 위치는 고른 부위를 따라가요.</li><li>파손: 왼팔·왼다리 Tripo 조각이 통째로 떨어지고 안쪽 코드 뼈대가 드러나요.</li><li>폰 부담: 그리기 43회, 삼각형 약 4만 개.</li><li><a href="index.html" style="color:var(--cy)">← 낮은 등급 기체 2대 시안으로</a></li></ul></div></div>
 </main>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
@@ -275,7 +276,7 @@ function countStats(root,legacy){let calls=0,tris=0;const hosts=new Map();
 /* ───────── Tripo 부위: 불러와서 크기 맞추고 관절 위치에서 잘라 뼈대에 붙이기 ───────── */
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
-async function loadPart(name){const gl=await loader.loadAsync('assets/tripo/'+name+'.glb');const out=[];
+let URLS=null;async function loadPart(name){if(!URLS)URLS=await fetch('assets/tripo/urls.json').then(r=>r.ok?r.json():{}).catch(()=>({}));const gl=await loader.loadAsync(URLS[name]||('assets/tripo/'+name+'.glb'));const out=[];
  gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);out.push({geo:g,mat:o.material})}});return out}
 /* FIT: 각 부위를 뼈대 좌표(바닥 0, 키 약 3.3)에 맞추는 크기·위치. 머리·무기는 관절 안쪽 좌표 */
 const FIT={
@@ -298,31 +299,56 @@ function attach(joint,geo,mat,frameLocal){const m=new T.Mesh(geo,mat);m.castShad
  if(frameLocal){joint.add(m)}else{const inv=joint.matrixWorld.clone().invert();inv.decompose(m.position,m.quaternion,m.scale);joint.add(m)}
  return m}
 let CUT={};
+function profile(parts,name,f){const rows={};const v=new T.Vector3();for(const p of parts){const P=p.geo.attributes.position;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);if(!f(v))continue;const k=Math.round(v.y*20)/20;const r=rows[k]||(rows[k]={n:0,x:0,z:0,xmin:9,xmax:-9,zmin:9,zmax:-9});r.n++;r.x+=v.x;r.z+=v.z;r.xmin=Math.min(r.xmin,v.x);r.xmax=Math.max(r.xmax,v.x);r.zmin=Math.min(r.zmin,v.z);r.zmax=Math.max(r.zmax,v.z)}}
+ console.log(name+' '+Object.keys(rows).map(Number).sort((a,b)=>b-a).map(k=>{const r=rows[k];return `y${k.toFixed(2)} n${r.n} x${(r.x/r.n).toFixed(2)}[${r.xmin.toFixed(2)},${r.xmax.toFixed(2)}] z[${r.zmin.toFixed(2)},${r.zmax.toFixed(2)}]`}).join('\n'))}
 async function buildTripo(){
  const R=buildA(),J=R.J;J.root.updateMatrixWorld(true);
  const PJ={head:[J.head],body:[J.body,J.armR,J.elR,J.handR,J.armL,J.elL,J.handL],legs:[J.legs,J.legR.hip,J.legR.kn,J.legR.an,J.legL.hip,J.legL.kn,J.legL.an],gun:[J.gun,J.barrel]};
  const code={},trip={head:[],body:[],legs:[],gun:[]},tripL=[];
- for(const p in PJ){code[p]=[];for(const j of PJ[p])for(const o of j.children)if(o.isMesh&&(o.userData.armor||o.material.userData.glow))code[p].push(o)}
- const frameMeshes=[];J.root.traverse(o=>{if(o.isMesh&&!o.userData.armor&&!o.material.userData.glow)frameMeshes.push(o)});
+ // 바꿔 끼울 때 숨길 코드 조각: 그 부위 관절에 바로 붙은 것 전부(장갑+뼈대)
+ for(const p in PJ){code[p]=[];for(const j of PJ[p])for(const o of j.children)if(o.isMesh)code[p].push(o)}
+ // 관절 위치: 코드 원래 값과 Tripo 모델에서 잰 값(cut.json joints, 바닥 기준 실제 좌표)
+ const JN={hipR:J.legR.hip,knR:J.legR.kn,anR:J.legR.an,hipL:J.legL.hip,knL:J.legL.kn,anL:J.legL.an,shR:J.armR,elR:J.elR,handR:J.handR,shL:J.armL,elL:J.elL,handL:J.handL,neck:J.neck};
+ const codePos={};for(const k in JN)codePos[k]=JN[k].position.clone();
+ const tripPos={};const JW=CUT.joints;
+ const setW=(k,w)=>{const j=JN[k];j.parent.updateMatrixWorld(true);j.position.copy(j.parent.worldToLocal(new T.Vector3(...w)))};
+ const order=['hipR','knR','anR','hipL','knL','anL','neck','shR','elR','handR','shL','elL','handL'];
+ for(const k of order){const base=k.replace(/[RL]$/,''),sd=k.endsWith('R')?-1:1;const w=JW[base]||JW[k];if(!w)continue;setW(k,[w[0]*(k==='neck'?1:sd),w[1],w[2]])}
+ J.root.updateMatrixWorld(true);for(const k in JN)tripPos[k]=JN[k].position.clone();
+ const BODY_J=['shR','elR','handR','shL','elL','handL','neck'],LEG_J=['hipR','knR','anR','hipL','knL','anL'];
  const [H,Bd,L,G]=await Promise.all(['head','body','legs','gun'].map(loadPart));
- // 머리
  fitGeo(H,FIT.head,'head');for(const p of H)trip.head.push(attach(J.head,p.geo,p.mat,true));
- // 무기
  fitGeo(G,FIT.gun,'gun');for(const p of G)trip.gun.push(attach(J.gun,p.geo,p.mat,true));
- // 몸통과 팔: 어깨 안쪽 경계(armX)보다 바깥은 팔, 팔꿈치 높이(elY)로 위팔/아래팔
- fitGeo(Bd,FIT.body,'body');const CB=CUT.body;
- for(const p of Bd){const parts=split(p.geo,v=>{const s=v.x<0?'R':'L';if(Math.abs(v.x)<CB.armX&&!(v.y<CB.armLowY&&Math.abs(v.x)>CB.armX2))return'torso';return(v.y>CB.elY?'up':'lo')+s});
-  for(const k in parts){const j=k==='torso'?J.body:k==='upR'?J.armR:k==='upL'?J.armL:k==='loR'?J.elR:J.elL;const m=attach(j,parts[k],p.mat);trip.body.push(m);if(k.endsWith('L')&&k!=='torso')tripL.push(m)}}
- // 하체: 골반 / 허벅지 / 정강이 / 발
- fitGeo(L,FIT.legs,'legs');const CL=CUT.legs;
+ fitGeo(Bd,FIT.body,'body');const CB=CUT.body;if(location.search.includes('ortho')){profile(Bd,'body',v=>v.x>CB.armX);}
+ for(const p of Bd){const parts=split(p.geo,v=>{const s=v.x<0?'R':'L';if(Math.abs(v.x)<CB.armX)return'torso';return(v.y>CB.elY?'up':'lo')+s});
+  for(const k in parts){const j=k==='torso'?J.body:k==='upR'?J.armR:k==='upL'?J.armL:k==='loR'?J.elR:J.elL;const m=attach(j,parts[k],p.mat);trip.body.push(m);if(k!=='torso'&&k.endsWith('L'))tripL.push(m)}}
+ fitGeo(L,FIT.legs,'legs');const CL=CUT.legs;if(location.search.includes('ortho')){profile(L,'legs',v=>v.x>0)}
  for(const p of L){const parts=split(p.geo,v=>{if(v.y>CL.pelvisY&&Math.abs(v.x)<CL.pelvisX)return'pelvis';const s=v.x<0?'R':'L';return(v.y>CL.kneeY?'hip':v.y>CL.ankleY?'kn':'an')+s});
   for(const k in parts){const s=k.slice(-1),seg=k.slice(0,-1),j=k==='pelvis'?J.legs:(s==='R'?J.legR:J.legL)[seg];const m=attach(j,parts[k],p.mat);trip.legs.push(m);if(s==='L'&&k!=='pelvis')tripL.push(m)}}
+ // Tripo용 안쪽 뼈대(평소엔 장갑 속에 숨고, 조각이 떨어지면 드러남): 관절 공 + 뼈 막대
+ const FM=new T.MeshPhysicalMaterial({color:0x1e2228,metalness:.55,roughness:.5}),HM=new T.MeshPhysicalMaterial({color:0xd2d7de,metalness:1,roughness:.14});
+ const bone=(j,to,r,part,mat=FM)=>{const len=to.length();const g=new T.CylinderGeometry(r,r*.85,len,10);g.translate(0,-len/2,0);const m=new T.Mesh(g,mat);m.castShadow=true;
+  m.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),to.clone().normalize());j.add(m);trip[part].push(m);return m};
+ const ball=(j,r,part)=>{const m=new T.Mesh(new T.IcosahedronGeometry(r,1),FM);m.castShadow=true;j.add(m);trip[part].push(m);return m};
+ const local=(j,k)=>{const w=j.getWorldScale(new T.Vector3()).x;return k.clone()};
+ for(const s of['R','L']){const sh=JN['sh'+s],el=JN['el'+s],hd=JN['hand'+s];
+  ball(sh,.1,'body');bone(sh,el.position.clone(),.06,'body');bone(sh,el.position.clone().multiplyScalar(.98).add(new T.Vector3(0,0,-.07)),.025,'body',HM);
+  ball(el,.085,'body');bone(el,hd.position.clone(),.055,'body');ball(hd,.07,'body');
+  const hp=JN['hip'+s],kn=JN['kn'+s],an=JN['an'+s];
+  ball(hp,.11,'legs');bone(hp,kn.position.clone(),.07,'legs');bone(hp,kn.position.clone().add(new T.Vector3(0,0,-.08)),.025,'legs',HM);
+  ball(kn,.1,'legs');bone(kn,an.position.clone(),.065,'legs');ball(an,.085,'legs');
+  const ft=new T.Mesh(new T.BoxGeometry(.22,.1,.36),FM);ft.position.set(0,-.18,.04);an.add(ft);trip.legs.push(ft)}
+ {const sp=new T.Mesh(new T.CylinderGeometry(.13,.15,.5,10),FM);sp.position.set(0,.4,0);J.body.add(sp);trip.body.push(sp);
+  const pv=new T.Mesh(new T.BoxGeometry(.5,.18,.3),FM);pv.position.set(0,1.42,0);J.legs.add(pv);trip.legs.push(pv);
+  const nk=new T.Mesh(new T.CylinderGeometry(.07,.09,.2,10),FM);nk.position.set(0,.05,0);J.head.add(nk);trip.head.push(nk)}
  const sel={head:'t',body:'t',legs:'t',gun:'t'};
- function apply(){for(const p in sel){for(const m of code[p])m.visible=sel[p]==='c';for(const m of trip[p])m.visible=sel[p]==='t'}}
+ function apply(){for(const p in sel){for(const m of code[p])m.visible=sel[p]==='c';for(const m of trip[p])m.visible=sel[p]==='t'}
+  for(const k of BODY_J)JN[k].position.copy((sel.body==='t'?tripPos:codePos)[k]);for(const k of LEG_J)JN[k].position.copy((sel.legs==='t'?tripPos:codePos)[k])}
  apply();
  const armorL=()=>{const out=[];for(const m of tripL){const p=trip.body.includes(m)?'body':'legs';if(sel[p]==='t')out.push(m)}
   for(const m of R.armorL){const j=m.parent;const p=PJ.body.includes(j)?'body':PJ.legs.includes(j)?'legs':null;if(p&&sel[p]==='c')out.push(m)}return out};
- return{root:J.root,J,get armorL(){return armorL()},animate:R.animate,stats:R.stats,sel,apply,frameMeshes,trip,code}}
+ const tripArmor=new Set([...trip.head,...trip.body,...trip.legs,...trip.gun].filter(m=>m.material!==FM&&m.material!==HM));
+ return{root:J.root,J,get armorL(){return armorL()},animate:R.animate,stats:R.stats,sel,apply,trip,code,tripArmor}}
 
 /* ───────── 두 무대 ───────── */
 const VIEWS=[];
@@ -344,15 +370,18 @@ tg('spin',()=>SPIN=!SPIN);tg('walk',()=>WALK=!WALK);
 function resetDmg(){for(const v of VIEWS){for(const d of v.deb)v.scene.remove(d.m);v.deb=[]}TR.apply();for(const v of VIEWS)if(v.R!==TR)for(const m of v.R.armorL)m.visible=true;
  if(DMG)for(const v of VIEWS)for(const m of v.R.armorL){m.visible=false;dropPlate(v,m)}}
 tg('dmg',()=>{DMG=!DMG;resetDmg();return DMG});
-tg('xray',()=>{XRAY=!XRAY;for(const v of VIEWS){v.R.root.traverse(o=>{if(o.isMesh&&(o.userData.armor||(o.material&&o.material.userData&&o.material.userData.glow)||(v.R.trip&&Object.values(v.R.trip).some(a=>a.includes(o)))))o.userData._x=true});}
+tg('xray',()=>{XRAY=!XRAY;for(const v of VIEWS){v.R.root.traverse(o=>{if(o.isMesh&&(o.userData.armor||(o.material&&o.material.userData&&o.material.userData.glow)||(v.R.tripArmor&&v.R.tripArmor.has(o))))o.userData._x=true});}
  if(XRAY){for(const v of VIEWS)v.R.root.traverse(o=>{if(o.userData._x){o.userData._vis=o.visible;o.visible=false}})}else{for(const v of VIEWS)v.R.root.traverse(o=>{if(o.userData._x&&o.userData._vis!==undefined){o.visible=o.userData._vis;delete o.userData._vis}})}return XRAY});
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.008;pitch=Math.max(-.2,Math.min(.9,drag.pitch+(e.clientY-drag.y)*.005))});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
-function dropPlate(v,m){m.updateWorldMatrix(true,false);const c=new T.Mesh(m.geometry,m.material);c.castShadow=true;m.matrixWorld.decompose(c.position,c.quaternion,c.scale);
- v.scene.add(c);v.deb.push({m:c,vx:(Math.random()-.3)*.6,vy:.4+Math.random()*.6,vz:(Math.random()-.2)*.8,w:new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(6),rest:false})}
+function dropPlate(v,m){m.updateWorldMatrix(true,false);if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const bs=m.geometry.boundingSphere;
+ // 조각의 무게중심을 축으로 떨어뜨림(Tripo 조각은 정점이 원래 자리 좌표라 중심을 따로 잡아야 함)
+ const c=new T.Mesh(m.geometry,m.material);c.castShadow=true;c.position.copy(bs.center).negate();const pv=new T.Group();pv.add(c);
+ const wc=bs.center.clone().applyMatrix4(m.matrixWorld);m.matrixWorld.decompose(new T.Vector3(),pv.quaternion,pv.scale);pv.position.copy(wc);
+ const sc=pv.scale.x;v.scene.add(pv);v.deb.push({m:pv,r:Math.max(.06,bs.radius*sc*.45),vx:(Math.random()-.3)*.6,vy:.4+Math.random()*.6,vz:(Math.random()-.2)*.8,w:new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(6),rest:false})}
 function tickDeb(v,dt){for(const d of v.deb){if(d.rest)continue;d.vy-=9.8*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;
- d.m.rotateOnWorldAxis(d.w.clone().normalize(),d.w.length()*dt);if(d.m.position.y<.08){d.m.position.y=.08;if(Math.abs(d.vy)<1.2){d.rest=true}else{d.vy*=-.3;d.vx*=.5;d.vz*=.5;d.w.multiplyScalar(.4)}}}}
+ d.m.rotateOnWorldAxis(d.w.clone().normalize(),d.w.length()*dt);if(d.m.position.y<d.r){d.m.position.y=d.r;if(Math.abs(d.vy)<1.2){d.rest=true}else{d.vy*=-.3;d.vx*=.5;d.vz*=.5;d.w.multiplyScalar(.4)}}}}
 window.__api={VIEWS,TR,set:(k,v)=>{({yaw:()=>yaw=v,pitch:()=>pitch=v,cam:()=>CAM=v,spin:()=>SPIN=v,walk:()=>WALK=v,t:()=>t=v})[k]()}};
 
 /* ───────── 화면 나누기와 그리기 ───────── */
@@ -363,12 +392,12 @@ addEventListener('resize',resize);resize();
 let last=performance.now(),t=0,fpsN=0,fpsT=0,statTick=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(SPIN&&!drag&&CAM==='near')yaw+=dt*.35;
  const L=layout(),H=cv.clientHeight,ph=PHONE();
- for(let i=0;i<VIEWS.length;i++){const v=VIEWS[i],r=L[i];v.R.animate(t,WALK);tickDeb(v,dt);
+ for(let i=0;i<VIEWS.length;i++){const v=VIEWS[i],r=L[i];if(!window.__rest)v.R.animate(t,WALK);tickDeb(v,dt);
   const c=v.cam;c.aspect=r.w/r.h;
-  if(CAM==='near'){c.fov=30;const d=ph?9:7.6,cy=1.6;c.position.set(Math.sin(yaw)*Math.cos(pitch)*d,cy+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);c.lookAt(0,cy-.05,0)}
+  if(window.__ortho){c.fov=5;const d=48;const side=i===0;c.position.set(side?d:0,1.7,side?0:d);c.lookAt(0,1.7,0);if(side){c.position.set(d,1.7,0);c.lookAt(0,1.7,0)}}else if(CAM==='near'){c.fov=30;const d=ph?9:7.6,cy=1.6;c.position.set(Math.sin(yaw)*Math.cos(pitch)*d,cy+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);c.lookAt(0,cy-.05,0)}
   else{c.fov=30;const px=ph?110:215,half=3.3*r.h/(2*px),d=half/Math.tan(15*Math.PI/180),el=15*Math.PI/180;c.position.set(-Math.cos(el)*d,1.6+Math.sin(el)*d,.6);c.lookAt(0,1.6,0)}
   c.updateProjectionMatrix();
-  const y=H-r.y-r.h;ren.setViewport(r.x,y,r.w,r.h);ren.setScissor(r.x,y,r.w,r.h);ren.render(v.scene,c)}
+  const y=H-r.y-r.h;ren.setViewport(r.x,y,r.w,r.h);ren.setScissor(r.x,y,r.w,r.h);ren.render(window.__ortho?VIEWS[1].scene:v.scene,c)}
  fpsN++;fpsT+=dt;if(fpsT>.5){document.getElementById('fps').textContent=`${Math.round(fpsN/fpsT)}fps`;fpsN=0;fpsT=0}
  if((statTick++%30)===0)labels(L);
  requestAnimationFrame(frame)}
@@ -376,6 +405,9 @@ function labels(L){LBL.innerHTML='';VIEWS.forEach((v,i)=>{const r=L[i],s=v.R.sta
  d.style.left=(18+r.x)+'px';d.style.top=r.y+'px';d.style.width=r.w+'px';d.style.height=r.h+'px';
  d.innerHTML=`<b>${v.name}</b>${v.sub}<div class="st" style="bottom:8px">그리기 ${s.calls}회 · 삼각형 ${(s.tris/1000).toFixed(1)}천 개</div>`;LBL.appendChild(d);
  const p=document.getElementById('perf'+i);if(p)p.textContent=`로봇 한 대: 그리기 ${s.calls}회, 삼각형 ${s.tris.toLocaleString()}개.`})}
+const Q=new URLSearchParams(location.search);
+if(Q.has('ortho')){const gh=new T.GridHelper(6,60,0xff4040,0x4a6070);gh.rotation.x=Math.PI/2;gh.position.set(0,3,-1.6);VIEWS[1].scene.add(gh);const gs=new T.GridHelper(6,60,0xff4040,0x4a6070);gs.rotation.z=Math.PI/2;gs.position.set(-1.6,3,0);VIEWS[1].scene.add(gs);SPIN=false;
+ window.__ortho=true;window.__rest=Q.has('rest')}
 window.__ready=true;requestAnimationFrame(frame);
 </script>
 </body></html>
