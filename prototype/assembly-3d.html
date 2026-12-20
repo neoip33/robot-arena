@@ -996,7 +996,7 @@ const L3=5,SC3=.41;   // L3 = 3D 전투 카메라가 보는 층, SC3 = 경기장
 const w3=(x,y)=>[(x-SIM.C.arena/2)*SC3,(y-SIM.C.depth/2)*SC3];
 const glow3=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
 function makeRobot3D(spec){
- const R={spec,ramp:{...RAMP},baked:[],cleat:[],undo:{},lv:[0,0,0,0,0,0,0,0],recoil:0,spin:0,flash:0,dropY:0,dx:0};
+ const R={spec,ramp:{...RAMP},baked:[],cleat:[],undo:{},lv:[0,0,0,0,0,0,0,0],kb:new T.Vector3(),recoil:0,spin:0,flash:0,dropY:0,dx:0};
  if(spec.paint){if(spec.paint.주색)R.ramp.white=spec.paint.주색;if(spec.paint.보조색)R.ramp.blue=spec.paint.보조색}
  const mirror=new T.Group(),root=new T.Group();mirror.add(root);
  const bd=makeBody(),hd=makeHead();bd.J.neck.add(hd);const lg=LEGS[spec.legs].make();
@@ -1173,6 +1173,8 @@ function arrive3(f){const e=f.e,p=f.to,dir=f.to.clone().sub(f.from).normalize();
  if(e.res==='cover'){chips3(p,dir,big?12:2);burst3(p.x,p.y,p.z,e.kind==='대구경'?20:6,'debris');for(let i=0;i<3;i++)smoke3(p.x,p.y,p.z,0,.25,.6);if(e.kind==='대구경'||e.kind==='미사일')boom3(p.x,p.y,p.z,.8,'대구경');return}
  if(e.side&&e.side!=='정면'&&(e.res==='pen'||e.res==='bounce'||e.res==='chem'))float3(f.tw,e.side+'!','#ff9a1f',1);
 
+ if(e.res==='pen'||e.res==='bounce'||e.res==='block'){const R=B3.R[f.tw];R.kb.addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),big?.28:.025)}
+ if(e.res==='pen'&&big)stop3(.08);
  if(e.res==='pen'){B3.R[f.tw].flash=.08;light3(p,0xffa050,big?40:8,big?.25:.08);chips3(p,dir,big?14:3);if(e.dmg>=15)hitcam3(f.tw,p,(f.tw==='A'?'1호 ':'철벽 ')+SIM.PART_KO[e.part]+' 관통 '+Math.round(e.dmg),f.tw==='A'?'#ff5a4a':'#f2b134');float3(f.tw,String(Math.round(e.dmg)),'#ffffff',e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
   for(let i=0;i<(big?24:10);i++){const s=2+Math.random()*4;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:dir.x*s+(Math.random()-.5)*2.5,vy:dir.y*s+Math.random()*2.5,vz:dir.z*s+(Math.random()-.5)*2.5,g:-9,t:0,life:.3+Math.random()*.3,size:.08,col:COLS.fire})}
   part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:big?1.2:.6,size:big?.4:.18,col:[[1,.7,.3],[.6,.1,0]]});   // 달아오른 구멍
@@ -1228,6 +1230,8 @@ function setupFx3(){const b=B3,Q=Q3[QUAL3];for(const l of b.lp||[])b.scene.remov
  b.useComp=!!Q.bloom}
 document.querySelectorAll('[data-q3]').forEach(b=>b.onclick=()=>setQual3(b.dataset.q3));
 
+/* 적중 멈춤: 큰 한 방·약점·부위 파괴 때 아주 잠깐 전투와 동작을 멈춰 무게감을 줌(불꽃·연기는 계속 움직임) */
+function stop3(t){if(B3&&!B3.intro&&!B3.kill)B3.stop=Math.max(B3.stop||0,t)}
 /* ── 장면 상태 ── */
 let B3=null,FLASH3=0;
 const b3cv=document.getElementById('b3cv'),b3ov=document.getElementById('b3ov'),b3g=b3ov.getContext('2d');
@@ -1272,11 +1276,11 @@ b3cv.addEventListener('pointerdown',()=>{if(!B3)return;if(B3.intro)B3.intro.t=B3
 /* ── 로봇 자세: 전투 계산의 위치·하체 방향(hL)·몸통 방향(hT)을 그대로. 왼쪽을 볼 때는 거울로 뒤집어 도트처럼 무기 쪽이 카메라를 봄 ── */
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
- R.mirror.position.set(x+R.dx,R.dropY,z);R.mirror.scale.x=side;R.shadow.position.set(x+R.dx,.01,z);R.shadow.scale.setScalar(R.dropY>0?Math.max(.3,1-R.dropY/12):1);
+ R.kb.multiplyScalar(Math.exp(-dt*9));const lp=R.lv[1]||0;R.mirror.position.set(x+R.dx+R.kb.x,R.dropY,z+R.kb.z);R.mirror.rotation.z=-R.kb.x*.5+(lp&&b.moving&&!b.dead?Math.sin(t*7)*.03*lp:0);R.mirror.scale.x=side;R.shadow.position.set(x+R.dx,.01,z);R.shadow.scale.setScalar(R.dropY>0?Math.max(.3,1-R.dropY/12):1);
  const loc=h=>Math.atan2(side*Math.cos(h),Math.sin(h));const yL=loc(b.hL),yT=loc(b.hT);R.root.rotation.y=yL;R.bd.g.rotation.y=wrap(yT-yL);
  const mv=(b.moving&&!B3.S.over||R.rolling)&&!b.dead;R.lg.update(t,mv,dt);
  if(R.cleat.length){const f=Math.floor((((R.lg.getRoll()/R.lg.spacing)%1)+1)%1*4)%4;R.cleat.forEach((fr,i)=>fr.forEach(m=>m.visible=i===f))}
- R.recoil=Math.max(0,R.recoil-dt*.6);R.bd.g.position.set(0,R.lg.hip+R.lg.bob(t,mv),-R.recoil);
+ R.recoil=Math.max(0,R.recoil-dt*.6);R.bd.g.position.set(0,R.lg.hip+R.lg.bob(t,mv)-(R.lv[1]?(.04+Math.max(0,Math.sin(t*7))*.05)*R.lv[1]*(mv?1:.4):0),-R.recoil);
  const rl=(b.guns&&b.guns[0]&&b.guns[0].reloadT>0)?(R.rlK=Math.min(1,(R.rlK||0)+dt*4)):(R.rlK=Math.max(0,(R.rlK||0)-dt*4));R.bd.J.armR.rotation.x=-.35-R.recoil*2+rl*.3;R.bd.J.elR.rotation.x=-1.25+rl*.55;if(R.guns[0])R.guns[0].g.rotation.z=(R.guns[0].baseRz??(R.guns[0].baseRz=R.guns[0].g.rotation.z))+rl*.22;R.bd.J.armL.rotation.x=mv?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;R.bd.J.elL.rotation.x=-.35;R.bd.g.rotation.x=.06;
  R.spin=Math.max(0,R.spin-dt);for(const g of R.guns)g.br.rotation.z+=R.spin>0?dt*28:0;
  for(const f of R.bd.J.flames){const k=.75+Math.random()*.35+(mv?.4:0);f.scale.set(1,k,1);f.position.y=.39-.25*k}
@@ -1288,7 +1292,7 @@ function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
   if(l===2&&was<2){const p=partPoint(R,q);boom3(p.x,p.y,p.z,.6,'소구경');burst3(p.x,p.y,p.z,30,'debris');B3.shake=Math.max(B3.shake,.3)}});
  if(ch)bake3(R);
  // 망가진 부위에서 연기·불꽃
- if(!b.dead)lv.forEach((l,q)=>{if(!l)return;if(Math.random()<(l===2?.3:.1)){const p=partPoint(R,q);smoke3(p.x,p.y,p.z,l===2,.3,1)}if(l===2&&Math.random()<.15){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}})}
+ if(!b.dead)lv.forEach((l,q)=>{if(!l)return;if(Math.random()<(l===2?.3:.1)){const p=partPoint(R,q);smoke3(p.x,p.y,p.z,l===2,.3,1)}if(l===2&&Math.random()<.15){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}if(l===2&&(q===0||q===1)&&Math.random()<.35){const p=partPoint(R,q);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.3,vy:1+Math.random(),vz:0,g:0,t:0,life:.45,size:.3,grow:-.5,col:COLS.fire});light3(p,0xff7a30,6,.12)}})}
 function float3(w,txt,col,big,pos){const R=B3.R[w];const p=pos||R.mirror.getWorldPosition(new T.Vector3()).add(new T.Vector3((Math.random()-.5)*.6,3.4+Math.random()*.4,0));B3.FL.push({p,txt,col,big,t:0})}
 const RES3={cover:['엄폐','#c8c8d0'],bounce:['튕김','#c8c8d0'],block:['막음','#6fb6ff'],dodge:['빗나감','#9a90b0']};
 function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const e=S.events[B3.evIdx];
@@ -1303,8 +1307,8 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    if(e.kind==='근접')f.t1=e.t+.18;B3.FX.push(f)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false)}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true)}
- else if(e.type==='weak'){float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),(e.who==='A'?'1호 ':'철벽 ')+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
- else if(e.type==='broken'){float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),(e.who==='A'?'1호 ':'철벽 ')+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
+ else if(e.type==='weak'){stop3(.1);float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),(e.who==='A'?'1호 ':'철벽 ')+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
+ else if(e.type==='broken'){stop3(.12);float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),(e.who==='A'?'1호 ':'철벽 ')+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
  else if(e.type==='order'&&e.who==='B'){float3('B',e.kind+'!','#fff',1)}}}
 
 /* ── 카메라: 옆에서 15° 내려다보는 고정 카메라. 폰 세로 화면만 두 로봇 사이를 따라감. 연출(등장·파괴) 때만 움직임 ── */
@@ -1342,10 +1346,11 @@ function kill3(dt){const k=B3.kill;const pt=k.t;k.t=Math.min(k.dur,k.t+dt*(k.ski
 function tick3D(now){if(!B3)return;if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=Math.min(.1,(now-b.last)/1000);b.last=now;b.t+=dt;const S=b.S;
  if(b.intro)intro3(dt);
  else if(b.kill&&b.kill.t<b.kill.dur)kill3(dt);
+ else if(b.stop>0){b.stop-=dt}
  else if(!S.over){b.acc+=dt*b.speed;while(b.acc>=SIM.C.dt&&!S.over){b.acc-=SIM.C.dt;SIM.aiOrders(S,'B');SIM.step(S)}}
  if(S.over&&!b.kill&&!b.intro){if(!startKill3())b.kill={w:[],t:0,dur:0,chunks:[]};ord3()}
  events3();
- for(const w of['A','B']){const R=b.R[w];if(!R.dead3){pose3(R,S[w],b.t,dt);damage3(w)}}
+ for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0))pose3(R,S[w],b.t,dt);damage3(w)}}
  if(b.kill&&b.kill.t>=b.kill.dur&&!b.kill.shown){b.kill.shown=true}
  for(const g of b.covers)updCover3(g);
  shots3(dt);tickPts(P3A,dt);tickPts(P3S,dt);
