@@ -45,6 +45,10 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
 .ar{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;font-size:15px}
 .ar .bar{position:relative;margin:0}.ar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--re)}
 .ar em{font-style:normal;color:var(--ye);font-family:'Black Han Sans'}.ar small{grid-column:1/-1;color:#aaa;font-size:13px}
+.rec{grid-column:span 2;border:3px solid var(--ink);background:var(--ye);padding:8px 12px;font-size:16px;line-height:1.4}
+.rec b{font-family:'Black Han Sans';font-weight:400}
+.st.warn{background:var(--re)}.bar i.over{background:#fff}
+input[type=range]{accent-color:var(--re);height:28px}
 .flash{animation:fl .5s}
 @keyframes fl{0%{filter:brightness(3)}100%{filter:none}}
 .note{grid-column:1/-1;color:#fff;font-size:14px;opacity:.9;padding:0 4px}
@@ -52,7 +56,7 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
  main{grid-template-columns:1fr;padding:8px 10px 14px;gap:22px}
  h1{font-size:24px}
  #view3d{height:320px}.pixwrap{height:300px}
- .ctrl{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}.area{grid-template-columns:1fr 1fr}
+ .ctrl{grid-template-columns:1fr 1fr}.rec{grid-column:1/-1}.stats{grid-template-columns:1fr}.area{grid-template-columns:1fr 1fr}
 }
 </style></head>
 <body>
@@ -67,10 +71,12 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
    <div class="small">실제 크기 <canvas id="pix1"></canvas></div></div>
  </section>
  <section class="panel ctrl"><div class="ttl">부품</div>
-  <div class="slot"><b>하체</b><div class="btns" id="legBtns"></div></div>
-  <div class="slot"><b>바디</b><div class="fixed">경량 바디<small>시제품은 고정</small></div></div>
-  <div class="slot"><b>머리</b><div class="fixed">투구 머리<small>시제품은 고정</small></div></div>
-  <div class="slot"><b>무기</b><div class="fixed">말벌 (소구경 속사포)<small>시제품은 고정</small></div></div>
+  <div class="slot"><b>① 하체 · 적재량을 정해요</b><div class="btns" id="legBtns"></div></div>
+  <div class="slot"><b>② 바디 · 장갑</b><div class="fixed">경량 바디 <small>장갑 두께 12mm · 무게 15</small><div class="bar" title="방호력"><i style="width:30%"></i></div><small>방호력 30 / 100</small></div></div>
+  <div class="slot"><b>③ 머리 · 시스템 통제</b><div class="fixed">투구 머리<small>무게 5 · 시제품은 고정</small></div></div>
+  <div class="slot"><b>④ 무기 · 장착 위치</b><div class="fixed">말벌 <small>소구경 속사포 · 무게 15</small></div><div class="btns" id="mountBtns"></div></div>
+  <div class="slot" style="grid-column:span 2"><b>하중 시험 · 짐을 더 실어 보기</b><input type="range" id="extra" min="0" max="80" step="5" value="0" aria-label="추가 짐" style="width:100%"><small id="extraTxt">추가 짐 0</small></div>
+  <div class="rec" id="rec"></div>
   <div class="slot"><b>동작</b><div class="btns"><button id="walk">걷기</button></div></div>
   <div class="slot"><b>도트 해상도</b><div class="btns" id="resBtns"></div></div>
   <div class="slot" style="grid-column:span 2"><b>도트 변환 보기</b><div class="btns" id="modeBtns"></div></div>
@@ -249,9 +255,10 @@ const LEGS={
    L.push({hip,kn,an,s});
   }
   return{g,hip:1.52,update(t,w){for(const l of L){const ph=t*7+(l.s>0?Math.PI:0);
-   const sw=w?Math.sin(ph)*.55:Math.sin(t*1.5)*.03,bend=w?Math.max(0,Math.cos(ph))*.9:.14;
+   const sw=w?Math.sin(ph)*.55:Math.sin(t*1.5)*.03,bend=(w?Math.max(0,Math.cos(ph))*.9:.14)+Math.min(.9,LOAD_R*.8);
    l.hip.rotation.z=l.s*(w?.02:.07);l.an.rotation.z=-l.s*(w?.02:.07);
    l.hip.rotation.x=-sw-bend*.3;l.kn.rotation.x=bend;l.an.rotation.x=sw+bend*.3-bend}},
+   sag(r){const b=Math.min(.9,r*.8);return .6*(1-Math.cos(.3*b))+.72*(1-Math.cos(.7*b))},
    bob(t,w){return w?-Math.abs(Math.sin(t*7))*.06-.04:Math.sin(t*1.5)*.015-.04}}}},
  캐터필러:{label:'캐터필러',spd:'느림',load:100,make(){
   const g=new T.Group(),wheels=[],cleats=[];
@@ -376,17 +383,28 @@ function tag(g,q){g.traverse(o=>{if(o.isMesh&&o.userData.mat!==undefined)o.userD
 function showArea(){const el=document.getElementById('area');if(!el)return;const tot=AREA.reduce((a,b)=>a+b,0)||1,TARGET=TARGETS[legKey];
  el.innerHTML='<b>맞는 확률 = 전투 화면에서 보이는 면적</b>'+SLOTS.map((n,i)=>{const v=AREA[i]/tot;return `<div class="ar"><span>${n}</span><div class="bar"><i style="width:${v*100}%"></i><u style="left:${TARGET[i]*100}%"></u></div><em>${Math.round(v*100)}%</em><small>목표 ${TARGET[i]*100}%</small></div>`}).join('')}
 /* ── 화면 아래 정보 ── */
-function showStats(){const L=LEGS[legKey],wt=15+15;   // 경량 바디 15 + 소구경포 15
+/* 하중: 하체가 적재량을 정하고, 바디·머리·무기·짐이 무게를 더함. 넘쳐도 장착은 막지 않음 */
+const WT={바디:15,머리:5,무기:15};let EXTRA=0,LOAD_R=0,MOUNT='팔';
+function loadInfo(){const L=LEGS[legKey],tot=WT.바디+WT.머리+WT.무기+EXTRA,over=Math.max(0,tot-L.load),r=over/L.load;
+ return{L,tot,over,r,spd:Math.min(80,Math.floor(over/5)*10),expo:1+1.5*r,self:r*2}}
+function showStats(){const q=loadInfo();LOAD_R=q.r;
  document.getElementById('stats').innerHTML=
- `<div class="st">속도<em>${L.spd}</em></div>`+
- `<div class="st">적재량<em>${L.load}</em></div>`+
- `<div class="st">하중<em>${wt} / ${L.load}</em><div class="bar"><i style="width:${wt/L.load*100}%"></i></div></div>`}
-
+ `<div class="st">속도<em>${q.L.spd}${q.spd?` (-${q.spd}%)`:''}</em></div>`+
+ `<div class="st${q.r?' warn':''}">하중<em>${q.tot} / ${q.L.load}</em><div class="bar"><i class="${q.r?'over':''}" style="width:${Math.min(100,q.tot/q.L.load*100)}%"></i></div></div>`+
+ `<div class="st${q.r?' warn':''}">${q.r?`과적: 약점 노출 ×${q.expo.toFixed(2)}, 자체 파손 초당 ${q.self.toFixed(1)}%`:'과적 없음'}</div>`;
+ const left=q.L.load-q.tot;
+ document.getElementById('rec').innerHTML=q.r?`<b>추천</b> 적재량을 ${q.over} 넘었어요. 이대로도 출전할 수 있지만, 약점이 더 잘 드러나고 움직일 때 다리가 스스로 상해요. ${legKey==='이족'?'캐터필러로 바꾸거나 ':''}짐을 줄이는 걸 추천해요.`
+  :left<10?`<b>추천</b> 여유가 ${left}뿐이에요. 무거운 무기를 달면 과적이 돼요.`:`<b>추천</b> 균형이 좋아요. 적재 여유 ${left}.`;
+ document.getElementById('extraTxt').textContent='추가 짐 '+EXTRA}
 /* 버튼 */
 const lb=document.getElementById('legBtns');for(const k in LEGS){const b=document.createElement('button');b.textContent=LEGS[k].label;b.dataset.k=k;b.onclick=()=>setLegs(k);lb.appendChild(b)}
 const rb=document.getElementById('resBtns');for(const r of[80,112,160]){const b=document.createElement('button');b.textContent=r;b.dataset.r=r;b.onclick=()=>setRes(r);rb.appendChild(b)}
 const mb=document.getElementById('modeBtns');for(const[k,t]of[['raw','1. 빛만 찍기'],['flat','2. 4단계 색'],['done','3. 틈+외곽선(완성)']]){const b=document.createElement('button');b.textContent=t;b.dataset.m=k;b.onclick=()=>{MODE=k;mb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===k))};mb.appendChild(b)}
 mb.querySelector('[data-m=done]').classList.add('on');
+document.getElementById('extra').oninput=e=>{EXTRA=+e.target.value;showStats()};
+const mtb=document.getElementById('mountBtns');for(const k of['팔','어깨 위']){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>setMount(k);mtb.appendChild(b)}
+function setMount(k){MOUNT=k;(k==='팔'?body.J.handR:body.g).add(gun.g);if(k==='팔'){gun.g.position.set(0,-.02,.04);gun.g.rotation.x=1.6}else{gun.g.position.set(-.78,1.44,-.05);gun.g.rotation.x=0}mtb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===k))}
+setMount('팔');
 let walking=false;const wb=document.getElementById('walk');wb.onclick=()=>{walking=!walking;wb.classList.toggle('on',walking);wb.textContent=walking?'멈춤':'걷기'};
 addEventListener('resize',()=>{resize3();sizePix()});
 
@@ -396,8 +414,10 @@ let t0=performance.now(),acc=0,tPrev=t0;
 function frame(now){
  const t=(now-t0)/1000,dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;
  legs.update(t,walking,dt);
- body.g.position.y=legs.hip+legs.bob(t,walking);
- body.J.armR.rotation.x=-.35;body.J.elR.rotation.x=-1.25;body.g.rotation.x=.06;
+ const drop=legs.sag?legs.sag(LOAD_R):LOAD_R*.06;legs.g.position.y=-drop;   // 과적: 다리가 눌림
+ const shake=LOAD_R?Math.sin(t*45)*.012*Math.min(1,LOAD_R*2):0;
+ body.g.position.y=legs.hip+legs.bob(t,walking)-drop+shake;
+ if(MOUNT==='팔'){body.J.armR.rotation.x=-.35;body.J.elR.rotation.x=-1.25}else{body.J.armR.rotation.x=.05;body.J.elR.rotation.x=-.35}body.g.rotation.x=.06;
  body.J.armL.rotation.x=walking?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;body.J.elL.rotation.x=-.35;
  head.rotation.y=walking?0:Math.sin(t*.7)*.12;
  gun.br.rotation.z+=walking?dt*12:0;
