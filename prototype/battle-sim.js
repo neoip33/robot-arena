@@ -16,22 +16,23 @@ const C = {
     { id: 'LF', type: 'crate', x: 14.8, y: 6.6, r: 1.3, hp: 150 }, { id: 'RF', type: 'crate', x: 25.2, y: 6.6, r: 1.3, hp: 150 },
     { id: 'DR', type: 'drums', x: 20, y: 0.9, r: 1.0, hp: 40 }],
   legs: {
-    이족: { load: 60, hp: 70, armor: 20, spd: 4.0, strafe: 3.0, turn: 360, area: [.45, .20, .22, .13] },
-    캐터필러: { load: 100, hp: 120, armor: 60, spd: 1.8, strafe: 1.0, turn: 60, area: [.35, .38, .17, .10] },
+    이족: { load: 60, hp: 80, armor: 20, spd: 4.0, strafe: 3.0, turn: 360, area: [.45, .20, .22, .13] },
+    캐터필러: { load: 100, hp: 150, armor: 60, spd: 1.8, strafe: 1.0, turn: 60, area: [.35, .38, .17, .10] },
   },
   bodies: {
-    경량: { wt: 15, hp: 100, armor: 30 },
-    표준: { wt: 25, hp: 120, armor: 60 },
-    중장갑: { wt: 40, hp: 140, armor: 140 },
+    경량: { wt: 15, hp: 144, armor: 32 },
+    표준: { wt: 25, hp: 180, armor: 70 },
+    중장갑: { wt: 40, hp: 185, armor: 184 },
   },
-  head: { wt: 5, hp: 40, armor: 15 },
+  head: { wt: 5, hp: 60, armor: 15 },
+  // 2026-12-20 config/rules.json(밸런스.하체·바디·무기, 탄창, 관통, 상성)에 맞춤. 거리·속도(m, m/초)는 이 2D 경기장 단위라 그대로 둠. 장갑·관통 mm는 3성 기준
   weaponArmor: { 원거리: 5, 한손: 30, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정)
   weapons: {
-    말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 50, dmg: 4, rof: 8, mag: 40, reload: 3, pen: [80, 40], range: 24, speed: 40, acc: .85, pref: 8 },
-    대포: { name: '천둥포', kind: '대구경', wt: 50, hp: 50, dmg: 40, rof: .5, mag: 4, reload: 6, pen: [160, 160], range: 60, speed: 120, acc: .8, pref: 30 },
-    검: { name: '한손검', kind: '근접', hands: 1, wt: 20, hp: 75, dmg: 16, rof: 1.2, mag: 0, reload: 0, pen: [120, 120], range: 3, speed: 0, acc: .9, pref: 1.5 },
-    부식포: { name: '부식포', kind: '화학', wt: 25, hp: 50, dmg: 4, rof: 3, mag: 15, reload: 4, pen: null, range: 20, speed: 30, acc: .8, pref: 14, grade: 3, headGauge: 2, stack: .03, stackMax: 20 },
-    박치기: { name: '박치기', kind: '근접', wt: 0, hp: 1, dmg: 3, rof: 1, mag: 0, reload: 0, pen: [30, 30], range: 2, speed: 0, acc: .8, pref: 1 },
+    말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 80, dmg: 12, rof: 3, mag: 45, reload: 3, pen: [96, 48], range: 24, speed: 40, acc: .85, pref: 8 },
+    대포: { name: '천둥포', kind: '대구경', wt: 50, hp: 80, dmg: 61, rof: .59, mag: 4, reload: 6, pen: [218, 218], range: 60, speed: 120, acc: .8, pref: 30 },
+    검: { name: '한손검', kind: '근접', hands: 1, wt: 20, hp: 120, dmg: 34, rof: 1.25, mag: 0, reload: 0, pen: [120, 120], range: 3, speed: 0, acc: .9, pref: 1.5 },
+    부식포: { name: '부식포', kind: '화학', wt: 25, hp: 80, dmg: 42, rof: .91, mag: 15, reload: 4, pen: null, range: 20, speed: 30, acc: .8, pref: 14, grade: 3, headGauge: 2, stack: .03, stackMax: 20 },
+    박치기: { name: '박치기', kind: '근접', wt: 0, hp: 1, dmg: 12, rof: 1, mag: 0, reload: 0, pen: [30, 30], range: 2, speed: 0, acc: .8, pref: 1 },
   },
   ammo: {
     철갑탄: { pen: 1, dmg: 1, fail: .10, angle: true, breaker: 1 },
@@ -109,6 +110,7 @@ const MAPS = {
     { id: 'tankL', type: 'storageTank', x: 5.5, y: 1.2, w: 3.2, d: 3.2, hp: 300, block: 1 }, { id: 'tankR', type: 'storageTank', x: 34.5, y: 1.2, w: 3.2, d: 3.2, hp: 300, block: 1 },
     { id: 'openL', type: 'openTop', x: 10, y: 7.2, w: 6.1, d: 2.44, hp: 150, block: .35 }, { id: 'openR', type: 'openTop', x: 30, y: 7.2, w: 6.1, d: 2.44, hp: 150, block: .35 }] } };
 // 건물 = 탄이 엄폐물에 주는 피해 배율, 관통 = 뒤의 로봇에게 들어가는 비율, 넘김 = 위로 넘어가 엄폐를 무시할 확률
+const MATCHUP = { 근접: '대구경', 대구경: '화학', 화학: '소구경', 소구경: '근접', 미사일: '소구경' };
 const CITY_RULE = { 소구경: { b: .3, p: 0 }, 대구경: { b: 2, p: .8 }, 미사일: { b: 1.5, p: .35, over: .5 }, 화학: { b: .3, p: .25 }, 근접: { b: 0, p: 1 } };
 function create(buildA, buildB, seed, opt) {
   const R = rng(seed == null ? (Math.random() * 1e9) | 0 : seed);
@@ -226,6 +228,8 @@ function shoot(S, a, b, aw, bw, w) {
   let dmg = w.dmg * (w.kind === '근접' ? 1 : ammo.dmg);
   if (w.kind === '소구경') dmg *= d <= w.range ? 1 - .4 * d / w.range : .3;
   dmg *= passMul;
+  if (MATCHUP[w.kind] === b.w.kind) dmg *= 1.15;   // 상성(config 밸런스.상성): 근접>대구경>화학>소구경>근접, 미사일>소구경
+  if (w.kind === '소구경' && part !== 'body') dmg *= 1.25;   // 소구경 약점_피해배율
   if (w.kind === '근접' && a.t.slowAtk > 0) dmg *= 1;
   // 방패가 가린 부위면 방패가 먼저 받음(정면)
   const covered = b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield);
@@ -253,7 +257,7 @@ function shoot(S, a, b, aw, bw, w) {
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
   if (w.kind === '대구경') {   // 넉백: 무거울수록 덜 밀림. 벽(돔 가장자리)에 막힘
     const mass = b.ld.tot + C.knock.legMass[b.b.legs], push = C.knock.k * dmg / mass, ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1);
-    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water ? uy * push + push * .3 : uy * push))); ev.push = push;
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water && b.y > 6 ? uy * push + push * .3 : uy * push))); ev.push = push;
     if (S.water && b.y > S.water && !b.dead) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.drown = true; S.events.push({ t: S.time, type: 'drown', who: bw }); } }
 }
 
