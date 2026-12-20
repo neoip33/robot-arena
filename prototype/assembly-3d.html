@@ -73,8 +73,13 @@ button:active{transform:skewX(-8deg) translate(2px,2px);box-shadow:1px 1px 0 var
  </section>
  <div class="note">수치는 시제품용 임시값입니다. 도트는 3D 장면을 작은 해상도로 찍은 뒤 부품마다 정해 둔 4단계 색으로 바꾸고, 외곽선과 부품 사이 틈을 넣어 만듭니다.</div>
 </main>
-<script src="three.min.js"></script>
-<script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+import * as T0 from 'three';
+import {mergeVertices} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js';
+window.THREE={...T0,mergeVertices};
+</script>
+<script type="module">
 'use strict';
 const T=THREE;
 /* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
