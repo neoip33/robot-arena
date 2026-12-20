@@ -177,8 +177,8 @@ async function buildMachine(M){
  fitGeo(H,M.head.fit,'head');for(const p of H)add(attach(J.head,p.geo,p.mat,true));
  // 몸통과 팔
  fitGeo(Bd,M.body.fit,'body');const CB=M.body.cut;if(dbg)profile(Bd,M.id+' body',v=>v.x>CB.armX);
- for(const p of Bd){const parts=split(p.geo,v=>{const s=v.x<0?'R':'L';if(Math.abs(v.x)<CB.armX||v.y>CB.topY)return'torso';return(v.y>CB.elY?'up':'lo')+s});
-  for(const k in parts){const j=k==='torso'?J.body:k==='upR'?J.armR:k==='upL'?J.armL:k==='loR'?J.elR:J.elL;add(attach(j,parts[k],p.mat),k!=='torso'&&k.endsWith('L'))}}
+ for(const p of Bd){const parts=split(p.geo,v=>{const s=v.x<0?'R':'L';if(M.body.armless)return v.x>(CB.sideL??9)?'side':'torso';if(Math.abs(v.x)<CB.armX||v.y>CB.topY)return'torso';return(v.y>CB.elY?'up':'lo')+s});
+  for(const k in parts){if(k==='side'){add(attach(J.body,parts[k],p.mat),true);continue}const j=k==='torso'?J.body:k==='upR'?J.armR:k==='upL'?J.armL:k==='loR'?J.elR:J.elL;add(attach(j,parts[k],p.mat),k!=='torso'&&k.endsWith('L'))}}
  // 하체
  fitGeo(L,M.legs.fit,'legs');const CL=M.legs.cut||{};
  if(M.legs.squeeze){const q=M.legs.squeeze;for(const p of L){const P=p.geo.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setX(i,x-Math.sign(x)*q)}P.needsUpdate=true;p.geo.computeBoundingSphere()}}
@@ -188,23 +188,26 @@ async function buildMachine(M){
  else for(const p of L){const parts=split(p.geo,v=>{if(v.y>CL.pelvisY&&Math.abs(v.x)<CL.pelvisX)return'pelvis';const s=v.x<0?'R':'L';return(v.y>CL.kneeY?'hip':v.y>CL.ankleY?'kn':'an')+s});
   for(const k in parts){const s=k.slice(-1),seg=k.slice(0,-1),j=k==='pelvis'?J.legs:(s==='R'?J.legR:J.legL)[seg];add(attach(j,parts[k],p.mat),s==='L'&&k!=='pelvis')}}
  // 무기: 손에 들기 또는 오른쪽 어깨 위
- let gunJ=J.gun;if(M.gun.mount==='shoulder'){gunJ=new T.Group();gunJ.position.set(...M.gun.at);J.body.add(gunJ);J.root.updateMatrixWorld(true)}
+ // 팔 없는 바디는 바디의 장착 자리(at)에 바로 물림. pair면 왼쪽에 거울 사본
+ let gunJ=J.gun,gunJ2=null;if(M.gun.mount!=='hand'&&M.gun.at){gunJ=new T.Group();gunJ.position.set(...M.gun.at);J.body.add(gunJ);
+  if(M.gun.pair){gunJ2=new T.Group();gunJ2.position.set(-M.gun.at[0],M.gun.at[1],M.gun.at[2]);gunJ2.scale.x=-1;J.body.add(gunJ2)}J.root.updateMatrixWorld(true)}
  else{J.gun.rotation.x=1.6}
- fitGeo(G,M.gun.fit,'gun');for(const p of G)add(attach(gunJ,p.geo,p.mat,true));
+ fitGeo(G,M.gun.fit,'gun');for(const p of G){add(attach(gunJ,p.geo,p.mat,true));if(gunJ2)add(attach(gunJ2,p.geo,p.mat,true),true)}
  // 안쪽 뼈대(파손 때 드러남)
  const bone=(j,to,r,mat=FM)=>{const len=to.length();if(len<.02)return;const g=new T.CylinderGeometry(r,r*.85,len,10);g.translate(0,-len/2,0);const m=new T.Mesh(g,mat);m.castShadow=true;m.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),to.clone().normalize());j.add(m);frame.push(m)};
  const ball=(j,r)=>{const m=new T.Mesh(new T.IcosahedronGeometry(r,1),FM);m.castShadow=true;j.add(m);frame.push(m)};
  const k=M.frameScale||1;
- for(const s of['R','L']){const sh=JN['sh'+s],el=JN['el'+s],hd=JN['hand'+s];ball(sh,.1*k);bone(sh,el.position.clone(),.06*k);bone(sh,el.position.clone().add(new T.Vector3(0,0,-.07)),.025,HM);ball(el,.085*k);bone(el,hd.position.clone(),.055*k);ball(hd,.07*k);
+ if(M.frameBox){const [bw,bh,bd,by]=M.frameBox;const core=new T.Mesh(new T.BoxGeometry(bw,bh,bd),FM);core.position.set(0,by,0);J.body.add(core);frame.push(core);for(const sx of[-1,1]){const r=new T.Mesh(new T.CylinderGeometry(.05,.05,bh*1.1,8),HM);r.position.set(sx*bw*.35,by,bd*.52);J.body.add(r);frame.push(r)}}
+ for(const s of['R','L']){const sh=JN['sh'+s],el=JN['el'+s],hd=JN['hand'+s];if(!M.body.armless){ball(sh,.1*k);bone(sh,el.position.clone(),.06*k);bone(sh,el.position.clone().add(new T.Vector3(0,0,-.07)),.025,HM);ball(el,.085*k);bone(el,hd.position.clone(),.055*k);ball(hd,.07*k)}
   if(M.legs.type!=='tracks'){const hp=JN['hip'+s],kn=JN['kn'+s],an=JN['an'+s];ball(hp,.11*k);bone(hp,kn.position.clone(),.07*k);bone(hp,kn.position.clone().add(new T.Vector3(0,0,-.08)),.025,HM);ball(kn,.1*k);bone(kn,an.position.clone(),.065*k);ball(an,.085*k);
    const ft=new T.Mesh(new T.BoxGeometry(.22,.1,.36),FM);ft.position.set(0,-.18,.04);an.add(ft);frame.push(ft)}}
  {const sp=new T.Mesh(new T.CylinderGeometry(.13*k,.15*k,.5,10),FM);sp.position.set(0,.3,0);J.body.add(sp);frame.push(sp);const nk=new T.Mesh(new T.CylinderGeometry(.07,.09,.2,10),FM);nk.position.set(0,.05,0);J.head.add(nk);frame.push(nk)}
  J.legs.updateMatrixWorld(true);
- const bodyY=M.bodyY,tracks=M.legs.type==='tracks',held=M.gun.mount!=='shoulder';
+ const bodyY=M.bodyY,tracks=M.legs.type==='tracks',held=M.gun.mount==='hand'||!M.gun.mount,rev=M.legs.reverse;
  function animate(t,walk){
-  if(!tracks)poseBiped(J,t,walk);
+  if(!tracks){poseBiped(J,t,walk);if(rev)for(const L of[J.legR,J.legL]){const bend=L.kn.rotation.x,sw=-L.hip.rotation.x-bend*.3;L.hip.rotation.x=-sw+bend*.6;L.kn.rotation.x=-bend*1.3;L.an.rotation.x=sw+bend*.7}}
   J.body.position.y=bodyY+(tracks?(walk?Math.sin(t*14)*.012:Math.sin(t*1.5)*.01):(walk?-Math.abs(Math.sin(t*7))*.06-.04:Math.sin(t*1.5)*.015-.04));
-  J.body.rotation.x=tracks?0:.06;
+  J.body.rotation.x=tracks||M.body.armless?0:.06;
   if(held){J.armR.rotation.x=-.35;J.elR.rotation.x=-1.25}else{J.armR.rotation.x=walk?-Math.sin(t*7)*.3:.04;J.elR.rotation.x=-.3}
   J.armL.rotation.x=walk?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;J.elL.rotation.x=-.35}
  return{root:J.root,J,armorL,armor,frame,animate,stats:()=>countStats(J.root)}}
@@ -248,7 +251,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(SPI
  for(let i=0;i<VIEWS.length;i++){const v=VIEWS[i],r=L[i];if(!Q.has('rest'))v.R.animate(t,WALK);tickDeb(v,dt);
   const c=v.cam;c.aspect=r.w/r.h;
   if(Q.has('ortho')){c.fov=5;c.position.set(Math.sin(yaw)*48,1.7,Math.cos(yaw)*48);c.lookAt(0,1.7,0)}
-  else if(CAM==='near'){c.fov=30;const d=ph?9:7.6,cy=1.6;c.position.set(Math.sin(yaw)*Math.cos(pitch)*d,cy+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);c.lookAt(0,cy-.05,0)}
+  else if(CAM==='near'){c.fov=30;const d=(ph?9:7.6)*(VIEWS.length>2&&!ph?1.35:1),cy=1.6;c.position.set(Math.sin(yaw)*Math.cos(pitch)*d,cy+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);c.lookAt(0,cy-.05,0)}
   else{c.fov=30;const px=ph?110:215,half=3.3*r.h/(2*px),d=half/Math.tan(15*Math.PI/180),el=15*Math.PI/180;c.position.set(-Math.cos(el)*d,1.6+Math.sin(el)*d,.6);c.lookAt(0,1.6,0)}
   c.updateProjectionMatrix();
   const y=H-r.y-r.h;ren.setViewport(r.x,y,r.w,r.h);ren.setScissor(r.x,y,r.w,r.h);ren.render(v.scene,c)}
