@@ -36,7 +36,7 @@ function weaponStars(R, ws) {
   return s.reduce((t, x) => t + x, 0);
 }
 function buildStars(R, b) { return b.legs.star + (b.body.type === '없음' ? 0 : b.body.star) + b.head.star + weaponStars(R, b.weapons) + (b.shield ? b.shield.star * shieldCost(R) : 0); }
-function shieldCost(R) { const m = R.밸런스.방패_별_계산; return m === '없음' ? 0 : m === '절반' ? 0.5 : 1; }
+function shieldCost(R) { const m = R.밸런스.방패_별_계산; return typeof m === 'number' ? m : m === '없음' ? 0 : m === '절반' ? 0.5 : 1; }
 
 function makeRobot(R, b) {
   const B = R.밸런스, L = B.하체[b.legs.type], BD = B.바디[b.body.type];
@@ -56,20 +56,21 @@ function makeRobot(R, b) {
       shell: W.탄속 ? W.탄속 * (R.탄속[w.line] || 1) : 0, pen: W.관통 || 0, splash: W.범위 || 0, spec: sp(R, w.star, w.roll) };
   });
   const S = R.밸런스.방패;
-  const SP = R.방패, shHP = BD.내구도 * SP.방패_내구도_바디대비 * q(R, b.shield ? b.shield.star : 1, b.shield && b.shield.roll);
+  const SP = R.방패, shHP = BD.내구도 * SP.방패_내구도_바디대비 * (R.밸런스.방패.성능_배율 || 1) * q(R, b.shield ? b.shield.star : 1, b.shield && b.shield.roll);
   const shield = b.shield ? { cover: b.shield.cover || '정면', onArm: (b.shield.cover || '정면') === '정면', hp: shHP, max: shHP } : null;
   if (shield && weapons.some(w => w.kind === '양손') && shield.onArm) shield.onArm = false, shield.cover = '정면', shield.back = true; // 양손이면 팔 방패 불가 → 어깨에 단 정면 방패로 취급
   const weight = BD.무게 + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
   const over = weight - L.적재, r = Math.max(0, over) / L.적재;
   const H = R.하중;
   const speedOver = over > 0 ? 1 - Math.min(H.속도_감소_최대, H.속도_감소_5당 * Math.floor(over / 5)) : 1;
-  const bodyMax = BD.내구도 * bq * (b.body.type === '중장갑' ? bsp : 1);
+  const T = b.trait || {};
+  const bodyMax = BD.내구도 * bq * (b.body.type === '중장갑' ? bsp : 1) * (T.내구도 || 1);
   const legMax = L.내구도 * lq * (b.legs.type === '캐터필러' ? lsp : 1);
   const headMax = B.머리.내구도 * hq;
   return {
     name: b.name || '', build: b, stars: buildStars(R, b),
     legType: b.legs.type, bodyType: b.body.type, style: b.head.style,
-    speed: L.속도 * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1), lat: L.횡이동 * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1),
+    speed: L.속도 * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1) * (T.속도 || 1), lat: L.횡이동 * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1) * (T.횡이동 || 1),
     kbRes: L.밀림_저항, accBonus: (L.명중_보너스 || 0) * (b.legs.type === '4족' ? lsp : 1), legBroke: L.완파_속도,
     armor: BD.장갑, thick: b.body.type === '없음' ? 0 : lerpStar(R.관통.바디_장갑_mm[b.body.type], b.body.star, b.body.roll, R), acidWeak: BD.부식_추가피해 || 0,
     rofBonus: BD.공속_보너스 || 0, repairBonus: (BD.수리_보너스 || 0) * (b.body.type === '표준' ? bsp : 1),
@@ -78,7 +79,7 @@ function makeRobot(R, b) {
     weight, load: L.적재, overR: r, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
     hp: { body: bodyMax, legs: legMax, head: headMax }, max: { body: bodyMax, legs: legMax, head: headMax },
     gauge: { body: 0, legs: 0, head: 0 }, trig: { body: 0, legs: 0, head: 0 }, headPerma: false,
-    weapons, shield, dead: false, drowned: false,
+    weapons, shield, trait: b.trait || null, dead: false, drowned: false,
   };
 }
 
@@ -247,6 +248,9 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
   const fam = w.line === '박치기' ? null : w.line;
   const tFam = mainLine(ob);
   let dmg = w.dmg * mult * (0.8 + 0.4 * rnd());
+  const lineKey = w.line === '화학' ? '화학' : w.line;
+  if (ob.trait && ob.trait.받는피해) dmg *= ob.trait.받는피해[lineKey] ?? ob.trait.받는피해[w.el] ?? 1;
+  if (rb.trait && rb.trait.주는피해) dmg *= rb.trait.주는피해;
   if (!w.ram && w.max) dmg *= w.hp > 0 ? 0.7 + 0.3 * w.hp / w.max : (R.무기_파손.파괴후_남는_화력 || 0);
   if (fam && B.상성.관계[fam] === tFam) dmg *= B.상성.피해;
   if (w.line === '소구경') { // 거리 감소
@@ -256,14 +260,14 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
   dmg *= 1 + Math.min(R.부식.받는피해_최대, R.부식.받는피해_스택당 * op.acid);
   // 방패: 앞에서 오는 탄을 확률로 막고 방패 내구도가 대신 깎임 (화학은 퍼져서 못 막음)
   if (ob.shield && ob.shield.hp > 0 && !forcedPart && ob.shield.cover === '정면') {
-    const S = B.방패, pb = S.막는_확률[w.line] || 0;
+    const S = B.방패, pb = Math.min(0.9, (S.막는_확률[w.line] || 0) * (S.성능_배율 || 1));
     if (rnd() < pb * (w.line === '미사일' ? 1 : 1)) { const cut = R.방패.막기_피해감소; ob.shield.hp = Math.max(0, ob.shield.hp - dmg * cut); dmg *= 1 - cut; F.log.blocks = (F.log.blocks || 0) + 1; if (w.kb) w = { ...w, kb: w.kb * 0.5 }; }
   }
   let part = forcedPart || pickPart(R, F, ob, rb, rnd, i);
   const [pn, pw, onAcid] = part;
   // 부위 방패: 머리나 무기(로켓 발사대 등) 위에 달면 그 부위로 오는 탄을 높은 확률로 막음. 화학은 못 막음
   if (ob.shield && ob.shield.hp > 0 && ob.shield.cover !== '정면' && w.line !== '화학' && ((ob.shield.cover === '머리' && pn === 'head') || (ob.shield.cover === '무기' && pn === 'wep'))) {
-    if (rnd() < B.방패.부위_막는_확률) { const cut = R.방패.막기_피해감소; ob.shield.hp = Math.max(0, ob.shield.hp - dmg * cut); dmg *= 1 - cut; F.log.blocks = (F.log.blocks || 0) + 1; }
+    if (rnd() < Math.min(0.95, B.방패.부위_막는_확률 * (B.방패.성능_배율 || 1))) { const cut = R.방패.막기_피해감소; ob.shield.hp = Math.max(0, ob.shield.hp - dmg * cut); dmg *= 1 - cut; F.log.blocks = (F.log.blocks || 0) + 1; }
   }
   if (pn === 'body' && ob.bodyType !== '없음' && op.armorNull <= 0) {
     dmg *= 1 - ob.armor;
@@ -419,7 +423,7 @@ function step(R, F, dt, rnd) {
       const cdl = w.ram ? me.ramCd : w.cdLeft;
       if (cdl <= 0 && d <= w.range + 1) {
         let ncd = w.cd * (0.9 + 0.2 * rnd());
-        if (w.mag) { w.ammo--; if (w.salvo) ncd = B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1); }
+        if (w.mag) { w.ammo--; if (w.salvo) ncd = B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1); }
         if (w.ram) me.ramCd = ncd; else w.cdLeft = ncd;
         if (mode === '번갈아' && !w.ram) for (const o of alive) if (o !== w) o.cdLeft = Math.max(o.cdLeft, ncd * 0.5);
         shoot(R, F, i, w, d, rnd);
@@ -463,6 +467,8 @@ function score(R, me, en) { // 교체 판단용 간단 점수: 상성 + 남은 �
   let s = me.hp.body / me.max.body;
   if (C[fm] === fe) s += 0.35; if (C[fe] === fm) s -= 0.35;
   if (me.weapons.some(w => w.line === '화학' && w.hp > 0) && me.weapons.length > 1) s += 0.1;
+  if (en.trait && en.trait.받는피해) { const m = Math.max(...me.weapons.filter(w => w.hp > 0).map(w => en.trait.받는피해[w.line] ?? en.trait.받는피해[w.el] ?? 1), 0); s += (m - 1) * 1.2; }
+  if (me.trait && me.trait.받는피해 && fe) s -= ((me.trait.받는피해[fe] ?? 1) - 1) * 0.6;
   return s;
 }
 
@@ -483,7 +489,7 @@ function match(R, tA, tB, aiA, aiB, rnd, map) {
       let doSwap = false;
       if (AI[s].swap === 'smart' && bench.length) {
         const best = bench.reduce((a, b) => (score(R, T[s][b], en) > score(R, T[s][a], en) ? b : a));
-        if (score(R, T[s][best], en) > score(R, me, en) + 0.3) { cur[s] = best; doSwap = true; }
+        if (score(R, T[s][best], en) > score(R, me, en) + (AI[s].swapGap ?? 0.3)) { cur[s] = best; doSwap = true; }
       }
       if (!doSwap) repair(R, me);
     }

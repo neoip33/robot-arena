@@ -276,4 +276,67 @@ if (on(13)) {
   log(`- 11성 대 11성 장비 격차 5% 보정 적용 시: 5% 강한 쪽 (등급 +0.5성 ×4부위 ≈ 기본 +2%, 특화 +10%) ${pc(duel(b(0, 13), b(0, 11)).win)}`);
 }
 
+
+// ===== 16. 에이스 로망: 딱 자르는 상한 없이 =====
+if (on(16)) {
+  log('\n## 16. 에이스 한 대 몰빵 (딱 자르는 상한 없이 맞추기)');
+  log('별 누진: 한 대가 기준(T)성을 넘으면 넘은 별을 (1+k)배로 셈. k=0이면 지금과 같음. 양쪽 능력치 굴림 0.5.');
+  const ai = { swap: 'smart', ult: 'good' };
+  const bal = [build('4족', '중장갑', ['화학:부식', '소구경'], { stars: 11, roll: 0.5 }), build('캐터필러', '중장갑', ['대구경'], { stars: 11, roll: 0.5 }), build('이족', '경량', ['근접'], { stars: 11, roll: 0.5 })];
+  const cost = (st, T, k) => st + k * Math.max(0, st - T);
+  log('| 에이스 별 | k=0 (지금) | k=0.25 | k=0.5 | k=1 |'); log('|---|---|---|---|---|');
+  for (const A of [14, 16, 18, 20]) {
+    const row = [];
+    for (const k of [0, 0.25, 0.5, 1]) {
+      const rest = Math.max(1, 33 - cost(A, 11, k)) / 2;
+      const team = [build('4족', '중장갑', ['화학:부식', '소구경'], { stars: A, roll: 0.5 }), build('이족', '경량', ['근접'], { stars: Math.max(1.5, rest), roll: 0.5 }), build('캐터필러', '경량', ['대구경'], { stars: Math.max(1.5, rest), roll: 0.5 })];
+      row.push(`${pc(E.matches(R, team, bal, ai, ai, N, 4))} (나머지 ${rest.toFixed(1)}성씩)`);
+    }
+    log(`| ${A}성 | ${row.join(' | ')} |`);
+  }
+}
+
+// ===== 17. 방패: 별 계산 비율과 성능 =====
+if (on(17)) {
+  log('\n## 17. 방패 별 계산 비율 (같은 11성에서 방패 단 쪽 대 안 단 쪽)');
+  const save = [R.밸런스.방패_별_계산, R.밸런스.방패.성능_배율];
+  const field = [build('4족', '표준', ['소구경']), build('캐터필러', '중장갑', ['대구경']), build('이족', '경량', ['근접']), build('4족', '표준', ['화학:부식']), build('캐터필러', '표준', ['미사일']), build('4족', '중장갑', ['화학:전기', '소구경'])];
+  const pairs = [['이족·경량·근접', '이족', '경량', ['근접'], '정면'], ['캐터필러·표준·미사일', '캐터필러', '표준', ['미사일'], '무기'], ['4족·표준·대구경', '4족', '표준', ['대구경'], '정면'], ['캐터필러·중장갑·화학+소구경', '캐터필러', '중장갑', ['화학:전기', '소구경'], '머리']];
+  log('| 방패 별 계산 × 성능 | ' + pairs.map(p => p[0] + '(' + p[4] + ')').join(' | ') + ' | 평균 |'); log('|' + '---|'.repeat(pairs.length + 2));
+  for (const [c, perf] of [[0.5, 1], [0.75, 1], [1, 1], [1, 1.3], [1, 1.6], [0.75, 1.15]]) {
+    R.밸런스.방패_별_계산 = c; R.밸런스.방패.성능_배율 = perf;
+    const row = []; let t = 0;
+    for (const [, l, b, w, cov] of pairs) {
+      const withS = build(l, b, w, { shield: cov }), noS = build(l, b, w);
+      const a = field.reduce((x, f) => x + duel(withS, f, Math.round(N / 2)).win, 0) / field.length;
+      const z = field.reduce((x, f) => x + duel(noS, f, Math.round(N / 2)).win, 0) / field.length;
+      row.push(`${pc(a)} / ${pc(z)}`); t += a - z;
+    }
+    log(`| ${c} × ${perf} | ${row.join(' | ')} | ${t >= 0 ? '+' : ''}${Math.round(t / pairs.length * 100)}%p |`);
+  }
+  [R.밸런스.방패_별_계산, R.밸런스.방패.성능_배율] = save;
+  log('칸 = 방패 단 기체 평균 / 같은 별에서 방패 없이 그 별을 다른 부위에 쓴 기체 평균');
+}
+
+// ===== 18. 보스 특성 =====
+if (on(18)) {
+  log('\n## 18. 보스 특성 (목표: 궁극기·교체를 잘 쓰면 약 55%, 대충 쓰면 크게 낮게)');
+  const smart = { swap: 'smart', ult: 'good', policy: 'smart', swapGap: 0.15 }, lazy = { swap: 'none', ult: 'random' }, bossAI = { swap: 'smart', ult: 'good', policy: 'smart' };
+  const BT = R.PVE.보스_특성 || {};
+  for (const [name, def] of Object.entries(BT)) {
+    if (name.startsWith('_')) continue;
+    const S = def.별 / 3;
+    const boss = def.기체.map(x => { const b = build(x.하체, x.바디, x.무기, { stars: x.별 || S, style: x.머리 || '유격대', shield: x.방패 }); const K = R.PVE.보스_특성_세기 ?? 1; b.trait = { 주는피해: (def.난이도 ?? 1) * ((x.특성 && x.특성.주는피해) || 1) }; if (x.특성) b.trait = { ...x.특성, 주는피해: b.trait.주는피해, 받는피해: x.특성.받는피해 && Object.fromEntries(Object.entries(x.특성.받는피해).map(([k2, v]) => [k2, 1 + (v - 1) * K])) }; return b; });
+    const me = [build('이족', '경량', ['근접'], { stars: S, shield: '정면' }), build('4족', '표준', ['화학:부식', '소구경'], { stars: S }), build('캐터필러', '중장갑', ['대구경'], { stars: S })];
+    const meAlt = def.풀이 ? def.풀이.map(x => build(x.하체, x.바디, x.무기, { stars: S, shield: x.방패 })) : null;
+    const t = me.concat(meAlt ? [] : []);
+    const rot = k => me.slice(k).concat(me.slice(0, k)); // 내보내는 순서를 바꿔 가며 평균 (대충 하는 사람은 순서를 고민하지 않음)
+    const avg3 = ai2 => [0, 1, 2].reduce((t, k) => t + E.matches(R, rot(k), boss, ai2, bossAI, Math.round(N / 3), 31 + k), 0) / 3;
+    const r1 = avg3(smart), r2 = avg3(lazy), r3 = [0, 1, 2].reduce((t, k) => t + E.matches(R, [me[k]], boss, smart, bossAI, Math.round(N / 3), 41 + k), 0) / 3;
+    let line = `- **${name}** (${def.별}성, 난이도 ${def.난이도 ?? 1}): 잘 씀 ${pc(r1)}, 대충 ${pc(r2)}, 1대만 ${pc(r3)}`;
+    if (meAlt) line += `, 숙제대로 다시 조립하고 잘 씀 ${pc(E.matches(R, meAlt, boss, smart, bossAI, N, 31))}`;
+    log(line);
+  }
+}
+
 require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');
