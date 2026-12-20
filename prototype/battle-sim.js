@@ -290,7 +290,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (Math.abs(wrap(toE - a.hT)) * 180 / Math.PI > (gw.kind === '근접' ? 75 : C.fireArc)) continue;   // 몸통이 아직 안 돌았으면 못 쏨
     if (d > gw.range && gw.kind === '근접') continue;
     if (d > gw.range * 2.2) continue;       // 너무 멀면 안 쏨
-    shoot(S, a, b, aw, bw, gw);
+    const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;   // 어느 무기가 쐈는지(그림용)
     g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1));
     if (gw.mag) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
   }
