@@ -229,6 +229,20 @@
 | 효과음: Maraca Rolling — juancamiloorjuela (Freesound https://freesound.org/people/juancamiloorjuela/sounds/204658/) | mx_maracas | CC0 |
 | 효과음: Banjo — AmateurJ (Freesound https://freesound.org/people/AmateurJ/sounds/399523/) | us_banjo | CC0 |
 | 효과음: Harmonica_Riff.wav — georgisound (Freesound https://freesound.org/people/georgisound/sounds/369292/) | us_harmonica | CC0 |
+| 효과음: MechanicalClamp.wav — Skullsmasha (Freesound https://freesound.org/people/Skullsmasha/sounds/123253/) | asm_drop_heavy | CC0 |
+| 효과음: Mechanical switch (latch) 02 — xkeril (Freesound https://freesound.org/people/xkeril/sounds/815493/) | asm_clamp | CC0 |
+| 효과음: Air Impact Wrench — sevenbsb (Freesound https://freesound.org/people/sevenbsb/sounds/349398/) | asm_bolt | CC0 |
+| 효과음: 1 Inch Impact Gun.wav — dudebrobrodude (Freesound https://freesound.org/people/dudebrobrodude/sounds/466716/) | asm_bolt_long | CC0 |
+| 효과음: Ratchet drill - Unbranded - Tighten fast and short — ldezem (Freesound https://freesound.org/people/ldezem/sounds/386209/) | asm_ratchet | CC0 |
+| 효과음: ratchet socket wrench tool — AlaskaRobotics (Freesound https://freesound.org/people/AlaskaRobotics/sounds/551497/) | asm_twist | CC0 |
+| 효과음: Steam/hiss — wubitog (Freesound https://freesound.org/people/wubitog/sounds/234782/) | asm_hiss | CC0 |
+| 효과음: Welding_Electric Sparks.wav — weaveofkev (Freesound https://freesound.org/people/weaveofkev/sounds/396240/) | asm_weld | CC0 |
+| 효과음: MOTRSrvo_Robotic Servo Short Arm Movement — harrisonlace (Freesound https://freesound.org/people/harrisonlace/sounds/875419/) | asm_arm | CC0 |
+| 효과음: Turn crank_Old_Metal_Machine_Loop.wav — AslakHostaker (Freesound https://freesound.org/people/AslakHostaker/sounds/395042/) | asm_crane | CC0 |
+| 효과음: Machine Charge.wav — Glitchedtones (Freesound https://freesound.org/people/Glitchedtones/sounds/375925/) | asm_power | CC0 |
+| 효과음: Factory Warning Buzzer — qubodup (Freesound https://freesound.org/people/qubodup/sounds/832414/) | asm_buzzer | CC0 |
+| 효과음: Steel Levers and Cranks Steampunk/Dieselpunk — SoundsofTheMachine (Freesound https://freesound.org/people/SoundsofTheMachine/sounds/843093/) | asm_lever | CC0 |
+| 효과음: Industrial Factory/Fans Loop — IanStarGem (Freesound https://freesound.org/people/IanStarGem/sounds/271096/) | asm_factory_loop | CC0 |
 | 음악: Imaginary Dystopia — Spring Spring (https://opengameart.org/content/imaginary-dystopia) | city_imaginary_dystopia | CC0 |
 | 음악: EmptyCity: Background Music — yd (https://opengameart.org/content/emptycity-background-music) | city_empty | CC0 |
 | 음악: Dark City — cinameng (https://opengameart.org/content/dark-city-0) | city_dark | CC0 |
