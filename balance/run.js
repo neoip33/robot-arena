@@ -447,7 +447,7 @@ if (on(24)) {
   for (const leg of LEGS) for (const ws of wsets) for (const form of forms) {
     if (!formOK(form, ws)) continue;
     const loadMul = form === '차체형' && leg !== '이족' ? R.바디_형태.차체형.캐터_4족_적재 : 1;
-    const ww = ws.reduce((t, x) => t + R.밸런스.무기[x.split(':')[0]].무게 * (form === '포탑형' && /대구경|미사일/.test(x) && ws.indexOf(x) === ws.findIndex(y => /대구경|미사일/.test(y)) ? R.바디_형태.포탑형.포탑_큰무기_무게 : 1), 0);
+    const ww = ws.reduce((t, x) => t + (R.밸런스.무기[x.split(':')[0]].무게 + (x === '미사일' && ws.some(y => y !== '미사일') ? R.밸런스.무기.미사일.묶음_추가_무게 || 0 : 0)) * (form === '포탑형' && /대구경|미사일/.test(x) && ws.indexOf(x) === ws.findIndex(y => /대구경|미사일/.test(y)) ? R.바디_형태.포탑형.포탑_큰무기_무게 : 1), 0);
     let body = '경량'; if (form === '맨뼈대') body = '없음'; else for (const b of ['중장갑', '표준', '경량']) if (R.밸런스.바디[b].무게 + ww <= R.밸런스.하체[leg].적재 * loadMul) { body = b; break; }
     if (form !== '맨뼈대' && R.밸런스.바디[body].무게 + ww > R.밸런스.하체[leg].적재 * loadMul + 10) continue;
     const b = build(leg, body, ws, { form: form === '맨뼈대' ? undefined : form }); b.name = `${leg}·${form}·${body === '없음' ? '' : body + '·'}${ws.join('+')}`; b.form = form; C.push(b);

@@ -58,6 +58,8 @@ function makeRobot(R, b) {
   });
   // 바디 형태(인간형·포탑형·차체형·맨뼈대): 무기 자리, 근접 가능 여부, 몸통 회전, 형태 보너스
   const FM = R.바디_형태 || {}, form = b.body.type === '없음' ? '맨뼈대' : (b.body.form || '인간형'), FD = FM[form] || {};
+  { const M = B.무기.미사일, ms = weapons.filter(w => w.line === '미사일'); // 미사일 발사대를 다른 무기와 같이 달면 탄약 공급·배선 무게가 붙음 [제안 2026-12-21]
+    if (M.묶음_추가_무게 && ms.length && weapons.length > ms.length) for (const w of ms) w.weight += M.묶음_추가_무게; }
   if (form === '포탑형' && FD.포탑_큰무기_무게) { const big = weapons.find(w => w.line === '대구경' || w.line === '미사일'); if (big) big.weight *= FD.포탑_큰무기_무게; }
   const S = R.밸런스.방패;
   const SP = R.방패, shHP = BD.내구도 * SP.방패_내구도_바디대비 * (R.밸런스.방패.성능_배율 || 1) * q(R, b.shield ? b.shield.star : 1, b.shield && b.shield.roll);
@@ -198,6 +200,15 @@ function activeWeapons(R, F, i, d) {
   const intact = alive.filter(w => w.hp > 0); if (intact.length && intact.length < alive.length) return activeWeaponsFrom(R, F, i, d, intact);
   return activeWeaponsFrom(R, F, i, d, alive);
 }
+function salvoReloadMul(B, alive, w) { // 미사일 일제사격 뒤 재장전: 같이 단 다른 무기 1개마다 +추가 (탄약 공급·사격 통제를 나눠 씀) [제안 2026-12-21]
+  const M = B.무기.미사일, k = M.여러무기_재장전_추가 || 0; return 1 + k * Math.max(0, alive.length - 1);
+}
+function interceptChance(R, F, j) { // j(맞는 쪽)의 소구경 탄막이 미사일을 떨어뜨릴 확률. 탄 걸림·머리 고장·재장전 중이면 못 함 [제안 2026-12-21]
+  const Y = R.밸런스.무기.미사일.요격; if (!Y) return 0;
+  if (headBroken(F, j) || F.p[j].jam > 0) return 0;
+  const n = F.r[j].weapons.filter(x => x.line === '소구경' && x.hp > 0 && !(x.reloadLeft > 0)).length;
+  return Math.min(Y.최대 || 1, n * (Y.소구경당 || 0));
+}
 function slowK(R, B, F, i) { // 여러 무기 동시 사격 감속: 머리(통제 장치) 등급이 높을수록 덜 느려짐. 머리 고장이면 0.5성 값
   const T = B.여러무기.동시_감속_머리; if (!Array.isArray(T)) return B.여러무기.동시_감속_계수;
   const h = F.r[i].build.head; return headBroken(F, i) ? T[0] : lerpStar(T, h.star, h.roll, R);
@@ -279,6 +290,7 @@ function shoot(R, F, i, w, d, rnd) {
     if (F.map === '엄폐' && d > B.맵.엄폐.숨는_거리 && rnd() < B.맵.엄폐.막힘_확률) acc = 0;
   }
   if (rnd() >= Math.max(0.05, acc)) return;
+  if (w.line === '미사일' && rnd() < interceptChance(R, F, 1 - i)) { F.log.intercepts = (F.log.intercepts || 0) + 1; return; }
   // 도시 맵: 상대가 건물 뒤에 있으면 탄이 먼저 건물에 맞음. 무기마다 건물 피해와 뚫고 들어가는 피해가 다름
   const CW = R.밸런스.맵.도시 && R.밸런스.맵.도시.무기[w.line];
   const cov = (w.line !== '근접' && !w.ram && !(CW && CW.넘김 && rnd() < CW.넘김)) ? coverFor(R, F, i, d) : null;
@@ -516,7 +528,7 @@ function step(R, F, dt, rnd) {
       const cdl = w.ram ? me.ramCd : w.cdLeft;
       if (cdl <= 0 && d <= w.range + 1) {
         let ncd = w.cd * (0.9 + 0.2 * rnd());
-        if (w.mag) { w.ammo--; if (w.salvo) ncd = w.salvoGap || B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1); }
+        if (w.mag) { w.ammo--; if (w.salvo) ncd = w.salvoGap || B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1) * (w.salvo ? salvoReloadMul(B, alive0, w) : 1); }
         if (w.ram) me.ramCd = ncd; else w.cdLeft = ncd;
         if (mode === '번갈아' && !w.ram) for (const o of alive) if (o !== w) o.cdLeft = Math.max(o.cdLeft, ncd * 0.5);
         shoot(R, F, i, w, d, rnd);
