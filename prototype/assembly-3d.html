@@ -1130,8 +1130,25 @@ function glbBack3(R,G){if(!G||!G.chunk)return;chunkDel3(G.chunk);const ch=G.chun
 function glbDamage3(R,q,l,was){const G=R.glb&&R.glb[q];if(!G)return;
  if(l>=1&&!G.dark){G.dark=1;for(const[m]of G.cols){m.color.multiplyScalar(.5);m.roughness=Math.min(1,m.roughness+.3)}}
  if(l===0&&G.dark){G.dark=0;for(const[m,c,r]of G.cols){m.color.copy(c);m.roughness=r}}
- if(l===2&&was<2){glbOff3(R,G);if(q===1||q===3)for(const o of slotPieces(R,q)){if(o.userData.detail)continue;o.visible=true;o.userData.mat=DARK3()}}
- if(l<2&&was===2){glbBack3(R,G);for(const o of slotPieces(R,q))o.visible=false}}
+ // 완파: 머리·무기는 모델이 떨어져 나감. 하체는 떼면 몸이 뜨므로 모델을 남기고 더 시커멓게 + 금속 파편만 튐. 옛 코드 도형은 다시 보이지 않게 함
+ if(l===2&&was<2){if(q===1){G.wreck=1;legBreak3(R,G);shards3(R,G,6)}else glbOff3(R,G)}
+ if(l<2&&was===2){if(q===1){if(G.wreck){G.wreck=0;legFix3(G)}}else glbBack3(R,G)}}
+// 하체 완파: Tripo 하체 모델을 카메라 쪽 절반(앞다리·한쪽 궤도)과 나머지로 갈라, 그 절반만 Tripo 조각 그대로 떨어져 나감(어제 기체 시안의 '조각 떨어짐'과 같은 방식)
+function legBreak3(R,G){G.g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(G.g),cz=bx.getCenter(new T.Vector3()).z,v=new T.Vector3(),sub=(g,idx)=>{const n=new T.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(idx);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return n};
+ const meshes=[];G.g.traverse(o=>{if(o.isMesh&&!o.userData.outline&&o.geometry.index)meshes.push(o)});const off=[];G.split=[];
+ for(const o of meshes){const g=o.geometry,I=g.index.array,P=g.attributes.position,A=[],B=[];
+  for(let i=0;i<I.length;i+=3){let z=0;for(let j=0;j<3;j++){v.fromBufferAttribute(P,I[i+j]).applyMatrix4(o.matrixWorld);z+=v.z}(z/3>cz?B:A).push(I[i],I[i+1],I[i+2])}
+  if(!B.length)continue;G.split.push([o,g]);o.geometry=sub(g,A);for(const c of o.children)if(c.userData.outline)c.visible=false;off.push([o,sub(g,B)])}
+ if(!off.length)return;const ch=new T.Group();for(const[o,gb]of off){const m=new T.Mesh(gb,o.material);o.matrixWorld.decompose(m.position,m.quaternion,m.scale);m.castShadow=true;ch.add(m)}
+ const c0=new T.Box3().setFromObject(ch).getCenter(new T.Vector3());ch.position.copy(c0);for(const m of ch.children)m.position.sub(c0);ch.traverse(o=>o.layers.set(L3));B3.scene.add(ch);
+ const C=hitKick3(R,G,ch,.8);C.mass*=.5;chunkAdd3(C);G.legChunk=C}
+function legFix3(G){for(const[o,g]of G.split||[]){o.geometry=g;for(const c of o.children)if(c.userData.outline)c.visible=true}G.split=null;const C=G.legChunk;if(C){chunkDel3(C);B3.scene.remove(C.m);B3.chunks=B3.chunks.filter(c=>c!==C);G.legChunk=null}}
+// 하체 완파 파편: 모델 둘레에서 어두운 금속 조각이 튀어 물리로 굴러감
+const SHM3=[];function shards3(R,G,n){if(!window.CANNON||!B3||!phyWorld3())return;if(!SHM3.length)for(const c of[0x2b3038,0x3d434c,0x1c2026])SHM3.push(new T.MeshStandardMaterial({color:c,roughness:.6,metalness:.6,flatShading:true}));if(!RUBG3)RUBG3=new T.DodecahedronGeometry(.6,0);
+ G.g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(G.g);if(bx.isEmpty())return;const c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3());
+ for(let i=0;i<n;i++){const m=new T.Mesh(RUBG3,SHM3[i%3]),s=.06+Math.random()*.1;m.scale.set(s*(1+Math.random()),s*.5,s*(.6+Math.random()*.8));m.castShadow=true;
+  const g=new T.Group();g.position.set(c.x+(Math.random()-.5)*sz.x*.8,bx.min.y+sz.y*(.3+Math.random()*.6),c.z+(Math.random()-.5)*sz.z*.6);g.add(m);g.traverse(o=>o.layers.set(L3));B3.scene.add(g);
+  chunkAdd3({m:g,rubble:1,v:new T.Vector3((Math.random()-.5)*3,1.5+Math.random()*2.5,(Math.random()-.3)*1.4),r:new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(10)})}}
 function makeRobot3D(spec){
  const R={spec,ramp:{...RAMP},baked:[],cleat:[],undo:{},lv:[0,0,0,0,0,0,0,0],kb:new T.Vector3(),recoil:0,spin:0,flash:0,dropY:0,dx:0};
  if(spec.paint){if(spec.paint.주색)R.ramp.white=spec.paint.주색;if(spec.paint.보조색)R.ramp.blue=spec.paint.보조색}
