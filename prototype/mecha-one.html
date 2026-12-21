@@ -89,8 +89,8 @@ const arena=new T.Group();scene.add(arena);
 const hangar=new T.Group();scene.add(hangar);
 {const base=new T.Mesh(new T.CylinderGeometry(2.6,2.8,.24,64),new T.MeshStandardMaterial({color:0x182533,roughness:.5,metalness:.7}));base.position.y=.12;base.receiveShadow=true;hangar.add(base);
  const glow=new T.Mesh(new T.RingGeometry(2.45,2.55,96),new T.MeshBasicMaterial({color:0x5fe0d0}));glow.rotation.x=-Math.PI/2;glow.position.y=.245;hangar.add(glow);
- const rack=new T.Mesh(new T.BoxGeometry(1.2,.8,.7),new T.MeshStandardMaterial({color:0x22303e,roughness:.5,metalness:.6}));rack.position.set(3.3,.4,-1.4);rack.castShadow=rack.receiveShadow=true;hangar.add(rack);
- const top=new T.Mesh(new T.BoxGeometry(1.24,.04,.74),new T.MeshStandardMaterial({color:0x3a4a5a,roughness:.35,metalness:.8,emissive:0xf2b134,emissiveIntensity:.15}));top.position.set(3.3,.82,-1.4);hangar.add(top)}
+ const rack=new T.Mesh(new T.BoxGeometry(1.2,.8,.7),new T.MeshStandardMaterial({color:0x22303e,roughness:.5,metalness:.6}));rack.position.set(2.5,.4,-2.3);rack.castShadow=rack.receiveShadow=true;hangar.add(rack);
+ const top=new T.Mesh(new T.BoxGeometry(1.24,.04,.74),new T.MeshStandardMaterial({color:0x3a4a5a,roughness:.35,metalness:.8,emissive:0xf2b134,emissiveIntensity:.15}));top.position.set(2.5,.82,-2.3);hangar.add(top)}
 
 /* ───── 물리(보이는 연출만): 떨어진 장갑 조각이 튕기고 구름 ───── */
 const phy=new CANNON.World({gravity:new CANNON.Vec3(0,-14,0),allowSleep:true});phy.defaultContactMaterial.friction=.6;phy.defaultContactMaterial.restitution=.2;
@@ -199,14 +199,14 @@ function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.as
 
 /* ── 격납고: 무기를 끌어서 손에 붙이기 ── */
 let yaw=.7,pitch=.18,dist=7.6,drag=null,gunLoose=null,slot=null,attached=false;
-async function enterHangar(){MODE='hangar';arena.visible=false;hangar.visible=true;clearDeb();for(const r of[A,B])if(r)scene.remove(r.root);A=B=null;
+async function enterHangar(){MODE='hangarLoad';arena.visible=false;hangar.visible=true;clearDeb();for(const r of[A,B])if(r)scene.remove(r.root);A=B=null;
  if(hangarBot)scene.remove(hangarBot.root);hangarBot=await buildMachine('A');scene.add(hangarBot.root);hangarBot.root.position.set(0,.24,0);
  attached=false;$('go').disabled=true;$('go').textContent='조립 완료';$('go').onclick=assemble;$('hint').style.display='';$('hint').textContent='무기를 끌어서 빛나는 오른손 자리에 놓으세요 · 빈 곳을 끌면 돌려 보기';
  $('hud').style.display='none';$('state').style.display='none';$('res').style.display='none';$('sub').textContent='격납고 · 기체 A';$('b3').dataset.result='';
  // 무기를 손에서 떼어 받침대 위에 올려 둠
- const g=hangarBot.J.gun;gunLoose=new T.Group();for(const m of[...g.children])gunLoose.add(m);scene.add(gunLoose);gunLoose.userData.home=new T.Vector3(3.3,1.05,-1.4);gunLoose.position.copy(gunLoose.userData.home);gunLoose.rotation.set(0,-Math.PI/2,0);gunLoose.scale.setScalar(1);
+ const g=hangarBot.J.gun;gunLoose=new T.Group();for(const m of[...g.children])gunLoose.add(m);scene.add(gunLoose);gunLoose.userData.home=new T.Vector3(2.5,1.05,-2.3);gunLoose.position.copy(gunLoose.userData.home);gunLoose.rotation.set(0,-Math.PI/2,0);gunLoose.scale.setScalar(1);
  slot=new T.Group();const s1=new T.Mesh(new T.SphereGeometry(.24,24,16),new T.MeshBasicMaterial({color:0x5fe0d0,transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}));
- const s2=new T.Mesh(new T.TorusGeometry(.34,.025,8,40),new T.MeshBasicMaterial({color:0x5fe0d0,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));slot.add(s1,s2);hangarBot.J.handR.add(slot);slot.userData={s1,s2}}
+ const s2=new T.Mesh(new T.TorusGeometry(.34,.025,8,40),new T.MeshBasicMaterial({color:0x5fe0d0,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));slot.add(s1,s2);hangarBot.J.handR.add(slot);slot.userData={s1,s2};MODE='hangar'}
 function handWorld(){hangarBot.J.handR.updateMatrixWorld(true);return hangarBot.J.handR.getWorldPosition(new T.Vector3())}
 const ray=new T.Raycaster(),ndc=new T.Vector2();
 function pick(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam)}
@@ -214,9 +214,9 @@ cv.addEventListener('pointerdown',e=>{sndInit();cv.setPointerCapture(e.pointerId
  drag={x:e.clientX,y:e.clientY,yaw,pitch}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;if(drag.gun){pick(e);const n=cam.getWorldDirection(new T.Vector3()).negate(),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,handWorld()),p=new T.Vector3();if(ray.ray.intersectPlane(pl,p))gunLoose.position.lerp(p,.6);
   const near=gunLoose.position.distanceTo(handWorld())<.75;slot.userData.s1.material.opacity=near?.75:.35;slot.scale.setScalar(near?1.35:1);return}
- if(MODE==='hangar'){yaw=drag.yaw-(e.clientX-drag.x)*.008;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.005,-.15,.9)}});
+ if(MODE==='hangar'||MODE==='hangar2'){yaw=drag.yaw-(e.clientX-drag.x)*.008;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.005,-.15,.9)}});
 cv.addEventListener('pointerup',()=>{if(drag&&drag.gun){if(gunLoose.position.distanceTo(handWorld())<.75)snapGun();else{const from=gunLoose.position.clone();tween(.3,k=>gunLoose.position.lerpVectors(from,gunLoose.userData.home,ease(k)));snd('ui.back')}}drag=null});
-cv.addEventListener('wheel',e=>{if(MODE==='hangar')dist=clamp(dist*(1+Math.sign(e.deltaY)*.08),3.2,12)},{passive:true});
+cv.addEventListener('wheel',e=>{if(MODE==='hangar'||MODE==='hangar2')dist=clamp(dist*(1+Math.sign(e.deltaY)*.08),3.2,12)},{passive:true});
 function snapGun(){const g=hangarBot.J.gun,wp=new T.Vector3(),wq=new T.Quaternion(),ws=new T.Vector3();g.updateMatrixWorld(true);g.matrixWorld.decompose(wp,wq,ws);
  const p0=gunLoose.position.clone(),q0=gunLoose.quaternion.clone(),s0=gunLoose.scale.x;
  tween(.16,k=>{gunLoose.position.lerpVectors(p0,wp,k);gunLoose.quaternion.slerpQuaternions(q0,wq,k);gunLoose.scale.setScalar(s0+(ws.x-s0)*k)},()=>{for(const m of[...gunLoose.children])g.add(m);scene.remove(gunLoose);gunLoose=null;
@@ -311,7 +311,7 @@ function knock(F){if(F.dead||F.act==='down')return;F.downDone=true;F.legDmg=0;F.
  FIGHT.slow=.4;FIGHT.zoom={F,t:.25};setTimeout(()=>FIGHT&&(FIGHT.slow=1),250)}
 // 부위 파괴: 그 부위의 Tripo 장갑 조각이 실제로 떨어져 나가고 속 뼈대가 드러남
 function breakPart(F,reg,dir){const R=F.R,list=reg==='armR'?[...R.reg.armR,...R.reg.gun]:R.reg[reg];const base=new T.Vector3(dir.x,0,dir.z).normalize();
- for(const m of list){if(!m.visible)continue;debris(m,base.clone().multiplyScalar(rnd(3,7)).add(new T.Vector3(rnd(-1.5,1.5),rnd(3,7),rnd(-1.5,1.5))),new T.Vector3(rnd(-8,8),rnd(-8,8),rnd(-8,8)))}
+ for(const m of list){if(!m.visible)continue;debris(m,base.clone().multiplyScalar(rnd(2.5,5)).add(new T.Vector3(rnd(-1.2,1.2),rnd(2,4.5),rnd(-1.2,1.2))),new T.Vector3(rnd(-8,8),rnd(-8,8),rnd(-8,8)))}
  const p=(reg==='head'?R.J.head:reg.startsWith('arm')?R.J['el'+reg.slice(-1)]:reg.startsWith('leg')?R.J['leg'+reg.slice(-1)].kn:R.J.body).getWorldPosition(new T.Vector3());
  boom(p,.9);snd(reg==='head'?'broken.head':'broken');snd('part.detach');floatTxt(F,REG[reg].name+' 파괴','#ff6a5a');FIGHT.stop=Math.max(FIGHT.stop,.09);camS.shake=.5;F.smokeR[reg]=1;
  if(reg==='legR'||reg==='legL'){F.downDone=false;knock(F)}}
@@ -443,6 +443,7 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;let dt=rdt;
 const stName=F=>F.dead?'파괴':({move:'횡이동 선회',dashPrep:'대시 준비',dash:'부스터 대시',dodge:'회피',dis:'이탈',land:'착지',rushPrep:'돌진 준비',rush:'근접 돌진',strike:'근접 타격',stag:'비틀거림',down:'넘어짐'})[F.act]||F.act;
 window.__M={get mode(){return MODE},get A(){return A},get B(){return B},snap:()=>{if(gunLoose)snapGun()},assemble:()=>assemble(),skip:()=>finishAsm(),fight:()=>startFight(),setT:(y,p,d)=>{yaw=y;pitch=p;dist=d},
  field:i=>{FIELD=FIELDS[i];fieldBtns()},
+ scr:()=>{const f=v=>{const p=v.clone().project(cam);return[(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]};return{gun:gunLoose?f(gunLoose.getWorldPosition(new T.Vector3())):null,hand:f(handWorld())}},
  dash:w=>{const F=w==='A'?__M.A:__M.B;const E=F.foe;const d=E.pos.clone().sub(F.pos).normalize();startDash(F,new T.Vector2(-d.y,d.x))},
  hit:(w,reg,dmg,big)=>{const F=w==='A'?A:B;onHit(F,reg,dmg,new T.Vector3(w==='A'?-1:1,0,0),F.R.J.body.getWorldPosition(new T.Vector3()),big)}};
 try{await enterHangar();$('load').remove();requestAnimationFrame(frame)}catch(e){$('load').textContent='불러오기 실패: '+e.message;console.error(e)}
