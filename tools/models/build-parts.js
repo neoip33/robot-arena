@@ -13,14 +13,16 @@ const OUT = path.join(ROOT, 'prototype', 'models');
 const parts = JSON.parse(fs.readFileSync(path.join(ROOT, 'robot-parts.json'), 'utf8')).parts;
 const list = JSON.parse(fs.readFileSync(path.join(SRC, 'list.json'), 'utf8')).parts.filter(p => p.made);
 // 모델 앞쪽 축: Tripo 결과는 대부분 +x가 앞. 아래만 +z가 앞(2026-12-21 네 방향 사진으로 확인)
-const FWD_Z = new Set(['달구지', '보안관', '사냥개', '파수꾼', '불화살', '컬버린', '케페시', '폭죽']);
+const FWD_Z = new Set(['토크', '코요테', '사냥개', '파수꾼', '불화살', '컬버린', '케페시', '클러스터']);
+// 2026-12-21 PR 70에서 바뀐 이름(원본 list.json은 옛 이름)
+const RENAME = {'나막신':'피스톤','짚신':'랩터','죽마':'사마귀','파발':'치타','조랑말':'하이에나','당나귀':'멧돼지','달구지':'토크','눈썰매':'눈사태','종이학':'칼새','방패연':'에어포일','면갑':'모노코크','가죽 갑옷':'허니콤','마트료시카':'툰드라','항아리':'토치카','맷돌':'벙커','가마솥':'용광로','보안관':'코요테','싸움닭':'투견','참새':'자이로','고물상':'스캐빈저','대장장이':'브레이커','폭죽':'클러스터','번개구슬':'쿨롱','독버섯':'독침'};
 const PART = { 하체: 'legs', 바디: 'body', 머리: 'head', 무기: 'weapon' };
 fs.mkdirSync(path.join(OUT, 'parts'), { recursive: true });
 const TEX = +((process.argv.find(a => a.startsWith('--tex=')) || '--tex=1024').slice(6)), TEX2 = TEX / 2;
 const g = (...a) => execFileSync('npx', ['-y', '@gltf-transform/cli@4', ...a], { stdio: 'ignore' });
 const out = [];
 for (const m of list) {
-  const i = parts.findIndex(p => p.name === m.이름 && p.part === m.부위);
+  const i = parts.findIndex(p => p.name === (RENAME[m.이름] || m.이름) && p.part === m.부위);
   if (i < 0) { console.error('robot-parts.json에 없음:', m.이름); continue; }
   const P = parts[i], file = `p${i}.glb`, dst = path.join(OUT, 'parts', file);
   if (!fs.existsSync(dst) || process.argv.includes('--force')) {

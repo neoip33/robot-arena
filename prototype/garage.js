@@ -84,11 +84,11 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   }
   const specOf = r => ({ legs: codeLegs(BY[r.legs].type), body: BY[r.body].type, head: 1, equip: r.weps.map(w => ({ key: w.name })), parts: { legs: r.legs, body: r.body, head: r.head } });
   const R_ = (legs, body, head, ...weps) => ({ legs, body, head, weps: weps.map(n => ({ name: n, ammo: '철갑탄' })) });
-  const DEF = [R_('짚신', '두정갑', '도깨비', '석궁'), R_('눈썰매', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '대장장이', '독버섯', '머스킷')];
+  const DEF = [R_('랩터', '두정갑', '도깨비', '석궁'), R_('눈사태', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷')];
   const ENEMIES = {
-    철벽: { name: '철벽 팀', sub: '캐터필러 · 중장갑 · 대구경', team: [R_('드라카르', '가마솥', '파수꾼', '불랑기포'), R_('만리', '맷돌', '보안관', '컬버린'), R_('달구지', '항아리', '고물상', '폭죽')] },
-    돌격: { name: '돌격 팀', sub: '이족 · 경량 · 근접과 소구경', team: [R_('파발', '방패연', '싸움닭', '케페시', '머스킷'), R_('죽마', '케찰', '바바야가', '케페시'), R_('나막신', '종이학', '참새', '석궁')] },
-    속성: { name: '속성 팀', sub: '4족 · 표준 · 화염·빙결·전기', team: [R_('스카라브', '마트료시카', '포수', '불화살'), R_('당나귀', '가죽 갑옷', '콰우틀리', '얼음송곳'), R_('조랑말', '면갑', '사냥개', '번개구슬')] } };
+    철벽: { name: '철벽 팀', sub: '캐터필러 · 중장갑 · 대구경', team: [R_('드라카르', '용광로', '파수꾼', '불랑기포'), R_('만리', '벙커', '코요테', '컬버린'), R_('토크', '토치카', '스캐빈저', '클러스터')] },
+    돌격: { name: '돌격 팀', sub: '이족 · 경량 · 근접과 소구경', team: [R_('치타', '에어포일', '투견', '케페시', '머스킷'), R_('사마귀', '케찰', '바바야가', '케페시'), R_('피스톤', '칼새', '자이로', '석궁')] },
+    속성: { name: '속성 팀', sub: '4족 · 표준 · 화염·빙결·전기', team: [R_('스카라브', '툰드라', '포수', '불화살'), R_('멧돼지', '허니콤', '콰우틀리', '얼음송곳'), R_('하이에나', '모노코크', '사냥개', '쿨롱')] } };
   const KEY = 'robotArena.demoTeam.v1';
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
