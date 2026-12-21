@@ -1199,6 +1199,386 @@
    "url": "https://opengameart.org/content/and-the-winner-is",
    "loop": false,
    "ko": "아주 짧은 승리 알림(3초)"
+  },
+  {
+   "name": "city_imaginary_dystopia",
+   "role": "점령된 도시",
+   "title": "Imaginary Dystopia",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/imaginary-dystopia",
+   "loop": true,
+   "ko": "어두운 미래 도시(3분), 점령지 탐색·지도"
+  },
+  {
+   "name": "city_empty",
+   "role": "점령된 도시",
+   "title": "EmptyCity: Background Music",
+   "author": "yd",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/emptycity-background-music",
+   "loop": true,
+   "ko": "텅 빈 도시(100초), 정적이 감도는 점령지"
+  },
+  {
+   "name": "city_dark",
+   "role": "점령된 도시",
+   "title": "Dark City",
+   "author": "cinameng",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/dark-city-0",
+   "loop": true,
+   "ko": "어두운 도시 전자음(2분)"
+  },
+  {
+   "name": "city_bleak_terminal",
+   "role": "점령된 도시",
+   "title": "Bleak Terminal",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/bleak-terminal",
+   "loop": true,
+   "ko": "황량한 단말기(112초), AI 거점·작전 화면"
+  },
+  {
+   "name": "city_wastelands",
+   "role": "점령된 도시",
+   "title": "Horror Atmosphere",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/horror-atmosphere",
+   "loop": true,
+   "ko": "폐허 분위기 반복(5분), 배경 깔개"
+  },
+  {
+   "name": "city_village_ruins",
+   "role": "점령된 도시",
+   "title": "Village Ruins",
+   "author": "isaiah658",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/village-ruins",
+   "loop": true,
+   "ko": "무너진 마을(2분 24초), 쓸쓸함"
+  },
+  {
+   "name": "ai_open_warfare",
+   "role": "AI 전투",
+   "title": "Open Warfare",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/open-warfare",
+   "loop": true,
+   "ko": "전면전(114초), 양산형 AI 무리와 싸움"
+  },
+  {
+   "name": "ai_savage_ambush",
+   "role": "AI 전투",
+   "title": "Savage Ambush",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/savage-ambush",
+   "loop": true,
+   "ko": "기습(2분), 빠른 전투"
+  },
+  {
+   "name": "ai_claimed_by_void",
+   "role": "AI 전투",
+   "title": "Claimed by the void, new factory, AI fight and simulation unknown (vitalezzz vs Tricksntraps)",
+   "author": "glitchart",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/claimed-by-the-void-new-factory-ai-fight-and-simulation-unknown-vitalezzz-vs-tricksntraps",
+   "loop": true,
+   "ko": "AI 공장 전투(3분 19초), 차가운 전자음"
+  },
+  {
+   "name": "ai_cybersecutor",
+   "role": "AI 전투",
+   "title": "Cybersecutor",
+   "author": "ShggothSlave",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/cybersecutor",
+   "loop": true,
+   "ko": "사이버 메탈(3분 38초)"
+  },
+  {
+   "name": "ai_machines",
+   "role": "AI 전투",
+   "title": "Machines",
+   "author": "Tsorthan Grove",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/machines",
+   "loop": true,
+   "ko": "기계 반복곡(76초), 공장 맵"
+  },
+  {
+   "name": "ai_electric_city",
+   "role": "AI 전투",
+   "title": "Electric City",
+   "author": "Tsorthan Grove",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/electric-city",
+   "loop": true,
+   "ko": "전기 도시(76초 반복)"
+  },
+  {
+   "name": "ai_simulation_unknown",
+   "role": "AI 전투",
+   "title": "T & T Free Cyberpunk Pack",
+   "author": "tricksntraps",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/t-t-free-cyberpunk-pack",
+   "loop": true,
+   "ko": "알 수 없는 시뮬레이션(2분 36초)"
+  },
+  {
+   "name": "base_factory",
+   "role": "저항군 기지",
+   "title": "Factory ambiance",
+   "author": "yd",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/factory-ambiance",
+   "loop": true,
+   "ko": "정비 공장 분위기(2분), 조립·정비 화면"
+  },
+  {
+   "name": "base_cold_silence",
+   "role": "저항군 기지",
+   "title": "Cold Silence",
+   "author": "Eponasoft",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/cold-silence",
+   "loop": true,
+   "ko": "차가운 고요(101초), 기지의 밤"
+  },
+  {
+   "name": "base_laments_war",
+   "role": "저항군 기지",
+   "title": "Laments of the War",
+   "author": "Cethiel",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/laments-of-the-war",
+   "loop": false,
+   "ko": "전쟁의 슬픔(3분 48초), 이야기 장면·패배"
+  },
+  {
+   "name": "yokai_ancient_evil",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "깨어나는 고대 악(92초), 요괴 보스 등장"
+  },
+  {
+   "name": "yokai_witch_lair",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "마녀의 굴(80초), 바바야가 보스"
+  },
+  {
+   "name": "yokai_whispers",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "저편의 속삭임(81초), 귀신 보스"
+  },
+  {
+   "name": "yokai_apocalypse",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "종말(58초), 보스 2단계"
+  },
+  {
+   "name": "yokai_menacing_otherworld",
+   "role": "요괴 보스",
+   "title": "Menacing Otherworld",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/menacing-otherworld",
+   "loop": true,
+   "ko": "위협적인 저세상(4분), 보스 전투"
+  },
+  {
+   "name": "yokai_hunter_lifeform",
+   "role": "요괴 보스",
+   "title": "Hunter-class Lifeform",
+   "author": "vitalezzz",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/hunter-class-lifeform",
+   "loop": true,
+   "ko": "사냥꾼 생명체(2분 28초), 전자음 보스"
+  },
+  {
+   "name": "jp_fight",
+   "role": "나라: 일본",
+   "title": "Looping Japanese fight track",
+   "author": "Pepsidog",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/looping-japanese-fight-track",
+   "loop": true,
+   "ko": "일본풍 전투 반복(63초, 칩튠)"
+  },
+  {
+   "name": "jp_prepare_swords",
+   "role": "나라: 일본",
+   "title": "\"Prepare your swords\"",
+   "author": "bojidar-bg",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/prepare-your-swords",
+   "loop": true,
+   "ko": "칼을 준비하라(88초), 동양풍 전투"
+  },
+  {
+   "name": "jp_koto_booth",
+   "role": "나라: 일본",
+   "title": "Koto Booth",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/koto-booth",
+   "loop": true,
+   "ko": "고토 연주(3분 17초), 일본 도시"
+  },
+  {
+   "name": "cn_oriental_1",
+   "role": "나라: 중국",
+   "title": "Asianoriental1",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/asianoriental1",
+   "loop": true,
+   "ko": "동양풍 1(103초), 중국 도시"
+  },
+  {
+   "name": "cn_oriental_2",
+   "role": "나라: 중국",
+   "title": "Asianoriental2",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/asianoriental2",
+   "loop": true,
+   "ko": "동양풍 2(3분 12초)"
+  },
+  {
+   "name": "ru_preobrazhensky_march",
+   "role": "나라: 러시아",
+   "title": "March of The Preobrazhensky Regiment (NES Remix)",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/march-of-the-preobrazhensky-regiment-nes-remix",
+   "loop": true,
+   "ko": "러시아 옛 행진곡 편곡(3분, 칩튠)"
+  },
+  {
+   "name": "no_viking_march",
+   "role": "나라: 노르웨이",
+   "title": "Viking March",
+   "author": "nightm4re",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/viking-march",
+   "loop": true,
+   "ko": "바이킹 행진(41초)"
+  },
+  {
+   "name": "no_thor_victory",
+   "role": "나라: 노르웨이",
+   "title": "Thor Bring Me Victory",
+   "author": "The Oracle",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/thor-bring-me-victory",
+   "loop": true,
+   "ko": "북유럽 전투곡(4분 23초)"
+  },
+  {
+   "name": "no_vikings_at_shore",
+   "role": "나라: 노르웨이",
+   "title": "Viking Tales",
+   "author": "Eldritch Grim",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/viking-tales",
+   "loop": true,
+   "ko": "해안의 바이킹(49초), 노르웨이 도시"
+  },
+  {
+   "name": "eg_hidden_temple",
+   "role": "나라: 이집트",
+   "title": "Hidden Temple",
+   "author": "Eldritch Grim",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/hidden-temple",
+   "loop": true,
+   "ko": "숨겨진 신전(67초), 이집트 도시"
+  },
+  {
+   "name": "eg_arab_synthwave",
+   "role": "나라: 이집트",
+   "title": "Arabic / Eastern Electronic Synth",
+   "author": "agent178",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/arabic-eastern-electronic-synth",
+   "loop": true,
+   "ko": "중동풍 신스(98초), 이집트 전투"
+  },
+  {
+   "name": "gr_greek_boss",
+   "role": "나라: 그리스",
+   "title": "Experimenting with Greek instrument samples",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/experimenting-with-greek-instrument-samples",
+   "loop": true,
+   "ko": "그리스 악기 보스전(96초)"
+  },
+  {
+   "name": "gr_greek_city",
+   "role": "나라: 그리스",
+   "title": "Experimenting with Greek instrument samples",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/experimenting-with-greek-instrument-samples",
+   "loop": true,
+   "ko": "그리스 악기(100초), 그리스 도시"
+  },
+  {
+   "name": "us_spaghetti_western",
+   "role": "나라: 미국",
+   "title": "Spaghetti Western",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/spaghetti-western",
+   "loop": true,
+   "ko": "서부극풍(2분 3초), 미국 도시"
+  },
+  {
+   "name": "us_western_rock_metal",
+   "role": "나라: 미국",
+   "title": "Western rock-metal song",
+   "author": "ShggothSlave",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/western-rock-metal-song",
+   "loop": true,
+   "ko": "서부 록·메탈(2분 32초), 미국 보스"
+  },
+  {
+   "name": "us_old_west",
+   "role": "나라: 미국",
+   "title": "Old West Style",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/old-west-style",
+   "loop": true,
+   "ko": "옛 서부(73초)"
   }
  ],
  "freesound": [
@@ -1889,6 +2269,686 @@
    "url": "https://freesound.org/people/oddwaveaudio/sounds/886119/",
    "used_in": [
     "ui_confirm"
+   ]
+  },
+  {
+   "id": "69509",
+   "title": "ruin wind.wav",
+   "author": "Zixem",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Zixem/sounds/69509/",
+   "used_in": [
+    "amb_city_ruins"
+   ]
+  },
+  {
+   "id": "269591",
+   "title": "Muffled Eerie Wind",
+   "author": "IanStarGem",
+   "license": "CC0",
+   "url": "https://freesound.org/people/IanStarGem/sounds/269591/",
+   "used_in": [
+    "amb_eerie_wind"
+   ]
+  },
+  {
+   "id": "708957",
+   "title": "abnd_zone",
+   "author": "PJ_Bear",
+   "license": "CC0",
+   "url": "https://freesound.org/people/PJ_Bear/sounds/708957/",
+   "used_in": [
+    "amb_abandoned"
+   ]
+  },
+  {
+   "id": "840492",
+   "title": "War Zone (Lo-Fi)",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/840492/",
+   "used_in": [
+    "amb_war_distant"
+   ]
+  },
+  {
+   "id": "576115",
+   "title": "AMBIENCE | BUNKER",
+   "author": "elchicolluvia",
+   "license": "CC0",
+   "url": "https://freesound.org/people/elchicolluvia/sounds/576115/",
+   "used_in": [
+    "amb_bunker"
+   ]
+  },
+  {
+   "id": "619320",
+   "title": "Facility Hum Ambience Loopable",
+   "author": "aSuperiorPotato",
+   "license": "CC0",
+   "url": "https://freesound.org/people/aSuperiorPotato/sounds/619320/",
+   "used_in": [
+    "amb_base_hum"
+   ]
+  },
+  {
+   "id": "452768",
+   "title": "Scifi_Generator_Lp",
+   "author": "Euphrosyyn",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Euphrosyyn/sounds/452768/",
+   "used_in": [
+    "amb_generator"
+   ]
+  },
+  {
+   "id": "789913",
+   "title": "DSGNDron_Underground Eerie Breathing Ambience 8_EM",
+   "author": "newlocknew",
+   "license": "CC0",
+   "url": "https://freesound.org/people/newlocknew/sounds/789913/",
+   "used_in": [
+    "amb_underground"
+   ]
+  },
+  {
+   "id": "842151",
+   "title": "Camp John Hay - General Ambience",
+   "author": "ElevatorFan2020",
+   "license": "CC0",
+   "url": "https://freesound.org/people/ElevatorFan2020/sounds/842151/",
+   "used_in": [
+    "amb_camp"
+   ]
+  },
+  {
+   "id": "509249",
+   "title": "Sci Fi Drone Engine Loop",
+   "author": "steaq",
+   "license": "CC0",
+   "url": "https://freesound.org/people/steaq/sounds/509249/",
+   "used_in": [
+    "ai_drone_loop"
+   ]
+  },
+  {
+   "id": "469123",
+   "title": "Demon_Lion_Monster_Growl_Roar",
+   "author": "Manim8",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Manim8/sounds/469123/",
+   "used_in": [
+    "yokai_roar_1"
+   ]
+  },
+  {
+   "id": "398908",
+   "title": "Monster Roar 2.wav",
+   "author": "quadraslayer",
+   "license": "CC0",
+   "url": "https://freesound.org/people/quadraslayer/sounds/398908/",
+   "used_in": [
+    "yokai_roar_2"
+   ]
+  },
+  {
+   "id": "489901",
+   "title": "Scary Monster Roar #2",
+   "author": "NicknameLarry",
+   "license": "CC0",
+   "url": "https://freesound.org/people/NicknameLarry/sounds/489901/",
+   "used_in": [
+    "yokai_roar_3"
+   ]
+  },
+  {
+   "id": "222523",
+   "title": "Deep Monster Growl",
+   "author": "uagadugu",
+   "license": "CC0",
+   "url": "https://freesound.org/people/uagadugu/sounds/222523/",
+   "used_in": [
+    "yokai_growl"
+   ]
+  },
+  {
+   "id": "414498",
+   "title": "Demon/Monster Awoken",
+   "author": "Mr_KeybOred",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Mr_KeybOred/sounds/414498/",
+   "used_in": [
+    "yokai_awaken"
+   ]
+  },
+  {
+   "id": "221520",
+   "title": "mocking demon laugh growl.mp3",
+   "author": "nigelnix",
+   "license": "CC0",
+   "url": "https://freesound.org/people/nigelnix/sounds/221520/",
+   "used_in": [
+    "yokai_laugh"
+   ]
+  },
+  {
+   "id": "179924",
+   "title": "Laughing Witch (or Old Woman) in a Rocking Chair",
+   "author": "craiggroshek",
+   "license": "CC0",
+   "url": "https://freesound.org/people/craiggroshek/sounds/179924/",
+   "used_in": [
+    "witch_laugh"
+   ]
+  },
+  {
+   "id": "234044",
+   "title": "Creepy Whispering",
+   "author": "RaspberryTickle",
+   "license": "CC0",
+   "url": "https://freesound.org/people/RaspberryTickle/sounds/234044/",
+   "used_in": [
+    "ghost_whisper"
+   ]
+  },
+  {
+   "id": "414136",
+   "title": "Ghastly Groan",
+   "author": "XxWebWorldxX",
+   "license": "CC0",
+   "url": "https://freesound.org/people/XxWebWorldxX/sounds/414136/",
+   "used_in": [
+    "ghost_groan"
+   ]
+  },
+  {
+   "id": "559558",
+   "title": "Zombie Groan",
+   "author": "ChuckChuckGoof",
+   "license": "CC0",
+   "url": "https://freesound.org/people/ChuckChuckGoof/sounds/559558/",
+   "used_in": [
+    "undead_groan"
+   ]
+  },
+  {
+   "id": "567220",
+   "title": "Drone Loop (Fixed)",
+   "author": "Fission9",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Fission9/sounds/567220/",
+   "used_in": [
+    "horror_drone"
+   ]
+  },
+  {
+   "id": "491277",
+   "title": "Taiko Drumloop 001 (120)",
+   "author": "Xinematix",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Xinematix/sounds/491277/",
+   "used_in": [
+    "jp_taiko_loop"
+   ]
+  },
+  {
+   "id": "853615",
+   "title": "Hesitant Clay Darbuka Drum Loop 120BPM",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/853615/",
+   "used_in": [
+    "eg_darbuka_loop"
+   ]
+  },
+  {
+   "id": "45933",
+   "title": "air_raid.R.wav",
+   "author": "torn.rugged.audio.35",
+   "license": "CC0",
+   "url": "https://freesound.org/people/torn.rugged.audio.35/sounds/45933/",
+   "used_in": [
+    "siren_air_raid"
+   ]
+  },
+  {
+   "id": "584001",
+   "title": "Klaxon",
+   "author": "InfamousLazure",
+   "license": "CC0",
+   "url": "https://freesound.org/people/InfamousLazure/sounds/584001/",
+   "used_in": [
+    "base_klaxon"
+   ]
+  },
+  {
+   "id": "58932",
+   "title": "radio_noises.aif",
+   "author": "electrosnail",
+   "license": "CC0",
+   "url": "https://freesound.org/people/electrosnail/sounds/58932/",
+   "used_in": [
+    "base_radio_static"
+   ]
+  },
+  {
+   "id": "88469",
+   "title": "Morse.wav",
+   "author": "davidou",
+   "license": "CC0",
+   "url": "https://freesound.org/people/davidou/sounds/88469/",
+   "used_in": [
+    "base_morse"
+   ]
+  },
+  {
+   "id": "363251",
+   "title": "Beeping Robot or Machine",
+   "author": "Jofae",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Jofae/sounds/363251/",
+   "used_in": [
+    "ai_beep_1"
+   ]
+  },
+  {
+   "id": "431901",
+   "title": "SciFi, Beeping Technology 02.wav",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/431901/",
+   "used_in": [
+    "ai_beep_2"
+   ]
+  },
+  {
+   "id": "746988",
+   "title": "Robot Awakening | Power On",
+   "author": "GammaGool",
+   "license": "CC0",
+   "url": "https://freesound.org/people/GammaGool/sounds/746988/",
+   "used_in": [
+    "ai_wake"
+   ]
+  },
+  {
+   "id": "557593",
+   "title": "Mech Power-up",
+   "author": "Breviceps",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Breviceps/sounds/557593/",
+   "used_in": [
+    "ai_power_up"
+   ]
+  },
+  {
+   "id": "348249",
+   "title": "power-down-01.wav",
+   "author": "newagesoup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/newagesoup/sounds/348249/",
+   "used_in": [
+    "ai_power_down"
+   ]
+  },
+  {
+   "id": "207321",
+   "title": "Machine Shutdown",
+   "author": "PatrickLieberkind",
+   "license": "CC0",
+   "url": "https://freesound.org/people/PatrickLieberkind/sounds/207321/",
+   "used_in": [
+    "ai_shutdown"
+   ]
+  },
+  {
+   "id": "665822",
+   "title": "Security Scanning 01 Remastered.wav",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/665822/",
+   "used_in": [
+    "ai_scan"
+   ]
+  },
+  {
+   "id": "702803",
+   "title": "Bank, Laser Scan.wav",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/702803/",
+   "used_in": [
+    "ai_lock"
+   ]
+  },
+  {
+   "id": "434657",
+   "title": "Glitch Computer",
+   "author": "TheMinkman",
+   "license": "CC0",
+   "url": "https://freesound.org/people/TheMinkman/sounds/434657/",
+   "used_in": [
+    "ai_glitch_1"
+   ]
+  },
+  {
+   "id": "392602",
+   "title": "Glitch",
+   "author": "Poligonstudio",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Poligonstudio/sounds/392602/",
+   "used_in": [
+    "ai_glitch_2"
+   ]
+  },
+  {
+   "id": "414495",
+   "title": "Robot/Machine Malfunction",
+   "author": "Mr_KeybOred",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Mr_KeybOred/sounds/414495/",
+   "used_in": [
+    "ai_malfunction"
+   ]
+  },
+  {
+   "id": "199939",
+   "title": "08-data-transmission.wav",
+   "author": "drzhnn",
+   "license": "CC0",
+   "url": "https://freesound.org/people/drzhnn/sounds/199939/",
+   "used_in": [
+    "ai_data"
+   ]
+  },
+  {
+   "id": "222493",
+   "title": "Digital Data Whoosh",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/222493/",
+   "used_in": [
+    "ai_data_whoosh"
+   ]
+  },
+  {
+   "id": "814045",
+   "title": "Dark Sci-Fi Signal",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/814045/",
+   "used_in": [
+    "ai_signal"
+   ]
+  },
+  {
+   "id": "347698",
+   "title": "Electric static interference sound",
+   "author": "dotY21",
+   "license": "CC0",
+   "url": "https://freesound.org/people/dotY21/sounds/347698/",
+   "used_in": [
+    "ai_interference"
+   ]
+  },
+  {
+   "id": "854352",
+   "title": "Quadcopter Drone Flyby",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/854352/",
+   "used_in": [
+    "ai_drone_flyby"
+   ]
+  },
+  {
+   "id": "232481",
+   "title": "RWHeart.wav",
+   "author": "bluejello13",
+   "license": "CC0",
+   "url": "https://freesound.org/people/bluejello13/sounds/232481/",
+   "used_in": [
+    "ai_core_heartbeat"
+   ]
+  },
+  {
+   "id": "126543",
+   "title": "GhostChoir.wav",
+   "author": "crapsghetti",
+   "license": "CC0",
+   "url": "https://freesound.org/people/crapsghetti/sounds/126543/",
+   "used_in": [
+    "ghost_choir"
+   ]
+  },
+  {
+   "id": "876650",
+   "title": "death whistle9",
+   "author": "Alpaca_Audio",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Alpaca_Audio/sounds/876650/",
+   "used_in": [
+    "death_whistle"
+   ]
+  },
+  {
+   "id": "24551",
+   "title": "kayageum1_A2.wav",
+   "author": "spt3125",
+   "license": "CC0",
+   "url": "https://freesound.org/people/spt3125/sounds/24551/",
+   "used_in": [
+    "kr_gayageum"
+   ]
+  },
+  {
+   "id": "94934",
+   "title": "Taegum-1.aif",
+   "author": "bletort",
+   "license": "CC0",
+   "url": "https://freesound.org/people/bletort/sounds/94934/",
+   "used_in": [
+    "kr_daegeum"
+   ]
+  },
+  {
+   "id": "856560",
+   "title": "Chinese Bass Drum Dagu - Rim Shot from Both Sides - Soft",
+   "author": "sazanami12",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sazanami12/sounds/856560/",
+   "used_in": [
+    "kr_dagu"
+   ]
+  },
+  {
+   "id": "486140",
+   "title": "taiko.wav",
+   "author": "Anuj_Shrestha1",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Anuj_Shrestha1/sounds/486140/",
+   "used_in": [
+    "jp_taiko_1"
+   ]
+  },
+  {
+   "id": "486141",
+   "title": "taiko2.wav",
+   "author": "Anuj_Shrestha1",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Anuj_Shrestha1/sounds/486141/",
+   "used_in": [
+    "jp_taiko_2"
+   ]
+  },
+  {
+   "id": "157759",
+   "title": "Shakuhachi with Echo",
+   "author": "--DeletedUser--",
+   "license": "CC0",
+   "url": "https://freesound.org/people/--DeletedUser--/sounds/157759/",
+   "used_in": [
+    "jp_shakuhachi"
+   ]
+  },
+  {
+   "id": "668647",
+   "title": "temple_bell_002.wav",
+   "author": "tec_studio",
+   "license": "CC0",
+   "url": "https://freesound.org/people/tec_studio/sounds/668647/",
+   "used_in": [
+    "jp_temple_bell"
+   ]
+  },
+  {
+   "id": "200423",
+   "title": "Koto Tremolo A4.wav",
+   "author": "--DeletedUser--",
+   "license": "CC0",
+   "url": "https://freesound.org/people/--DeletedUser--/sounds/200423/",
+   "used_in": [
+    "jp_koto"
+   ]
+  },
+  {
+   "id": "406109",
+   "title": "Gong.wav",
+   "author": "Yin_Yang_Jake007",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Yin_Yang_Jake007/sounds/406109/",
+   "used_in": [
+    "cn_gong"
+   ]
+  },
+  {
+   "id": "569841",
+   "title": "#1 Erhu D3.wav",
+   "author": "tarane468",
+   "license": "CC0",
+   "url": "https://freesound.org/people/tarane468/sounds/569841/",
+   "used_in": [
+    "cn_erhu"
+   ]
+  },
+  {
+   "id": "847157",
+   "title": "GUZHENG - instrument- Single Note - Sound",
+   "author": "nanliu_music",
+   "license": "CC0",
+   "url": "https://freesound.org/people/nanliu_music/sounds/847157/",
+   "used_in": [
+    "cn_guzheng"
+   ]
+  },
+  {
+   "id": "382985",
+   "title": "Strings of balalaika souvenir",
+   "author": "idabrandao",
+   "license": "CC0",
+   "url": "https://freesound.org/people/idabrandao/sounds/382985/",
+   "used_in": [
+    "ru_balalaika"
+   ]
+  },
+  {
+   "id": "482686",
+   "title": "War Horn Blast",
+   "author": "jocmusic",
+   "license": "CC0",
+   "url": "https://freesound.org/people/jocmusic/sounds/482686/",
+   "used_in": [
+    "no_war_horn"
+   ]
+  },
+  {
+   "id": "328541",
+   "title": "Deep Horn",
+   "author": "Vendarro",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Vendarro/sounds/328541/",
+   "used_in": [
+    "no_deep_horn"
+   ]
+  },
+  {
+   "id": "550880",
+   "title": "#4 Oud Motif D2.wav",
+   "author": "tarane468",
+   "license": "CC0",
+   "url": "https://freesound.org/people/tarane468/sounds/550880/",
+   "used_in": [
+    "eg_oud"
+   ]
+  },
+  {
+   "id": "260873",
+   "title": "Primitive Snake Charmer Melody",
+   "author": "simonjsounds",
+   "license": "CC0",
+   "url": "https://freesound.org/people/simonjsounds/sounds/260873/",
+   "used_in": [
+    "eg_snake_melody"
+   ]
+  },
+  {
+   "id": "553599",
+   "title": "E octave thumb hard.wav",
+   "author": "JustMog",
+   "license": "CC0",
+   "url": "https://freesound.org/people/JustMog/sounds/553599/",
+   "used_in": [
+    "gr_bouzouki"
+   ]
+  },
+  {
+   "id": "722897",
+   "title": "Lyre harp single note",
+   "author": "Biggertigger2006",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Biggertigger2006/sounds/722897/",
+   "used_in": [
+    "gr_lyre"
+   ]
+  },
+  {
+   "id": "441387",
+   "title": "Peru.wav",
+   "author": "tootoos24",
+   "license": "CC0",
+   "url": "https://freesound.org/people/tootoos24/sounds/441387/",
+   "used_in": [
+    "mx_pan_flute"
+   ]
+  },
+  {
+   "id": "204658",
+   "title": "Maraca Rolling",
+   "author": "juancamiloorjuela",
+   "license": "CC0",
+   "url": "https://freesound.org/people/juancamiloorjuela/sounds/204658/",
+   "used_in": [
+    "mx_maracas"
+   ]
+  },
+  {
+   "id": "399523",
+   "title": "Banjo",
+   "author": "AmateurJ",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AmateurJ/sounds/399523/",
+   "used_in": [
+    "us_banjo"
+   ]
+  },
+  {
+   "id": "369292",
+   "title": "Harmonica_Riff.wav",
+   "author": "georgisound",
+   "license": "CC0",
+   "url": "https://freesound.org/people/georgisound/sounds/369292/",
+   "used_in": [
+    "us_harmonica"
    ]
   }
  ]

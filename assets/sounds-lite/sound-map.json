@@ -1,0 +1,542 @@
+{
+ "version": 1,
+ "note": "데모 아티팩트용 가벼운 묶음. 전체는 assets/sounds/",
+ "rules": {
+  "maxVoices": 16,
+  "busVol": {
+   "music": 0.55,
+   "sfx": 0.9,
+   "ui": 0.7
+  },
+  "speed": "×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔",
+  "format": "canPlayType(\"audio/ogg\")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로",
+  "distance": "카메라에서 먼 로봇의 소리는 vol × 0.6, 좌우 팬은 화면 x 위치로 -0.6~0.6"
+ },
+ "music": {
+  "battle": {
+   "file": "battle_fight_better_future",
+   "loop": true
+  },
+  "boss": {
+   "intro": "boss_metal8_opening",
+   "file": "boss_metal8_loop",
+   "loop": true
+  },
+  "final": {
+   "file": "final_mega_boss",
+   "loop": true
+  },
+  "win": {
+   "file": "win_victory_sting",
+   "loop": false
+  },
+  "lose": {
+   "file": "lose_hero_sadness",
+   "loop": false
+  }
+ },
+ "events": {
+  "shot.소구경": {
+   "files": [
+    "sg_fire_1",
+    "sg_fire_2",
+    "sg_fire_3"
+   ],
+   "vol": 0.7,
+   "pitch": 0.06,
+   "max": 6,
+   "note": "발사 순간(ev.t)"
+  },
+  "shot.대구경": {
+   "files": [
+    "hc_fire_3",
+    "hc_fire_4",
+    "hc_fire_5"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "shot.미사일": {
+   "files": [
+    "missile_launch_3",
+    "missile_launch_4",
+    "missile_launch_5"
+   ],
+   "vol": 0.9,
+   "pitch": 0.06,
+   "max": 4,
+   "note": "한 발씩. 일제 사격은 salvo.*"
+  },
+  "shot.화학": {
+   "files": [
+    "chem_spray"
+   ],
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "shot.근접": {
+   "files": [
+    "melee_swing_heavy_1",
+    "melee_swing_heavy_2",
+    "melee_swing_light_1"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "casing.소구경": {
+   "files": [
+    "casing_1",
+    "casing_2",
+    "casing_3"
+   ],
+   "vol": 0.35,
+   "pitch": 0.08,
+   "max": 3,
+   "note": "발사 0.25초 뒤, 3발에 1번만"
+  },
+  "casing.대구경": {
+   "files": [
+    "casing_heavy"
+   ],
+   "vol": 0.6,
+   "pitch": 0.05,
+   "max": 1,
+   "note": "발사 0.4초 뒤"
+  },
+  "hit.pen": {
+   "files": [
+    "penetrate_1",
+    "penetrate_2",
+    "penetrate_3"
+   ],
+   "vol": 0.9,
+   "pitch": 0.05,
+   "max": 4,
+   "note": "대구경·미사일은 explosion_small 겹치기"
+  },
+  "hit.pen.근접": {
+   "files": [
+    "melee_hit_heavy_1",
+    "melee_hit_heavy_2"
+   ],
+   "vol": 1.0,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "hit.bounce": {
+   "files": [
+    "ricochet_1",
+    "ricochet_2",
+    "ricochet_3"
+   ],
+   "vol": 0.8,
+   "pitch": 0.07,
+   "max": 3
+  },
+  "hit.bounce.근접": {
+   "files": [
+    "melee_hit_light_1",
+    "melee_hit_light_2"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "hit.block": {
+   "files": [
+    "shield_block_1",
+    "shield_block_2"
+   ],
+   "vol": 0.9,
+   "pitch": 0.05,
+   "max": 3,
+   "note": "방패가 막음"
+  },
+  "hit.chem": {
+   "files": [
+    "corrode_hit"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 3,
+   "note": "속성을 알면 fire_ignite / elec_hit / corrode_hit / ice_hit"
+  },
+  "hit.cover": {
+   "files": [
+    "debris_3",
+    "debris_4",
+    "debris_1"
+   ],
+   "vol": 0.7,
+   "pitch": 0.06,
+   "max": 3
+  },
+  "hit.miss": {
+   "files": [
+    "miss_ground"
+   ],
+   "vol": 0.5,
+   "pitch": 0.08,
+   "max": 3,
+   "note": "대구경·미사일만. 소구경 빗나감은 소리 없음"
+  },
+  "hit.dodge": {
+   "files": [
+    "melee_swing_light_1"
+   ],
+   "vol": 0.3,
+   "pitch": 0.1,
+   "max": 2,
+   "note": "탄이 옆을 스침(선택)"
+  },
+  "explode.small": {
+   "files": [
+    "explosion_small_1",
+    "explosion_small_2"
+   ],
+   "vol": 0.9,
+   "pitch": 0.06,
+   "max": 3,
+   "note": "대구경 관통·미사일 명중"
+  },
+  "explode.large": {
+   "files": [
+    "explosion_large_3",
+    "explosion_large_4",
+    "explosion_large_1"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "hitstop": {
+   "files": [
+    "hitstop_thump"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1,
+   "note": "맞는 순간 멈춤과 함께"
+  },
+  "push": {
+   "files": [
+    "knockback_scrape"
+   ],
+   "vol": 0.6,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "ev.push가 클 때"
+  },
+  "weak": {
+   "files": [
+    "weakpoint_break"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 2,
+   "note": "약점 게이지 터짐"
+  },
+  "broken": {
+   "files": [
+    "part_break"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "broken.head": {
+   "files": [
+    "head_glitch"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1
+  },
+  "kill": {
+   "files": [
+    "robot_down",
+    "explosion_huge"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "둘 다 재생"
+  },
+  "drown": {
+   "files": [
+    "splash_sink"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1
+  },
+  "reload.소구경": {
+   "files": [
+    "sg_reload_out",
+    "sg_reload_in"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 2,
+   "note": "out 재생, 재장전 끝나기 0.4초 전 in"
+  },
+  "reload.대구경": {
+   "files": [
+    "hc_reload"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1
+  },
+  "reloaded": {
+   "files": [
+    "hc_ready"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 2
+  },
+  "order": {
+   "files": [
+    "ui_open"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "이동 지시 버튼"
+  },
+  "cover.stage1": {
+   "files": [
+    "building_crack_3",
+    "building_crack_1",
+    "building_crack_2"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "온전→흠집"
+  },
+  "cover.stage2": {
+   "files": [
+    "building_half_1",
+    "building_half_2"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "흠집→반파"
+  },
+  "coverBroken": {
+   "files": [
+    "building_collapse_3",
+    "building_collapse_4",
+    "building_collapse_1"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 1,
+   "note": "반파→잔해, 1.5초 뒤 cover.dust"
+  },
+  "cover.dust": {
+   "files": [
+    "dust_settle_2",
+    "dust_settle"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1
+  },
+  "step.이족": {
+   "files": [
+    "step_mech_1",
+    "step_mech_2",
+    "step_mech_3"
+   ],
+   "vol": 0.45,
+   "pitch": 0.05,
+   "max": 4,
+   "note": "발이 닿을 때"
+  },
+  "step.4족": {
+   "files": [
+    "step_quad_1",
+    "step_quad_2",
+    "step_quad_3"
+   ],
+   "vol": 0.4,
+   "pitch": 0.06,
+   "max": 6
+  },
+  "step.heavy": {
+   "files": [
+    "step_heavy_1",
+    "step_heavy_2"
+   ],
+   "vol": 0.6,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "과적·대형"
+  },
+  "track": {
+   "files": [
+    "track_loop_2"
+   ],
+   "vol": 0.45,
+   "pitch": 0,
+   "max": 2,
+   "loop": true,
+   "note": "캐터필러, 속도에 맞춰 재생 속도 0.8~1.2"
+  },
+  "land": {
+   "files": [
+    "land"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 1
+  },
+  "intro": {
+   "files": [
+    "entrance"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "등장"
+  },
+  "round": {
+   "files": [
+    "round_start_bell",
+    "voice_fight"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1
+  },
+  "end": {
+   "files": [
+    "voice_winner"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "그다음 음악 win/lose"
+  },
+  "ult.ready": {
+   "files": [
+    "ult_ready"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1
+  },
+  "ult.cutin": {
+   "files": [
+    "cutin_whoosh"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1
+  },
+  "ult.charge": {
+   "files": [
+    "ult_charge_2",
+    "ult_charge_3",
+    "ult_charge"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1
+  },
+  "ult.freeze": {
+   "files": [
+    "ult_freeze"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1
+  },
+  "ult.boom": {
+   "files": [
+    "ult_impact_1",
+    "ult_impact_2",
+    "ult_impact_3"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1
+  },
+  "dmg.count": {
+   "files": [
+    "dmg_count"
+   ],
+   "vol": 0.6,
+   "pitch": 0.1,
+   "max": 8
+  },
+  "ui.click": {
+   "files": [
+    "ui_click_2",
+    "ui_click"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 3
+  },
+  "ui.open": {
+   "files": [
+    "ui_open"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 2
+  },
+  "explode.huge": {
+   "files": [
+    "explosion_huge"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "탄약고 유폭·경기 끝 결정타"
+  },
+  "ult.start": {
+   "files": [
+    "ult_braam"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "궁극기 버튼 누른 순간"
+  },
+  "ult.riser": {
+   "files": [
+    "ult_riser"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "흑백 정지 직전"
+  },
+  "ult.shockwave": {
+   "files": [
+    "ult_shockwave"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1
+  },
+  "ult.elec": {
+   "files": [
+    "ult_emp"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "전기 궁극기"
+  }
+ }
+}

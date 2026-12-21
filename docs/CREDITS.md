@@ -161,11 +161,117 @@
 | 음악: And the winner is — congusbongus (https://opengameart.org/content/and-the-winner-is) | win_winner_is | CC0 |
 
 로봇 부품 그림은 모두 코드로 직접 만든 오리지널 디자인이다.
+| 효과음: ruin wind.wav — Zixem (Freesound https://freesound.org/people/Zixem/sounds/69509/) | amb_city_ruins | CC0 |
+| 효과음: Muffled Eerie Wind — IanStarGem (Freesound https://freesound.org/people/IanStarGem/sounds/269591/) | amb_eerie_wind | CC0 |
+| 효과음: abnd_zone — PJ_Bear (Freesound https://freesound.org/people/PJ_Bear/sounds/708957/) | amb_abandoned | CC0 |
+| 효과음: War Zone (Lo-Fi) — qubodup (Freesound https://freesound.org/people/qubodup/sounds/840492/) | amb_war_distant | CC0 |
+| 효과음: AMBIENCE | BUNKER — elchicolluvia (Freesound https://freesound.org/people/elchicolluvia/sounds/576115/) | amb_bunker | CC0 |
+| 효과음: Facility Hum Ambience Loopable — aSuperiorPotato (Freesound https://freesound.org/people/aSuperiorPotato/sounds/619320/) | amb_base_hum | CC0 |
+| 효과음: Scifi_Generator_Lp — Euphrosyyn (Freesound https://freesound.org/people/Euphrosyyn/sounds/452768/) | amb_generator | CC0 |
+| 효과음: DSGNDron_Underground Eerie Breathing Ambience 8_EM — newlocknew (Freesound https://freesound.org/people/newlocknew/sounds/789913/) | amb_underground | CC0 |
+| 효과음: Camp John Hay - General Ambience — ElevatorFan2020 (Freesound https://freesound.org/people/ElevatorFan2020/sounds/842151/) | amb_camp | CC0 |
+| 효과음: Sci Fi Drone Engine Loop — steaq (Freesound https://freesound.org/people/steaq/sounds/509249/) | ai_drone_loop | CC0 |
+| 효과음: Demon_Lion_Monster_Growl_Roar — Manim8 (Freesound https://freesound.org/people/Manim8/sounds/469123/) | yokai_roar_1 | CC0 |
+| 효과음: Monster Roar 2.wav — quadraslayer (Freesound https://freesound.org/people/quadraslayer/sounds/398908/) | yokai_roar_2 | CC0 |
+| 효과음: Scary Monster Roar #2 — NicknameLarry (Freesound https://freesound.org/people/NicknameLarry/sounds/489901/) | yokai_roar_3 | CC0 |
+| 효과음: Deep Monster Growl — uagadugu (Freesound https://freesound.org/people/uagadugu/sounds/222523/) | yokai_growl | CC0 |
+| 효과음: Demon/Monster Awoken — Mr_KeybOred (Freesound https://freesound.org/people/Mr_KeybOred/sounds/414498/) | yokai_awaken | CC0 |
+| 효과음: mocking demon laugh growl.mp3 — nigelnix (Freesound https://freesound.org/people/nigelnix/sounds/221520/) | yokai_laugh | CC0 |
+| 효과음: Laughing Witch (or Old Woman) in a Rocking Chair — craiggroshek (Freesound https://freesound.org/people/craiggroshek/sounds/179924/) | witch_laugh | CC0 |
+| 효과음: Creepy Whispering — RaspberryTickle (Freesound https://freesound.org/people/RaspberryTickle/sounds/234044/) | ghost_whisper | CC0 |
+| 효과음: Ghastly Groan — XxWebWorldxX (Freesound https://freesound.org/people/XxWebWorldxX/sounds/414136/) | ghost_groan | CC0 |
+| 효과음: Zombie Groan — ChuckChuckGoof (Freesound https://freesound.org/people/ChuckChuckGoof/sounds/559558/) | undead_groan | CC0 |
+| 효과음: Drone Loop (Fixed) — Fission9 (Freesound https://freesound.org/people/Fission9/sounds/567220/) | horror_drone | CC0 |
+| 효과음: Taiko Drumloop 001 (120) — Xinematix (Freesound https://freesound.org/people/Xinematix/sounds/491277/) | jp_taiko_loop | CC0 |
+| 효과음: Hesitant Clay Darbuka Drum Loop 120BPM — qubodup (Freesound https://freesound.org/people/qubodup/sounds/853615/) | eg_darbuka_loop | CC0 |
+| 효과음: air_raid.R.wav — torn.rugged.audio.35 (Freesound https://freesound.org/people/torn.rugged.audio.35/sounds/45933/) | siren_air_raid | CC0 |
+| 효과음: Klaxon — InfamousLazure (Freesound https://freesound.org/people/InfamousLazure/sounds/584001/) | base_klaxon | CC0 |
+| 효과음: radio_noises.aif — electrosnail (Freesound https://freesound.org/people/electrosnail/sounds/58932/) | base_radio_static | CC0 |
+| 효과음: Morse.wav — davidou (Freesound https://freesound.org/people/davidou/sounds/88469/) | base_morse | CC0 |
+| 효과음: Beeping Robot or Machine — Jofae (Freesound https://freesound.org/people/Jofae/sounds/363251/) | ai_beep_1 | CC0 |
+| 효과음: SciFi, Beeping Technology 02.wav — LilMati (Freesound https://freesound.org/people/LilMati/sounds/431901/) | ai_beep_2 | CC0 |
+| 효과음: Robot Awakening | Power On — GammaGool (Freesound https://freesound.org/people/GammaGool/sounds/746988/) | ai_wake | CC0 |
+| 효과음: Mech Power-up — Breviceps (Freesound https://freesound.org/people/Breviceps/sounds/557593/) | ai_power_up | CC0 |
+| 효과음: power-down-01.wav — newagesoup (Freesound https://freesound.org/people/newagesoup/sounds/348249/) | ai_power_down | CC0 |
+| 효과음: Machine Shutdown — PatrickLieberkind (Freesound https://freesound.org/people/PatrickLieberkind/sounds/207321/) | ai_shutdown | CC0 |
+| 효과음: Security Scanning 01 Remastered.wav — LilMati (Freesound https://freesound.org/people/LilMati/sounds/665822/) | ai_scan | CC0 |
+| 효과음: Bank, Laser Scan.wav — LilMati (Freesound https://freesound.org/people/LilMati/sounds/702803/) | ai_lock | CC0 |
+| 효과음: Glitch Computer — TheMinkman (Freesound https://freesound.org/people/TheMinkman/sounds/434657/) | ai_glitch_1 | CC0 |
+| 효과음: Glitch — Poligonstudio (Freesound https://freesound.org/people/Poligonstudio/sounds/392602/) | ai_glitch_2 | CC0 |
+| 효과음: Robot/Machine Malfunction — Mr_KeybOred (Freesound https://freesound.org/people/Mr_KeybOred/sounds/414495/) | ai_malfunction | CC0 |
+| 효과음: 08-data-transmission.wav — drzhnn (Freesound https://freesound.org/people/drzhnn/sounds/199939/) | ai_data | CC0 |
+| 효과음: Digital Data Whoosh — qubodup (Freesound https://freesound.org/people/qubodup/sounds/222493/) | ai_data_whoosh | CC0 |
+| 효과음: Dark Sci-Fi Signal — qubodup (Freesound https://freesound.org/people/qubodup/sounds/814045/) | ai_signal | CC0 |
+| 효과음: Electric static interference sound — dotY21 (Freesound https://freesound.org/people/dotY21/sounds/347698/) | ai_interference | CC0 |
+| 효과음: Quadcopter Drone Flyby — qubodup (Freesound https://freesound.org/people/qubodup/sounds/854352/) | ai_drone_flyby | CC0 |
+| 효과음: RWHeart.wav — bluejello13 (Freesound https://freesound.org/people/bluejello13/sounds/232481/) | ai_core_heartbeat | CC0 |
+| 효과음: GhostChoir.wav — crapsghetti (Freesound https://freesound.org/people/crapsghetti/sounds/126543/) | ghost_choir | CC0 |
+| 효과음: death whistle9 — Alpaca_Audio (Freesound https://freesound.org/people/Alpaca_Audio/sounds/876650/) | death_whistle | CC0 |
+| 효과음: kayageum1_A2.wav — spt3125 (Freesound https://freesound.org/people/spt3125/sounds/24551/) | kr_gayageum | CC0 |
+| 효과음: Taegum-1.aif — bletort (Freesound https://freesound.org/people/bletort/sounds/94934/) | kr_daegeum | CC0 |
+| 효과음: Chinese Bass Drum Dagu - Rim Shot from Both Sides - Soft — sazanami12 (Freesound https://freesound.org/people/sazanami12/sounds/856560/) | kr_dagu | CC0 |
+| 효과음: taiko.wav — Anuj_Shrestha1 (Freesound https://freesound.org/people/Anuj_Shrestha1/sounds/486140/) | jp_taiko_1 | CC0 |
+| 효과음: taiko2.wav — Anuj_Shrestha1 (Freesound https://freesound.org/people/Anuj_Shrestha1/sounds/486141/) | jp_taiko_2 | CC0 |
+| 효과음: Shakuhachi with Echo — --DeletedUser-- (Freesound https://freesound.org/people/--DeletedUser--/sounds/157759/) | jp_shakuhachi | CC0 |
+| 효과음: temple_bell_002.wav — tec_studio (Freesound https://freesound.org/people/tec_studio/sounds/668647/) | jp_temple_bell | CC0 |
+| 효과음: Koto Tremolo A4.wav — --DeletedUser-- (Freesound https://freesound.org/people/--DeletedUser--/sounds/200423/) | jp_koto | CC0 |
+| 효과음: Gong.wav — Yin_Yang_Jake007 (Freesound https://freesound.org/people/Yin_Yang_Jake007/sounds/406109/) | cn_gong | CC0 |
+| 효과음: #1 Erhu D3.wav — tarane468 (Freesound https://freesound.org/people/tarane468/sounds/569841/) | cn_erhu | CC0 |
+| 효과음: GUZHENG - instrument- Single Note - Sound — nanliu_music (Freesound https://freesound.org/people/nanliu_music/sounds/847157/) | cn_guzheng | CC0 |
+| 효과음: Strings of balalaika souvenir — idabrandao (Freesound https://freesound.org/people/idabrandao/sounds/382985/) | ru_balalaika | CC0 |
+| 효과음: War Horn Blast — jocmusic (Freesound https://freesound.org/people/jocmusic/sounds/482686/) | no_war_horn | CC0 |
+| 효과음: Deep Horn — Vendarro (Freesound https://freesound.org/people/Vendarro/sounds/328541/) | no_deep_horn | CC0 |
+| 효과음: #4 Oud Motif D2.wav — tarane468 (Freesound https://freesound.org/people/tarane468/sounds/550880/) | eg_oud | CC0 |
+| 효과음: Primitive Snake Charmer Melody — simonjsounds (Freesound https://freesound.org/people/simonjsounds/sounds/260873/) | eg_snake_melody | CC0 |
+| 효과음: E octave thumb hard.wav — JustMog (Freesound https://freesound.org/people/JustMog/sounds/553599/) | gr_bouzouki | CC0 |
+| 효과음: Lyre harp single note — Biggertigger2006 (Freesound https://freesound.org/people/Biggertigger2006/sounds/722897/) | gr_lyre | CC0 |
+| 효과음: Peru.wav — tootoos24 (Freesound https://freesound.org/people/tootoos24/sounds/441387/) | mx_pan_flute | CC0 |
+| 효과음: Maraca Rolling — juancamiloorjuela (Freesound https://freesound.org/people/juancamiloorjuela/sounds/204658/) | mx_maracas | CC0 |
+| 효과음: Banjo — AmateurJ (Freesound https://freesound.org/people/AmateurJ/sounds/399523/) | us_banjo | CC0 |
+| 효과음: Harmonica_Riff.wav — georgisound (Freesound https://freesound.org/people/georgisound/sounds/369292/) | us_harmonica | CC0 |
+| 음악: Imaginary Dystopia — Spring Spring (https://opengameart.org/content/imaginary-dystopia) | city_imaginary_dystopia | CC0 |
+| 음악: EmptyCity: Background Music — yd (https://opengameart.org/content/emptycity-background-music) | city_empty | CC0 |
+| 음악: Dark City — cinameng (https://opengameart.org/content/dark-city-0) | city_dark | CC0 |
+| 음악: Bleak Terminal — Ruskerdax (https://opengameart.org/content/bleak-terminal) | city_bleak_terminal | CC0 |
+| 음악: Horror Atmosphere — SubspaceAudio (https://opengameart.org/content/horror-atmosphere) | city_wastelands | CC0 |
+| 음악: Village Ruins — isaiah658 (https://opengameart.org/content/village-ruins) | city_village_ruins | CC0 |
+| 음악: Open Warfare — Ruskerdax (https://opengameart.org/content/open-warfare) | ai_open_warfare | CC0 |
+| 음악: Savage Ambush — Ruskerdax (https://opengameart.org/content/savage-ambush) | ai_savage_ambush | CC0 |
+| 음악: Claimed by the void, new factory, AI fight and simulation unknown (vitalezzz vs Tricksntraps) — glitchart (https://opengameart.org/content/claimed-by-the-void-new-factory-ai-fight-and-simulation-unknown-vitalezzz-vs-tricksntraps) | ai_claimed_by_void | CC0 |
+| 음악: Cybersecutor — ShggothSlave (https://opengameart.org/content/cybersecutor) | ai_cybersecutor | CC0 |
+| 음악: Machines — Tsorthan Grove (https://opengameart.org/content/machines) | ai_machines | CC0 |
+| 음악: Electric City — Tsorthan Grove (https://opengameart.org/content/electric-city) | ai_electric_city | CC0 |
+| 음악: T & T Free Cyberpunk Pack — tricksntraps (https://opengameart.org/content/t-t-free-cyberpunk-pack) | ai_simulation_unknown | CC0 |
+| 음악: Factory ambiance — yd (https://opengameart.org/content/factory-ambiance) | base_factory | CC0 |
+| 음악: Cold Silence — Eponasoft (https://opengameart.org/content/cold-silence) | base_cold_silence | CC0 |
+| 음악: Laments of the War — Cethiel (https://opengameart.org/content/laments-of-the-war) | base_laments_war | CC0 |
+| 음악: JRPG Pack 3 Evil — SubspaceAudio (https://opengameart.org/content/jrpg-pack-3-evil) | yokai_ancient_evil | CC0 |
+| 음악: JRPG Pack 3 Evil — SubspaceAudio (https://opengameart.org/content/jrpg-pack-3-evil) | yokai_witch_lair | CC0 |
+| 음악: JRPG Pack 3 Evil — SubspaceAudio (https://opengameart.org/content/jrpg-pack-3-evil) | yokai_whispers | CC0 |
+| 음악: JRPG Pack 3 Evil — SubspaceAudio (https://opengameart.org/content/jrpg-pack-3-evil) | yokai_apocalypse | CC0 |
+| 음악: Menacing Otherworld — Ruskerdax (https://opengameart.org/content/menacing-otherworld) | yokai_menacing_otherworld | CC0 |
+| 음악: Hunter-class Lifeform — vitalezzz (https://opengameart.org/content/hunter-class-lifeform) | yokai_hunter_lifeform | CC0 |
+| 음악: Looping Japanese fight track — Pepsidog (https://opengameart.org/content/looping-japanese-fight-track) | jp_fight | CC0 |
+| 음악: "Prepare your swords" — bojidar-bg (https://opengameart.org/content/prepare-your-swords) | jp_prepare_swords | CC0 |
+| 음악: Koto Booth — Tozan (https://opengameart.org/content/koto-booth) | jp_koto_booth | CC0 |
+| 음악: Asianoriental1 — Tozan (https://opengameart.org/content/asianoriental1) | cn_oriental_1 | CC0 |
+| 음악: Asianoriental2 — Tozan (https://opengameart.org/content/asianoriental2) | cn_oriental_2 | CC0 |
+| 음악: March of The Preobrazhensky Regiment (NES Remix) — Spring Spring (https://opengameart.org/content/march-of-the-preobrazhensky-regiment-nes-remix) | ru_preobrazhensky_march | CC0 |
+| 음악: Viking March — nightm4re (https://opengameart.org/content/viking-march) | no_viking_march | CC0 |
+| 음악: Thor Bring Me Victory — The Oracle (https://opengameart.org/content/thor-bring-me-victory) | no_thor_victory | CC0 |
+| 음악: Viking Tales — Eldritch Grim (https://opengameart.org/content/viking-tales) | no_vikings_at_shore | CC0 |
+| 음악: Hidden Temple — Eldritch Grim (https://opengameart.org/content/hidden-temple) | eg_hidden_temple | CC0 |
+| 음악: Arabic / Eastern Electronic Synth — agent178 (https://opengameart.org/content/arabic-eastern-electronic-synth) | eg_arab_synthwave | CC0 |
+| 음악: Experimenting with Greek instrument samples — Spring Spring (https://opengameart.org/content/experimenting-with-greek-instrument-samples) | gr_greek_boss | CC0 |
+| 음악: Experimenting with Greek instrument samples — Spring Spring (https://opengameart.org/content/experimenting-with-greek-instrument-samples) | gr_greek_city | CC0 |
+| 음악: Spaghetti Western — Spring Spring (https://opengameart.org/content/spaghetti-western) | us_spaghetti_western | CC0 |
+| 음악: Western rock-metal song — ShggothSlave (https://opengameart.org/content/western-rock-metal-song) | us_western_rock_metal | CC0 |
+| 음악: Old West Style — Tozan (https://opengameart.org/content/old-west-style) | us_old_west | CC0 |
 
 ## 소리에 대해 (2026-12-20 음향팀)
 
-- 소리 파일은 `assets/sounds/`에 있다. 효과음 167개와 음악 37곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
-- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
+- 소리 파일은 `assets/sounds/`에 있다. 효과음 235개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
+- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
 - `hitstop_thump`, `ult_freeze`는 원본 없이 코드로 직접 만든 소리다.
 - 실제 총기 녹음은 녹음한 총의 이름이 원본 파일 이름에 있을 뿐, 게임 안 무기 이름에는 쓰지 않는다.
 - 유료 효과음 묶음을 사게 되면 이 표에 한 줄씩 더하고, 원본 파일은 공개 저장소나 배포물에 따로 넣지 않는다(게임 안에 섞여 들어가는 것만 허용).

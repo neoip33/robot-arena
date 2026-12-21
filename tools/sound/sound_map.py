@@ -126,6 +126,57 @@ MUSIC['boss'] = {'intro': 'boss_metal8_opening', 'file': 'boss_metal8_loop', 'lo
 MUSIC['final'] = {'file': 'final_mega_boss', 'loop': True}
 MUSIC['win'] = {'file': 'win_victory_sting', 'loop': False}
 MUSIC['ult_finish'] = {'file': 'ending_epic_choir', 'loop': False, 'note': '경기를 끝내는 결정타 연출(5~8초)에서 앞부분만'}
+# ---- 4단계(2026-12-21): 새 세계관 "AI에게 점령당한 지구, 도시 탈환 전쟁" ----
+EV.update({
+  'amb.city':        v(['amb_city_ruins','amb_abandoned','amb_eerie_wind'], .35, 0, 1, loop=True, note='점령된 도시 맵 배경(셋 중 하나를 맵마다)'),
+  'amb.war':         v(['amb_war_distant'], .3, 0, 1, loop=True, note='먼 곳 전투 소리, 탈환전 맵에 겹치기'),
+  'amb.base':        v(['amb_base_hum','amb_bunker','amb_generator'], .3, 0, 1, loop=True, note='저항군 기지(조립·정비 화면)'),
+  'amb.underground': v(['amb_underground'], .3, 0, 1, loop=True, note='지하 기지·터널'),
+  'amb.camp':        v(['amb_camp'], .5, 0, 1, loop=True, note='야영지·쉬는 화면'),
+  'base.siren':      v(['siren_air_raid'], .5, 0, 1, note='출격·적 습격 경보'),
+  'base.klaxon':     v(['base_klaxon'], .5, 0, 1, note='기지 경고음'),
+  'base.radio':      v(['base_radio_static','base_morse'], .45, .02, 1, note='작전 통신·브리핑'),
+  'ai.beep':         v(['ai_beep_1','ai_beep_2'], .5, .06, 2, note='양산형 AI 기체 소리 신호'),
+  'ai.wake':         v(['ai_wake','ai_power_up'], .7, .04, 1, note='AI 기체 등장·기동'),
+  'ai.down':         v(['ai_power_down','ai_shutdown'], .8, .04, 1, note='AI 기체 완파(전원 꺼짐)'),
+  'ai.scan':         v(['ai_scan'], .5, .03, 1, note='AI가 목표를 찾음(발견)'),
+  'ai.lock':         v(['ai_lock'], .6, .03, 1, note='AI가 조준을 맞춤'),
+  'ai.glitch':       v(['ai_glitch_1','ai_glitch_2','ai_malfunction'], .45, .05, 2, note='AI 머리 고장·전기 피해. 원본이 커서 vol 낮춤'),
+  'ai.data':         v(['ai_data','ai_data_whoosh','ai_signal'], .5, .05, 2, note='점령 네트워크·화면 전환'),
+  'ai.interference': v(['ai_interference'], .35, 0, 1, note='전파 방해. 원본이 커서 vol 낮춤'),
+  'ai.drone':        v(['ai_drone_flyby'], .6, .05, 2, note='정찰 드론이 지나감'),
+  'ai.drone.loop':   v(['ai_drone_loop'], .3, 0, 1, loop=True, note='맴도는 드론'),
+  'ai.core':         v(['ai_core_heartbeat'], .6, 0, 1, note='도시 중심 AI 핵·보스 방 앞'),
+  'yokai.roar':      v(['yokai_roar_1','yokai_roar_2','yokai_roar_3'], 1.0, .04, 1, note='요괴 보스 등장·궁극기. 기계음을 섞은 포효'),
+  'yokai.growl':     v(['yokai_growl'], .8, .05, 1, note='보스 대기·체력 낮음'),
+  'yokai.awaken':    v(['yokai_awaken'], 1.0, 0, 1, note='보스 2단계 변신'),
+  'yokai.laugh':     v(['yokai_laugh','witch_laugh'], .8, .03, 1, note='보스가 우리 로봇을 부숨'),
+  'yokai.ghost':     v(['ghost_whisper','ghost_groan','undead_groan'], .6, .05, 1, note='귀신 계열 보스'),
+  'yokai.choir':     v(['ghost_choir','horror_drone'], .5, 0, 1, loop=True, note='보스 방 배경'),
+  'yokai.whistle':   v(['death_whistle'], .7, 0, 1, note='보스 필살기 예고'),
+  'nation.korea':    v(['kr_gayageum','kr_daegeum','kr_dagu'], .7, 0, 1, note='나라 입장 장식음. kr_dagu는 북 대신 임시'),
+  'nation.japan':    v(['jp_taiko_1','jp_taiko_2','jp_shakuhachi','jp_temple_bell','jp_koto'], .7, 0, 1),
+  'nation.japan.loop': v(['jp_taiko_loop'], .5, 0, 1, loop=True),
+  'nation.china':    v(['cn_gong','cn_erhu','cn_guzheng'], .8, 0, 1),
+  'nation.russia':   v(['ru_balalaika'], .7, 0, 1),
+  'nation.norway':   v(['no_war_horn','no_deep_horn'], .8, 0, 1),
+  'nation.egypt':    v(['eg_oud','eg_snake_melody'], .8, 0, 1),
+  'nation.egypt.loop': v(['eg_darbuka_loop'], .5, 0, 1, loop=True),
+  'nation.greece':   v(['gr_bouzouki','gr_lyre'], .7, 0, 1),
+  'nation.mexico':   v(['mx_pan_flute','mx_maracas'], .8, 0, 1),
+  'nation.usa':      v(['us_banjo','us_harmonica'], .7, 0, 1),
+})
+MUSIC['city'] = {'file': 'city_imaginary_dystopia', 'loop': True, 'alt': ['city_dark', 'city_empty', 'city_bleak_terminal', 'city_wastelands', 'city_village_ruins'], 'note': '점령된 도시(탐색·지도)'}
+MUSIC['base'] = {'file': 'base_factory', 'loop': True, 'alt': ['base_cold_silence', 'base_laments_war'], 'note': '저항군 기지'}
+MUSIC['ai_battle'] = {'file': 'ai_open_warfare', 'loop': True, 'alt': ['ai_savage_ambush', 'ai_cybersecutor', 'ai_machines', 'ai_electric_city', 'ai_claimed_by_void', 'ai_simulation_unknown'], 'note': 'AI 기체와 싸우는 탈환전'}
+MUSIC['yokai_boss'] = {'file': 'yokai_ancient_evil', 'loop': True, 'alt': ['yokai_apocalypse', 'yokai_menacing_otherworld', 'yokai_hunter_lifeform', 'yokai_witch_lair', 'yokai_whispers'], 'note': '요괴 모티브 AI 보스'}
+MUSIC['nation_japan'] = {'file': 'jp_fight', 'loop': True, 'alt': ['jp_prepare_swords', 'jp_koto_booth']}
+MUSIC['nation_china'] = {'file': 'cn_oriental_1', 'loop': True, 'alt': ['cn_oriental_2']}
+MUSIC['nation_russia'] = {'file': 'ru_preobrazhensky_march', 'loop': True}
+MUSIC['nation_norway'] = {'file': 'no_viking_march', 'loop': True, 'alt': ['no_vikings_at_shore', 'no_thor_victory']}
+MUSIC['nation_egypt'] = {'file': 'eg_hidden_temple', 'loop': True, 'alt': ['eg_arab_synthwave']}
+MUSIC['nation_greece'] = {'file': 'gr_greek_city', 'loop': True, 'alt': ['gr_greek_boss']}
+MUSIC['nation_usa'] = {'file': 'us_spaghetti_western', 'loop': True, 'alt': ['us_western_rock_metal', 'us_old_west']}
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
