@@ -58,6 +58,101 @@
    "file": "ending_epic_choir",
    "loop": false,
    "note": "경기를 끝내는 결정타 연출(5~8초)에서 앞부분만"
+  },
+  "city": {
+   "file": "city_imaginary_dystopia",
+   "loop": true,
+   "alt": [
+    "city_dark",
+    "city_empty",
+    "city_bleak_terminal",
+    "city_wastelands",
+    "city_village_ruins"
+   ],
+   "note": "점령된 도시(탐색·지도)"
+  },
+  "base": {
+   "file": "base_factory",
+   "loop": true,
+   "alt": [
+    "base_cold_silence",
+    "base_laments_war"
+   ],
+   "note": "저항군 기지"
+  },
+  "ai_battle": {
+   "file": "ai_open_warfare",
+   "loop": true,
+   "alt": [
+    "ai_savage_ambush",
+    "ai_cybersecutor",
+    "ai_machines",
+    "ai_electric_city",
+    "ai_claimed_by_void",
+    "ai_simulation_unknown"
+   ],
+   "note": "AI 기체와 싸우는 탈환전"
+  },
+  "yokai_boss": {
+   "file": "yokai_ancient_evil",
+   "loop": true,
+   "alt": [
+    "yokai_apocalypse",
+    "yokai_menacing_otherworld",
+    "yokai_hunter_lifeform",
+    "yokai_witch_lair",
+    "yokai_whispers"
+   ],
+   "note": "요괴 모티브 AI 보스"
+  },
+  "nation_japan": {
+   "file": "jp_fight",
+   "loop": true,
+   "alt": [
+    "jp_prepare_swords",
+    "jp_koto_booth"
+   ]
+  },
+  "nation_china": {
+   "file": "cn_oriental_1",
+   "loop": true,
+   "alt": [
+    "cn_oriental_2"
+   ]
+  },
+  "nation_russia": {
+   "file": "ru_preobrazhensky_march",
+   "loop": true
+  },
+  "nation_norway": {
+   "file": "no_viking_march",
+   "loop": true,
+   "alt": [
+    "no_vikings_at_shore",
+    "no_thor_victory"
+   ]
+  },
+  "nation_egypt": {
+   "file": "eg_hidden_temple",
+   "loop": true,
+   "alt": [
+    "eg_arab_synthwave"
+   ]
+  },
+  "nation_greece": {
+   "file": "gr_greek_city",
+   "loop": true,
+   "alt": [
+    "gr_greek_boss"
+   ]
+  },
+  "nation_usa": {
+   "file": "us_spaghetti_western",
+   "loop": true,
+   "alt": [
+    "us_western_rock_metal",
+    "us_old_west"
+   ]
   }
  },
  "events": {
@@ -902,6 +997,369 @@
    "pitch": 0,
    "max": 1,
    "note": "약점 파손·역전"
+  },
+  "amb.city": {
+   "files": [
+    "amb_city_ruins",
+    "amb_abandoned",
+    "amb_eerie_wind"
+   ],
+   "vol": 0.35,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "점령된 도시 맵 배경(셋 중 하나를 맵마다)"
+  },
+  "amb.war": {
+   "files": [
+    "amb_war_distant"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "먼 곳 전투 소리, 탈환전 맵에 겹치기"
+  },
+  "amb.base": {
+   "files": [
+    "amb_base_hum",
+    "amb_bunker",
+    "amb_generator"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "저항군 기지(조립·정비 화면)"
+  },
+  "amb.underground": {
+   "files": [
+    "amb_underground"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "지하 기지·터널"
+  },
+  "amb.camp": {
+   "files": [
+    "amb_camp"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "야영지·쉬는 화면"
+  },
+  "base.siren": {
+   "files": [
+    "siren_air_raid"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "note": "출격·적 습격 경보"
+  },
+  "base.klaxon": {
+   "files": [
+    "base_klaxon"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "note": "기지 경고음"
+  },
+  "base.radio": {
+   "files": [
+    "base_radio_static",
+    "base_morse"
+   ],
+   "vol": 0.45,
+   "pitch": 0.02,
+   "max": 1,
+   "note": "작전 통신·브리핑"
+  },
+  "ai.beep": {
+   "files": [
+    "ai_beep_1",
+    "ai_beep_2"
+   ],
+   "vol": 0.5,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "양산형 AI 기체 소리 신호"
+  },
+  "ai.wake": {
+   "files": [
+    "ai_wake",
+    "ai_power_up"
+   ],
+   "vol": 0.7,
+   "pitch": 0.04,
+   "max": 1,
+   "note": "AI 기체 등장·기동"
+  },
+  "ai.down": {
+   "files": [
+    "ai_power_down",
+    "ai_shutdown"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 1,
+   "note": "AI 기체 완파(전원 꺼짐)"
+  },
+  "ai.scan": {
+   "files": [
+    "ai_scan"
+   ],
+   "vol": 0.5,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "AI가 목표를 찾음(발견)"
+  },
+  "ai.lock": {
+   "files": [
+    "ai_lock"
+   ],
+   "vol": 0.6,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "AI가 조준을 맞춤"
+  },
+  "ai.glitch": {
+   "files": [
+    "ai_glitch_1",
+    "ai_glitch_2",
+    "ai_malfunction"
+   ],
+   "vol": 0.45,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "AI 머리 고장·전기 피해. 원본이 커서 vol 낮춤"
+  },
+  "ai.data": {
+   "files": [
+    "ai_data",
+    "ai_data_whoosh",
+    "ai_signal"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "점령 네트워크·화면 전환"
+  },
+  "ai.interference": {
+   "files": [
+    "ai_interference"
+   ],
+   "vol": 0.35,
+   "pitch": 0,
+   "max": 1,
+   "note": "전파 방해. 원본이 커서 vol 낮춤"
+  },
+  "ai.drone": {
+   "files": [
+    "ai_drone_flyby"
+   ],
+   "vol": 0.6,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "정찰 드론이 지나감"
+  },
+  "ai.drone.loop": {
+   "files": [
+    "ai_drone_loop"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "맴도는 드론"
+  },
+  "ai.core": {
+   "files": [
+    "ai_core_heartbeat"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1,
+   "note": "도시 중심 AI 핵·보스 방 앞"
+  },
+  "yokai.roar": {
+   "files": [
+    "yokai_roar_1",
+    "yokai_roar_2",
+    "yokai_roar_3"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 1,
+   "note": "요괴 보스 등장·궁극기. 기계음을 섞은 포효"
+  },
+  "yokai.growl": {
+   "files": [
+    "yokai_growl"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 1,
+   "note": "보스 대기·체력 낮음"
+  },
+  "yokai.awaken": {
+   "files": [
+    "yokai_awaken"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "보스 2단계 변신"
+  },
+  "yokai.laugh": {
+   "files": [
+    "yokai_laugh",
+    "witch_laugh"
+   ],
+   "vol": 0.8,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "보스가 우리 로봇을 부숨"
+  },
+  "yokai.ghost": {
+   "files": [
+    "ghost_whisper",
+    "ghost_groan",
+    "undead_groan"
+   ],
+   "vol": 0.6,
+   "pitch": 0.05,
+   "max": 1,
+   "note": "귀신 계열 보스"
+  },
+  "yokai.choir": {
+   "files": [
+    "ghost_choir",
+    "horror_drone"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "보스 방 배경"
+  },
+  "yokai.whistle": {
+   "files": [
+    "death_whistle"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "보스 필살기 예고"
+  },
+  "nation.korea": {
+   "files": [
+    "kr_gayageum",
+    "kr_daegeum",
+    "kr_dagu"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "나라 입장 장식음. kr_dagu는 북 대신 임시"
+  },
+  "nation.japan": {
+   "files": [
+    "jp_taiko_1",
+    "jp_taiko_2",
+    "jp_shakuhachi",
+    "jp_temple_bell",
+    "jp_koto"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.japan.loop": {
+   "files": [
+    "jp_taiko_loop"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "loop": true
+  },
+  "nation.china": {
+   "files": [
+    "cn_gong",
+    "cn_erhu",
+    "cn_guzheng"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.russia": {
+   "files": [
+    "ru_balalaika"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.norway": {
+   "files": [
+    "no_war_horn",
+    "no_deep_horn"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.egypt": {
+   "files": [
+    "eg_oud",
+    "eg_snake_melody"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.egypt.loop": {
+   "files": [
+    "eg_darbuka_loop"
+   ],
+   "vol": 0.5,
+   "pitch": 0,
+   "max": 1,
+   "loop": true
+  },
+  "nation.greece": {
+   "files": [
+    "gr_bouzouki",
+    "gr_lyre"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.mexico": {
+   "files": [
+    "mx_pan_flute",
+    "mx_maracas"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1
+  },
+  "nation.usa": {
+   "files": [
+    "us_banjo",
+    "us_harmonica"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1
   }
  }
 }
