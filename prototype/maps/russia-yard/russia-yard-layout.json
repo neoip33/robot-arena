@@ -1,0 +1,402 @@
+{
+ "_설명": "러시아 북부 조선소 전장(가상 호숫가 조선소) 배치. 세계 투어 3번째(보스 베라: 한 방 포격, 대구경 준비 시간을 노리는 법). 단위 m, 원점 = 전투 구역 가운데 바닥, z+ = 카메라 쪽. 전투 좌표(battle-sim)로는 x+20, y = z+4.2",
+ "trait": {
+  "name": "높은 엄폐",
+  "note": "뒷줄 선체 블록이 로봇 키(8m)보다 높아(9m) 머리까지 다 가림. 대구경이 준비하는 1.5초 동안 블록 뒤로 숨었다 나오는 수 싸움이 이 장소의 숙제"
+ },
+ "arena": {
+  "width_m": 40,
+  "depth_m": 8.4,
+  "x": [
+   -20,
+   20
+  ],
+  "z": [
+   -4.2,
+   4.2
+  ],
+  "lanes_z": {
+   "back": -3.0,
+   "mid": 0.0,
+   "front": 3.0
+  },
+  "meleeLane": "mid (항상 비움)",
+  "spawn": {
+   "player": [
+    -17,
+    0,
+    0
+   ],
+   "enemy": [
+    17,
+    0,
+    0
+   ]
+  },
+  "walls": {
+   "back": {
+    "z": -6.5,
+    "type": "건조 중인 선체(높이 11m)와 비계",
+    "breakable": false
+   },
+   "ends": {
+    "x": 22,
+    "type": "골리앗 크레인 다리 + 강판 벽 3m",
+    "breakable": false
+   },
+   "front": {
+    "z": 5.0,
+    "type": "크레인 레일과 낮은 연석 0.3m"
+   }
+  },
+  "water": "없음(호수는 먼 배경)"
+ },
+ "stages": {
+  "thresholds": [
+   1.0,
+   0.66,
+   0.33,
+   0
+  ],
+  "names": [
+   "온전",
+   "흠집",
+   "반파",
+   "잔해"
+  ],
+  "halfHeight": 0.6
+ },
+ "covers": [
+  {
+   "id": "hullL",
+   "type": "hullBlock",
+   "name": "선체 블록",
+   "pos": [
+    -9,
+    0,
+    -3.0
+   ],
+   "size": [
+    8,
+    9,
+    3
+   ],
+   "hp": 300,
+   "lane": "back",
+   "balance": "건물",
+   "sim": {
+    "x": 11,
+    "y": 1.2,
+    "w": 8,
+    "d": 3,
+    "block": 1
+   }
+  },
+  {
+   "id": "hullR",
+   "type": "hullBlock",
+   "name": "선체 블록",
+   "pos": [
+    9,
+    0,
+    -3.0
+   ],
+   "size": [
+    8,
+    9,
+    3
+   ],
+   "hp": 300,
+   "lane": "back",
+   "balance": "건물",
+   "sim": {
+    "x": 29,
+    "y": 1.2,
+    "w": 8,
+    "d": 3,
+    "block": 1
+   }
+  },
+  {
+   "id": "pipeL",
+   "type": "pipeStack",
+   "name": "강관 더미",
+   "pos": [
+    -4.5,
+    0,
+    3.2
+   ],
+   "size": [
+    4,
+    2.2,
+    1.6
+   ],
+   "hp": 300,
+   "lane": "front",
+   "balance": "건물(낮은 엄폐 35%)",
+   "sim": {
+    "x": 15.5,
+    "y": 7.4,
+    "w": 4,
+    "d": 1.6,
+    "block": 0.35
+   }
+  },
+  {
+   "id": "pipeR",
+   "type": "pipeStack",
+   "name": "강관 더미",
+   "pos": [
+    4.5,
+    0,
+    3.2
+   ],
+   "size": [
+    4,
+    2.2,
+    1.6
+   ],
+   "hp": 300,
+   "lane": "front",
+   "balance": "건물(낮은 엄폐 35%)",
+   "sim": {
+    "x": 24.5,
+    "y": 7.4,
+    "w": 4,
+    "d": 1.6,
+    "block": 0.35
+   }
+  },
+  {
+   "id": "gas",
+   "type": "gasRack",
+   "name": "용접 가스통",
+   "pos": [
+    0,
+    0,
+    -5.0
+   ],
+   "size": [
+    2,
+    1.5,
+    0.7
+   ],
+   "hp": 80,
+   "lane": "back-edge",
+   "onDestroy": {
+    "explode": true,
+    "fireZoneRadius_m": 3
+   },
+   "sim": {
+    "x": 20,
+    "y": 0,
+    "r": 1
+   }
+  }
+ ],
+ "options": {
+  "A": {
+   "name": "높은 블록 9m",
+   "note": "로봇이 통째로 숨음. 숨기·나오기 수 싸움이 뚜렷함(추천: 이 장소의 숙제와 맞음)",
+   "hullHeight_m": 9
+  },
+  "B": {
+   "name": "낮은 블록 5m",
+   "note": "머리와 어깨가 보임. 덜 답답하지만 다른 맵과 차이가 작음",
+   "hullHeight_m": 5
+  }
+ },
+ "balanceFlags": [
+  "[재측정 필요] 9m 블록은 머리까지 가려 맞는 면적이 0 이 됨. 저격수 머리·대구경 원거리 기체 승률이 크게 떨어질 수 있음(목표: 혼자 60% 넘는 조합 없음)",
+  "[재측정 필요] 블록 뒤에 붙어 서면 근접 기체가 돌아 들어갈 때까지 안전. 근접 승률이 올라갈 수 있음",
+  "강관 더미는 서울 버스 정류장과 같은 낮은 엄폐(35%) 규칙"
+ ],
+ "hideSpots": [
+  {
+   "cover": "hullL",
+   "x": -14.0,
+   "z": -3.0,
+   "hidesFrom": "오른쪽(상대)",
+   "note": "블록 왼쪽 끝 1m 바깥. 내 편이 숨는 자리"
+  },
+  {
+   "cover": "hullL",
+   "x": -4.0,
+   "z": -3.0,
+   "hidesFrom": "왼쪽(내 편)",
+   "note": "블록 오른쪽 끝 1m 바깥. 상대가 숨는 자리"
+  },
+  {
+   "cover": "hullR",
+   "x": 4.0,
+   "z": -3.0,
+   "hidesFrom": "오른쪽(상대)"
+  },
+  {
+   "cover": "hullR",
+   "x": 14.0,
+   "z": -3.0,
+   "hidesFrom": "왼쪽(내 편)"
+  }
+ ],
+ "cinematicCamera": {
+  "_설명": "결정타 연출 카메라가 지나가도 되는 빈 공간(상자 [최소xyz],[최대xyz]). 이 밖은 벽·건물이라 카메라를 넣지 말 것",
+  "clear": [
+   {
+    "name": "앞 공간(카메라 쪽)",
+    "box": [
+     [
+      -24,
+      0.5,
+      4.4
+     ],
+     [
+      24,
+      30,
+      60
+     ]
+    ]
+   },
+   {
+    "name": "가운데 돌격로 위",
+    "box": [
+     [
+      -20,
+      0.5,
+      -1.3
+     ],
+     [
+      20,
+      30,
+      4.4
+     ]
+    ]
+   },
+   {
+    "name": "블록 위",
+    "box": [
+     [
+      -20,
+      10,
+      -4.6
+     ],
+     [
+      20,
+      30,
+      4.4
+     ]
+    ]
+   }
+  ],
+  "solid": [
+   {
+    "name": "hullL",
+    "box": [
+     [
+      -13,
+      0,
+      -4.5
+     ],
+     [
+      -5,
+      9,
+      -1.5
+     ]
+    ]
+   },
+   {
+    "name": "hullR",
+    "box": [
+     [
+      5,
+      0,
+      -4.5
+     ],
+     [
+      13,
+      9,
+      -1.5
+     ]
+    ]
+   },
+   {
+    "name": "뒤 선체",
+    "box": [
+     [
+      -60,
+      0,
+      -40
+     ],
+     [
+      60,
+      12,
+      -6.5
+     ]
+    ]
+   },
+   {
+    "name": "크레인 다리",
+    "box": [
+     [
+      -26,
+      0,
+      -8
+     ],
+     [
+      -22,
+      34,
+      8
+     ]
+    ]
+   },
+   {
+    "name": "크레인 다리",
+    "box": [
+     [
+      22,
+      0,
+      -8
+     ],
+     [
+      26,
+      34,
+      8
+     ]
+    ]
+   }
+  ]
+ },
+ "backdrop": {
+  "dem": "khibiny-dem.json (코페르니쿠스 GLO-30, 콜라반도 히비니 산 일대, 2칸 묶음: x 47m, z 61.7m)",
+  "viewpoint_cell": [
+   128,
+   220
+  ],
+  "verticalExaggeration": 1.6,
+  "flatRadius_m": 250,
+  "blend_m": 500,
+  "hasSea": true,
+  "seaLevel_m": 312.6,
+  "terrainStep": 2,
+  "snowAbove": 560,
+  "rockAbove": 700,
+  "forestAbove": 330,
+  "colors": {
+   "rock": 6648160,
+   "forest": 3884114,
+   "town": 5592922,
+   "sea": 3822182,
+   "snow": 14673136
+  },
+  "city": {
+   "count": 0,
+   "minDist": 300,
+   "maxDist": 3500,
+   "maxGround_m": 420,
+   "minGround_m": 313,
+   "style": "village"
+  },
+  "credit": "Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+  "rotationDeg": -35
+ }
+}
