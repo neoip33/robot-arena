@@ -49,8 +49,8 @@ async function battle3d(page, errs, tag) {
   const btn = page.locator('#go3d');
   if (!(await btn.isVisible().catch(() => false))) { errs.push('3D 전투 버튼이 보이지 않음'); return; }
   await btn.click();
-  await page.waitForTimeout(3000);
-  if (!(await page.locator('#b3d').isVisible().catch(() => false))) { errs.push('3D 전투 화면이 열리지 않음'); return; }
+  // 경기장 모듈을 불러오느라 3~4초 걸림(검사 PC가 느리면 더). 고정 3초 대신 열릴 때까지 최대 15초 기다림
+  if (!(await page.locator('#b3d').waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false))) { errs.push('3D 전투 화면이 15초 안에 열리지 않음'); return; }
   await page.locator('[data-s3="4"]').click().catch(() => {});
   await page.locator('[data-q3="낮음"]').click().catch(() => {});
   await page.screenshot({ path: path.join(OUT, `3d-battle-start-${tag}.png`) });
