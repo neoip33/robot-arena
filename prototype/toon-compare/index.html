@@ -77,6 +77,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const PHONE=()=>innerWidth<760;
 const Q=new URLSearchParams(location.search);
+// 자동 검사(그래픽 카드 없는 브라우저)에서는 가볍게: 작은 질감, 0.5초에 한 번만 그림
+const AUTO=navigator.webdriver&&!Q.has('full');if(AUTO&&!Q.has('lite'))Q.set('lite','1');
 const L_REAL=1,L_TOON=2;
 const onR=o=>{o.layers.set(L_REAL);return o},onT=o=>{o.layers.set(L_TOON);return o};
 
@@ -341,7 +343,8 @@ function step(dt){const {cA,cB}=tickBattle(dt);tickFX(dt);if(ST.shake>0)ST.shake
  placeCam(camR,mid,ST.t,cA,cB);camT.position.copy(camR.position);camT.quaternion.copy(camR.quaternion)}
 function render(){ren.info.reset();const lay=layout();placeTags(lay);ren.setScissor(0,0,cv.clientWidth,cv.clientHeight);ren.setClearColor(0x05090f);ren.clear();
  if(lay.R)drawOne('real',camR,lay.R);if(lay.T)drawOne('toon',camT,lay.T)}
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!PAUSE&&!BENCH)step(dt);if(!BENCH)render();requestAnimationFrame(frame)}
+let lastR=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!PAUSE&&!BENCH)step(dt);if(!BENCH&&(!AUTO||now-lastR>500)){render();lastR=now}requestAnimationFrame(frame)}
 
 /* ───────── 숫자표 ───────── */
 function texMem(style){let b=0;const seen=new Set();scene.traverse(o=>{if(!o.isMesh&&!o.isInstancedMesh)return;const mask=style==='real'?L_REAL:L_TOON;if(!(o.layers.mask&(1<<mask)))return;const ms=Array.isArray(o.material)?o.material:[o.material];
