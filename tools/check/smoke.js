@@ -114,6 +114,14 @@ async function garageSockets(page, errs) {
     else if (x.max > 1e-3) errs.push(`소켓 검사: ${x.c} 틈 ${x.max}`);
   }
   console.log('      소켓 검사: ' + r.map(x => `${x.c} ${x.n}곳 최대 ${x.max}`).join(' / '));
+  // 분해도 조립 연출(재생 → 건너뛰기)과 설계도 저장·불러오기 왕복
+  const g = await page.evaluate(async () => {
+    if (!window.__gasm || !window.__blueprint) return '조립 공방 시험 고리 없음';
+    __gasm.play(); await new Promise(r => setTimeout(r, 500)); if (!__gasm.on) return '조립 연출이 시작되지 않음'; __gasm.skip(); if (__gasm.on) return '건너뛰기가 안 됨';
+    const d = __blueprint.get(); d.weapons[0].at = { p: [0, 1, .3], n: [0, 0, 1], rot: 0 }; __blueprint.set(JSON.parse(JSON.stringify(d)));
+    const d2 = __blueprint.get(); return JSON.stringify(d2.weapons[0].at) === JSON.stringify(d.weapons[0].at) && d2.parts.body === d.parts.body ? '' : '설계도 왕복 결과가 다름';
+  });
+  if (g) errs.push(g);
 }
 
 async function mechaOne(page, errs, tag) {
