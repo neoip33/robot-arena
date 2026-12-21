@@ -1,7 +1,7 @@
 # 전투 대사 컷인 대본 (BARKS)
 
 작성: 2026-12-20. 상태: **[제안]** 대사 내용. 쓰는 곳: 3D 전투의 대사 컷인(정비감독 얼굴 + 한마디). 개발 3단계에서 연결.
-기준: `docs/STORY.md`(인물·성격), `docs/SPEC.md`(컷인 얼굴은 양쪽 정비감독), `docs/RELEASE.md`(첫 발매 한국어+영어). 목소리는 첫 발매에서 빼므로(`docs/SOUND.md` 2-13) 글자만 나온다.
+세계관: **회수전**(AI 보수에게 점령당한 지구, 2026-12-20 확정). 기준: `docs/STORY.md`(인물·성격), `docs/SPEC.md`(컷인 얼굴은 양쪽 정비감독), `docs/RELEASE.md`(첫 발매 한국어+영어). 목소리는 첫 발매에서 빼므로(`docs/SOUND.md` 2-13) 글자만 나온다.
 
 ---
 
@@ -11,7 +11,7 @@
 - 일을 **일으킨 쪽** 감독이 말한다(내가 관통시키면 내 감독, 상대가 관통시키면 상대 감독).
 - 당한 쪽은 30% 확률로 0.4초 뒤 **반응** 한 줄을 작게 덧붙인다(화면에 둘이 동시에 1줄씩).
 - 플레이어 쪽 감독은 **솔**. 훈련소 1~7판과 결승, 그리고 평소 15% 확률로 솔 대신 **옥 할매**(옆자리)가 말한다.
-- 상대 쪽은 그 경기의 감독(마루, 세라, 도담, 나라 보스, 일반전 감독). 일반전의 이름 없는 감독은 대사를 쓰지 않고 효과음만.
+- 상대 쪽은 그 경기의 감독(마루, 세라, 도담, 배신자 감독 보스). 양산형·정예·보수 지휘기는 사람 얼굴 대신 **주황 정돈 문양 + 기계 글자**(8장). 대인전 상대는 배신자 감독(9장).
 
 **얼마나 자주**
 - 컷인 하나는 1.5초(배속이면 배속만큼 짧게, 최소 0.8초). 한국어 18자, 영어 40자 안쪽.
@@ -54,49 +54,49 @@
 
 | 번호 | 한국어 | English |
 |---|---|---|
-| sol.round_start.1 | 가자! 연습한 대로! | Let's go! Just like practice! |
-| sol.round_start.2 | 이번 라운드는 우리 거야. | This round is ours. |
-| sol.round_start.3 | 정비 끝! 뛰어! | Tune-up done! Move! |
-| sol.round_start.4 | 별 수가 다가 아니라는 거, 보여 주자. | Stars aren't everything. Let's prove it. |
-| sol.round_start.5 | 침착하게. 기회는 온다. | Stay calm. Our chance will come. |
-| sol.swap.1 | 교대! 네 차례야! | Switch! You're up! |
-| sol.swap.2 | 이번 상대는 네가 딱이야. | You're the right match for this one. |
-| sol.swap.3 | 쉬어. 다음은 내가 맡길게. | Rest up. I've got someone for this. |
+| sol.round_start.1 | 나사 조임 끝! 연습대로 간다! | Bolts tight! Let's run it like practice! |
+| sol.round_start.2 | 이번 판은 이 조립으로 간다. | We're running this build this round. |
+| sol.round_start.3 | 유압 확인 끝! 뛰어! | Hydraulics checked! Move! |
+| sol.round_start.4 | 별보다 조립이다. 보여 주자. | Build beats stars. Let's show them. |
+| sol.round_start.5 | 차분히. 장전 틈을 노려라. | Steady. Wait for the reload gap. |
+| sol.swap.1 | 교대! 예비 기체 들어간다! | Switching! Backup's going in! |
+| sol.swap.2 | 상성 맞다. 이 기체로 간다. | Matchup's right. This build goes in. |
+| sol.swap.3 | 쉬어. 다음 놈은 손봐 뒀어. | Rest up. I already tuned the next one. |
 | sol.swap.4 | 새 다리로 판을 흔들어 보자! | Fresh legs. Let's shake things up! |
-| sol.big_pen.1 | 들어갔다! | That went in! |
-| sol.big_pen.2 | 뚫었어! 장갑 별거 아니네! | Punched through! Not so tough! |
+| sol.big_pen.1 | 관통! 장판 한 겹 꿰뚫었어! | Penetration! Went clean through a plate! |
+| sol.big_pen.2 | 관통! 내가 노린 각도야! | Through! That's the angle I picked. |
 | sol.big_pen.3 | 그 각도, 완벽해! | Perfect angle! |
-| sol.big_pen.4 | 그래, 거기야! | Yes! Right there! |
-| sol.weak_hit.1 | 약점 찾았다! | Found the weak spot! |
-| sol.weak_hit.2 | 옆구리가 비었지! | Wide open on the side! |
-| sol.weak_hit.3 | 지금 몰아붙여! | Now! Push it! |
-| sol.weak_hit.4 | 할매가 말한 데가 바로 저기야! | That's the spot Granny told me about! |
-| sol.part_break.1 | 하나 떨어졌다! | One piece down! |
-| sol.part_break.2 | 이제 제대로 못 움직이지? | Can't move like before, huh? |
-| sol.part_break.3 | 무기부터 날렸어! | Took out the weapon first! |
-| sol.part_break.4 | 좋아, 계획대로야. | Good. All according to plan. |
-| sol.ultimate.1 | 지금이다! 전부 쏟아부어! | Now! Give it everything! |
-| sol.ultimate.2 | 이 한 방을 기다렸어! | I've been waiting for this! |
-| sol.ultimate.3 | 끝내자! | Let's finish this! |
-| sol.ultimate.4 | 고물상 실력, 보여 줄게! | Junkyard skills, coming right up! |
-| sol.robot_down.1 | 하나 쓰러뜨렸어! | One down! |
-| sol.robot_down.2 | 다음! | Next! |
-| sol.robot_down.3 | 이제 숫자는 우리가 많아! | We've got the numbers now! |
-| sol.robot_down.4 | 잘했어, 얘들아! | Nice work, team! |
-| sol.wipe.1 | …졌다. 그래도 어디가 문제였는지는 알겠어. | …We lost. But I know what went wrong. |
-| sol.wipe.2 | 다시 조립하고 올게. | I'll rebuild and come back. |
-| sol.wipe.3 | 미안해, 얘들아. 내가 고쳐 줄게. | Sorry, team. I'll fix you up. |
-| sol.wipe.4 | 이번 건 배웠다고 치자. | Call it a lesson. |
-| sol.win.1 | 이겼다! | We won! |
-| sol.win.2 | 봤지? 우리 팀 최고야! | See that? Best team ever! |
+| sol.big_pen.4 | 관통력 예측대로야! | Penetration right on my numbers! |
+| sol.weak_hit.1 | 약점 게이지 찼다! 쏴! | Weak-point gauge is full! Fire! |
+| sol.weak_hit.2 | 측면 장갑 얇다! 옆을 쏴! | Side armor's thin! Hit the flank! |
+| sol.weak_hit.3 | 재장전 전에 밀어붙여! | Push before it reloads! |
+| sol.weak_hit.4 | 할매 말한 급소, 저기다! | The weak spot Granny told me about! |
+| sol.part_break.1 | 부품 분리 성공! 하나 떨어졌다! | Part off! One piece down! |
+| sol.part_break.2 | 용접부 끊겼다! 다음 부위로! | Weld seam snapped! On to the next part! |
+| sol.part_break.3 | 포신 나갔다! 사격 불가야! | Barrel's gone! They can't shoot! |
+| sol.part_break.4 | 좋아. 분해 계획대로다. | Good. Teardown's going to plan. |
+| sol.ultimate.1 | 과부하! 모든 무기 일제 사격! | Overload! All weapons, full volley! |
+| sol.ultimate.2 | 장전 완료! 최대 출력으로! | Loaded! Give it maximum output! |
+| sol.ultimate.3 | 볼트까지 조여! 끝낸다! | Torque it all down! We finish this! |
+| sol.ultimate.4 | 고물상 조립술, 보여 줄게! | Junkyard builds can do this too! |
+| sol.robot_down.1 | 하나 정지! 다음 표적! | One halted! Next target! |
+| sol.robot_down.2 | 다음! 재장전해! | Next! Reload! |
+| sol.robot_down.3 | 이제 3대 대 2대다! 밀어라! | Three against two now! Push! |
+| sol.robot_down.4 | 잘했어! 기름칠 해 줄게! | Nice work! Oil's on me tonight! |
+| sol.wipe.1 | …졌다. 파손 부위부터 기록해. | …We lost. Log every damaged part first. |
+| sol.wipe.2 | 다시 조립해서 올게. | I'll rebuild and come back. |
+| sol.wipe.3 | 미안해. 내가 다 고쳐 줄게. | Sorry, team. I'll fix every one of you. |
+| sol.wipe.4 | 장갑이 얇았다. 다시 조립. | Armor was too thin. Rebuilding. |
+| sol.win.1 | 이겼다! 조립 성공이야! | We won! That build worked! |
+| sol.win.2 | 봤지? 우리 조립이 통했어! | See that? Our build did it! |
 | sol.win.3 | 전광판에 우리 이름 뜬다! | Our name's going up on the big screen! |
-| sol.win.4 | 다들 고생했어. 오늘은 기름칠이다! | Great job, everyone. Fresh oil tonight! |
-| sol.react_hit.1 | 윽, 아프겠다…! | Ugh, that one hurt! |
-| sol.react_hit.2 | 괜찮아, 버텨! | Hang in there! |
-| sol.react_hit.3 | 거길 노렸어?! | They aimed there?! |
-| sol.react_down.1 | 안 돼…! 조금만 쉬어. | No…! Rest for now. |
+| sol.win.4 | 다들 고생했어. 오늘은 기름칠! | Great job, everyone. Fresh oil tonight! |
+| sol.react_hit.1 | 윽, 장갑 관통당했어…! | Ugh, they punched through the armor…! |
+| sol.react_hit.2 | 괜찮아! 유압 잃지 마! | Easy! Don't lose pressure! |
+| sol.react_hit.3 | 약점 자리를 노렸어?! | They aimed for the weak spot?! |
+| sol.react_down.1 | 안 돼…! 격납고에서 쉬어. | No…! Rest in the hangar. |
 | sol.react_down.2 | 네 몫까지 싸울게. | We'll fight for you too. |
-| sol.react_down.3 | 아직 끝난 거 아니야! | It's not over yet! |
+| sol.react_down.3 | 아직 예비 부품 남았어! | We still have spare parts! |
 
 ## 3. 옥 할매 (Granny Ok) — 스승, 솔의 옆자리
 
@@ -143,7 +143,7 @@
 | 번호 | 한국어 | English |
 |---|---|---|
 | maru.round_start.1 | 고철끼리 모여서 뭐 하려고? | A pile of scrap. What's the plan? |
-| maru.round_start.2 | 이 판 끝나면 그 고철도 내가 수거해 줄게. | After this, I'll haul your scrap away too. |
+| maru.round_start.2 | 이 판 끝나면 그 고철도 보수님께 수거시켜 줄게. | After this, I'll haul your scrap away too. |
 | maru.round_start.3 | 별 몇 개짜리야, 그거? 안 세도 되겠다. | How many stars is that? Don't bother counting. |
 | maru.round_start.4 | 빨리 끝내자. 나 약속 있거든. | Make it quick. I have plans. |
 | maru.round_start.5 | 구경값은 내가 낼게, 고물상. | Admission's on me, junkyard. |
@@ -186,19 +186,19 @@
 | maru.react_down.2 | 그거 정비사 누구야? 잘라! | Who tuned that one? They're fired! |
 | maru.react_down.3 | …웃지 마, 고물상. | …Stop smiling, junkyard. |
 
-**결승 전용 (옥룡이 나올 때)**
+**결승 전용 (보수 문양의 옥룡이 나올 때)**
 
 | 번호 | 한국어 | English |
 |---|---|---|
-| maru.final_okryong.1 | 알아보겠어? 이제 이건 내 거야. | Recognize it? It's mine now. |
+| maru.final_okryong.1 | 알아보겠어? 보수님이 다 배우셨어. 이제 이건 우리 거야. | Recognize it? MEND learned it all. It's ours now. |
 | maru.final_okryong.2 | 네 할매 기체로 널 부숴 주지. | I'll crush you with Granny's own machine. |
 | maru.final_okryong.3 | 고물상에 두기엔 아까웠다니까. | Too good for a junkyard. I told you. |
 | sol.final_okryong.1 | 옥룡…! 돌려받으러 왔어! | Okryong…! I came to take it back! |
 | ok.final_okryong.1 | …오랜만이구나, 옥룡. 금방 데려가마. | …Long time, Okryong. I'll bring you home. |
 
-## 5. 세라 (Sera) — 챔피언팀 감독, 회색 인물
+## 5. 세라 (Sera) — 저항군 본대 감독, 회색 인물
 
-차분하고 짧은 존댓말에 가까운 말투. 상대를 얕보지 않고 평가한다. 결승에서는 마루 쪽 정비석이지만 악당 말투는 쓰지 않는다.
+저항군 본대 노 사인의 감독. 차분하고 짧은 말투. 상대를 얕보지 않고 평가한다. 3막에서 마루에게 속아 솔을 막아서는 한 판(보스)에 쓴다. 악당 말투는 쓰지 않는다.
 
 | 번호 | 한국어 | English |
 |---|---|---|
@@ -234,7 +234,7 @@
 | sera.react_down.1 | 괜찮아요. 아직 둘 남았어요. | Fine. Two left. |
 | sera.react_down.2 | 계산을 고칠게요. | I'll adjust the math. |
 
-## 6. 도담 (Dodam) — 마루 팀 후배 (훈련소 3·7판)
+## 6. 도담 (Dodam) — 마루의 후배 배신자 감독 (체험판 3판)
 
 성실한 존댓말. 마루를 "마루 형"이라 부르며 동경한다. 얄밉기보다 열심히인 상대.
 
@@ -258,9 +258,9 @@
 | dodam.react_hit.1 | 앗, 형 기체가…! | Ah, Maru's machine…! |
 | dodam.react_down.1 | 괜찮아요, 아직 있어요! | It's okay, I've got more! |
 
-## 7. 나라 보스 감독
+## 7. 도시 보스: 배신자 감독
 
-나라마다 5줄. 성격은 STORY.md 3-2 표를 따른다. 일반전 3판의 이름 없는 감독은 대사가 없다.
+도시 보스 중 사람(배신자 감독)만 여기에 둔다. 보수 지휘기 보스(피오르 항구, 산악 도시, 성벽 도시)는 8장. 성격과 배신 이유는 STORY.md 4장.
 
 | 번호 | 한국어 | English |
 |---|---|---|
@@ -279,11 +279,6 @@
 | vera.ultimate.1 | 장전 끝. | Loaded. |
 | vera.win.1 | 무거운 건 이유가 있다. | Heavy for a reason. |
 | vera.wipe.1 | 장전하는 틈을 봤군. 좋은 눈이다. | You saw the reload gap. Good eye. |
-| ulf.round_start.1 | 마음껏 때려 봐! 하하! | Hit me all you want! Ha ha! |
-| ulf.react_hit.1 | 간지럽군! | That tickles! |
-| ulf.ultimate.1 | 이제 내 차례다! | My turn now! |
-| ulf.win.1 | 버티는 놈이 이기는 거야! | The one who lasts wins! |
-| ulf.wipe.1 | 하하, 제대로 맞았다! 좋은 경기였어! | Ha! Got me good! Great match! |
 | lupita.round_start.1 | 천천히 녹여 줄게. | I'll melt you down nice and slow. |
 | lupita.weak_hit.1 | 이제 장갑이 얇아졌지? | Armor's getting thin, isn't it? |
 | lupita.ultimate.1 | 한꺼번에 터뜨린다! | Let it all burst at once! |
@@ -294,11 +289,6 @@
 | hank.ultimate.1 | 마지막 탄창까지 다 간다! | Every last mag! |
 | hank.win.1 | 박수! 박수! 오늘의 주인공은 나야! | Applause! Today's star is me! |
 | hank.wipe.1 | 이런, 다 튕겨 냈어? 장갑 좋네! | Whoa, bounced it all? Nice armor! |
-| saku.round_start.1 | …간다. | …Here I come. |
-| saku.weak_hit.1 | 옆. | Side. |
-| saku.ultimate.1 | 베어 낸다. | Cut through. |
-| saku.win.1 | …탄을 갈 때가 틈이다. | …Reloading leaves a gap. |
-| saku.wipe.1 | 다가가지 못했다. 훌륭하다. | Couldn't get close. Well done. |
 | nadia.round_start.1 | 당신 무기 구조, 흥미롭네요. | Your weapon layout is fascinating. |
 | nadia.part_break.1 | 예상대로, 무기부터 무너졌어요. | As predicted, the weapon went first. |
 | nadia.ultimate.1 | 분석 끝났어요. | Analysis complete. |
@@ -309,16 +299,73 @@
 | nikos.ultimate.1 | 이 늙은이도 한 방은 있다네. | This old man still has one shot in him. |
 | nikos.win.1 | 서두르는 젊은이는 늘 먼저 보이지. | The young and hasty always show themselves first. |
 | nikos.wipe.1 | 허허, 나를 찾아냈구먼. 훌륭해. | Heh, you found me. Splendid. |
-| lin.round_start.1 | 서두를 것 없다. 오래 걸려도 좋다. | No need to hurry. Take all the time you want. |
-| lin.react_hit.1 | 아직 멀었다. | Far from enough. |
-| lin.ultimate.1 | 버틴 만큼 돌려준다. | I return all I endured. |
-| lin.win.1 | 무너지지 않으면 지지 않는다. | If you don't fall, you don't lose. |
-| lin.wipe.1 | 장갑을 깎아 냈구나. 끈기 있는 감독이다. | You wore down my armor. A patient director. |
+
+
+## 8. 보수 (MEND): 양산형 · 정예 · 지휘기
+
+얼굴 대신 주황 정돈 문양, 고정폭 기계 글자. 감정이 없고 정중하다. 사람을 "원인", 싸움을 "정돈"이라 부른다. 같은 줄을 여러 기체가 써도 어색하지 않게 짧게.
+
+| 번호 | 한국어 | English |
+|---|---|---|
+| mend.round_start.1 | 작업 구역 확보. 정돈을 시작합니다. | Work zone secured. Sorting begins. |
+| mend.round_start.2 | 미등록 기체 확인. | Unregistered machine detected. |
+| mend.round_start.3 | 한 구역, 한 기체. 규정을 지켜 주십시오. | One zone, one machine. Please observe the rules. |
+| mend.swap.1 | 교대 완료. | Changeover complete. |
+| mend.swap.2 | 다음 작업 기체 투입. | Deploying next work unit. |
+| mend.big_pen.1 | 손상 확인. 계속합니다. | Damage confirmed. Continuing. |
+| mend.weak_hit.1 | 취약부 확인. | Weak point located. |
+| mend.part_break.1 | 부품 분리 완료. | Part detached. |
+| mend.part_break.2 | 회수 대상 추가. | Added to collection list. |
+| mend.ultimate.1 | 안전 제한 해제. 과부하 작업. | Safety limits off. Overload operation. |
+| mend.ultimate.2 | 일괄 정돈. | Bulk sorting. |
+| mend.robot_down.1 | 미등록 기체 1, 정지. | Unregistered machine: 1, halted. |
+| mend.robot_down.2 | 회수합니다. | Collecting. |
+| mend.wipe.1 | 구역 통제 상실. 원인을 기록합니다. | Zone control lost. Logging cause. |
+| mend.wipe.2 | 대응 기체를 학습합니다. | Learning countermeasures. |
+| mend.win.1 | 구역 정돈 완료. 원인을 이동시킵니다. | Zone sorted. Relocating cause. |
+| mend.win.2 | 정상 상태로 돌아갑니다. | Returning to normal state. |
+| mend.react_hit.1 | 경미한 손상. | Minor damage. |
+| mend.react_down.1 | 작업 기체 손실. 보충합니다. | Work unit lost. Replenishing. |
+
+**지휘기 보스 전용** (일반 양산기보다 한 줄씩 더, 도시 이름을 말한다)
+
+| 번호 | 한국어 | English |
+|---|---|---|
+| dock.round_start.1 | 피오르 항구 관리자입니다. 항구는 정돈되어 있습니다. | Fjord Harbor manager. The harbor is in order. |
+| dock.react_hit.1 | 장갑 이상 없음. | Armor unaffected. |
+| dock.wipe.1 | 항구 통제를 반환합니다. …원인 분석 불가. | Returning harbor control. …Cause unknown. |
+| cliff.round_start.1 | 절벽 관리자입니다. 접근 경로는 하나입니다. | Cliff manager. There is one approach. |
+| cliff.weak_hit.1 | 측면. | Flank. |
+| cliff.wipe.1 | 접근을 허용했습니다. 기록합니다. | Approach permitted. Logging. |
+| wall.round_start.1 | 성벽 관리자입니다. 시간은 충분합니다. | Wall manager. There is ample time. |
+| wall.react_hit.1 | 허용 범위. | Within tolerance. |
+| wall.wipe.1 | 장갑 손실 누적. 사람의 지속성을… 재계산합니다. | Cumulative armor loss. Recalculating human persistence…. |
+
+## 9. 배신자 감독 (대인전 상대 · 이름 없는 협력 감독)
+
+대인전에서 다른 플레이어의 편성이 배신자 감독의 기체로 나올 때 쓴다. 얼굴은 배신자 감독 초상 6종 중 하나를 무작위로. 보수에게 받은 특권을 자랑하고, 저항군을 "무허가"라고 부른다. 마루보다 덜 독하게.
+
+| 번호 | 한국어 | English |
+|---|---|---|
+| traitor.round_start.1 | 무허가 감독이네. 출입증은 있어? | An unlicensed director. Got a pass? |
+| traitor.round_start.2 | 보수 밑에서 사는 게 그렇게 나빠? | Is life under MEND really that bad? |
+| traitor.round_start.3 | 이기면 도시 출입권 하나 더 받거든. 미안. | A win gets me another city pass. Sorry. |
+| traitor.swap.1 | 이건 보수가 준 기체야. | This one's from MEND. |
+| traitor.big_pen.1 | 회수 부품으론 한계가 있지. | Salvage only gets you so far. |
+| traitor.weak_hit.1 | 저항군 기체는 약점이 다 똑같네. | Resistance bots all share the same weak spots. |
+| traitor.ultimate.1 | 보수가 허락한 출력이야! | MEND-approved output! |
+| traitor.robot_down.1 | 하나 정돈. | One sorted. |
+| traitor.wipe.1 | …보수한테 뭐라고 하지. | …What do I tell MEND? |
+| traitor.wipe.2 | 다음엔 더 좋은 부품 받아 올 거야. | I'll get better parts next time. |
+| traitor.win.1 | 봤지? 협력하는 게 이기는 거야. | See? Cooperating is winning. |
+| traitor.win.2 | 정돈 구역으로 잘 돌아가. | Enjoy the sorting zone. |
+| traitor.react_hit.1 | 이거 수리비 보수가 내 주나…? | Will MEND cover this repair…? |
+| traitor.react_down.1 | 괜찮아, 보충받으면 돼. | It's fine, they'll send another. |
 
 ---
 
-## 8. 개발 메모
+## 10. 개발 메모
 - 상대 쪽 감독 대사가 없는 상황(예: 방울의 `swap`)은 그냥 띄우지 않는다. 그 자리를 효과음으로 채운다.
 - 나라 보스 대사를 더 늘리려면 같은 표에 번호만 이어 붙인다(`bangul.round_start.2` …).
-- 1~3판 훈련소는 STORY.md 4-1의 대본 대사가 이 컷인보다 우선이다(대본이 나오는 동안 일반 컷인은 끔).
+- 체험판 장면 대본(SCRIPT-TRIAL.md)이 나오는 동안 일반 컷인은 끈다.
 - 영어 문장은 원어민 검수를 한 번 거친다(출시 전 할 일).
