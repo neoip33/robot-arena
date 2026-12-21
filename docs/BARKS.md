@@ -260,7 +260,7 @@
 
 ## 7. 도시 보스: 배신자 감독
 
-도시 보스 중 사람(배신자 감독)만 여기에 둔다. 보수 지휘기 보스(피오르 항구, 산악 도시, 성벽 도시)는 8장. 성격과 배신 이유는 STORY.md 4장.
+도시 보스 중 사람(배신자 감독)만 여기에 둔다. 보수 직속 보스(베르겐, 도쿄, 베이징)는 8장. 성격과 배신 이유는 STORY.md 4장, 도시와 금기 지휘기는 docs/CITIES.md.
 
 | 번호 | 한국어 | English |
 |---|---|---|
@@ -327,17 +327,24 @@
 | mend.react_hit.1 | 경미한 손상. | Minor damage. |
 | mend.react_down.1 | 작업 기체 손실. 보충합니다. | Work unit lost. Replenishing. |
 
-**지휘기 보스 전용** (일반 양산기보다 한 줄씩 더, 도시 이름을 말한다)
+**보수 직속 금기 지휘기 전용** (일반 양산기보다 한 줄씩 더, 도시 이름을 말한다. dock=베르겐 드라우그, cross=도쿄 가마이타치, wall=베이징 강시)
 
 | 번호 | 한국어 | English |
 |---|---|---|
-| dock.round_start.1 | 피오르 항구 관리자입니다. 항구는 정돈되어 있습니다. | Fjord Harbor manager. The harbor is in order. |
+| taboo.ultimate.1 | 금기 표지를 투영합니다. 이 구역에서 물러나십시오. | Projecting taboo sign. Withdraw from this zone. |
+| taboo.wipe.1 | 표지 효과 없음. …사람은 이 이야기를 두려워하지 않습니까. | Sign ineffective. …Do humans not fear this story? |
+
+(위 두 줄은 감독이 있는 도시에서도 금기 지휘기가 궁극기를 쓰거나 쓰러질 때 기계 글자로 함께 뜬다.)
+
+| 번호 | 한국어 | English |
+|---|---|---|
+| dock.round_start.1 | 베르겐 부두 관리자입니다. 부두는 정돈되어 있습니다. | Bergen Wharf manager. The wharf is in order. |
 | dock.react_hit.1 | 장갑 이상 없음. | Armor unaffected. |
-| dock.wipe.1 | 항구 통제를 반환합니다. …원인 분석 불가. | Returning harbor control. …Cause unknown. |
-| cliff.round_start.1 | 절벽 관리자입니다. 접근 경로는 하나입니다. | Cliff manager. There is one approach. |
-| cliff.weak_hit.1 | 측면. | Flank. |
-| cliff.wipe.1 | 접근을 허용했습니다. 기록합니다. | Approach permitted. Logging. |
-| wall.round_start.1 | 성벽 관리자입니다. 시간은 충분합니다. | Wall manager. There is ample time. |
+| dock.wipe.1 | 부두 통제를 반환합니다. …원인 분석 불가. | Returning wharf control. …Cause unknown. |
+| cross.round_start.1 | 교차로 관리자입니다. 세 기체가 하나로 움직입니다. | Junction manager. Three units move as one. |
+| cross.weak_hit.1 | 측면. | Flank. |
+| cross.wipe.1 | 연계가 끊겼습니다. 기록합니다. | Link broken. Logging. |
+| wall.round_start.1 | 베이징 성벽 관리자입니다. 시간은 충분합니다. | Beijing Wall manager. There is ample time. |
 | wall.react_hit.1 | 허용 범위. | Within tolerance. |
 | wall.wipe.1 | 장갑 손실 누적. 사람의 지속성을… 재계산합니다. | Cumulative armor loss. Recalculating human persistence…. |
 

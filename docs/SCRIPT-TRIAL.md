@@ -328,7 +328,7 @@
 
 | 화자 | 한국어 | English |
 |---|---|---|
-| 지문 | 다음 작전: 경주. 감독 윤사월. "보수 밑이 더 안전하다." | Next operation: Gyeongju. Director Sawol. "It's safer under MEND." |
+| 지문 | 다음 작전: 부산. 감독 윤사월. "보수 밑이 더 안전하다." | Next operation: Busan. Director Sawol. "It's safer under MEND." |
 
 ---
 
