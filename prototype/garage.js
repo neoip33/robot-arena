@@ -159,7 +159,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
       cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 1.7 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, 1.75, 0);
       if (robot && ASMG) { ASMG.t += dt; if (RA.asmPose3(robot, ASMG.t, st => SND3(st.key === 'legs' ? 'asm.drop' : st.key === 'body' ? 'asm.clamp' : st.key === 'head' ? 'asm.twist' : 'asm.bolt'))) endAsm(); }
       else if (robot) { robot.bd.g.position.y = robot.bd0 + Math.sin(tt * 1.6) * .015; }
-      ren.render(sc, cam);
+      ren.render(sc, cam); placeArmTags();
     }
     requestAnimationFrame(frame);
   })(last);
@@ -178,6 +178,35 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     }
     r2.dispose();
   }
+
+  // 탄종(무기군별 대표 1개씩 추가, battle-sim C.ammo). '철갑탄'은 화학·미사일에선 기본 탄
+  const AMMO = { 소구경: ['철갑탄', '고폭탄', '초경심탄'], 대구경: ['철갑탄', '고폭탄', '지연작약탄'], 화학: ['철갑탄', '용해부식액'], 미사일: ['철갑탄', '이중관통탄두'] };
+  const AMMO_KO = { 철갑탄: '철갑', 고폭탄: '고폭', 초경심탄: '초경심', 지연작약탄: '지연작약', 용해부식액: '용해', 이중관통탄두: '이중' };
+
+  // ── 장갑 보기: 고른 공격 무기·탄종·거리로 부위마다 초록(관통)·노랑(각도 따라 튕김)·빨강(못 뚫음). 색 말고 글자로도 표시 ──
+  const THREAT = [['소구경', '철갑탄'], ['소구경', '초경심탄'], ['대구경', '철갑탄'], ['대구경', '지연작약탄'], ['미사일', '이중관통탄두']];
+  const THREAT_W = { 소구경: '말벌', 대구경: '대포' }; var ARM = null;   // var: 그리기 반복이 이 줄보다 먼저 시작돼도 읽을 수 있게
+  const armUI = document.createElement('div'); armUI.style.cssText = 'position:absolute;right:12px;top:10px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;z-index:2';
+  armUI.innerHTML = `<button id="gArm" style="min-height:36px;padding:0 12px;border:1px solid #2f4b66;border-radius:4px;background:rgba(14,27,44,.85)">장갑 보기</button><div id="gArmC" style="display:none;background:rgba(10,20,34,.9);border:1px solid #22384f;border-radius:4px;padding:6px 8px;font-size:12px;text-align:right"><select id="gArmW" style="font:inherit;color:inherit;background:#0e1b2c;border:1px solid #2f4b66;border-radius:3px">${THREAT.map((t, i) => `<option value="${i}">${t[0]} · ${t[1]}</option>`).join('')}</select><br><label>거리 <input id="gArmD" type="range" min="3" max="60" value="15" style="vertical-align:middle;width:110px"> <b id="gArmDv">15m</b></label><br><span style="color:#3ddc84">■ 관통</span> <span style="color:#ffc83a">▲ 각도 따라 튕김</span> <span style="color:#ff5a4a">✕ 못 뚫음</span></div>`;
+  const armTags = document.createElement('div'); armTags.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1';
+  function armorRows() {
+    const r = S.team[S.cur], bot = SIM.makeBot(buildOf(r), 0, 1), [fam, ammoK] = THREAT[+$('gArmW').value], d = +$('gArmD').value;
+    const wn = THREAT_W[fam] || (P3.list.find(p => p.family === fam) || {}).name, w = SIM.C.weapons[wn], am = SIM.C.ammo[ammoK] || SIM.C.ammo.철갑탄;
+    if (!w || !w.pen) return [];
+    let pen = (w.pen[0] + (w.pen[1] - w.pen[0]) * Math.min(1, d / w.range)) * am.pen; if (am.near) pen *= am.near[0] + (am.near[1] - am.near[0]) * Math.min(1, d / w.range);
+    const t0 = SIM.C.ang.ricFrom * (am.ric || 1), k0 = 1 / Math.cos(t0 * Math.PI / 180);
+    const QS = { body: 0, legs: 1, head: 3, weapon: 2, weapon2: 5, weapon3: 6, weapon4: 7 }, KO = { body: '바디', legs: '하체', head: '머리', weapon: '무기', weapon2: '무기2', weapon3: '무기3', weapon4: '무기4' };
+    return Object.keys(QS).filter(k => bot.armor[k] != null).map(k => { const a = bot.armor[k], c = !am.angle ? (pen >= a ? 'g' : 'r') : pen >= a * k0 ? 'g' : pen >= a ? 'y' : 'r'; return { k, q: QS[k], ko: KO[k], a: Math.round(a), pen: Math.round(pen), c }; });
+  }
+  const ARMC = { g: 0x3ddc84, y: 0xffc83a, r: 0xff5a4a }, ARMS = { g: '■ 관통', y: '▲ 각도', r: '✕ 불가' };
+  function renderArmor() {
+    if (!robot) return; const on = !!ARM; $('gArmC').style.display = on ? '' : 'none'; $('gArm').style.borderColor = on ? '#f2b134' : '';
+    for (const q in robot.glb || {}) { const G = robot.glb[q]; for (const [m, c] of G.cols) m.color.copy(c); }
+    armTags.innerHTML = ''; if (!on) return; $('gArmDv').textContent = $('gArmD').value + 'm';
+    ARM = armorRows(); for (const x of ARM) { const G = robot.glb[x.q]; if (!G) continue; for (const [m] of G.cols) m.color.setHex(ARMC[x.c]);
+      const t = document.createElement('div'); t.style.cssText = `position:absolute;transform:translate(-50%,-50%);font-size:11px;padding:1px 5px;border-radius:3px;background:rgba(8,14,24,.85);border:1px solid #${ARMC[x.c].toString(16).padStart(6, '0')};white-space:nowrap`; t.textContent = `${x.ko} ${ARMS[x.c]} ${x.a}mm`; t.dataset.q = x.q; armTags.appendChild(t); }
+  }
+  function placeArmTags() { if (!ARM || !robot) return; const r = cv.getBoundingClientRect(); for (const t of armTags.children) { const G = robot.glb[t.dataset.q]; if (!G) continue; const c = new T.Box3().setFromObject(G.g).getCenter(new T.Vector3()).project(cam); t.style.left = (c.x + 1) / 2 * r.width + 'px'; t.style.top = (1 - c.y) / 2 * r.height + 'px'; } }
 
   // ── 목록·장착·능력치 ──
   const PART_T = [['legs', '하체'], ['body', '바디'], ['head', '머리'], ['weapon', '무기']];
@@ -199,7 +228,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     const r = S.team[S.cur], el = $('gEq'); el.innerHTML = '';
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
-      if (p.family === '소구경' || p.family === '대구경') for (const a of ['철갑탄', '고폭탄']) { const b = document.createElement('button'); b.textContent = a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; b.onclick = () => { w.ammo = a; save(); renderEquip(); }; d.appendChild(b); }
+      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { r.weps.splice(i, 1); save(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });
@@ -235,7 +264,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     $('gMap').innerHTML = ''; for (const k in RA.MAPS3) { const M = RA.MAPS3[k], b = document.createElement('button'); b.textContent = M.name; b.title = M.sub; b.className = S.map === k ? 'on' : ''; b.onclick = () => { S.map = k; save(); renderBottom(); }; $('gMap').appendChild(b); }
   }
   let shown = null;
-  function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom(); const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } }
+  function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom(); const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } if (ARM) renderArmor(); }
   $('gGo').onclick = async () => {
     const b = $('gGo'); b.disabled = true; const t0 = b.textContent; b.textContent = '경기장 준비 중…';
     const E = ENEMIES[S.enemy];
@@ -257,6 +286,9 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     if (!r.weps.length) throw new Error('무기가 하나도 없어요'); return r; };
   window.__blueprint = { get: () => toBlueprint(S.team[S.cur]), set: d => { S.team[S.cur] = fromBlueprint(d); save(); shown = null; renderAll(); } };
   $('gAsm').onclick = playAsm; $('gSkip').onclick = endAsm;
+  $('gcv').parentNode.append(armUI, armTags);
+  $('gArm').onclick = () => { ARM = ARM ? null : []; renderArmor(); }; $('gArmW').onchange = renderArmor; $('gArmD').oninput = renderArmor;
+  window.__armor = { on: () => { ARM = []; renderArmor(); return ARM; }, set: (i, d) => { $('gArmW').value = i; $('gArmD').value = d; renderArmor(); return ARM; } };
   $('gSave').onclick = () => { const d = toBlueprint(S.team[S.cur]), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = `설계도-${d.name}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };

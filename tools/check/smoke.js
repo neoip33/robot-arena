@@ -123,6 +123,9 @@ async function garageSockets(page, errs) {
     const d2 = __blueprint.get(); return JSON.stringify(d2.weapons[0].at) === JSON.stringify(d.weapons[0].at) && d2.parts.body === d.parts.body ? '' : '설계도 왕복 결과가 다름';
   });
   if (g) errs.push(g);
+  // 장갑 보기: 부위마다 관통·각도·불가 판정이 나와야 함
+  const arm = await page.evaluate(() => window.__armor ? __armor.on() : null);
+  if (!arm || arm.length < 3 || !arm.every(x => 'gyr'.includes(x.c))) errs.push('장갑 보기 판정이 안 나옴');
 }
 
 async function mechaOne(page, errs, tag) {
