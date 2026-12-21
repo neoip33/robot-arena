@@ -34,6 +34,7 @@ const PAGES = [
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
+  { url: '/prototype/toon-compare/index.html', name: '전투 화풍 비교', wait: 15000 },
   { url: '/reference/assembly-ultimate.html', name: '조립 궁극기 시안', wait: 3000 },
   { url: '/reference/ultimate-demo.html', name: '신기전 시안', wait: 3000 },
   { url: '/reference/ultimate-gumiho.html', name: '구미호 시안', wait: 3000 },
