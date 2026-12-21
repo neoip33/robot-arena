@@ -180,7 +180,7 @@ async function mechaOne(page, errs, tag) {
         // 시작 실패 안내 화면이 떴는지
         const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
-        await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[\/.]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
+        await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
         if (P.extra && V.tag === 'pc' && !errs.length) await P.extra(page, errs, V.tag);
       } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
       await ctx.close();
