@@ -1,0 +1,31 @@
+# PC 데모 만들기: Actions 화면에서 "Run workflow"를 눌렀을 때만 돈다 (무료 시간 아끼기)
+# 결과: 이 실행 화면 아래 Artifacts의 "로봇투기장-데모-윈도우" (14일 보관)
+name: PC 데모 만들기
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 계산 검사
+        run: node tools/check/checks.js
+      - name: 윈도우용 프로그램 만들기
+        working-directory: client
+        run: |
+          npm install --no-audit --no-fund
+          node build.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 로봇투기장-데모-윈도우
+          path: client/out/RobotArena-Demo-win32-x64/
+          retention-days: 14

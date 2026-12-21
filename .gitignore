@@ -1,3 +1,5 @@
 dist/
 tools/check/out/
 node_modules/
+client/game/
+client/out/

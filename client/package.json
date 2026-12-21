@@ -1,0 +1,16 @@
+{
+  "name": "robot-arena-demo",
+  "productName": "로봇 투기장 데모",
+  "version": "0.1.0",
+  "description": "로봇 투기장 PC 데모 클라이언트",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "node build.js --stage-only && electron .",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}
