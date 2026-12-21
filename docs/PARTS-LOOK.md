@@ -75,9 +75,9 @@ red white and blue tricolor, V-shaped horn or crest, two human-like eyes, rounde
 
 | 형태 | 바디 |
 |---|---|
-| 인간형 | 케찰, 두정갑, 가죽 갑옷, 방패연, 사슬갑옷, 로리카, 알바트로스, 오요로이, 해동청, 발키리, 트롤, 봉황 |
-| 포탑형 | 면갑, 맷돌, 종이학, 마트료시카, 콘도르, 모아이, 브리간딘, 천마, 이지스, 콜로세움 |
-| 차체형 | 항아리, 가마솥, 현무, 앙코르, 피라미드, 판옥선, 자금성, 장성 |
+| 인간형 | 케찰, 두정갑, 허니콤, 에어포일, 사슬갑옷, 로리카, 알바트로스, 오요로이, 해동청, 발키리, 트롤, 봉황 |
+| 포탑형 | 모노코크, 벙커, 칼새, 툰드라, 콘도르, 모아이, 브리간딘, 천마, 이지스, 콜로세움 |
+| 차체형 | 토치카, 용광로, 현무, 앙코르, 피라미드, 판옥선, 자금성, 장성 |
 
 ### 기획과 맞춘 점
 
@@ -90,12 +90,12 @@ red white and blue tricolor, V-shaped horn or crest, two human-like eyes, rounde
 
 ## 5. 하체 (3종류 × 낮음·중간·높음)
 
-### 이족 · 낮음 — 짚신 (1성)  `leg-이족-낮음`
+### 이족 · 낮음 — 랩터 (1성)  `leg-이족-낮음`
 - 실루엣: 곧은 무릎의 두 다리. 허벅지 짧고 정강이가 길고 가늘다. 발은 넓고 납작한 판(앞뒤로 갈라진 접지판). 정강이 앞판이 몸통 쪽 실루엣을 만든다
 - 형상과 능력치: 가늘고 높음 → 적재 53, 속도 19.4, 횡이동 1, 밀림 저항 0.64 (생김새가 능력치를 정함, 모양과 숫자가 맞아야 함)
 - 장갑이 보이는 방식: 정강이 앞판과 허벅지 앞판만 두껍게, 뒤쪽은 피스톤과 뼈대가 드러나 얇아 보이게
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
-- 이름 장식: 발등을 감싼 케이블 엮음(짚을 엮은 무늬) 한 군데
+- 이름 장식: 발등을 감싼 케이블 엮음 무늬 한 군데
 - 면적 목표: 하체 20% (전체에서 가장 가늘게, 무릎 아래가 대부분). 전체 크기: 전체 키 8m 기준, 폭은 키의 0.45. 가늘고 높은 날렵한 실루엣
 - 연결부: 위: 허리 관절 hip(좌우 다리 사이 가운데, 시제품 높이 1.52). 아래: 바닥
 
@@ -103,7 +103,7 @@ red white and blue tricolor, V-shaped horn or crest, two human-like eyes, rounde
 two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, slender tall agile stance, low-tier scrap-built version: single layer of bolted steel plates, visible weld seams, exposed pipes and cables, worn chipped paint, almost no glow, one small cyan indicator light, woven cable wrapping around the foot pads, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 이족 · 중간 — 캥거루 (3성)  `leg-이족-중간`
+### 이족 · 중간 — 늑대 (3성)  `leg-이족-중간`
 - 실루엣: 곧은 무릎의 두 다리. 허벅지 짧고 정강이가 길고 가늘다. 발은 넓고 납작한 판(앞뒤로 갈라진 접지판). 정강이 앞판이 몸통 쪽 실루엣을 만든다
 - 형상과 능력치: 도약형 → 적재 59, 속도 21.6, 횡이동 1.12, 밀림 저항 0.7 (생김새가 능력치를 정함, 모양과 숫자가 맞아야 함)
 - 장갑이 보이는 방식: 정강이 앞판과 허벅지 앞판만 두껍게, 뒤쪽은 피스톤과 뼈대가 드러나 얇아 보이게
@@ -129,7 +129,7 @@ two-legged mech leg unit with straight knees, short thighs, long slim shins, wid
 two-legged mech leg unit with straight knees, short thighs, long slim shins, wide flat split foot pads, thick front shin plates, exposed rear pistons, slender tall agile stance, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, thin blink-emitter fins at the ankles leaking cyan light, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 4족 · 낮음 — 조랑말 (0.5성)  `leg-4족-낮음`
+### 4족 · 낮음 — 하이에나 (0.5성)  `leg-4족-낮음`
 - 실루엣: 낮고 넓은 사각 골반 틀에 다리 4개가 네 모서리에서 바깥으로 벌어짐(무릎이 바깥·위로). 기중기 받침대처럼 안정적인 자세. 다리 끝은 둥근 접지 패드
 - 형상과 능력치: 굵고 낮음 → 적재 81, 속도 12.9, 횡이동 0.8, 밀림 저항 1.1 (생김새가 능력치를 정함, 모양과 숫자가 맞아야 함)
 - 장갑이 보이는 방식: 골반 틀 윗면과 앞쪽 다리 정강이판이 두껍고, 다리 안쪽은 뼈대가 보임
@@ -168,7 +168,7 @@ four-legged mech walker chassis, low wide square pelvis frame, four mechanical l
 four-legged mech walker chassis, low wide square pelvis frame, four mechanical legs splayed outward from the corners with knees bent up and out, round ground pads, stable crane-outrigger stance, low wide heavy stance, thick legs, broad footprint, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, twin hydraulic pistons on every leg, eight pistons in total, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 캐터필러 · 낮음 — 달구지 (1.5성)  `leg-캐터필러-낮음`
+### 캐터필러 · 낮음 — 토크 (1.5성)  `leg-캐터필러-낮음`
 - 실루엣: 좌우의 높고 굵은 궤도 두 줄 위에 넓고 긴 평판 차체. 궤도 옆을 두꺼운 측면 덮개(스커트)가 가림. 앞은 경사판, 뒤에 배기관. 하체만으로도 전차 차체 같은 덩어리
 - 형상과 능력치: 짐받이 → 적재 108, 속도 9.5, 횡이동 0.51, 밀림 저항 1.84 (생김새가 능력치를 정함, 모양과 숫자가 맞아야 함)
 - 장갑이 보이는 방식: 측면 스커트가 두꺼운 판으로 보이게(끝 단면에 겹이 보임). 궤도 바퀴는 스커트 아래로 일부만 노출
@@ -245,7 +245,7 @@ armless mech hull with a rotating turret on a wide turret ring, flat angular tur
 angular mech upper body with two heavy mechanical arms, wide low chest block, very short neck, head sunk low between the shoulders, not human proportions, small and light with thin plates, thin but steeply sloped faceted wedge plates on every face, sharp edges, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, amber flame-shaped exhaust vanes around the back thrusters, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 표준·인간형 · 낮음 — 가죽 갑옷 (1성, 인간형, 표준형)  `body-표준-낮음`
+### 표준·인간형 · 낮음 — 허니콤 (1성, 인간형, 표준형)  `body-표준-낮음`
 - 실루엣: [인간형] 각진 메카 상체 + 팔 2개. 사람 비율 금지: 가슴 블록이 넓고 낮으며 목은 짧고 머리는 어깨 사이에 낮게 묻힘. 팔은 굵은 기계팔(손은 무기 쥐는 집게). [표준] 보통 크기, 경사 30°
 - 장갑이 보이는 방식: 장갑 배치 표준형: 앞판이 가장 두껍고 옆·뒤로 갈수록 얇아짐. 앞판 끝 단면이 옆판의 약 2배
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
@@ -281,7 +281,7 @@ armless mech hull with a rotating turret on a wide turret ring, flat angular tur
 armless low wide casemate mech hull, fixed armored box merged with the chassis, one forward weapon embrasure in the thick front plate, two roof mounts and two side mounts, very low imposing profile, no arms, no human torso, medium size, thick armored rear plating covering the back, normal front, thin sides, high-tier experimental prototype version: three stacked layers of armor plates with stepped edges, glimpses of inner frame through plate gaps, bold glowing cyan channels, fine amber trim, one distinctive experimental device, layered tiered roof-like plates on top of the hull, original sleek futuristic mecha part, hard-surface sci-fi design, gunmetal grey armor plates with dark panel seams, thin cyan emissive light lines, small amber accent markings, chamfered angular panels, visible plate thickness at the edges, single isolated part, no character, clean readable silhouette, three-quarter front view, plain light grey background, game asset
 ```
 
-### 중장갑·차체형 · 낮음 — 항아리 (0.5성, 차체형, 경사형)  `body-중장갑-낮음`
+### 중장갑·차체형 · 낮음 — 토치카 (0.5성, 차체형, 경사형)  `body-중장갑-낮음`
 - 실루엣: [차체형] 팔 없는 낮고 넓은 상자 차체(전차·자주포 느낌). 하체와 한 덩어리로 이어지고 하체와 같이 돎. 윗면 무기 자리 2, 앞판 가운데 포곽 1, 양옆 2. 앞판이 특히 두꺼움. 전체 높이를 가장 낮게, 폭과 길이로 압도. [중장갑] 두껍고 크며 앞판이 40°로 크게 누움
 - 장갑이 보이는 방식: 장갑 배치 경사형: 판은 얇지만 모든 면이 크게 꺾인 쐐기(+15°). 다면체처럼 각진 면
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개)
@@ -576,7 +576,7 @@ arm-mounted mech chemical projector with a nozzle, connected by a hose to a pres
 ```
 
 ### 근접 한손 · 낮음 — 바이킹 도끼 (1.5성)  `wep-근접 한손-바이킹`
-- 실루엣: 한 손 칼·도끼·곤봉. 금속 실물형, 날에 청록 발광 홈. 길이는 팔 길이의 1.2배 이내
+- 실루엣: 한 손 칼·도끼·철퇴. 금속 실물형, 날에 청록 발광 홈. 길이는 팔 길이의 1.2배 이내
 - 장갑이 보이는 방식: 원거리 무기 장갑 5mm(얇은 덮개), 근접 한손 30mm·양손 80mm(두꺼운 날·자루). 방패는 바디 장갑 기준 두께가 테두리 단면에 보이게
 - 등급이 오르면: 판 1겹, 볼트·용접 자국, 배관과 케이블이 밖으로 드러남, 칠 벗겨짐, 발광 거의 없음(작은 표시등 1~2개). 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 도끼날 뒤 용머리 대신 단순한 매듭 무늬 각인
@@ -588,7 +588,7 @@ one-handed mech melee weapon, realistic forged metal, cyan glowing groove along 
 ```
 
 ### 근접 한손 · 높음 — 엑스칼리버 (5성 신화)  `wep-근접 한손-엑스칼리버`
-- 실루엣: 한 손 칼·도끼·곤봉. 금속 실물형, 날에 청록 발광 홈. 길이는 팔 길이의 1.2배 이내
+- 실루엣: 한 손 칼·도끼·철퇴. 금속 실물형, 날에 청록 발광 홈. 길이는 팔 길이의 1.2배 이내
 - 장갑이 보이는 방식: 원거리 무기 장갑 5mm(얇은 덮개), 근접 한손 30mm·양손 80mm(두꺼운 날·자루). 방패는 바디 장갑 기준 두께가 테두리 단면에 보이게
 - 등급이 오르면: 판 3겹(겹친 끝이 계단처럼 보임), 판 틈으로 속 뼈대와 발광 홈이 보임, 굵은 청록 발광 홈, 호박색 테두리 장식, 고유 기믹 장치 1개가 눈에 띔. 실루엣은 계열마다 1개로 고정, 등급은 색·장식·발광으로
 - 이름 장식: 금색 십자 손잡이 + 칼날 밑동에 바위 조각이 붙은 듯한 거친 질감 고리
