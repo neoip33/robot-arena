@@ -45,7 +45,7 @@ const IGNORE = [/Failed to load resource: the server responded with a status of 
 const ignorable = s => IGNORE.some(r => r.test(s));
 
 async function battle3d(page, errs, tag) {
-  // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지(최대 240초) 보고 끝 화면을 찍는다
+  // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지(최대 420초. 검사 PC는 느려서 main도 약 190초, 맵 1.5배 뒤 약 210~250초) 보고 끝 화면을 찍는다
   const btn = page.locator('#go3d');
   if (!(await btn.isVisible().catch(() => false))) { errs.push('3D 전투 버튼이 보이지 않음'); return; }
   await btn.click();
@@ -56,7 +56,7 @@ async function battle3d(page, errs, tag) {
   await page.screenshot({ path: path.join(OUT, `3d-battle-start-${tag}.png`) });
   const t0 = Date.now();
   let result = '', pits = 0;
-  while (Date.now() - t0 < 240000) {
+  while (Date.now() - t0 < 420000) {
     await page.waitForTimeout(2000);
     // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
     const pit = page.locator('#b3pit.open button');
@@ -65,7 +65,7 @@ async function battle3d(page, errs, tag) {
     if (result || errs.length) break;
   }
   await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
-  if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
+  if (!result && !errs.length) errs.push('3D 전투가 420초 안에 끝나지 않음 (멈춤 의심)');
   else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
 }
 
