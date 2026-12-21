@@ -1,0 +1,112 @@
+// 화면 검사: node tools/check/smoke.js
+// 저장소를 작은 웹 서버로 띄우고 크롬(Playwright)으로 게임 페이지를 하나씩 열어서
+// 1) 자바스크립트 오류가 없는지  2) 화면이 실제로 그려지는지  3) 3D 전투가 끝까지 도는지 확인한다.
+// 오류가 하나라도 있으면 실패(종료 코드 1). 사진은 tools/check/out/ 에 남는다.
+// node tools/check/smoke.js --root=dist  → 인터넷에 올릴 플레이 판(tools/site/build.js 결과)을 그대로 검사
+// node tools/check/smoke.js assembly-3d  → 이름에 assembly-3d가 들어간 페이지만
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const REPO = path.join(__dirname, '..', '..');
+const rootArg = process.argv.find(a => a.startsWith('--root='));
+const ROOT = rootArg ? path.resolve(REPO, rootArg.slice(7)) : REPO;
+const SITE = !!rootArg;
+const OUT = path.join(__dirname, 'out');
+fs.mkdirSync(OUT, { recursive: true });
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream' };
+const server = http.createServer((req, res) => {
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let f = path.normalize(path.join(ROOT, p));
+  if (!f.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  fs.readFile(f, (err, buf) => {
+    if (err) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' });
+    res.end(buf);
+  });
+});
+
+// 열어 볼 페이지. extra = 열고 나서 더 해 볼 일
+const PAGES = [
+  ...(SITE ? [{ url: '/index.html', name: '플레이 판 첫 화면', wait: 1000 }, { url: '/v1.html', name: '2D 게임(v1.1)', wait: 4000 }] : [{ url: '/index.html', name: '2D 게임(v1.1)', wait: 4000 }]),
+  { url: '/prototype/assembly-3d.html', name: '3D 조립 화면', wait: 6000, extra: battle3d },
+  // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
+  { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
+  { url: '/reference/assembly-ultimate.html', name: '조립 궁극기 시안', wait: 3000 },
+  { url: '/reference/ultimate-demo.html', name: '신기전 시안', wait: 3000 },
+  { url: '/reference/ultimate-gumiho.html', name: '구미호 시안', wait: 3000 },
+];
+const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 390, height: 844 }];
+
+// 외부 인터넷 주소(글꼴 등)는 막혀 있어도 게임 오류로 치지 않는다
+// 404 같은 "Failed to load resource" 콘솔 줄은 주소가 안 나와서 빼고, 아래 '파일 없음' 검사가 주소와 함께 잡는다
+const IGNORE = [/Failed to load resource: the server responded with a status of 404/, /fonts\.googleapis|fonts\.gstatic/i, /net::ERR_(FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TUNNEL_CONNECTION_FAILED|PROXY|BLOCKED|CONNECTION_REFUSED)/i, /favicon/i, /GPU stall|GL Driver Message|WebGL.*performance/i, /AudioContext was not allowed/i];
+const ignorable = s => IGNORE.some(r => r.test(s));
+
+async function battle3d(page, errs, tag) {
+  // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지(최대 240초) 보고 끝 화면을 찍는다
+  const btn = page.locator('#go3d');
+  if (!(await btn.isVisible().catch(() => false))) { errs.push('3D 전투 버튼이 보이지 않음'); return; }
+  await btn.click();
+  await page.waitForTimeout(3000);
+  if (!(await page.locator('#b3d').isVisible().catch(() => false))) { errs.push('3D 전투 화면이 열리지 않음'); return; }
+  await page.locator('[data-s3="4"]').click().catch(() => {});
+  await page.locator('[data-q3="낮음"]').click().catch(() => {});
+  await page.screenshot({ path: path.join(OUT, `3d-battle-start-${tag}.png`) });
+  const t0 = Date.now();
+  let result = '', pits = 0;
+  while (Date.now() - t0 < 240000) {
+    await page.waitForTimeout(2000);
+    // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
+    const pit = page.locator('#b3pit.open button');
+    if (await pit.count().catch(() => 0)) { await pit.first().click().catch(() => {}); pits++; }
+    result = await page.locator('#b3d').getAttribute('data-result').catch(() => '');
+    if (result || errs.length) break;
+  }
+  await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
+  if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
+  else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
+}
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
+  let fail = 0;
+  for (const P of PAGES) {
+    if (only.length && !only.some(o => P.url.includes(o))) continue;
+    for (const V of VIEWS) {
+      // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
+      const ctx = await browser.newContext({ viewport: { width: V.width, height: V.height } });
+      const page = await ctx.newPage();
+      const errs = [];
+      page.on('pageerror', e => errs.push('오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')));
+      page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
+      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u)) errs.push('파일 못 받음: ' + u.replace(base, '')); });
+      const opt = u => (P.optional || []).some(r => r.test(u));
+      page.on('response', r => { const u = r.url(); if (u.startsWith(base) && r.status() >= 400 && !ignorable(u) && !opt(u)) errs.push(`파일 없음(${r.status()}): ` + u.replace(base, '')); });
+      try {
+        await page.goto(base + P.url, { waitUntil: 'load', timeout: 30000 });
+        await page.waitForTimeout(P.wait);
+        // 화면이 비어 있지 않은지: 보이는 글자나 그림(canvas)이 있어야 함
+        const shown = await page.evaluate(() => (document.body.innerText || '').trim().length + document.querySelectorAll('canvas').length);
+        if (!shown) errs.push('화면이 비어 있음');
+        // 시작 실패 안내 화면이 떴는지
+        const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
+        if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
+        await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[\/.]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
+        if (P.extra && V.tag === 'pc' && !errs.length) await P.extra(page, errs, V.tag);
+      } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
+      await ctx.close();
+      const ok = !errs.length;
+      if (!ok) fail++;
+      console.log(`${ok ? '통과' : '실패'}  ${P.name} [${V.tag}]`);
+      for (const e of [...new Set(errs)].slice(0, 10)) console.log('      ' + e);
+    }
+  }
+  await browser.close(); server.close();
+  console.log(fail ? `\n화면 검사 실패 ${fail}건` : '\n화면 검사 모두 통과');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

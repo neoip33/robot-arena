@@ -32,7 +32,7 @@ function build(leg, body, weapons, o = {}) {
   while (left >= 0.25 && guard++ < 200) { let moved = false; for (const s of slots) { const c = 0.5 * cost(s); if (st[s] < 5 && left >= c - 1e-9) { st[s] += 0.5; left -= c; moved = true; } } if (!moved) break; }
   const ws = weapons.map((w, i) => { const [line0, x0] = w.split('/')[0].split(':'), style = w.split('/')[1] || (i === 0 ? o.wstyle : undefined); const line = line0, x = x0; return line === '근접' ? { line, kind: x || '한손', star: st['w' + i], roll, style } : { line, el: x, star: st['w' + i], roll, style }; });
   return { name: o.name || `${leg}·${body}·${weapons.join('+')}${o.shield ? '+방패(' + (o.shield === true ? '정면' : o.shield) + ')' : ''}`,
-    legs: { type: leg, star: st.legs, roll }, body: { type: body, star: body === '없음' ? 0 : st.body, roll, layout: o.layout }, head: { style: o.style || '유격대', star: st.head, roll },
+    legs: { type: leg, star: st.legs, roll }, body: { type: body, star: body === '없음' ? 0 : st.body, roll, layout: o.layout, form: o.form }, head: { style: o.style || '유격대', star: st.head, roll },
     weapons: ws, shield: o.shield ? { star: st.shield, roll, cover: o.shield === true ? '정면' : o.shield } : null };
 }
 const ace = (leg, body, weapons, o = {}) => { const b = build(leg, body, weapons, { ...o, stars: 99, roll: 1 }); return b; };
@@ -431,6 +431,131 @@ if (on(23)) {
   const avg = (b, map) => { let w = 0, dr = 0; for (const f of field) { const r = duel(b, f, Math.round(N / 2), map); w += r.win; dr += r.ringout || 0; } return pc(w / field.length) + (map === '부산' ? ` (${pc(dr / field.length)})` : ''); };
   log('| 기체 | 평지 | 도시 4채 | 부산 앞줄 없음 | 부산 앞줄 있음 |'); log('|---|---|---|---|---|');
   for (const [nm, b] of tests) { const row = [avg(b, '평지'), avg(b, '도시')]; P.앞줄_켜기 = false; row.push(avg(b, '부산')); P.앞줄_켜기 = true; row.push(avg(b, '부산')); log(`| ${nm} | ${row.join(' | ')} |`); }
+}
+
+// ===== 24. 바디 형태 4갈래 + 윗몸·하체 자유 조합: 형태별 승률과 사기 조합 =====
+function formOK(form, ws) {
+  const FD = R.바디_형태[form] || {}; if (ws.length > (FD.자리 || []).length) return false;
+  for (const w of ws) { const [line, k] = w.split(':'); if (line !== '근접') continue; if (FD.근접 === true) continue; if (FD.근접 === '한손_직결' && (k || '한손') === '한손') continue; return false; }
+  return true;
+}
+if (on(24)) {
+  log('\n## 24. 바디 형태 (인간형·포탑형·차체형·맨뼈대) × 하체 자유 조합 리그전 (11성, 하중 안 가장 두꺼운 바디)');
+  const wsets = [...W1.map(w => [w]), ['화학:부식', '소구경'], ['화학:전기', '대구경'], ['소구경', '근접'], ['대구경', '소구경'], ['화학:부식', '미사일'], ['미사일', '소구경'], ['화학:전기', '소구경', '대구경'], ['화학:부식', '미사일', '소구경'], ['소구경', '소구경', '대구경']];
+  const forms = ['인간형', '포탑형', '차체형', '맨뼈대'];
+  const C = [];
+  for (const leg of LEGS) for (const ws of wsets) for (const form of forms) {
+    if (!formOK(form, ws)) continue;
+    const loadMul = form === '차체형' && leg !== '이족' ? R.바디_형태.차체형.캐터_4족_적재 : 1;
+    const ww = ws.reduce((t, x) => t + R.밸런스.무기[x.split(':')[0]].무게 * (form === '포탑형' && /대구경|미사일/.test(x) && ws.indexOf(x) === ws.findIndex(y => /대구경|미사일/.test(y)) ? R.바디_형태.포탑형.포탑_큰무기_무게 : 1), 0);
+    let body = '경량'; if (form === '맨뼈대') body = '없음'; else for (const b of ['중장갑', '표준', '경량']) if (R.밸런스.바디[b].무게 + ww <= R.밸런스.하체[leg].적재 * loadMul) { body = b; break; }
+    if (form !== '맨뼈대' && R.밸런스.바디[body].무게 + ww > R.밸런스.하체[leg].적재 * loadMul + 10) continue;
+    const b = build(leg, body, ws, { form: form === '맨뼈대' ? undefined : form }); b.name = `${leg}·${form}·${body === '없음' ? '' : body + '·'}${ws.join('+')}`; b.form = form; C.push(b);
+  }
+  const n = Math.max(16, Math.round(N / 12)); const score = C.map(() => 0);
+  for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const r = duel(C[i], C[j], n); score[i] += r.win; score[j] += 1 - r.win; }
+  const rank = C.map((c, i) => ({ c, s: score[i] / (C.length - 1) })).sort((a, b) => b.s - a.s);
+  log(`후보 ${C.length}종. 위 10개:`);
+  rank.slice(0, 10).forEach((x, k) => log(`${k + 1}. ${x.c.name} ${pc(x.s)}`));
+  const by = f => { const g = {}; for (const x of rank) { const k = f(x.c); (g[k] = g[k] || []).push(x.s); } return Object.entries(g).map(([k, v]) => `${k} ${pc(v.reduce((a, b) => a + b, 0) / v.length)} (최고 ${pc(Math.max(...v))}, ${v.length}종)`).join(', '); };
+  log('- 형태별: ' + by(c => c.form));
+  log('- 하체×형태: ' + by(c => c.legs.type + '·' + c.form));
+  log('- 무기 수: ' + by(c => c.weapons.length + '개'));
+  log('위 5개 각각을 가장 잘 잡는 조립:');
+  for (const x of rank.slice(0, 5)) { let best = null, bw = 0; for (const c of C) { const r = 1 - duel(x.c, c, Math.round(N / 3)).win; if (r > bw) { bw = r; best = c; } } log(`- ${x.c.name} ← ${best.name} ${pc(bw)}`); }
+  log('60% 넘는 조합: ' + (rank.filter(x => x.s > 0.6).map(x => `${x.c.name} ${pc(x.s)}`).join(', ') || '없음'));
+}
+
+// ===== 25. 비동기 대전: 공격(사람 조종) 대 방어(AI가 남의 편성을 운용) =====
+if (on(25)) {
+  log('\n## 25. 비동기 대전: 사람이 조종하는 공격 쪽 대 AI가 운용하는 방어 쪽 (같은 33성 팀끼리)');
+  const teams = {
+    '고른 팀': [build('4족', '중장갑', ['화학:부식', '소구경']), build('이족', '경량', ['소구경']), build('캐터필러', '중장갑', ['대구경'])],
+    '근접 섞은 팀': [build('이족', '경량', ['근접']), build('4족', '표준', ['화학:전기', '소구경']), build('캐터필러', '표준', ['미사일'])],
+    '미사일 포대': [build('캐터필러', '중장갑', ['미사일'], { form: '차체형' }), build('4족', '경량', ['미사일', '소구경'], { form: '포탑형' }), build('이족', '경량', ['소구경'])],
+  };
+  const ATK = { swap: 'smart', ult: 'good', policy: 'smart', swapGap: 0.15 }, DEF = { swap: 'smart', ult: 'good' };
+  const names = Object.keys(teams);
+  for (const dm of [1, 1.05, 1.1]) {
+    const rows = [];
+    for (const a of names) for (const d of names) { const dt = teams[d].map(b => ({ ...b, trait: dm !== 1 ? { 주는피해: dm } : null })); rows.push(E.matches(R, teams[a], dt, ATK, DEF, N, 31)); }
+    log(`- 방어 쪽 주는 피해 ×${dm}: 공격 쪽 평균 승률 ${pc(rows.reduce((x, y) => x + y, 0) / rows.length)} (같은 팀끼리 ${pc(names.reduce((t, n, i) => t + rows[i * names.length + i], 0) / names.length)})`);
+  }
+  { const best = names.map(d => Math.max(...names.map(a => E.matches(R, teams[a], teams[d], ATK, DEF, N, 31)))); log(`- 공격 쪽이 상대 편성을 보고 3팀 중 가장 맞는 팀을 고르면: 평균 ${pc(best.reduce((x, y) => x + y, 0) / best.length)} (방어 ×1)`); }
+  log('(참고) 둘 다 AI면: ' + pc(names.reduce((t, n) => t + E.matches(R, teams[n], teams[n], DEF, DEF, N, 31), 0) / names.length));
+}
+
+// ===== 26. 화력 집중: 5성 캐터필러 + 2성 무기 4~5개 (윤호 2026-12-21) =====
+function custom(leg, body, ws, st, o = {}) { // 부위별 별을 직접 정함
+  const b = build(leg, body, ws, { ...o, stars: 11 });
+  b.legs.star = st.legs; b.body.star = body === '없음' ? 0 : st.body; b.head.star = st.head; b.weapons.forEach(w => w.star = st.w);
+  b.name = o.name || b.name; return b;
+}
+if (on(26)) {
+  const L = R.밸런스.하체.캐터필러;
+  log('\n## 26. 화력 집중 기체: 5성 캐터필러 + 2성 무기 여러 개');
+  log(`캐터필러 적재 ${L.적재_등급 ? L.적재_등급.join('→') + ' (등급 따라)' : L.적재 + ' (고정)'}, 차체형(자리 5, 캐터필러면 적재 +10%). 머리 동시 사격 ${JSON.stringify(R.머리_등급.동시_사격.표)}.`);
+  const sets = [['소구경×4', ['소구경', '소구경', '소구경', '소구경']], ['소구경×2+대구경+부식', ['소구경', '소구경', '대구경', '화학:부식']], ['소구경×3+부식+대구경 (5개)', ['소구경', '소구경', '소구경', '화학:부식', '대구경']], ['소구경×2+미사일+전기', ['소구경', '소구경', '미사일', '화학:전기']]];
+  const heads = [4.5, 2.5];
+  const balanced = [build('4족', '중장갑', ['화학:부식', '소구경']), build('이족', '경량', ['소구경']), build('캐터필러', '중장갑', ['대구경'])];
+  const foes = { '고른 11성': balanced[0], '이족 소구경 11성': balanced[1], '캐터필러 대구경 11성': balanced[2], '4족 전기 화학 11성': build('4족', '표준', ['화학:전기']), '이족 근접 11성': build('이족', '경량', ['근접']), '캐터필러 미사일 11성': build('캐터필러', '표준', ['미사일']) };
+  const ai = { swap: 'smart', ult: 'good' };
+  log('| 조립 | 별 | 무게/적재 | 1대1 평균(11성 상대 6종) | 가장 센 천적 | 팀전(나머지 두 대 나눠 33성) 대 고른 팀 |'); log('|---|---|---|---|---|---|');
+  for (const [nm, ws] of sets) for (const hd of heads) {
+    const ace = custom('캐터필러', '경량', ws, { legs: 5, body: 1, head: hd, w: 2 }, { form: '차체형', name: `${nm}, 머리 ${hd}성` });
+    const rb = E.makeRobot(R, ace), stars = E.buildStars(R, ace);
+    let t = 0, worst = null, wv = 1; for (const [fn, f] of Object.entries(foes)) { const w = duel(ace, f, Math.round(N / 2)).win; t += w; if (w < wv) { wv = w; worst = fn; } }
+    const rest = 33 - stars, a = Math.floor(rest), m1 = Math.round(rest / 2 * 2) / 2, m2 = rest - m1;
+    const team = [ace, build('4족', '표준', ['화학:전기', '소구경'], { stars: m1 }), build('이족', '경량', ['근접'], { stars: m2 })];
+    const tw = E.matches(R, team, balanced, ai, ai, N, 41);
+    log(`| ${nm}, 머리 ${hd}성 | ${stars} | ${Math.round(rb.weight)}/${Math.round(rb.load)}${rb.overR > 0 ? ' 과적' : ''} | ${pc(t / Object.keys(foes).length)} | ${worst} ${pc(1 - wv)} | ${pc(tw)} |`);
+  }
+  const ref = custom('캐터필러', '중장갑', ['대구경'], { legs: 5, body: 3, head: 4.5, w: 5 }, { name: '비교: 같은 별 몰빵 한 무기(캐터필러 5·중장갑 3·머리 4.5·대구경 5)' });
+  { let t = 0; for (const f of Object.values(foes)) t += duel(ref, f, Math.round(N / 2)).win;
+    const rest = 33 - E.buildStars(R, ref), m1 = Math.round(rest / 2 * 2) / 2;
+    const tw = E.matches(R, [ref, build('4족', '표준', ['화학:전기', '소구경'], { stars: m1 }), build('이족', '경량', ['근접'], { stars: rest - m1 })], balanced, ai, ai, N, 41);
+    log(`| ${ref.name} | ${E.buildStars(R, ref)} | - | ${pc(t / Object.keys(foes).length)} | - | ${pc(tw)} |`); }
+  { // 머리 동시 사격 제한을 끄면 (무기 수만큼 다 쏨)
+    const T = R.머리_등급.동시_사격, keep = T.켜기; T.켜기 = false;
+    const ace = custom('캐터필러', '경량', ['소구경', '소구경', '소구경', '화학:부식', '대구경'], { legs: 5, body: 1, head: 2.5, w: 2 }, { form: '차체형' });
+    let t = 0; for (const f of Object.values(foes)) t += duel(ace, f, Math.round(N / 2)).win; T.켜기 = keep;
+    log(`| 비교: 5개 조립, 머리 2.5성, 머리 제한 끔(5개 모두 사격) | ${E.buildStars(R, ace)} | - | ${pc(t / Object.keys(foes).length)} | - | - |`); }
+}
+
+// ===== 27. 보스를 여러 다른 조립으로 깰 수 있나 (윤호 2026-12-21 "공식은 없어") =====
+if (on(27)) {
+  log('\n## 27. 보스마다 서로 다른 팀 6개로 도전 (잘 씀, 내 팀 합계 = 보스 별)');
+  const smart = { swap: 'smart', ult: 'good', policy: 'smart', swapGap: 0.15 }, bossAI = { swap: 'smart', ult: 'good', policy: 'smart' };
+  const BT = R.PVE.보스_특성 || {};
+  const teams = {
+    '고른 팀': S => [build('이족', '경량', ['근접'], { stars: S, shield: '정면' }), build('4족', '표준', ['화학:부식', '소구경'], { stars: S }), build('캐터필러', '중장갑', ['대구경'], { stars: S })],
+    '미사일 포대': S => [build('4족', '경량', ['미사일', '소구경'], { stars: S, form: '포탑형' }), build('캐터필러', '표준', ['화학:부식', '미사일'], { stars: S, form: '차체형' }), build('캐터필러', '표준', ['미사일', '소구경'], { stars: S, form: '차체형' })],
+    '같은 기체에 미사일 대신 대구경': S => [build('4족', '경량', ['대구경', '소구경'], { stars: S, form: '포탑형' }), build('캐터필러', '표준', ['화학:부식', '대구경'], { stars: S, form: '차체형' }), build('캐터필러', '표준', ['대구경', '소구경'], { stars: S, form: '차체형' })],
+    '근접 돌격': S => [build('이족', '경량', ['근접:양손'], { stars: S }), build('4족', '중장갑', ['소구경', '근접'], { stars: S }), build('이족', '표준', ['근접'], { stars: S, shield: '정면' })],
+    '화학 전문': S => [build('4족', '표준', ['화학:전기', '소구경'], { stars: S }), build('이족', '경량', ['화학:화염'], { stars: S }), build('4족', '중장갑', ['화학:부식', '대구경'], { stars: S })],
+    '화력 집중 에이스': S => { const tot = S * 3, ace = custom('캐터필러', '경량', ['소구경', '소구경', '대구경', '화학:부식'], { legs: 5, body: 1, head: 4.5, w: 2 }, { form: '차체형' }); const r = tot - E.buildStars(R, ace), a = Math.round(r) / 2; return [ace, build('4족', '표준', ['화학:전기', '소구경'], { stars: a }), build('이족', '경량', ['근접'], { stars: r - a })]; },
+    '느린 포격대': S => [build('캐터필러', '중장갑', ['대구경'], { stars: S }), build('캐터필러', '중장갑', ['대구경', '소구경'], { stars: S, form: '차체형' }), build('4족', '중장갑', ['대구경'], { stars: S })],
+  };
+  log('| 보스 | ' + Object.keys(teams).join(' | ') + ' |'); log('|---|' + Object.keys(teams).map(() => '---|').join(''));
+  for (const [name, def] of Object.entries(BT)) {
+    if (name.startsWith('_')) continue;
+    const S = def.별 / 3;
+    const boss = def.기체.map(x => { const b = build(x.하체, x.바디, x.무기, { stars: x.별 || S, style: x.머리 || '유격대', shield: x.방패 }); const K = R.PVE.보스_특성_세기 ?? 1; b.trait = { 주는피해: (def.난이도 ?? 1) * ((x.특성 && x.특성.주는피해) || 1) }; if (x.특성) b.trait = { ...x.특성, 주는피해: b.trait.주는피해, 받는피해: x.특성.받는피해 && Object.fromEntries(Object.entries(x.특성.받는피해).map(([k2, v]) => [k2, 1 + (v - 1) * K])) }; return b; });
+    const row = Object.values(teams).map(f => { const me = f(S); const rot = k => me.slice(k).concat(me.slice(0, k)); return pc([0, 1, 2].reduce((t, k) => t + E.matches(R, rot(k), boss, smart, bossAI, Math.round(N / 3), 51 + k), 0) / 3); });
+    log(`| ${name} (${def.별}성) | ${row.join(' | ')} |`);
+  }
+}
+
+// ===== 28. 미사일 묶음 진단: 한 라운드에 몇 번 쏘나, 무엇이 센가 =====
+if (on(28)) {
+  log('\n## 28. 미사일+소구경 진단');
+  const top = build('4족', '경량', ['미사일', '소구경'], { form: '포탑형' });
+  const field = [build('4족', '중장갑', ['소구경', '근접'], { form: '포탑형' }), build('캐터필러', '중장갑', ['대구경', '소구경'], { form: '차체형' }), build('4족', '중장갑', ['화학:부식', '소구경'], { form: '포탑형' }), build('이족', '경량', ['소구경']), build('이족', '경량', ['근접']), build('캐터필러', '중장갑', ['대구경']), build('4족', '표준', ['화학:전기', '소구경']), build('이족', '표준', ['소구경', '근접'])];
+  const rnd = E.rng32(7); let shots = 0, salvos = 0, t = 0, k = 0;
+  for (const f of field) for (let j = 0; j < 20; j++) { const A = E.makeRobot(R, top), B2 = E.makeRobot(R, f); const F = E.fightRound(R, A, B2, rnd); const m = A.weapons.find(w => w.line === '미사일'); shots += m.shots || 0; salvos += (m.shots || 0) / m.mag; t += F.t; k++; }
+  log(`- 한 라운드 평균 ${(t / k).toFixed(1)}초, 미사일 ${(shots / k).toFixed(1)}발(일제사격 ${(salvos / k).toFixed(2)}번)`);
+  const avg = b => field.reduce((a, f) => a + duel(b, f, Math.round(N / 2)).win, 0) / field.length;
+  log(`- 미사일+소구경 대 상위 8종 평균 ${pc(avg(top))}, 미사일만 ${pc(avg(build('4족', '경량', ['미사일'], { form: '포탑형' })))}, 소구경만 ${pc(avg(build('4족', '경량', ['소구경'], { form: '포탑형' })))}, 소구경+소구경 ${pc(avg(build('4족', '경량', ['소구경', '소구경'], { form: '포탑형' })))}`);
 }
 
 if (!pick.length) require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');

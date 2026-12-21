@@ -419,3 +419,71 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 4. **4족 발걸음과 캐터필러**: 각각 원본 녹음 1개에서 나눈 것이라 오래 들으면 반복이 느껴질 수 있다.
 5. **무기별 전용 궁극기 소리(14종)**: 공용 궁극기 소리는 충분하다. 무기마다 다른 맛은 궁극기 연출을 만들 때 위 소리를 겹쳐서 만든다.
 6. **오리지널 주제 멜로디**와 **한국어 아나운서 목소리**: 무료 자료로는 구할 수 없다. 작곡과 녹음이 필요하다(8장 2·3번).
+
+## 12. 4단계: 새 세계관 소리 (2026-12-21)
+
+세계관이 "AI에게 점령당한 지구, 도시 탈환 전쟁"으로 바뀌어, 점령된 도시·저항군 기지·양산형 AI 기체·요괴 모티브 보스·나라별 분위기 소리를 더 모았다. 규칙은 그대로(CC0만, 애니풍 중심 + 묵직한 타격음). 효과음 68개(모두 235개), 음악 38곡(모두 75곡)이 늘었다. 만드는 방법은 `tools/sound/build_kit3.py`, 배정은 `sound-map.json`의 새 키.
+
+### 12-1. 새 효과음
+
+| 묶음 | 파일 | sound-map 키 |
+|---|---|---|
+| 분위기(반복) | 폐허 도시 amb_city_ruins, 버려진 거리 amb_abandoned, 스산한 바람 amb_eerie_wind, 먼 전투 amb_war_distant, 벙커 amb_bunker, 기지 기계 소리 amb_base_hum, 발전기 amb_generator, 지하 amb_underground, 야영지 amb_camp | amb.city / amb.war / amb.base / amb.underground / amb.camp |
+| 저항군 기지 | 공습 경보 siren_air_raid, 경고음 base_klaxon, 무전 잡음 base_radio_static, 모스 신호 base_morse | base.siren / base.klaxon / base.radio |
+| 양산형 AI 기체 | 신호음 ai_beep_1/2, 기동 ai_wake·ai_power_up, 꺼짐 ai_power_down·ai_shutdown, 탐색 ai_scan, 조준 ai_lock, 고장 ai_glitch_1/2·ai_malfunction, 데이터 ai_data·ai_data_whoosh·ai_signal, 전파 방해 ai_interference, 드론 ai_drone_flyby·ai_drone_loop, AI 핵 박동 ai_core_heartbeat | ai.* |
+| 요괴 모티브 AI 보스 | 포효 yokai_roar_1~3, 으르렁 yokai_growl, 각성 yokai_awaken, 웃음 yokai_laugh·witch_laugh, 귀신 ghost_whisper·ghost_groan·undead_groan, 보스 방 배경 ghost_choir·horror_drone, 필살 예고 death_whistle | yokai.* |
+| 나라 악기(입장 장식음) | 아래 12-3 표 | nation.<나라> |
+
+요괴 소리는 동물·사람 목소리 녹음에 기계 떨림(링 변조)과 낮은 울림을 섞어 "요괴를 흉내 낸 AI 기계"처럼 만들었다. 고장·전파 방해 소리는 원본이 커서 배정표에서 음량을 낮춰 두었다(0.35~0.45).
+
+### 12-2. 새 음악 (역할 → 기본곡, 나머지는 alt 후보)
+
+| 역할 | 기본곡 | 후보 |
+|---|---|---|
+| 점령된 도시 city | city_imaginary_dystopia | city_dark, city_empty, city_bleak_terminal, city_wastelands, city_village_ruins |
+| 저항군 기지 base | base_factory | base_cold_silence, base_laments_war |
+| AI 탈환전 ai_battle | ai_open_warfare | ai_savage_ambush, ai_cybersecutor, ai_machines, ai_electric_city, ai_claimed_by_void, ai_simulation_unknown |
+| 요괴 보스 yokai_boss | yokai_ancient_evil | yokai_apocalypse, yokai_menacing_otherworld, yokai_hunter_lifeform, yokai_witch_lair, yokai_whispers |
+| 나라 nation_<나라> | 12-3 표 | |
+
+### 12-3. 나라별 분위기
+
+| 나라 | 악기 효과음 | 음악 |
+|---|---|---|
+| 한국 | 가야금 kr_gayageum, 대금 kr_daegeum, 북 대신 임시 kr_dagu | 없음 (CC0 국악풍 음악을 못 찾음) |
+| 일본 | 태고 jp_taiko_1/2·jp_taiko_loop, 샤쿠하치 jp_shakuhachi, 절 종 jp_temple_bell, 고토 jp_koto | jp_fight, jp_prepare_swords, jp_koto_booth |
+| 중국 | 징 cn_gong, 얼후 cn_erhu, 구정 cn_guzheng | cn_oriental_1/2 |
+| 러시아 | 발랄라이카 ru_balalaika | ru_preobrazhensky_march |
+| 노르웨이 | 전쟁 뿔나팔 no_war_horn, 낮은 뿔나팔 no_deep_horn | no_viking_march, no_vikings_at_shore, no_thor_victory |
+| 이집트 | 우드 eg_oud, 뱀 부리는 가락 eg_snake_melody, 다르부카 eg_darbuka_loop | eg_hidden_temple, eg_arab_synthwave |
+| 그리스 | 부주키 gr_bouzouki, 리라 gr_lyre | gr_greek_city, gr_greek_boss |
+| 멕시코 | 팬플루트 mx_pan_flute, 마라카스 mx_maracas | 없음 |
+| 미국 | 밴조 us_banjo, 하모니카 us_harmonica | us_spaghetti_western, us_western_rock_metal, us_old_west |
+
+### 12-4. 아직 부족한 것
+
+1. **한국 악기**: CC0로는 가야금·대금 녹음 하나씩만 있다. 장구, 북, 꽹과리, 징, 해금, 피리, 태평소, 거문고는 Freesound·OpenGameArt에서 CC0를 찾지 못했다. 첫 나라이자 대표 세트라 우선순위가 가장 높다. 방법: 유료 국악 샘플 구매, 국악 연주자 녹음 의뢰, 또는 작곡가에게 국악풍 곡과 함께 의뢰.
+2. **한국·멕시코 음악**: CC0 곡이 없다. 오리지널 주제 멜로디(8장)를 나라별로 편곡하는 방식이 가장 깔끔하다.
+3. **나라별 요괴 전용 소리**: 지금은 요괴 소리가 공용이다(포효·귀신·웃음). 도깨비·구미호처럼 보스가 정해지면 공용 소리를 겹치고 나라 악기를 섞어 보스마다 하나씩 만든다.
+4. **러시아 종소리, 노르웨이 하르당에르 바이올린, 멕시코 마리아치 트럼펫**: CC0를 찾지 못했다.
+5. **음질**: Freesound 미리듣기 파일(약 128kbps)이라 발매 전 원본으로 바꾸는 것이 좋다(11-1장 1번).
+
+## 13. 5단계: 격납고 조립 소리 (2026-12-21)
+
+윤호 요청 "격납고에서 조립할 때 손맛, 사운드까지 조사". Freesound CC0 원본 14개로 `asm_*` 효과음 14개를 만들고(`tools/sound/build_kit4.py`), 조립 화면(prototype/assembly-3d.html)에 연결했다. 배정은 sound-map.json의 `asm.*`.
+
+| 순간 | 이벤트 | 소리 |
+|---|---|---|
+| 하체·바디가 닿음 | asm.drop | 쿵-철컥 (하체·바디 무게에 따라 높이 0.82~1.15배) |
+| 무기·방패·머리가 닿음 | asm.clamp | 철컥 |
+| 닿은 뒤 0.12초 | asm.bolt / asm.ratchet | 임팩트 렌치 드르륵, 라쳇 |
+| 머리 돌려 잠그기 | asm.twist | 드르륵-탁 |
+| 마무리 | asm.hiss | 압축 공기 치익 |
+| 등급 바꾸기 / 탄 바꾸기 | asm.lever / asm.ratchet | 쇠 레버 / 라쳇 |
+| 부품 떼기 | asm.detach | 떼는 소리 + 치익 |
+| 공장 조립 | asm.buzzer, asm.crane, asm.arm, asm.weld, asm.power, asm.wake, asm.stomp, asm.factory(반복) | 시작 부저, 크레인, 로봇팔, 용접, 동력 차오름, 눈 켜짐, 한 발 구르기, 공장 웅웅 |
+
+- 소리 4겹 원칙: 닿는 순간 "쿵"(저음) → 바로 "철컥"(잠금) → 0.1초 뒤 "드르륵"(볼트) → 0.4초 뒤 "치익"(공기). 같은 부품을 여러 번 눌러도 질리지 않게 높이를 ±5~8% 흔든다.
+- [윤호 2026-12-21] 부품을 바꾸는 동안에는 짧은 손맛만, "조립 완료"를 누르면(확정) 하체부터 하나씩 올리는 공장 조립 연출(약 5초, 장면을 끊어 클로즈업)을 매번 보여 준다. 반복은 건너뛰기 버튼으로 보완.
+- 다음 후보: 등급별(4.5~5성) 조립 마무리 소리, 나라 세트별 완성 소리(나라 악기 겹치기).
+

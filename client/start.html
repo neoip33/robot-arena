@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로봇 투기장 데모</title>
+<link rel="stylesheet" href="prototype/vendor/fonts/fonts.css">
+<style>
+:root{--bg:#0a1422;--bg2:#0e1b2c;--line:#22384f;--line2:#2f4b66;--amber:#f2b134;--teal:#5fe0d0;--tx:#e6f0f8;--sub:#8ea6ba}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden;
+ background-image:linear-gradient(rgba(95,224,208,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(95,224,208,.045) 1px,transparent 1px);background-size:48px 48px}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 70% 40%,rgba(242,177,52,.08),transparent 55%),radial-gradient(ellipse at 20% 90%,rgba(95,224,208,.06),transparent 50%);pointer-events:none}
+.wrap{position:relative;height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:48px;align-items:center;max-width:1120px;margin:0 auto;padding:40px 48px}
+.tag{display:inline-block;font:400 12px 'Orbit',sans-serif;letter-spacing:4px;color:var(--teal);border:1px solid rgba(95,224,208,.4);padding:2px 10px;border-radius:2px}
+h1{margin:18px 0 18px;font:400 64px/1.15 'Orbit',sans-serif;letter-spacing:2px;color:#f3f8fc}
+h1 b{font-weight:400;color:var(--amber)}
+.lead{margin:0 0 36px;color:var(--sub);font-size:16px;max-width:30em}
+nav{display:flex;flex-direction:column;gap:10px;max-width:340px}
+nav button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 20px;border:1px solid var(--line2);border-radius:4px;background:rgba(14,27,44,.7);font:500 17px 'IBM Plex Sans KR',sans-serif;color:var(--tx);transition:border-color .15s,background .15s}
+nav button small{font:400 12px 'Orbit',sans-serif;color:var(--sub);letter-spacing:1px}
+nav button:hover,nav button:focus-visible{border-color:var(--teal);background:rgba(95,224,208,.06)}
+nav button.go{background:var(--amber);border-color:var(--amber);color:#0c131d;font-weight:600}
+nav button.go small{color:#3b2a08}
+nav button.go:hover,nav button.go:focus-visible{background:#ffc552;border-color:#ffc552}
+aside{border:1px solid var(--line);border-radius:6px;background:rgba(10,20,34,.85);padding:22px 24px}
+aside h2{margin:0 0 12px;font:500 13px 'IBM Plex Sans KR',sans-serif;letter-spacing:1px;color:var(--amber)}
+aside ul{margin:0 0 18px;padding:0;list-style:none}
+aside li{padding:6px 0 6px 16px;border-bottom:1px solid rgba(34,56,79,.6);position:relative;font-size:14px}
+aside li::before{content:"";position:absolute;left:0;top:15px;width:6px;height:1px;background:var(--teal)}
+aside li.no{color:var(--sub)}aside li.no::before{background:var(--sub)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;color:var(--sub)}
+kbd{font:400 11px 'Orbit',sans-serif;color:var(--tx);border:1px solid var(--line2);border-radius:3px;padding:1px 7px;text-align:center}
+.ver{position:fixed;left:48px;bottom:18px;font-size:12px;color:var(--sub)}
+@media (max-width:860px){body{overflow:auto}.wrap{grid-template-columns:1fr;gap:28px;padding:28px 20px 60px;height:auto}h1{font-size:44px}.ver{position:static;padding:0 20px 20px}}
+</style></head><body>
+<div class="wrap">
+  <section>
+    <span class="tag">PC DEMO</span>
+    <h1>로봇 <b>투기장</b></h1>
+    <p class="lead">부품을 골라 로봇 세 대를 조립하고, 3D 경기장에서 3대 전멸전을 벌이는 시험판이에요.</p>
+    <nav>
+      <button class="go" id="play" autofocus>시작하기 <small>조립 공방</small></button>
+      <button id="full">전체 화면 <small>F11</small></button>
+      <button id="quit">끝내기</button>
+    </nav>
+  </section>
+  <aside>
+    <h2>이 데모에 들어 있는 것</h2>
+    <ul>
+      <li>3D 모델 부품 46종(0.5~2성)으로 머리·바디·하체·무기 조립, 3대 편성</li>
+      <li>경기장 6곳: 강철 돔, 서울 도심, 부산 항구, 무르만스크 조선소, 베르겐 부두, 멕시코시티 운하</li>
+      <li>맞으면 부품이 그을리고 떨어져 나감(물리엔진으로 튕기고 구름), 엄폐물 붕괴</li>
+      <li>3대 전멸전, 라운드마다 교체·수리, 궁극기 버튼(스페이스)</li>
+      <li>효과음·배경 음악, 기체 저장</li>
+      <li class="no">아직 없음: 2.5성 이상 부품, 뽑기·보관함, 원정·도시 탈환, 사람 대전</li>
+    </ul>
+    <h2>단축키</h2>
+    <div class="keys">
+      <kbd>F11</kbd><span>전체 화면 켜고 끄기</span>
+      <kbd>F1</kbd><span>이 첫 화면으로</span>
+      <kbd>Space</kbd><span>전투 중 궁극기</span>
+    </div>
+  </aside>
+</div>
+<p class="ver" id="ver">__BUILD_INFO__</p>
+<script>
+const C = window.RA_CLIENT;
+document.getElementById('play').onclick = () => { location.href = 'prototype/assembly-3d.html?demo=1'; };
+document.getElementById('full').onclick = () => { if (C) C.fullscreen(); else if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
+const q = document.getElementById('quit');
+if (C) q.onclick = () => C.quit(); else q.remove();
+if (C && C.version) document.getElementById('ver').textContent = 'v' + C.version + ' · ' + document.getElementById('ver').textContent;
+</script>
+</body></html>

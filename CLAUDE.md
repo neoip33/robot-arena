@@ -24,6 +24,9 @@
 - [제안] 로봇 생김새는 고른 머리·바디·하체가 결정. 무기 이름은 색·무늬·장식 한 군데에만, 이름의 형상은 궁극기 때 혼령으로만 나타남. 궁극기는 무기에만 묶고 로봇은 robot() 호출로만 그림. 총구 위치(MZ)를 받아 탄을 시작
 - 됨: 로봇 4종 중 3대 출전, 원형 경기장 횡이동과 탄 회피, 화학 4속성, 부위 파손, 교체/수리, 예시 광고 전광판, 승리 시 뽑기권 적립
 - 아직 3판 2선승이며 부품 조립은 없음
+- `docs/LESSONS.md`: 성공 공식·실패 공식. 작업마다 갱신하고 다음 게임 첫날 읽음
+- `prototype/garage.js`(주소 `?demo=1`): 데모용 새 조립 화면. Tripo 부품 모델 46종(0.5~2성)은 `prototype/models/`(만드는 법 `tools/models/build-parts.js`). 물리엔진 cannon-es는 부품·잔해 연출에만 쓰고 승패 계산에는 안 씀
+- `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
 
 ## 3. 전투
@@ -139,3 +142,5 @@
 - 전체 코드를 다시 보여주지 말고 바꾼 위치와 내용만 요약
 - PC 가로 화면과 폰 세로(가로 390)를 둘 다 확인
 - 시작할 때 폴더에 git을 만들고, 단계가 끝날 때마다 저장(commit)해서 언제든 되돌릴 수 있게 할 것
+- 작업을 끝낼 때 잘된 방법이나 되풀이한 실수가 있으면 `docs/LESSONS.md`(성공·실패 공식, 다음 게임에도 씀)에 한 줄 이상 추가. 형식과 기준은 그 문서 0장
+- PR은 자동 검사(GitHub Actions, docs/AUTOMATION.md)가 초록으로 통과한 뒤에만 합칠 것. 올리기 전에 `node tools/check/checks.js`, 화면을 바꿨으면 `node tools/site/build.js --skip-check && node tools/check/smoke.js --root=dist`

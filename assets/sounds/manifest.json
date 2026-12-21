@@ -2897,6 +2897,1252 @@
    "loop": true,
    "ogg": "sfx/ogg/crowd_loop.ogg",
    "mp3": "sfx/mp3/crowd_loop.mp3"
+  },
+  {
+   "name": "amb_city_ruins",
+   "cat": "분위기",
+   "ko": "점령된 도시: 폐허 바람 (반복)",
+   "dur": 8.89,
+   "sources": [
+    [
+     "freesound:69509",
+     "ruin wind.wav — Zixem"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_city_ruins.ogg",
+   "mp3": "sfx/mp3/amb_city_ruins.mp3"
+  },
+  {
+   "name": "amb_eerie_wind",
+   "cat": "분위기",
+   "ko": "점령된 도시: 으스스한 바람 (반복)",
+   "dur": 12.29,
+   "sources": [
+    [
+     "freesound:269591",
+     "Muffled Eerie Wind — IanStarGem"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_eerie_wind.ogg",
+   "mp3": "sfx/mp3/amb_eerie_wind.mp3"
+  },
+  {
+   "name": "amb_abandoned",
+   "cat": "분위기",
+   "ko": "점령된 도시: 버려진 구역 웅웅 (반복)",
+   "dur": 6.82,
+   "sources": [
+    [
+     "freesound:708957",
+     "abnd_zone — PJ_Bear"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_abandoned.ogg",
+   "mp3": "sfx/mp3/amb_abandoned.mp3"
+  },
+  {
+   "name": "amb_war_distant",
+   "cat": "분위기",
+   "ko": "점령된 도시: 먼 전투 소리 (반복)",
+   "dur": 13.63,
+   "sources": [
+    [
+     "freesound:840492",
+     "War Zone (Lo-Fi) — qubodup"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_war_distant.ogg",
+   "mp3": "sfx/mp3/amb_war_distant.mp3"
+  },
+  {
+   "name": "amb_bunker",
+   "cat": "분위기",
+   "ko": "저항군 기지: 벙커 (반복)",
+   "dur": 9.61,
+   "sources": [
+    [
+     "freesound:576115",
+     "AMBIENCE | BUNKER — elchicolluvia"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_bunker.ogg",
+   "mp3": "sfx/mp3/amb_bunker.mp3"
+  },
+  {
+   "name": "amb_base_hum",
+   "cat": "분위기",
+   "ko": "저항군 기지: 설비 웅웅 (반복)",
+   "dur": 6.04,
+   "sources": [
+    [
+     "freesound:619320",
+     "Facility Hum Ambience Loopable — aSuperiorPotato"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_base_hum.ogg",
+   "mp3": "sfx/mp3/amb_base_hum.mp3"
+  },
+  {
+   "name": "amb_generator",
+   "cat": "분위기",
+   "ko": "저항군 기지: 발전기 (반복)",
+   "dur": 18.5,
+   "sources": [
+    [
+     "freesound:452768",
+     "Scifi_Generator_Lp — Euphrosyyn"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_generator.ogg",
+   "mp3": "sfx/mp3/amb_generator.mp3"
+  },
+  {
+   "name": "amb_underground",
+   "cat": "분위기",
+   "ko": "저항군 기지: 지하 통로 (반복)",
+   "dur": 18.0,
+   "sources": [
+    [
+     "freesound:789913",
+     "DSGNDron_Underground Eerie Breathing Ambience 8_EM — newlocknew"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_underground.ogg",
+   "mp3": "sfx/mp3/amb_underground.mp3"
+  },
+  {
+   "name": "amb_camp",
+   "cat": "분위기",
+   "ko": "저항군 기지: 야영지 (반복)",
+   "dur": 28.0,
+   "sources": [
+    [
+     "freesound:842151",
+     "Camp John Hay - General Ambience — ElevatorFan2020"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/amb_camp.ogg",
+   "mp3": "sfx/mp3/amb_camp.mp3"
+  },
+  {
+   "name": "ai_drone_loop",
+   "cat": "AI 기체",
+   "ko": "정찰 드론 떠 있음 (반복)",
+   "dur": 3.09,
+   "sources": [
+    [
+     "freesound:509249",
+     "Sci Fi Drone Engine Loop — steaq"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/ai_drone_loop.ogg",
+   "mp3": "sfx/mp3/ai_drone_loop.mp3"
+  },
+  {
+   "name": "yokai_roar_1",
+   "cat": "요괴 보스",
+   "ko": "요괴 기체 포효 1",
+   "dur": 5.33,
+   "sources": [
+    [
+     "freesound:469123",
+     "Demon_Lion_Monster_Growl_Roar — Manim8"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/yokai_roar_1.ogg",
+   "mp3": "sfx/mp3/yokai_roar_1.mp3"
+  },
+  {
+   "name": "yokai_roar_2",
+   "cat": "요괴 보스",
+   "ko": "요괴 기체 포효 2",
+   "dur": 4.86,
+   "sources": [
+    [
+     "freesound:398908",
+     "Monster Roar 2.wav — quadraslayer"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/yokai_roar_2.ogg",
+   "mp3": "sfx/mp3/yokai_roar_2.mp3"
+  },
+  {
+   "name": "yokai_roar_3",
+   "cat": "요괴 보스",
+   "ko": "요괴 기체 포효 3 (짧게)",
+   "dur": 3.26,
+   "sources": [
+    [
+     "freesound:489901",
+     "Scary Monster Roar #2 — NicknameLarry"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/yokai_roar_3.ogg",
+   "mp3": "sfx/mp3/yokai_roar_3.mp3"
+  },
+  {
+   "name": "yokai_growl",
+   "cat": "요괴 보스",
+   "ko": "요괴 기체 으르렁",
+   "dur": 5.18,
+   "sources": [
+    [
+     "freesound:222523",
+     "Deep Monster Growl — uagadugu"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/yokai_growl.ogg",
+   "mp3": "sfx/mp3/yokai_growl.mp3"
+  },
+  {
+   "name": "yokai_awaken",
+   "cat": "요괴 보스",
+   "ko": "요괴 보스 깨어남",
+   "dur": 7.47,
+   "sources": [
+    [
+     "freesound:414498",
+     "Demon/Monster Awoken — Mr_KeybOred"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/yokai_awaken.ogg",
+   "mp3": "sfx/mp3/yokai_awaken.mp3"
+  },
+  {
+   "name": "yokai_laugh",
+   "cat": "요괴 보스",
+   "ko": "요괴 보스 비웃음",
+   "dur": 4.77,
+   "sources": [
+    [
+     "freesound:221520",
+     "mocking demon laugh growl.mp3 — nigelnix"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/yokai_laugh.ogg",
+   "mp3": "sfx/mp3/yokai_laugh.mp3"
+  },
+  {
+   "name": "witch_laugh",
+   "cat": "요괴 보스",
+   "ko": "마녀 웃음 (바바야가 보스)",
+   "dur": 4.16,
+   "sources": [
+    [
+     "freesound:179924",
+     "Laughing Witch (or Old Woman) in a Rocking Chair — craiggroshek"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/witch_laugh.ogg",
+   "mp3": "sfx/mp3/witch_laugh.mp3"
+  },
+  {
+   "name": "ghost_whisper",
+   "cat": "요괴 보스",
+   "ko": "귀신 속삭임",
+   "dur": 3.53,
+   "sources": [
+    [
+     "freesound:234044",
+     "Creepy Whispering — RaspberryTickle"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ghost_whisper.ogg",
+   "mp3": "sfx/mp3/ghost_whisper.mp3"
+  },
+  {
+   "name": "ghost_groan",
+   "cat": "요괴 보스",
+   "ko": "귀신 신음",
+   "dur": 5.21,
+   "sources": [
+    [
+     "freesound:414136",
+     "Ghastly Groan — XxWebWorldxX"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ghost_groan.ogg",
+   "mp3": "sfx/mp3/ghost_groan.mp3"
+  },
+  {
+   "name": "undead_groan",
+   "cat": "요괴 보스",
+   "ko": "되살아난 시체 신음 (강시·드라우그)",
+   "dur": 5.61,
+   "sources": [
+    [
+     "freesound:559558",
+     "Zombie Groan — ChuckChuckGoof"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/undead_groan.ogg",
+   "mp3": "sfx/mp3/undead_groan.mp3"
+  },
+  {
+   "name": "horror_drone",
+   "cat": "요괴 보스",
+   "ko": "요괴 보스 무대 저음 (반복)",
+   "dur": 8.73,
+   "sources": [
+    [
+     "freesound:567220",
+     "Drone Loop (Fixed) — Fission9"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/horror_drone.ogg",
+   "mp3": "sfx/mp3/horror_drone.mp3"
+  },
+  {
+   "name": "jp_taiko_loop",
+   "cat": "나라",
+   "ko": "일본: 타이코 장단 (반복)",
+   "dur": 7.95,
+   "sources": [
+    [
+     "freesound:491277",
+     "Taiko Drumloop 001 (120) — Xinematix"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/jp_taiko_loop.ogg",
+   "mp3": "sfx/mp3/jp_taiko_loop.mp3"
+  },
+  {
+   "name": "eg_darbuka_loop",
+   "cat": "나라",
+   "ko": "이집트: 다르부카 장단 (반복)",
+   "dur": 11.95,
+   "sources": [
+    [
+     "freesound:853615",
+     "Hesitant Clay Darbuka Drum Loop 120BPM — qubodup"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/eg_darbuka_loop.ogg",
+   "mp3": "sfx/mp3/eg_darbuka_loop.mp3"
+  },
+  {
+   "name": "siren_air_raid",
+   "cat": "분위기",
+   "ko": "공습 사이렌 (AI 습격 경보)",
+   "dur": 5.88,
+   "sources": [
+    [
+     "freesound:45933",
+     "air_raid.R.wav — torn.rugged.audio.35"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/siren_air_raid.ogg",
+   "mp3": "sfx/mp3/siren_air_raid.mp3"
+  },
+  {
+   "name": "base_klaxon",
+   "cat": "분위기",
+   "ko": "기지 경보 (출격)",
+   "dur": 2.85,
+   "sources": [
+    [
+     "freesound:584001",
+     "Klaxon — InfamousLazure"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/base_klaxon.ogg",
+   "mp3": "sfx/mp3/base_klaxon.mp3"
+  },
+  {
+   "name": "base_radio_static",
+   "cat": "분위기",
+   "ko": "무전 잡음",
+   "dur": 4.42,
+   "sources": [
+    [
+     "freesound:58932",
+     "radio_noises.aif — electrosnail"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/base_radio_static.ogg",
+   "mp3": "sfx/mp3/base_radio_static.mp3"
+  },
+  {
+   "name": "base_morse",
+   "cat": "분위기",
+   "ko": "모스 신호",
+   "dur": 2.51,
+   "sources": [
+    [
+     "freesound:88469",
+     "Morse.wav — davidou"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/base_morse.ogg",
+   "mp3": "sfx/mp3/base_morse.mp3"
+  },
+  {
+   "name": "ai_beep_1",
+   "cat": "AI 기체",
+   "ko": "AI 기체 삐빅 1",
+   "dur": 1.55,
+   "sources": [
+    [
+     "freesound:363251",
+     "Beeping Robot or Machine — Jofae"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_beep_1.ogg",
+   "mp3": "sfx/mp3/ai_beep_1.mp3"
+  },
+  {
+   "name": "ai_beep_2",
+   "cat": "AI 기체",
+   "ko": "AI 기체 삐빅 2 (연속)",
+   "dur": 1.94,
+   "sources": [
+    [
+     "freesound:431901",
+     "SciFi, Beeping Technology 02.wav — LilMati"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_beep_2.ogg",
+   "mp3": "sfx/mp3/ai_beep_2.mp3"
+  },
+  {
+   "name": "ai_wake",
+   "cat": "AI 기체",
+   "ko": "AI 기체 깨어남",
+   "dur": 0.85,
+   "sources": [
+    [
+     "freesound:746988",
+     "Robot Awakening | Power On — GammaGool"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_wake.ogg",
+   "mp3": "sfx/mp3/ai_wake.mp3"
+  },
+  {
+   "name": "ai_power_up",
+   "cat": "AI 기체",
+   "ko": "AI 기체 출력 상승",
+   "dur": 3.48,
+   "sources": [
+    [
+     "freesound:557593",
+     "Mech Power-up — Breviceps"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_power_up.ogg",
+   "mp3": "sfx/mp3/ai_power_up.mp3"
+  },
+  {
+   "name": "ai_power_down",
+   "cat": "AI 기체",
+   "ko": "AI 기체 꺼짐 (격파)",
+   "dur": 1.33,
+   "sources": [
+    [
+     "freesound:348249",
+     "power-down-01.wav — newagesoup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_power_down.ogg",
+   "mp3": "sfx/mp3/ai_power_down.mp3"
+  },
+  {
+   "name": "ai_shutdown",
+   "cat": "AI 기체",
+   "ko": "AI 기체 정지 (길게)",
+   "dur": 4.0,
+   "sources": [
+    [
+     "freesound:207321",
+     "Machine Shutdown — PatrickLieberkind"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_shutdown.ogg",
+   "mp3": "sfx/mp3/ai_shutdown.mp3"
+  },
+  {
+   "name": "ai_scan",
+   "cat": "AI 기체",
+   "ko": "AI 탐색 스캔",
+   "dur": 4.1,
+   "sources": [
+    [
+     "freesound:665822",
+     "Security Scanning 01 Remastered.wav — LilMati"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_scan.ogg",
+   "mp3": "sfx/mp3/ai_scan.mp3"
+  },
+  {
+   "name": "ai_lock",
+   "cat": "AI 기체",
+   "ko": "AI 조준 고정 레이저",
+   "dur": 1.96,
+   "sources": [
+    [
+     "freesound:702803",
+     "Bank, Laser Scan.wav — LilMati"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_lock.ogg",
+   "mp3": "sfx/mp3/ai_lock.mp3"
+  },
+  {
+   "name": "ai_glitch_1",
+   "cat": "AI 기체",
+   "ko": "AI 오류 지직 1",
+   "dur": 2.9,
+   "sources": [
+    [
+     "freesound:434657",
+     "Glitch Computer — TheMinkman"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_glitch_1.ogg",
+   "mp3": "sfx/mp3/ai_glitch_1.mp3"
+  },
+  {
+   "name": "ai_glitch_2",
+   "cat": "AI 기체",
+   "ko": "AI 오류 지직 2",
+   "dur": 2.5,
+   "sources": [
+    [
+     "freesound:392602",
+     "Glitch — Poligonstudio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_glitch_2.ogg",
+   "mp3": "sfx/mp3/ai_glitch_2.mp3"
+  },
+  {
+   "name": "ai_malfunction",
+   "cat": "AI 기체",
+   "ko": "AI 기체 고장",
+   "dur": 3.0,
+   "sources": [
+    [
+     "freesound:414495",
+     "Robot/Machine Malfunction — Mr_KeybOred"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_malfunction.ogg",
+   "mp3": "sfx/mp3/ai_malfunction.mp3"
+  },
+  {
+   "name": "ai_data",
+   "cat": "AI 기체",
+   "ko": "AI 데이터 전송",
+   "dur": 1.38,
+   "sources": [
+    [
+     "freesound:199939",
+     "08-data-transmission.wav — drzhnn"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_data.ogg",
+   "mp3": "sfx/mp3/ai_data.mp3"
+  },
+  {
+   "name": "ai_data_whoosh",
+   "cat": "AI 기체",
+   "ko": "AI 데이터 휙 (화면 전환)",
+   "dur": 2.5,
+   "sources": [
+    [
+     "freesound:222493",
+     "Digital Data Whoosh — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_data_whoosh.ogg",
+   "mp3": "sfx/mp3/ai_data_whoosh.mp3"
+  },
+  {
+   "name": "ai_signal",
+   "cat": "AI 기체",
+   "ko": "AI 통제 신호 (불길함)",
+   "dur": 4.0,
+   "sources": [
+    [
+     "freesound:814045",
+     "Dark Sci-Fi Signal — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_signal.ogg",
+   "mp3": "sfx/mp3/ai_signal.mp3"
+  },
+  {
+   "name": "ai_interference",
+   "cat": "AI 기체",
+   "ko": "전파 방해",
+   "dur": 2.72,
+   "sources": [
+    [
+     "freesound:347698",
+     "Electric static interference sound — dotY21"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_interference.ogg",
+   "mp3": "sfx/mp3/ai_interference.mp3"
+  },
+  {
+   "name": "ai_drone_flyby",
+   "cat": "AI 기체",
+   "ko": "정찰 드론 지나감",
+   "dur": 4.67,
+   "sources": [
+    [
+     "freesound:854352",
+     "Quadcopter Drone Flyby — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_drone_flyby.ogg",
+   "mp3": "sfx/mp3/ai_drone_flyby.mp3"
+  },
+  {
+   "name": "ai_core_heartbeat",
+   "cat": "AI 기체",
+   "ko": "AI 핵심부 고동",
+   "dur": 5.68,
+   "sources": [
+    [
+     "freesound:232481",
+     "RWHeart.wav — bluejello13"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_core_heartbeat.ogg",
+   "mp3": "sfx/mp3/ai_core_heartbeat.mp3"
+  },
+  {
+   "name": "ghost_choir",
+   "cat": "요괴 보스",
+   "ko": "귀신 합창 (보스 등장)",
+   "dur": 8.0,
+   "sources": [
+    [
+     "freesound:126543",
+     "GhostChoir.wav — crapsghetti"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ghost_choir.ogg",
+   "mp3": "sfx/mp3/ghost_choir.mp3"
+  },
+  {
+   "name": "death_whistle",
+   "cat": "요괴 보스",
+   "ko": "죽음의 휘파람 (멕시코 보스)",
+   "dur": 2.75,
+   "sources": [
+    [
+     "freesound:876650",
+     "death whistle9 — Alpaca_Audio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/death_whistle.ogg",
+   "mp3": "sfx/mp3/death_whistle.mp3"
+  },
+  {
+   "name": "kr_gayageum",
+   "cat": "나라",
+   "ko": "한국: 가야금",
+   "dur": 4.59,
+   "sources": [
+    [
+     "freesound:24551",
+     "kayageum1_A2.wav — spt3125"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/kr_gayageum.ogg",
+   "mp3": "sfx/mp3/kr_gayageum.mp3"
+  },
+  {
+   "name": "kr_daegeum",
+   "cat": "나라",
+   "ko": "한국: 대금",
+   "dur": 6.59,
+   "sources": [
+    [
+     "freesound:94934",
+     "Taegum-1.aif — bletort"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/kr_daegeum.ogg",
+   "mp3": "sfx/mp3/kr_daegeum.mp3"
+  },
+  {
+   "name": "kr_dagu",
+   "cat": "나라",
+   "ko": "한국 북 대신: 큰북 (임시)",
+   "dur": 2.17,
+   "sources": [
+    [
+     "freesound:856560",
+     "Chinese Bass Drum Dagu - Rim Shot from Both Sides - Soft — sazanami12"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/kr_dagu.ogg",
+   "mp3": "sfx/mp3/kr_dagu.mp3"
+  },
+  {
+   "name": "jp_taiko_1",
+   "cat": "나라",
+   "ko": "일본: 타이코 1",
+   "dur": 1.79,
+   "sources": [
+    [
+     "freesound:486140",
+     "taiko.wav — Anuj_Shrestha1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jp_taiko_1.ogg",
+   "mp3": "sfx/mp3/jp_taiko_1.mp3"
+  },
+  {
+   "name": "jp_taiko_2",
+   "cat": "나라",
+   "ko": "일본: 타이코 2",
+   "dur": 1.86,
+   "sources": [
+    [
+     "freesound:486141",
+     "taiko2.wav — Anuj_Shrestha1"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jp_taiko_2.ogg",
+   "mp3": "sfx/mp3/jp_taiko_2.mp3"
+  },
+  {
+   "name": "jp_shakuhachi",
+   "cat": "나라",
+   "ko": "일본: 샤쿠하치",
+   "dur": 3.72,
+   "sources": [
+    [
+     "freesound:157759",
+     "Shakuhachi with Echo — --DeletedUser--"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jp_shakuhachi.ogg",
+   "mp3": "sfx/mp3/jp_shakuhachi.mp3"
+  },
+  {
+   "name": "jp_temple_bell",
+   "cat": "나라",
+   "ko": "일본: 절 종",
+   "dur": 8.0,
+   "sources": [
+    [
+     "freesound:668647",
+     "temple_bell_002.wav — tec_studio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jp_temple_bell.ogg",
+   "mp3": "sfx/mp3/jp_temple_bell.mp3"
+  },
+  {
+   "name": "jp_koto",
+   "cat": "나라",
+   "ko": "일본: 고토",
+   "dur": 3.72,
+   "sources": [
+    [
+     "freesound:200423",
+     "Koto Tremolo A4.wav — --DeletedUser--"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/jp_koto.ogg",
+   "mp3": "sfx/mp3/jp_koto.mp3"
+  },
+  {
+   "name": "cn_gong",
+   "cat": "나라",
+   "ko": "중국: 징",
+   "dur": 4.4,
+   "sources": [
+    [
+     "freesound:406109",
+     "Gong.wav — Yin_Yang_Jake007"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/cn_gong.ogg",
+   "mp3": "sfx/mp3/cn_gong.mp3"
+  },
+  {
+   "name": "cn_erhu",
+   "cat": "나라",
+   "ko": "중국: 얼후",
+   "dur": 4.89,
+   "sources": [
+    [
+     "freesound:569841",
+     "#1 Erhu D3.wav — tarane468"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/cn_erhu.ogg",
+   "mp3": "sfx/mp3/cn_erhu.mp3"
+  },
+  {
+   "name": "cn_guzheng",
+   "cat": "나라",
+   "ko": "중국: 구정",
+   "dur": 4.6,
+   "sources": [
+    [
+     "freesound:847157",
+     "GUZHENG - instrument- Single Note - Sound — nanliu_music"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/cn_guzheng.ogg",
+   "mp3": "sfx/mp3/cn_guzheng.mp3"
+  },
+  {
+   "name": "ru_balalaika",
+   "cat": "나라",
+   "ko": "러시아: 발랄라이카",
+   "dur": 6.11,
+   "sources": [
+    [
+     "freesound:382985",
+     "Strings of balalaika souvenir — idabrandao"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ru_balalaika.ogg",
+   "mp3": "sfx/mp3/ru_balalaika.mp3"
+  },
+  {
+   "name": "no_war_horn",
+   "cat": "나라",
+   "ko": "노르웨이: 전투 뿔나팔",
+   "dur": 5.62,
+   "sources": [
+    [
+     "freesound:482686",
+     "War Horn Blast — jocmusic"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/no_war_horn.ogg",
+   "mp3": "sfx/mp3/no_war_horn.mp3"
+  },
+  {
+   "name": "no_deep_horn",
+   "cat": "나라",
+   "ko": "노르웨이: 낮은 뿔나팔",
+   "dur": 6.0,
+   "sources": [
+    [
+     "freesound:328541",
+     "Deep Horn — Vendarro"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/no_deep_horn.ogg",
+   "mp3": "sfx/mp3/no_deep_horn.mp3"
+  },
+  {
+   "name": "eg_oud",
+   "cat": "나라",
+   "ko": "이집트: 우드",
+   "dur": 3.66,
+   "sources": [
+    [
+     "freesound:550880",
+     "#4 Oud Motif D2.wav — tarane468"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/eg_oud.ogg",
+   "mp3": "sfx/mp3/eg_oud.mp3"
+  },
+  {
+   "name": "eg_snake_melody",
+   "cat": "나라",
+   "ko": "이집트: 뱀 피리 가락",
+   "dur": 5.29,
+   "sources": [
+    [
+     "freesound:260873",
+     "Primitive Snake Charmer Melody — simonjsounds"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/eg_snake_melody.ogg",
+   "mp3": "sfx/mp3/eg_snake_melody.mp3"
+  },
+  {
+   "name": "gr_bouzouki",
+   "cat": "나라",
+   "ko": "그리스: 부주키",
+   "dur": 2.58,
+   "sources": [
+    [
+     "freesound:553599",
+     "E octave thumb hard.wav — JustMog"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gr_bouzouki.ogg",
+   "mp3": "sfx/mp3/gr_bouzouki.mp3"
+  },
+  {
+   "name": "gr_lyre",
+   "cat": "나라",
+   "ko": "그리스: 리라",
+   "dur": 0.51,
+   "sources": [
+    [
+     "freesound:722897",
+     "Lyre harp single note — Biggertigger2006"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/gr_lyre.ogg",
+   "mp3": "sfx/mp3/gr_lyre.mp3"
+  },
+  {
+   "name": "mx_pan_flute",
+   "cat": "나라",
+   "ko": "멕시코: 팬플루트",
+   "dur": 6.95,
+   "sources": [
+    [
+     "freesound:441387",
+     "Peru.wav — tootoos24"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mx_pan_flute.ogg",
+   "mp3": "sfx/mp3/mx_pan_flute.mp3"
+  },
+  {
+   "name": "mx_maracas",
+   "cat": "나라",
+   "ko": "멕시코: 마라카스",
+   "dur": 2.53,
+   "sources": [
+    [
+     "freesound:204658",
+     "Maraca Rolling — juancamiloorjuela"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mx_maracas.ogg",
+   "mp3": "sfx/mp3/mx_maracas.mp3"
+  },
+  {
+   "name": "us_banjo",
+   "cat": "나라",
+   "ko": "미국: 밴조",
+   "dur": 6.82,
+   "sources": [
+    [
+     "freesound:399523",
+     "Banjo — AmateurJ"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/us_banjo.ogg",
+   "mp3": "sfx/mp3/us_banjo.mp3"
+  },
+  {
+   "name": "us_harmonica",
+   "cat": "나라",
+   "ko": "미국: 하모니카",
+   "dur": 6.09,
+   "sources": [
+    [
+     "freesound:369292",
+     "Harmonica_Riff.wav — georgisound"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/us_harmonica.ogg",
+   "mp3": "sfx/mp3/us_harmonica.mp3"
+  },
+  {
+   "name": "asm_drop_heavy",
+   "cat": "조립",
+   "ko": "조립: 큰 부품이 내려와 꽉 물림 (쿵-철컥)",
+   "dur": 1.71,
+   "sources": [
+    [
+     "freesound:123253",
+     "MechanicalClamp.wav — Skullsmasha"
+    ],
+    [
+     "kit:hitstop_thump",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_drop_heavy.ogg",
+   "mp3": "sfx/mp3/asm_drop_heavy.mp3"
+  },
+  {
+   "name": "asm_clamp",
+   "cat": "조립",
+   "ko": "조립: 작은 부품 잠금 (철컥)",
+   "dur": 0.5,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_clamp.ogg",
+   "mp3": "sfx/mp3/asm_clamp.mp3"
+  },
+  {
+   "name": "asm_bolt",
+   "cat": "조립",
+   "ko": "조립: 볼트 조이기 (임팩트 렌치 짧게 드르륵)",
+   "dur": 0.52,
+   "sources": [
+    [
+     "freesound:349398",
+     "Air Impact Wrench — sevenbsb"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_bolt.ogg",
+   "mp3": "sfx/mp3/asm_bolt.mp3"
+  },
+  {
+   "name": "asm_bolt_long",
+   "cat": "조립",
+   "ko": "조립: 볼트 조이기 (길게, 큰 부품)",
+   "dur": 1.35,
+   "sources": [
+    [
+     "freesound:466716",
+     "1 Inch Impact Gun.wav — dudebrobrodude"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_bolt_long.ogg",
+   "mp3": "sfx/mp3/asm_bolt_long.mp3"
+  },
+  {
+   "name": "asm_ratchet",
+   "cat": "조립",
+   "ko": "조립: 라쳇 조임 (짧게)",
+   "dur": 0.49,
+   "sources": [
+    [
+     "freesound:386209",
+     "Ratchet drill - Unbranded - Tighten fast and short — ldezem"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_ratchet.ogg",
+   "mp3": "sfx/mp3/asm_ratchet.mp3"
+  },
+  {
+   "name": "asm_twist",
+   "cat": "조립",
+   "ko": "조립: 머리 돌려 잠그기 (드르륵-탁)",
+   "dur": 0.88,
+   "sources": [
+    [
+     "freesound:551497",
+     "ratchet socket wrench tool — AlaskaRobotics"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_twist.ogg",
+   "mp3": "sfx/mp3/asm_twist.mp3"
+  },
+  {
+   "name": "asm_hiss",
+   "cat": "조립",
+   "ko": "조립: 압축 공기 빠짐 (치익)",
+   "dur": 1.45,
+   "sources": [
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_hiss.ogg",
+   "mp3": "sfx/mp3/asm_hiss.mp3"
+  },
+  {
+   "name": "asm_weld",
+   "cat": "조립",
+   "ko": "조립: 용접 불꽃 (지직)",
+   "dur": 1.1,
+   "sources": [
+    [
+     "freesound:396240",
+     "Welding_Electric Sparks.wav — weaveofkev"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_weld.ogg",
+   "mp3": "sfx/mp3/asm_weld.mp3"
+  },
+  {
+   "name": "asm_arm",
+   "cat": "조립",
+   "ko": "조립: 로봇팔 움직임 (위잉)",
+   "dur": 0.91,
+   "sources": [
+    [
+     "freesound:875419",
+     "MOTRSrvo_Robotic Servo Short Arm Movement — harrisonlace"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_arm.ogg",
+   "mp3": "sfx/mp3/asm_arm.mp3"
+  },
+  {
+   "name": "asm_crane",
+   "cat": "조립",
+   "ko": "조립: 크레인 내려옴 (윈치)",
+   "dur": 2.35,
+   "sources": [
+    [
+     "freesound:395042",
+     "Turn crank_Old_Metal_Machine_Loop.wav — AslakHostaker"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_crane.ogg",
+   "mp3": "sfx/mp3/asm_crane.mp3"
+  },
+  {
+   "name": "asm_power",
+   "cat": "조립",
+   "ko": "조립: 동력 차오름 (부웅↗)",
+   "dur": 2.56,
+   "sources": [
+    [
+     "freesound:375925",
+     "Machine Charge.wav — Glitchedtones"
+    ],
+    [
+     "kit:hitstop_thump",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_power.ogg",
+   "mp3": "sfx/mp3/asm_power.mp3"
+  },
+  {
+   "name": "asm_buzzer",
+   "cat": "조립",
+   "ko": "조립: 공장 시작 부저",
+   "dur": 1.5,
+   "sources": [
+    [
+     "freesound:832414",
+     "Factory Warning Buzzer — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_buzzer.ogg",
+   "mp3": "sfx/mp3/asm_buzzer.mp3"
+  },
+  {
+   "name": "asm_lever",
+   "cat": "조립",
+   "ko": "조립: 쇠 레버 (등급 바꿀 때)",
+   "dur": 0.63,
+   "sources": [
+    [
+     "freesound:843093",
+     "Steel Levers and Cranks Steampunk/Dieselpunk — SoundsofTheMachine"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_lever.ogg",
+   "mp3": "sfx/mp3/asm_lever.mp3"
+  },
+  {
+   "name": "asm_factory_loop",
+   "cat": "조립",
+   "ko": "조립: 공장 웅웅 (반복)",
+   "dur": 6.09,
+   "sources": [
+    [
+     "freesound:271096",
+     "Industrial Factory/Fans Loop — IanStarGem"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/asm_factory_loop.ogg",
+   "mp3": "sfx/mp3/asm_factory_loop.mp3"
   }
  ],
  "music": [
@@ -3342,6 +4588,424 @@
    "loop": false,
    "ko": "아주 짧은 승리 알림(3초)",
    "ogg": "music/win_winner_is.ogg"
+  },
+  {
+   "name": "city_imaginary_dystopia",
+   "role": "점령된 도시",
+   "title": "Imaginary Dystopia",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/imaginary-dystopia",
+   "loop": true,
+   "ko": "어두운 미래 도시(3분), 점령지 탐색·지도",
+   "ogg": "music/city_imaginary_dystopia.ogg"
+  },
+  {
+   "name": "city_empty",
+   "role": "점령된 도시",
+   "title": "EmptyCity: Background Music",
+   "author": "yd",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/emptycity-background-music",
+   "loop": true,
+   "ko": "텅 빈 도시(100초), 정적이 감도는 점령지",
+   "ogg": "music/city_empty.ogg"
+  },
+  {
+   "name": "city_dark",
+   "role": "점령된 도시",
+   "title": "Dark City",
+   "author": "cinameng",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/dark-city-0",
+   "loop": true,
+   "ko": "어두운 도시 전자음(2분)",
+   "ogg": "music/city_dark.ogg"
+  },
+  {
+   "name": "city_bleak_terminal",
+   "role": "점령된 도시",
+   "title": "Bleak Terminal",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/bleak-terminal",
+   "loop": true,
+   "ko": "황량한 단말기(112초), AI 거점·작전 화면",
+   "ogg": "music/city_bleak_terminal.ogg"
+  },
+  {
+   "name": "city_wastelands",
+   "role": "점령된 도시",
+   "title": "Horror Atmosphere",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/horror-atmosphere",
+   "loop": true,
+   "ko": "폐허 분위기 반복(5분), 배경 깔개",
+   "ogg": "music/city_wastelands.ogg"
+  },
+  {
+   "name": "city_village_ruins",
+   "role": "점령된 도시",
+   "title": "Village Ruins",
+   "author": "isaiah658",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/village-ruins",
+   "loop": true,
+   "ko": "무너진 마을(2분 24초), 쓸쓸함",
+   "ogg": "music/city_village_ruins.ogg"
+  },
+  {
+   "name": "ai_open_warfare",
+   "role": "AI 전투",
+   "title": "Open Warfare",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/open-warfare",
+   "loop": true,
+   "ko": "전면전(114초), 양산형 AI 무리와 싸움",
+   "ogg": "music/ai_open_warfare.ogg"
+  },
+  {
+   "name": "ai_savage_ambush",
+   "role": "AI 전투",
+   "title": "Savage Ambush",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/savage-ambush",
+   "loop": true,
+   "ko": "기습(2분), 빠른 전투",
+   "ogg": "music/ai_savage_ambush.ogg"
+  },
+  {
+   "name": "ai_claimed_by_void",
+   "role": "AI 전투",
+   "title": "Claimed by the void, new factory, AI fight and simulation unknown (vitalezzz vs Tricksntraps)",
+   "author": "glitchart",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/claimed-by-the-void-new-factory-ai-fight-and-simulation-unknown-vitalezzz-vs-tricksntraps",
+   "loop": true,
+   "ko": "AI 공장 전투(3분 19초), 차가운 전자음",
+   "ogg": "music/ai_claimed_by_void.ogg"
+  },
+  {
+   "name": "ai_cybersecutor",
+   "role": "AI 전투",
+   "title": "Cybersecutor",
+   "author": "ShggothSlave",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/cybersecutor",
+   "loop": true,
+   "ko": "사이버 메탈(3분 38초)",
+   "ogg": "music/ai_cybersecutor.ogg"
+  },
+  {
+   "name": "ai_machines",
+   "role": "AI 전투",
+   "title": "Machines",
+   "author": "Tsorthan Grove",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/machines",
+   "loop": true,
+   "ko": "기계 반복곡(76초), 공장 맵",
+   "ogg": "music/ai_machines.ogg"
+  },
+  {
+   "name": "ai_electric_city",
+   "role": "AI 전투",
+   "title": "Electric City",
+   "author": "Tsorthan Grove",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/electric-city",
+   "loop": true,
+   "ko": "전기 도시(76초 반복)",
+   "ogg": "music/ai_electric_city.ogg"
+  },
+  {
+   "name": "ai_simulation_unknown",
+   "role": "AI 전투",
+   "title": "T & T Free Cyberpunk Pack",
+   "author": "tricksntraps",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/t-t-free-cyberpunk-pack",
+   "loop": true,
+   "ko": "알 수 없는 시뮬레이션(2분 36초)",
+   "ogg": "music/ai_simulation_unknown.ogg"
+  },
+  {
+   "name": "base_factory",
+   "role": "저항군 기지",
+   "title": "Factory ambiance",
+   "author": "yd",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/factory-ambiance",
+   "loop": true,
+   "ko": "정비 공장 분위기(2분), 조립·정비 화면",
+   "ogg": "music/base_factory.ogg"
+  },
+  {
+   "name": "base_cold_silence",
+   "role": "저항군 기지",
+   "title": "Cold Silence",
+   "author": "Eponasoft",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/cold-silence",
+   "loop": true,
+   "ko": "차가운 고요(101초), 기지의 밤",
+   "ogg": "music/base_cold_silence.ogg"
+  },
+  {
+   "name": "base_laments_war",
+   "role": "저항군 기지",
+   "title": "Laments of the War",
+   "author": "Cethiel",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/laments-of-the-war",
+   "loop": false,
+   "ko": "전쟁의 슬픔(3분 48초), 이야기 장면·패배",
+   "ogg": "music/base_laments_war.ogg"
+  },
+  {
+   "name": "yokai_ancient_evil",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "깨어나는 고대 악(92초), 요괴 보스 등장",
+   "ogg": "music/yokai_ancient_evil.ogg"
+  },
+  {
+   "name": "yokai_witch_lair",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "마녀의 굴(80초), 바바야가 보스",
+   "ogg": "music/yokai_witch_lair.ogg"
+  },
+  {
+   "name": "yokai_whispers",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "저편의 속삭임(81초), 귀신 보스",
+   "ogg": "music/yokai_whispers.ogg"
+  },
+  {
+   "name": "yokai_apocalypse",
+   "role": "요괴 보스",
+   "title": "JRPG Pack 3 Evil",
+   "author": "SubspaceAudio",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/jrpg-pack-3-evil",
+   "loop": true,
+   "ko": "종말(58초), 보스 2단계",
+   "ogg": "music/yokai_apocalypse.ogg"
+  },
+  {
+   "name": "yokai_menacing_otherworld",
+   "role": "요괴 보스",
+   "title": "Menacing Otherworld",
+   "author": "Ruskerdax",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/menacing-otherworld",
+   "loop": true,
+   "ko": "위협적인 저세상(4분), 보스 전투",
+   "ogg": "music/yokai_menacing_otherworld.ogg"
+  },
+  {
+   "name": "yokai_hunter_lifeform",
+   "role": "요괴 보스",
+   "title": "Hunter-class Lifeform",
+   "author": "vitalezzz",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/hunter-class-lifeform",
+   "loop": true,
+   "ko": "사냥꾼 생명체(2분 28초), 전자음 보스",
+   "ogg": "music/yokai_hunter_lifeform.ogg"
+  },
+  {
+   "name": "jp_fight",
+   "role": "나라: 일본",
+   "title": "Looping Japanese fight track",
+   "author": "Pepsidog",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/looping-japanese-fight-track",
+   "loop": true,
+   "ko": "일본풍 전투 반복(63초, 칩튠)",
+   "ogg": "music/jp_fight.ogg"
+  },
+  {
+   "name": "jp_prepare_swords",
+   "role": "나라: 일본",
+   "title": "\"Prepare your swords\"",
+   "author": "bojidar-bg",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/prepare-your-swords",
+   "loop": true,
+   "ko": "칼을 준비하라(88초), 동양풍 전투",
+   "ogg": "music/jp_prepare_swords.ogg"
+  },
+  {
+   "name": "jp_koto_booth",
+   "role": "나라: 일본",
+   "title": "Koto Booth",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/koto-booth",
+   "loop": true,
+   "ko": "고토 연주(3분 17초), 일본 도시",
+   "ogg": "music/jp_koto_booth.ogg"
+  },
+  {
+   "name": "cn_oriental_1",
+   "role": "나라: 중국",
+   "title": "Asianoriental1",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/asianoriental1",
+   "loop": true,
+   "ko": "동양풍 1(103초), 중국 도시",
+   "ogg": "music/cn_oriental_1.ogg"
+  },
+  {
+   "name": "cn_oriental_2",
+   "role": "나라: 중국",
+   "title": "Asianoriental2",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/asianoriental2",
+   "loop": true,
+   "ko": "동양풍 2(3분 12초)",
+   "ogg": "music/cn_oriental_2.ogg"
+  },
+  {
+   "name": "ru_preobrazhensky_march",
+   "role": "나라: 러시아",
+   "title": "March of The Preobrazhensky Regiment (NES Remix)",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/march-of-the-preobrazhensky-regiment-nes-remix",
+   "loop": true,
+   "ko": "러시아 옛 행진곡 편곡(3분, 칩튠)",
+   "ogg": "music/ru_preobrazhensky_march.ogg"
+  },
+  {
+   "name": "no_viking_march",
+   "role": "나라: 노르웨이",
+   "title": "Viking March",
+   "author": "nightm4re",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/viking-march",
+   "loop": true,
+   "ko": "바이킹 행진(41초)",
+   "ogg": "music/no_viking_march.ogg"
+  },
+  {
+   "name": "no_thor_victory",
+   "role": "나라: 노르웨이",
+   "title": "Thor Bring Me Victory",
+   "author": "The Oracle",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/thor-bring-me-victory",
+   "loop": true,
+   "ko": "북유럽 전투곡(4분 23초)",
+   "ogg": "music/no_thor_victory.ogg"
+  },
+  {
+   "name": "no_vikings_at_shore",
+   "role": "나라: 노르웨이",
+   "title": "Viking Tales",
+   "author": "Eldritch Grim",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/viking-tales",
+   "loop": true,
+   "ko": "해안의 바이킹(49초), 노르웨이 도시",
+   "ogg": "music/no_vikings_at_shore.ogg"
+  },
+  {
+   "name": "eg_hidden_temple",
+   "role": "나라: 이집트",
+   "title": "Hidden Temple",
+   "author": "Eldritch Grim",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/hidden-temple",
+   "loop": true,
+   "ko": "숨겨진 신전(67초), 이집트 도시",
+   "ogg": "music/eg_hidden_temple.ogg"
+  },
+  {
+   "name": "eg_arab_synthwave",
+   "role": "나라: 이집트",
+   "title": "Arabic / Eastern Electronic Synth",
+   "author": "agent178",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/arabic-eastern-electronic-synth",
+   "loop": true,
+   "ko": "중동풍 신스(98초), 이집트 전투",
+   "ogg": "music/eg_arab_synthwave.ogg"
+  },
+  {
+   "name": "gr_greek_boss",
+   "role": "나라: 그리스",
+   "title": "Experimenting with Greek instrument samples",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/experimenting-with-greek-instrument-samples",
+   "loop": true,
+   "ko": "그리스 악기 보스전(96초)",
+   "ogg": "music/gr_greek_boss.ogg"
+  },
+  {
+   "name": "gr_greek_city",
+   "role": "나라: 그리스",
+   "title": "Experimenting with Greek instrument samples",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/experimenting-with-greek-instrument-samples",
+   "loop": true,
+   "ko": "그리스 악기(100초), 그리스 도시",
+   "ogg": "music/gr_greek_city.ogg"
+  },
+  {
+   "name": "us_spaghetti_western",
+   "role": "나라: 미국",
+   "title": "Spaghetti Western",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/spaghetti-western",
+   "loop": true,
+   "ko": "서부극풍(2분 3초), 미국 도시",
+   "ogg": "music/us_spaghetti_western.ogg"
+  },
+  {
+   "name": "us_western_rock_metal",
+   "role": "나라: 미국",
+   "title": "Western rock-metal song",
+   "author": "ShggothSlave",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/western-rock-metal-song",
+   "loop": true,
+   "ko": "서부 록·메탈(2분 32초), 미국 보스",
+   "ogg": "music/us_western_rock_metal.ogg"
+  },
+  {
+   "name": "us_old_west",
+   "role": "나라: 미국",
+   "title": "Old West Style",
+   "author": "Tozan",
+   "license": "CC0",
+   "url": "https://opengameart.org/content/old-west-style",
+   "loop": true,
+   "ko": "옛 서부(73초)",
+   "ogg": "music/us_old_west.ogg"
   }
  ]
 }
