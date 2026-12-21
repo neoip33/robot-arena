@@ -17,7 +17,7 @@ button.on{border-color:var(--am);color:var(--am);background:rgba(242,177,52,.08)
 #wrap{position:relative;max-width:1400px;margin:0 auto;padding:0 18px}
 #cv{display:block;width:100%;height:min(62vh,620px);border:1px solid var(--ln);border-radius:6px;background:#05090f;touch-action:none}
 .tag{position:absolute;top:8px;padding:2px 10px;border-radius:6px;font:400 14px 'Orbit';letter-spacing:1px;pointer-events:none;background:rgba(5,9,15,.7);border:1px solid var(--ln)}
-#tagR{color:var(--cy)}#tagT{color:var(--am)}
+#tagR{color:var(--cy);left:26px}#tagT{color:var(--am);left:calc(50% + 8px)}
 #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mu);pointer-events:none}
 main{max-width:1400px;margin:0 auto;padding:14px 18px 40px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -66,6 +66,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </ul></div>
 </main>
 
+<script>{const say=m=>{const l=document.getElementById('load');if(l)l.textContent='불러오다 멈췄어요: '+m};
+addEventListener('error',e=>say(e.message||e.error));addEventListener('unhandledrejection',e=>say(e.reason&&e.reason.message||e.reason))}</script>
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -211,7 +213,10 @@ const FILEBYTES={real:0,toon:0},SEEN=new Set();
 function toFloat(g){for(const n in g.attributes){const A=g.attributes[n];if(A.array instanceof Float32Array)continue;const it=A.itemSize,arr=new Float32Array(A.count*it);for(let i=0;i<A.count;i++)for(let c=0;c<it;c++)arr[i*it+c]=A.getComponent(i,c);
  g.setAttribute(n,new T.BufferAttribute(arr,it))}return g}
 let URLS=null;
-async function loadPart(dir,name){if(!URLS)URLS=await fetch('assets/urls.json').then(r=>r.ok?r.json():{}).catch(()=>({}));const url=URLS[dir+'/'+name]||`assets/${dir}/${name}.glb`;const buf=await fetch(url).then(r=>r.arrayBuffer());if(!SEEN.has(url)){SEEN.add(url);FILEBYTES[dir]+=buf.byteLength}
+async function loadPart(dir,name){if(!URLS)URLS=await fetch('assets/urls.json').then(r=>r.ok?r.json():{}).catch(()=>({}));const url=URLS[dir+'/'+name]||`assets/${dir}/${name}.glb`;let buf;
+ // .js 로 적힌 주소는 모델 파일을 글자(base64)로 담은 모듈: .glb를 못 올리는 곳(아티팩트)용
+ if(url.endsWith('.js')){const b64=(await import(new URL(url,location.href).href)).default,bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);buf=u8.buffer}
+ else{const r=await fetch(url);if(!r.ok)throw new Error(`${name} 모델을 받지 못했어요 (${r.status})`);buf=await r.arrayBuffer()}if(!SEEN.has(url)){SEEN.add(url);FILEBYTES[dir]+=buf.byteLength}
  const gl=await loader.parseAsync(buf,'');const out=[];gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh){const g=toFloat(o.geometry.clone());g.applyMatrix4(o.matrixWorld);out.push({geo:g,mat:o.material})}});return out}
 function skeleton(){const root=new T.Group(),j=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
  const legs=j(root,0,0,0),J={root,legs};
@@ -344,7 +349,7 @@ function texMem(style){let b=0;const seen=new Set();scene.traverse(o=>{if(!o.isM
  if(style==='real')b+=sun.shadow.mapSize.x*sun.shadow.mapSize.y*4;else b+=sun.shadow.mapSize.x*sun.shadow.mapSize.y*4;return b}
 const MB=b=>(b/1048576).toFixed(1)+'MB';
 function table(bench){const rows=[
- ['로봇 2대 내려받기','처음 한 번 받는 모델 파일 크기',MB(FILEBYTES.real),MB(FILEBYTES.toon)],
+ ['로봇 2대 내려받기','처음 한 번 받는 모델 파일 크기(압축한 실제 배포 크기)',MB(URLS?._size?.real??FILEBYTES.real),MB(URLS?._size?.toon??FILEBYTES.toon)],
  ['풍경 그림 내려받기','땅·바위·나무·건물·바다의 질감 그림(모양은 코드라 0)',MB(TEXBYTES.real),'0.0MB'],
  ['그래픽 메모리(그림)','그래픽 카드에 올라가는 그림 크기. 낮은 사양 PC는 보통 1~2GB',MB(texMem('real')),MB(texMem('toon'))],
  ['그리기 횟수','한 화면을 그릴 때 그래픽 카드에 내리는 명령 수(그림자 포함)',STATS.real.calls,STATS.toon.calls],
@@ -369,10 +374,11 @@ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CAMM=b.dataset.c
 document.getElementById('bench').onclick=async e=>{e.target.textContent='재는 중…';await new Promise(r=>setTimeout(r,50));await runBench();e.target.textContent='속도 재기'};
 document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===VIEW));document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x.dataset.c===CAMM));
 resize();
+const LOAD=document.getElementById('load');
 const MCH=await (await fetch('assets/machines.json')).json();const byId=Object.fromEntries(MCH.machines.map(m=>[m.id,m]));
-await buildWorld();
+LOAD.textContent='풍경을 만드는 중…';await buildWorld();LOAD.textContent='로봇을 불러오는 중…';
 for(const [k,id] of[['A','A'],['B','T']]){R[k]={};for(const s of['real','toon']){const r=await buildMachine(JSON.parse(JSON.stringify(byId[id])),s);r.root.scale.setScalar(2.4);scene.add(r.root);R[k][s]=r}}
-document.getElementById('load').remove();
+LOAD.remove();
 const t0=+(Q.get('t')||2.2);for(let i=0;i<t0*30;i++){step(1/30)}render();table();
 window.__ready=true;
 window.__api={step:(n=1,dt=1/30)=>{for(let i=0;i<n;i++)step(dt);render();table()},set:(k,v)=>{if(k==='view')VIEW=v;if(k==='cam')CAMM=v;render()}};
