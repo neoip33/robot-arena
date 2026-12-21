@@ -139,3 +139,4 @@
 - 전체 코드를 다시 보여주지 말고 바꾼 위치와 내용만 요약
 - PC 가로 화면과 폰 세로(가로 390)를 둘 다 확인
 - 시작할 때 폴더에 git을 만들고, 단계가 끝날 때마다 저장(commit)해서 언제든 되돌릴 수 있게 할 것
+- PR은 자동 검사(GitHub Actions, docs/AUTOMATION.md)가 초록으로 통과한 뒤에만 합칠 것. 올리기 전에 `node tools/check/checks.js`, 화면을 바꿨으면 `node tools/site/build.js --skip-check && node tools/check/smoke.js --root=dist`
