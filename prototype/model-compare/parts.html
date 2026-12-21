@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0.5~2성 부품 3D 목록</title>
+<meta name="claude:search" content="메카 조립 게임의 낮은 등급(0.5~2성) 로봇 부품을 Tripo 3D 생성 AI로 만든 모델 목록. 하체·바디·머리·무기를 칸마다 돌아가는 3D로 보고, 부위별로 걸러 볼 수 있어요. 아직 만들지 않은 부품과 크레딧 사용량도 적혀 있어요.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#111a2e;--line:#22314f;--ink:#dce6f5;--dim:#8a9bb8;--cy:#5fe0e6;--am:#f0b54a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px 18px 8px;max-width:1240px;margin:auto}
+h1{font-size:24px;margin:0 0 4px;font-weight:600}
+.sub{color:var(--dim);margin:0 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+button.on{border-color:var(--am);color:var(--am)}
+main{max-width:1240px;margin:auto;padding:8px 18px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.v{height:200px;position:relative}
+.v .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:13px}
+.t{padding:8px 10px 10px;border-top:1px solid var(--line)}
+.t b{display:block;font-weight:600}.t span{color:var(--dim);font-size:13px}
+.g{color:var(--am)}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1}
+.c,.t{position:relative;z-index:0}
+section{margin-top:26px}h2{font-size:18px;margin:0 0 8px;font-weight:600}
+.todo{display:flex;flex-wrap:wrap;gap:6px}.todo span{border:1px dashed var(--line);border-radius:6px;padding:3px 8px;color:var(--dim);font-size:13px}
+table{border-collapse:collapse;width:100%;max-width:640px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+</style></head><body>
+<header><h1>0.5~2성 부품 3D 목록</h1>
+<p class="sub">부품 지시서(최신판) 묘사문 그대로 Tripo로 만든 모델이에요. 칸마다 천천히 돌아가요. 조명은 모두 같아요. (시험용, 본편 아님) <a href="machines.html" style="color:#3fd0e0">← 기체 시안으로</a></p>
+<div class="bar" id="flt"></div></header>
+<main><div class="grid" id="grid"></div>
+<section><h2>아직 안 만든 부품</h2><div class="todo" id="todo"></div></section>
+<section><h2>크레딧</h2><div id="credit"></div></section></main>
+<canvas id="cv"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LIST=await (await fetch('assets/parts/list.json')).json();
+const URLS=await fetch('assets/parts/urls.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
+const made=LIST.parts.filter(p=>p.made),todo=LIST.parts.filter(p=>!p.made);
+const KINDS=['전체','하체','바디','머리','무기'];let kind='전체';
+document.getElementById('flt').innerHTML=KINDS.map(k=>`<button data-k="${k}" class="${k===kind?'on':''}">${k} ${k==='전체'?made.length:made.filter(p=>p.부위===k).length}</button>`).join('');
+const grid=document.getElementById('grid');
+grid.innerHTML=made.map((p,i)=>`<div class="c" data-i="${i}" data-k="${esc(p.부위)}"><div class="v"><div class="ld">불러오는 중</div></div><div class="t"><b>${esc(p.이름)} <span class="g">${p.등급}성</span></b><span>${esc(p.부위)} · ${esc(p.종류)}</span></div></div>`).join('');
+document.getElementById('todo').innerHTML=todo.map(p=>`<span>${esc(p.이름)} ${p.등급}성 (${esc(p.부위)})</span>`).join('')||'<span>없음</span>';
+document.getElementById('credit').innerHTML=`<table>${LIST.credit.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
+document.querySelectorAll('[data-k]').forEach(b=>{if(b.tagName!=='BUTTON')return;b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.c').forEach(c=>c.style.display=(kind==='전체'||c.dataset.k===kind)?'':'none')}});
+const cv=document.getElementById('cv'),ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.toneMapping=T.ACESFilmicToneMapping;ren.setScissorTest(true);
+const env=new T.PMREMGenerator(ren).fromScene(new RoomEnvironment(),.04).texture;
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const cells=made.map((p,i)=>({p,el:grid.children[i],scene:null,cam:new T.PerspectiveCamera(30,1,.01,100),R:1,loading:false}));
+function mkScene(g){const s=new T.Scene();s.environment=env;const d=new T.DirectionalLight(0xffffff,2.2);d.position.set(-3,5,4);s.add(d,new T.AmbientLight(0x8090b0,.4));
+ const box=new T.Box3().setFromObject(g),c=box.getCenter(new T.Vector3()),sz=box.getSize(new T.Vector3());g.position.sub(c);const piv=new T.Group();piv.add(g);s.add(piv);return{s,piv,R:Math.max(sz.x,sz.y,sz.z)}}
+async function load(c){c.loading=true;try{const g=await loader.loadAsync(URLS[c.p.file]||('assets/parts/'+c.p.file+'.glb'));const m=mkScene(g.scene);Object.assign(c,{scene:m.s,piv:m.piv,R:m.R});c.el.querySelector('.ld').remove()}catch(e){c.el.querySelector('.ld').textContent='불러오기 실패'}}
+let queue=0;
+function resize(){ren.setSize(innerWidth,innerHeight,false)}addEventListener('resize',resize);resize();
+let t=0,last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;ren.setScissor(0,0,innerWidth,innerHeight);ren.clear();
+ for(const c of cells){if(c.el.style.display==='none')continue;const r=c.el.querySelector('.v').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;
+  if(!c.scene){if(!c.loading&&queue<4){queue++;load(c).finally(()=>queue--)}continue}
+  c.piv.rotation.y=t*.5;c.cam.aspect=r.width/r.height;const d=c.R*2.1;c.cam.position.set(0,c.R*.35,d);c.cam.lookAt(0,0,0);c.cam.updateProjectionMatrix();
+  const y=innerHeight-r.bottom;ren.setViewport(r.left,y,r.width,r.height);ren.setScissor(r.left,y,r.width,r.height);ren.render(c.scene,c.cam)}
+ requestAnimationFrame(frame)}
+window.__ready=true;requestAnimationFrame(frame);
+}
+</script></body></html>
