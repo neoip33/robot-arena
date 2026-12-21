@@ -29,6 +29,7 @@ const PLAYS = [
   ['prototype/assembly-3d.html', '3D 조립 · 전투', '지금 만들고 있는 본편 시험판. 부품을 바꿔 끼우고 3대 전멸전을 3D로 봐요.', true],
   ['v1.html', '2D 전투 v1.1', '처음 만든 2D 자동전투 판'],
   ['prototype/model-compare/index.html', '3D 모델 비교', '로봇 모델 품질 시안 비교'],
+  ['prototype/toon-compare/index.html', '전투 화풍 비교', '같은 전투와 풍경을 사실풍과 만화풍 칠로 나란히, 용량·속도 숫자 포함'],
   ['reference/assembly-ultimate.html', '조립 궁극기 시안', '부품을 바꿔도 같은 궁극기가 나오는 도트 시안'],
   ['reference/ultimate-demo.html', '신기전 궁극기 시안', '기준 그림체와 신기전 연출'],
   ['reference/ultimate-gumiho.html', '구미호 궁극기 시안', '여우불·꼬리 연출 시안'],
