@@ -56,17 +56,24 @@ function makeRobot(R, b) {
       weight: W.무게 * Y[3], hp, max: hp, gauge: 0, gTrig: 0, cdLeft: 0.5, kb: W.밀어내기 || 0,
       shell: W.탄속 ? W.탄속 * (R.탄속[w.line] || 1) : 0, pen: W.관통 || 0, splash: W.범위 || 0, spec: sp(R, w.star, w.roll) };
   });
+  // 바디 형태(인간형·포탑형·차체형·맨뼈대): 무기 자리, 근접 가능 여부, 몸통 회전, 형태 보너스
+  const FM = R.바디_형태 || {}, form = b.body.type === '없음' ? '맨뼈대' : (b.body.form || '인간형'), FD = FM[form] || {};
+  if (form === '포탑형' && FD.포탑_큰무기_무게) { const big = weapons.find(w => w.line === '대구경' || w.line === '미사일'); if (big) big.weight *= FD.포탑_큰무기_무게; }
   const S = R.밸런스.방패;
   const SP = R.방패, shHP = BD.내구도 * SP.방패_내구도_바디대비 * (R.밸런스.방패.성능_배율 || 1) * q(R, b.shield ? b.shield.star : 1, b.shield && b.shield.roll);
-  const shield = b.shield ? { cover: b.shield.cover || '정면', onArm: (b.shield.cover || '정면') === '정면', hp: shHP, max: shHP } : null;
+  const shield = b.shield ? { cover: b.shield.cover || '정면', onArm: (b.shield.cover || '정면') === '정면' && FD.근접 === true, hp: shHP, max: shHP } : null;
   if (shield && weapons.some(w => w.kind === '양손') && shield.onArm) shield.onArm = false, shield.cover = '정면', shield.back = true; // 양손이면 팔 방패 불가 → 어깨에 단 정면 방패로 취급
   const DR = B.방향 || {}, LY = (R.장갑배치 && R.장갑배치[b.body.layout || '표준형']) || { 정면: 1, 측면: 0.6, 후면: 0.4, 경사_더하기: 0 };
   const lyW = 1 + (DR.무게_반영 || 0) * ((LY.정면 + 2 * LY.측면 + LY.후면) / 2.6 - 1);
   const plate = b.body.type === '없음' ? 0 : lerpStar(R.관통.바디_장갑_mm[b.body.type], b.body.star, b.body.roll, R);
   const PM = DR.판_최대_mm || 300, slope = ((DR.기본_경사_도 || {})[b.body.type] || 0) + (LY.경사_더하기 || 0);
   const faces = { 정면: Math.min(PM, plate * LY.정면), 측면: Math.min(PM, plate * LY.측면), 후면: Math.min(PM, plate * LY.후면) };
+  const loadMul = (form === '차체형' && b.legs.type !== '이족' && FD.캐터_4족_적재) ? FD.캐터_4족_적재 : 1;
+  if (form === '차체형' && FD.앞장갑) faces.정면 = Math.min(PM, faces.정면 * FD.앞장갑);
   const weight = BD.무게 * lyW + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
-  const over = weight - L.적재, r = Math.max(0, over) / L.적재;
+  const SH = b.legs.shape || {}; // 하체 형상(생김새)이 정하는 배율: 굵고 넓으면 적재↑, 가늘고 길면 속도↑ (robot-parts.json 하체 stats.형상)
+  const baseLoad = Array.isArray(L.적재_등급) ? lerpStar(L.적재_등급, b.legs.star, b.legs.roll, R) : L.적재; // 하체 등급이 오르면 적재가 늚
+  const load = baseLoad * loadMul * (SH.적재 || 1), over = weight - load, r = Math.max(0, over) / load;
   const H = R.하중;
   const speedOver = over > 0 ? 1 - Math.min(H.속도_감소_최대, H.속도_감소_5당 * Math.floor(over / 5)) : 1;
   const T = b.trait || {};
@@ -76,13 +83,13 @@ function makeRobot(R, b) {
   return {
     name: b.name || '', build: b, stars: buildStars(R, b),
     legType: b.legs.type, bodyType: b.body.type, style: b.head.style,
-    speed: L.속도 * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1) * (T.속도 || 1), lat: L.횡이동 * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1) * (T.횡이동 || 1),
-    kbRes: L.밀림_저항, accBonus: (L.명중_보너스 || 0) * (b.legs.type === '4족' ? lsp : 1), legBroke: L.완파_속도,
+    speed: L.속도 * (SH.속도 || 1) * (b.legs.type === '이족' ? lsp : 1) * speedOver * (BD.기동_배율 || 1) * (T.속도 || 1), lat: L.횡이동 * (SH.횡이동 || 1) * (b.body.type === '경량' ? bsp : 1) * (BD.기동_배율 || 1) * (T.횡이동 || 1),
+    kbRes: L.밀림_저항 * (SH.밀림_저항 || 1), accBonus: (L.명중_보너스 || 0) * (b.legs.type === '4족' ? lsp : 1), legBroke: L.완파_속도,
     armor: BD.장갑, thick: plate, faces, slope, layout: b.body.layout || '표준형', lyGauge: LY.게이지 || {}, acidWeak: BD.부식_추가피해 || 0,
     rofBonus: BD.공속_보너스 || 0, repairBonus: (BD.수리_보너스 || 0) * (b.body.type === '표준' ? bsp : 1),
     radar: B.머리.레이더_기본 + B.머리.레이더_별당 * b.head.star, sensor: B.머리.명중_기본 * hq,
     control: hq, judge: headStage(R, b.head.star).회피, hspec: hsp, aimP: headStage(R, b.head.star).약점식별,
-    weight, load: L.적재, overR: r, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
+    weight, load, overR: r, form, torso: typeof FD.몸통회전 === 'number' ? FD.몸통회전 : 1, big: (form === '차체형' && b.legs.type === '캐터필러') ? (FM.캐터_차체형_보이는_크기 || 1) : 1, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
     hp: { body: bodyMax, legs: legMax, head: headMax }, max: { body: bodyMax, legs: legMax, head: headMax },
     gauge: { body: 0, legs: 0, head: 0 }, trig: { body: 0, legs: 0, head: 0 }, headPerma: false,
     weapons, shield, trait: b.trait || null, dead: false, drowned: false,
@@ -190,6 +197,15 @@ function activeWeapons(R, F, i, d) {
   const intact = alive.filter(w => w.hp > 0); if (intact.length && intact.length < alive.length) return activeWeaponsFrom(R, F, i, d, intact);
   return activeWeaponsFrom(R, F, i, d, alive);
 }
+function slowK(R, B, F, i) { // 여러 무기 동시 사격 감속: 머리(통제 장치) 등급이 높을수록 덜 느려짐. 머리 고장이면 0.5성 값
+  const T = B.여러무기.동시_감속_머리; if (!Array.isArray(T)) return B.여러무기.동시_감속_계수;
+  const h = F.r[i].build.head; return headBroken(F, i) ? T[0] : lerpStar(T, h.star, h.roll, R);
+}
+function gunsOf(R, F, i) { // 머리 등급별 동시 사격 수 (config 머리_등급.동시_사격). 없으면 제한 없음
+  const T = R.머리_등급 && R.머리_등급.동시_사격; if (!T || !T.켜기) return 0;
+  if (headBroken(F, i)) return 1;
+  const st = F.r[i].build.head.star; let g = 1; for (const [s, n] of T.표) if (st >= s) g = n; return g;
+}
 function activeWeaponsFrom(R, F, i, d, alive) {
   if (alive.length === 1) return alive;
   const inR = alive.filter(w => d <= w.range + 1);
@@ -254,7 +270,7 @@ function shoot(R, F, i, w, d, rnd) {
     if (w.line === '미사일') dodge *= B.무기.미사일.유도_회피배율;
     if (!spotted) dodge *= R.발견.미발견_탄_회피_배율;
     if (headBroken(F, 1 - i)) dodge *= 1 - (ob.headPerma ? R.머리_고장.완전파손.회피_감소 : R.머리_고장.고장중.회피_감소);
-    acc *= 1 - dodge;
+    acc *= 1 - dodge / (ob.big || 1);
     if (F.map === '엄폐' && d > B.맵.엄폐.숨는_거리 && rnd() < B.맵.엄폐.막힘_확률) acc = 0;
   }
   if (rnd() >= Math.max(0.05, acc)) return;
@@ -345,7 +361,7 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
 // 맞는 면: 기본 + 근접 + 공격자 하체(돌아 들어가기) + 방어자 하체(회전이 느리면 옆을 잘 내줌)
 function pickFace(R, rb, ob, w, rnd) {
   const D = R.밸런스.방향; if (!D || !D.켜기) return '정면';
-  const add = (w.line === '근접' ? D.근접_더하기 : 0) + (D.공격자_하체[rb.legType] || 0) + (D.방어자_하체[ob.legType] || 0);
+  const add = (w.line === '근접' ? D.근접_더하기 : 0) + (D.공격자_하체[rb.legType] || 0) + (D.방어자_하체[ob.legType] || 0) + (1 - (ob.torso ?? 1)) * ((R.바디_형태 && R.바디_형태.몸통회전_면_계수) || 0);
   const side = Math.max(0, D.기본.측면 + add * (1 - D.후면_비율)), rear = Math.max(0, D.기본.후면 + add * D.후면_비율);
   const u = rnd(); return u < rear ? '후면' : u < rear + side ? '측면' : '정면';
 }
@@ -403,7 +419,7 @@ function useUlt(R, F, i, rnd) {
   me.ultUsed = true; F.log.ult[i]++;
   // 상대가 피할 수 있는 상태면 덜 들어감
   const lat = latSpeed(R, F, 1 - i, false) * judgeOf(R, F, 1 - i);
-  const dodge = Math.min(0.6, 0.035 * lat);
+  const dodge = Math.min(U.회피_최대 ?? 0.6, (U.회피_계수 ?? 0.035) * lat);
   const dmg = ob.max.body * U.바디_피해_비율 * (1 - dodge);
   applyDamage(R, F, 1 - i, 'body', null, dmg, null);
 }
@@ -469,18 +485,26 @@ function step(R, F, dt, rnd) {
     if (me.ice > 0) rate *= B.속성.빙결.공속;
     if (headBroken(F, i)) rate *= 1 - (rb.headPerma ? R.머리_고장.완전파손.공격속도_감소 : R.머리_고장.고장중.공격속도_감소);
     if (me.outLow > 0) rate *= 0.8;
-    const act = activeWeapons(R, F, i, d);
-    const alive = useW(R, rb);
+    let act = activeWeapons(R, F, i, d);
+    const alive0 = useW(R, rb);
     const mode = B.여러무기.발사;
+    // 머리 = 사격 통제: 한꺼번에 쏘는 무기 수(머리 등급별, 고장 나면 1개). 나머지는 앞 무기가 재장전할 때 번갈아 쏨
+    let alive = alive0;
+    const g = gunsOf(R, F, i);
+    if (mode === '동시_감속' && g && alive0.length > g) {
+      const ready = alive0.filter(w => !(w.mag && (w.ammo <= 0 || w.reloadLeft > 0)));
+      const pool = (ready.length ? ready : alive0).slice().sort((a, b) => (d <= b.range + 1) - (d <= a.range + 1) || b.dmg / b.cd - a.dmg / a.cd);
+      alive = pool.slice(0, g); act = alive;
+    }
     for (const w of (alive.length ? alive : act)) {
       let r2 = rate;
       if (w.line === '근접' && me.meleeSlow > 0) r2 *= 0.5;
-      if (mode === '동시_감속' && alive.length > 1) r2 /= 1 + B.여러무기.동시_감속_계수 * (alive.length - 1);
+      if (mode === '동시_감속' && alive.length > 1) r2 /= 1 + slowK(R, B, F, i) * (alive.length - 1);
       if (w.hp <= 0) r2 *= 0.5;
       w.cdLeft = (w.cdLeft || 0) - dt * r2;
     }
     if (act[0].ram) { act[0].cdLeft = (me.ramCd || 0) - dt * rate; me.ramCd = act[0].cdLeft; }
-    for (const w of alive) if (w.reloadLeft > 0) { w.reloadLeft -= dt; if (w.reloadLeft <= 0) w.ammo = w.mag; }
+    for (const w of alive0) if (w.reloadLeft > 0) { w.reloadLeft -= dt; if (w.reloadLeft <= 0) w.ammo = w.mag; }
     for (const w of act) {
       if (w.line === '소구경' && me.jam > 0) continue;
       if (w.mag && w.ammo <= 0) continue;
@@ -537,8 +561,10 @@ function score(R, me, en) { // 교체 판단용 간단 점수: 상성 + 남은 �
 }
 
 function match(R, tA, tB, aiA, aiB, rnd, map) {
-  const T = [tA.map(b => makeRobot(R, b)), tB.map(b => makeRobot(R, b))], AI = [aiA, aiB];
+  // 원정처럼 파손이 이어지는 경기: 이미 만든 로봇(hp가 있는 것)을 넘기면 그대로 씀
+  const T = [tA.map(b => (b && b.hp && b.max ? b : makeRobot(R, b))), tB.map(b => (b && b.hp && b.max ? b : makeRobot(R, b)))], AI = [aiA, aiB];
   const cur = [0, 0]; let rounds = 0;
+  for (const s of [0, 1]) if (T[s][0].dead) { const k = T[s].findIndex(r => !r.dead); if (k >= 0) cur[s] = k; }
   const bldState = (map === '도시' || map === '부산') ? makeBuildings(R, map) : undefined; // 부서진 건물은 경기 끝까지 그대로
   const alive = s => T[s].filter(r => !r.dead);
   while (alive(0).length && alive(1).length && rounds < R.밸런스.경기장.최대_라운드) {
@@ -583,4 +609,4 @@ function matches(R, tA, tB, aiA, aiB, n, seed, map) {
   return w / n;
 }
 
-module.exports = { makeBuildings, shieldCost, loadRules, rng32, makeRobot, buildStars, duel, match, matches, fightRound, LINES };
+module.exports = { makeBuildings, shieldCost, loadRules, rng32, makeRobot, buildStars, duel, match, matches, fightRound, repair, LINES };
