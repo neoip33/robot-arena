@@ -54,49 +54,49 @@
 
 | 번호 | 한국어 | English |
 |---|---|---|
-| sol.round_start.1 | 가자! 연습한 대로! | Let's go! Just like practice! |
-| sol.round_start.2 | 이번 라운드는 우리 거야. | This round is ours. |
-| sol.round_start.3 | 정비 끝! 뛰어! | Tune-up done! Move! |
-| sol.round_start.4 | 별 수가 다가 아니라는 거, 보여 주자. | Stars aren't everything. Let's prove it. |
-| sol.round_start.5 | 침착하게. 기회는 온다. | Stay calm. Our chance will come. |
-| sol.swap.1 | 교대! 네 차례야! | Switch! You're up! |
-| sol.swap.2 | 이번 상대는 네가 딱이야. | You're the right match for this one. |
-| sol.swap.3 | 쉬어. 다음은 내가 맡길게. | Rest up. I've got someone for this. |
+| sol.round_start.1 | 나사 조임 끝! 연습대로 간다! | Bolts tight! Let's run it like practice! |
+| sol.round_start.2 | 이번 판은 이 조립으로 간다. | We're running this build this round. |
+| sol.round_start.3 | 유압 확인 끝! 뛰어! | Hydraulics checked! Move! |
+| sol.round_start.4 | 별보다 조립이다. 보여 주자. | Build beats stars. Let's show them. |
+| sol.round_start.5 | 차분히. 장전 틈을 노려라. | Steady. Wait for the reload gap. |
+| sol.swap.1 | 교대! 예비 기체 들어간다! | Switching! Backup's going in! |
+| sol.swap.2 | 상성 맞다. 이 기체로 간다. | Matchup's right. This build goes in. |
+| sol.swap.3 | 쉬어. 다음 놈은 손봐 뒀어. | Rest up. I already tuned the next one. |
 | sol.swap.4 | 새 다리로 판을 흔들어 보자! | Fresh legs. Let's shake things up! |
-| sol.big_pen.1 | 들어갔다! | That went in! |
-| sol.big_pen.2 | 뚫었어! 장갑 별거 아니네! | Punched through! Not so tough! |
+| sol.big_pen.1 | 관통! 장판 한 겹 꿰뚫었어! | Penetration! Went clean through a plate! |
+| sol.big_pen.2 | 관통! 내가 노린 각도야! | Through! That's the angle I picked. |
 | sol.big_pen.3 | 그 각도, 완벽해! | Perfect angle! |
-| sol.big_pen.4 | 그래, 거기야! | Yes! Right there! |
-| sol.weak_hit.1 | 약점 찾았다! | Found the weak spot! |
-| sol.weak_hit.2 | 옆구리가 비었지! | Wide open on the side! |
-| sol.weak_hit.3 | 지금 몰아붙여! | Now! Push it! |
-| sol.weak_hit.4 | 할매가 말한 데가 바로 저기야! | That's the spot Granny told me about! |
-| sol.part_break.1 | 하나 떨어졌다! | One piece down! |
-| sol.part_break.2 | 이제 제대로 못 움직이지? | Can't move like before, huh? |
-| sol.part_break.3 | 무기부터 날렸어! | Took out the weapon first! |
-| sol.part_break.4 | 좋아, 계획대로야. | Good. All according to plan. |
-| sol.ultimate.1 | 지금이다! 전부 쏟아부어! | Now! Give it everything! |
-| sol.ultimate.2 | 이 한 방을 기다렸어! | I've been waiting for this! |
-| sol.ultimate.3 | 끝내자! | Let's finish this! |
-| sol.ultimate.4 | 고물상 실력, 보여 줄게! | Junkyard skills, coming right up! |
-| sol.robot_down.1 | 하나 쓰러뜨렸어! | One down! |
-| sol.robot_down.2 | 다음! | Next! |
-| sol.robot_down.3 | 이제 숫자는 우리가 많아! | We've got the numbers now! |
-| sol.robot_down.4 | 잘했어, 얘들아! | Nice work, team! |
-| sol.wipe.1 | …졌다. 그래도 어디가 문제였는지는 알겠어. | …We lost. But I know what went wrong. |
-| sol.wipe.2 | 다시 조립하고 올게. | I'll rebuild and come back. |
-| sol.wipe.3 | 미안해, 얘들아. 내가 고쳐 줄게. | Sorry, team. I'll fix you up. |
-| sol.wipe.4 | 이번 건 배웠다고 치자. | Call it a lesson. |
-| sol.win.1 | 이겼다! | We won! |
-| sol.win.2 | 봤지? 우리 팀 최고야! | See that? Best team ever! |
+| sol.big_pen.4 | 관통력 예측대로야! | Penetration right on my numbers! |
+| sol.weak_hit.1 | 약점 게이지 찼다! 쏴! | Weak-point gauge is full! Fire! |
+| sol.weak_hit.2 | 측면 장갑 얇다! 옆을 쏴! | Side armor's thin! Hit the flank! |
+| sol.weak_hit.3 | 재장전 전에 밀어붙여! | Push before it reloads! |
+| sol.weak_hit.4 | 할매 말한 급소, 저기다! | The weak spot Granny told me about! |
+| sol.part_break.1 | 부품 분리 성공! 하나 떨어졌다! | Part off! One piece down! |
+| sol.part_break.2 | 용접부 끊겼다! 다음 부위로! | Weld seam snapped! On to the next part! |
+| sol.part_break.3 | 포신 나갔다! 사격 불가야! | Barrel's gone! They can't shoot! |
+| sol.part_break.4 | 좋아. 분해 계획대로다. | Good. Teardown's going to plan. |
+| sol.ultimate.1 | 과부하! 모든 무기 일제 사격! | Overload! All weapons, full volley! |
+| sol.ultimate.2 | 장전 완료! 최대 출력으로! | Loaded! Give it maximum output! |
+| sol.ultimate.3 | 볼트까지 조여! 끝낸다! | Torque it all down! We finish this! |
+| sol.ultimate.4 | 고물상 조립술, 보여 줄게! | Junkyard builds can do this too! |
+| sol.robot_down.1 | 하나 정지! 다음 표적! | One halted! Next target! |
+| sol.robot_down.2 | 다음! 재장전해! | Next! Reload! |
+| sol.robot_down.3 | 이제 3대 대 2대다! 밀어라! | Three against two now! Push! |
+| sol.robot_down.4 | 잘했어! 기름칠 해 줄게! | Nice work! Oil's on me tonight! |
+| sol.wipe.1 | …졌다. 파손 부위부터 기록해. | …We lost. Log every damaged part first. |
+| sol.wipe.2 | 다시 조립해서 올게. | I'll rebuild and come back. |
+| sol.wipe.3 | 미안해. 내가 다 고쳐 줄게. | Sorry, team. I'll fix every one of you. |
+| sol.wipe.4 | 장갑이 얇았다. 다시 조립. | Armor was too thin. Rebuilding. |
+| sol.win.1 | 이겼다! 조립 성공이야! | We won! That build worked! |
+| sol.win.2 | 봤지? 우리 조립이 통했어! | See that? Our build did it! |
 | sol.win.3 | 전광판에 우리 이름 뜬다! | Our name's going up on the big screen! |
-| sol.win.4 | 다들 고생했어. 오늘은 기름칠이다! | Great job, everyone. Fresh oil tonight! |
-| sol.react_hit.1 | 윽, 아프겠다…! | Ugh, that one hurt! |
-| sol.react_hit.2 | 괜찮아, 버텨! | Hang in there! |
-| sol.react_hit.3 | 거길 노렸어?! | They aimed there?! |
-| sol.react_down.1 | 안 돼…! 조금만 쉬어. | No…! Rest for now. |
+| sol.win.4 | 다들 고생했어. 오늘은 기름칠! | Great job, everyone. Fresh oil tonight! |
+| sol.react_hit.1 | 윽, 장갑 관통당했어…! | Ugh, they punched through the armor…! |
+| sol.react_hit.2 | 괜찮아! 유압 잃지 마! | Easy! Don't lose pressure! |
+| sol.react_hit.3 | 약점 자리를 노렸어?! | They aimed for the weak spot?! |
+| sol.react_down.1 | 안 돼…! 격납고에서 쉬어. | No…! Rest in the hangar. |
 | sol.react_down.2 | 네 몫까지 싸울게. | We'll fight for you too. |
-| sol.react_down.3 | 아직 끝난 거 아니야! | It's not over yet! |
+| sol.react_down.3 | 아직 예비 부품 남았어! | We still have spare parts! |
 
 ## 3. 옥 할매 (Granny Ok) — 스승, 솔의 옆자리
 
