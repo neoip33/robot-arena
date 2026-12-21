@@ -1,0 +1,412 @@
+{
+ "_설명": "멕시코시티 운하 지구 전장(가상 운하 마을, 옛 호수 위 운하). 탈환 5번째 도시(보스 루피타, 요괴 모티브 요로나: 부식이 쌓여 점점 아파짐). 단위 m, 원점 = 전투 구역 가운데 바닥, z+ = 카메라 쪽. 전투 좌표(battle-sim)로는 x+20, y = z+4.2",
+ "city": {
+  "name": "멕시코시티",
+  "capital": true,
+  "boss": "루피타",
+  "yokai": "요로나",
+  "place": "옛 호수 위 운하 지구"
+ },
+ "trait": {
+  "name": "운하 침수",
+  "note": "앞(카메라 쪽) 전체가 운하. 부산 항구와 같은 침수 규칙(넉백으로만 빠짐). 다른 점: 부두가 낮아 물이 가깝고(edgeZ 4.6, 수면 -0.5m), 꽃배가 떠 있어 연출용 물보라가 큼. 전투 판정은 부산과 같음"
+ },
+ "arena": {
+  "width_m": 40,
+  "depth_m": 8.4,
+  "x": [
+   -20,
+   20
+  ],
+  "z": [
+   -4.2,
+   4.2
+  ],
+  "lanes_z": {
+   "back": -3.0,
+   "mid": 0.0,
+   "front": 3.0
+  },
+  "meleeLane": "mid (항상 비움)",
+  "spawn": {
+   "player": [
+    -17,
+    0,
+    0
+   ],
+   "enemy": [
+    17,
+    0,
+    0
+   ]
+  },
+  "walls": {
+   "back": {
+    "z": -6.5,
+    "type": "색 회벽 집과 아치 회랑(높이 7~11m)",
+    "breakable": false
+   },
+   "ends": {
+    "x": 21,
+    "type": "왼쪽 회벽 4층 건물, 오른쪽 시장 건물",
+    "breakable": false
+   },
+   "front": {
+    "type": "운하(침수)"
+   }
+  },
+  "water": {
+   "edgeZ": 4.6,
+   "surfaceY": -0.5,
+   "rule": "침수: 넉백으로 edgeZ 를 넘으면 즉시 파손(부산과 같음)"
+  }
+ },
+ "stages": {
+  "thresholds": [
+   1.0,
+   0.66,
+   0.33,
+   0
+  ],
+  "names": [
+   "온전",
+   "흠집",
+   "반파",
+   "잔해"
+  ],
+  "halfHeight": 0.6
+ },
+ "covers": [
+  {
+   "id": "houseL",
+   "type": "casaArcade",
+   "name": "회랑 집",
+   "pos": [
+    -9,
+    0,
+    -3.0
+   ],
+   "size": [
+    7,
+    7,
+    3
+   ],
+   "hp": 300,
+   "lane": "back",
+   "balance": "건물",
+   "sim": {
+    "x": 11,
+    "y": 1.2,
+    "w": 7,
+    "d": 3,
+    "block": 1
+   }
+  },
+  {
+   "id": "houseR",
+   "type": "casaArcade",
+   "name": "회랑 집",
+   "pos": [
+    9,
+    0,
+    -3.0
+   ],
+   "size": [
+    7,
+    7,
+    3
+   ],
+   "hp": 300,
+   "lane": "back",
+   "balance": "건물",
+   "sim": {
+    "x": 29,
+    "y": 1.2,
+    "w": 7,
+    "d": 3,
+    "block": 1
+   }
+  },
+  {
+   "id": "stallL",
+   "type": "flowerStall",
+   "name": "꽃 가판대",
+   "pos": [
+    -4.5,
+    0,
+    3.0
+   ],
+   "size": [
+    4,
+    2.2,
+    1.6
+   ],
+   "hp": 300,
+   "lane": "front",
+   "balance": "건물(낮은 엄폐)",
+   "sim": {
+    "x": 15.5,
+    "y": 7.2,
+    "w": 4,
+    "d": 1.6,
+    "block": 0.35
+   }
+  },
+  {
+   "id": "stallR",
+   "type": "flowerStall",
+   "name": "꽃 가판대",
+   "pos": [
+    4.5,
+    0,
+    3.0
+   ],
+   "size": [
+    4,
+    2.2,
+    1.6
+   ],
+   "hp": 300,
+   "lane": "front",
+   "balance": "건물(낮은 엄폐)",
+   "sim": {
+    "x": 24.5,
+    "y": 7.2,
+    "w": 4,
+    "d": 1.6,
+    "block": 0.35
+   }
+  },
+  {
+   "id": "fuel",
+   "type": "drums",
+   "name": "기름통",
+   "pos": [
+    0,
+    0,
+    -5.2
+   ],
+   "size": [
+    2.4,
+    1,
+    1.2
+   ],
+   "hp": 80,
+   "lane": "edge",
+   "balance": "터지면 불",
+   "sim": {
+    "x": 20,
+    "y": -1.0,
+    "w": 2.4,
+    "d": 1.2,
+    "block": 0
+   }
+  }
+ ],
+ "options": {
+  "A": {
+   "name": "해질녘, 화산이 보이는 노을",
+   "note": "멀리 두 화산이 분홍빛으로 물듦(연출 카메라에서 보임). 밝아서 로봇이 잘 보임(추천)"
+  },
+  "B": {
+   "name": "비 오는 밤",
+   "note": "젖은 돌바닥에 가로등 빛 반사, 안개가 가까움. 요로나(물가의 울음) 분위기는 강하지만 어두워 로봇 구분이 조금 어려움"
+  }
+ },
+ "balanceFlags": [
+  "침수 규칙은 부산 항구와 같음. 새로 잴 것 없음",
+  "꽃 가판대는 낮은 엄폐(35%) 규칙, 내구 300(건물 4채 규칙)"
+ ],
+ "hideSpots": [
+  {
+   "cover": "houseL",
+   "x": -13.5,
+   "z": -3.0,
+   "hidesFrom": "오른쪽(상대)"
+  },
+  {
+   "cover": "houseL",
+   "x": -4.5,
+   "z": -3.0,
+   "hidesFrom": "왼쪽(내 편)"
+  },
+  {
+   "cover": "houseR",
+   "x": 4.5,
+   "z": -3.0,
+   "hidesFrom": "오른쪽(상대)"
+  },
+  {
+   "cover": "houseR",
+   "x": 13.5,
+   "z": -3.0,
+   "hidesFrom": "왼쪽(내 편)"
+  },
+  {
+   "cover": "stallL",
+   "x": -7.2,
+   "z": 3.0,
+   "hidesFrom": "오른쪽(상대)",
+   "note": "낮은 엄폐: 하체만 가려짐"
+  },
+  {
+   "cover": "stallR",
+   "x": 7.2,
+   "z": 3.0,
+   "hidesFrom": "왼쪽(내 편)",
+   "note": "낮은 엄폐: 하체만 가려짐"
+  }
+ ],
+ "cinematicCamera": {
+  "_설명": "결정타 연출 카메라가 지나가도 되는 빈 공간(상자 [최소xyz],[최대xyz])",
+  "clear": [
+   {
+    "name": "앞 운하 위",
+    "box": [
+     [
+      -24,
+      0.5,
+      4.4
+     ],
+     [
+      24,
+      30,
+      60
+     ]
+    ]
+   },
+   {
+    "name": "가운데 돌격로 위",
+    "box": [
+     [
+      -20,
+      0.5,
+      -1.3
+     ],
+     [
+      20,
+      30,
+      4.4
+     ]
+    ]
+   },
+   {
+    "name": "회랑 집 위",
+    "box": [
+     [
+      -20,
+      8,
+      -4.6
+     ],
+     [
+      20,
+      30,
+      4.4
+     ]
+    ]
+   }
+  ],
+  "solid": [
+   {
+    "name": "뒤 집 줄",
+    "box": [
+     [
+      -50,
+      0,
+      -14
+     ],
+     [
+      50,
+      12,
+      -6.4
+     ]
+    ]
+   },
+   {
+    "name": "양 끝 건물",
+    "box": [
+     [
+      -30,
+      0,
+      -8
+     ],
+     [
+      -21,
+      16,
+      6
+     ]
+    ]
+   },
+   {
+    "name": "시장 건물",
+    "box": [
+     [
+      21,
+      0,
+      -8
+     ],
+     [
+      32,
+      12,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ "backdrop": {
+  "dem": "mexico-dem.json (코페르니쿠스 GLO-30, 멕시코 계곡 남쪽 54km x 83km, 6칸 묶음: x 174.9m, z 185.2m). 동남동으로 두 화산이 60km 거리. 게임 카메라 끝(약 20km) 안에 들도록 가로 거리를 1/4로 당김(horizontalScale), 높이는 실제 x0.8",
+  "viewpoint_cell": [
+   145,
+   148
+  ],
+  "verticalExaggeration": 0.65,
+  "flatRadius_m": 1800,
+  "blend_m": 1800,
+  "hasSea": false,
+  "terrainStep": 2,
+  "rotationDeg": 108,
+  "cutFront": false,
+  "snowAbove": 4400,
+  "rockAbove": 3600,
+  "forestAbove": 2500,
+  "colors": {
+   "rock": 6970968,
+   "forest": 3824186,
+   "town": 6969936,
+   "snow": 15262952
+  },
+  "city": {
+   "count": 2400,
+   "style": "village",
+   "minDist": 120,
+   "maxDist": 12000,
+   "maxGround_m": 2400,
+   "minGround_m": 2200
+  },
+  "cityTint": 9075312,
+  "seaLevel_m": 2230,
+  "credit": "고도 자료: Copernicus DEM GLO-30 (ESA, 2021), 무료 사용·출처 표기",
+  "horizontalScale": 0.25,
+  "groundOffset_m": 2.0
+ },
+ "runSegments": {
+  "_설명": "윤호 2026-12-21 결정: 탈환 작전 앞 구간은 A(해질녘), 보스 무대는 B(비 오는 밤). 한 도시 안에서 시간이 흐름",
+  "outer": {
+   "option": "A",
+   "state": "occupied"
+  },
+  "inner": {
+   "option": "A",
+   "state": "occupied"
+  },
+  "boss": {
+   "option": "B",
+   "state": "boss"
+  },
+  "liberated": {
+   "option": "A",
+   "state": "liberated"
+  }
+ }
+}
