@@ -146,6 +146,22 @@ input[type=range]{accent-color:var(--am);height:28px}
 @media (max-width:760px){#b3d .top{flex-wrap:wrap;padding:4px 8px;gap:4px 6px}#b3d .top h2{display:none}#b3title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important;order:1}#b3again{order:2}#b3close{order:3}#b3d .top .r{order:4;width:100%;flex-wrap:nowrap;margin-left:0;overflow-x:auto;scrollbar-width:none;gap:6px}#b3d .top .r::-webkit-scrollbar{display:none}#b3d .top .r>*{flex:none}#b3d .bot h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#b3d .fps{min-width:0;font-size:11px;max-width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  #b3d .ords{flex-wrap:wrap;padding:4px 8px;gap:4px}#b3d .ords>span:first-of-type{display:none}#b3d .ords button{padding:6px 8px;font-size:12px}#b3ord{font-size:11px}#b3d .ult{order:-1;margin-left:0;flex:1 1 100%!important;padding:8px!important;font-size:14px!important}#b3d .ords>*{flex:none}
  #b3d .bot{grid-template-columns:1fr 1fr;gap:6px;padding:6px 8px}#b3d .bot .side{padding:4px 6px;font-size:11px}#b3d .bot h3{font-size:12px;margin:0 0 2px}#b3d .bot .pb{margin:1px 0;grid-template-columns:28px 1fr}#b3d .bot .pb small,#b3d .bot .pb .zc{display:none}}
+/* 폰 가로(844×390 등 높이 500 이하): 위 바 1줄 32px, 지시 1줄, 체력 HUD는 3D 화면 아래쪽에 반투명으로 겹쳐 3D 무대를 최대한 넓게 */
+@media (max-height:500px){
+ #b3d.open{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-columns:100%}
+ #b3d .top{flex-wrap:nowrap;padding:2px 6px;gap:4px;grid-row:1}#b3d .top h2,#b3d .qlab,#b3d #b3vol,#b3d .fps{display:none}
+ #b3title{order:0;flex:0 1 auto;min-width:0;max-width:30%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important}
+ #b3d .top .r{order:1;flex:1 1 auto;width:auto;min-width:0;flex-wrap:nowrap;margin-left:auto;justify-content:flex-end;overflow-x:auto;scrollbar-width:none;gap:4px}#b3d .top .r::-webkit-scrollbar{display:none}#b3d .top .r>*{flex:none}
+ #b3again{order:2}#b3close{order:3}
+ #b3d button{min-height:32px;min-width:32px;font-size:12px;padding:0 8px}
+ #b3stage{grid-row:2/4;grid-column:1}
+ #b3d .bot{grid-row:3;grid-column:1;z-index:2;align-self:end;pointer-events:none;border-top:0;padding:0 6px 4px;gap:6px;grid-template-columns:minmax(0,230px) minmax(0,230px);justify-content:space-between;background:none}
+ #b3d .bot .side{padding:2px 6px;font-size:10px;background:rgba(12,19,29,.72);backdrop-filter:blur(2px)}#b3d .bot h3{font-size:11px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #b3d .bot .pb{margin:0;gap:4px;grid-template-columns:26px 1fr;line-height:1.15}#b3d .bot .pb .bar{height:4px}#b3d .bot .pb small,#b3d .bot .pb .zc{display:none}
+ #b3d .ords{grid-row:4;flex-wrap:nowrap;padding:2px 6px;gap:4px;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--ln)}#b3d .ords::-webkit-scrollbar{display:none}#b3d .ords>*{flex:none}
+ #b3d .ords>span:first-of-type{display:none}#b3ord{font-size:11px}#b3d .ult{order:0;margin-left:auto;flex:none!important;padding:0 14px!important;font-size:13px!important}
+ #b3pit{max-height:calc(100% - 8px);padding:8px 10px}#b3pit button{min-height:36px}
+}
 </style></head>
 <body>
 <header>
