@@ -1319,8 +1319,8 @@ async function open3D(){
  TEAM[CUR]=snapBuild();const my=TEAM.map((t,i)=>{loadBuild(t);const sp=snapSprite();return{name:(i+1)+'호',spec:b3Spec(t),build:{...buildOf(t),area:sp.area},hp:null,dead:false}});loadBuild(TEAM[CUR]);
  const order=[ENEMY_K,...Object.keys(ENEMY).filter(k=>k!==ENEMY_K)];
  const en=order.map(k=>{const E=ENEMY[k],sp=captureEnemy(E);return{key:k,name:E.label,spec:b3Spec({legs:E.b.legs,body:E.b.body,equip:[{key:E.b.weapon}],shield:E.b.shield},E.paint),build:{...E.b,area:sp.area,headGrade:3},hp:null,dead:false}});loadBuild(TEAM[CUR]);
- const scene=new T.Scene();scene.background=new T.Color(0x05090f);scene.fog=new T.Fog(0x05090f,26,60);
- if(map){const E=map.env;scene.background=new T.Color(E.background);const ff=E.fog.backdropFar||E.fog.far;scene.fog=new T.Fog(E.fog.color,E.fog.near*SC3*1.6,ff*SC3)}
+ const scene=new T.Scene();scene.background=new T.Color(0x05090f);scene.fog=new T.Fog(0x05090f,36,80);   // 60m 경기장 전체를 볼 때 카메라가 약 30 떨어져도 로봇이 안개에 안 묻히게
+ if(map){const E=map.env;scene.background=new T.Color(E.background);const ff=E.fog.backdropFar||E.fog.far;scene.fog=new T.Fog(E.fog.color,Math.max(36,E.fog.near*SC3*1.6),ff*SC3)}
  const lights=[new T.DirectionalLight(0xffffff,2.4),new T.DirectionalLight(0x9fc4ff,1.6),new T.AmbientLight(0xffffff,.85)];
  lights[0].position.set(-6,10,7);lights[1].position.set(5,4,-8);for(const l of lights){l.layers.enable(L3);scene.add(l)}
  let dome=null,domeObjs;if(map){scene.add(map.root);const G=map.groups;domeObjs=[G.ground,G.backdrop,G.edge,G.water].filter(Boolean)}else{const n0=scene.children.length;dome=buildDome(scene);domeObjs=scene.children.slice(n0)}
@@ -1657,7 +1657,8 @@ function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w
  g.fillStyle='rgba(12,19,29,.92)';g.fillRect(x,y,pw,48);g.strokeStyle='#2c4a63';g.lineWidth=1;g.strokeRect(x+.5,y+.5,pw-1,47);g.fillStyle=left?'#7fe8ff':'#ff5a4a';g.fillRect(left?x:x+pw-3,y,3,48);g.textAlign=left?'left':'right';const tx=left?x+12:x+pw-12;
  g.font='600 19px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle='#eef6fc';g.fillText(r.name,tx,y+22);g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='#f2b134';g.fillText(`${'★'.repeat(Math.min(5,Math.round(st/3)||0))}  ${st}성 · ${R.spec.legs}·${R.spec.body}`,tx,y+40);g.textAlign='center'}
 function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0;const ty=asp>1.6?2.2:1.7;
- if(asp<1.1){const [xa]=w3(S.A.x,S.A.y),[xb]=w3(S.B.x,S.B.y);hw=Math.min(full,Math.max(3.4,Math.abs(xa-xb)/2+2.2));cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2))}
+ // 경기장이 60m로 넓어져(2026-12-20) 가로 화면도 두 로봇을 따라감: 가까우면 예전 40m 전체 화면만큼, 멀어지면 경기장 전체까지 넓힘
+ {const [xa]=w3(S.A.x,S.A.y),[xb]=w3(S.B.x,S.B.y),mn=asp<1.1?3.4:Math.min(full,(20+4.5)*SC3);hw=Math.min(full,Math.max(mn,Math.abs(xa-xb)/2+(asp<1.1?2.2:4.5)*SC3/.41));cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2))}
  const d=hw/(tv*asp)+.8,el=15*Math.PI/180;return{hw,cx,ty,tv,asp,pos:new T.Vector3(cx,ty+Math.sin(el)*d,Math.cos(el)*d),look:new T.Vector3(cx,ty,0)}}
 // 연출 카메라가 건물·엄폐물 속으로 들어가지 않게: 보는 곳→카메라 사이를 막는 상자가 있으면 그 앞으로 당기고, 너무 가까우면 상자 위로 올림
 function camBoxes3(){const b=B3;if(b.camBox&&b.t-b.camBoxT<.5)return b.camBox;const out=[];

@@ -147,10 +147,11 @@ function newRound(R, A, Bt, map, opts) {
 function useW(R, rb) { const f = R.무기_파손.파괴후_남는_화력 || 0; return rb.weapons.filter(w => w.hp > 0 || f > 0); }
 function makeBuildings(R, map) { // 경기장 가운데쪽에 건물을 고르게 둠 (양쪽 대칭)
   const C = R.밸런스.맵.도시, L = R.밸런스.경기장.길이, out = [];
-  if (map === '부산') { // 맵 스레드 배치(40m 폭)를 그대로 옮김: 뒷줄 건물 4채 + 앞줄 낮은 컨테이너(바다 옆)
+  if (map === '부산') { // 맵 스레드 배치(맵_폭_m, 60m)를 그대로 옮김: 뒷줄 건물 4채 + 앞줄 낮은 컨테이너(바다 옆)
     const P = R.밸런스.맵.부산;
-    for (const x of P.건물_x) out.push({ x: L * (x + 20) / 40, hp: P.내구도, max: P.내구도 });
-    if (P.앞줄_켜기) for (const x of P.앞줄_x) out.push({ x: L * (x + 20) / 40, hp: P.앞줄_내구도, max: P.앞줄_내구도, low: true });
+    const MW = P.맵_폭_m || 40;
+    for (const x of P.건물_x) out.push({ x: L * (x + MW / 2) / MW, hp: P.내구도, max: P.내구도 });
+    if (P.앞줄_켜기) for (const x of P.앞줄_x) out.push({ x: L * (x + MW / 2) / MW, hp: P.앞줄_내구도, max: P.앞줄_내구도, low: true });
     return out;
   }
   const n = C.건물_수;
@@ -232,6 +233,10 @@ function desiredDist(R, F, i) {
   if (rb.style === '저격수') d *= 1.15;
   if (rb.style === '돌격대장') d *= 0.7;
   if (rb.style === '유격대') { d = me.osc % 3.5 < 2 ? Math.min(d, ref * 0.5) : d * 1.1; }
+  // 거리 유지: 원거리 기체는 근접 상대의 사거리 + 여유 밖에 머묾(상대가 더 빠르면 더 멀리)
+  const ob = F.r[1 - i], oMelee = useW(R, ob).filter(w => w.line === '근접');
+  if (alive.length && !alive.some(w => w.line === '근접') && oMelee.length) {
+    const E = R.밸런스.경기장; d = Math.max(d, Math.max(...oMelee.map(w => w.range)) + (E.근접_안전_여유 || 0) + (ob.speed > rb.speed ? 3 : 0)); }
   if (me.policy === '붙어라') d = Math.max(8, d * 0.5);
   if (me.policy === '벌려라') d = Math.max(d, range);
   return Math.max(8, d);

@@ -5,7 +5,10 @@
 (function (root) {
 // SIM-START
 const C = {
-  arena: 40, depth: 8.4, dt: 0.05, maxT: 90,
+  // 2026-12-20 경기장 1.5배(40×8.4m → 60×12.6m): 기동·추격·거리 조절 공간 확보. 엄폐물 자리도 같은 배율(크기는 그대로). config/rules.json 맵.경기장
+  arena: 60, depth: 12.6, dt: 0.05, maxT: 90, spawn: .14,
+  // 거리 유지(카이팅): 원거리 무기는 근접 상대에게 안전거리(근접 사거리 + 여유, 최소 meleeSafe)를 지키고, 막히면 열린 쪽으로 빠짐. config 전투.거리_유지
+  kite: { meleeSafe: 9, margin: 6, fast: 2, band: 1, hold: 2.5, back: .8, look: 5, wall: 3, dirs: 16, lead: .5, charge: 1.3, autoOrder: true },
   // 방향: 하체 방향(이동)과 몸통 방향(조준)이 따로. 맞은 쪽에 따라 장갑·약점 게이지가 달라짐(정면/측면/후면)
   side: { 정면: { deg: 45, armor: 1, gauge: 1 }, 측면: { deg: 135, armor: .7, gauge: 2 }, 후면: { deg: 180, armor: .45, gauge: 3 } },
   fireArc: 60,                                   // 몸통 정면 ±60° 안에 있어야 쏨
@@ -14,10 +17,10 @@ const C = {
   repair: { ratio: .4, broken: .2 },   // 정비 수리(config 정비.수리_회복_비율·완파_부위_수리_회복_비율)
   ult: { start: 5, ratio: .35, gauge: .5, charge: 1.5, dodgeMax: .6, dodgeK: .14 },
   knock: { k: 1.6, legMass: { 이족: 20, 캐터필러: 60 } },   // 대구경에 밀리는 거리 = k × 피해 ÷ 무게
-  // 엄폐물(A 강철 돔 데모판, 맵 스레드 dome-layout.json을 40×8.4m로 옮김). 대구경은 2배, 화학은 1.5배로 부숨
-  covers: [{ id: 'LB', type: 'barrier', x: 10.8, y: 1.8, r: 1.6, hp: 300 }, { id: 'RB', type: 'barrier', x: 29.2, y: 1.8, r: 1.6, hp: 300 },
-    { id: 'LF', type: 'crate', x: 14.8, y: 6.6, r: 1.3, hp: 150 }, { id: 'RF', type: 'crate', x: 25.2, y: 6.6, r: 1.3, hp: 150 },
-    { id: 'DR', type: 'drums', x: 20, y: 0.9, r: 1.0, hp: 40 }],
+  // 엄폐물(A 강철 돔 데모판, 맵 스레드 dome-layout.json을 60×12.6m로 옮김: 가운데 기준 자리 1.5배). 대구경은 2배, 화학은 1.5배로 부숨
+  covers: [{ id: 'LB', type: 'barrier', x: 16.2, y: 2.7, r: 1.6, hp: 300 }, { id: 'RB', type: 'barrier', x: 43.8, y: 2.7, r: 1.6, hp: 300 },
+    { id: 'LF', type: 'crate', x: 22.2, y: 9.9, r: 1.3, hp: 150 }, { id: 'RF', type: 'crate', x: 37.8, y: 9.9, r: 1.3, hp: 150 },
+    { id: 'DR', type: 'drums', x: 30, y: 1.35, r: 1.0, hp: 40 }],
   legs: {
     이족: { load: 60, hp: 80, armor: 20, spd: 4.0, strafe: 3.0, turn: 360, area: [.45, .20, .22, .13] },
     캐터필러: { load: 100, hp: 150, armor: 60, spd: 1.8, strafe: 1.0, turn: 60, area: [.35, .38, .17, .10] },
@@ -30,11 +33,12 @@ const C = {
   head: { wt: 5, hp: 60, armor: 15 },
   // 2026-12-20 config/rules.json(밸런스.하체·바디·무기, 탄창, 관통, 상성)에 맞춤. 거리·속도(m, m/초)는 이 2D 경기장 단위라 그대로 둠. 장갑·관통 mm는 3성 기준
   weaponArmor: { 원거리: 5, 한손: 30, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정)
+  // 2026-12-20 2D 보정(config 전투.2D_보정): 맵 1.5배·카이팅 뒤 무기별 승률 부식포 84%·검 35% → 부식포 피해 42→28(장갑 무시라 2D에서 유독 셈), 검 피해 34→40
   weapons: {
     말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 80, dmg: 12, rof: 3, mag: 45, reload: 3, pen: [96, 48], range: 24, speed: 40, acc: .85, pref: 8 },
     대포: { name: '천둥포', kind: '대구경', wt: 50, hp: 80, dmg: 61, rof: .59, mag: 4, reload: 6, pen: [218, 218], range: 60, speed: 120, acc: .8, pref: 30 },
-    검: { name: '한손검', kind: '근접', hands: 1, wt: 20, hp: 120, dmg: 34, rof: 1.25, mag: 0, reload: 0, pen: [120, 120], range: 3, speed: 0, acc: .9, pref: 1.5 },
-    부식포: { name: '부식포', kind: '화학', wt: 25, hp: 80, dmg: 42, rof: .91, mag: 15, reload: 4, pen: null, range: 20, speed: 30, acc: .8, pref: 14, grade: 3, headGauge: 2, stack: .03, stackMax: 20 },
+    검: { name: '한손검', kind: '근접', hands: 1, wt: 20, hp: 120, dmg: 40, rof: 1.25, mag: 0, reload: 0, pen: [120, 120], range: 3, speed: 0, acc: .9, pref: 1.5 },
+    부식포: { name: '부식포', kind: '화학', wt: 25, hp: 80, dmg: 28, rof: .91, mag: 15, reload: 4, pen: null, range: 20, speed: 30, acc: .8, pref: 14, grade: 3, headGauge: 2, stack: .03, stackMax: 20 },
     박치기: { name: '박치기', kind: '근접', wt: 0, hp: 1, dmg: 12, rof: 1, mag: 0, reload: 0, pen: [30, 30], range: 2, speed: 0, acc: .8, pref: 1 },
   },
   ammo: {
@@ -101,23 +105,23 @@ function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
 function brain(bot) { return C.headGrade[bot.t.head > 0 || bot.hp.head <= 0 ? 1 : (bot.b.headGrade || 3)]; }
 function headMul(bot, k) { return (bot.hp.head <= 0 ? C.headDead[k] : 1) * (bot.t.head > 0 ? C.headStun[k] : 1); }
 
-// 도시 맵(서울 도심·부산 항구): 맵 스레드 layout.json의 엄폐물을 전투 좌표(x 0~40, y 0~8.4)로 옮김. w×d 상자 판정.
+// 도시 맵(서울 도심·부산 항구): 맵 스레드 layout.json의 엄폐물을 전투 좌표(x 0~60, y 0~12.6)로 옮김. 전투 x = layout x + 30, y = layout z + 6.3. w×d 상자 판정.
 // 규칙은 config/rules.json 밸런스.맵.도시·부산 (BALANCE.md 16·22장): 건물 4채 내구 300, 앞줄 낮은 엄폐물은 35%만 가림
 const MAPS = {
   city: { rule: 'city', covers: [
-    { id: 'shopL', type: 'shop2f', x: 11, y: 0.6, w: 7, d: 2.4, hp: 300, block: 1 }, { id: 'shopR', type: 'shop2f', x: 29, y: 0.6, w: 7, d: 2.4, hp: 300, block: 1 },
-    { id: 'busL', type: 'busStop', x: 15, y: 7.5, w: 3.2, d: 1.2, hp: 300, block: .35 }, { id: 'busR', type: 'busStop', x: 25, y: 7.5, w: 3.2, d: 1.2, hp: 300, block: .35 },
-    { id: 'carL', type: 'car', x: 3, y: 8.0, w: 4.2, d: 1.8, hp: 200, block: .35 }] },
-  busan: { rule: 'city', water: 8.8, covers: [
-    { id: 'stackL', type: 'containerStack', x: 13.5, y: 1.0, w: 6.1, d: 2.44, hp: 300, block: 1 }, { id: 'stackR', type: 'containerStack', x: 26.5, y: 1.0, w: 6.1, d: 2.44, hp: 300, block: 1 },
-    { id: 'tankL', type: 'storageTank', x: 5.5, y: 1.2, w: 3.2, d: 3.2, hp: 300, block: 1 }, { id: 'tankR', type: 'storageTank', x: 34.5, y: 1.2, w: 3.2, d: 3.2, hp: 300, block: 1 },
-    { id: 'openL', type: 'openTop', x: 10, y: 7.2, w: 6.1, d: 2.44, hp: 150, block: .35 }, { id: 'openR', type: 'openTop', x: 30, y: 7.2, w: 6.1, d: 2.44, hp: 150, block: .35 }] } };
+    { id: 'shopL', type: 'shop2f', x: 16.5, y: 0.9, w: 7, d: 2.4, hp: 300, block: 1 }, { id: 'shopR', type: 'shop2f', x: 43.5, y: 0.9, w: 7, d: 2.4, hp: 300, block: 1 },
+    { id: 'busL', type: 'busStop', x: 22.5, y: 11.25, w: 3.2, d: 1.2, hp: 300, block: .35 }, { id: 'busR', type: 'busStop', x: 37.5, y: 11.25, w: 3.2, d: 1.2, hp: 300, block: .35 },
+    { id: 'carL', type: 'car', x: 4.5, y: 12.0, w: 4.2, d: 1.8, hp: 200, block: .35 }] },
+  busan: { rule: 'city', water: 13.0, covers: [
+    { id: 'stackL', type: 'containerStack', x: 20.25, y: 1.5, w: 6.1, d: 2.44, hp: 300, block: 1 }, { id: 'stackR', type: 'containerStack', x: 39.75, y: 1.5, w: 6.1, d: 2.44, hp: 300, block: 1 },
+    { id: 'tankL', type: 'storageTank', x: 8.25, y: 1.8, w: 3.2, d: 3.2, hp: 300, block: 1 }, { id: 'tankR', type: 'storageTank', x: 51.75, y: 1.8, w: 3.2, d: 3.2, hp: 300, block: 1 },
+    { id: 'openL', type: 'openTop', x: 15, y: 10.8, w: 6.1, d: 2.44, hp: 150, block: .35 }, { id: 'openR', type: 'openTop', x: 45, y: 10.8, w: 6.1, d: 2.44, hp: 150, block: .35 }] } };
 // 건물 = 탄이 엄폐물에 주는 피해 배율, 관통 = 뒤의 로봇에게 들어가는 비율, 넘김 = 위로 넘어가 엄폐를 무시할 확률
 const MATCHUP = { 근접: '대구경', 대구경: '화학', 화학: '소구경', 소구경: '근접', 미사일: '소구경' };
 const CITY_RULE = { 소구경: { b: .3, p: 0 }, 대구경: { b: 2, p: .8 }, 미사일: { b: 1.5, p: .35, over: .5 }, 화학: { b: .3, p: .25 }, 근접: { b: 0, p: 1 } };
 function create(buildA, buildB, seed, opt) {
   const R = rng(seed == null ? (Math.random() * 1e9) | 0 : seed);
-  const A = makeBot(buildA, 5, 1), B = makeBot(buildB, C.arena - 5, -1);
+  const A = makeBot(buildA, C.arena * C.spawn, 1), B = makeBot(buildB, C.arena * (1 - C.spawn), -1);
   const M = opt && MAPS[opt.map];
   return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0, ultOn: !!(opt && opt.ult),
     covers: (M ? M.covers : C.covers).map(c => ({ ...c, r: c.r || Math.max(c.w, c.d) / 2, max: c.hp })) };
@@ -244,7 +248,7 @@ function shoot(S, a, b, aw, bw, w) {
   if (w.kind === '화학') {
     const gi = Math.round(w.grade * 2) - 1, pct = C.corrode.pct[gi], n = C.corrode.cells[gi], Z = b.zone[part];
     for (let k = 0; k < n; k++) { const zz = Z[(cell + k) % C.zones]; zz.c = Math.max(zz.c, pct); zz.t = C.corrode.hold; } gaugeMul = part === 'head' ? w.headGauge : 1;
-    b.corr = Math.min(w.stack * w.stackMax, (b.corr || 0) + w.stack);
+    b.corr = Math.min(w.stack * w.stackMax, (b.corr || 0) + w.stack); b.corrT = C.corrode.hold;   // 받는 피해 스택: 6초 동안 화학에 안 맞으면 초기화(config 부식.회복_대기_초, balance/engine.js와 같음)
     ev.res = 'chem';
   } else {
     const isAP = w.kind !== '근접' && ammo.angle;
@@ -260,14 +264,34 @@ function shoot(S, a, b, aw, bw, w) {
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
   if (w.kind === '대구경') {   // 넉백: 무거울수록 덜 밀림. 벽(돔 가장자리)에 막힘
     const mass = b.ld.tot + C.knock.legMass[b.b.legs], push = C.knock.k * dmg / mass, ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1);
-    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water && b.y > 6 ? uy * push + push * .3 : uy * push))); ev.push = push;
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water && b.y > S.water - 2.8 ? uy * push + push * .3 : uy * push))); ev.push = push;
     if (S.water && b.y > S.water && !b.dead) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.drown = true; S.events.push({ t: S.time, type: 'drown', who: bw }); } }
+}
+
+// 지금 쓰는 무기(살아 있는 첫 무기, 다 부서지면 박치기)
+function curW(bot) { const g = bot.guns.find(x => bot.hp[x.part] > 0); return g ? g.w : C.weapons.박치기; }
+function botSpd(bot) { return bot.L.spd * (C.bodyMove[bot.b.body] || 1) * (1 - bot.ld.spdCut) * (bot.hp.legs <= 0 ? (bot.b.legs === '이족' ? 0 : .4) : 1); }
+// 원거리가 근접 상대에게 지킬 안전거리
+function safeDist(a, b) { const K = C.kite; return Math.max(K.meleeSafe, curW(b).range + K.margin) + (botSpd(b) > botSpd(a) ? K.fast : 0); }
+// 빠질 방향 고르기: 16방향 중 look m 앞 지점이 상대에게서 가장 멀고, 벽·엄폐물에 막히지 않는 쪽. 앞 방향 유지에 가산점(떨림 방지)
+function escapeDir(S, a, b, ymax) {
+  const K = C.kite; let best = 0, bs = -1e9;
+  for (let i = 0; i < K.dirs; i++) {
+    const ang = i / K.dirs * Math.PI * 2, px = a.x + Math.cos(ang) * K.look, py = a.y + Math.sin(ang) * K.look;
+    const cx = Math.max(1, Math.min(C.arena - 1, px)), cy = Math.max(1, Math.min(ymax, py));
+    const clear = Math.min(cx - 1, C.arena - 1 - cx, cy - 1, ymax - cy);
+    let sc = Math.hypot(cx - b.x, cy - b.y) - Math.max(0, K.wall - clear) * 1.5 - Math.hypot(cx - px, cy - py) * 1.5;
+    for (const c of S.covers) { if (c.hp <= 0) continue; const ex = Math.max(0, Math.abs(cx - c.x) - (c.w ? c.w / 2 : c.r)), ey = Math.max(0, Math.abs(cy - c.y) - (c.w ? c.d / 2 : c.r)); if (Math.hypot(ex, ey) < .8) sc -= 3; }
+    if (a.fleeA != null) sc += Math.cos(ang - a.fleeA) * .8;
+    if (sc > bs) { bs = sc; best = ang; } }
+  return (a.fleeA = best);
 }
 
 function stepBot(S, a, b, aw, bw, dt) {
   if (a.dead) return;
   for (const k in a.t) if (a.t[k] > 0) a.t[k] = Math.max(0, a.t[k] - dt);
   if (a.t.head > 0) a.st.headStunT += dt;
+  if (a.corrT > 0) { a.corrT -= dt; if (a.corrT <= 0) a.corr = 0; }
   for (const k in a.zone) for (const z of a.zone[k]) { if (z.hit > 0) z.hit -= dt; if (z.t > 0) z.t -= dt; else if (z.c > 0) z.c = Math.max(0, z.c - C.corrode.regen * dt); }
   if (a.orderT > 0) { a.orderT -= dt; if (a.orderT <= 0) a.order = null; }
   const d = dist(a, b), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기, br = brain(a);
@@ -275,14 +299,21 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.ultCharge > 0) { a.ultCharge -= dt; a.vx = a.vy = 0; a.moving = false; a.hT = turnTo(a.hT, angTo(a, b), Math.PI * dt); if (a.ultCharge <= 0) ultHit(S, aw); return; }   // 조준 포격: 1.5초 동안 서서 조준
   const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? 0 : .4) : 1, stop = a.t.leg > 0 ? 0 : 1;
   const bm = C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1);
-  const toE = angTo(a, b), away = toE + Math.PI;
-  // 어디로 갈지(목표 지점) 고르기
-  let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
-  const meleeMe = w.kind === '근접', allReload = alive.length && alive.every(g => g.reloadT > 0);
+  const toE = angTo(a, b), away = toE + Math.PI, K = C.kite;
+  // 상대가 지금 쓰는 무기(살아 있는 첫 무기, 다 부서지면 박치기)와 속도
+  const ow = curW(b), meleeMe = w.kind === '근접', meleeOp = ow.kind === '근접', allReload = alive.length && alive.every(g => g.reloadT > 0);
   const losing = a.hp.body / a.max.body < .4 && b.hp.body / b.max.body > a.hp.body / a.max.body + .15;
+  // 원거리 무기의 거리 기준: 근접 상대에게는 안전거리 = max(최소 안전거리, 상대 근접 사거리 + 여유), 상대가 나보다 빠르면 더 멀리
+  const safe = !meleeMe && meleeOp ? safeDist(a, b) : 0;
+  if (!meleeMe) pref = Math.max(pref, safe);
+  // 어디로 갈지(목표 지점) 고르기. flee = 목표 지점 대신 열린 쪽으로 빠짐(escapeDir)
+  let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리', flee = false, sprint = false, spdMul = 1;
   if (a.order === '붙어라') { pref = 1.5; gx = b.x; gy = b.y; mode = '붙기'; }
-  else if (a.order === '벌려라') { gx = a.x + Math.cos(away) * 20; gy = a.y + Math.sin(away) * 20; mode = '벌리기'; }
-  else if (a.order === '돌아라' || (br.smart >= .3 && a.L.turn > b.L.turn && !meleeMe && !losing)) {   // 상대 옆·뒤로 돌아 들어감
+  else if (a.order === '벌려라') {   // 지시: 돌아서 달려 사거리 끝까지 벌림(후퇴 감속 없음). 벽에 막히면 열린 쪽으로
+    pref = Math.max(pref, safe + 4, Math.min(w.range * .9, C.arena * .6));
+    if (d < pref) { flee = true; sprint = true; } mode = '벌리기'; }
+  else if (!meleeMe && safe && d < pref - K.band) { flee = true; mode = '후퇴'; }   // 근접 상대가 안전거리 안으로 → 쏘면서 열린 쪽으로 빠짐
+  else if (a.order === '돌아라' || (br.smart >= .3 && a.L.turn > b.L.turn && !meleeMe && !meleeOp && !losing)) {   // 상대 옆·뒤로 돌아 들어감(근접 상대에게는 스스로 하지 않음)
     const r = Math.max(pref, 4), back = b.hT + Math.PI, s = wrap(angTo(b, a) - back) > 0 ? 1 : -1;
     const tgt = back + s * Math.max(0, Math.abs(wrap(angTo(b, a) - back)) - .5);
     gx = b.x + Math.cos(tgt) * r; gy = b.y + Math.sin(tgt) * r; mode = '돌기'; }
@@ -293,16 +324,23 @@ function stepBot(S, a, b, aw, bw, dt) {
       if (cs) { const ca = Math.atan2(cs.y - b.y, cs.x - b.x), ux = Math.cos(ca), uy = Math.sin(ca);
         const rr = cs.w ? Math.min(cs.w / 2 / Math.max(1e-3, Math.abs(ux)), cs.d / 2 / Math.max(1e-3, Math.abs(uy))) : cs.r;   // 상자는 상대 반대쪽 면 바로 뒤
         gx = cs.x + ux * (rr + 1.2); gy = cs.y + uy * (rr + 1.2); mode = '엄폐'; }
-      else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
+      else { flee = true; mode = '도주'; } } }
+  else if (meleeMe) {   // 근접: 상대가 빠지는 쪽을 앞질러 막음(이동 예측). 멀면 돌진(가속)
+    const lt = Math.min(1.2, d / Math.max(1, spd)) * K.lead; gx = b.x + b.vx * lt - Math.cos(toE) * pref; gy = b.y + b.vy * lt - Math.sin(toE) * pref; mode = '돌진';
+    if (d > 4) spdMul = K.charge; }
+  else if (d < pref - K.band) { flee = true; mode = '후퇴'; }   // 원거리끼리: 내 거리보다 가까우면 빠짐
+  else if (d < pref + K.hold) { gx = a.x; gy = a.y; }          // 알맞은 거리: 제자리에서 옆걸음만
   a.mode = mode;
-  gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
+  const ymax = S.water ? Math.min(C.depth - 1, S.water - .8) : C.depth - 1;   // 물가: 스스로는 바다 0.8m 앞에서 멈춤
+  gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(ymax, gy));
   // 속도 = 목표 쪽 + 옆걸음(회피)
   let vx = 0, vy = 0; const gd = Math.hypot(gx - a.x, gy - a.y);
-  if (gd > .6) { vx = (gx - a.x) / gd * spd; vy = (gy - a.y) / gd * spd; }
-  if (mode === '거리' || mode === '돌기' || a.order === '피해라') {
-    const st = a.L.strafe * bm * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
+  if (flee) { const fa = escapeDir(S, a, b, ymax), m = spd * (sprint ? 1 : K.back); vx = Math.cos(fa) * m; vy = Math.sin(fa) * m; }
+  else { a.fleeA = null; if (gd > .6) { vx = (gx - a.x) / gd * spd * spdMul; vy = (gy - a.y) / gd * spd * spdMul; } }
+  if (mode === '거리' || mode === '돌기' || mode === '후퇴' || a.order === '피해라') {   // 후퇴 중에도 옆걸음을 섞어 탄을 피함(절반)
+    const st = a.L.strafe * bm * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1) * (mode === '후퇴' ? .5 : 1), pa = toE + Math.PI / 2 * a.zdir;
     vx += Math.cos(pa) * st; vy += Math.sin(pa) * st;
-    if ((a.y < 1.6 && Math.sin(pa) < 0) || (a.y > C.depth - 1.6 && Math.sin(pa) > 0) || S.R() < dt * .25) a.zdir *= -1; }
+    if ((a.y < 1.6 && Math.sin(pa) < 0) || (a.y > ymax - .6 && Math.sin(pa) > 0) || S.R() < dt * .25) a.zdir *= -1; }
   // 하체는 움직이는 방향으로 돌고(하체 회전 속도), 캐터필러는 돌아가는 동안 느림
   const vm = Math.hypot(vx, vy);
   if (vm > .2) { a.hL = turnTo(a.hL, Math.atan2(vy, vx), a.L.turn * Math.PI / 180 * dt);
@@ -389,7 +427,7 @@ function ultHit(S, who) {
   a.st.dealt += dealt; a.st.ult = dealt;
   const ev = { t: S.time, type: 'ultHit', who, kind, dmg: Math.round(dealt), dodge: Math.round(dodge * 100), fin: b.dead, ax0, ay0, ax: a.x, ay: a.y, bx0: b.x, by0: b.y };
   if (push && !b.dead) { const ux = (b.x - a.x) / (dist(a, b) || 1), uy = (b.y - a.y) / (dist(a, b) || 1);
-    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + uy * push + (S.water && b.y > 6 ? push * .3 : 0))); ev.push = push; ev.bx = b.x; ev.by = b.y;
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + uy * push + (S.water && b.y > S.water - 2.8 ? push * .3 : 0))); ev.push = push; ev.bx = b.x; ev.by = b.y;
     if (S.water && b.y > S.water) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.fin = true; ev.drown = true; } }
   S.events.push(ev); if (ev.drown) S.events.push({ t: S.time, type: 'drown', who: bw });
 }
@@ -409,17 +447,18 @@ function aiUlt(S, who) {
   if (ultGood(S, who)) ult(S, who);
 }
 
-/* AI의 이동 지시: 재장전 중에 상대가 가까우면 "벌려라", 근접이면 "붙어라" */
+/* AI의 이동 지시: 원거리인데 근접 상대가 안전거리 안으로 들어오면 "벌려라", 재장전 중에 상대가 가까우면 "벌려라", 근접이면 "붙어라" */
 function aiOrders(S, who) {
   aiUlt(S, who);
   const a = S[who], b = S[who === 'A' ? 'B' : 'A'];
   if (a.ordersLeft <= 0 || a.order) return;
   const br = brain(a); if (!br.auto) return;
-  const d = dist(a, b);
-  if (a.w.kind === '근접' && d > 10 && b.reloadT > 0) order(S, who, '붙어라');
-  else if (a.reloadT > 0 && d < 10 && a.w.kind !== '근접') order(S, who, '벌려라');
-  else if (br.timing && b.w.kind === '대구경' && b.reloadT <= 0 && b.cd < .4 && d > 15 && a.w.kind !== '대구경') order(S, who, '피해라');
-  else if (!br.timing && b.w.kind === '대구경' && b.reloadT <= 0 && d > 15 && a.w.kind !== '대구경') order(S, who, '피해라');
+  const d = dist(a, b), mw = curW(a), ow = curW(b), meleeMe = mw.kind === '근접';
+  if (meleeMe && d > 10 && b.reloadT > 0) order(S, who, '붙어라');
+  else if (C.kite.autoOrder && !meleeMe && ow.kind === '근접' && d < safeDist(a, b) - 1 && botSpd(a) > 0 && a.t.leg <= 0) order(S, who, '벌려라');
+  else if (a.reloadT > 0 && d < 10 && !meleeMe) order(S, who, '벌려라');
+  else if (br.timing && ow.kind === '대구경' && b.reloadT <= 0 && b.cd < .4 && d > 15 && mw.kind !== '대구경') order(S, who, '피해라');
+  else if (!br.timing && ow.kind === '대구경' && b.reloadT <= 0 && d > 15 && mw.kind !== '대구경') order(S, who, '피해라');
 }
 
 function run(buildA, buildB, seed, opts = {}) {
