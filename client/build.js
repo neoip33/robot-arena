@@ -14,7 +14,7 @@ const platform = arg('platform') || 'win32';
 // 1) 게임 파일 복사. 개발용 시안(model-compare, maps)과 큰 원본 소리는 넣지 않는다
 fs.rmSync(GAME, { recursive: true, force: true });
 const copy = (from, to = from) => fs.cpSync(path.join(ROOT, from), path.join(GAME, to), { recursive: true });
-for (const f of ['assembly-3d.html', 'battle-sim.js', 'sound3.js', 'garage.js', 'vendor', 'models', 'maps']) copy('prototype/' + f);
+for (const f of ['assembly-3d.html', 'battle-sim.js', 'sound3.js', 'garage.js', 'mecha-one.html', 'mecha-one', 'vendor', 'models', 'maps']) copy('prototype/' + f);
 copy('config');
 copy('robot-parts.json');
 copy('assets/sounds/sound-map.json');

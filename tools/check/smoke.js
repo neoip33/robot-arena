@@ -31,6 +31,7 @@ const server = http.createServer((req, res) => {
 const PAGES = [
   ...(SITE ? [{ url: '/index.html', name: '플레이 판 첫 화면', wait: 1000 }, { url: '/v1.html', name: '2D 게임(v1.1)', wait: 4000 }] : [{ url: '/index.html', name: '2D 게임(v1.1)', wait: 4000 }]),
   { url: '/prototype/assembly-3d.html', name: '3D 조립 화면', wait: 6000, extra: battle3d },
+  { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
   { url: '/reference/assembly-ultimate.html', name: '조립 궁극기 시안', wait: 3000 },
@@ -67,6 +68,27 @@ async function battle3d(page, errs, tag) {
   await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
   if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
   else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
+}
+
+async function mechaOne(page, errs, tag) {
+  // 무기 붙이기 → 조립 연출 건너뛰기 → 전투 15초 → 몸통을 부숴 결과 화면 → 다시 싸우기
+  const ok = await page.waitForFunction(() => window.__M && __M.mode === 'hangar', null, { timeout: 60000 }).then(() => true, () => false);
+  if (!ok) { errs.push('한 대 데모 격납고가 열리지 않음'); return; }
+  await page.evaluate(() => __M.snap());
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { __M.assemble(); __M.skip(); });
+  await page.locator('#go').click();
+  const f = await page.waitForFunction(() => __M.mode === 'fight', null, { timeout: 60000 }).then(() => true, () => false);
+  if (!f) { errs.push('한 대 데모 전투가 시작되지 않음'); return; }
+  await page.waitForTimeout(15000);
+  await page.screenshot({ path: path.join(OUT, `mecha-one-fight-${tag}.png`) });
+  await page.evaluate(() => __M.hit('B', 'torso', 999, true));
+  const r = await page.waitForFunction(() => __M.mode === 'result', null, { timeout: 30000 }).then(() => true, () => false);
+  if (!r) { errs.push('한 대 데모 결과 화면이 안 나옴'); return; }
+  await page.locator('#again').click();
+  const again = await page.waitForFunction(() => __M.mode === 'fight' && !__M.B.dead, null, { timeout: 60000 }).then(() => true, () => false);
+  if (!again) errs.push('다시 싸우기가 안 됨');
+  else console.log('      한 대 데모: 붙이기·조립·전투·결과·다시 싸우기 통과');
 }
 
 (async () => {
