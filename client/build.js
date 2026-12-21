@@ -3,6 +3,7 @@
 // 2) Electron으로 윈도우용 프로그램을 만들어 client/out/로봇투기장-데모-윈도우.zip 으로 묶음
 // 옵션: --stage-only  복사만 (npm start로 바로 켜 볼 때)
 //       --platform=linux|darwin|win32  다른 운영체제용 (기본 win32)
+//       --webview  작은 윈도우판(약 40MB): 윈도우에 들어 있는 Edge WebView2로 띄움. Go 1.22 이상 필요(webview/main.go)
 'use strict';
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
@@ -13,7 +14,7 @@ const platform = arg('platform') || 'win32';
 // 1) 게임 파일 복사. 개발용 시안(model-compare, maps)과 큰 원본 소리는 넣지 않는다
 fs.rmSync(GAME, { recursive: true, force: true });
 const copy = (from, to = from) => fs.cpSync(path.join(ROOT, from), path.join(GAME, to), { recursive: true });
-for (const f of ['assembly-3d.html', 'battle-sim.js', 'sound3.js', 'vendor']) copy('prototype/' + f);
+for (const f of ['assembly-3d.html', 'battle-sim.js', 'sound3.js', 'garage.js', 'vendor', 'models', 'maps']) copy('prototype/' + f);
 copy('config');
 copy('robot-parts.json');
 copy('assets/sounds/sound-map.json');
@@ -31,15 +32,30 @@ walk(GAME);
 console.log(`게임 파일 복사: client/game/ (파일 ${n}개, ${(bytes / 1048576).toFixed(1)}MB)`);
 if (process.argv.includes('--stage-only')) process.exit(0);
 
+// 2-가) 작은 윈도우판: 게임 파일을 exe 안에 넣음. 크롬을 통째로 넣지 않아 Electron판(약 175MB)보다 훨씬 작음
+if (process.argv.includes('--webview')) {
+  const WV = path.join(HERE, 'webview'), wg = path.join(WV, 'game'), dir = path.join(OUT, 'RobotArena-Demo-small');
+  fs.rmSync(wg, { recursive: true, force: true }); fs.cpSync(GAME, wg, { recursive: true });
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  execFileSync('go', ['build', '-trimpath', '-ldflags', `-H windowsgui -s -w -X main.version=${sha}`, '-o', path.join(dir, 'RobotArena.exe'), '.'],
+    { cwd: WV, stdio: 'inherit', env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' } });
+  fs.writeFileSync(path.join(dir, '읽어 주세요.txt'), '로봇 투기장 데모 (작은 판)\r\n\r\nRobotArena.exe 를 두 번 누르면 시작해요.\r\n윈도우 10·11에 들어 있는 Microsoft Edge WebView2로 화면을 띄워요. 없으면 내려받는 페이지가 열려요.\r\n저장한 기체는 %LOCALAPPDATA%\\RobotArenaDemo 에 남아요.\r\nF11 전체 화면, F1 첫 화면.\r\n');
+  const zip = path.join(OUT, '로봇투기장-데모-윈도우-작은판.zip'); fs.rmSync(zip, { force: true });
+  execFileSync('zip', ['-qry', zip, path.basename(dir)], { cwd: OUT });
+  fs.rmSync(wg, { recursive: true, force: true });
+  console.log(`완성: ${path.relative(ROOT, zip)} (${(fs.statSync(zip).size / 1048576).toFixed(0)}MB)`);
+  process.exit(0);
+}
+
 // 2) 프로그램 만들기
 (async () => {
   const { packager } = require('@electron/packager');
-  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true }); fs.rmSync(path.join(OUT, 'RobotArena-Demo-' + platform + '-x64'), { recursive: true, force: true });
   const [dir] = await packager({
     dir: HERE, out: OUT, name: 'RobotArena-Demo', platform, arch: 'x64', overwrite: true, asar: true, prune: true,
     executableName: 'RobotArena', appCopyright: '로봇 투기장',
     win32metadata: { ProductName: '로봇 투기장 데모', FileDescription: '로봇 투기장 데모' },
-    ignore: [/^\/out($|\/)/, /^\/build\.js$/, /^\/start\.html$/, /^\/README\.md$/],
+    ignore: [/^\/out($|\/)/, /^\/webview($|\/)/, /^\/build\.js$/, /^\/start\.html$/, /^\/README\.md$/],
   });
   // 언어 파일은 한국어·영어만 남김 (프로그램 크기 줄이기)
   const loc = path.join(dir, 'locales');

@@ -25,3 +25,10 @@ npm start            # 만들지 않고 바로 켜 보기
 - 단축키: F11 전체 화면, F1 첫 화면, F12 개발자 도구(문제 확인용).
 - 기체 저장(localStorage)은 프로그램을 껐다 켜도 남는다 (윈도우 사용자 폴더의 AppData 안).
 - 서명하지 않은 프로그램이라 윈도우 처음 실행 때 "PC 보호" 창이 뜰 수 있다 → "추가 정보" → "실행". 스팀에 올릴 때는 스팀이 실행 파일을 배포하므로 따로 서명하지 않아도 된다.
+
+## 작은 윈도우판 (WebView2, 약 40MB)
+- `node build.js --webview` → `out/로봇투기장-데모-윈도우-작은판.zip`
+- 크롬을 통째로 넣는 Electron판(약 175MB) 대신, 윈도우 10·11에 이미 들어 있는 Microsoft Edge WebView2로 화면을 띄움. 게임 파일은 exe 안에 들어 있고, 이 컴퓨터 안에서만 열리는 주소(127.0.0.1:47321)로 내줌
+- 만들려면 Go 1.22 이상이 필요(`webview/main.go`, 라이브러리 github.com/jchv/go-webview2). 리눅스에서도 윈도우용으로 만들 수 있음
+- WebView2가 없는 컴퓨터에서는 안내 창과 함께 내려받는 페이지가 열림. 저장한 기체는 `%LOCALAPPDATA%\RobotArenaDemo`
+- 작은판이 안 켜지면 Electron판을 쓰면 됨

@@ -13,7 +13,7 @@ const C = {
   // 궁극기(config 경기.궁극기_사용가능_시작초 5, 밸런스.궁극기 바디_피해_비율 .35·약점게이지 .5). 피할 수 있는 상태면 덜 들어감(최대 60%)
   repair: { ratio: .4, broken: .2 },   // 정비 수리(config 정비.수리_회복_비율·완파_부위_수리_회복_비율)
   ult: { start: 5, ratio: .35, gauge: .5, charge: 1.5, dodgeMax: .6, dodgeK: .14 },
-  knock: { k: 1.6, legMass: { 이족: 20, 캐터필러: 60 } },   // 대구경에 밀리는 거리 = k × 피해 ÷ 무게
+  knock: { k: 1.6, legMass: { 이족: 20, '4족': 40, 캐터필러: 60 } },   // 대구경에 밀리는 거리 = k × 피해 ÷ 무게
   // 엄폐물(A 강철 돔 데모판, 맵 스레드 dome-layout.json을 40×8.4m로 옮김). 대구경은 2배, 화학은 1.5배로 부숨
   covers: [{ id: 'LB', type: 'barrier', x: 10.8, y: 1.8, r: 1.6, hp: 300 }, { id: 'RB', type: 'barrier', x: 29.2, y: 1.8, r: 1.6, hp: 300 },
     { id: 'LF', type: 'crate', x: 14.8, y: 6.6, r: 1.3, hp: 150 }, { id: 'RF', type: 'crate', x: 25.2, y: 6.6, r: 1.3, hp: 150 },
@@ -21,6 +21,7 @@ const C = {
   legs: {
     이족: { load: 60, hp: 80, armor: 20, spd: 4.0, strafe: 3.0, turn: 360, area: [.45, .20, .22, .13] },
     캐터필러: { load: 100, hp: 150, armor: 60, spd: 1.8, strafe: 1.0, turn: 60, area: [.35, .38, .17, .10] },
+    '4족': { load: 80, hp: 110, armor: 35, spd: 2.9, strafe: 2.0, turn: 180, area: [.40, .29, .19, .12] },   // 데모 클라이언트(3D 모델 부품)용. config 밸런스.하체.4족을 이 경기장 단위로 옮김
   },
   bodies: {
     경량: { wt: 15, hp: 144, armor: 32 },
@@ -70,31 +71,35 @@ function wlist(b) { return (b.weapons && b.weapons.length ? b.weapons : [{ key: 
 function gradeW(key, grade) { const w = C.weapons[key], g = WGRADE[grade || 3]; if (g === WGRADE[3]) return w;
   return { ...w, dmg: w.dmg * g.dmg, hp: w.hp * g.hp, pen: w.pen ? w.pen.map(v => Math.round(v * g.pen)) : null }; }
 function gw(b) { const x = wlist(b)[0]; return gradeW(x.key, x.grade); }
-function starsOf(b) { return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield * (b.shields || 1) : 0) + (b.headGrade || 3) + wlist(b).reduce((s, x) => s + (x.grade || 3), 0); }
+function starsOf(b) { if (b.stars != null) return b.stars; return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield * (b.shields || 1) : 0) + (b.headGrade || 3) + wlist(b).reduce((s, x) => s + (x.grade || 3), 0); }
+// 부품 이름으로 조립한 기체(3D 모델 데모): b.legStat·bodyStat·headStat이 종류 기본값을 덮어씀. 없으면 예전과 같음
+const legsOf = b => b.legStat ? { ...C.legs[b.legs], ...b.legStat } : C.legs[b.legs];
+const bodyOf = b => b.bodyStat ? { ...C.bodies[b.body], ...b.bodyStat } : C.bodies[b.body];
+const headOf = b => b.headStat ? { ...C.head, ...b.headStat } : C.head;
 function loadOf(b) {
-  const L = C.legs[b.legs];
-  const tot = (b.body ? C.bodies[b.body].wt : 0) + C.head.wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + (b.shield ? C.shield.wt * (b.shields || 1) : 0) + (b.extra || 0);
+  const L = legsOf(b);
+  const tot = (b.body ? bodyOf(b).wt : 0) + headOf(b).wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + (b.shield ? C.shield.wt * (b.shields || 1) : 0) + (b.extra || 0);
   const over = Math.max(0, tot - L.load), r = over / L.load;
   return { tot, load: L.load, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: C.overload.self * r };
 }
 
 function makeBot(b, x, dir, y) {
-  const L = C.legs[b.legs], B = C.bodies[b.body], w = gw(b);
+  const L = legsOf(b), B = bodyOf(b), H = headOf(b), w = gw(b);
   const WL = wlist(b).map(x => ({ ...gradeW(x.key, x.grade), ammoKey: x.ammo || b.ammo }));   // 무기마다 탄을 따로 고름
-  const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: C.head.hp, shield: b.shield ? B.hp * C.shield.hpRatio * (b.shields || 1) : 0 };
+  const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: H.hp, shield: b.shield ? B.hp * C.shield.hpRatio * (b.shields || 1) : 0 };
   WL.forEach((x, i) => { if (i) hp[GUN_PARTS[i]] = x.hp; });
   const wArm = x => x.kind === '근접' ? (x.hands === 2 ? C.weaponArmor.양손 : C.weaponArmor.한손) : C.weaponArmor.원거리;
   const st = { shots: 0, hits: 0, miss: 0, dodged: 0, pens: 0, bounces: 0, blockedByEnemy: 0, dealt: 0,
     taken: { body: 0, legs: 0, weapon: 0, head: 0, shield: 0, weapon2: 0, weapon3: 0, weapon4: 0 }, takenReload: 0, takenAll: 0, enemyShots: 0, iDodged: 0,
     enemyPens: 0, enemyHits: 0, iBlocked: 0, weak: {}, selfDmg: 0, headStunT: 0, weaponLost: false };
-  const armor = { body: B.armor, legs: L.armor, weapon: wArm(w), head: C.head.armor, shield: C.shield.armor };
+  const armor = { body: B.armor, legs: L.armor, weapon: wArm(w), head: H.armor, shield: C.shield.armor };
   WL.forEach((x, i) => { if (i) armor[GUN_PARTS[i]] = wArm(x); });
   const guns = WL.map((x, i) => ({ w: x, part: GUN_PARTS[i], ammo: x.mag, reloadT: 0, cd: .5 + i * .3, jam: 0 }));
   const parts = ['body', 'legs', 'head', 'shield', ...GUN_PARTS.slice(0, WL.length)];
   return { b, L, B, w, ld: loadOf(b), baseArmor: { ...armor }, x, y: y == null ? C.depth / 2 : y, hL: dir > 0 ? 0 : Math.PI, hT: dir > 0 ? 0 : Math.PI, vx: 0, vy: 0, z: 0, zdir: 1, dir, hp, max: { ...hp }, armor: { ...armor },
     gauge: Object.fromEntries(parts.map(k => [k, 0])), guns,
     zone: Object.fromEntries(parts.map(k => [k, Array.from({ length: C.zones }, () => ({ c: 0, t: 0, hit: 0 }))])), weakUsed: {}, ammo: w.mag, reloadT: 0, cd: 0.5,
-    t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0 }, order: null, orderT: 0, ordersLeft: C.orders.uses, ultUsed: false, ultCharge: 0, dead: false, moving: false, st };
+    t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0, burn: 0, ice: 0 }, order: null, orderT: 0, ordersLeft: C.orders.uses, ultUsed: false, ultCharge: 0, dead: false, moving: false, st };
 }
 
 function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
@@ -242,9 +247,13 @@ function shoot(S, a, b, aw, bw, w) {
   }
   let gaugeMul = 1;
   if (w.kind === '화학') {
-    const gi = Math.round(w.grade * 2) - 1, pct = C.corrode.pct[gi], n = C.corrode.cells[gi], Z = b.zone[part];
-    for (let k = 0; k < n; k++) { const zz = Z[(cell + k) % C.zones]; zz.c = Math.max(zz.c, pct); zz.t = C.corrode.hold; } gaugeMul = part === 'head' ? w.headGauge : 1;
-    b.corr = Math.min(w.stack * w.stackMax, (b.corr || 0) + w.stack);
+    gaugeMul = part === 'head' ? w.headGauge : 1;
+    // 속성(부품 이름 무기만 elem이 있음): 부식=장갑 약화(예전 그대로), 화염=3초 불(바디 초당 2%, 발사 -20%), 빙결=1.5초 느려짐(이동 -40%), 전기=머리 게이지 배율만
+    if (!w.elem || w.elem === '부식') {
+      const gi = Math.round(w.grade * 2) - 1, pct = C.corrode.pct[gi], n = C.corrode.cells[gi], Z = b.zone[part];
+      for (let k = 0; k < n; k++) { const zz = Z[(cell + k) % C.zones]; zz.c = Math.max(zz.c, pct); zz.t = C.corrode.hold; }
+      b.corr = Math.min(w.stack * w.stackMax, (b.corr || 0) + w.stack);
+    } else if (w.elem === '화염') b.t.burn = 3; else if (w.elem === '빙결') b.t.ice = 1.5;
     ev.res = 'chem';
   } else {
     const isAP = w.kind !== '근접' && ammo.angle;
@@ -268,13 +277,14 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.dead) return;
   for (const k in a.t) if (a.t[k] > 0) a.t[k] = Math.max(0, a.t[k] - dt);
   if (a.t.head > 0) a.st.headStunT += dt;
+  if (a.t.burn > 0 && a.hp.body > 1) a.hp.body = Math.max(1, a.hp.body - a.max.body * .02 * dt);
   for (const k in a.zone) for (const z of a.zone[k]) { if (z.hit > 0) z.hit -= dt; if (z.t > 0) z.t -= dt; else if (z.c > 0) z.c = Math.max(0, z.c - C.corrode.regen * dt); }
   if (a.orderT > 0) { a.orderT -= dt; if (a.orderT <= 0) a.order = null; }
   const d = dist(a, b), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기, br = brain(a);
   let pref = alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1;
   if (a.ultCharge > 0) { a.ultCharge -= dt; a.vx = a.vy = 0; a.moving = false; a.hT = turnTo(a.hT, angTo(a, b), Math.PI * dt); if (a.ultCharge <= 0) ultHit(S, aw); return; }   // 조준 포격: 1.5초 동안 서서 조준
   const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? 0 : .4) : 1, stop = a.t.leg > 0 ? 0 : 1;
-  const bm = C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1);
+  const bm = C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1);
   const toE = angTo(a, b), away = toE + Math.PI;
   // 어디로 갈지(목표 지점) 고르기
   let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
@@ -333,7 +343,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (d > gw.range && gw.kind === '근접') continue;
     if (d > gw.range * 2.2) continue;       // 너무 멀면 안 쏨
     const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;   // 어느 무기가 쐈는지(그림용)
-    g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1));
+    g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1) * (a.t.burn > 0 ? .8 : 1));
     if (gw.mag) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
   }
   const m = a.guns[0]; a.ammo = m.ammo; a.reloadT = m.reloadT;
@@ -461,7 +471,20 @@ function reasons(S, who) {
   return won ? pick.slice(0, 1) : pick.slice(0, 3);
 }
 
-const API = { C, PART_KO, loadOf, create, step, order, aiOrders, ult, ultReady, ultKind, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
+// 맵 묶음(prototype/maps/*/…-layout.json)의 엄폐물을 전투 좌표로 옮겨 등록. 각 엄폐물에 sim{x,y,w,d,block}이 있으면 그대로, 없으면 pos·size로 셈
+// (맵 x -20~20 → 0~40, z -4.2~4.2 → 0~8.4). 물(water.edgeZ)이 있으면 그 줄을 넘으면 침수
+function addMap(key, layout, rule) {
+  const covers = (layout.covers || []).filter(c => c.hp && c.size).map(c => {
+    const m = c.sim || {}, w = m.w != null ? m.w : (m.r ? m.r * 2 : c.size[0]), d = m.d != null ? m.d : (m.r ? m.r * 2 : c.size[2]);
+    return { id: c.id, type: c.type, x: m.x != null ? m.x : c.pos[0] + C.arena / 2, y: m.y != null ? m.y : c.pos[2] + C.depth / 2, w, d, hp: c.hp,
+      block: m.block != null ? m.block : (c.size[1] >= 2.5 ? 1 : .35) };
+  });
+  const W = layout.arena && layout.arena.water;
+  MAPS[key] = { rule: rule || 'city', covers, water: W && W.edgeZ != null ? W.edgeZ + C.depth / 2 : 0 };
+  return MAPS[key];
+}
+
+const API = { C, PART_KO, loadOf, create, addMap, step, order, aiOrders, ult, ultReady, ultKind, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -46,11 +46,12 @@ kbd{font:400 11px 'Orbit',sans-serif;color:var(--tx);border:1px solid var(--line
   <aside>
     <h2>이 데모에 들어 있는 것</h2>
     <ul>
-      <li>머리·바디·하체·무기 4부위 조립과 무게(하중)</li>
-      <li>3D 경기장 3대 전멸전, 라운드마다 교체·수리</li>
-      <li>궁극기 버튼(스페이스), 전투 지시 4가지</li>
+      <li>3D 모델 부품 46종(0.5~2성)으로 머리·바디·하체·무기 조립, 3대 편성</li>
+      <li>경기장 6곳: 강철 돔, 서울 도심, 부산 항구, 무르만스크 조선소, 베르겐 부두, 멕시코시티 운하</li>
+      <li>맞으면 부품이 그을리고 떨어져 나감(물리엔진으로 튕기고 구름), 엄폐물 붕괴</li>
+      <li>3대 전멸전, 라운드마다 교체·수리, 궁극기 버튼(스페이스)</li>
       <li>효과음·배경 음악, 기체 저장</li>
-      <li class="no">아직 없음: 뽑기·보관함, 원정·도시 탈환, 사람 대전</li>
+      <li class="no">아직 없음: 2.5성 이상 부품, 뽑기·보관함, 원정·도시 탈환, 사람 대전</li>
     </ul>
     <h2>단축키</h2>
     <div class="keys">
@@ -63,7 +64,7 @@ kbd{font:400 11px 'Orbit',sans-serif;color:var(--tx);border:1px solid var(--line
 <p class="ver" id="ver">__BUILD_INFO__</p>
 <script>
 const C = window.RA_CLIENT;
-document.getElementById('play').onclick = () => { location.href = 'prototype/assembly-3d.html'; };
+document.getElementById('play').onclick = () => { location.href = 'prototype/assembly-3d.html?demo=1'; };
 document.getElementById('full').onclick = () => { if (C) C.fullscreen(); else if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
 const q = document.getElementById('quit');
 if (C) q.onclick = () => C.quit(); else q.remove();
