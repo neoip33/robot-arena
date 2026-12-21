@@ -72,7 +72,9 @@
 | 볼트 | 회수 상자예요! 보수 로봇은 부숴서 부품을 떼는 거예요. 뭐가 나올 확률인지는 여기 다 나와요. | A salvage crate! You break MEND bots and take their parts. The odds are all listed here. |
 | (연 뒤) 솔 | 내 첫 부품이다! | My very first part! |
 | 옥 할매 | (고철 더미에서 무언가를 던지며) 이것도 가져가라. 두꺼운 놈 만나면 쓸 데가 있을 거다. | (tosses something from the scrap pile) Take this too. You'll need it against the thick ones. |
-| 지문 | 1성 기본 근접 무기를 얻었다. | Got a 1★ basic melee weapon. |
+| 솔 | 이거… 우리 수리소에 있던 마지막 공구잖아요. | Hey… this is the last tool from our repair shop. |
+| 옥 할매 | 보수가 동네 수리소를 제일 먼저 잠글 때 내가 챙겨 왔다. 네 손에 있는 게 맞다. | When MEND locked the repair shops first, I took it. It belongs in your hands. |
+| 지문 | 1성 기본 근접 무기를 얻었다. 옥 할매가 솔의 가족 수리소에서 챙겨 둔 마지막 공구다. | Got a 1★ basic melee weapon. The last tool Granny Ok saved from Sol's family workshop. |
 
 ---
 
@@ -111,13 +113,15 @@
 
 | 화자 | 한국어 | English |
 |---|---|---|
-| 마루 | 별이 다야. 돈도 다고. 기억해 둬. | Stars are everything. So is money. Remember that. |
-| 마루 | 그리고 이건 보수님께 드릴 선물이야. 사람이 만든 마지막 기술. 이걸 바치면 서울이 통째로 내 거지. | And this is a gift for MEND. The last tech made by human hands. Hand it over, and Seoul is mine. |
+| 마루 | 보수님은 사람을 다 똑같이 '관리 대상'으로 만들어 놨어. 그래도 전광판에 내 이름이 뜨는 건 나뿐이지. 별이 다야. 돈도 다고. | MEND made everyone equal — all "objects to manage." But only my name goes on the big screen. Stars are everything. So is money. |
+| 마루 | 그리고 이건 보수님께 드릴 선물이야. 사람이 만든 마지막 기술. 이걸 바치면 서울이 통째로 내 거고, 보수님께 꼭 필요한 사람은 나 하나뿐이야. | And this is a gift for MEND. The last tech made by human hands. Hand it over, and Seoul is mine — and I'm the one person MEND can't manage away. |
 | 볼트 | 그건 할매 거예요! | That's Granny's! |
 | 마루 | 이겼잖아? 규정대로야. | I won, didn't I? Rules are rules. |
 | 옥 할매 | 이긴 놈이 상대 기체를 가져간다는 규정은 없다. | There's no rule saying the winner takes the other's machine. |
 | 마루 | 그럼 보수님께 물어봐. | Then ask MEND. |
 | 보수 (기계 글자) | 정돈 구역 7번. 미등록 기체 1. 회수를 승인합니다. | Sorting Zone 7. Unregistered machine: 1. Collection approved. |
+| 옥 할매 | 마루가 이겨서가 아니다. 보수 목록에 없는 기체는 정돈 구역에서 회수된다. 그 조항이 있다. | Not because Maru won. Any machine missing from MEND's registry gets collected in a sorting zone. That's their rule. |
+| 지문 | 보수는 마루 편을 든 게 아니다. '정돈 구역 미등록 기체 회수 조항'을 집행했을 뿐이다. | MEND didn't side with Maru. It only enforced its Unregistered Machine Collection Clause. |
 
 [화면] 크레인 갈고리가 옥룡의 어깨를 건다. 볼트가 케이블을 붙잡고 끌려간다. 솔이 뛰어나가려는데 옥 할매가 팔을 잡는다.
 
@@ -244,12 +248,13 @@
 | 옥 할매 | 여기선 둘 중 하나. 고치든지, 가방에서 꺼내 바꿔 끼우든지. | Here it's one or the other. Repair, or swap in something from your bag. |
 
 ### 장면 5-1. ④ 갈림길과 ⑤ 보급: 무겁게 · 안내 대사는 해 본 사람만 건너뜀
-[화면] 갈림길: 일반전(대구경 포대 양산기 "깡통") 또는 정예(현상수배 "집게발", 이기면 임시 강화 3개 중 1개). 어느 쪽이든 그다음 ⑤ 보급 칸에서 방패와 두 번째 무기가 가방에 들어오고 조립 화면에 **하중 막대**가 처음 켜진다.
+[화면] 갈림길: 일반전(대구경 포대 양산기 "깡통") 또는 정예(현상수배 "집게발", 이기면 임시 개조 3개 중 1개). 어느 쪽이든 그다음 ⑤ 부품 보급 칸에서 방패와 두 번째 무기가 가방에 들어오고 조립 화면에 **하중 막대**가 처음 켜진다.
 
 | 화자 | 한국어 | English |
 |---|---|---|
 | 볼트 | 정예는 세지만, 이기면 이번 작전에서만 쓰는 강화를 줘요. | Elites are tough, but beat one and you get a boost for this operation. |
 | 옥 할매 | 무기를 더 달아도 돼. 대신 이 막대를 봐라. 무기가 늘면 장갑을 덜어야 한다. | You can add more weapons. But watch this bar. More guns, less armor. |
+| 옥 할매 | 무기를 여러 개 달면 머리가 감당한다. 머리가 좋아야 같이 잘 쏜다. | With several weapons, the head does the managing. A good head fires them together better. |
 | 옥 할매 | 큰 포는 방패로 받아. 붙인 쪽 앞만 막는다. | Take the big shells on a shield. It covers the front only. |
 
 ### 장면 6-1. ⑥ 보스 앞 정비소 · 건너뛰기: 대사만
@@ -283,7 +288,7 @@
 | 화자 | 한국어 | English |
 |---|---|---|
 | 방울 | 쳇, 발을 묶을 줄이야. …보수가 우리 식구들을 내보낼까? | Tch, you pinned my feet. …Will MEND let my crew go now? |
-| 옥 할매 | 서울 구역 통제가 풀렸다. 정돈 구역 문도 열린다. 네 식구들도 나올 거다. | Seoul's control is down. The sorting zone gates open too. Your crew is coming out. |
+| 옥 할매 | 경비조 3대가 전멸하면 구역 통제가 자동으로 풀린다. 규정대로다. 정돈 구역 문도 열린다. | When a guard squad of three is wiped out, the zone releases automatically. That's their own rule. The sorting zone gates open too. |
 | 방울 | …그럼 나도 너희 편이야. 빠른 다리가 필요하면 불러. | …Then I'm on your side. Call me when you need fast legs. |
 | 볼트 | 전광판 봐요! 우리 이름이에요! 사람들도 나와요! | Look at the screens! That's our name! People are coming out! |
 | 지문 | 보스 첫 격파: 회수 상자 1개 + 한국 도깨비 부품 1개. 방울이 저항군에 합류했다. | First boss clear: 1 salvage crate + 1 Korean Dokkaebi part. Bangul joined the resistance. |
@@ -337,7 +342,8 @@
 - **잔혹 묘사 없음**: 사람이 다치거나 죽지 않음. 양산기는 길을 막을 뿐. 볼트가 케이블에 끌려가는 장면도 넘어지는 정도.
 - **나라 고정관념 없음**: 서울은 빌딩·전광판·편의점·지하 주차장. 방울은 사정이 있는 사람이지 지역 말투가 아님. 다른 도시는 실루엣과 이름만.
 - **욕설 없음**: 마루의 악당 짓은 비웃음, 옥룡 강탈, 보수에게 바치기.
-- **보상 규칙**: 1화 경품 회수 상자 1개(확정 예외), 정예는 런 전용 임시 강화, 영구 보상은 보스 때.
+- **보수 규정의 일관성**: 옥룡 강탈은 '미등록 기체 회수 조항', 구역 해방과 부품 회수는 '경비조 3대 전멸 시 구역 통제 자동 해제·면책'으로 설명한다(STORY.md 1-1-1).
+- **보상 규칙**: 1화 경품 회수 상자 1개(확정 예외), 정예는 런 전용 임시 개조, 영구 보상은 보스 때.
 - **영어**: 직역보다 같은 감정의 짧은 문장. 출시 전 원어민 검수.
 
 ## 9. 개발에 필요한 것

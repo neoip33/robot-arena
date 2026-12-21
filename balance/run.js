@@ -530,6 +530,7 @@ if (on(27)) {
   const teams = {
     '고른 팀': S => [build('이족', '경량', ['근접'], { stars: S, shield: '정면' }), build('4족', '표준', ['화학:부식', '소구경'], { stars: S }), build('캐터필러', '중장갑', ['대구경'], { stars: S })],
     '미사일 포대': S => [build('4족', '경량', ['미사일', '소구경'], { stars: S, form: '포탑형' }), build('캐터필러', '표준', ['화학:부식', '미사일'], { stars: S, form: '차체형' }), build('캐터필러', '표준', ['미사일', '소구경'], { stars: S, form: '차체형' })],
+    '같은 기체에 미사일 대신 대구경': S => [build('4족', '경량', ['대구경', '소구경'], { stars: S, form: '포탑형' }), build('캐터필러', '표준', ['화학:부식', '대구경'], { stars: S, form: '차체형' }), build('캐터필러', '표준', ['대구경', '소구경'], { stars: S, form: '차체형' })],
     '근접 돌격': S => [build('이족', '경량', ['근접:양손'], { stars: S }), build('4족', '중장갑', ['소구경', '근접'], { stars: S }), build('이족', '표준', ['근접'], { stars: S, shield: '정면' })],
     '화학 전문': S => [build('4족', '표준', ['화학:전기', '소구경'], { stars: S }), build('이족', '경량', ['화학:화염'], { stars: S }), build('4족', '중장갑', ['화학:부식', '대구경'], { stars: S })],
     '화력 집중 에이스': S => { const tot = S * 3, ace = custom('캐터필러', '경량', ['소구경', '소구경', '대구경', '화학:부식'], { legs: 5, body: 1, head: 4.5, w: 2 }, { form: '차체형' }); const r = tot - E.buildStars(R, ace), a = Math.round(r) / 2; return [ace, build('4족', '표준', ['화학:전기', '소구경'], { stars: a }), build('이족', '경량', ['근접'], { stars: r - a })]; },
@@ -543,6 +544,18 @@ if (on(27)) {
     const row = Object.values(teams).map(f => { const me = f(S); const rot = k => me.slice(k).concat(me.slice(0, k)); return pc([0, 1, 2].reduce((t, k) => t + E.matches(R, rot(k), boss, smart, bossAI, Math.round(N / 3), 51 + k), 0) / 3); });
     log(`| ${name} (${def.별}성) | ${row.join(' | ')} |`);
   }
+}
+
+// ===== 28. 미사일 묶음 진단: 한 라운드에 몇 번 쏘나, 무엇이 센가 =====
+if (on(28)) {
+  log('\n## 28. 미사일+소구경 진단');
+  const top = build('4족', '경량', ['미사일', '소구경'], { form: '포탑형' });
+  const field = [build('4족', '중장갑', ['소구경', '근접'], { form: '포탑형' }), build('캐터필러', '중장갑', ['대구경', '소구경'], { form: '차체형' }), build('4족', '중장갑', ['화학:부식', '소구경'], { form: '포탑형' }), build('이족', '경량', ['소구경']), build('이족', '경량', ['근접']), build('캐터필러', '중장갑', ['대구경']), build('4족', '표준', ['화학:전기', '소구경']), build('이족', '표준', ['소구경', '근접'])];
+  const rnd = E.rng32(7); let shots = 0, salvos = 0, t = 0, k = 0;
+  for (const f of field) for (let j = 0; j < 20; j++) { const A = E.makeRobot(R, top), B2 = E.makeRobot(R, f); const F = E.fightRound(R, A, B2, rnd); const m = A.weapons.find(w => w.line === '미사일'); shots += m.shots || 0; salvos += (m.shots || 0) / m.mag; t += F.t; k++; }
+  log(`- 한 라운드 평균 ${(t / k).toFixed(1)}초, 미사일 ${(shots / k).toFixed(1)}발(일제사격 ${(salvos / k).toFixed(2)}번)`);
+  const avg = b => field.reduce((a, f) => a + duel(b, f, Math.round(N / 2)).win, 0) / field.length;
+  log(`- 미사일+소구경 대 상위 8종 평균 ${pc(avg(top))}, 미사일만 ${pc(avg(build('4족', '경량', ['미사일'], { form: '포탑형' })))}, 소구경만 ${pc(avg(build('4족', '경량', ['소구경'], { form: '포탑형' })))}, 소구경+소구경 ${pc(avg(build('4족', '경량', ['소구경', '소구경'], { form: '포탑형' })))}`);
 }
 
 if (!pick.length) require('fs').writeFileSync(require('path').join(__dirname, '결과.md'), `# 밸런스 시뮬레이션 결과\n\n판 수 N=${N}. 다시 만들기: \`node balance/run.js\`\n` + out.join('\n') + '\n');

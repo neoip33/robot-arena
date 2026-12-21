@@ -50,7 +50,7 @@ function makeRobot(R, b) {
     const Y = (R.무기유형 && R.무기유형[w.style || '균형형']) || [1, 1, 1, 1]; // 무기 유형: 피해, 발사간격, 사거리, 무게
     return { line: w.line, kind: two ? '양손' : (w.line === '근접' ? '한손' : null), el: w.el || null, star: w.star,
       dmg: W.피해 * m * (two ? B.무기.근접.양손_피해배율 : 1) * Y[0], cd: W.재장전 / (two ? K.양손.공속_배율 : 1) * Y[1], salvoGap: (W.일제사격_간격 || 0) * Y[1], style: w.style || '균형형',
-      mag, ammo: mag, reload: MG ? MG.재장전_초 * Y[1] : 0, reloadLeft: 0, salvo: !!(MG && MG.일제사격_발),
+      mag, ammo: mag, stock: MG && MG.경기당_일제사격 ? MG.경기당_일제사격 * mag : Infinity, reload: MG ? MG.재장전_초 * Y[1] : 0, reloadLeft: 0, salvo: !!(MG && MG.일제사격_발),
       penMM: P[w.line] && Array.isArray(P[w.line]) ? lerpStar(P[w.line], w.star, w.roll, R) * (two ? K.양손.관통_배율 : 1) : 0,
       armMM: w.line === '근접' ? (two ? R.무기_장갑_mm.근접_양손 : R.무기_장갑_mm.근접_한손) : R.무기_장갑_mm.원거리_고정, acidStar: w.star, range: W.사거리 * (w.line === '근접' ? 1 : Y[2]),
       weight: W.무게 * Y[3], hp, max: hp, gauge: 0, gTrig: 0, cdLeft: 0.5, kb: W.밀어내기 || 0,
@@ -140,11 +140,11 @@ function newRound(R, A, Bt, map, opts) {
   const L = R.밸런스.경기장.길이;
   const F = { t: 0, map: map || '평지', p: [unitState(L * 0.15, 1), unitState(L * 0.85, -1)], r: [A, Bt], fire: [], log: { ult: [0, 0], ringout: false, shots: [0, 0], hits: [0, 0], dmg: [0, 0], bodyDmg: [0, 0], dist: 0, n: 0, bldHits: 0 }, opts: opts || {} };
   if (F.map === '도시' || F.map === '부산') F.bld = (opts && opts.bld) || makeBuildings(R, F.map);
-  for (const r of [A, Bt]) { r.gauge = { body: 0, legs: 0, head: 0 }; r.trig = { body: 0, legs: 0, head: 0 }; r.weapons.forEach(w => { w.gauge = 0; w.gTrig = 0; w.cdLeft = 0.5; w.ammo = w.mag; w.reloadLeft = 0; }); }
+  for (const r of [A, Bt]) { r.gauge = { body: 0, legs: 0, head: 0 }; r.trig = { body: 0, legs: 0, head: 0 }; r.weapons.forEach(w => { w.gauge = 0; w.gTrig = 0; w.cdLeft = 0.5; w.ammo = Math.min(w.mag, w.stock); w.reloadLeft = 0; const MG = R.탄창[w.line]; if (MG && MG.시작_장전_비율 && w.ammo > 0) { w.ammo = 0; w.reloadLeft = w.reload * MG.시작_장전_비율; } }); }
   return F;
 }
 
-function useW(R, rb) { const f = R.무기_파손.파괴후_남는_화력 || 0; return rb.weapons.filter(w => w.hp > 0 || f > 0); }
+function useW(R, rb) { const f = R.무기_파손.파괴후_남는_화력 || 0; return rb.weapons.filter(w => (w.hp > 0 || f > 0) && !(w.stock <= 0)); } // 경기당 탄을 다 쓴 무기는 없는 셈
 function makeBuildings(R, map) { // 경기장 가운데쪽에 건물을 고르게 둠 (양쪽 대칭)
   const C = R.밸런스.맵.도시, L = R.밸런스.경기장.길이, out = [];
   if (map === '부산') { // 맵 스레드 배치(40m 폭)를 그대로 옮김: 뒷줄 건물 4채 + 앞줄 낮은 컨테이너(바다 옆)
@@ -504,14 +504,15 @@ function step(R, F, dt, rnd) {
       w.cdLeft = (w.cdLeft || 0) - dt * r2;
     }
     if (act[0].ram) { act[0].cdLeft = (me.ramCd || 0) - dt * rate; me.ramCd = act[0].cdLeft; }
-    for (const w of alive0) if (w.reloadLeft > 0) { w.reloadLeft -= dt; if (w.reloadLeft <= 0) w.ammo = w.mag; }
+    const kSlow = mode === '동시_감속' && alive.length > 1 ? 1 + slowK(R, B, F, i) * (alive.length - 1) : 1; // 재장전도 발사간격처럼 여러 무기 감속을 받음
+    for (const w of alive0) if (w.reloadLeft > 0) { w.reloadLeft -= dt * rate / kSlow; if (w.reloadLeft <= 0) w.ammo = Math.min(w.mag, w.stock); }
     for (const w of act) {
       if (w.line === '소구경' && me.jam > 0) continue;
       if (w.mag && w.ammo <= 0) continue;
       const cdl = w.ram ? me.ramCd : w.cdLeft;
       if (cdl <= 0 && d <= w.range + 1) {
         let ncd = w.cd * (0.9 + 0.2 * rnd());
-        if (w.mag) { w.ammo--; if (w.salvo) ncd = w.salvoGap || B.무기.미사일.일제사격_간격; if (w.ammo <= 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1); }
+        if (w.mag) { w.ammo--; w.stock--; w.shots = (w.shots || 0) + 1; if (w.salvo) ncd = w.salvoGap || B.무기.미사일.일제사격_간격; if (w.ammo <= 0 && w.stock > 0) w.reloadLeft = w.reload * (headBroken(F, i) ? 1.2 : 1) * ((rb.trait && rb.trait.재장전) || 1); }
         if (w.ram) me.ramCd = ncd; else w.cdLeft = ncd;
         if (mode === '번갈아' && !w.ram) for (const o of alive) if (o !== w) o.cdLeft = Math.max(o.cdLeft, ncd * 0.5);
         shoot(R, F, i, w, d, rnd);
