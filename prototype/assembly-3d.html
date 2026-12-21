@@ -244,6 +244,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 </script>
 <script type="module">
 'use strict';
+import * as SK from './sockets.js';
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
 const SIZE={head:1.32,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
@@ -1061,6 +1062,7 @@ const OLG3=new Map();
 function olGeo3(g){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){a[i*3]=P.getX(i);a[i*3+1]=P.getY(i);a[i*3+2]=P.getZ(i)}
  let n=new T.BufferGeometry();n.setAttribute('position',new T.BufferAttribute(a,3));if(g.index)n.setIndex(g.index.clone());n=T.mergeVertices(n,1e-4);n.computeVertexNormals();OLG3.set(g.uuid,n);return n}
 function loadParts3D(){if(P3.ready)return P3.ready;return P3.ready=(async()=>{const d=await(await fetch('models/parts.json')).json();P3.list=d.parts;for(const p of d.parts)P3.by[p.name]=p;
+ try{P3.sockJSON=(await(await fetch('models/sockets.json')).json()).parts||{}}catch(e){P3.sockJSON={}}   // 찍어 둔 소켓(없으면 자동 계산)
  const L=new T.GLTFLoader();L.setMeshoptDecoder(T.MeshoptDecoder);
  await Promise.all(d.parts.map(async p=>{const g=(await L.loadAsync('models/parts/'+p.file)).scene;const w=new T.Group();g.rotation.y=p.fwd==='x'?-Math.PI/2:0;w.add(g);w.updateMatrixWorld(true);   // 앞쪽을 +z로
   g.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.castShadow=false}});P3.src[p.name]={g:w,box:new T.Box3().setFromObject(w),p}}))})()}
@@ -1081,36 +1083,69 @@ function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==
     float w=clamp((H-y)/(H*.8),0.,1.)*smoothstep(${(lh*.05).toFixed(4)},${(lh*.3).toFixed(4)},abs(l));
     float a=uSw*${amp.toFixed(2)}*sign(l)${type==='4족'?'*sign(f)':''}*w; float dy=y-H;
     transformed.${fa}=f*cos(a)-dy*sin(a); transformed.y=H+f*sin(a)+dy*cos(a); }`)};m.customProgramCacheKey=()=>'legsw'+G.S.p.name})}
-function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.mirror.updateMatrixWorld(true);
- // 코드 로봇의 빛 구슬·추진 불꽃은 숨김(모델에는 없음)
- R.root.traverse(o=>{if(isGlow(o)||o.userData.flame)o.visible=false});
- const place=(G,host,k,at,anchor)=>{const g=G.g,c=G.S.box.getCenter(new T.Vector3()),mn=G.S.box.min,mx=G.S.box.max;g.scale.setScalar(k);
-  g.position.set(at.x-c.x*k,at.y-(anchor==='center'?c.y:anchor==='top'?mx.y:mn.y)*k,at.z-c.z*k);R.mirror.add(g);g.updateMatrixWorld(true);host.attach(g);
-  G.host=host;G.pos=g.position.clone();G.quat=g.quaternion.clone();G.scl=g.scale.clone();G.box=new T.Box3().setFromObject(g)};
- // 하체: 높이는 코드 허리 높이, 바닥 넓이는 2.3칸까지. 낮은 궤도(전차형)면 허리를 모델 윗면으로 내림
- if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),sz=G.S.box.getSize(new T.Vector3()),hip=R.lg.hip,k=Math.min(hip/sz.y,2.3/Math.max(sz.x,sz.z));
-  place(G,R.lg.g,k,new T.Vector3(0,0,0),'bottom');const top=sz.y*k*.96;if(top<hip){R.lg.g.scale.y*=top/hip;R.lg.hip=top}
+/* 소켓 조립(CAD 구속 방식, prototype/sockets.js): 하체 waist_socket ↔ 바디 waist_mount, 바디 neck_socket ↔ 머리 neck_mount,
+   바디 arm_R·arm_L·back_R·back_L ↔ 무기 mount_point. 두 점을 정확히 맞추고(오차 0), 소켓이 표면보다 살짝 안쪽이라 부품끼리 겹쳐 맞물림.
+   결합 지점마다 어두운 금속 연결 고리. 계층: 하체(lg.g) · 허리 피벗(bd.g 원점) → 바디 → 목 피벗(J.neck → hd) · 무기 피벗(guns[i].g) */
+const KIND3={legs:'legs',body:'body',head:'head',weapon:'weapon'};
+function sock3(name){const S=P3.src[name];if(S.sk)return S.sk;const p=S.p,saved=P3.sockJSON&&P3.sockJSON[p.file];
+ S.V=S.V||SK.verts(S.g);const auto=SK.autoSockets(KIND3[p.part]||'weapon',S.V);S.sk={...auto,...(saved||{})};S.sk._src=saved?'찍음':'자동';return S.sk}
+function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.root.updateMatrixWorld(true);
+ R.root.traverse(o=>{if(isGlow(o)||o.userData.flame)o.visible=false});   // 코드 로봇의 빛 구슬·추진 불꽃은 숨김(모델에는 없음)
+ const CM=SK.collarMat(P3.toon,GRAD3,P3.env),V3=a=>new T.Vector3().fromArray(a);
+ const ring=(host,at,axis,r,len,opt)=>{const c=SK.collar(at,axis,r,len,CM,opt);c.traverse(o=>{o.layers.enableAll();if(o.isMesh&&P3.toon&&o.geometry.type==='CylinderGeometry'&&!o.userData.ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.ol=1;e.layers.enableAll();o.add(e)}});host.add(c);return c};
+ const keep=(G,host)=>{const g=G.g;host.add(g);g.updateMatrixWorld(true);G.host=host;G.pos=g.position.clone();G.quat=g.quaternion.clone();G.scl=g.scale.clone();G.box=new T.Box3().setFromObject(g)};
+ const pair=(name,a,ap,b,bp)=>R.sock.push({name,a,ap:V3(ap),b,bp:V3(bp)});   // 검사용: a 좌표의 ap와 b 좌표의 bp가 같은 점이어야 함
+ const bodyH=(()=>{const cb=slotBox3(R,0);return cb.isEmpty()?1.4:cb.max.y-cb.min.y})();
+ let legW=.6,waistY=R.lg.hip;
+ // ① 하체: 땅에 세우고 허리 소켓이 하체 그룹 원점 바로 위(x=z=0)에 오게
+ if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
+  R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,-S.box.min.y*k,-ws.p[2]*k);keep(G,R.lg.g);
+  waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;if(ty!=='캐터필러')legSwing3(R,G,ty)}
- R.bd.g.position.y=R.lg.hip;R.mirror.updateMatrixWorld(true);   /* 전투 중 pose3가 몸통 그룹을 허리 높이에 두므로 같은 자리에서 맞춤 */
- // 바디: 코드 몸통 높이·넓이 안에 맞춤. 몸통 그룹 원점 = 허리
- if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),sz=G.S.box.getSize(new T.Vector3()),cb=slotBox3(R,0),ch=cb.max.y-cb.min.y,k=Math.min(ch*.95/sz.y,2.1/Math.max(sz.x,sz.z));
-  const lt=R.glb[1]?R.mirror.worldToLocal(R.glb[1].box.max.clone()).y-sz.y*k*.1:cb.min.y;   // 하체 모델 윗면에 바로 얹음(살짝 겹침)
-  place(G,R.bd.g,k,new T.Vector3(0,Math.max(lt,.02),0),'bottom');for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
-  // 목을 모델 윗면으로 옮겨 머리를 얹음
-  const nk=R.bd.J.neck,top=G.box.max.y,np=nk.getWorldPosition(new T.Vector3());np.y=top-.06;np.z=G.box.getCenter(new T.Vector3()).z+(G.box.max.z-G.box.min.z)*.12;np.x=0;nk.position.copy(nk.parent.worldToLocal(np));R.mirror.updateMatrixWorld(true)}
- if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),sz=G.S.box.getSize(new T.Vector3()),k=Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y);   /* 어제 기체 시안(A·B·C)과 같은 머리 비율 */
-  place(G,R.hd,k,R.hd.getWorldPosition(new T.Vector3()),'bottom');for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G}
- // 무기: 몸통 옆·위 자리에 붙임(손에 들지 않음). 총구(br)는 모델 앞 끝으로
- const bb=R.glb[0]?R.glb[0].box:slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2,bh=bb.max.y-bb.min.y;
+ R.bd.g.position.set(0,waistY,0);
+ // ② 바디: 허리 마운트를 몸통 그룹 원점(= 허리 피벗)에
+ let BS=null,kb=1,bpos=new T.Vector3();
+ if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));BS=sock3(P.body);
+  R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
+  if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
+  for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
+  const bw=(BS.waist_mount.w||sz.x*.4)*kb,r=Math.max(.07,Math.min(.34,Math.min(bw,legW)*.32)),ov=SK.INSET*(sz.y*kb);
+  ring(R.bd.g,new T.Vector3(0,-ov*.3,0),new T.Vector3(0,1,0),r,Math.max(.1,ov*3.2));
+  // 몸통-어깨 틈: 가로 연결 핀
+  for(const gp of BS._gaps||[]){const a=new T.Vector3(gp.x0,gp.y,gp.z).multiplyScalar(kb).add(bpos),b=new T.Vector3(gp.x1,gp.y,gp.z).multiplyScalar(kb).add(bpos);
+   ring(R.bd.g,a.clone().add(b).multiplyScalar(.5),b.clone().sub(a),Math.max(.035,Math.min(.11,bodyH*.045)),a.distanceTo(b),{pin:1})}
+  // 목 피벗을 목 소켓으로
+  const nk=R.bd.J.neck;nk.position.copy(V3(BS.neck_socket.p).multiplyScalar(kb).add(bpos));nk.rotation.set(0,0,0);nk.scale.set(1,1,1)}
+ R.root.updateMatrixWorld(true);
+ // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
+ if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
+  if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);
+  if(BS)pair('목',R.bd.g,R.bd.J.neck.position.toArray(),R.hd,[0,0,0]);
+  for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G;
+  if(BS){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
+   ring(R.hd,new T.Vector3(0,-ov*.5,0),new T.Vector3(0,1,0),r,Math.max(.07,ov*2.6))}}
+ // ④ 무기: 바디 소켓(오른팔·왼팔·등 오른쪽·등 왼쪽)에, 무기의 바디 쪽 끝면을 맞붙임. 무기 그룹 원점 = 결합점(반동·재장전 회전의 축)
  const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:1.5,화학:1.35};
- (R.spec.equip||[]).forEach((e,i)=>{const gn=R.guns[i];if(!gn||!P3.src[e.key])return;const q=i?4+i:2,p=P3.by[e.key],G=glbClone3(R,e.key,q),sz=G.S.box.getSize(new T.Vector3());
-  const k=Math.min((LEN[p.family]||1.3)/sz.z,.75/Math.max(sz.x,sz.y));const gx=sz.x*k/2;
-  const spot=[[-(hw+gx*.85),bc.y+bh*.05],[hw+gx*.85,bc.y+bh*.05],[-(hw*.45),bb.max.y+sz.y*k*.45],[hw*.45,bb.max.y+sz.y*k*.45]][i%4];
-  gn.g.parent&&gn.g.parent.remove(gn.g);R.bd.g.add(gn.g);gn.g.scale.setScalar(1);gn.g.rotation.set(0,0,0);gn.g.position.copy(R.bd.g.worldToLocal(new T.Vector3(spot[0],spot[1],bc.z+.1)));R.mirror.updateMatrixWorld(true);
+ (R.spec.equip||[]).forEach((e,i)=>{const gn=R.guns[i];if(!gn||!P3.src[e.key])return;const q=i?4+i:2,p=P3.by[e.key],G=glbClone3(R,e.key,q),S=G.S,sz=S.box.getSize(new T.Vector3());
+  const k=Math.min((LEN[p.family]||1.3)/sz.z,.75/Math.max(sz.x,sz.y));
+  let sp,sn;const slot=SK.WEAPON_SLOTS[i%4];
+  if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(i>=4)sp.y+=sz.y*k*1.05*Math.floor(i/4)}
+  else{const bb=slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2;sp=R.bd.g.worldToLocal([new T.Vector3(bc.x-hw,bc.y,bc.z),new T.Vector3(bc.x+hw,bc.y,bc.z),new T.Vector3(bc.x-hw*.45,bb.max.y,bc.z),new T.Vector3(bc.x+hw*.45,bb.max.y,bc.z)][i%4]);sn=[new T.Vector3(-1,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,1,0)][i%4]}
+  const saved=sock3(e.key);let mt=saved._src==='찍음'&&saved.mount_point?{...saved.mount_point}:null;
+  if(mt&&new T.Vector3().fromArray(mt.n).dot(sn)>0)mt={p:[-mt.p[0],mt.p[1],mt.p[2]],n:[-mt.n[0],mt.n[1],mt.n[2]]};   // 반대쪽에 붙이면 좌우 뒤집기
+  if(!mt){S.V=S.V||SK.verts(S.g);mt=SK.contactSocket(S.V,[-sn.x,-sn.y,-sn.z])}
+  // 무기 피벗을 소켓 자리로
+  gn.g.parent&&gn.g.parent.remove(gn.g);R.bd.g.add(gn.g);gn.g.scale.setScalar(1);gn.g.rotation.set(0,0,0);gn.g.position.copy(sp);
   for(const o of slotPieces(R,q))o.visible=false;gn.g.traverse(o=>{if(isGlow(o))o.visible=false});
-  place(G,gn.g,k,gn.g.getWorldPosition(new T.Vector3()),'center');R.glb[q]=G;
-  const tip=gn.g.worldToLocal(new T.Vector3(0,G.box.getCenter(new T.Vector3()).y,G.box.max.z));gn.br.position.set(0,tip.y,tip.z-.8);gn.baseRz=0});
- R.slotCache={}}
+  G.g.scale.setScalar(k);SK.mate(G.g,mt,{p:new T.Vector3(),n:sn},true);keep(G,gn.g);R.glb[q]=G;
+  pair('무기'+(i+1),R.bd.g,sp.toArray(),gn.g,[0,0,0]);
+  // 받침(브래킷): 소켓 축을 따라 바디 안쪽에서 무기 안쪽까지
+  const r=Math.max(.04,Math.min(.11,Math.min(sz.x,sz.y)*k*.22)),L=Math.max(.12,Math.min(sz.x,sz.y)*k*.35);
+  ring(R.bd.g,sp.clone(),sn.clone(),r,L);
+  const tip=gn.g.worldToLocal(new T.Vector3(0,0,0).copy(G.g.localToWorld(new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z))));gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0});
+ R.root.updateMatrixWorld(true);R.slotCache={}}
+/** 소켓 검사: 맞물린 두 점 사이 거리(세계 단위). 0이어야 함 */
+function sockReport3(R){R.root.updateMatrixWorld(true);return(R.sock||[]).map(s=>({name:s.name,d:+s.a.localToWorld(s.ap.clone()).distanceTo(s.b.localToWorld(s.bp.clone())).toFixed(5)}))}
 // 파손 단계 0 멀쩡 · 1 그을림(어둡고 거칠게) · 2 떨어져 나감(하체·머리는 코드 뼈대가 어둡게 드러남). 수리로 단계가 내려가면 되돌림
 const DARK3=()=>MATS.indexOf('dark');
 // 떨어지는 방향·세기(고증 참고): 탄이 날아온 쪽(상대 → 나)으로 밀리고, 무거운 부품일수록 덜 날아감.
@@ -1463,7 +1498,7 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  B3={S:null,scene,cam,ren,R:{A:null,B:null},covers:[],chunks:[],shots,beam,FX:[],FL:[],evIdx:0,acc:0,speed:B3speed,t:0,last:performance.now(),shake:0,cx:0,hw:9,slow:1,
   cine:null,Q:[],dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
  AUTOQ3=true;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music('battle');document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();requestAnimationFrame(tick3D)}
-window.RA={P3,loadParts3D,envFor3,makeRobot3D,open3D:pre=>open3D(pre),MAPS3,SIM,get B3(){return B3}};
+window.RA={P3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,open3D:pre=>open3D(pre),MAPS3,SIM,get B3(){return B3}};
 function close3D(){if(!B3)return;const b=B3;B3=null;document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
  if(b.comp)b.comp.dispose();for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}

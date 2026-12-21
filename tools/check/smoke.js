@@ -32,6 +32,7 @@ const PAGES = [
   ...(SITE ? [{ url: '/index.html', name: '플레이 판 첫 화면', wait: 1000 }, { url: '/v1.html', name: '2D 게임(v1.1)', wait: 4000 }] : [{ url: '/index.html', name: '2D 게임(v1.1)', wait: 4000 }]),
   { url: '/prototype/assembly-3d.html', name: '3D 조립 화면', wait: 6000, extra: battle3d },
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
+  { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
   { url: '/prototype/toon-compare/index.html', name: '전투 화풍 비교', wait: 15000 },
@@ -90,6 +91,29 @@ async function battle3d(page, errs, tag) {
   await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
   if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
   else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
+}
+
+async function garageSockets(page, errs) {
+  // 부품 소켓 검사: 하체·바디·머리·무기를 바꿔 끼워도 맞물린 두 점 사이 거리가 0이어야 함(떠 있는 부품 없음)
+  const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.list.length, null, { timeout: 90000 }).then(() => true, () => false);
+  if (!ok) { errs.push('조립 공방이 열리지 않음'); return; }
+  const r = await page.evaluate(() => {
+    const BY = RA.P3.by, out = [];
+    const C = [['랩터', '두정갑', '도깨비', '석궁', '머스킷'], ['켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷', '석궁'], ['눈사태', '현무', '아르주나', '컬버린'], ['스카라브', '툰드라', '포수', '불화살', '얼음송곳', '쿨롱']];
+    for (const [l, b, h, ...w] of C) {
+      if (!BY[l] || !BY[b] || !BY[h]) { out.push({ c: l + b + h, miss: 1 }); continue; }
+      const R = RA.makeRobot3D({ legs: BY[l].type === '캐터필러' ? '캐터필러' : '이족', body: BY[b].type, head: 1, team: 'A', equip: w.map(key => ({ key })), parts: { legs: l, body: b, head: h } });
+      const rep = RA.sockReport3(R);
+      out.push({ c: [l, b, h].join('·'), n: rep.length, max: Math.max(0, ...rep.map(x => x.d)), want: 2 + w.length });
+    }
+    return out;
+  });
+  for (const x of r) {
+    if (x.miss) errs.push('소켓 검사 부품 없음: ' + x.c);
+    else if (x.n !== x.want) errs.push(`소켓 검사: ${x.c} 맞물린 곳 ${x.n}개(기대 ${x.want})`);
+    else if (x.max > 1e-3) errs.push(`소켓 검사: ${x.c} 틈 ${x.max}`);
+  }
+  console.log('      소켓 검사: ' + r.map(x => `${x.c} ${x.n}곳 최대 ${x.max}`).join(' / '));
 }
 
 async function mechaOne(page, errs, tag) {
