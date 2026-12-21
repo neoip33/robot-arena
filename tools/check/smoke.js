@@ -31,6 +31,9 @@ const server = http.createServer((req, res) => {
 const PAGES = [
   ...(SITE ? [{ url: '/index.html', name: '플레이 판 첫 화면', wait: 1000 }, { url: '/v1.html', name: '2D 게임(v1.1)', wait: 4000 }] : [{ url: '/index.html', name: '2D 게임(v1.1)', wait: 4000 }]),
   { url: '/prototype/assembly-3d.html', name: '3D 조립 화면', wait: 6000, extra: battle3d },
+  { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
+  { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
+  { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
   { url: '/prototype/toon-compare/index.html', name: '전투 화풍 비교', wait: 15000 },
@@ -44,6 +47,26 @@ const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 3
 // 404 같은 "Failed to load resource" 콘솔 줄은 주소가 안 나와서 빼고, 아래 '파일 없음' 검사가 주소와 함께 잡는다
 const IGNORE = [/Failed to load resource: the server responded with a status of 404/, /fonts\.googleapis|fonts\.gstatic/i, /net::ERR_(FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TUNNEL_CONNECTION_FAILED|PROXY|BLOCKED|CONNECTION_REFUSED)/i, /favicon/i, /GPU stall|GL Driver Message|WebGL.*performance/i, /AudioContext was not allowed/i];
 const ignorable = s => IGNORE.some(r => r.test(s));
+
+// 화면 배치 검사(2026-12-21 윤호 지적 "콘솔 오류만 보지 말고"): 보이는 HUD·배너가 화면 밖으로 잘리는지, 떠오르는 글자끼리 겹치는지
+async function layoutCheck(page, errs, sels, where) {
+  const r = await page.evaluate(sels => {
+    const W = innerWidth, H = innerHeight, out = [];
+    for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
+      const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      const b = el.getBoundingClientRect(); if (!b.width || !b.height) continue;
+      if (b.left < -1 || b.top < -1 || b.right > W + 1 || b.bottom > H + 1) out.push(`${sel} 화면 밖으로 잘림 (${Math.round(b.left)},${Math.round(b.top)}~${Math.round(b.right)},${Math.round(b.bottom)}, 화면 ${W}×${H})`);
+    }
+    const fb = (window.__floatBoxes || []).concat([...document.querySelectorAll('.flt')].map(e => { const b = e.getBoundingClientRect(); return { txt: e.textContent, x0: b.left, x1: b.right, y0: b.top, y1: b.bottom }; }));
+    for (let i = 0; i < fb.length; i++) for (let j = i + 1; j < fb.length; j++) {
+      const a = fb[i], c = fb[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0);
+      if (ox > 4 && oy > 4) out.push(`떠오르는 글자 겹침: "${a.txt}" / "${c.txt}"`);
+    }
+    const pb = window.__plateBox; if (pb && (pb.x0 < -1 || pb.x1 > W + 1)) out.push('기체 이름 배너 잘림');
+    return out;
+  }, sels);
+  for (const m of [...new Set(r)]) errs.push(where + ': ' + m);
+}
 
 async function battle3d(page, errs, tag) {
   // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지(최대 240초) 보고 끝 화면을 찍는다
@@ -62,12 +85,72 @@ async function battle3d(page, errs, tag) {
     // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
     const pit = page.locator('#b3pit.open button');
     if (await pit.count().catch(() => 0)) { await pit.first().click().catch(() => {}); pits++; }
+    await layoutCheck(page, errs, ['#b3hudA', '#b3hudB', '#b3ult', '#b3ord'], '3D 전투');
     result = await page.locator('#b3d').getAttribute('data-result').catch(() => '');
     if (result || errs.length) break;
   }
   await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
   if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
   else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
+}
+
+async function garageSockets(page, errs) {
+  // 부품 소켓 검사: 하체·바디·머리·무기를 바꿔 끼워도 맞물린 두 점 사이 거리가 0이어야 함(떠 있는 부품 없음)
+  const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.list.length, null, { timeout: 90000 }).then(() => true, () => false);
+  if (!ok) { errs.push('조립 공방이 열리지 않음'); return; }
+  const r = await page.evaluate(() => {
+    const BY = RA.P3.by, out = [];
+    const C = [['랩터', '두정갑', '도깨비', '석궁', '머스킷'], ['켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷', '석궁'], ['눈사태', '현무', '아르주나', '컬버린'], ['스카라브', '툰드라', '포수', '불화살', '얼음송곳', '쿨롱']];
+    for (const [l, b, h, ...w] of C) {
+      if (!BY[l] || !BY[b] || !BY[h]) { out.push({ c: l + b + h, miss: 1 }); continue; }
+      const R = RA.makeRobot3D({ legs: BY[l].type === '캐터필러' ? '캐터필러' : '이족', body: BY[b].type, head: 1, team: 'A', equip: w.map(key => ({ key })), parts: { legs: l, body: b, head: h } });
+      const rep = RA.sockReport3(R);
+      out.push({ c: [l, b, h].join('·'), n: rep.length, max: Math.max(0, ...rep.map(x => x.d)), want: 2 + w.length });
+    }
+    return out;
+  });
+  for (const x of r) {
+    if (x.miss) errs.push('소켓 검사 부품 없음: ' + x.c);
+    else if (x.n !== x.want) errs.push(`소켓 검사: ${x.c} 맞물린 곳 ${x.n}개(기대 ${x.want})`);
+    else if (x.max > 1e-3) errs.push(`소켓 검사: ${x.c} 틈 ${x.max}`);
+  }
+  console.log('      소켓 검사: ' + r.map(x => `${x.c} ${x.n}곳 최대 ${x.max}`).join(' / '));
+  // 분해도 조립 연출(재생 → 건너뛰기)과 설계도 저장·불러오기 왕복
+  const g = await page.evaluate(async () => {
+    if (!window.__gasm || !window.__blueprint) return '조립 공방 시험 고리 없음';
+    __gasm.play(); await new Promise(r => setTimeout(r, 500)); if (!__gasm.on) return '조립 연출이 시작되지 않음'; __gasm.skip(); if (__gasm.on) return '건너뛰기가 안 됨';
+    const d = __blueprint.get(); d.weapons[0].at = { p: [0, 1, .3], n: [0, 0, 1], rot: 0 }; __blueprint.set(JSON.parse(JSON.stringify(d)));
+    const d2 = __blueprint.get(); return JSON.stringify(d2.weapons[0].at) === JSON.stringify(d.weapons[0].at) && d2.parts.body === d.parts.body ? '' : '설계도 왕복 결과가 다름';
+  });
+  if (g) errs.push(g);
+  // 장갑 보기: 부위마다 관통·각도·불가 판정이 나와야 함
+  const arm = await page.evaluate(() => window.__armor ? __armor.on() : null);
+  if (!arm || arm.length < 3 || !arm.every(x => 'gyr'.includes(x.c))) errs.push('장갑 보기 판정이 안 나옴');
+}
+
+async function mechaOne(page, errs, tag) {
+  // 무기 붙이기 → 조립 연출 건너뛰기 → 전투 15초 → 몸통을 부숴 결과 화면 → 다시 싸우기
+  const ok = await page.waitForFunction(() => window.__M && __M.mode === 'hangar', null, { timeout: 60000 }).then(() => true, () => false);
+  if (!ok) { errs.push('한 대 데모 격납고가 열리지 않음'); return; }
+  await page.evaluate(() => __M.snap());
+  // 붙이는 움직임이 끝나야(조립 완료 버튼이 켜져야) 조립을 시작할 수 있음. 느린 검사 컴퓨터에서는 1.5초보다 오래 걸림
+  const snapped = await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 30000 }).then(() => true, () => false);
+  if (!snapped) { errs.push('한 대 데모 무기가 붙지 않음'); return; }
+  await page.evaluate(() => { __M.assemble(); __M.skip(); });
+  const built = await page.waitForFunction(() => __M.mode === 'hangar2', null, { timeout: 30000 }).then(() => true, () => false);
+  if (!built) { errs.push('한 대 데모 조립이 끝나지 않음'); return; }
+  await page.locator('#go').click();
+  const f = await page.waitForFunction(() => __M.mode === 'fight', null, { timeout: 60000 }).then(() => true, () => false);
+  if (!f) { errs.push('한 대 데모 전투가 시작되지 않음'); return; }
+  for (let i = 0; i < 5; i++) { await page.waitForTimeout(3000); await layoutCheck(page, errs, ['#hA', '#hB', '.arw', '#state'], '한 대 데모'); }
+  await page.screenshot({ path: path.join(OUT, `mecha-one-fight-${tag}.png`) });
+  await page.evaluate(() => __M.hit('B', 'torso', 999, true));
+  const r = await page.waitForFunction(() => __M.mode === 'result', null, { timeout: 30000 }).then(() => true, () => false);
+  if (!r) { errs.push('한 대 데모 결과 화면이 안 나옴'); return; }
+  await page.locator('#again').click();
+  const again = await page.waitForFunction(() => __M.mode === 'fight' && !__M.B.dead, null, { timeout: 60000 }).then(() => true, () => false);
+  if (!again) errs.push('다시 싸우기가 안 됨');
+  else console.log('      한 대 데모: 붙이기·조립·전투·결과·다시 싸우기 통과');
 }
 
 (async () => {
@@ -97,7 +180,7 @@ async function battle3d(page, errs, tag) {
         // 시작 실패 안내 화면이 떴는지
         const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
-        await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[\/.]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
+        await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
         if (P.extra && V.tag === 'pc' && !errs.length) await P.extra(page, errs, V.tag);
       } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
       await ctx.close();

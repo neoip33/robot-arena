@@ -1,0 +1,4 @@
+{
+  "_설명": "부품별로 찍어 둔 소켓(위치 p와 바깥쪽 축 n, 모델 기준 좌표·배율 1, 앞쪽 +z). 키는 models/parts.json의 file. 여기 없는 부품·소켓은 prototype/sockets.js가 모델 꼭짓점으로 자동 계산. 찍는 도구: prototype/socket-tool.html",
+  "parts": {}
+}

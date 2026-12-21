@@ -6,6 +6,7 @@
 // SIM-START
 const C = {
   arena: 40, depth: 8.4, dt: 0.05, maxT: 90,
+  botR: 1.4,   // 로봇 발밑 반지름(m). 엄폐물과 이만큼 떨어져 섬: 3D 로봇(키 8m)의 다리가 차·상자 위에 올라타 보이지 않게 (2026-12-21 윤호 지적)
   // 방향: 하체 방향(이동)과 몸통 방향(조준)이 따로. 맞은 쪽에 따라 장갑·약점 게이지가 달라짐(정면/측면/후면)
   side: { 정면: { deg: 45, armor: 1, gauge: 1 }, 측면: { deg: 135, armor: .7, gauge: 2 }, 후면: { deg: 180, armor: .45, gauge: 3 } },
   fireArc: 60,                                   // 몸통 정면 ±60° 안에 있어야 쏨
@@ -41,7 +42,14 @@ const C = {
   ammo: {
     철갑탄: { pen: 1, dmg: 1, fail: .10, angle: true, breaker: 1 },
     고폭탄: { pen: .5, dmg: .8, fail: .50, angle: false, breaker: 1.5 },
+    // 2026-12-21 윤호 탄약×장갑 지시, 무기군별 대표 탄종 1개씩(나머지는 config 탄종.이름만). 숫자는 임시(밸런스는 나중)
+    초경심탄: { only: '소구경', pen: 1, near: [1.35, .55], dmg: 1, fail: .08, angle: true, ric: .8, breaker: 1 },   // 가까우면 관통 최상, 멀면 0.55배, 비스듬하면 더 잘 튕김
+    지연작약탄: { only: '대구경', pen: .9, dmg: 1.1, fail: .12, angle: true, ric: 1.25, breaker: 1, splash: .35 },   // 덜 튕김, 뚫으면 안에서 터져 옆 부위 2곳에 35%
+    용해부식액: { only: '화학', pen: 1, dmg: 1, fail: 1, angle: false, breaker: 1, perm: true },   // 부식이 그 경기 동안 회복되지 않음
+    이중관통탄두: { only: '미사일', pen: 1, dmg: 1, fail: .1, angle: true, ric: 1, breaker: 1, tandem: true },   // 방패를 뚫고 뒤 부위를 맞힘
   },
+  // 정밀 각도(config 탄종.각도.정밀식): 맞는 각 θ를 뽑아 유효 장갑 = 두께 ÷ cos θ. θ가 30°를 넘으면 튕길 확률이 늘어 70°에서 확정(탄의 ric 배율만큼 늦춰짐). 튕기면 피해 3%
+  ang: { on: true, maxDeg: 80, skew: 1.6, ricFrom: 30, ricTo: 70, ricDmg: .03 },
   angle: [[.6, 1], [.3, 1.4], [.1, 0]],   // 정면 / 비스듬 1.4배 / 아주 비스듬 = 철갑탄 튕김
   shield: { wt: 10, hpRatio: .4, armor: 80, cut: .7 },
   weakRatio: .5, penGauge: .5,
@@ -240,7 +248,7 @@ function shoot(S, a, b, aw, bw, w) {
   if (w.kind === '소구경' && part !== 'body') dmg *= 1.25;   // 소구경 약점_피해배율
   if (w.kind === '근접' && a.t.slowAtk > 0) dmg *= 1;
   // 방패가 가린 부위면 방패가 먼저 받음(정면)
-  const covered = b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield);
+  const covered = !ammo.tandem && (b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield));   // 이중관통탄두는 방패를 뚫음
   if (covered) {
     const sd = dmg * (1 - C.shield.cut) * (w.kind === '근접' ? 1 : ammo.breaker);
     damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; return;
@@ -251,7 +259,7 @@ function shoot(S, a, b, aw, bw, w) {
     // 속성(부품 이름 무기만 elem이 있음): 부식=장갑 약화(예전 그대로), 화염=3초 불(바디 초당 2%, 발사 -20%), 빙결=1.5초 느려짐(이동 -40%), 전기=머리 게이지 배율만
     if (!w.elem || w.elem === '부식') {
       const gi = Math.round(w.grade * 2) - 1, pct = C.corrode.pct[gi], n = C.corrode.cells[gi], Z = b.zone[part];
-      for (let k = 0; k < n; k++) { const zz = Z[(cell + k) % C.zones]; zz.c = Math.max(zz.c, pct); zz.t = C.corrode.hold; }
+      for (let k = 0; k < n; k++) { const zz = Z[(cell + k) % C.zones]; zz.c = Math.max(zz.c, pct); zz.t = ammo.perm ? Infinity : C.corrode.hold; }
       b.corr = Math.min(w.stack * w.stackMax, (b.corr || 0) + w.stack);
     } else if (w.elem === '화염') b.t.burn = 3; else if (w.elem === '빙결') b.t.ice = 1.5;
     ev.res = 'chem';
@@ -259,11 +267,16 @@ function shoot(S, a, b, aw, bw, w) {
     const isAP = w.kind !== '근접' && ammo.angle;
     let pen = w.pen[0] + (w.pen[1] - w.pen[0]) * Math.min(1, d / w.range);
     if (w.kind !== '근접') pen *= ammo.pen;
-    let mult = 1;
-    if (isAP) { const r = R(); mult = r < C.angle[0][0] ? 1 : r < C.angle[0][0] + C.angle[1][0] ? C.angle[1][1] : 0; }
+    if (ammo.near) pen *= ammo.near[0] + (ammo.near[1] - ammo.near[0]) * Math.min(1, d / w.range);
+    let mult = 1, ric = false;
+    if (isAP && C.ang.on) { const A = C.ang, th = A.maxDeg * Math.pow(R(), A.skew), rk = ammo.ric || 1, t0 = A.ricFrom * rk, t1 = Math.min(85, A.ricTo * rk);
+      ev.ang = Math.round(th); mult = 1 / Math.cos(th * Math.PI / 180); ric = th > t0 && R() < Math.min(1, (th - t0) / (t1 - t0)); }
+    else if (isAP) { const r = R(); mult = r < C.angle[0][0] ? 1 : r < C.angle[0][0] + C.angle[1][0] ? C.angle[1][1] : 0; ric = mult === 0; }
     const eff = b.armor[part] * SD.armor * (1 - b.zone[part][cell].c) * (mult || 1);
-    if (mult !== 0 && pen >= eff) { a.st.pens++; b.st.enemyPens++; gaugeMul = 1 + C.penGauge; ev.res = 'pen'; }
-    else { const base = w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail, part = mult === 0 ? 0 : Math.pow(Math.min(1, pen / eff), C.partialPen); dmg *= Math.max(base, part); a.st.bounces++; ev.res = 'bounce'; }
+    if (!ric && pen >= eff) { a.st.pens++; b.st.enemyPens++; gaugeMul = 1 + C.penGauge; ev.res = 'pen';
+      if (ammo.splash) { ev.splash = []; for (const k of ['body', 'legs', 'head', ...b.guns.map(g => g.part)].filter(k => k !== part && b.hp[k] > 0).slice(0, 2)) { damagePart(S, b, k, dmg * ammo.splash, bw, 1, cell); ev.splash.push(k); } } }
+    else if (ric) { dmg *= C.ang.ricDmg; a.st.bounces++; ev.res = 'bounce'; ev.ric = true; }
+    else { const base = w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail, part = Math.pow(Math.min(1, pen / eff), C.partialPen); dmg *= Math.max(base, part); a.st.bounces++; ev.res = 'bounce'; }
     if (w.kind !== '근접' && (part === 'legs' || part === 'weapon')) dmg *= ammo.breaker;
   }
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
@@ -323,8 +336,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   a.vx = vx; a.vy = vy;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
   for (const c of S.covers) { if (c.hp <= 0) continue;
-    if (c.w) { const hx = c.w / 2 + .6, hy = c.d / 2 + .6, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) { if (hx - Math.abs(ox) < hy - Math.abs(oy)) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = c.y + Math.sign(oy || 1) * hy; } continue; }
-    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + .6) { a.x = c.x + ox / (od || 1) * (c.r + .6); a.y = c.y + oy / (od || 1) * (c.r + .6); } }
+    if (c.w) { const hx = c.w / 2 + C.botR, hy = c.d / 2 + C.botR, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) { if (hx - Math.abs(ox) < hy - Math.abs(oy)) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = c.y + Math.sign(oy || 1) * hy; } continue; }
+    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + C.botR) { a.x = c.x + ox / (od || 1) * (c.r + C.botR); a.y = c.y + oy / (od || 1) * (c.r + C.botR); } }
   const nd = dist(a, b); if (nd < 1) { a.x -= Math.cos(toE) * (1 - nd); a.y -= Math.sin(toE) * (1 - nd); }
   a.moving = vm > .3;
   const strafe = vm;
@@ -484,7 +497,7 @@ function addMap(key, layout, rule) {
   return MAPS[key];
 }
 
-const API = { C, PART_KO, loadOf, create, addMap, step, order, aiOrders, ult, ultReady, ultKind, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
+const API = { C, PART_KO, loadOf, makeBot, create, addMap, step, order, aiOrders, ult, ultReady, ultKind, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
