@@ -1083,7 +1083,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.mirror.update
  if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),sz=G.S.box.getSize(new T.Vector3()),hip=R.lg.hip,k=Math.min(hip/sz.y,2.3/Math.max(sz.x,sz.z));
   place(G,R.lg.g,k,new T.Vector3(0,0,0),'bottom');const top=sz.y*k*.96;if(top<hip){R.lg.g.scale.y*=top/hip;R.lg.hip=top}
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;if(ty!=='캐터필러')legSwing3(R,G,ty)}
- R.mirror.updateMatrixWorld(true);
+ R.bd.g.position.y=R.lg.hip;R.mirror.updateMatrixWorld(true);   /* 전투 중 pose3가 몸통 그룹을 허리 높이에 두므로 같은 자리에서 맞춤 */
  // 바디: 코드 몸통 높이·넓이 안에 맞춤. 몸통 그룹 원점 = 허리
  if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),sz=G.S.box.getSize(new T.Vector3()),cb=slotBox3(R,0),ch=cb.max.y-cb.min.y,k=Math.min(ch*.95/sz.y,2.1/Math.max(sz.x,sz.z));
   const lt=R.glb[1]?R.mirror.worldToLocal(R.glb[1].box.max.clone()).y-sz.y*k*.1:cb.min.y;   // 하체 모델 윗면에 바로 얹음(살짝 겹침)
