@@ -84,7 +84,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 .asmov .cap small{display:block;color:var(--cy);font-size:12px;min-height:1em}
 .asmov .cap .bar{display:block;width:150px;height:2px;margin-top:4px;background:rgba(127,232,255,.18)}.asmov .cap .bar i{display:block;height:100%;width:0;background:var(--cy);transition:width .3s}
 .asmov .fl{position:absolute;inset:0;background:#fff;opacity:0}
-.asmov .skip{position:absolute;right:10px;top:calc(10% + 6px);font-size:11px;color:var(--mu);opacity:0;transition:opacity .3s}.asmov.cine .skip{opacity:.85}
+.asmov .skip{position:absolute;right:10px;top:calc(10% + 8px);font-size:13px;padding:6px 14px;min-height:36px;border:1px solid var(--am);color:var(--am);background:rgba(8,14,22,.8);display:none;pointer-events:auto}.asmov.on .skip{display:block}.asmov:not(.cine) .skip{top:10px}
 @keyframes fl{0%{filter:brightness(2.2)}100%{filter:none}}
 .note{grid-column:1/-1;color:var(--mu);font-size:13px;padding:0 4px}
 /* ── 전투 화면 ── */
@@ -173,7 +173,7 @@ input[type=range]{accent-color:var(--am);height:28px}
   <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div><div class="btns" style="margin-top:6px"><button id="torsoBtn">몸통 돌려 보기</button></div></div>
   <div class="slot" id="slotHead" style="grid-column:span 2"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small></div>
   <div class="slot" id="slotWeapon" style="grid-column:1/-1"><b>④ 붙인 무기·방패 · 등급과 탄 고르기 (무기 최대 4개, 방패는 제한 없음)</b><div id="equipList"></div><small id="shieldInfo" style="display:block;margin:2px 0 4px;color:var(--mu)"></small><small id="dragInfo">3D 화면 밑의 카드를 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small></div>
-  <div class="slot" id="slotFactory" style="grid-column:1/-1"><b>공장 조립 · 부품을 하나씩 끼워 완성하기</b><div class="btns"><button id="facA">A · 영화처럼 끊어 보기 (약 9초)</button><button id="facB">B · 한 화면에서 빠르게 (약 4초)</button></div><div class="btns" style="margin-top:6px;align-items:center"><small style="color:var(--mu)">탭을 바꾸거나 보관함에서 불러올 때</small><span class="btns" id="facAuto"></span><button id="sndBtn">소리 켜짐</button></div><small style="display:block;margin-top:4px;color:var(--mu)">하체·바디·머리 버튼을 누르거나 무기를 끌어다 붙여도 쿵-철컥-드르륵-치익 하고 물려요. 연출 중에 3D 화면을 누르면 건너뛰어요.</small></div>
+  <div class="slot" id="slotFactory" style="grid-column:1/-1"><b>조립 완료 · 다 골랐으면 확정해요</b><div class="btns" style="align-items:center"><button class="go" id="facGo">조립 완료</button><button id="sndBtn">소리 켜짐</button></div><small style="display:block;margin-top:4px;color:var(--mu)">부품을 바꾸는 동안에는 짧게 철컥 하고 물려요. 조립 완료를 누르면 공장에서 하체부터 하나씩 조립해요(약 5초). 건너뛰기를 누르면 바로 끝나요.</small></div>
   <div class="slot" id="slotArmor" style="grid-column:1/-1"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 보기 켜기</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
   <div class="slot" id="slotGo" style="grid-column:1/-1"><b>⑤ 출전 · 상대 팀 선봉 고르기 (나머지 둘이 뒤따라요)</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button> <button class="go" id="go3d" title="새 3D 전투 화면 시험판: 3대 전멸전">3D 전투 보기 (시험)</button><div class="mapPick"><span>3D 경기장</span><span class="btns" id="mapBtns"></span></div><div id="goWhy" role="alert"></div></div>
   <div class="rec" id="rec"></div>
@@ -614,8 +614,8 @@ const TEAM=[{legs:'이족',body:'경량',head:3,equip:[{key:'말벌',grade:3,amm
  {legs:'이족',body:'표준',head:3,equip:[{key:'말벌',grade:3,ammo:'철갑탄'},{key:'부식포',grade:1}],shield:null}];
 let CUR=0;
 function renderTeam(){const el=document.getElementById('teamBtns');if(!el)return;const ts=teamStars();el.innerHTML='';
- TEAM.forEach((t,i)=>{const b=document.createElement('button');const bt=i===CUR?snapBuild():t;b.innerHTML=`${i+1}호<small>${bt.legs}·${bt.body}·무기${bt.equip.length}${(bt.shields||[]).length||bt.shield?'·방패'+((bt.shields||[]).length||1):''} · ${ts[i]}성</small>`;b.classList.toggle('on',i===CUR);
-  b.onclick=()=>{if(i===CUR)return;TEAM[CUR]=snapBuild();CUR=i;loadBuild(TEAM[i]);ASM.auto()};el.appendChild(b)});
+ TEAM.forEach((t,i)=>{const b=document.createElement('button');const bt=i===CUR?snapBuild():t;b.innerHTML=`${i+1}호${window.__asm&&__asm.A.conf[i]?' <span style="color:var(--ok);font-size:11px">✓ 완성</span>':''}<small>${bt.legs}·${bt.body}·무기${bt.equip.length}${(bt.shields||[]).length||bt.shield?'·방패'+((bt.shields||[]).length||1):''} · ${ts[i]}성</small>`;b.classList.toggle('on',i===CUR);
+  b.onclick=()=>{if(i===CUR)return;TEAM[CUR]=snapBuild();CUR=i;loadBuild(TEAM[i])};el.appendChild(b)});
  document.getElementById('teamInfo').textContent='탭을 눌러 3대를 따로 조립해요. 경기는 상대 3대를 먼저 다 부수면 이기고, 라운드 사이에 교체나 수리 중 하나를 골라요.';setTimeout(renderHangar)}
 /* ── 보관함: 조립한 기체를 저장했다가 지금 탭으로 불러오기 (브라우저에 저장) ── */
 const HKEY='robotArena.hangar.v1';let HANGAR=[];
@@ -625,7 +625,7 @@ function hName(b){return `${b.legs}·${b.body}·${b.equip.map(e=>(WKEYS[e.key]?W
 function renderHangar(){const el=document.getElementById('hangarList');if(!el)return;el.innerHTML='';
  if(!HANGAR.length){el.innerHTML='<small style="color:var(--mu)">저장한 기체가 없어요. 조립한 뒤 저장하면 다른 탭에서도 불러올 수 있어요.</small>';return}
  HANGAR.forEach((h,i)=>{const w=document.createElement('span');w.className='hv';const ld=document.createElement('button');ld.innerHTML=`${h.name}<small>${hName(h.b)} · ${starsOfBuild(h.b)}성</small>`;ld.title=hName(h.b)+' · 눌러서 지금 탭('+(CUR+1)+'호)에 불러오기';
-  ld.onclick=()=>{loadBuild(JSON.parse(JSON.stringify(h.b)));TEAM[CUR]=snapBuild();renderTeam();flash(document.getElementById('pix'));ASM.auto()};
+  ld.onclick=()=>{loadBuild(JSON.parse(JSON.stringify(h.b)));TEAM[CUR]=snapBuild();renderTeam();flash(document.getElementById('pix'));window.__asm&&__asm.changed()};
   const rm=document.createElement('button');rm.textContent='✕';rm.title='지우기';rm.onclick=()=>{HANGAR.splice(i,1);hSave();renderHangar()};
   w.append(ld,rm);el.appendChild(w)})}
 function starsOfBuild(b){try{return SIM.starsOf(buildOf(b))}catch(e){return '?'}}
@@ -1760,11 +1760,12 @@ window.__b3={open:open3D,close:close3D,get B(){return B3},get Q(){return QUAL3},
    소리: sound3.js(SND)의 asm.* 이벤트(sound-map.json). 그림 효과는 layer 1이라 전투 도트에는 안 들어감.
    매 프레임 ASM.pre()가 부품 위치를 잠깐 옮겨 그리고, ASM.post()가 원래 자리로 되돌림(조립 데이터는 안 바뀜) */
 const ASM=(()=>{
- const A={ready:false,auto:localStorage.getItem('ra_asm_auto')||'B',cine:null,hold:0,shake:0,tw:[],cues:[],sq:0,sqA:0,light:1,vis:1,glowOn:true,rot:0};
+ const A={conf:[false,false,false],onDone:null,ready:false,cine:null,hold:0,shake:0,tw:[],cues:[],sq:0,sqA:0,light:1,vis:1,glowOn:true,rot:0};
  const snd=(k,o)=>{try{return window.SND&&SND.play(k,o)}catch(e){return null}};
  addEventListener('pointerdown',()=>{if(window.SND&&!BATTLE&&!B3)SND.init()},{capture:true});
  /* 겹 화면: 위아래 검은 띠, 공정 자막, 번쩍임 */
- const ov=document.createElement('div');ov.className='asmov';ov.innerHTML='<i class="lb t"></i><i class="lb b"></i><div class="cap"><b></b><small></small><span class="bar"><i></i></span></div><div class="fl"></div><div class="skip">화면을 누르면 건너뛰어요</div>';cv.parentElement.appendChild(ov);
+ const ov=document.createElement('div');ov.className='asmov';ov.innerHTML='<i class="lb t"></i><i class="lb b"></i><div class="cap"><b></b><small></small><span class="bar"><i></i></span></div><div class="fl"></div><button class="skip" type="button">건너뛰기 ▶</button>';cv.parentElement.appendChild(ov);
+ ov.querySelector('.skip').onclick=e=>{e.stopPropagation();finish()};
  const capEl=ov.querySelector('.cap'),capB=capEl.querySelector('b'),capS=capEl.querySelector('small'),capBar=capEl.querySelector('.bar i'),flEl=ov.querySelector('.fl');
  function cap(b,s,p){capB.textContent=b;capS.textContent=s||'';capEl.classList.add('on');capBar.style.width=Math.round((p||0)*100)+'%'}
  let flV=0;function flash(v){flV=Math.max(flV,v)}
@@ -1840,7 +1841,8 @@ const ASM=(()=>{
  const wpos=o=>o.getWorldPosition(new T.Vector3());
  const legRate=()=>({이족:1.15,'4족':1,캐터필러:.82}[legKey]||1),bodyRate=()=>({경량:1.15,표준:1,중장갑:.85}[BODY]||1);
  /* ── 부품 하나 바꿀 때 ── */
- function partIn(kind,g){if(!A.ready||A.cine||BATTLE||B3)return;
+ function changed(){if(A.conf[CUR]){A.conf[CUR]=false;renderTeam()}}
+ function partIn(kind,g){if(!A.ready||A.cine||BATTLE||B3)return;changed();
   if(kind==='legs'){const L=legs.g;tween(L,{dur:.2,from:V(0,-1.5,0),bounce:.02});ring(.02,1.2,0x7fe8ff);snd('asm.arm',{rate:1.2,vol:.6});
    cue(.2,()=>{snd('asm.drop',{rate:legRate()});impact(V(0,.15,0),1,{ring:1.7})});cue(.32,()=>{snd('asm.bolt');sparks(V(-.3,1.2,.2),6)});cue(.62,()=>{snd('asm.hiss');steam(V(-.3,1.3,0),8,V(-1,.3,0));steam(V(.3,1.3,0),8,V(1,.3,0))});return}
   if(kind==='body'){tween(body.g,{dur:.24,from:V(0,1.9,0),spin:.6,bounce:.03});snd('asm.arm',{vol:.5});
@@ -1852,19 +1854,19 @@ const ASM=(()=>{
   if(kind==='weapon'||kind==='shield'){const p=wpos(g),c=wpos(body.g),d=p.clone().sub(c);d.y=0;if(d.lengthSq()<1e-4)d.set(-1,0,0);d.normalize().multiplyScalar(1.1).add(V(0,.5,0));
    tween(g,{dur:.16,from:d,spin:kind==='shield'?.8:0,bounce:.025});snd('asm.arm',{rate:1.15,vol:.5});
    cue(.16,()=>{snd('asm.clamp',kind==='shield'?{rate:.8}:{});impact(wpos(g),.7,{hold:.04})});cue(.27,()=>{snd('asm.ratchet');sparks(wpos(g),5,{sp:1.6,sz:.8})});return}}
- function grade(g){if(!A.ready||A.cine)return;tween(g,{mode:'pulse',dur:.4});snd('asm.lever');sparks(wpos(g),8,{sp:1.8,col:[.5,.9,1]})}
- function ammo(g){if(!A.ready||A.cine)return;tween(g,{mode:'kick',dur:.3,from:V(.06,0,0)});snd('asm.ratchet',{rate:1.2});sparks(wpos(g),4,{sp:1.4})}
- function settle(g){if(!A.ready||A.cine)return;snd('asm.clamp',{rate:1.15,vol:.7});impact(wpos(g),.4,{hold:.03})}
+ function grade(g){if(!A.ready||A.cine)return;changed();tween(g,{mode:'pulse',dur:.4});snd('asm.lever');sparks(wpos(g),8,{sp:1.8,col:[.5,.9,1]})}
+ function ammo(g){if(!A.ready||A.cine)return;changed();tween(g,{mode:'kick',dur:.3,from:V(.06,0,0)});snd('asm.ratchet',{rate:1.2});sparks(wpos(g),4,{sp:1.4})}
+ function settle(g){if(!A.ready||A.cine)return;changed();snd('asm.clamp',{rate:1.15,vol:.7});impact(wpos(g),.4,{hold:.03})}
  function pick(){if(A.ready&&!A.cine)snd('asm.clamp',{rate:1.35,vol:.35})}
  const FLY=[],FLYG=new T.Group();scene.add(FLYG);   // 도트 찍을 때는 숨김(post)
- function detach(g,done){g.updateMatrixWorld(true);const m=g.matrixWorld.clone(),p=wpos(g),c=wpos(body.g);done();
+ function detach(g,done){changed();g.updateMatrixWorld(true);const m=g.matrixWorld.clone(),p=wpos(g),c=wpos(body.g);done();
   m.decompose(g.position,g.quaternion,g.scale);FLYG.add(g);const d=p.clone().sub(c);d.y=0;d.normalize();
   FLY.push({g,v:d.multiplyScalar(2.2).add(V(0,2.4,0)),r:V(rnd(-6,6),rnd(-6,6),rnd(-6,6)),t:0});snd('asm.detach');snd('asm.hiss',{vol:.6,delay:.05});sparks(p,12,{sp:2.5});steam(p,6)}
  /* 눈(바이저) 밝기: 0=꺼짐 1=평소 그 이상=번쩍. col이 있으면 그 색 */
  const VIS0={c:toon.visor.emissive.clone(),i:toon.visor.emissiveIntensity};let eyeK=1,eyeCol=null,eyeBoost=0;
  function eyes(b){eyeBoost=Math.max(eyeBoost,b)}
  /* ── 공장 조립 ── */
- function factory(kind){if(BATTLE||B3)return;if(ARMOR)document.getElementById('armorBtn').click();if(TORSO)document.getElementById('torsoBtn').click();
+ function factory(kind,onDone){if(BATTLE||B3)return;A.onDone=onDone||null;if(ARMOR)document.getElementById('armorBtn').click();if(TORSO)document.getElementById('torsoBtn').click();
   if(A.cine)finish();A.tw.length=0;A.cues.length=0;
   robot.updateMatrixWorld(true);
   const C={kind,t:0,hip:wpos(body.g),neck:wpos(head),visor:head.localToWorld(V(0,.27,.22)),eq:EQUIP.map(e=>e.g).filter(g=>g.parent),sh:SHIELDS.filter(g=>g.parent),shots:[],armT:null,weldT:null,crane:null};
@@ -1873,64 +1875,64 @@ const ASM=(()=>{
   const name=(typeof hName==='function')?hName(snapBuild()):'';
   const B=kind==='A';ov.classList.toggle('cine',B);ov.classList.add('on');
   A.light=B?0:1;eyeK=0;A.glowOn=false;snd('asm.buzzer');if(window.SND&&SND.ready)SND.loop('asm','asm.factory',true);
-  const st=B?{legs:.5,body:1.55,bolt:2.95,arm:3.95,head:5.55,eye:6.7,stomp:7.9,end:9.4}:{legs:.05,body:.5,bolt:.98,arm:1.3,head:0,eye:0,stomp:0,end:0};
+  const st=B?{legs:.2,body:.95,bolt:1.5,arm:2.0,head:0,eye:0,stomp:0,end:0}:{legs:.05,body:.5,bolt:.98,arm:1.3,head:0,eye:0,stomp:0,end:0};
   // 1) 하체: 바닥 승강대로 올라옴
-  tween(legs.g,{delay:st.legs,dur:B?.55:.32,from:V(0,-2.2,0),hide:true,bounce:.02});
+  tween(legs.g,{delay:st.legs,dur:B?.4:.32,from:V(0,-2.2,0),hide:true,bounce:.02});
   cue(st.legs,()=>{cap('하체 고정',`${legKey} · 적재 ${LEGS[legKey].load}`,.1);snd('asm.arm',{rate:.8,vol:.6});ring(.02,1.2,0x7fe8ff)});
-  cue(st.legs+(B?.55:.32),()=>{snd('asm.drop',{rate:legRate()});impact(V(0,.2,0),1,{ring:1.8})});
-  for(const g of legEq)tween(g,{delay:B?st.bolt+.6:st.arm,dur:.14,from:V(-1,.4,0),hide:true});
+  cue(st.legs+(B?.4:.32),()=>{snd('asm.drop',{rate:legRate()});impact(V(0,.2,0),1,{ring:1.8})});
+  for(const g of legEq)tween(g,{delay:B?st.bolt+.3:st.arm,dur:.14,from:V(-1,.4,0),hide:true});
   // 2) 바디: 천장 크레인이 내려놓음 (머리·무기는 아직 숨김)
-  const bDur=B?.75:.42;tween(body.g,{delay:st.body,dur:bDur,mode:'crane',from:V(0,B?3.4:2.6,0),hide:true,bounce:.035});C.crane=[st.body,st.body+bDur];
+  const bDur=B?.5:.42;tween(body.g,{delay:st.body,dur:bDur,mode:'crane',from:V(0,B?3:2.6,0),hide:true,bounce:.035});C.crane=[st.body,st.body+bDur];
   cue(st.body,()=>{cap('바디 결합',`${BODY} · 장갑 ${SIM.C.bodies[BODY].armor}mm`,.28);snd('asm.crane')});
   cue(st.body+bDur,()=>{snd('asm.drop',{rate:bodyRate()*.92});impact(C.hip,1.4,{ring:1.5,hold:B?.08:.05});flash(.18)});
   // 볼트 4개: 허리 둘레에 하나씩 박힘
-  const bt=B?[.0,.25,.5,.65]:[0,.08,.16,.24];
+  const bt=B?[0,.1,.2,.28]:[0,.08,.16,.24];
   const fwd=body.g.localToWorld(V(0,0,1)).sub(body.g.localToWorld(V(0,0,0))).normalize();
   BOLTS.forEach((b,i)=>{const p=body.g.localToWorld(V(-.15+i*.1,.13,.25));b.userData.p=p;b.userData.d=fwd.clone();b.userData.t=st.bolt+bt[i];b.quaternion.setFromUnitVectors(V(0,1,0),fwd);
    cue(st.bolt+bt[i],()=>{snd('asm.bolt',{file:i%2?'asm_bolt_long':'asm_bolt',vol:B?1:.6});sparks(p,B?10:4,{sp:1.8,dir:b.userData.d});if(B)cap('볼트 체결',`${i+1} / 4`,.3+i*.04)})});
-  cue(st.bolt+(B?.8:.3),()=>{snd('asm.hiss');steam(C.hip.clone().add(V(-.38,.15,0)),B?14:7,V(-1,.5,0));steam(C.hip.clone().add(V(.38,.15,0)),B?14:7,V(1,.5,0))});
+  cue(st.bolt+(B?.38:.3),()=>{snd('asm.hiss');steam(C.hip.clone().add(V(-.38,.15,0)),B?14:7,V(-1,.5,0));steam(C.hip.clone().add(V(.38,.15,0)),B?14:7,V(1,.5,0))});
   // 3) 무기·방패: 로봇팔이 들고 와서 끼우고, 용접팔이 붙임
-  const arm0=st.arm,per=B?.32:.28;
+  const arm0=st.arm,per=B?.25:.28;
   upEq.forEach((g,i)=>{const t0=arm0+i*per,p=wpos(g),d=p.clone().sub(C.hip);d.y=0;if(d.lengthSq()<1e-4)d.set(-1,0,0);d.normalize().multiplyScalar(1.3).add(V(0,.35,0));
-   tween(g,{delay:t0,dur:B&&!i?.5:.24,mode:'swing',from:d,hide:true,bounce:.03});
-   cue(t0,()=>{snd('asm.arm',{vol:.6});C.armT={g,t0,t1:t0+(B&&!i?.5:.24)}});
-   cue(t0+(B&&!i?.5:.24),()=>{snd('asm.clamp');impact(wpos(g),.75,{hold:.04})})});
-  const armEnd=arm0+(B?.5:.24)+Math.max(0,upEq.length-1)*per;
+   tween(g,{delay:t0,dur:B&&!i?.35:.24,mode:'swing',from:d,hide:true,bounce:.03});
+   cue(t0,()=>{snd('asm.arm',{vol:.6});C.armT={g,t0,t1:t0+(B&&!i?.35:.24)}});
+   cue(t0+(B&&!i?.35:.24),()=>{snd('asm.clamp');impact(wpos(g),.75,{hold:.04})})});
+  const armEnd=arm0+(B?.35:.24)+Math.max(0,upEq.length-1)*per;
   if(upEq.length){cue(arm0,()=>cap('무장 장착',C.eq.map(g=>{const e=EQUIP.find(x=>x.g===g);return e?WKEYS[e.key].label+' '+e.grade+'성':''}).filter(Boolean).join(' + ')+(C.sh.length?` · 방패 ${C.sh.length}`:''),.5));
-   C.weldT=[armEnd+.08,armEnd+(B?.75:.3)];cue(C.weldT[0],()=>{snd('asm.weld',{vol:B?1:.7});if(B)cap('용접','무장 고정',.62)})}
+   C.weldT=[armEnd+.05,armEnd+(B?.4:.3)];cue(C.weldT[0],()=>{snd('asm.weld',{vol:B?1:.7});if(B)cap('용접','무장 고정',.62)})}
   // 4) 머리: 내려와 돌려 잠금
-  const h0=B?st.head:(C.weldT?C.weldT[1]:armEnd)+.05;
-  tween(head,{delay:h0,dur:B?.3:.2,from:V(0,B?1.3:1,0),hide:true,bounce:.02});tween(head,{mode:'twist',delay:h0+(B?.3:.2),dur:B?.35:.24,spin:1.5});
+  const h0=(C.weldT?C.weldT[1]:armEnd)+(B?.1:.05);
+  tween(head,{delay:h0,dur:B?.24:.2,from:V(0,B?1.2:1,0),hide:true,bounce:.02});tween(head,{mode:'twist',delay:h0+(B?.24:.2),dur:B?.26:.24,spin:1.5});
   cue(h0,()=>cap('머리 잠금',`${HEADG}성 · ${({1:'프로그램',3:'보조 판단',5:'AI'})[HEADG]||''}`,.75));
-  cue(h0+(B?.3:.2),()=>{snd('asm.clamp');impact(C.neck,.7)});cue(h0+(B?.32:.22),()=>snd('asm.twist'));
-  cue(h0+(B?.75:.5),()=>{snd('asm.hiss',{vol:.7});steam(C.neck.clone().add(V(-.2,0,0)),B?10:5,V(-1,.2,0));steam(C.neck.clone().add(V(.2,0,0)),B?10:5,V(1,.2,0))});
+  cue(h0+(B?.24:.2),()=>{snd('asm.clamp');impact(C.neck,.7)});cue(h0+(B?.26:.22),()=>snd('asm.twist'));
+  cue(h0+(B?.55:.5),()=>{snd('asm.hiss',{vol:.7});steam(C.neck.clone().add(V(-.2,0,0)),B?10:5,V(-1,.2,0));steam(C.neck.clone().add(V(.2,0,0)),B?10:5,V(1,.2,0))});
   // 5) 동력 점화: 눈이 차갑게 깜빡이다가 주황으로 확 켜짐
-  const e0=B?st.eye:h0+.62,ig=e0+(B?.78:.32);C.eye=[e0,ig];
-  if(B)cue(5.0,()=>snd('asm.power'));else cue(e0,()=>snd('asm.wake'));
+  const e0=h0+(B?.55:.62),ig=e0+(B?.42:.32);C.eye=[e0,ig];
+  cue(e0,()=>snd('asm.wake'));cue(ig,()=>snd('asm.drop',{rate:1.35,vol:.55}));
   cue(e0,()=>cap('동력 점화','',.9));
   cue(ig,()=>{eyeCol=null;eyeK=1;eyes(3);A.glowOn=true;A.light=1;flare(C.visor,B?1.1:.6,[1,.62,.25],.35);flash(B?.55:.25);A.hold=Math.max(A.hold,B?.08:.04);ring(1.8,.6,0xff9a40)});
   // 6) 완성: 한 발 구르기
-  const s0=B?st.stomp:ig+.35;C.stomp=s0;
+  const s0=ig+(B?.4:.35);C.stomp=s0;
   cue(s0,()=>{snd('asm.stomp');A.sq=.09;A.sqA=0;A.shake=.06;ring(.02,2.2);steam(V(-.4,.05,0),8,V(-1,.1,0));steam(V(.4,.05,0),8,V(1,.1,0));cap('조립 완료',name,1)});
-  C.end=B?st.end:s0+1.1;cue(C.end,finish);
+  C.end=s0+(B?1.05:1.1);cue(C.end,finish);
   // 장면(카메라). 영화식(A)은 끊어서, 빠른(B)은 한 바퀴 돌며
   const H=C.hip,N=C.neck,W=C.wp,E=C.visor;
   const orb=(y,pi,d)=>V(Math.sin(y)*Math.cos(pi)*d,1.3+Math.sin(pi)*d,Math.cos(y)*Math.cos(pi)*d),O=orb(yaw,pitch,dist),OL=V(0,1.72,0),sm=k=>k*k*(3-2*k);
   if(B)C.shots=[
    {t:0,fn:u=>({p:V(-4.4,.9,4.8).lerp(V(-3.9,1,4.3),u/1.5),l:V(0,1.3,0),f:38})},
-   {t:1.5,fn:u=>({p:H.clone().add(V(-1.7,-1.05,2.0)),l:H.clone().add(V(0,.75-u*.2,0)),f:44})},
-   {t:2.9,fn:u=>({p:H.clone().add(V(-.62+u*.1,.28,1.12-u*.1)),l:H.clone().add(V(0,.14,.2)),f:32})},
-   {t:3.9,fn:u=>({p:W.clone().add(V(-1.6+u*.15,.35,1.45)),l:W.clone().add(V(.3,0,0)),f:36})},
-   {t:5.5,fn:u=>({p:N.clone().add(V(-.95,.42,1.7-u*.15)),l:N.clone().add(V(0,.28,0)),f:34})},
-   {t:6.6,fn:u=>({p:E.clone().add(V(-.42,.06,1.3-u*.22)),l:E.clone().add(V(0,-.04,0)),f:30})},
-   {t:7.8,fn:u=>{const h={p:V(-4.3,.75,4.8).lerp(V(-3.9,.8,4.4),Math.min(1,u/.9)),l:V(0,1.5,0),f:40},k=sm(Math.max(0,Math.min(1,(u-.85)/.75)));return{p:h.p.lerp(O,k),l:h.l.lerp(OL,k),f:40-8*k}}}];
+   {t:.9,fn:u=>({p:H.clone().add(V(-1.7,-1.05,2.0)),l:H.clone().add(V(0,.75-u*.2,0)),f:44})},
+   {t:1.47,fn:u=>({p:H.clone().add(V(-.62+u*.1,.28,1.12-u*.1)),l:H.clone().add(V(0,.14,.2)),f:32})},
+   {t:1.95,fn:u=>({p:W.clone().add(V(-1.6+u*.15,.35,1.45)),l:W.clone().add(V(.3,0,0)),f:36})},
+   {t:h0-.06,fn:u=>({p:N.clone().add(V(-.95,.42,1.7-u*.15)),l:N.clone().add(V(0,.28,0)),f:34})},
+   {t:e0,fn:u=>({p:E.clone().add(V(-.42,.06,1.3-u*.22)),l:E.clone().add(V(0,-.04,0)),f:30})},
+   {t:s0-.12,fn:u=>{const h={p:V(-4.3,.75,4.8).lerp(V(-3.9,.8,4.4),Math.min(1,u/.6)),l:V(0,1.5,0),f:40},k=sm(Math.max(0,Math.min(1,(u-.5)/.6)));return{p:h.p.lerp(O,k),l:h.l.lerp(OL,k),f:40-8*k}}}];
   else C.shots=[{t:0,fn:u=>{const k=sm(Math.min(1,u/C.end));return{p:orb(yaw-.75*(1-k),pitch+.12*(1-k),dist*(.9+.1*k)),l:V(0,1.5+.22*k,0),f:34-2*k}}}];
  }
  function finish(){const C=A.cine;if(!C)return;
   // 남은 대기열을 모두 끝냄
   A.tw.length=0;A.cues.length=0;A.cine=null;RIG.visible=false;ov.classList.remove('cine','on');capEl.classList.remove('on');A.light=1;eyeK=1;eyeCol=null;A.glowOn=true;
   if(window.SND&&SND.ready)SND.loop('asm','asm.factory',false);weldL.intensity=0;
-  lastTouch=performance.now();cam.fov=32;cam.updateProjectionMatrix()}
+  lastTouch=performance.now();cam.fov=32;cam.updateProjectionMatrix();const d=A.onDone;A.onDone=null;if(d)d()}
  /* ── 매 프레임: 그리기 직전 ── */
  const L0={k:key.intensity,r:rim.intensity,f:fill.intensity};let dimV=0;
  function pre(dt){
@@ -1949,7 +1951,7 @@ const ASM=(()=>{
   // 공장 조립: 설비·카메라·빛
   let lt=A.light;
   if(C){const B=C.kind==='A';
-   if(B&&C.t<1.2)lt=C.t<.35?0:C.t<.6?.35:C.t<.85?.7:1;A.light=lt;
+   if(B&&C.t<.3)lt=C.t<.1?0:C.t<.2?.5:1;A.light=lt;
    LAMPS.forEach((m,i)=>m.visible=lt>i/4);pad.userData.lr.material.opacity=.3+.6*lt;
    // 크레인 집게: 바디 위에 붙어 내려왔다가 놓고 올라감
    const [c0,c1]=C.crane;claw.visible=C.t>=c0-.05;const top=wpos(body.g).add(V(0,1.05,0));
@@ -1986,14 +1988,13 @@ const ASM=(()=>{
   toon.visor.emissive.copy(VIS0.c);toon.visor.emissiveIntensity=VIS0.i}
  cv.addEventListener('pointerdown',()=>{if(A.cine){finish();pts.clear();DRAG=null}});
  setTimeout(()=>A.ready=true,600);
- return{A,auto(){if(A.auto!=='off')factory(A.auto)},partIn,grade,ammo,settle,pick,detach,factory,finish,pre,post,get busy(){return !!A.cine},setAuto(v){A.auto=v;localStorage.setItem('ra_asm_auto',v)}};
+ return{A,changed,partIn,grade,ammo,settle,pick,detach,factory,finish,pre,post,get busy(){return !!A.cine}};
 })();
 window.__asm=ASM;
 
 /* 부품 버튼·공장 조립 버튼 연결 */
 for(const [id,k] of [['legBtns','legs'],['bodyBtns','body'],['headBtns','head']])document.querySelectorAll('#'+id+' button').forEach(b=>{const o=b.onclick;b.onclick=e=>{o(e);ASM.partIn(k)}});
-document.getElementById('facA').onclick=()=>ASM.factory('A');document.getElementById('facB').onclick=()=>ASM.factory('B');
-{const el=document.getElementById('facAuto');const draw=()=>{el.innerHTML='';for(const [v,t] of [['A','A'],['B','B'],['off','끄기']]){const b=document.createElement('button');b.textContent=t;b.classList.toggle('on',ASM.A.auto===v);b.onclick=()=>{ASM.setAuto(v);draw()};el.appendChild(b)}};draw()}
+document.getElementById('facGo').onclick=()=>ASM.factory('A',()=>{ASM.A.conf[CUR]=true;TEAM[CUR]=snapBuild();renderTeam()});
 {const sb=document.getElementById('sndBtn');const lab=()=>{const on=!window.SND||SND.on;sb.textContent=on?'소리 켜짐':'소리 꺼짐';sb.classList.toggle('on',on)};sb.onclick=()=>{if(window.SND){SND.init();SND.setOn(!SND.on)}lab()};lab()}
 /* ── 매 프레임 ── */
 setLegs('이족');setRes(112);resize3();
