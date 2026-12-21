@@ -26,7 +26,8 @@ try { msg = execFileSync('git', ['log', '-1', '--format=%s'], { cwd: ROOT }).toS
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const PLAYS = [
-  ['prototype/assembly-3d.html', '3D 조립 · 전투', '지금 만들고 있는 본편 시험판. 부품을 바꿔 끼우고 3대 전멸전을 3D로 봐요.', true],
+  ['prototype/mecha-one.html', '로봇 한 대 데모', '기체 A 한 대: 무기 끌어 붙이기 → 조립 연출 → 넓은 경기장 1대1 (부스터 대시·회피·넘어짐)', true],
+  ['prototype/assembly-3d.html', '3D 조립 · 전투', '지금 만들고 있는 본편 시험판. 부품을 바꿔 끼우고 3대 전멸전을 3D로 봐요.'],
   ['v1.html', '2D 전투 v1.1', '처음 만든 2D 자동전투 판'],
   ['prototype/model-compare/index.html', '3D 모델 비교', '로봇 모델 품질 시안 비교'],
   ['prototype/toon-compare/index.html', '전투 화풍 비교', '같은 전투와 풍경을 사실풍과 만화풍 칠로 나란히, 용량·속도 숫자 포함'],

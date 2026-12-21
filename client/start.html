@@ -36,9 +36,10 @@ kbd{font:400 11px 'Orbit',sans-serif;color:var(--tx);border:1px solid var(--line
   <section>
     <span class="tag">PC DEMO</span>
     <h1>로봇 <b>투기장</b></h1>
-    <p class="lead">부품을 골라 로봇 세 대를 조립하고, 3D 경기장에서 3대 전멸전을 벌이는 시험판이에요.</p>
+    <p class="lead">기체 A 한 대에 무기를 끌어 붙이고, 넓은 경기장에서 같은 기체와 1대1로 싸우는 데모예요. 예전 조립 공방(3대 전멸전)도 그대로 있어요.</p>
     <nav>
-      <button class="go" id="play" autofocus>시작하기 <small>조립 공방</small></button>
+      <button class="go" id="one" autofocus>로봇 한 대 데모 <small>기체 A</small></button>
+      <button id="play">조립 공방 <small>3대 전멸전</small></button>
       <button id="full">전체 화면 <small>F11</small></button>
       <button id="quit">끝내기</button>
     </nav>
@@ -46,6 +47,7 @@ kbd{font:400 11px 'Orbit',sans-serif;color:var(--tx);border:1px solid var(--line
   <aside>
     <h2>이 데모에 들어 있는 것</h2>
     <ul>
+      <li>로봇 한 대 데모: 무기 끌어 붙이기, 하체부터 조립 연출, 150×90m 경기장, 부스터 대시·회피·근접 돌진·넘어짐, 다시 싸우기</li>
       <li>3D 모델 부품 46종(0.5~2성)으로 머리·바디·하체·무기 조립, 3대 편성</li>
       <li>경기장 6곳: 강철 돔, 서울 도심, 부산 항구, 무르만스크 조선소, 베르겐 부두, 멕시코시티 운하</li>
       <li>맞으면 부품이 그을리고 떨어져 나감(물리엔진으로 튕기고 구름), 엄폐물 붕괴</li>
@@ -64,6 +66,7 @@ kbd{font:400 11px 'Orbit',sans-serif;color:var(--tx);border:1px solid var(--line
 <p class="ver" id="ver">__BUILD_INFO__</p>
 <script>
 const C = window.RA_CLIENT;
+document.getElementById('one').onclick = () => { location.href = 'prototype/mecha-one.html'; };
 document.getElementById('play').onclick = () => { location.href = 'prototype/assembly-3d.html?demo=1'; };
 document.getElementById('full').onclick = () => { if (C) C.fullscreen(); else if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
 const q = document.getElementById('quit');
