@@ -25,6 +25,7 @@
 - 됨: 로봇 4종 중 3대 출전, 원형 경기장 횡이동과 탄 회피, 화학 4속성, 부위 파손, 교체/수리, 예시 광고 전광판, 승리 시 뽑기권 적립
 - 아직 3판 2선승이며 부품 조립은 없음
 - `docs/LESSONS.md`: 성공 공식·실패 공식. 작업마다 갱신하고 다음 게임 첫날 읽음
+- `prototype/garage.js`(주소 `?demo=1`): 데모용 새 조립 화면. Tripo 부품 모델 46종(0.5~2성)은 `prototype/models/`(만드는 법 `tools/models/build-parts.js`). 물리엔진 cannon-es는 부품·잔해 연출에만 쓰고 승패 계산에는 안 씀
 - `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
 
