@@ -3917,6 +3917,232 @@
    "loop": false,
    "ogg": "sfx/ogg/us_harmonica.ogg",
    "mp3": "sfx/mp3/us_harmonica.mp3"
+  },
+  {
+   "name": "asm_drop_heavy",
+   "cat": "조립",
+   "ko": "조립: 큰 부품이 내려와 꽉 물림 (쿵-철컥)",
+   "dur": 1.71,
+   "sources": [
+    [
+     "freesound:123253",
+     "MechanicalClamp.wav — Skullsmasha"
+    ],
+    [
+     "kit:hitstop_thump",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_drop_heavy.ogg",
+   "mp3": "sfx/mp3/asm_drop_heavy.mp3"
+  },
+  {
+   "name": "asm_clamp",
+   "cat": "조립",
+   "ko": "조립: 작은 부품 잠금 (철컥)",
+   "dur": 0.5,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_clamp.ogg",
+   "mp3": "sfx/mp3/asm_clamp.mp3"
+  },
+  {
+   "name": "asm_bolt",
+   "cat": "조립",
+   "ko": "조립: 볼트 조이기 (임팩트 렌치 짧게 드르륵)",
+   "dur": 0.52,
+   "sources": [
+    [
+     "freesound:349398",
+     "Air Impact Wrench — sevenbsb"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_bolt.ogg",
+   "mp3": "sfx/mp3/asm_bolt.mp3"
+  },
+  {
+   "name": "asm_bolt_long",
+   "cat": "조립",
+   "ko": "조립: 볼트 조이기 (길게, 큰 부품)",
+   "dur": 1.35,
+   "sources": [
+    [
+     "freesound:466716",
+     "1 Inch Impact Gun.wav — dudebrobrodude"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_bolt_long.ogg",
+   "mp3": "sfx/mp3/asm_bolt_long.mp3"
+  },
+  {
+   "name": "asm_ratchet",
+   "cat": "조립",
+   "ko": "조립: 라쳇 조임 (짧게)",
+   "dur": 0.49,
+   "sources": [
+    [
+     "freesound:386209",
+     "Ratchet drill - Unbranded - Tighten fast and short — ldezem"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_ratchet.ogg",
+   "mp3": "sfx/mp3/asm_ratchet.mp3"
+  },
+  {
+   "name": "asm_twist",
+   "cat": "조립",
+   "ko": "조립: 머리 돌려 잠그기 (드르륵-탁)",
+   "dur": 0.88,
+   "sources": [
+    [
+     "freesound:551497",
+     "ratchet socket wrench tool — AlaskaRobotics"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_twist.ogg",
+   "mp3": "sfx/mp3/asm_twist.mp3"
+  },
+  {
+   "name": "asm_hiss",
+   "cat": "조립",
+   "ko": "조립: 압축 공기 빠짐 (치익)",
+   "dur": 1.45,
+   "sources": [
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_hiss.ogg",
+   "mp3": "sfx/mp3/asm_hiss.mp3"
+  },
+  {
+   "name": "asm_weld",
+   "cat": "조립",
+   "ko": "조립: 용접 불꽃 (지직)",
+   "dur": 1.1,
+   "sources": [
+    [
+     "freesound:396240",
+     "Welding_Electric Sparks.wav — weaveofkev"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_weld.ogg",
+   "mp3": "sfx/mp3/asm_weld.mp3"
+  },
+  {
+   "name": "asm_arm",
+   "cat": "조립",
+   "ko": "조립: 로봇팔 움직임 (위잉)",
+   "dur": 0.91,
+   "sources": [
+    [
+     "freesound:875419",
+     "MOTRSrvo_Robotic Servo Short Arm Movement — harrisonlace"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_arm.ogg",
+   "mp3": "sfx/mp3/asm_arm.mp3"
+  },
+  {
+   "name": "asm_crane",
+   "cat": "조립",
+   "ko": "조립: 크레인 내려옴 (윈치)",
+   "dur": 2.35,
+   "sources": [
+    [
+     "freesound:395042",
+     "Turn crank_Old_Metal_Machine_Loop.wav — AslakHostaker"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_crane.ogg",
+   "mp3": "sfx/mp3/asm_crane.mp3"
+  },
+  {
+   "name": "asm_power",
+   "cat": "조립",
+   "ko": "조립: 동력 차오름 (부웅↗)",
+   "dur": 2.56,
+   "sources": [
+    [
+     "freesound:375925",
+     "Machine Charge.wav — Glitchedtones"
+    ],
+    [
+     "kit:hitstop_thump",
+     "이미 만든 소리 겹침"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_power.ogg",
+   "mp3": "sfx/mp3/asm_power.mp3"
+  },
+  {
+   "name": "asm_buzzer",
+   "cat": "조립",
+   "ko": "조립: 공장 시작 부저",
+   "dur": 1.5,
+   "sources": [
+    [
+     "freesound:832414",
+     "Factory Warning Buzzer — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_buzzer.ogg",
+   "mp3": "sfx/mp3/asm_buzzer.mp3"
+  },
+  {
+   "name": "asm_lever",
+   "cat": "조립",
+   "ko": "조립: 쇠 레버 (등급 바꿀 때)",
+   "dur": 0.63,
+   "sources": [
+    [
+     "freesound:843093",
+     "Steel Levers and Cranks Steampunk/Dieselpunk — SoundsofTheMachine"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_lever.ogg",
+   "mp3": "sfx/mp3/asm_lever.mp3"
+  },
+  {
+   "name": "asm_factory_loop",
+   "cat": "조립",
+   "ko": "조립: 공장 웅웅 (반복)",
+   "dur": 6.09,
+   "sources": [
+    [
+     "freesound:271096",
+     "Industrial Factory/Fans Loop — IanStarGem"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/asm_factory_loop.ogg",
+   "mp3": "sfx/mp3/asm_factory_loop.mp3"
   }
  ],
  "music": [

@@ -2950,6 +2950,146 @@
    "used_in": [
     "us_harmonica"
    ]
+  },
+  {
+   "id": "123253",
+   "title": "MechanicalClamp.wav",
+   "author": "Skullsmasha",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Skullsmasha/sounds/123253/",
+   "used_in": [
+    "asm_drop_heavy"
+   ]
+  },
+  {
+   "id": "815493",
+   "title": "Mechanical switch (latch) 02",
+   "author": "xkeril",
+   "license": "CC0",
+   "url": "https://freesound.org/people/xkeril/sounds/815493/",
+   "used_in": [
+    "asm_clamp"
+   ]
+  },
+  {
+   "id": "349398",
+   "title": "Air Impact Wrench",
+   "author": "sevenbsb",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sevenbsb/sounds/349398/",
+   "used_in": [
+    "asm_bolt"
+   ]
+  },
+  {
+   "id": "466716",
+   "title": "1 Inch Impact Gun.wav",
+   "author": "dudebrobrodude",
+   "license": "CC0",
+   "url": "https://freesound.org/people/dudebrobrodude/sounds/466716/",
+   "used_in": [
+    "asm_bolt_long"
+   ]
+  },
+  {
+   "id": "386209",
+   "title": "Ratchet drill - Unbranded - Tighten fast and short",
+   "author": "ldezem",
+   "license": "CC0",
+   "url": "https://freesound.org/people/ldezem/sounds/386209/",
+   "used_in": [
+    "asm_ratchet"
+   ]
+  },
+  {
+   "id": "551497",
+   "title": "ratchet socket wrench tool",
+   "author": "AlaskaRobotics",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AlaskaRobotics/sounds/551497/",
+   "used_in": [
+    "asm_twist"
+   ]
+  },
+  {
+   "id": "234782",
+   "title": "Steam/hiss",
+   "author": "wubitog",
+   "license": "CC0",
+   "url": "https://freesound.org/people/wubitog/sounds/234782/",
+   "used_in": [
+    "asm_hiss"
+   ]
+  },
+  {
+   "id": "396240",
+   "title": "Welding_Electric Sparks.wav",
+   "author": "weaveofkev",
+   "license": "CC0",
+   "url": "https://freesound.org/people/weaveofkev/sounds/396240/",
+   "used_in": [
+    "asm_weld"
+   ]
+  },
+  {
+   "id": "875419",
+   "title": "MOTRSrvo_Robotic Servo Short Arm Movement",
+   "author": "harrisonlace",
+   "license": "CC0",
+   "url": "https://freesound.org/people/harrisonlace/sounds/875419/",
+   "used_in": [
+    "asm_arm"
+   ]
+  },
+  {
+   "id": "395042",
+   "title": "Turn crank_Old_Metal_Machine_Loop.wav",
+   "author": "AslakHostaker",
+   "license": "CC0",
+   "url": "https://freesound.org/people/AslakHostaker/sounds/395042/",
+   "used_in": [
+    "asm_crane"
+   ]
+  },
+  {
+   "id": "375925",
+   "title": "Machine Charge.wav",
+   "author": "Glitchedtones",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Glitchedtones/sounds/375925/",
+   "used_in": [
+    "asm_power"
+   ]
+  },
+  {
+   "id": "832414",
+   "title": "Factory Warning Buzzer",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/832414/",
+   "used_in": [
+    "asm_buzzer"
+   ]
+  },
+  {
+   "id": "843093",
+   "title": "Steel Levers and Cranks Steampunk/Dieselpunk",
+   "author": "SoundsofTheMachine",
+   "license": "CC0",
+   "url": "https://freesound.org/people/SoundsofTheMachine/sounds/843093/",
+   "used_in": [
+    "asm_lever"
+   ]
+  },
+  {
+   "id": "271096",
+   "title": "Industrial Factory/Fans Loop",
+   "author": "IanStarGem",
+   "license": "CC0",
+   "url": "https://freesound.org/people/IanStarGem/sounds/271096/",
+   "used_in": [
+    "asm_factory_loop"
+   ]
   }
  ]
 }
