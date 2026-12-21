@@ -45,6 +45,26 @@ const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 3
 const IGNORE = [/Failed to load resource: the server responded with a status of 404/, /fonts\.googleapis|fonts\.gstatic/i, /net::ERR_(FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TUNNEL_CONNECTION_FAILED|PROXY|BLOCKED|CONNECTION_REFUSED)/i, /favicon/i, /GPU stall|GL Driver Message|WebGL.*performance/i, /AudioContext was not allowed/i];
 const ignorable = s => IGNORE.some(r => r.test(s));
 
+// 화면 배치 검사(2026-12-21 윤호 지적 "콘솔 오류만 보지 말고"): 보이는 HUD·배너가 화면 밖으로 잘리는지, 떠오르는 글자끼리 겹치는지
+async function layoutCheck(page, errs, sels, where) {
+  const r = await page.evaluate(sels => {
+    const W = innerWidth, H = innerHeight, out = [];
+    for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
+      const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      const b = el.getBoundingClientRect(); if (!b.width || !b.height) continue;
+      if (b.left < -1 || b.top < -1 || b.right > W + 1 || b.bottom > H + 1) out.push(`${sel} 화면 밖으로 잘림 (${Math.round(b.left)},${Math.round(b.top)}~${Math.round(b.right)},${Math.round(b.bottom)}, 화면 ${W}×${H})`);
+    }
+    const fb = (window.__floatBoxes || []).concat([...document.querySelectorAll('.flt')].map(e => { const b = e.getBoundingClientRect(); return { txt: e.textContent, x0: b.left, x1: b.right, y0: b.top, y1: b.bottom }; }));
+    for (let i = 0; i < fb.length; i++) for (let j = i + 1; j < fb.length; j++) {
+      const a = fb[i], c = fb[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0);
+      if (ox > 4 && oy > 4) out.push(`떠오르는 글자 겹침: "${a.txt}" / "${c.txt}"`);
+    }
+    const pb = window.__plateBox; if (pb && (pb.x0 < -1 || pb.x1 > W + 1)) out.push('기체 이름 배너 잘림');
+    return out;
+  }, sels);
+  for (const m of [...new Set(r)]) errs.push(where + ': ' + m);
+}
+
 async function battle3d(page, errs, tag) {
   // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지(최대 240초) 보고 끝 화면을 찍는다
   const btn = page.locator('#go3d');
@@ -62,6 +82,7 @@ async function battle3d(page, errs, tag) {
     // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
     const pit = page.locator('#b3pit.open button');
     if (await pit.count().catch(() => 0)) { await pit.first().click().catch(() => {}); pits++; }
+    await layoutCheck(page, errs, ['#b3hudA', '#b3hudB', '#b3ult', '#b3ord'], '3D 전투');
     result = await page.locator('#b3d').getAttribute('data-result').catch(() => '');
     if (result || errs.length) break;
   }
@@ -80,7 +101,7 @@ async function mechaOne(page, errs, tag) {
   await page.locator('#go').click();
   const f = await page.waitForFunction(() => __M.mode === 'fight', null, { timeout: 60000 }).then(() => true, () => false);
   if (!f) { errs.push('한 대 데모 전투가 시작되지 않음'); return; }
-  await page.waitForTimeout(15000);
+  for (let i = 0; i < 5; i++) { await page.waitForTimeout(3000); await layoutCheck(page, errs, ['#hA', '#hB', '.arw', '#state'], '한 대 데모'); }
   await page.screenshot({ path: path.join(OUT, `mecha-one-fight-${tag}.png`) });
   await page.evaluate(() => __M.hit('B', 'torso', 999, true));
   const r = await page.waitForFunction(() => __M.mode === 'result', null, { timeout: 30000 }).then(() => true, () => false);

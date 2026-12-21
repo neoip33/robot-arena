@@ -6,6 +6,7 @@
 // SIM-START
 const C = {
   arena: 40, depth: 8.4, dt: 0.05, maxT: 90,
+  botR: 1.4,   // 로봇 발밑 반지름(m). 엄폐물과 이만큼 떨어져 섬: 3D 로봇(키 8m)의 다리가 차·상자 위에 올라타 보이지 않게 (2026-12-21 윤호 지적)
   // 방향: 하체 방향(이동)과 몸통 방향(조준)이 따로. 맞은 쪽에 따라 장갑·약점 게이지가 달라짐(정면/측면/후면)
   side: { 정면: { deg: 45, armor: 1, gauge: 1 }, 측면: { deg: 135, armor: .7, gauge: 2 }, 후면: { deg: 180, armor: .45, gauge: 3 } },
   fireArc: 60,                                   // 몸통 정면 ±60° 안에 있어야 쏨
@@ -323,8 +324,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   a.vx = vx; a.vy = vy;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
   for (const c of S.covers) { if (c.hp <= 0) continue;
-    if (c.w) { const hx = c.w / 2 + .6, hy = c.d / 2 + .6, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) { if (hx - Math.abs(ox) < hy - Math.abs(oy)) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = c.y + Math.sign(oy || 1) * hy; } continue; }
-    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + .6) { a.x = c.x + ox / (od || 1) * (c.r + .6); a.y = c.y + oy / (od || 1) * (c.r + .6); } }
+    if (c.w) { const hx = c.w / 2 + C.botR, hy = c.d / 2 + C.botR, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) { if (hx - Math.abs(ox) < hy - Math.abs(oy)) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = c.y + Math.sign(oy || 1) * hy; } continue; }
+    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + C.botR) { a.x = c.x + ox / (od || 1) * (c.r + C.botR); a.y = c.y + oy / (od || 1) * (c.r + C.botR); } }
   const nd = dist(a, b); if (nd < 1) { a.x -= Math.cos(toE) * (1 - nd); a.y -= Math.sin(toE) * (1 - nd); }
   a.moving = vm > .3;
   const strafe = vm;
