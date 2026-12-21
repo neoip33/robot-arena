@@ -97,8 +97,12 @@ async function mechaOne(page, errs, tag) {
   const ok = await page.waitForFunction(() => window.__M && __M.mode === 'hangar', null, { timeout: 60000 }).then(() => true, () => false);
   if (!ok) { errs.push('한 대 데모 격납고가 열리지 않음'); return; }
   await page.evaluate(() => __M.snap());
-  await page.waitForTimeout(1500);
+  // 붙이는 움직임이 끝나야(조립 완료 버튼이 켜져야) 조립을 시작할 수 있음. 느린 검사 컴퓨터에서는 1.5초보다 오래 걸림
+  const snapped = await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 30000 }).then(() => true, () => false);
+  if (!snapped) { errs.push('한 대 데모 무기가 붙지 않음'); return; }
   await page.evaluate(() => { __M.assemble(); __M.skip(); });
+  const built = await page.waitForFunction(() => __M.mode === 'hangar2', null, { timeout: 30000 }).then(() => true, () => false);
+  if (!built) { errs.push('한 대 데모 조립이 끝나지 않음'); return; }
   await page.locator('#go').click();
   const f = await page.waitForFunction(() => __M.mode === 'fight', null, { timeout: 60000 }).then(() => true, () => false);
   if (!f) { errs.push('한 대 데모 전투가 시작되지 않음'); return; }
