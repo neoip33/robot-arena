@@ -124,7 +124,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(5, Math.min(16, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
   function showRobot() {
     if (robot) { sc.remove(robot.mirror); robot.mirror.traverse(o => { if (o.isMesh && o.material && o.userData.glbSlot != null) o.material.dispose(); }); }
-    RA.P3.env = env; robot = RA.makeRobot3D({ ...specOf(S.team[S.cur]), team: 'A' }); RA.P3.env = null; robot.bd0 = robot.bd.g.position.y;
+    RA.P3.env = env; RA.P3.toon = false; robot = RA.makeRobot3D({ ...specOf(S.team[S.cur]), team: 'A' }); RA.P3.env = null; RA.P3.toon = true; robot.bd0 = robot.bd.g.position.y;
     sc.add(robot.mirror);
   }
   let last = performance.now(), tt = 0;
