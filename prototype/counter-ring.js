@@ -13,14 +13,14 @@
 #ring3 .ringTip{position:absolute;display:none;transform:translate(-50%,-100%);padding:3px 9px;border-radius:4px;background:rgba(12,19,29,.92);border:1px solid #f2b134;color:#ffd27a;font:600 12px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}
 #ring3 .rp{position:absolute;box-sizing:border-box;border:2px solid #ffd24a;border-radius:8px;animation:ringOut .35s ease-out forwards}
 #ring3 .rp.good{border-color:#5fe0d0}
-#ring3 .tx{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);text-align:center;white-space:nowrap;animation:ringTx 1.33s linear forwards}
-#ring3 .tx b{display:block;font:400 54px/1.1 'Orbit',sans-serif;color:#ffd24a;-webkit-text-stroke:7px #2a1800;paint-order:stroke fill}
+#ring3 .tx{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;white-space:nowrap;animation:ringTx 1.33s linear forwards}
+#ring3 .tx b{display:block;font:400 46px/1.1 'Orbit',sans-serif;color:#ffd24a;-webkit-text-stroke:7px #2a1800;paint-order:stroke fill}
 #ring3 .tx.good b{font-size:42px;color:#5fe0d0;-webkit-text-stroke-color:#04211f}
 #ring3 .tx small{display:block;margin-top:4px;font:600 15px 'IBM Plex Sans KR',sans-serif;color:#eef6fc;-webkit-text-stroke:4px #0c131d;paint-order:stroke fill}
 #b3d [data-o3].ringPress{transform:scale(.94)}
 @keyframes ringOut{to{transform:scale(1.8);opacity:0}}
 @keyframes ringTx{0%{transform:translateX(-50%) scale(1.4);opacity:0}13.5%{transform:translateX(-50%) scale(1);opacity:1}81%{transform:translateX(-50%) scale(1);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:0}}
-@media (max-width:760px){#ring3 .tx{bottom:215px}#ring3 .tx b{font-size:32px;-webkit-text-stroke-width:5px}#ring3 .tx.good b{font-size:28px}#ring3 .tx small{font-size:12px}}`;
+@media (max-width:760px){#ring3 .tx{top:25%}#ring3 .tx b{font-size:32px;-webkit-text-stroke-width:5px}#ring3 .tx.good b{font-size:28px}#ring3 .tx small{font-size:12px}}`;
   let L = null, ring, hint, cur = null, S0 = null, ev = 0, hints = 0;
 
   function setup() {

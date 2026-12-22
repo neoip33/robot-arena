@@ -410,6 +410,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy];
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1; if (!last) S.enemy = ks[i + 1]; save();
       if (!last) { bgm('slice_supply'); SND3('supply.in'); }
+      if (last && window.ENDING) return ENDING.play({ specs: S.team.map(specOf), again: () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); }, garage: () => { RA.close3D(); renderAll(); } });
       const be = RA.endPanel(last ? `<div class="rs"><h3 class="win">서울 해방</h3><div class="esub">어둑시니 기함을 쓰러뜨렸어요. 간판에 불이 다시 들어옵니다.</div>${recHTML(r.rec)}<div class="esub">다음 도시: 부산 (준비 중)</div>
           <div class="row"><button class="go" data-a="again">처음부터 다시</button><button class="alt" data-a="garage">격납고로</button></div></div>`
         : supplyHTML(`${E.name.replace('판', '판 ')} 돌파 · 하나를 골라 다음 판에 쓰세요 · 다음 상대: ${ENEMIES[ks[i + 1]].sub}`, `${ENEMIES[ks[i + 1]].name.replace('판', '판 ')}`, supplyCards()));
