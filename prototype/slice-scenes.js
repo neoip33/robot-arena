@@ -29,7 +29,7 @@ export const SCENE_CSS = `
 .sc.scout .ft{top:calc(26% + 116px);grid-template-columns:1fr;align-content:start;gap:9px;padding:14px 16px 28px;overflow:auto}.sc.scout .e{padding:0 0 9px;border-left:0;border-bottom:1px solid #2c4a63}#b3end .sc .e h3{font-size:16px}.sc.scout .e p,.sc.scout .e p.w{margin-top:2px;font-size:13px;line-height:1.45}.sc.scout .a{padding:0;border:0}.sc.scout .bt{margin-top:10px}}
 @media (min-width:901px) and (max-height:620px){.sc.end .tt{padding-top:34px}.sc.end .tt h2{font-size:60px}}`;
 
-const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${n}.jpg`, import.meta.url).href; });
+const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${window.S2 ? 'v2/' : ''}${n}.jpg`, import.meta.url).href; });
 export const preload = n => load(n).catch(() => {});
 
 /* 기체 셋을 투명 바탕에 한 번씩(조명 looks마다) 그려 캔버스로 돌려줌 */

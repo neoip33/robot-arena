@@ -62,7 +62,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -322,8 +322,8 @@ async function sliceFlow(page, errs) {
 // 체험판 2탄(?slice=2): 약점 타격 흐름에 더해, 따라가는 카메라가 두 기체를 화면 안에 담는지와 버튼 손맛이 켜져 있는지
 async function slice2(page, errs, tag) {
   await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
-  const r = await page.evaluate(() => { const b = RA.B3, c = b.cam; c.updateMatrixWorld(); const on = ['A', 'B'].map(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); return { on, cam: window.CAM2 && CAM2.now, hit: !!window.UIHIT, slow: AIM3.slow, cine: !!b.cine }; });
-  if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
+  const r = await page.evaluate(() => { const b = RA.B3, c = b.cam; c.updateMatrixWorld(); const on = ['A', 'B'].map(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); return { on, cam: window.CAM2 && CAM2.now, hit: !!window.UIHIT, slow: AIM3.slow, cine: !!b.cine, arena: RA.SIM.C.arena }; });
+  if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
 }
 async function aimFlow(page, errs, tag) {
   const W = page.viewportSize().width, H = page.viewportSize().height;
