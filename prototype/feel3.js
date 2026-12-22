@@ -211,6 +211,10 @@ window.FEEL3={CFG,
  tempo(b){return b.S&&b.S.quick&&!(window.RING3&&RING3.state())?CFG.tempo:1},
  /* 궁극기 적중(ultBoom3): 파편 두 번 */
  ult(p){if(!F)return;burstAt(p,true);burstAt(p.clone().add(V(0,.5,0)),false);kick(...CFG.shake.brk)},
+ /* 관통 때 뜯겨 나가는 장갑 조각(blast-fx.js) */
+ shards(p,d,n){if(F)for(let i=0;i<n;i++){const s=3+R01()*6;shard(p,V(d.x*s+(R01()-.5)*4,2+R01()*4.5,d.z*s+(R01()-.5)*3),.07+R01()*.13)}},
+ /* 윤곽 빛 세기: 비 오는 밤 도시에서는 기체 색이 하얗게 뜨지 않게 낮춤 */
+ rim(k){RIMU.rimC.value.set(CFG.rim.col).multiplyScalar(k)},
  /* 시험용 */
  stats(){return F?{puffs:F.P.length,shards:F.D.length,kicks:F.K.length,zoom:!!F.Z,pull:!!F.Pl,far:!!F.far,chance:F.HL.length}:null}};
 })();

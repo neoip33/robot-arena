@@ -11,7 +11,7 @@
   const CFG = {
     q: { 높음: 1, 보통: .6, 낮음: .25 },                      // 화질별 입자 수
     he: { r: .62, plates: 2, push: .5, stop: .1, blast: [3, 17] },
-    emp: { dur: 2, freeze: .5, arcs: { 높음: 5, 보통: 4, 낮음: 2 } },
+    emp: { dur: 2, freeze: .5, arcs: { 높음: 7, 보통: 5, 낮음: 3 } },
     acid: { r: .42, wet: 3.5 },
     fire: { r: .55, dur: 4 },
     burst: .5,                                              // 이 시간 안에 같은 부위를 또 맞으면(소구경 점사) 작게
@@ -19,7 +19,7 @@
   const K = { acid: 1, hole: 2, scratch: 3, soot: 4, heat: 5 }, KEEP = { 1: 3, 5: 3, 4: 2, 2: 1, 3: 0 };
   const SLOT = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
   const V = (x, y, z) => new T.Vector3(x, y, z), rnd = () => Math.random() - .5;
-  let kit = null, B = null, arc = null, later = [], last = {};
+  let kit = null, B = null, later = [], last = {};
   const qk = () => CFG.q[kit.Q] ?? 1;
   const count = n => { const v = n * qk(); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0) };
 
@@ -104,11 +104,8 @@ void main() {`;
 
   /* ② 고폭: 폭압 고리 → 가까운 장갑판이 뜯겨 날아감 → 바닥 먼지 고리 */
   function blast(R, w, q, p, dir, strong, k) {
-    const H = CFG.he; kit.boom3(p.x, p.y, p.z, (strong ? 1 : .6) * (.55 + .45 * k), '대구경');
+    const H = CFG.he; kit.boom3(p.x, p.y, p.z, (strong ? 1.05 : .7) * (.55 + .45 * k), '대구경');
     spot(R, q, p, K.soot, H.r * (strong ? 1 : .7));
-    const nr = Math.round((kit.Q === '낮음' ? 34 : 72) * Math.sqrt(k)); for (let i = 0; i < nr; i++) { const a = i / nr * 6.283, s = 9.5 * (.95 + Math.random() * .1); add({ x: p.x + Math.cos(a) * .3, y: p.y + Math.sin(a) * .3, z: p.z + .3, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 0, life: .24, size: kit.Q === '낮음' ? .62 : .42, grow: .5, a: .6, col: C.hot }) }   // 화면을 마주 보는 폭압 고리
-    for (let i = count(26 * k); i-- > 0;) { const a = Math.random() * 6.283, s = 1.5 + Math.random() * 3; add({ x: p.x + Math.cos(a) * .2, y: p.y + Math.sin(a) * .2, z: p.z + .1 + Math.random() * .3, vx: Math.cos(a) * s, vy: Math.sin(a) * s + 1.4, vz: 0, life: .28 + Math.random() * .3, size: .5 + Math.random() * .4, grow: -.55, a: .6, col: C.fire }) }   // 불덩이: 0.5초 안에 사라져 기체를 가리지 않음
-    for (let i = count(14 * k); i-- > 0;) { const a = Math.random() * 6.283, s = 6 + Math.random() * 5; add({ x: p.x, y: p.y, z: p.z + .2, vx: Math.cos(a) * s, vy: Math.abs(Math.sin(a)) * s + 1, vz: Math.random() * 2, g: -9, life: .6 + Math.random() * .4, size: .15, col: C.hot }) }   // 멀리 튀는 불똥
     const c = R.mirror.position, nd = count(26 * k); for (let i = 0; i < nd; i++) { const a = i / nd * 6.283, s = 3.6 + Math.random() * 1.6; smoke({ x: c.x + Math.cos(a) * .5, y: .1, z: c.z + Math.sin(a) * .4, vx: Math.cos(a) * s, vy: .25, vz: Math.sin(a) * s * .7, life: .45 + Math.random() * .2, size: .55, grow: 1.2, a: .2, col: C.dust }) }
     kit.chips3(p, dir, Math.ceil(16 * k * Math.max(.4, qk()))); kit.scorch3(p.x + dir.x * .4, p.z, .8 * k);
     R.kb.addScaledVector(V(dir.x, 0, dir.z).normalize(), H.push * k); R.reel = Math.max(R.reel || 0, strong ? 1 : .5);
@@ -133,7 +130,7 @@ void main() {`;
     if (e.ammo === 'he') return blast(R, e.who, q, p, dir, e.fx === 'blast', k);
     if (e.ammo === 'emp') {
       const d = (ok ? e.dur || CFG.emp.dur : .5); X.shD = Math.max(X.sh, d); X.sh = X.shD; X.shT = rep ? X.shT : 0; X.shP = { q, hq: ok ? 3 : q }; X.U.afC.value.copy(p); if (ok) X.frz = Math.max(X.frz, CFG.emp.freeze);
-      spray(p, back, 22 * k, 4, C.blue, .08, .35); kit.light3(p, 0x6fb4ff, 22 * k, .25); return kit.snd('elem.elec', e.who)
+      window.BLAST3 && BLAST3.shock(p, rep ? .45 : ok ? 1 : .6); kit.light3(p, 0x6fb4ff, 22 * k, .25); return kit.snd('elem.elec', e.who)
     }
     if (e.ammo === 'acid') {
       const s = spot(R, q, p, K.acid, CFG.acid.r * (ok ? 1 : .6)); s.wet = CFG.acid.wet; spray(p, back, 20 * k, 2.8, C.acid, .11, .5); return kit.snd('hit.chem', e.who)
@@ -148,17 +145,10 @@ void main() {`;
   }
 
   /* ── 매 화면 ── */
-  const _m = new T.Matrix4(), _q = new T.Quaternion(), _z = V(0, 0, 1), _s = V(0, 0, 0), _hc = V(0, 0, 0);
-  function arcs(paths) {   // 번개 줄기: 전기가 흐를 때만 보이는 인스턴스 묶음 하나
-    if (!paths.length) { if (arc) arc.visible = false; return }
-    if (!arc || arc.parent !== kit.B.scene) { arc = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1).translate(0, 0, .5), new T.MeshBasicMaterial({ color: 0x74b8ff, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false }), 96); arc.frustumCulled = false; arc.layers.set(kit.L3); arc.renderOrder = 4; kit.B.scene.add(arc) }
-    let n = 0; for (const P of paths) for (let i = 1; i < P.length && n < 96; i++) { const d = P[i].clone().sub(P[i - 1]), l = d.length() || .01; _q.setFromUnitVectors(_z, d.divideScalar(l)); arc.setMatrixAt(n++, _m.compose(P[i - 1], _q, _s.set(P.w || .03, P.w || .03, l))) }
-    arc.count = n; arc.visible = true; arc.instanceMatrix.needsUpdate = true
-  }
-  function bolt(a, b, seg, j) { const P = []; for (let i = 0; i <= seg; i++) { const u = i / seg, k = Math.sin(u * Math.PI); P.push(V(a.x + (b.x - a.x) * u + rnd() * j * k, a.y + (b.y - a.y) * u + rnd() * j * k, a.z + (b.z - a.z) * u + .25 * k + rnd() * j * k)) } return P }
+  const _m = new T.Matrix4();
   let bolts = [], boltT = 0;
   function tick(dt) {
-    const b = kit.B; if (!b) return; if (B !== b) { B = b; later = []; last = {}; bolts = []; arc = null }
+    const b = kit.B; if (!b) return; if (B !== b) { B = b; later = []; last = {}; bolts = [] }
     if (dt <= 0) return; later = later.filter(l => (l.t -= dt) > 0 || (l.f(), false));
     let shock = false; boltT -= dt; const re = boltT <= 0; if (re) { boltT = .055; bolts = [] }
     for (const w of ['A', 'B']) {
@@ -179,11 +169,13 @@ void main() {`;
       if (X.sh > 0) {
         X.sh = R.dead3 ? 0 : Math.max(0, X.sh - dt); X.shT += dt; const f = Math.min(1, X.sh / .35), first = X.shT < .55 ? 1 : .55; U.afE.value.set(f * first, X.shT * 7, Math.floor(X.shT / .055), 0); shock = true;
         if (re && X.sh > 0) { const a = kit.partPoint(R, X.shP.q), h = kit.partPoint(R, X.shP.hq), n = Math.max(1, Math.round(CFG.emp.arcs[kit.Q] * first)); a.z += .3; h.z += .3; U.afC.value.copy(a);
-          for (let i = 0; i < n; i++) { let u = a, v = h; if (i || a.distanceTo(h) < .3) { u = (i % 2 ? a : h).clone(); const g = Math.random() * 6.283, l = .5 + Math.random() * .6; v = u.clone().add(V(Math.cos(g) * l, Math.sin(g) * l, .1)) } const P = bolt(u, v, i ? 4 : 7, i ? .28 : .4); P.w = i ? .022 : .045; bolts.push(P) }
+for (let i = 0; i < n; i++) {   // 몸을 휘감는 번개: 맞은 자리에서 부위와 부위 사이로
+            const to = kit.partPoint(R, i ? Math.floor(Math.random() * 4) : X.shP.hq); to.x += rnd() * .8; to.y += rnd() * .7; to.z += .45;
+            let u = i % 2 ? a : kit.partPoint(R, Math.floor(Math.random() * 4)).add(V(rnd() * .8, rnd() * .6, .45)); if (u.distanceTo(to) < .5) to.add(V(rnd() * 2.2, rnd() * 1.6, 0)); bolts.push(...(window.BLAST3 ? BLAST3.zig(u, to, i ? .055 : .085) : [])) }
           if (Math.random() < .4) spray(h, V(0, .3, .3), 4, 2.2, C.blue, .06, .3) }
       } else U.afE.value.x = 0;
     }
-    arcs(shock ? bolts : [])
+    if (shock && window.BLAST3) BLAST3.bolts(bolts)
   }
   window.AMMO3 = { CFG,
     init(k) { kit = k },
