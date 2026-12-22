@@ -1,5 +1,6 @@
 /* 비 오는 밤 톤과 젖은 바닥 — 개발 3팀, 2026-12-22 (윤호 지시문 1·2번: 어둡고 차가운 배경, 젖은 바닥 반사)
      WET3.tone(맵 묶음, 0~1)  도시 재질 색을 한 번 어둡고 차갑게(간판·불 켜진 창·빛 번짐은 그대로). 조명을 굽기 전에 부름
+     맵이 넓어지면: 맵 묶음에 wetFloor {w,d,x,z}(단위 m)를 주면 거울 바닥이 그 크기가 됨(기본 220×25)
      WET3.setup(b)            비 줄기·바닥 물결(그리기 2번), '높음'은 바닥 거울(기체·간판·폭발이 젖은 노면에 비침)
      WET3.mirror(b)           '높음'에서 화면을 그리기 직전에 거울 그림을 한 번 더 그림(가로세로 절반, 바닥·하늘·먼 배경은 뺌) */
 (function () {
@@ -46,8 +47,8 @@ void main(){vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz
     b.map.root.traverse(o => { if (o.name === 'rain') o.visible = false });
     if (Q === '높음') {
       W.rt = new T.WebGLRenderTarget(64, 64, { type: T.HalfFloatType }); W.cam = new T.PerspectiveCamera(); W.cam.layers.set(L3);
-      const M = { map: { value: W.rt.texture }, tm: { value: new T.Matrix4() }, t: U.t, k: { value: CFG.refl }, uC: U.uC }, g = new T.PlaneGeometry(90, 10.2).rotateX(-Math.PI / 2); W.M = M;
-      W.floor = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: MV, fragmentShader: MF, uniforms: M, transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); W.floor.position.set(0, .012, 0); W.floor.renderOrder = .95; W.floor.frustumCulled = false; W.floor.layers.set(L3); b.scene.add(W.floor);
+      const M = { map: { value: W.rt.texture }, tm: { value: new T.Matrix4() }, t: U.t, k: { value: CFG.refl }, uC: U.uC }, k = b.map.root.scale.x, F = b.map.wetFloor || { w: 220, d: 25, x: 0, z: 0 }, g = new T.PlaneGeometry(F.w * k, F.d * k).rotateX(-Math.PI / 2); W.M = M;   // 맵 묶음이 wetFloor {w,d,x,z}(m)를 주면 그 크기로
+      W.floor = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: MV, fragmentShader: MF, uniforms: M, transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); W.floor.position.set((F.x || 0) * k, .012, (F.z || 0) * k); W.floor.renderOrder = .95; W.floor.frustumCulled = false; W.floor.layers.set(L3); b.scene.add(W.floor);
     }
   }
   function tick(dt) { if (!W) return; W.U.t.value = W.t = (W.t + dt) % 500; const c = W.b.cam; W.U.uC.value.set(c.position.x, 0, 0) }
