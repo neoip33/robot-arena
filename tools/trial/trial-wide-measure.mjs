@@ -32,7 +32,7 @@ function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl =
 // garage.js 2탄 상대·추천(LOAD=wide면 셋째 추천이 4족)
 const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', HL = '정찰 헤드', HA = '중장갑 헤드', SR = '4연장 미사일', SH = '팔 방패';
 const R_ = (legs, head, ...weps) => ({ legs, body: SB, head, weps }), G_ = (g, r) => Object.assign(r, { grade: g }), W_ = r => Object.assign(r, { worn: .6 }), all = ['ap', 'he', 'emp', 'acid', 'fire'];
-const ENEMY = { 판1: [W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LQ, HL, SM))), W_(G_(1, R_(LB, HL, SC, SC)))], 판2: [R_(LT, HA, SC, SH), R_(LQ, HL, SC, SM), G_(1, R_(LT, HA, SC, SR))], 판3: [R_(LT, HA, SM, SH), G_(5, R_(LQ, HL, SR, SM)), G_(5, R_(LT, HL, SC, SR))] };
+const ENEMY = { 판1: [W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LQ, HL, SM))), W_(G_(1, R_(LB, HL, SC, SC)))], 판2: [R_(LT, HA, SC, SH), R_(LQ, HL, SC, SM), G_(1, R_(LT, HA, SC, SR))], 판3: [R_(LT, HA, SM, SH), G_(5, R_(LQ, HL, SR, SM)), Object.assign(G_(5, R_(LT, HL, SC, SR)), process.env.BIGRAD === '0' ? {} : { rad3: 3.64 })] };   // 판3 기함: 키 14m 어둑시니 모델(개발 1팀, 발밑 반지름 3.64m)
 const AMMO = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] }; for (const k in AMMO) AMMO[k].forEach((a, i) => { ENEMY[k][i].aimAmmo = a; });
 const KITS = { 판1: ['ap', 'he', 'emp'], 판2: ['ap', 'he', 'emp', 'acid'], 판3: null };
 const REC = [R_(LB, HA, SM, SM), R_(LT, HA, SC, SM), WIDE ? R_(LQ, HL, SC, SM) : R_(LB, HL, SC, SM)];
@@ -41,22 +41,26 @@ const BUILDS = { '이족 기관포2': R_(LB, HA, SM, SM), '이족 기관포+방�
   '4족 미사일+기관포': R_(LQ, HL, SR, SM), '4족 포+기관포': R_(LQ, HL, SC, SM), '4족 포+기관포+방패': R_(LQ, HL, SC, SM, SH),
   '캐터 포+기관포': R_(LT, HA, SC, SM), '캐터 포2': R_(LT, HA, SC, SC), '캐터 포2+방패': R_(LT, HA, SC, SC, SH), '캐터 포2+기관포+방패': R_(LT, HA, SC, SC, SM, SH) };
 
+//   조작: good = 원마다 맞는 탄, any = 원마다 아무 탄, weapon = 무기 원만 맞는 탄(무기만 노리는 손), hands = 안 누름, perfect = 때까지 딱 맞춤
 const N = +process.argv[2] || 60, MODE = process.argv[3] || 'good', WHAT = process.argv[4] || 'all';
 function duel(a, b, ha, hb, seed, last, kit, modeA, modeB) { const s = SIM.create(a, b, seed, { last, map: 'wide', ult: false, quick: true, aim: true, aimKit: kit, aimKitB: modeB ? kit : null });
-  for (const w of ['A', 'B']) { s[w].rad = 1.6; s[w].wr = 2.2; }   // 3D 발 반지름(assembly-3d footRad3)과 비슷하게
+  for (const w of ['A', 'B']) { s[w].rad = s[w].b.rad3 || 1.6; s[w].wr = s[w].b.rad3 || 2.2; }   // 3D 발 반지름(assembly-3d footRad3)과 비슷하게
   if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
-  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); SIM.step(s); } return s; }
+  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); SIM.step(s); }
+  if (!modeB) { RING.duel++; RING.t += s.time; for (const e of s.events) if (e.type === 'aimOpen' && e.who === 'A') { RING.n++; if (e.part !== 'body' && e.part !== 'legs' && e.part !== 'head') RING.w++; } }
+  return s; }
+const RING = { duel: 0, t: 0, n: 0, w: 0 };   // 내 쪽(A)에 뜬 약점 원: 1대1 대결 수·시간·원 수·그중 무기 원
 const worn = b => b && b.worn ? { body: b.bodyStat.hp * b.worn } : null;
 function match(TA, TB, seed, kit) { let i = 0, j = 0, ha = null, hb = worn(TB[0]), t = 0, r = 0;
   while (i < TA.length && j < TB.length && r < 12) { const s = duel(TA[i], TB[j], ha, hb, seed + r * 31, { A: i === TA.length - 1, B: j === TB.length - 1 }, kit, MODE); t += s.time; r++;
     if (s.winner === 'A') { ha = { ...s.A.hp }; j++; hb = worn(TB[j]); } else { hb = { ...s.B.hp }; ha = null; i++; } }
   return { win: j >= TB.length && i < TA.length, t }; }
-const team = rs => rs.map(r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; return b; });
+const team = rs => rs.map(r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; if (r.rad3) b.rad3 = r.rad3; return b; });
 const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${l.over ? ` 과적 -${Math.round(l.spdCut * 100)}%` : ''}`; };
 console.log(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
-if (WHAT !== 'duel') { const rows = [], TEAMS = { 추천: REC, '이족 셋(기관포2)': [0, 0, 0].map(() => BUILDS['이족 기관포2']), '4족 셋(포+기관포+방패)': [0, 0, 0].map(() => BUILDS['4족 포+기관포+방패']), '캐터 셋(포2+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+방패']), '캐터 셋(포2+기관포+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+기관포+방패']) };
+if (WHAT !== 'duel') { const rows = [], TEAMS = { 추천: REC, '이족 셋(기관포2)': [0, 0, 0].map(() => BUILDS['이족 기관포2']), '4족 셋(포+기관포+방패)': [0, 0, 0].map(() => BUILDS['4족 포+기관포+방패']), '캐터 셋(포2+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+방패']), '캐터 셋(포2+기관포+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+기관포+방패']), '이족 기관포2 혼자': [BUILDS['이족 기관포2']], '캐터 포+기관포 혼자': [BUILDS['캐터 포+기관포']], '4족 포+기관포 혼자': [BUILDS['4족 포+기관포']] };
   for (const tn in TEAMS) { const row = { 팀: tn, 하중: TEAMS[tn].map(ld).join(' · ') }; for (const e in ENEMY) { let w = 0, t = 0; for (let k = 0; k < N; k++) { const m = match(team(TEAMS[tn]), team(ENEMY[e]), k * 7919 + 5, KITS[e]); w += m.win; t += m.t; } row[e] = Math.round(w / N * 100); row[e + ' 초'] = Math.round(t / N); } rows.push(row); }
-  console.log('판1~3 승률(%) · 경기 시간(초)'); console.table(rows); }
+  console.log('판1~3 승률(%) · 경기 시간(초)'); console.table(rows); console.log(`내 쪽 약점 원: 1대1 대결 하나에 ${(RING.n / RING.duel).toFixed(2)}개(분당 ${(RING.n / RING.t * 60).toFixed(2)}개), 그중 무기 원 ${Math.round(RING.w / Math.max(1, RING.n) * 100)}%`); }
 if (WHAT !== 'stage') { const K = Object.keys(BUILDS), bl = Object.fromEntries(K.map(k => [k, buildOf(BUILDS[k])])), W = {}, T = {}, H = {}; K.forEach(k => { W[k] = 0; T[k] = 0; });
   const M = Math.max(2, Math.round(N / 5));   // 짝마다 판 수(좌우 바꿔 번갈아)
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) for (let q = 0; q < M; q++) { const sw = q & 1, a = sw ? K[j] : K[i], b = sw ? K[i] : K[j];
