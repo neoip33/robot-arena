@@ -114,7 +114,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type];
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: r.weps.map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
       shield: null, shields: 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area, headHitMul: SLICE ? HEAD_AREA : 1,   // 체험판 머리는 70% 크기(assembly-3d STD_HEAD) → 맞는 면적 49%
-      legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
+      legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
   }
@@ -128,16 +128,18 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 체험판(docs/TRIAL-v0.md 3·4장): 기준 부품 7종. 추천 조립 3대 = 말벌·토치카·파수꾼, 상대 = 서울 3판(순찰조 → 종지기 → 어둑시니)
   const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
   const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
-  const DEF = SLICE ? [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)] : DEF0;
+  const DEF = SLICE ? [R_(LB, SB, HA, SM, SM), R_(LT, SB, HA, SC, SM), R_(LB, SB, HL, SC, SM)] : DEF0;   // 무기 2개가 기본(2026-12-22 윤호, TRIAL-v0 17장)
+  const DEF1 = [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)];   // 예전 추천(1개씩). 저장된 팀이 이것 그대로면 새 추천으로 바꿔 줌
   const ENEMIES = SLICE ? {
-    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC))].map(r => Object.assign(r, { worn: .6 })) },   // TRIAL-v0 14장: 손을 안 대도(궁극기 안 누름) 판1은 대체로 이김 63→89%
-    판2: { name: '판2 종지기', sub: '중간보스 · 캐터필러 셋 · 옆과 뒤가 얇음', names: ['종지기 경비', '종지기 포병', '종지기'], team: [R_(LT, SB, HA, SC), R_(LT, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SC))] },   // TRIAL-v0 7-4 가: 하중을 넘긴 종지기는 머리도 낡음(판2 추천 31→47%)
+    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .6 })) },   // TRIAL-v0 14장: 손을 안 대도(궁극기 안 누름) 판1은 대체로 이김 63→89%
+    판2: { name: '판2 종지기', sub: '중간보스 · 캐터필러 셋 · 옆과 뒤가 얇음', names: ['종지기 경비', '종지기 포병', '종지기'], team: [R_(LT, SB, HA, SC), R_(LT, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SC))] },   // TRIAL-v0 7-4 가: 종지기는 머리가 낡음(판2 추천 31→47%)
     판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
   const KEY = SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
+  if (SLICE && JSON.stringify(S.team) === JSON.stringify(DEF1)) S.team = DEF.map(r => JSON.parse(JSON.stringify(r)));
   if (!ENEMIES[S.enemy]) S.enemy = Object.keys(ENEMIES)[0];
   if (!RA.MAPS3[S.map]) S.map = 'dome';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -451,7 +453,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 결과 화면 단축키: 1~3 보급 고르기, ENTER 다음/다시, G 격납고
   if (SLICE) addEventListener('keydown', e => { const be = $('b3end'); if (!be.classList.contains('open') || e.repeat) return; const q = /^[1-3]$/.test(e.key) ? be.querySelectorAll('[data-b]')[+e.key - 1] : e.key === 'Enter' ? (document.activeElement && be.contains(document.activeElement) ? null : be.querySelector('.go')) : /^[gGㅎ]$/.test(e.key) ? be.querySelector('[data-a=garage]') : null; if (q) { e.preventDefault(); e.stopImmediatePropagation(); q.click(); } });
   // 다음 상대 정찰(보급 뒤): 상대 셋의 모습과 무장, 내 무기가 뚫는 곳만 보여 줌. 정답 조립은 알려 주지 않음
-  const FOE = { 판1: ['셋 다 이족입니다. 빠르지만 머리가 둔합니다.', ['빠르게 다가와 쏩니다', '빠르게 다가와 쏩니다', '하중을 넘겨 느립니다']], 판2: ['셋 다 캐터필러입니다. 느리고, 정면만 두껍습니다.', ['과열 김이 오르면 포가 멈춥니다', '무기가 둘이라 한쪽을 부숴도 계속 쏩니다', '하중을 넘겨 더 느리고, 머리 판단이 1단계입니다']], 판3: ['기함은 내 카운터를 읽습니다.', ['느리지만 붙으면 탄을 쏟아냅니다', '빠르게 돌아 옆을 노립니다', '머리 판단이 5단계입니다']] };
+  const FOE = { 판1: ['셋 다 이족입니다. 빠르지만 머리가 둔합니다.', ['빠르게 다가와 쏩니다', '빠르게 다가와 쏩니다', '하중을 넘겨 느립니다']], 판2: ['셋 다 캐터필러입니다. 느리고, 정면만 두껍습니다.', ['과열 김이 오르면 포가 멈춥니다', '무기가 둘이라 한쪽을 부숴도 계속 쏩니다', '포가 둘이지만 느리고, 머리 판단이 1단계입니다']], 판3: ['기함은 내 카운터를 읽습니다.', ['느리지만 붙으면 탄을 쏟아냅니다', '빠르게 돌아 옆을 노립니다', '머리 판단이 5단계입니다']] };
   if (AIM) Object.assign(FOE, TXT.scout);
   function showScout() {
     bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[SB].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => r.weps.map(w => w.name)))];
@@ -509,7 +511,6 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
         else if (t.legs === LT) y = ['order', '무기는 이미 둘이고 하체도 튼튼한 쪽이에요. 거리를 벌리는 성향으로 바꿔 덜 맞아 보세요.', '거리 두기'];
         else y = ['legs', '무기는 이미 둘이에요. 더 오래 버티는 캐터필러로 바꿔 보세요.', '캐터필러']; }
       if (y[2] === '이족' && heavy({ ...t, legs: LB })) y = ['order', '이 무장은 이족에 실으면 하중을 넘겨 더 느려져요. 하체는 두고, 거리를 벌리는 성향과 긴급 회피로 덜 맞아 보세요.', '거리 두기'];
-      if (y[2] === '대구경 포' && t.legs === LB) y = [y[0], y[1] + ' 이족에는 무거우니 캐터필러와 함께 달아요.', y[2]];
       if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '성향은 이미 그렇게 맞춰져 있어요. 무기를 먼저 노리는 성향으로 바꿔 상대 화력부터 줄여 보세요.', '무기 먼저'];
       return y; };
     const li = Math.max(0, r.last), rs = [], used = new Set();
