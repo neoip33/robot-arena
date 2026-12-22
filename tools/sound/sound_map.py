@@ -367,6 +367,32 @@ EV.update({
   "note": "부품 떼기"
  }
 })
+# ---- 6단계(2026-12-22): 체험판 첫인상과 새 화면(타이밍 카운터·약점 찬스·결과·보급) ----
+EV.update({
+  'ui.start':        v(['ui_start'], .9, 0, 1, note='제목 화면 "출격 준비" 버튼'),
+  'counter.ring':    v(['counter_ring'], .7, 0, 1, note='링이 좁혀 오기 시작할 때(예고 0.6초) 재생. 파일 1.0초 지점 = PERFECT 순간(예고 1.6초)'),
+  'counter.perfect': v(['counter_perfect'], 1.0, .02, 1, note='PERFECT COUNTER'),
+  'counter.good':    v(['counter_good'], .8, .03, 1, note='GOOD'),
+  'weak.chance':     v(['weak_chance'], .7, 0, 1, note='약점 찬스 열림(0.4초 박동 3번)'),
+  'weak.hit':        v(['weak_hit'], 1.0, .03, 1, note='WEAKPOINT HIT'),
+  'hitstop.heavy':   v(['hitstop_heavy'], 1.0, .03, 2, note='히트스톱 순간 묵직한 한 방(카운터·약점·대구경 직격)'),
+  'supply.in':       v(['supply_cards_in'], .7, 0, 1, note='보급 카드 3장 등장'),
+  'supply.hover':    v(['supply_hover'], .5, .05, 2, note='카드 위에 올림'),
+  'supply.pick':     v(['supply_pick'], .9, 0, 1, note='카드 고름'),
+  'supply.reroll':   v(['supply_reroll'], .7, .03, 1, note='다시 뽑기'),
+  'reason.flip':     v(['reason_flip'], .7, .05, 3, note='진 이유 카드 한 장마다, 0.15초 간격'),
+  'defeat.hit':      v(['defeat_hit'], .9, 0, 1, note='패배 글자가 뜰 때, 음악 slice_lose 전에'),
+})
+# 체험판 음악: 서울 3판이 점점 긴장되게(순찰조 → 중간보스 → 보스)
+MUSIC['slice_title'] = {'file': 'title_epic_main_menu', 'loop': True, 'alt': ['title_play_now'], 'note': '제목 화면'}
+MUSIC['slice_hangar'] = {'file': 'assembly_hero_preparing', 'loop': True, 'alt': ['base_factory'], 'note': '격납고 조립. 낮게 amb.base를 겹쳐도 좋음'}
+MUSIC['slice_map'] = {'file': 'city_bleak_terminal', 'loop': True, 'note': '작전 지도(서울 3판 고르기)'}
+MUSIC['seoul_1'] = {'file': 'ai_open_warfare', 'loop': True, 'note': '서울 1판 순찰조: 긴장 낮음'}
+MUSIC['seoul_2'] = {'file': 'ai_savage_ambush', 'loop': True, 'note': '서울 2판 중간보스: 더 빠르게'}
+MUSIC['seoul_3'] = {'intro': 'boss_metal9_opening', 'file': 'boss_metal9_loop', 'loop': True, 'note': '서울 3판 보스: 가장 세게'}
+MUSIC['slice_win'] = {'file': 'win_brass_fanfare', 'loop': False, 'note': '승리 12초, 끝나면 slice_supply'}
+MUSIC['slice_supply'] = {'file': 'result_hero_joyful', 'loop': True, 'note': '보급 고르기 화면'}
+MUSIC['slice_lose'] = {'file': 'base_cold_silence', 'loop': True, 'note': '패배·진 이유 화면(조용히 다시 고치러 가는 느낌)'}
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
@@ -383,8 +409,8 @@ def main():
     mus = sorted({m[k] for m in MUSIC.values() for k in ('file', 'intro') if k in m})
     for n in mus:
         src = R + f'music/{n}.ogg'
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-c:a', 'libvorbis', '-q:a', '1', D + f'music/ogg/{n}.ogg'], check=True)
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', D + f'music/ogg/{n}.ogg'], check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True)
     shutil.copy(R + 'sound-map.json', D + 'sound-map.json')
     print(len(names), 'sfx,', len(mus), 'music')
 main()

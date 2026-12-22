@@ -4573,6 +4573,253 @@
    "loop": false,
    "ogg": "sfx/ogg/prop_drum_burst.ogg",
    "mp3": "sfx/mp3/prop_drum_burst.mp3"
+  },
+  {
+   "name": "ui_start",
+   "cat": "화면",
+   "ko": "출격 버튼: 묵직하게 눌리고 쿵",
+   "dur": 2.05,
+   "sources": [
+    [
+     "freesound:878235",
+     "UI Button Press Deep — Qvantor"
+    ],
+    [
+     "freesound:222517",
+     "Dramatic Hit — qubodup"
+    ],
+    [
+     "freesound:879797",
+     "Shine Chime — Qvantor"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_start.ogg",
+   "mp3": "sfx/mp3/ui_start.mp3"
+  },
+  {
+   "name": "counter_ring",
+   "cat": "연출",
+   "ko": "카운터 링이 좁혀 옴(1.0초, 끝 = PERFECT 순간)",
+   "dur": 1.12,
+   "sources": [
+    [
+     "freesound:685256",
+     "Riser sound effect short.wav — syntheffects"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/counter_ring.ogg",
+   "mp3": "sfx/mp3/counter_ring.mp3"
+  },
+  {
+   "name": "counter_perfect",
+   "cat": "연출",
+   "ko": "PERFECT COUNTER: 번쩍+칼날+묵직한 쾅",
+   "dur": 1.6,
+   "sources": [
+    [
+     "freesound:879797",
+     "Shine Chime — Qvantor"
+    ],
+    [
+     "freesound:529019",
+     "Anime_drama_shing_sword_2.wav — Euphrosyyn"
+    ],
+    [
+     "freesound:512389",
+     "Bass Impact - Ki_01.mp3 — Kievinay"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/counter_perfect.ogg",
+   "mp3": "sfx/mp3/counter_perfect.mp3"
+  },
+  {
+   "name": "counter_good",
+   "cat": "연출",
+   "ko": "GOOD: 가볍게 맞받아침",
+   "dur": 0.98,
+   "sources": [
+    [
+     "freesound:657945",
+     "SciFi Inspect Sound, UI, or In-Game Notification 01.wav — LilMati"
+    ],
+    [
+     "freesound:529019",
+     "Anime_drama_shing_sword_2.wav — Euphrosyyn"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/counter_good.ogg",
+   "mp3": "sfx/mp3/counter_good.mp3"
+  },
+  {
+   "name": "weak_chance",
+   "cat": "연출",
+   "ko": "약점 찬스 열림: 0.4초마다 빛나는 박동(1.2초)",
+   "dur": 1.0,
+   "sources": [
+    [
+     "freesound:886117",
+     "Hologram Panel Open - Optical Phase — oddwaveaudio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/weak_chance.ogg",
+   "mp3": "sfx/mp3/weak_chance.mp3"
+  },
+  {
+   "name": "weak_hit",
+   "cat": "연출",
+   "ko": "WEAKPOINT HIT: 관통+쇠 깨짐+번쩍+저음",
+   "dur": 1.8,
+   "sources": [
+    [
+     "freesound:512389",
+     "Bass Impact - Ki_01.mp3 — Kievinay"
+    ],
+    [
+     "freesound:562196",
+     "snd_fragment_retrieve.wav — gristi"
+    ],
+    [
+     "freesound:529019",
+     "Anime_drama_shing_sword_2.wav — Euphrosyyn"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/weak_hit.ogg",
+   "mp3": "sfx/mp3/weak_hit.mp3"
+  },
+  {
+   "name": "hitstop_heavy",
+   "cat": "연출",
+   "ko": "히트스톱 순간의 묵직한 한 방(쿵)",
+   "dur": 0.6,
+   "sources": [
+    [
+     "freesound:102130",
+     "Hard_Subby_Kick.mp3 — NoirPantalon"
+    ],
+    [
+     "freesound:530486",
+     "Metal Impact — Rickplayer"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hitstop_heavy.ogg",
+   "mp3": "sfx/mp3/hitstop_heavy.mp3"
+  },
+  {
+   "name": "supply_cards_in",
+   "cat": "화면",
+   "ko": "보급 카드 3장이 미끄러져 나옴",
+   "dur": 0.58,
+   "sources": [
+    [
+     "freesound:571581",
+     "Playing Card Slide Right — el_boss"
+    ],
+    [
+     "freesound:886117",
+     "Hologram Panel Open - Optical Phase — oddwaveaudio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/supply_cards_in.ogg",
+   "mp3": "sfx/mp3/supply_cards_in.mp3"
+  },
+  {
+   "name": "supply_hover",
+   "cat": "화면",
+   "ko": "보급 카드 위에 올림",
+   "dur": 0.14,
+   "sources": [
+    [
+     "freesound:878248",
+     "UI Hover Micro Swish — Qvantor"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/supply_hover.ogg",
+   "mp3": "sfx/mp3/supply_hover.mp3"
+  },
+  {
+   "name": "supply_pick",
+   "cat": "화면",
+   "ko": "보급 카드 고름(승인+반짝)",
+   "dur": 1.52,
+   "sources": [
+    [
+     "freesound:523763",
+     "Select, Granted 06.wav — LilMati"
+    ],
+    [
+     "freesound:879797",
+     "Shine Chime — Qvantor"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/supply_pick.ogg",
+   "mp3": "sfx/mp3/supply_pick.mp3"
+  },
+  {
+   "name": "supply_reroll",
+   "cat": "화면",
+   "ko": "보급 다시 뽑기(카드 섞기)",
+   "dur": 0.87,
+   "sources": [
+    [
+     "freesound:765097",
+     "Cards.Shuffling.Rapid.Riffling — DavidvanHeerde1"
+    ],
+    [
+     "freesound:878246",
+     "UI Hover Digital Blip — Qvantor"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/supply_reroll.ogg",
+   "mp3": "sfx/mp3/supply_reroll.mp3"
+  },
+  {
+   "name": "reason_flip",
+   "cat": "화면",
+   "ko": "진 이유 카드가 넘어가며 나타남",
+   "dur": 0.89,
+   "sources": [
+    [
+     "freesound:84322",
+     "flipCard.wav — Splashdust"
+    ],
+    [
+     "freesound:886117",
+     "Hologram Panel Open - Optical Phase — oddwaveaudio"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/reason_flip.ogg",
+   "mp3": "sfx/mp3/reason_flip.mp3"
+  },
+  {
+   "name": "defeat_hit",
+   "cat": "연출",
+   "ko": "패배 순간: 낮고 무거운 쿵",
+   "dur": 3.0,
+   "sources": [
+    [
+     "freesound:222517",
+     "Dramatic Hit — qubodup"
+    ],
+    [
+     "freesound:856174",
+     "Subterranean Deep Sub-Bass Rumble Drop — brktkrgll"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/defeat_hit.ogg",
+   "mp3": "sfx/mp3/defeat_hit.mp3"
   }
  ],
  "music": [
