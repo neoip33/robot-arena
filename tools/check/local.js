@@ -4,6 +4,8 @@
 //   4) 바뀐 파일과 상관있는 화면 검사만, 3묶음씩 동시에
 // 하나라도 실패하면 종료 코드 1. 요약은 tools/check/out/local-summary.md에도 남음
 //   --pr=123  통과·실패 요약을 그 PR에 댓글로 기록
+//   --merge   통과하면 바로 합침(--pr과 함께). 검사하는 몇 분 사이 main이 앞서 나갔어도 충돌이 없으면 합쳐짐
+//             (예전 GitHub 검사 때와 같음. 합쳐진 뒤 서로 어긋나는 문제는 다음 PR 검사와 하루 한 번 검사가 잡음)
 //   --all     바뀐 파일과 상관없이 화면 전부
 'use strict';
 const { execFileSync, spawn } = require('child_process'), fs = require('fs'), path = require('path');
@@ -58,5 +60,9 @@ const stop = m => { console.error('검사 안 함: ' + m); process.exit(1); };
     console.log(`PR ${PR}에 기록함`);
   }
   console.log(`\n직접 검사 ${bad ? '실패 → 합치지 말 것' : '통과'} (${head.slice(0, 7)})`);
+  if (!bad && PR && process.argv.includes('--merge')) {
+    execFileSync('gh', ['api', '-X', 'PUT', `repos/{owner}/{repo}/pulls/${PR}/merge`, '-f', 'merge_method=merge', '-f', 'sha=' + head], { cwd: ROOT });   // 검사한 그 커밋일 때만 합쳐짐
+    console.log(`PR ${PR} 합침`);
+  }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('검사 오류: ' + e.message); process.exit(1); });
