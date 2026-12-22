@@ -133,7 +133,7 @@ async function sliceCheck(page, errs) {
   // 느린 검사 기계(소프트웨어 그리기)는 한 화면이 오래 걸려 등장 연출이 길어짐 → 화면을 눌러 연출을 건너뛰며 최대 약 2분
   let ran = false;
   for (let i = 0; i < 40 && !ran; i++) { ran = await page.evaluate(() => !!(RA.B3 && RA.B3.S && RA.B3.S.time > 1)); if (!ran) { await page.mouse.click(page.viewportSize().width / 2, page.viewportSize().height * .35).catch(() => {}); await page.waitForTimeout(3000); } }
-  if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
+  if (!(await page.evaluate(() => !!(window.CUT3 && window.ENDING)).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js) 또는 서울 탈환 엔딩(slice-ending.js)을 못 불러옴');
   if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
   await page.screenshot({ path: path.join(OUT, `slice-battle-${page.viewportSize().width}.png`), timeout: 60000 }).catch(() => {});
   if (!ran) errs.push('체험판 전투 시간이 흐르지 않음');
