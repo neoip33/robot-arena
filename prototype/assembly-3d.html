@@ -1137,9 +1137,13 @@ const GRAD3=(()=>{const t=new T.DataTexture(new Uint8Array([90,170,255]),3,1,T.R
 const OLMAX3=.0052;   // 외곽선이 화면 높이의 0.26%(720에서 약 1.9픽셀)를 넘지 않게: 등장·승리 컷처럼 가까울 때 먹칠처럼 두꺼워지던 것(총괄 검토)
 const OLM3=(()=>{const m=new T.MeshBasicMaterial({color:0x111722,side:T.BackSide});
  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','float olV=max(.01,-(modelViewMatrix*vec4(position,1.)).z)/projectionMatrix[1][1];vec3 transformed=position+normal*(min(.03,olV*OLMAX)/max(1e-5,length(modelMatrix[0].xyz)));'.replace('OLMAX',OLMAX3.toFixed(5)))};m.customProgramCacheKey=()=>'ol3b';return m})();
-const OLG3=new Map();
-function olGeo3(g){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){a[i*3]=P.getX(i);a[i*3+1]=P.getY(i);a[i*3+2]=P.getZ(i)}
- let n=new T.BufferGeometry();n.setAttribute('position',new T.BufferAttribute(a,3));if(g.index)n.setIndex(g.index.clone());n=T.mergeVertices(n,1e-4);n.computeVertexNormals();OLG3.set(g.uuid,n);return n}
+const OLG3=new Map(),OLCELL3=.045;
+/* 외곽선용 껍질: 반지름의 4.5%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남 */
+function olGeo3(g){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,I=g.index;if(!g.boundingSphere)g.computeBoundingSphere();const q=Math.max(1e-4,g.boundingSphere.radius*OLCELL3),M=new Map(),id=new Uint32Array(P.count),pos=[],cnt=[];
+ for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=Math.round(x/q)+','+Math.round(y/q)+','+Math.round(z/q);let v=M.get(k);if(v===undefined){v=cnt.length;M.set(k,v);cnt.push(0);pos.push(0,0,0)}id[i]=v;cnt[v]++;pos[v*3]+=x;pos[v*3+1]+=y;pos[v*3+2]+=z}
+ for(let v=0;v<cnt.length;v++)for(let a=0;a<3;a++)pos[v*3+a]/=cnt[v];
+ const ix=[],N=I?I.count:P.count;for(let i=0;i<N;i+=3){const a=id[I?I.getX(i):i],b=id[I?I.getX(i+1):i+1],c=id[I?I.getX(i+2):i+2];if(a!==b&&b!==c&&a!==c)ix.push(a,b,c)}
+ const n=new T.BufferGeometry();n.setAttribute('position',new T.Float32BufferAttribute(pos,3));n.setIndex(ix);n.computeVertexNormals();OLG3.set(g.uuid,n);return n}
 /* 부품 모델 지연 로딩: 목록(parts.json)만 먼저 받고, GLB는 필요한 것만 P3.need(이름들)로 받음(같은 이름은 한 번만).
    P3.loadAll()은 나머지를 뒤에서 3개씩 차례로 받음. 받을 때마다 P3.onLoad(이름) 호출(조립 화면의 부품 사진 채우기) */
 P3.loading={};P3.onLoad=null;
@@ -1567,7 +1571,7 @@ function reload3(R,part,done){const g=gunOf(R,part);if(!g)return;const p=g.g.loc
 
 /* ── 명중 확인 창: 큰 관통·약점·부위 파괴 때 오른쪽 아래에 맞은 곳을 1.3초 가까이 보여 줌(카메라 하나 더, 그 동안만 그림) ── */
 function hitcam3(w,p,txt,col,force){const b=B3;if(!force&&((b.hc&&b.hc.t<.6)||b.t-(b.hcLast||-9)<3.5))return;b.hcLast=b.t;b.hc={w,p:p.clone(),txt,col,t:0,dur:force?1.8:1.3,brk:!!force}}
-function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;h.t+=dt;if(h.t>h.dur){b.hc=null;return}
+function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;if(QUAL3==='낮음'){b.hc=null;return}/* 작은 창은 장면을 한 번 더 그리므로 느린 컴퓨터에서는 뺌(글자·멈칫·흔들림은 그대로) */h.t+=dt;if(h.t>h.dur){b.hc=null;return}
  const W=b3cv.clientWidth,H=b3cv.clientHeight,sl=b3dEl.classList.contains('slice'),iw=Math.round(Math.min(W<500?W*.5:W*.34,sl?216:300)),ih=Math.round(iw*.62);
  // 맞은 로봇의 반대쪽 위 구석에 띄워 로봇을 가리지 않음(대사 창이 있으면 그 아래)
  if(h.side==null){_p.copy(h.p).project(b.cam);h.side=_p.x>0?0:1}const x=h.side?W-iw-10:10,y=sl&&W>=1100?(b.bk&&b.bk.cur.some(c=>c.react)?114:62):10+(b.bk&&b.bk.cur.length?Math.min(70,Math.max(56,H*.11))+8:0);
@@ -1706,8 +1710,8 @@ function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tel
  if(!e){el.className='';return}
  if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
  if(ok){el.className='';return}   // 내 반격 판정 글자(PERFECT COUNTER / GOOD)는 counter-ring.js
- const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>추천: ${e.counter.map(c=>ORD_KO[c]||c).join(' / ')}</small>`;
- document.querySelectorAll('[data-o3]').forEach(b=>{if(e.counter.includes(b.dataset.o3))b.classList.add('cue3')});
+ const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>추천: ${ORD_KO[e.counter[0]]||e.counter[0]}</small>`;
+ document.querySelectorAll('[data-o3]').forEach(b=>{if(b.dataset.o3===e.counter[0])b.classList.add('cue3')});
  tell3.tm=setTimeout(()=>tell3(null),Math.max(800,(e.until-B3.S.time)*1000/(B3.speed||1)))}
 b3cv.addEventListener('pointerdown',()=>{if(!B3||!B3.cine)return;B3.cine.skip=true});
 
@@ -1775,8 +1779,8 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    if(e.kind==='근접')f.t1=e.t+.18;B3.FX.push(f)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
- else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
- else if(e.type==='broken'){stop3(.12);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
+ else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');if(!(e.chance&&e.who==='B'&&S.quick))float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
+ else if(e.type==='broken'){stop3(.12);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');if(!(e.who==='B'&&window.RING3&&RING3.broke(e.part)))float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
  else if(e.type==='order'&&e.who==='B'){float3('B',ORD_KO[e.kind]||e.kind,'#fff',1);SND.play('order',{vol:.6})}
  else if(e.type==='coverBroken'&&!B3.map){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}
  else if(e.type==='ultStart'){ult3Start(e)}
@@ -1929,7 +1933,7 @@ function rec3(b){const a=b.M.rec||{dealt:0,taken:0,cnt:0,weak:0},s=b.S;if(!s)ret
 const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판마다 다른 음악
 function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
- const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
+ const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true,quick:b3dEl.classList.contains('slice')});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
  b.evIdx=0;b.acc=0;b.FX=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
@@ -2025,7 +2029,7 @@ function ultBoom3(c){const b=B3,e=c.hit,tw=c.w==='A'?'B':'A',RA=b.R[c.w],RT=b.R[
   for(let i=0;i<70;i++){const a=Math.random()*6.28,r=Math.random();part3(P3S,{x:tp.x,y:tp.y,z:tp.z,vx:Math.cos(a)*r*4,vy:(Math.random()-.3)*2.5,vz:Math.sin(a)*r*2.4,g:0,t:0,life:1.6+Math.random(),size:.55,grow:1.6,col,a:.45})}
   for(let i=0;i<24;i++)part3(P3A,{x:tp.x,y:tp.y,z:tp.z,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,vz:(Math.random()-.5)*4,g:0,t:0,life:.5,size:.25,col})}
  else{for(let i=0;i<8;i++){const b0=B3;setTimeout(()=>{if(B3===b0)boom3(tp.x+(Math.random()-.5)*2,tp.y+(Math.random()-.4)*1.6,tp.z+(Math.random()-.5)*.8,.9*s,'미사일')},i*55)}}
- b.shake=fin?.9:.6;if(e.drown){const p=RT.mirror.position;for(let i=0;i<60;i++){const a=Math.random()*6.28;part3(P3A,{x:p.x+(Math.random()-.5),y:.2,z:p.z+.3,vx:Math.cos(a)*1.5,vy:3+Math.random()*5,vz:Math.sin(a)*1.2,g:9,t:0,life:1.2,size:.25,col:COLS.blue})}}
+ b.shake=fin?.9:.6;c.imp=c.skip?0:.11;window.FEEL3&&FEEL3.ult(tp);if(e.drown){const p=RT.mirror.position;for(let i=0;i<60;i++){const a=Math.random()*6.28;part3(P3A,{x:p.x+(Math.random()-.5),y:.2,z:p.z+.3,vx:Math.cos(a)*1.5,vy:3+Math.random()*5,vz:Math.sin(a)*1.2,g:9,t:0,life:1.2,size:.25,col:COLS.blue})}}
  for(const w of['A','B'])damage3(w);hud3()}
 // 카메라와 단계별 움직임
 function ultCam3(c,dt,K,std){const b=B3,tw=c.w==='A'?'B':'A',RA=b.R[c.w],RT=b.R[tw];const once=(k,t)=>{if(c.t>=t&&!c.fired[k]){c.fired[k]=1;return true}return false};
@@ -2093,7 +2097,7 @@ function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t
   // 등장 카메라: 기본 시점에서 들어오는 기체 쪽으로 살짝만 당김(두 기체 모두 화면 안, 2026-12-21 윤호 지적 "시작 카메라가 등 뒤에 붙어 화면을 가림")
   const push=Math.sin(Math.min(1,c.t/Math.max(.6,c.dur))*Math.PI)*.12,pan=Math.sin(Math.min(1,c.t/Math.max(.6,c.dur))*Math.PI)*.18;
   const pos=std.pos.clone();pos.x+=(x-std.look.x)*pan;pos.lerp(new T.Vector3(pos.x,std.look.y,0),push);const look=std.look.clone();look.x+=(x-std.look.x)*pan*1.2;look.y+=R.dropY*.15;
-  if(c.t>1.1&&once('rest2',1.1)){R.dx=0;R.dropY=0;R.rolling=false}return window.CUT3?CUT3.entry(c,R,x,z,side,K):{pos,look}}
+  if(c.t>1.1&&once('rest2',1.1)){R.dx=0;R.dropY=0;R.rolling=false}return window.CUT3?CUT3.entry(c,R,x,z,side,K,camGuard3):{pos,look}}
  if(c.k==='kill'||c.k==='final'){const R=b.R[c.w],f=R.mirror.position.clone(),side=f.x<0?-1:1,fin=c.k==='final',W=b.R[c.w==='A'?'B':'A'];
   if(fin&&c.t<.5){b.slow=.3;if(once('flash',0)){const p=partPoint(R,0);boom3(p.x,p.y,p.z,.9,c.kind);light3(p,0xffffff,90,.3);b.whiteT=.2}}else b.slow=window.CUT3?CUT3.slow(c):1;
   const c2a=.5,c2b=fin?2.0:1.3;
@@ -2208,11 +2212,11 @@ function toast3(s,small){B3.toast={s,t:0,small:!!small}}   // small: 화질 자�
 
 function tick3D(now){if(!B3)return;if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=window.__b3hold?0:Math.min(.1,(now-b.last)/1000);b.last=now;b.t+=dt;
  let ov=null,c=b.cine;
- if(c){const pt=c.t;c.t=Math.min(c.dur,c.t+dt*rate3(c));const sa=window.__b3stopAt;if(sa&&c.k===sa[0]&&c.t>=sa[1]){c.t=sa[1];window.__b3hold=true;window.__b3stopAt=null}ov=cineTick3(c,c.t-pt);if(c.t>=c.dur){endCine3(c);nextCine3()}}
+ if(c){const pt=c.t;const im=c.imp>0?.06:1;if(c.imp>0)c.imp-=dt;/* 궁극기 적중 순간 멈칫 */c.t=Math.min(c.dur,c.t+dt*rate3(c)*im);const sa=window.__b3stopAt;if(sa&&c.k===sa[0]&&c.t>=sa[1]){c.t=sa[1];window.__b3hold=true;window.__b3stopAt=null}ov=cineTick3(c,c.t-pt);if(c.t>=c.dur){endCine3(c);nextCine3()}}
  else if(b.result){b.result.t+=dt}
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
- else if(!b.S.over){b.acc+=dt*b.speed;while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
+ else if(!b.S.over){b.acc+=dt*b.speed*(window.FEEL3?FEEL3.tempo(b):1);while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&CUT3.tick(b);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*(b.slow||1);
  for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();

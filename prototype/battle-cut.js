@@ -118,10 +118,14 @@
   window.CUT3 = {
     CFG,
     /* 등장 카메라: 들어오는 기체의 앞쪽 옆, 무릎 높이에서 올려다보며 천천히 다가감. 떨어지는 동안은 시선이 따라 내려옴 */
-    entry(c, R, x, z, side, K) {
+    entry(c, R, x, z, side, K, guard) {
       const b = window.RA && RA.B3; if (b && b.beam) b.beam.visible = false;   // 가까이서 보면 단색 기둥처럼 보여 이 컷에서는 뺌
-      const E = CFG.entry, T = window.THREE, q = Math.min(1, c.t / Math.max(.6, c.dur)), k = K * (1 - E.push * q);
-      return { pos: new T.Vector3(x + side * E.front * k, E.y, z + E.z * k), look: new T.Vector3(x + side * .35 + R.dx * .5, 1.6 + R.dropY * E.tilt, z) };
+      const E = CFG.entry, T = window.THREE, q = Math.min(1, c.t / Math.max(.6, c.dur));
+      const at = (v, k) => ({ pos: new T.Vector3(x + side * v[0] * k, v[1], z + v[2] * k), look: new T.Vector3(x + side * .35 + R.dx * .5, 1.6 + R.dropY * E.tilt, z) });
+      // 새 엄폐물이 카메라 앞에 있으면 카메라가 앞으로 당겨져 머리가 잘림 → 막히지 않는 자리를 처음 한 번 골라 끝까지 씀
+      if (!c.eye) { let best = -1; for (const v of [[E.front, E.y, E.z], [4.6, E.y, 4.2], [3.4, E.y, 5.2], [5.9, E.y, 1.9], [E.front, 2.1, E.z], [3.4, 2.1, 5.2], [4.6, 3, 4.2]]) {
+        const o = at(v, K); o.look.x = x + side * .35; o.look.y = 1.6; const L = o.pos.distanceTo(o.look), p = guard ? guard(o).pos : o.pos, s = p.distanceTo(o.pos) < .1 ? 9 : p.distanceTo(o.look) / L; if (s > best) { best = s; c.eye = v; } if (s === 9) break; } }
+      return at(c.eye, K * (1 - E.push * q));
     },
     /* 파괴 카메라: 이긴 기체의 반대쪽으로 돌아 들어가 부서지는 기체가 가려지지 않게(예전엔 이긴 기체 등 뒤로 갈 때가 있었음)
        f=부서지는 기체 자리, w=이긴 기체 자리(같이 부서졌으면 null), big=큰 폭발 시각, std=평소 카메라 */
@@ -158,6 +162,9 @@
       if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
       if (b !== b0) { b0 = b; clear(); el.classList.remove('cutLose'); requestAnimationFrame(() => requestAnimationFrame(gateOpen)); }
       if (c && (c.k === 'kill' || c.k === 'final') && !c.fired.cutClean) { c.fired.cutClean = 1; b.FX = []; b.hc = null; }   // 계산이 멈춘 동안 탄 줄기와 약점 확대창이 허공에 굳어 있던 것 치움
+      // 탐조등 빛기둥은 가까이서 보면 주황 판이 기체를 덮으므로 컷 동안 숨김(map-kit.js beamMat의 값으로 찾음, 맵이 도형을 합쳐서 이름이 없음)
+      if (b.map && !b.mapBeams) { b.mapBeams = []; b.scene.traverse(o => { if (o.isMesh && o.material.transparent && o.material.opacity === .16 && o.material.side === window.THREE.DoubleSide && o.material.blending === window.THREE.AdditiveBlending) b.mapBeams.push(o); }); }
+      if (b.mapBeams) { const hide = !!(c && /^(entry|kill|final|ult)$/.test(c.k)); if (hide !== b.beamHid) { b.beamHid = hide; for (const o of b.mapBeams) o.visible = !hide; } }
       el.classList.toggle('cutting', !!(c && !(c.k === 'round' && c.t > CFG.text.round) || b.result));
       if (c && c.k === 'round') {
         if (c.t < CFG.text.round) { const last = left(M.my) === 1 && left(M.en) === 1; show('r' + M.round, 'ROUND ' + M.round, WHITE, (last ? '마지막 대결 · ' : '') + `${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`, 'cutUp'); }

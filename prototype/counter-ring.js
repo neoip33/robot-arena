@@ -16,6 +16,7 @@
 #ring3 .tx{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;white-space:nowrap;animation:ringTx 1.33s linear forwards}
 #ring3 .tx b{display:block;font:400 46px/1.1 'Orbit',sans-serif;color:#ffd24a;-webkit-text-stroke:7px #2a1800;paint-order:stroke fill}
 #ring3 .tx.good b{font-size:42px;color:#5fe0d0;-webkit-text-stroke-color:#04211f}
+#ring3 .tx.brk b{color:#ff7a5c;-webkit-text-stroke-color:#2a0905}
 #ring3 .tx small{display:block;margin-top:4px;font:600 15px 'IBM Plex Sans KR',sans-serif;color:#eef6fc;-webkit-text-stroke:4px #0c131d;paint-order:stroke fill}
 #b3d [data-o3].ringPress{transform:scale(.94)}
 @keyframes ringOut{to{transform:scale(1.8);opacity:0}}
@@ -28,7 +29,7 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     L = document.createElement('div'); L.id = 'ring3'; L.setAttribute('aria-live', 'polite');
     ring = Object.assign(document.createElement('div'), { className: 'rg' });
-    hint = Object.assign(document.createElement('div'), { className: 'ringTip', innerHTML: '테두리가 버튼에 겹치는 순간 누르세요.<span> 딱 맞으면 PERFECT, 상대 약점이 열려요.</span>' });
+    hint = Object.assign(document.createElement('div'), { className: 'ringTip', innerHTML: '테두리가 버튼에 겹치는 순간 누르세요.<span> 딱 맞으면 완벽 반격, 상대 약점이 열려요.</span>' });
     L.append(ring, hint); d.appendChild(L); return true;
   }
   const btnOf = k => document.querySelector(`#b3d [data-o3="${k}"]`);
@@ -48,12 +49,16 @@
       const b = boxOf(btn), r = document.createElement('div'); r.className = 'rp' + (pf ? '' : ' good'); place(r, b, b.w, b.h); L.appendChild(r); setTimeout(() => r.remove(), 400);
       btn.classList.add('ringPress'); setTimeout(() => btn.classList.remove('ringPress'), 120);
     }
-    L.querySelectorAll('.tx').forEach(x => x.remove());
-    const t = document.createElement('div'); t.className = 'tx' + (pf ? '' : ' good');
     const when = pf ? '' : e.off < 0 ? '조금 빨랐어요 · ' : '조금 늦었어요 · ';
-    t.innerHTML = `<b>${pf ? 'PERFECT COUNTER' : 'GOOD'}</b><small>${when}반격 사격 · 궁극기 +${pf ? c.ultCounter : c.ultGood}%${pf ? ' · 약점 노출' : ''}</small>`;
+    say(pf ? '완벽 반격!' : '반격 성공', `${when}반격 사격 · 궁극기 +${pf ? c.ultCounter : c.ultGood}%${pf ? ' · 약점 노출' : ''}`, pf ? '' : ' good');
+  }
+  /* 큰 타격 글자는 화면 위쪽 한 자리에 한 줄만: 새 글자가 앞 글자를 바로 바꿈. 기체 위에는 겹치지 않음 */
+  function say(big, small, cls) {
+    if (!setup()) return; L.querySelectorAll('.tx').forEach(x => x.remove());
+    const t = document.createElement('div'); t.className = 'tx' + (cls || ''); t.innerHTML = `<b>${big}</b><small>${small || ''}</small>`;
     L.appendChild(t); setTimeout(() => t.remove(), 1400);
   }
+  const BROKE = { legs: ['다리 파괴!', '상대 이동이 크게 느려짐'], head: ['머리 파괴!', '상대 명중·회피 떨어짐'], shield: ['방패 파괴!', '막아 줄 것이 없음'] };
 
   window.RING3 = {
     tick(b) {
@@ -75,7 +80,10 @@
       hint.style.display = cur.hint && rem > -cur.win ? 'block' : 'none';
       if (cur.hint) { const half = hint.offsetWidth / 2 + 6; hint.style.left = Math.max(half, Math.min(L.clientWidth - half, bx.x + bx.w / 2)) + 'px'; hint.style.top = bx.y - 26 + 'px'; }
     },
-    /* 시험용 */
+    /* 상대 부위 파괴(assembly-3d.html events3). 바디 파괴는 격파 컷이 맡으므로 false */
+    broke(part) { if (part === 'body') return false; const t = /^weapon/.test(part) ? ['무장 파괴!', '상대 무기 하나를 못 쓰게 함'] : BROKE[part]; if (!t) return false; say(t[0], t[1], ' brk'); return true; },
+    say,
+    /* 지금 예고 원이 떠 있는지 */
     state() { return cur ? { rem: +(cur.act - S0.time).toFixed(3), win: cur.win, key: cur.key } : null; }
   };
 })();

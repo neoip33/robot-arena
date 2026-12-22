@@ -68,6 +68,7 @@ const C = {
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
     pat: { every: [7, 9], first: [3.5, 5.5], tell: 2, gap: 2.5, mag: 2, rush: 1, rushV: 13, rushDmg: 2, burst: 1.5, retreat: 2 },
+    quick: { you: [1.2, 1.9], me: [4.5, 6.5], every: [5.5, 7] },   // 체험판 템포(create의 opt.quick): 상대 첫 패턴 1.2~1.9초(본 동작 3.2~3.9초), 내 첫 패턴은 그 뒤, 다음 패턴까지 5.5~7초
     ultFill: 12, ultCounter: 25, ultGood: 10, perfect: { 1: .12, 3: .18, 5: .25 }, chance: { dur: 1.5, dmg: 1.5, gauge: 2, stag: .3 }, wall: 2, wallPush: 3, blind: 1.5, blindAcc: .3, over: 3, overRof: 3, sigMul: 1.4, flankMul: 1.3 },
   // 반동·후폭풍(v0.3 후속): 한쪽 편중 장착(연사 무기)은 연사할수록 명중이 떨어지고(×장착 편차·열기), 대구경·미사일은 뒤 4.5m 안이 막히면 자체 피해
   mount: { recoilAcc: .16, heatUp: .1, heatDown: .45, backRange: 4.5, backSelf: .015, backHeavy: .5 },
@@ -145,8 +146,9 @@ function create(buildA, buildB, seed, opt) {
   // 경기 구역 크기: 맵마다 다를 수 있음(서울 실제 전장 80×24). 규칙 곳곳이 C.arena·C.depth를 보므로 경기를 만들 때 바꿔 둠(한 번에 한 경기)
   C.arena = M && M.arena || C.arena0; C.depth = M && M.depth || C.depth0;
   const sp = M && M.spawn, A = sp ? makeBot(buildA, sp.A[0], 1, sp.A[1]) : makeBot(buildA, 5, 1), B = sp ? makeBot(buildB, sp.B[0], -1, sp.B[1]) : makeBot(buildB, C.arena - 5, -1);
-  for (const bot of [A, B]) bot.pat.next = C.v03.pat.first[0] + R() * (C.v03.pat.first[1] - C.v03.pat.first[0]);
-  return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0, ultOn: !!(opt && opt.ult),
+  const Q = opt && opt.quick ? C.v03.quick : null;
+  for (const bot of [A, B]) { const f = Q ? (bot === A ? Q.me : Q.you) : C.v03.pat.first; bot.pat.next = f[0] + R() * (f[1] - f[0]); }
+  return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0, ultOn: !!(opt && opt.ult), quick: Q,
     covers: (M ? M.covers : C.covers).map(c => ({ ...c, r: c.r || Math.max(c.w, c.d) / 2, max: c.hp })) };
 }
 
@@ -216,7 +218,7 @@ function patStep(S, a, b, aw, bw, dt) {
     const pp = patOf(a); pt.ph = 'tell'; pt.t = P.tell; pt.kind = pp.kind; pt.pp = pp; pt.countered = false; pt.hit = false;
     S.events.push({ t: S.time, type: 'tell', who: aw, kind: pp.kind, txt: pp.tellTxt, dur: P.tell });
     const g = gradeOf(b), lead = C.v03.lead[g] || 1;   // 상대(b) 머리가 알아채는 때와 확률
-    b.fore = { foe: aw, kind: pp.kind, txt: pp.txt, counter: pp.counter, at: S.time + Math.max(0, P.tell - lead), act: S.time + P.tell, win: C.v03.perfect[g] || .18, until: S.time + P.tell + actDur(pp.kind), ok: S.R() < (C.v03.detect[g] || 1), shown: false };
+    b.fore = { foe: aw, kind: pp.kind, txt: pp.txt, counter: pp.counter, at: S.time + Math.max(0, P.tell - lead), act: S.time + P.tell, win: C.v03.perfect[g] || .18, until: S.time + P.tell + actDur(pp.kind), ok: S.R() < (C.v03.detect[g] || 1) || !!(S.quick && aw === 'B' && !pt.n), shown: false };
     return; }
   pt.t -= dt;
   if (pt.ph === 'tell' && pt.t <= 0) { pt.ph = 'act'; pt.t = actDur(pt.kind); S.events.push({ t: S.time, type: 'patAct', who: aw, kind: pt.kind, countered: pt.countered });
@@ -224,7 +226,7 @@ function patStep(S, a, b, aw, bw, dt) {
       for (const g of a.guns) if (a.hp[g.part] > 0 && g.w.kind === '미사일' && g.reloadT <= 0) { const n = Math.min(8, Math.max(1, g.ammo || 1));
         for (let i = 0; i < n; i++) { const n0 = S.events.length; shoot(S, a, b, aw, bw, g.w, pt.countered); if (S.events[n0] && S.events[n0].type === 'shot') { S.events[n0].gun = g.part; S.events[n0].salvo = 1; } }
         g.ammo = 0; g.reloadT = g.w.reload; } } }
-  else if (pt.ph === 'act' && pt.t <= 0) { pt.ph = null; pt.next = P.every[0] + S.R() * (P.every[1] - P.every[0]); S.events.push({ t: S.time, type: 'patEnd', who: aw, kind: pt.kind }); }
+  else if (pt.ph === 'act' && pt.t <= 0) { pt.ph = null; { const ev = S.quick ? S.quick.every : P.every; pt.next = ev[0] + S.R() * (ev[1] - ev[0]); pt.n = (pt.n || 0) + 1; } S.events.push({ t: S.time, type: 'patEnd', who: aw, kind: pt.kind }); }
 }
 /* 카운터: 예고가 뜰 때(머리 등급만큼 앞)부터 본 동작 끝까지 맞는 명령을 넣으면 성공 → 반격 사격 + 궁극기 게이지 +25% */
 function counterCheck(S, who, kind) {
@@ -401,7 +403,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.orderT > 0) { a.orderT -= dt; if (a.orderT <= 0) a.order = null; }
   // v0.3: 궁극기 게이지, 상대 패턴 예고(내 머리가 알아챈 때), 내 패턴 진행
   if (S.ultOn && !a.ultUsed) a.ultG = Math.min(100, (a.ultG || 0) + C.v03.ultFill * dt);
-  if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until, act: a.fore.act, lead: +Math.max(0, a.fore.act - S.time).toFixed(3), win: a.fore.win }); }
+  if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until, act: a.fore.act, lead: +Math.max(0, a.fore.act - S.time).toFixed(3), win: a.fore.win, part: chancePart(b, a.fore.kind) }); }
   if (a.fore && S.time > a.fore.until) a.fore = null;
   if (a.chance && a.t.chance <= 0) a.chance = null;
   patStep(S, a, b, aw, bw, dt);
