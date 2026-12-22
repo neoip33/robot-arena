@@ -586,7 +586,7 @@ let WG=3;
 function teamStars(){return TEAM.map((t,i)=>i===CUR?SIM.starsOf(myBuild()):SIM.starsOf(buildOf(t)))}
 function updStars(){const el=document.getElementById('starInfo'),go=document.getElementById('goBtn');if(!el||typeof TEAM==='undefined')return;const ts=teamStars(),st=ts[CUR],tot=ts.reduce((a,b)=>a+b,0),B=SIM.STARS.budget*3;
  el.className='stars'+(tot>B?' over':'');el.textContent=`${CUR+1}호 ${st}성 (하체 2 + 바디 2 + 머리 ${HEADG} + 무기 ${EQUIP.map(e=>e.grade).join('+')}${SHIELDS.length?' + 방패 '+SHIELDS.length:''}) · 팀 합계 ${tot} / ${B}성`+(tot>B?` · ${tot-B}성 넘쳤어요. 머리·무기 등급을 낮추거나 무기·방패를 떼야 출전할 수 있어요`:'');go.disabled=tot>B;const g3=document.getElementById('go3d');if(g3)g3.disabled=tot>B;const why=document.getElementById('goWhy');if(why){why.classList.toggle('on',tot>B);why.textContent=tot>B?`출전할 수 없어요: 팀 별 합계가 ${tot}성으로 한도 ${B}성을 ${tot-B}성 넘었어요. 머리·무기 등급을 낮추거나 무기·방패를 하나 떼 보세요.`:''}renderTeam()}
-function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구 머리 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`;updStars();if(typeof ord3==='function')ord3()}
+function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구 머리 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`;updStars()}
 function applyBody(){const k=BODY_T[BODY].k;body.g.scale.set(SIZE.body*k,SIZE.body,SIZE.body*k)}
 const _applySize=applySize;applySize=function(){_applySize();if(body&&BODY_T)applyBody()};
 function setBody(k){BODY=k;const B=SIM.C.bodies[k];WT.바디=B.wt;applyBody();
