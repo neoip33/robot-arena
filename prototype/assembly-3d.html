@@ -1765,7 +1765,7 @@ function pit3(keepT){const b=B3,M=b.M,el=document.getElementById('b3pit');const 
  const ammoNow=cur.build.weapons.map(w=>w.ammo||'철갑탄').join(' · ');
  h+=`<h4>반격 준비 · ${cur.name} <small style="color:var(--mu);font-weight:400">상대를 보고 정하는 공짜 준비</small></h4><div class="row">`
   +`<button data-prep="ammo">탄종: ${ammoNow}<small>철갑탄 ↔ 고폭탄 (화학 무기 제외)</small></button>`
-  +Object.keys(STANCE).map(s=>`<button data-prep="stance:${s}" class="${(cur.stance||'보통')===s?'on':''}">${s}<small>기본 교전 거리 ×${STANCE[s]}</small></button>`).join('')+`</div>`;
+  +Object.keys(STANCE).map(s=>`<button data-prep="pstance:${s}" class="${(cur.stance||'보통')===s?'on':''}">${s}<small>기본 교전 거리 ×${STANCE[s]}</small></button>`).join('')+`</div>`;
  el.innerHTML=h;el.classList.add('open');SND.play('ui.open');
  el.querySelectorAll('[data-pit]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.pit));el.querySelectorAll('[data-prep]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.prep));const f=el.querySelector('button');if(f)f.focus({preventScroll:true})}
 function pitPick3(v){const b=B3;if(!b||!b.pit)return;const M=b.M,el=document.getElementById('b3pit');
