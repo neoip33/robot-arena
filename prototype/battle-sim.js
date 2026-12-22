@@ -148,7 +148,7 @@ function create(buildA, buildB, seed, opt) {
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const minGap = (a, b) => a.rad && b.rad ? ((a.wr || a.rad) + (b.wr || b.rad)) * .8 : 1;   // wr = 무기까지 포함한 몸 반지름   // 두 로봇이 겹치지 않는 거리(3D 하체 크기를 알 때만, 모르면 예전처럼 1m)
+const minGap = (a, b) => a.rad && b.rad ? ((a.wr || a.rad) + (b.wr || b.rad)) * .95 : 1;   // wr = 무기까지 포함한 몸 반지름   // 두 로봇이 겹치지 않는 거리(3D 하체 크기를 알 때만, 모르면 예전처럼 1m)
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
 function turnTo(h, goal, maxStep) { const d = wrap(goal - h); return h + Math.max(-maxStep, Math.min(maxStep, d)); }

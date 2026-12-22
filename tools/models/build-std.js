@@ -9,11 +9,12 @@ const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = process.argv.find((a, i) => i > 1 && !a.startsWith('--')) || '/mnt/project-files/design/tripo-socket-body';
 const OUT = path.join(ROOT, 'prototype', 'models', 'std');
-const FILES = ['body-2', 'body-2-toon', 'cannon-1', 'cannon-1-toon'];
+const REAL = ['legs-biped', 'legs-tracked', 'head-lens', 'head-armored', 'weapon-minigun'];   // 2026-12-22 Tripo 진짜 모델(원본은 placeholder/ 폴더, 임시와 같은 이름·원점·단위)
+const FILES = ['body-2', 'body-2-toon', 'cannon-1', 'cannon-1-toon', ...REAL.flatMap(n => ['placeholder/' + n, 'placeholder/' + n + '-toon'])];
 fs.mkdirSync(OUT, { recursive: true });
 const g = (...a) => execFileSync('npx', ['-y', '@gltf-transform/cli@4', ...a], { stdio: 'ignore' });
 for (const f of FILES) {
-  const src = path.join(SRC, f + '.glb'), dst = path.join(OUT, f + '.glb');
+  const src = path.join(SRC, f + '.glb'), dst = path.join(OUT, path.basename(f) + '.glb');
   if (!fs.existsSync(src)) { console.error('원본 없음:', src); continue; }
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'std-'));
   g('resize', src, `${T}/b.glb`, '--width', '1024', '--height', '1024');
