@@ -1473,7 +1473,7 @@ function makeShots(){const mk=(geo,col,n=128,op=.95,lit)=>{const mat=lit?new T.M
  const shell=new T.SphereGeometry(.5,10,8);
  const mis=new T.CylinderGeometry(.06,.06,.5,8);mis.rotateX(Math.PI/2);
  const cas=new T.CylinderGeometry(.03,.03,.12,6),bcas=new T.CylinderGeometry(.085,.085,.42,10);   // 소구경 탄피·대구경 약협
- return{core:mk(tr,0xfff4c0),glow:mk(tr,0xffb030,128,.35),shell:mk(shell,0xffc060,32),mis:mk(mis,0xd8dde6,32,1,true),glob:mk(shell,0x8dff7a,64,.85),
+ return{core:mk(tr,0xfffae0,128,1),glow:mk(tr,0xffb030,128,.5),ric:mk(tr,0xdce8ff,32,1),shell:mk(shell,0xffc060,32),mis:mk(mis,0xd8dde6,32,1,true),glob:mk(shell,0x8dff7a,64,.85),
   flash:mk(cone,0xffd27a,48,.9),casing:mk(cas,0xd8a23a,50,1,true),bigcas:mk(bcas,0xc8902e,12,1,true),chip:mk(new T.BoxGeometry(1,1,1),0x2a2e3a,160,1,true),
   // 만화풍 3단 포구 화염: 바깥 붉은 끝 → 쨍한 주황 → 흰 심지. 십자로 겹친 납작한 불꽃 판(어느 각도에서도 보임), 안쪽 층을 나중에 그림
   ...flameLayers('st',flameGeo('star')),...flameLayers('br',flameGeo('brake'))}}
@@ -1494,7 +1494,14 @@ function inst(m,i,pos,dir,sx,sy,sz){if(i>=m.instanceMatrix.count)return;if(dir&&
 function gunOf(R,part){const i=Math.max(0,SIM.GUN_PARTS.indexOf(part||'weapon'));return R.guns[i]||R.guns[0]}
 function muzzleOf(R,part){const g=gunOf(R,part);if(!g||!g.g.visible)return{p:R.bd.J.handR.getWorldPosition(new T.Vector3()),d:new T.Vector3(R.mirror.scale.x,0,0)};
  const p=g.br.localToWorld(new T.Vector3(0,0,.8)),q=g.br.localToWorld(new T.Vector3(0,0,1.8));return{p,d:q.sub(p).normalize()}}
-let CAS=[],BCAS=[],FLS=[],RIC=[],MAGS=[];
+let CAS=[],BCAS=[],FLS=[],RIC=[],MAGS=[],STK=[];
+/* 화면 속 탄 빠르기(m/s, 윤호 지시 2026-12-22): 그림만 빨리 날아감. 맞음·피해·회피·예고 시각은 battle-sim.js 그대로(e.arrive, w.speed).
+ 화학·미사일은 계산 비행 시간의 절반. SPK3 = 화질별 불꽃 배율(느린 컴퓨터에서 개수가 늘지 않게) */
+const SHOTV={소구경:170,대구경:380},SPK3={높음:1.4,보통:1,낮음:.6};
+function flyT3(e,from,to){const old=Math.max(e.arrive-e.t,.06),v=SHOTV[e.kind];return v?Math.min(old,Math.max(.025,from.distanceTo(to)/SC3/v)):Math.max(.06,old/2)}
+// 닿은 뒤에도 잠깐 남는 빛 꼬리: 탄이 한두 장 만에 닿아도 어디서 왔는지 보임. 빗나간 탄은 상대를 지나쳐 뻗음
+function streak3(f){const k=f.e.kind,big=k==='대구경';if(!big&&k!=='소구경')return;const dir=f.to.clone().sub(f.from),d=dir.length();dir.normalize();const past=f.e.res==='miss'||f.e.res==='dodge'?2.5:0;
+ STK.push({p:f.to.clone().addScaledVector(dir,past),dir,len:Math.min(d,big?9:f.seen?3.5:4)+past*.5,t:0,life:big?.16:.07,big})}
 // 발사 화염(무기군별): 소구경=작은 별 섬광 연속 + 탄피 / 대구경=큰 주황 화염 + 제퇴기 분출 + 포연 + 약협 / 화학=형광 분무(불꽃 없음)
 // 순간 조명은 하나를 돌려 씀(light3 묶음). 소구경 연사는 깜빡임을 줄이려고 세 발에 한 번만, 약하게
 function ejectSide(R,mz){const s=new T.Vector3(-mz.d.z,0,mz.d.x);const cam=B3&&B3.cam;if(cam){const tc=cam.position.clone().sub(mz.p);if(s.dot(tc)<0)s.negate()}return s}
@@ -1516,21 +1523,22 @@ function muzzleFx(R,e,mz){const k=e.kind;window.FEEL3&&FEEL3.shot(R,e,mz);   // 
 // 날아가는 길: 미사일만 위로 휘는 곡선(유도), 나머지는 직선
 function pathAt(f,tt,out){if(f.e.kind==='미사일'){const c=f.ctrl,u=1-tt;out.set(u*u*f.from.x+2*u*tt*c.x+tt*tt*f.to.x,u*u*f.from.y+2*u*tt*c.y+tt*tt*f.to.y,u*u*f.from.z+2*u*tt*c.z+tt*tt*f.to.z)}else out.lerpVectors(f.from,f.to,tt);return out}
 const _a=new T.Vector3(),_b=new T.Vector3();
-function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,shell:0,mis:0,glob:0,flash:0,casing:0,bigcas:0,chip:0,flstR:0,flstO:0,flstW:0,flbrR:0,flbrO:0,flbrW:0};
+function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,ric:0,shell:0,mis:0,glob:0,flash:0,casing:0,bigcas:0,chip:0,flstR:0,flstO:0,flstW:0,flbrR:0,flbrO:0,flbrW:0};
  chipsTick(dt,X,n);B3.FX=B3.FX.filter(f=>{const k=f.e.kind;
   if(k==='근접'){const R=B3.R[f.e.who],c=R.mirror.position,sd=R.mirror.scale.x,el=(S.time-f.t0)/.18;   // 휘두르는 궤적: 위에서 앞아래로 쓸어내리는 빛 호
    if(el<1){for(let i=0;i<4;i++){const a=-1.2+(el+i*.05)*2.6;part3(P3A,{x:c.x+sd*(.9+Math.cos(a)*1.1),y:2+Math.sin(-a)*1.1,z:c.z+.4,vx:0,vy:0,vz:0,g:0,t:0,life:.18,size:.28,col:COLS.white})}return true}
    if(!f.done){f.done=1;arrive3(f)}return false}
   if(f.off&&!B3.R[f.tw].dead3){f.to.copy(B3.R[f.tw].mirror.position).add(f.off);}
-  let tt=(S.time-f.t0)/(f.t1-f.t0);if(k==='소구경'&&tt<1&&tt>=0){/* 화면에서만 조금 늦게 떠나 빠르게 날아감. 닿는 시각(t1)은 계산과 같음 */const lag=Math.min(.35,.12/(f.t1-f.t0));tt=(tt-lag)/(1-lag)}if(tt>=1){if(!f.done){f.done=1;arrive3(f)}return false}if(tt<0)return true;
+  let tt=(S.time-f.t0)/(f.t1-f.t0);if(tt>=1){if(!f.done){f.done=1;if(k==='대구경')trail3(f,f.to,k);streak3(f);arrive3(f)}return false}if(tt<0)return true;f.seen=1;
   const p=pathAt(f,tt,_a),q=pathAt(f,Math.max(0,tt-.04),_b),dir=p.clone().sub(q);if(dir.lengthSq()<1e-8)dir.copy(f.to).sub(f.from);
-  if(k==='소구경'){const len=Math.min(2.2,f.from.distanceTo(p));/* 예광탄: 가는 심지 + 옅은 빛 */inst(X.core,n.core++,p,dir,.026,.026,len);inst(X.glow,n.glow++,p,dir,.085,.085,len*.85)}
-  else if(k==='대구경'){trail3(f,p,k);light3(p,0xffb060,10,.04);inst(X.shell,n.shell++,p,dir,.32,.32,.8);inst(X.glow,n.glow++,p,dir,.3,.3,Math.min(1.4,f.from.distanceTo(p)))}
+  if(k==='소구경'){const len=Math.min(3.5,f.from.distanceTo(p));/* 예광탄: 밝은 심지 + 옅은 빛 */inst(X.core,n.core++,p,dir,.034,.034,len);inst(X.glow,n.glow++,p,dir,.1,.1,len*.85)}
+  else if(k==='대구경'){trail3(f,p,k);light3(p,0xffb060,10,.04);inst(X.shell,n.shell++,p,dir,.32,.32,.8);const l=f.from.distanceTo(p);inst(X.glow,n.glow++,p,dir,.3,.3,Math.min(1.4,l));inst(X.core,n.core++,p,dir,.08,.08,Math.min(6,l))}
   else if(k==='미사일'){trail3(f,p,k);light3(p,0xff6a3a,8,.04);inst(X.mis,n.mis++,p,dir,1,1,1);smoke3(p.x,p.y,p.z,0,.28,1.2);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:.08,size:.3,col:COLS.fire})}
   else{inst(X.glob,n.glob++,p,dir,.26,.26,.4);const c=X.glob.material.color;for(let i=0;i<2;i++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.8,vy:-.5-Math.random(),vz:(Math.random()-.5)*.8,g:-6,t:0,life:.35,size:.1,col:[[1,1,1],[c.r,c.g,c.b]]})}
   return true});
- // 튕겨 나간 탄(빗맞은 각도로 날아감)
- RIC=RIC.filter(r=>{r.t+=dt;if(r.t>r.life)return false;r.p.addScaledVector(r.v,dt);inst(X.core,n.core++,r.p,r.v,.024,.024,.9);inst(X.glow,n.glow++,r.p,r.v,.075,.075,.7);return true});
+ STK=STK.filter(q=>{if(q.t>q.life)return false;const c=1-q.t/q.life,w=q.big?.1:.034;inst(X.core,n.core++,q.p,q.dir,w*c,w*c,q.len*(q.big?1:c));inst(X.glow,n.glow++,q.p,q.dir,w*3*c,w*3*c,q.len*(q.big?.9:c));q.t+=dt;return true});
+ // 튕겨 나간 탄(하얗고 길게 빗겨 나감)과 관통 불꽃 줄기(주황, 짧게 뒤로 뿜음)
+ RIC=RIC.filter(r=>{r.t+=dt;if(r.t>r.life)return false;r.p.addScaledVector(r.v,dt);if(r.hot){const c=1-r.t/r.life;inst(X.glow,n.glow++,r.p,r.v,.07*c,.07*c,.55*c+.1);inst(X.core,n.core++,r.p,r.v,.02*c,.02*c,.4*c+.05)}else inst(X.ric,n.ric++,r.p,r.v,.034,.034,1.3);return true});
  FLS=FLS.filter(f=>{f.t+=dt;if(f.t>f.life)return false;const k=1-f.t/f.life;
   if(f.kind){// 3단 화염: 처음 1/3은 커지고 뒤로 갈수록 흰 심지부터 꺼짐. 총구 축으로 조금씩 돌려 매번 모양이 다름
    const g=f.t<f.life*.3?.75+f.t/(f.life*.3)*.25:k*1.1+.15,sc=f.s*g;_q.setFromUnitVectors(_z,_d.copy(f.d).normalize());_q.multiply(new T.Quaternion().setFromAxisAngle(_z,f.spin));
@@ -1552,21 +1560,22 @@ function arrive3(f){window.FEEL3&&FEEL3.hit(f);const e=f.e,p=f.to,dir=f.to.clone
  if(e.res==='cover'){carJolt3(e.cover,big?1:.22,dir);chips3(p,dir,big?12:2);burst3(p.x,p.y,p.z,e.kind==='대구경'?20:6,'debris');for(let i=0;i<3;i++)smoke3(p.x,p.y,p.z,0,.25,.6);if(e.kind==='대구경'||e.kind==='미사일'){boom3(p.x,p.y,p.z,.8,'대구경');if(p.y<.9)scorch3(p.x,p.z,.6);props3Blast(p,1,2)}return}
  if(e.side&&e.side!=='정면'&&(e.res==='pen'||e.res==='bounce'||e.res==='chem'))float3(f.tw,e.side+'!','#ff9a1f',1);
 
- if(e.res==='pen'||e.res==='bounce'||e.res==='block'){const R=B3.R[f.tw];R.kb.addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),big?.28:.025)}
+ if(e.res==='pen'||e.res==='bounce'||e.res==='block'){const R=B3.R[f.tw];R.kb.addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),big?.28:e.res==='pen'?.07:.012)}
  if(e.res==='pen'&&big){stop3(.08);B3.R[f.tw].reel=1}
  if(e.res==='bounce'&&big)B3.R[f.tw].reel=Math.max(B3.R[f.tw].reel||0,.5);
  if(e.res==='pen'){B3.R[f.tw].flash=.08;light3(p,0xffa050,big?40:8,big?.25:.08);chips3(p,dir,big?14:3);if(e.dmg>=Math.max(15,.15*Object.values(B3.S[f.tw].max).reduce((x,y)=>x+y,0)/4))bark3(f.tw==='A'?'B':'A','big_pen');if(e.dmg>=15)hitcam3(f.tw,p,nm3(f.tw)+' '+SIM.PART_KO[e.part]+' 관통 '+Math.round(e.dmg),f.tw==='A'?'#ff5a4a':'#f2b134');float3(f.tw,String(Math.round(e.dmg)),'#ffffff',e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
-  for(let i=0;i<(big?24:10);i++){const s=2+Math.random()*4;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:dir.x*s+(Math.random()-.5)*2.5,vy:dir.y*s+Math.random()*2.5,vz:dir.z*s+(Math.random()-.5)*2.5,g:-9,t:0,life:.3+Math.random()*.3,size:.08,col:COLS.fire})}
+  const sk=SPK3[QUAL3];for(let i=0;i<(big?3:2)*(sk<1?.5:1);i++)RIC.push({hot:1,p:p.clone(),v:dir.clone().multiplyScalar(6).add(new T.Vector3((Math.random()-.5)*7,Math.random()*4,(Math.random()-.5)*7)),t:0,life:.12+Math.random()*.08});   // 관통: 뜨거운 줄기
+  for(let i=0;i<(big?24:10)*sk;i++){const s=2.5+Math.random()*5;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:dir.x*s+(Math.random()-.5)*2.5,vy:dir.y*s+Math.random()*2.5,vz:dir.z*s+(Math.random()-.5)*2.5,g:-9,t:0,life:.3+Math.random()*.3,size:.08,col:COLS.fire})}
   part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:big?1.2:.6,size:big?.4:.18,col:[[1,.7,.3],[.6,.1,0]]});   // 달아오른 구멍
-  {const R2=B3.R[f.tw],off=p.clone().sub(R2.mirror.position),n=big?18:6;setTimeout(()=>{if(!B3||B3.R[f.tw]!==R2)return;const q=R2.mirror.position.clone().add(off);light3(q,0xffb060,big?20:6,.1);for(let i=0;i<n;i++){const s2=1.5+Math.random()*3.5;part3(P3A,{x:q.x,y:q.y,z:q.z,vx:-dir.x*s2+(Math.random()-.5)*2,vy:Math.random()*2.5,vz:-dir.z*s2+(Math.random()-.5)*2,g:-9,t:0,life:.25+Math.random()*.25,size:.07,col:[[1,.95,.6],[1,.4,.1]]})}},80)}   // 내부 스파크: 안에서 터져 구멍 밖으로
+  {const R2=B3.R[f.tw],off=p.clone().sub(R2.mirror.position),n=(big?18:6)*Math.min(1,sk);setTimeout(()=>{if(!B3||B3.R[f.tw]!==R2)return;const q=R2.mirror.position.clone().add(off);light3(q,0xffb060,big?20:6,.1);for(let i=0;i<n;i++){const s2=1.5+Math.random()*3.5;part3(P3A,{x:q.x,y:q.y,z:q.z,vx:-dir.x*s2+(Math.random()-.5)*2,vy:Math.random()*2.5,vz:-dir.z*s2+(Math.random()-.5)*2,g:-9,t:0,life:.25+Math.random()*.25,size:.07,col:[[1,.95,.6],[1,.4,.1]]})}},80)}   // 내부 스파크: 안에서 터져 구멍 밖으로
   if(big)boom3(p.x,p.y,p.z,.9,e.kind);smoke3(p.x,p.y,p.z,1,.2,.8);if(e.dmg>=10)B3.shake=Math.max(B3.shake,.15)}
  else if(e.res==='chem'){const c=new T.Color(ELEM_COL[e.elem]||ELEM_COL.부식);B3.R[f.tw].flash=.05;float3(f.tw,String(Math.round(e.dmg)),'#'+c.getHexString(),e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
   for(let i=0;i<14;i++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*3,vy:Math.random()*2,vz:(Math.random()-.5)*3,g:-6,t:0,life:.5,size:.14,col:[[1,1,1],[c.r,c.g,c.b]]});
   for(let i=0;i<3;i++)part3(P3S,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.4,vy:.3,vz:.2,g:0,t:0,life:1.4,size:.4,grow:1.5,col:[[c.r,c.g,c.b],[c.r*.4,c.g*.4,c.b*.4]],a:.35})}
  else if(e.res==='bounce'){light3(p,0xdfe8ff,big?18:5,.06);float3(f.tw,'튕김','#c8c8d0',0);burst3(p.x,p.y,p.z,big?12:6,'white');
   /* 장갑 면(맞은 점 - 로봇 중심, 수평)에 대해 탄 방향을 반사: 비스듬히 맞을수록 스치듯 빗겨 나감 */
-  const cn=B3.R[f.tw].mirror.position,nrm=new T.Vector3(p.x-cn.x,.25,p.z-cn.z).normalize(),v=dir.clone().addScaledVector(nrm,-2*dir.dot(nrm)).add(new T.Vector3(0,.15,0)).normalize().multiplyScalar(e.kind==='소구경'?16:13);RIC.push({p:p.clone(),v,t:0,life:.3});
-  for(let i=0;i<(big?16:8);i++){const s2=3+Math.random()*6;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:v.x/16*s2+(Math.random()-.5)*1.2,vy:v.y/16*s2+Math.random()*.8,vz:v.z/16*s2+(Math.random()-.5)*1.2,g:-9,t:0,life:.18+Math.random()*.15,size:.06,col:[[1,1,1],[.75,.85,1]]})}}
+  const cn=B3.R[f.tw].mirror.position,nrm=new T.Vector3(p.x-cn.x,.25,p.z-cn.z).normalize(),v=dir.clone().addScaledVector(nrm,-2*dir.dot(nrm)).add(new T.Vector3(0,.15,0)).normalize().multiplyScalar(e.kind==='소구경'?22:17);RIC.push({p:p.clone(),v,t:0,life:.3});
+  for(let i=0;i<(big?16:8)*Math.min(1,SPK3[QUAL3]);i++){const s2=3+Math.random()*6;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:v.x/20*s2+(Math.random()-.5)*1.2,vy:v.y/20*s2+Math.random()*.8,vz:v.z/20*s2+(Math.random()-.5)*1.2,g:-9,t:0,life:.18+Math.random()*.15,size:.06,col:[[1,1,1],[.75,.85,1]]})}}
  else if(e.res==='block'){float3(f.tw,'막음','#6fb6ff',1);burst3(p.x,p.y,p.z,big?18:8,'blue');for(let i=0;i<12;i++){const a=i/12*6.28;part3(P3A,{x:p.x,y:p.y+Math.sin(a)*.1,z:p.z+Math.cos(a)*.1,vx:0,vy:Math.sin(a)*1.6,vz:Math.cos(a)*1.6,g:0,t:0,life:.25,size:.12,col:COLS.blue})}}}
 /* 재장전: 탄창이 비면 팔을 내리고 총을 기울여 빈 탄창을 버리고, 끝나면 철컥(불꽃) */
 function reload3(R,part,done){const g=gunOf(R,part);if(!g)return;const p=g.g.localToWorld(new T.Vector3(0,-.2,.06));
@@ -1611,7 +1620,7 @@ function light3(p,col,int,life){int=Math.min(int,45);if(!B3||!B3.lp||!B3.lp.leng
 function lightsTick(dt){const L=B3.lp||[];LREQ=LREQ.filter(r=>(r.t+=dt)<r.life);const now=LREQ.map(r=>({r,k:r.int*(1-r.t/r.life)})).sort((a,b)=>b.k-a.k);
  L.forEach((l,i)=>{const q=now[i];if(!q){l.intensity=0;return}l.position.copy(q.r.p);l.color.set(q.r.col);l.intensity=q.k})}
 // 연기 궤적: 지난 자리부터 지금 자리까지 촘촘히 남김. 오래 남고 천천히 커지며 위로 흩어짐
-function trail3(f,p,kind){const lp=f.lp||f.from;const d=lp.distanceTo(p),n=Math.min(12,Math.ceil(d/.14)),tq=Q3[QUAL3].trail;
+function trail3(f,p,kind){const lp=f.lp||f.from;const d=lp.distanceTo(p),n=Math.min(kind==='대구경'?Math.round(30*Q3[QUAL3].trail):12,Math.ceil(d/.14)),tq=Q3[QUAL3].trail;
  for(let i=1;i<=n;i++){const q=lp.clone().lerp(p,i/n);part3(P3S,{x:q.x,y:q.y,z:q.z,vx:(Math.random()-.5)*.12,vy:.12+Math.random()*.1,vz:(Math.random()-.5)*.12,g:0,t:0,life:(kind==='미사일'?4:2.6)*tq*(.8+Math.random()*.4),size:kind==='미사일'?.26:.22,grow:kind==='미사일'?4:3.2,col:[[.85,.86,.88],[.55,.58,.62]],a:kind==='미사일'?.55:.45})}
  f.lp=p.clone()}
 // 파편: 맞은 곳에서 튀는 어두운 쇳조각
@@ -1811,7 +1820,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    else if(e.res==='dodge'){to=partPoint(tg,0).add(new T.Vector3(0,.4,Math.random()<.5?-.9:.9))}
    else to=partPoint(tg,['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part));
    sh.recoil=e.kind==='대구경'?.35:e.kind==='근접'?0:.06;sh.spin=.25;muzzleFx(sh,e,mz);{const pn=pan3(e.who),q=window.FEEL3&&FEEL3.quietShot(sh,e);if(!q)SND.play('shot.'+e.kind,{pan:pn});if(e.kind==='소구경'&&!q&&(sh.nCas=(sh.nCas||0)+1)%3===0)SND.play('casing.소구경',{pan:pn,delay:.25});if(e.kind==='대구경')SND.play('casing.대구경',{pan:pn,delay:.4})}
-   const f={e,tw,from,to,t0:e.t,t1:Math.max(e.arrive,e.t+.06)};if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover')f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
+   const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover')f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일')f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));
    if(e.kind==='근접')f.t1=e.t+.18;B3.FX.push(f)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
@@ -1998,7 +2007,7 @@ function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(..
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
  const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true,quick:b3dEl.classList.contains('slice')});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
- b.evIdx=0;b.acc=0;b.FX=[];b.stop=0;b.hc=null;b.slow=1;
+ b.evIdx=0;b.acc=0;b.FX=[];STK=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
  const newA=M.lastA!==M.ia,newB=M.lastB!==M.ib;M.lastA=M.ia;M.lastB=M.ib;
  if(newA){clearChunks3();dropRobot3(b.R.A);b.R.A=addRobot3({...a.spec,team:'A'})}if(newB){if(!newA)clearChunks3();dropRobot3(b.R.B);b.R.B=addRobot3({...e.spec,team:'B'})}
