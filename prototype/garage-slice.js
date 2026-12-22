@@ -191,8 +191,9 @@ export function sliceGarage(X) {
 // ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──
 export const RESULT_CSS = `
 #b3d.slice:has(#b3end.open) .bot,#b3d.slice:has(#b3end.open) .ords,#b3d.slice:has(#b3end.open) .ult,#b3d.slice:has(#b3end.open) #b3tell,#b3d.slice:has(#b3end.open) #b3rnd{visibility:hidden}
-#b3d.slice #b3end .row .go.wait{opacity:.5}#b3end .cards.need .card{animation:need .5s ease-out 1!important}@keyframes need{40%{box-shadow:0 0 0 2px #f2b134,0 0 30px rgba(242,177,52,.7)}}#b3d.slice #b3end{backdrop-filter:blur(10px);background:radial-gradient(ellipse at 50% 40%,rgba(10,17,26,.8),rgba(5,9,14,.96));align-items:safe center;overflow:auto;color:#e3ecf4}
+#b3d.slice #b3end .row .go.wait{opacity:.5}#b3end .cards.need .card{animation:need .5s ease-out 1!important}@keyframes need{40%{box-shadow:0 0 0 2px #f2b134,0 0 30px rgba(242,177,52,.7)}}#b3d.slice #b3end{background:radial-gradient(ellipse at 50% 40%,rgba(10,17,26,.96),rgba(5,9,14,.96));align-items:safe center;overflow:auto;color:#e3ecf4}
 #b3end .rs{width:min(1034px,100%);text-align:center}#b3end .rs h3{font:400 54px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:10px;margin-right:-10px}#b3end .rs h3.lose{text-shadow:0 0 24px rgba(255,90,74,.45)}#b3end .rs h3.win{text-shadow:0 0 24px rgba(242,177,52,.4)}
+#b3end .why{display:inline-flex;align-items:center;gap:12px;margin:0 0 14px;padding:9px 18px 9px 10px;border:1px solid #2e6b63;border-radius:6px;background:rgba(14,40,38,.92);color:#e3ecf4;font:600 16px/1.4 'IBM Plex Sans KR',sans-serif;text-align:left;word-break:keep-all;animation:rsIn .4s ease-out}#b3end .why b{flex:none;padding:3px 9px;border-radius:4px;background:#5fe0d0;color:#06121a;font-size:12.5px}@media (max-width:760px){#b3end .why{font-size:14px;margin-bottom:10px}}
 #b3end .rs .esub{margin:8px 0 0;font-size:14px;color:#8aa0b4}
 .rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px 'Orbit',sans-serif;color:#e3ecf4}
 #b3end .rs .cards{grid-template-columns:repeat(var(--n,3),minmax(0,330px));justify-content:center;gap:18px;margin:20px 0 0}
@@ -211,10 +212,11 @@ export const RESULT_CSS = `
 @media (prefers-reduced-motion:reduce){#b3end .rs .card{animation:none}}`;
 
 export const recHTML = c => `<div class="rsRec"><div><b>${Math.round(c.dealt)}</b>준 피해</div><div><b>${Math.round(c.taken)}</b>받은 피해</div><div><b>${c.cnt} / ${Math.max(c.cnt, c.fore)}</b>카운터 성공</div><div><b>${c.weak}</b>약점 적중</div></div>`;
+export const whyHTML = t => t ? `<div class="why"><b>먹힌 설계</b>${t}</div>` : '';
 export const loseHTML = (sub, rec, cards) => `<div class="rs"><h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
 <div class="cards" style="--n:${cards.length || 1}">${cards.map((c, i) => `<button class="card" data-i="${i}" style="--i:${i}"><div class="no">진 이유 ${i + 1}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.title}</h4><p>${c.tip}</p><div class="ev">${c.ev}</div><div class="fx">${c.go}<span>${c.hint}</span></div></div></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
 <div class="row"><button class="go" data-a="retry">같은 판 다시<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 고치기<kbd>G</kbd></button></div></div>`;
-export const supplyHTML = (sub, cards) => `<div class="rs sup"><h3 class="win">보급</h3><div class="esub">${sub}</div>
+export const supplyHTML = (sub, why, cards) => `<div class="rs sup">${whyHTML(why)}<h3 class="win">보급</h3><div class="esub">${sub}</div>
 <div class="cards">${cards.map((c, i) => `<button class="card" data-b="${c.k}" style="--i:${i};--g:${c.col}"><div class="ty">${c.ty}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.t}</h4><div class="op">${c.d}</div><div class="sts">${c.rows.map(([k, a, b]) => `<div class="st">${k}<b>${a} → <em>${b}</em></b></div>`).join('')}</div><div class="pk">고르기<kbd>${i + 1}</kbd></div></div></button>`).join('')}</div>
 <div class="esub" style="margin-top:16px">지금 우리 팀과 비교한 값이에요 · 보급은 다음 판에만 쓰여요</div>
 <div class="row"><button class="go" data-a="next">다음 상대 보기<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 손보기<kbd>G</kbd></button></div></div>`;
