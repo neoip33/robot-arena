@@ -188,7 +188,7 @@ export function sliceGarage(X) {
   }
   function bottom(ENEMIES, BONUS) {
     const ks = Object.keys(ENEMIES), clr = S.cleared || 0; $('gEn').innerHTML = '';
-    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); }; $('gEn').appendChild(b); });
+    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; if (i > clr) b.dataset.why = `판 ${i}을 이기면 열려요`; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); }; $('gEn').appendChild(b); });
     $('gScout').innerHTML = `<b>정찰</b>${ENEMIES[S.enemy].sub}${S.bonus && BONUS[S.bonus] ? ` · 보급: ${BONUS[S.bonus].t}` : ''}`; $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
