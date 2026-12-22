@@ -27,11 +27,11 @@
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     S.ctx = new AC();
     S.ext = oggOK();
-    // 제한기: 큰 소리가 겹치면 전체를 순간 눌러 줌(문턱 -10dB). 그래도 넘치는 뾰족한 끝은 부드럽게 둥글림(한계 0.98)
-    S.master = S.ctx.createGain(); const lim = S.ctx.createDynamicsCompressor(), post = S.ctx.createGain(), sh = S.ctx.createWaveShaper(), N = 4097, cv = new Float32Array(N);
-    lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .15; post.gain.value = .4;   // .4 = 제한기가 저절로 올리는 크기(약 +5dB) 되돌림 + 곡선 입력 폭(±2) 맞춤
+    // 제한기: 큰 소리가 겹치면 전체를 순간 눌러 줌(문턱 -4dB). 그래도 넘치는 뾰족한 끝은 부드럽게 둥글림(한계 0.98)
+    S.master = S.ctx.createGain(); const pre = S.ctx.createGain(), lim = S.ctx.createDynamicsCompressor(), post = S.ctx.createGain(), sh = S.ctx.createWaveShaper(), N = 4097, cv = new Float32Array(N);
+    pre.gain.value = .6; lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08; post.gain.value = .48;   // 앞에서 조금 낮춰(.6) 평소에는 안 눌리고, 여러 소리가 겹칠 때만 눌리게. .48 = 제한기가 저절로 올리는 크기 되돌림 + 곡선 입력 폭(±2) 맞춤
     for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .75 ? a : .75 + .23 * Math.tanh((a - .75) / .23)); }
-    sh.curve = cv; S.master.connect(lim); lim.connect(post); post.connect(sh); sh.connect(S.ctx.destination);
+    sh.curve = cv; S.master.connect(pre); pre.connect(lim); lim.connect(post); post.connect(sh); sh.connect(S.ctx.destination);
     // 다른 창으로 가면 화면(전투)이 멈추므로 소리도 같이 멈춤(연사 반복음이 혼자 울리던 것)
     document.addEventListener('visibilitychange', () => { if (document.hidden) S.ctx.suspend(); else S.ctx.resume(); });
     S.busM = S.ctx.createGain(); S.busS = S.ctx.createGain(); S.busU = S.ctx.createGain();

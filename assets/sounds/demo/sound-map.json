@@ -1457,7 +1457,7 @@
     "rot_fire_loop",
     "rot_fire_loop_2"
    ],
-   "vol": 0.75,
+   "vol": 0.5,
    "pitch": 0,
    "max": 1,
    "loop": true,

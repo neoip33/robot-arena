@@ -181,7 +181,7 @@ MUSIC['nation_usa'] = {'file': 'us_spaghetti_western', 'loop': True, 'alt': ['us
 EV.update({
   # 회전식 다총열 소구경: 시작 → 연사 반복(loop) → 멈춤. 탄피는 연사 동안 반복, 멈출 때 end 한 번
   'rot.spinUp':        v(['rot_spin_up'], .8, .03, 1, note='방아쇠 직후 0.9초. 끝나면 rot.fire.loop'),
-  'rot.fire.loop':     v(['rot_fire_loop','rot_fire_loop_2'], .75, 0, 1, loop=True, note='연사 중 SND.loop로. 연사 가속(패턴 예고 mag)에는 rate 1.15'),
+  'rot.fire.loop':     v(['rot_fire_loop','rot_fire_loop_2'], .5, 0, 1, loop=True, note='연사 중 SND.loop로. 연사 가속(패턴 예고 mag)에는 rate 1.15'),
   'rot.burst':         v(['rot_burst'], .8, .04, 2, note='반복 대신 짧게 한 번 쏠 때'),
   'rot.spinDown':      v(['rot_spin_down'], .7, .03, 1, note='연사 멈춤·탄창 바닥'),
   'casing.rotary.loop': v(['casing_shower_loop'], .45, 0, 1, loop=True, note='연사 중 탄피가 쏟아짐'),
