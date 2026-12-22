@@ -91,11 +91,12 @@ window.MOVE3={CFG,
  /* FEEL3.pose에서: pose3가 정한 자세 위에 덧붙임 */
  pose(R,dt){const b=window.__B3?window.__B3():null;if(!ready(b))return;const w=b.R.A===R?'A':'B',B=b.S[w];if(!B)return;
   const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null});
-  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){m.o=null;m.h=0;m.bo=0;return}
+  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;return}
   const lean=V(0,0,0),k=R.spec.legs;
   if(k==='이족'){if(B.drag||B.hp.legs<=0)drag(R,B,m,dt,lean);else biped(R,B,m,dt,lean)}
   else if(k==='캐터필러')track(R,B,m,dt,lean);
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
+  if(window.RUSH3&&(B.boom||R.ru))RUSH3.pose(R,B,w,dt,lean);   // 자폭 돌진 자세·붉은 점멸(rush-fx.js)
   R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
   if(R.teamRing){const g=R.teamRing,q=R.mirror;q.updateMatrix();g.matrixAutoUpdate=false;g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
   if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2,z=F.b.cam?Math.max(1,Math.min(CFG.far.max,F.b.cam.position.distanceTo(p)/CFG.far.from)):1;m.z=z;
@@ -103,7 +104,8 @@ window.MOVE3={CFG,
    for(const q of[-1,1]){flame(R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z,.2*z);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z,.12*z)}
    if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03)*z,len:rnd(.9,2.1)*z,dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
  /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
- tick(b,dt){if(!ready(b))return;let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
+ line,
+ tick(b,dt){if(!ready(b))return;window.RUSH3&&RUSH3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
    else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
   up(F.ln,n)},
