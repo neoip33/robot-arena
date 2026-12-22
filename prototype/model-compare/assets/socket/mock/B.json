@@ -1,0 +1,7 @@
+{"size":[1600,1250],"layers":[
+ {"f":"weapon-cannon.png","src":[1080,430],"s":0.62,"dst":[640,500]},
+ {"f":"legs-tracked.png","src":[590,320],"s":1.1,"dst":[790,770]},
+ {"f":"body.png","src":[345,562],"s":1.0,"dst":[790,760]},
+ {"f":"head-armored.png","src":[535,850],"s":0.46,"dst":[835,385]},
+ {"f":"weapon-minigun.png","src":[625,500],"s":0.59,"dst":[1100,575]}
+]}
