@@ -1140,8 +1140,8 @@ const GRAD3=(()=>{const t=new T.DataTexture(new Uint8Array([90,170,255]),3,1,T.R
 const OLMAX3=.0052;   // 외곽선이 화면 높이의 0.26%(720에서 약 1.9픽셀)를 넘지 않게: 등장·승리 컷처럼 가까울 때 먹칠처럼 두꺼워지던 것(총괄 검토)
 const OLM3=(()=>{const m=new T.MeshBasicMaterial({color:0x111722,side:T.BackSide});
  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','mat4 olM=mat4(1.);\n#ifdef USE_BATCHING\n olM=batchingMatrix;\n#endif\n float olV=max(.01,-(modelViewMatrix*(olM*vec4(position,1.))).z)/projectionMatrix[1][1];vec3 transformed=position+normal*(min(.03,olV*OLMAX)/max(1e-5,length((modelMatrix*olM)[0].xyz)));'.replace('OLMAX',OLMAX3.toFixed(5)))};m.customProgramCacheKey=()=>'ol3b';return m})();
-const OLG3=new Map(),OLCELL3=.045;
-/* 외곽선용 껍질: 반지름의 4.5%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남 */
+const OLG3=new Map(),OLCELL3=.07;
+/* 외곽선용 껍질: 반지름의 7%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남 */
 function olGeo3(g){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,I=g.index;if(!g.boundingSphere)g.computeBoundingSphere();const q=Math.max(1e-4,g.boundingSphere.radius*OLCELL3),M=new Map(),id=new Uint32Array(P.count),pos=[],cnt=[];
  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=Math.round(x/q)+','+Math.round(y/q)+','+Math.round(z/q);let v=M.get(k);if(v===undefined){v=cnt.length;M.set(k,v);cnt.push(0);pos.push(0,0,0)}id[i]=v;cnt[v]++;pos[v*3]+=x;pos[v*3+1]+=y;pos[v*3+2]+=z}
  for(let v=0;v<cnt.length;v++)for(let a=0;a<3;a++)pos[v*3+a]/=cnt[v];
@@ -1657,8 +1657,25 @@ function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()
 async function loadMap3(k){const D=MAPS3[k];const mod=await import(D.mod);const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{})});
  if(D.sim&&m.layout)SIM.addMap(k,m.layout);
  if(D.field&&m.collision)SIM.addField(k,m.collision,m.layout.fields[D.field].spawn);   // 실제 지도 전장: 경기 구역 크기·엄폐물·출발 자리를 맵 묶음의 충돌 자료에서
- m.root.scale.setScalar(SC3);mergeMap3(m);m.root.traverse(o=>o.layers.set(L3));return m}
+ m.root.scale.setScalar(SC3);mergeMap3(m);if(k==='seoul'){mergeGlow3(m);splitMap3(m)}m.root.traverse(o=>o.layers.set(L3));return m}
 // 맵 그리기 횟수 줄이기: 바닥·끝 벽·바다의 움직이지 않는 조각을 재질 종류별로 한 덩어리로 합침(색은 꼭짓점 색으로 옮김).
+/* ── 큰 덩어리 나누기(2026-12-22 윤호 "카메라 밖 정리"): 도시를 통째로 합친 덩어리는 한 귀퉁이만 보여도 전부 그려짐. 땅을 칸(가로 64m, 물길 북쪽·남쪽)으로 나눠 카메라에 안 들어오는 칸은 그리지 않게 함. 모양은 같음 ── */
+// 불빛 번짐·그늘(반투명 판)은 색과 진하기만 다른 재질이 수십 개라, 색과 진하기를 꼭짓점에 적어 재질 하나로 합침
+function mergeGlow3(m){for(const k of['ground','channel','detail','street','signs']){const G=m.groups[k];if(!G)continue;G.updateMatrixWorld(true);const inv=new T.Matrix4().copy(G.matrixWorld).invert(),bins=new Map();
+ G.traverse(o=>{const M=o.material;if(!o.isMesh||o.isInstancedMesh||o.children.length||!o.visible||Array.isArray(M)||!M.isMeshBasicMaterial||!M.transparent||M.depthWrite||M.vertexColors||M.alphaTest)return;const q=[M.map?M.map.uuid:'',M.blending,M.side,M.fog,M.depthTest,M.polygonOffset,M.userData.cut?1:0,M.customProgramCacheKey()==='seoulcut',o.renderOrder].join('|');if(!bins.has(q))bins.set(q,[]);bins.get(q).push(o)});
+ for(const os of bins.values()){if(os.length<2)continue;const M=os[0].material,gs=os.map(o=>{const s=o.geometry,g=s.index?s.toNonIndexed():s.clone(),n=g.attributes.position.count,c=o.material.color,a=new Float32Array(n*4);for(let i=0;i<n;i++){a[i*4]=c.r;a[i*4+1]=c.g;a[i*4+2]=c.b;a[i*4+3]=o.material.opacity}for(const x of Object.keys(g.attributes))if(x!=='position'&&x!=='uv')g.deleteAttribute(x);if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.setAttribute('color',new T.BufferAttribute(a,4));return g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))});
+  const g=T.mergeGeometries(gs);if(!g)continue;const N=M.clone();N.color.set(0xffffff);N.opacity=1;N.vertexColors=true;if(M.customProgramCacheKey()==='seoulcut'){N.onBeforeCompile=M.onBeforeCompile;N.customProgramCacheKey=M.customProgramCacheKey}const e=new T.Mesh(g,N);e.name='glow';e.renderOrder=os[0].renderOrder;e.userData.merged=1;for(const o of os)o.parent.remove(o);G.add(e)}}}
+function splitMap3(m){const CX=64,big=[];m.root.updateMatrixWorld(true);const v=new T.Vector3();
+ for(const k of['ground','channel','buildings','detail','street','signs','backdrop']){const G=m.groups[k];if(G)G.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.children.length&&!Array.isArray(o.material)&&(o.geometry.index||o.geometry.attributes.position).count>=1000*3)big.push([o,k==='backdrop'?CX*8:CX])})}
+ // 카메라가 다니는 상자(전장 둘레, m) 어디에서도 뒷면만 보이는 삼각형(건물 뒤쪽 벽 등)은 아예 뺌
+ const BX=[-75,75],BY=[.3,60],BZ=[-25,80],hidden=(W,a,b,c)=>{const ux=W[b]-W[a],uy=W[b+1]-W[a+1],uz=W[b+2]-W[a+2],vx=W[c]-W[a],vy=W[c+1]-W[a+1],vz=W[c+2]-W[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;return nx*(BX[nx>0?1:0]-W[a])+ny*(BY[ny>0?1:0]-W[a+1])+nz*(BZ[nz>0?1:0]-W[a+2])<=0};
+ for(const[o,cx]of big){const g=o.geometry,P=g.attributes.position,I=g.index?g.index.array:Uint32Array.from({length:P.count},(_,i)=>i),cells=new Map(),W=new Float32Array(P.count*3),front=o.material.side===T.FrontSide;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);W[i*3]=v.x/SC3;W[i*3+1]=v.y/SC3;W[i*3+2]=v.z/SC3}
+  for(let i=0;i<I.length;i+=3){const a=I[i],b=I[i+1],c=I[i+2],x=(W[a*3]+W[b*3]+W[c*3])/3,z=(W[a*3+2]+W[b*3+2]+W[c*3+2])/3;if(front&&hidden(W,a*3,b*3,c*3))continue;const key=Math.max(-3,Math.min(3,Math.round(x/cx)))+(z>8?'남':'북');let l=cells.get(key);if(!l)cells.set(key,l=[]);l.push(a,b,c)}
+  const no=new Int32Array(P.count);
+  for(const l of cells.values()){no.fill(-1);const keep=[],ix=new Uint32Array(l.length);for(let i=0;i<l.length;i++){const q=l[i];if(no[q]<0){no[q]=keep.length;keep.push(q)}ix[i]=no[q]}
+   const n=new T.BufferGeometry();for(const k in g.attributes){const A=g.attributes[k],z=A.itemSize,out=new A.array.constructor(keep.length*z);keep.forEach((q,i)=>{for(let j=0;j<z;j++)out[i*z+j]=A.array[q*z+j]});n.setAttribute(k,new T.BufferAttribute(out,z,A.normalized))}n.setIndex(new T.BufferAttribute(ix,1));n.computeBoundingSphere();
+   const e=new T.Mesh(n,o.material);e.name=o.name;e.position.copy(o.position);e.quaternion.copy(o.quaternion);e.scale.copy(o.scale);e.renderOrder=o.renderOrder;e.userData={...o.userData};o.parent.add(e)}
+  o.parent.remove(o);g.dispose()}}
 // 엄폐물(부서지며 바뀜)·크레인·반투명(물결)은 그대로 둠
 function mergeMap3(m){const skip=new Set();for(const id in m.covers)m.covers[id].group.traverse(o=>skip.add(o));for(const k in m.cranes||{})m.cranes[k].group.traverse(o=>skip.add(o));for(const l of(m.props&&m.props.lamps)||[])l.group.traverse(o=>skip.add(o));
  m.root.updateMatrixWorld(true);const n=[0,0];for(const gk of['ground','edge','water']){const r=mergeGroup3(m.groups[gk],skip);n[0]+=r[0];n[1]+=r[1]}m.mergeInfo={before:n[0],after:n[1]}}
@@ -1911,7 +1928,7 @@ function thinGeo3(n,cell){const P=n.attributes.position.array,c=P.length/3,at=ne
  n.setIndex(new T.BufferAttribute(new Uint32Array(out),1))}
 function batchRobot3(R){if(!R.glb||!P3.toon)return;const bins=new Map();R.mirror.updateMatrixWorld(true);const md=R.mirror.matrixWorld.determinant();
  R.mirror.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isBatchedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.userData.xray||!(o.layers.mask&(1<<L3)))return;const M=o.material;let k=null;
-  if(M===OLM3)k='외곽';else if(M.isMeshToonMaterial&&!M.transparent&&M.side===T.FrontSide&&!M.vertexColors){if(M.map){if(o.userData.glbSlot==null||R.legU)return;k='그림'+o.userData.glbSlot+M.map.uuid+M.color.getHexString()}else if(M.emissive.getHex()===0)k='민'+(M.gradientMap?M.gradientMap.uuid:'')}
+  if(M===OLM3)k='외곽';else if(M.isMeshToonMaterial&&!M.transparent&&M.side===T.FrontSide&&!M.vertexColors){if(M.map){if(o.userData.glbSlot==null||(R.legU&&!R.legJ&&o.userData.glbSlot===1))return;/* 다리를 셰이더로 흔드는 옛 하체만 빼고 묶음 */k='그림'+o.userData.glbSlot+M.map.uuid+M.color.getHexString()}else if(M.emissive.getHex()===0)k='민'+(M.gradientMap?M.gradientMap.uuid:'')}
   if(k){if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o)}});
  R.bat=[];for(const[k,os]of bins){if(os.length<2)continue;const thin=[0,0,.02,.02,.026,.03][LV3.lv],gs=os.map(o=>{const n=o.geometry.index?o.geometry.index.count:0;const b=batGeo3(o.geometry,n<1500||!thin||LV3.lv<2||k==='외곽'?0:thin/Math.max(1e-6,o.matrixWorld.getMaxScaleOnAxis()));return o.matrixWorld.determinant()*md<0?flipGeo3(b):b}),uq=[...new Set(gs)];let v=0,ix=0;for(const g of uq){v+=g.attributes.position.count;ix+=g.index.count}
   const plain=k[0]==='민',mat=plain?new T.MeshToonMaterial({gradientMap:os[0].material.gradientMap}):os[0].material,B=new T.BatchedMesh(os.length,v,ix,mat);B.frustumCulled=false;B.perObjectFrustumCulled=false;B.sortObjects=false;B.layers.set(L3);B.renderOrder=R.xrayM?2:0;B.userData.outline=1;B.userData.bat=1;B.raycast=()=>{};

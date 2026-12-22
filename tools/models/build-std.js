@@ -2,6 +2,7 @@
 //   node tools/models/build-std.js [원본 폴더=/mnt/project-files/design/tripo-socket-body]
 // 결과: prototype/models/std/<이름>.glb (사실풍, 조립 화면용) + <이름>-toon.glb (만화풍 색, 전투용)
 // 줄이는 법(gltf-transform 4): 면 수 그대로, 색 그림 1024px·노멀/금속/발광 512px, webp, meshopt 압축
+// 만든 뒤 전투용(-toon)은 tools/models/lighten-battle.js 로 삼각형을 1/5로 줄여야 함(안 그러면 전투가 느려짐)
 // 결합 좌표와 수치는 prototype/models/std/std.json(손으로 적음, 원본 sockets-*.json의 게임 좌표)
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
