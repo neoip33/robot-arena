@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','rush-fx.js','ammo-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','rush-fx.js','entry-cut.js','ammo-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload','scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -327,6 +327,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
+<script type="module" src="entry-cut.js"></script><!-- 등장 장면: 콘티(미끄러지는 착지·어둠 속 붉은 눈·보스) 갈아 끼우기 -->
 <script type="module" src="rush-fx.js"></script><!-- 자폭 돌진: 비틀거리는 돌진 자세, 붉은 점멸, 검은 스파크, 경보 -->
 <script type="module" src="move-fx.js"></script><!-- 하체별 움직임: 부스터 대시·도약 불꽃, 다리 끌기, 궤도 차체 출렁임 -->
 <script type="module">
@@ -858,7 +859,7 @@ function snapAll(){const base=snapSprite();const c=base.c,V={};const slots=new S
  c._img=c.getContext('2d').getImageData(0,0,RES,RES);for(const k in V)V[k]._img=V[k].getContext('2d').getImageData(0,0,RES,RES);
  renderPixel();return base}
 const DSLOT=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'];
-function dmgLevels(b){return DSLOT.map(k=>b.max[k]==null||b.hp[k]==null?0:b.hp[k]<=0?2:b.hp[k]/b.max[k]<.5?1:0)}
+function dmgLevels(b){return DSLOT.map(k=>!(b.max[k]>0)||b.hp[k]==null?0:b.hp[k]<=0?2:b.hp[k]/b.max[k]<.5?1:0)}
 function spriteFor(w,b){const base=SPR[w];if(!base._V)return base;const lv=dmgLevels(b);const eyes=(b.t.head>0&&Math.sin(S.time*40)>0)&&lv[3]<2;const key=lv.join('')+(eyes?'e':'');
  base._cache=base._cache||{};if(base._cache[key])return base._cache[key];
  const out=document.createElement('canvas');out.width=out.height=RES;const og=out.getContext('2d'),im=new ImageData(new Uint8ClampedArray(base._img.data),RES,RES),d=im.data,b0=base._img.data;
@@ -1561,7 +1562,7 @@ function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,ric:0,shell:0,mis:0
  chipsTick(dt,X,n);B3.FX=B3.FX.filter(f=>{const k=f.e.kind;
   if(k==='근접'&&f.mace){if(S.time-f.t0<MACE_DN)return true;   // 철퇴: 궤적 대신 실제 쇠머리가 내려오고, 닿는 순간 그 자리에서 불꽃
    if(!f.done){f.done=1;const p=f.mace.mace.getWorldPosition(new T.Vector3());if(f.e.res!=='miss'&&f.e.res!=='dodge'){f.to.lerp(p,.6);burst3(f.to.x,f.to.y,f.to.z,34,'spark');burst3(f.to.x,f.to.y,f.to.z,10,'debris');light3(f.to,0xffc070,40,.12);B3.shake=Math.max(B3.shake,.32)}else B3.shake=Math.max(B3.shake,.1);arrive3(f)}return false}
-  if(k==='근접'){const R=B3.R[f.e.who],c=R.mirror.position,sd=R.mirror.scale.x,el=(S.time-f.t0)/.18;   // 휘두르는 궤적: 위에서 앞아래로 쓸어내리는 빛 호
+  if(k==='근접'){const R=B3.R[f.e.who],c=R.mirror.position,sd=R.mirror.scale.x,el=Math.max(0,S.time-f.t0)/.18;   // 휘두르는 궤적: 위에서 앞아래로 쓸어내리는 빛 호
    if(el<1){for(let i=0;i<4;i++){const a=-1.2+(el+i*.05)*2.6;part3(P3A,{x:c.x+sd*(.9+Math.cos(a)*1.1),y:2+Math.sin(-a)*1.1,z:c.z+.4,vx:0,vy:0,vz:0,g:0,t:0,life:.18,size:.28,col:COLS.white})}return true}
    if(!f.done){f.done=1;arrive3(f)}return false}
   if(f.off&&!B3.R[f.tw].dead3){f.to.copy(B3.R[f.tw].mirror.position).add(f.off);}
@@ -1862,7 +1863,7 @@ const MACE_UP=.75,MACE_DN=.18,MACE_BACK=.85,MACE_NEAR=9;
 function mace3(R,b,dt){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A'];
  R.guns.forEach((g,i)=>{const M=g.mace;if(!M||!g.g.visible)return;const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);if(!s||b.hp[s.part]<=0)return;
   if(g.swing!=null){g.swing+=dt;if(g.swing>MACE_DN+MACE_BACK)g.swing=null}
-  let k=0;if(g.swing!=null)k=g.swing<MACE_DN?.42+(MaceArm.HIT-.42)*g.swing/MACE_DN:MaceArm.HIT+(1-MaceArm.HIT)*(g.swing-MACE_DN)/MACE_BACK;
+  let k=0;if(g.swing!=null)k=g.swing<MACE_DN?.42+(MaceArm.HIT-.42)*Math.max(0,g.swing)/MACE_DN:MaceArm.HIT+(1-MaceArm.HIT)*(g.swing-MACE_DN)/MACE_BACK;
   else{const near=!b.dead&&!S.over&&Math.hypot(foe.x-b.x,foe.y-b.y)<MACE_NEAR+(b.rad||2)+(foe.rad||2),want=near&&b.pat&&b.pat.ph&&b.pat.kind==='rush'?.42:near?.42*(1-Math.max(0,Math.min(1,s.cd/MACE_UP))):0;g.mcU=(g.mcU||0)+Math.max(-dt*.9,Math.min(dt*1.4,want-(g.mcU||0)));k=g.mcU}
   if(g.swing!=null)g.mcU=0;
   g.limp=(g.limp||0)+((s.jam>0||b.dead?1:0)-(g.limp||0))*Math.min(1,dt*5);
@@ -1871,7 +1872,7 @@ function mace3(R,b,dt){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A']
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */
 function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
  lv.forEach((l,q)=>{if(q===0)l=Math.min(l,1);if(l===R.lv[q])return;const was=R.lv[q];if(R.undo[q])R.undo[q]();R.undo[q]=l?setDamage(q,l,false,R):null;R.lv[q]=l;ch=true;glbDamage3(R,q,l,was);
-  if(l===2&&was<2){const p=partPoint(R,q);boom3(p.x,p.y,p.z,.6,'소구경');burst3(p.x,p.y,p.z,30,'debris');B3.shake=Math.max(B3.shake,.3)}});
+  if(l===2&&was<2&&!(B3.cine&&B3.cine.k==='entry')){const p=partPoint(R,q);boom3(p.x,p.y,p.z,.6,'소구경');burst3(p.x,p.y,p.z,30,'debris');B3.shake=Math.max(B3.shake,.3)}});
  if(ch)bake3(R);
  // 망가진 부위에서 연기·불꽃
  if(!b.dead)lv.forEach((l,q)=>{if(!l)return;const sm=R.smT||(R.smT=[]);if(!(Math.abs(B3.t-sm[q])<(l===2?.3:.6))){sm[q]=B3.t-Math.random()*.08;/* 부위마다 0.3초(반파 0.6초)에 한 번. 예전엔 화면 한 장마다 뽑아서 화면이 빠를수록 연기가 겹겹이 쌓여 검은 덩어리가 됨 */const p=partPoint(R,q);smoke3(p.x,p.y+.3,p.z,l===2,l===2?.28:.22,l===2?1:.8)}if(l===2&&Math.random()<.25){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}if(l===2&&(q===0||q===1)&&Math.random()<.35){const p=partPoint(R,q);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.3,vy:1+Math.random(),vz:0,g:0,t:0,life:.45,size:.3,grow:-.5,col:COLS.fire});light3(p,0xff7a30,6,.12)}})}
@@ -1908,7 +1909,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    else if(mi&&window.CITY3&&(far3=CITY3.miss(e,from,to)))to=far3;   // 빗나간 탄이 뒤쪽 건물에 맞음
    const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover'&&!far3)f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일')f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));
-   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=0;f.mace=gn.mace.parts}}B3.FX.push(f)}
+   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts}}B3.FX.push(f)}
  else if(e.type==='ammoFx'){window.AMMO3&&AMMO3.hit(e)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
@@ -2275,6 +2276,7 @@ function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t
  if(c.k==='round'&&window.CUT3)return CUT3.round(c,std);
  if(c.k==='round'){const hi={pos:new T.Vector3(0,12,14),look:new T.Vector3(0,.6,0)};if(c.t<.7)return hi;const e=ease((c.t-.7)/.6);return{pos:hi.pos.lerp(std.pos,e),look:hi.look.lerp(std.look,e)}}
  if(c.k==='entry'){const R=b.R[c.w],B=S[c.w],side=SIDE3(c.w),[x,z]=w3(B.x,B.y),cat=R.spec.legs==='캐터필러',quad=R.spec.legs==='4족';
+  if(window.ENTRY3)return ENTRY3.play(c,dt,{b,R,x,z,side});   // 등장 콘티(entry-cut.js). 아래는 그 파일이 없을 때의 예전 등장
   if(cat){const e=ease(Math.min(1,c.t/.8));R.dx=-side*(1-e)*8;R.dropY=0;R.rolling=c.t<.8;if(c.t<.8&&Math.random()<.5)smoke3(x+R.dx-side*1.1,.25,z,0,.4,.8);if(once('land',.8)){SND.play('land',{pan:pan3(c.w)});b.shake=.25;for(let i=0;i<10;i++)smoke3(x+(Math.random()-.5)*1.4,.2,z+(Math.random()-.5)*.5,0,.45,.9)}}
   else{const t0=quad?.1:0,q=Math.max(0,Math.min(1,(c.t-t0)/(.55-t0)));R.dropY=quad?Math.sin(q*Math.PI)*3+(1-q)*4:(1-q*q)*14;R.dx=quad?-side*(1-q)*5:0;
    if(!quad&&c.t<.55&&b.beam){b.beam.visible=true;b.beam.position.set(x,8,z);b.beam.material.opacity=.09*(1-c.t/.6)}
@@ -2353,7 +2355,7 @@ function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w
  g.font='600 19px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle='#eef6fc';g.fillText(r.name,tx,y+22);g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='#f2b134';g.fillText(`${'★'.repeat(Math.min(5,Math.round(st/3)||0))}  ${st}성 · ${legsKo3(R.spec)}·${R.spec.body}`,tx,y+40);g.textAlign='center';g.globalAlpha=1;window.__plateBox={x0:x,x1:x+pw,y0:y,y1:y+48}}
 // 안개는 가까운 카메라 기준으로 잡힌 거리라, 카메라가 물러난 만큼 안개도 뒤로 민다(2탄. 안 밀면 '물안개' 날씨에서 로봇과 건물이 통째로 안 보임)
 function fogAt3(d){const f=B3.scene.fog;if(!f)return;const o=B3.fog0||(B3.fog0=[f.near,f.far]),s=Math.max(0,d-14);f.near=o[0]+s;f.far=o[1]+s*1.6}
-function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0,cz=0;let ty=asp>1.6?2.2:1.7;const big=SIM.C.arena>40;
+function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan((B3.fov0||c.fov)*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0,cz=0;let ty=asp>1.6?2.2:1.7;const big=SIM.C.arena>40;
  {const [xa,za]=w3(S.A.x,S.A.y),[xb,zb]=w3(S.B.x,S.B.y),dx=Math.abs(xa-xb);   // 두 기체 거리에 따라 당기고 밂(폰 세로는 원래 숫자, PC는 feel3.js 숫자)
   hw=asp<1.1?Math.min(full,Math.max(3,dx/2+1.7)):window.FEEL3?FEEL3.follow(dx,full,asp):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2));
   if(big){const hz=SIM.C.depth/2*SC3;cz=Math.max(-hz*.8,Math.min(hz*.8,(za+zb)/2*.35+Math.max(za,zb)*.65));hw=Math.min(full,Math.max(hw,dx/2+(asp<1.1?1.5:2.4)+Math.abs(za-zb)*(asp<1.1?.3:.6)))}
@@ -2410,6 +2412,7 @@ const b3endEl=document.getElementById('b3end');let endT3=0;
  다음 화면을 먼저 예약하고, 오류가 이어지면 그 연출만 끝내고 다음으로 넘어감. 연출이 실제 시간으로 너무 오래 끌거나 화면 갱신이 끊겨도 이어 감 */
 let RAF3=0,TICK3=0,ERR3=0;const ERRS3=new Set();
 AIM3.bind({partPoint});
+window.ENTRY3&&ENTRY3.bind({partPoint,light:light3,bark:bark3,guard:camGuard3,boxes:camBoxes3,covers:()=>B3.map?Object.values(B3.map.covers).map(c=>c.group).filter(Boolean):B3.covers||[],snd:(k,o)=>{const c=B3&&B3.cine;SND.play(k,{pan:c?pan3(c.w):0,...o})},guns:w=>B3.S[w].guns.map(g=>g.w.name).join(' + ')});
 function tick3D(now){cancelAnimationFrame(RAF3);if(!B3)return;RAF3=requestAnimationFrame(tick3D);TICK3=performance.now();
  try{if(frame3D(now)===false){cancelAnimationFrame(RAF3);RAF3=0}ERR3=0}
  catch(e){const m=String(e&&e.message||e);if(!ERRS3.has(m)){ERRS3.add(m);window.reportError?reportError(e):console.error(e)}
@@ -2418,6 +2421,16 @@ function dropCine3(){const b=B3,c=b.cine;b.cine=null;b.slow=1;b3cv.style.filter=
 setInterval(()=>{const b=B3;if(!b||document.hidden||window.__b3hold||b3endEl.classList.contains('open'))return;const c=b.cine,t=performance.now();
  if(c&&c.at&&t-c.at>9000+(c.dur||0)*1000)c.skip=true;
  if(TICK3&&t-TICK3>2500)tick3D(t)},1000);
+/* 계산은 0.05초에 한 걸음이라 슬로우(0.5배속)에서는 0.1초, 탄 고르기(0.08배속)에서는 0.6초에 한 번만 움직임.
+   걸음 직전 자리를 적어 두고(mark3) 그릴 때만 이전과 지금 사이를 이어 줌(blend3, 돌려주는 함수를 부르면 원래 값으로). 승패 계산 값은 그대로 */
+const LERP3=['x','y','hL','hT'];
+function mark3(b){const S=b.S,p=b.pv3={S,t:S.time};for(const w of['A','B']){const q=p[w]={};for(const k of LERP3)q[k]=S[w][k];const o=q.o=S[w].boost;q.h=o?o.h:0}}
+function viewT3(b){const p=b.pv3,S=b.S;return p&&p.S===S?p.t+(S.time-p.t)*Math.min(1,b.acc/SIM.C.dt):S.time}
+function blend3(b){const p=b.pv3,S=b.S;if(!p||p.S!==S)return()=>{};const u=Math.min(1,b.acc/SIM.C.dt),t0=S.time,sv={};S.time=p.t+(t0-p.t)*u;
+ for(const w of['A','B']){const B=S[w],q=p[w],o=sv[w]={};for(const k of LERP3)o[k]=B[k];const hop=B.boost;if(hop&&hop===q.o){o.boost=hop;B.boost={...hop,h:q.h+(hop.h-q.h)*u}}   // 도약 높이도
+  if(Math.hypot(B.x-q.x,B.y-q.y)>3)continue;   // 순간 이동은 잇지 않음
+  B.x=q.x+(B.x-q.x)*u;B.y=q.y+(B.y-q.y)*u;B.hL=q.hL+wrap(B.hL-q.hL)*u;B.hT=q.hT+wrap(B.hT-q.hT)*u}
+ return()=>{S.time=t0;for(const w of['A','B'])Object.assign(S[w],sv[w])}}
 function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if(now-endT3>700){B3.last=now;return false}}else endT3=0;   // 결과 화면이 뜨면 뒤 전투는 그리지 않음(가려져 안 보이는데 계속 그리던 것)
  if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=window.__b3hold?0:Math.min(.1,(now-b.last)/1000),cdt=window.__b3hold?0:Math.min(.34,(now-b.last)/1000);b.last=now;   // cdt: 장면 시계. 화면이 1초에 3~10장뿐이어도 장면이 몇 배로 늘어져 멈춘 것처럼 보이지 않게
  b.t+=dt;
@@ -2426,19 +2439,20 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  else if(b.result){b.result.t+=dt}
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
- else if(!b.S.over){b.acc+=dt*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
+ else if(!b.S.over){b.acc+=dt*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');mark3(b);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
- const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&CUT3.tick(b);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
+ const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&CUT3.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);
+ b.now=viewT3(b);const back3=blend3(b);try{   // 여기부터 카메라까지는 계산 걸음 사이를 이은 자리로 그림
  for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
  shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.BLAST3&&BLAST3.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.2:b.map?.42:.85;if(b.map)b.bloom.radius=b.bloomDip>0?.12:.35}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
  autoQual3();   // 그리기 전에 부를 것: 화질을 바꾸면 화면 크기가 다시 잡혀 비워지므로, 그린 뒤에 부르면 한 장이 새까맣게 나감
- if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov);batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&window.WET3)WET3.mirror(b);if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
+ if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov)}finally{back3()}batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&window.WET3)WET3.mirror(b);if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=innerWidth<760?`${Math.round(b.fps.n/b.fps.t)}fps · ${info.calls}회`:`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
- overlay3(dt);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
+ overlay3(dt);b.now=viewT3(b);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
 const _p=new T.Vector3();
 function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.clearRect(0,0,W,H);
  const scr=p=>{_p.copy(p).project(b.cam);return[(_p.x+1)/2*W,(1-_p.y)/2*H,_p.z<1]};
@@ -2467,7 +2481,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  const c=b.cine;
  if(c&&c.k!=='round'||c&&c.k==='round')bars(c.k==='round'?Math.min(1,(c.dur-c.t)/.3):Math.min(c.t/.25,c.k==='entry'||c.k==='ult'?(c.dur-c.t)/.25:1));
  if(c&&c.k==='ult')ultOverlay3(g,W,H,c,scr,bigTxt);
- if(c&&c.k==='entry'&&c.t>.8)plate3(g,W,H,c.w,c.t-.8);
+ if(c&&c.k==='entry'&&c.t>.8&&!window.ENTRY3)plate3(g,W,H,c.w,c.t-.8);
  if(c&&c.k==='round'&&!window.CUT3){const M=b.M,p=c.t/c.dur;g.globalAlpha=Math.min(1,c.t*6,(c.dur-c.t)*5);
   if(c.t<.7){bigTxt(M.round+'라운드','#eef6fc',`${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`)}else bigTxt('전투 개시','#f2b134');g.globalAlpha=1}
  if(!window.CUT3&&c&&(c.k==='kill'||c.k==='final')){const t2=c.k==='final'?3.5:2.2;if(c.t>t2){g.globalAlpha=Math.min(1,(c.t-t2)*5);
