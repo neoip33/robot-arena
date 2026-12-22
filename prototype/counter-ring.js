@@ -53,8 +53,10 @@
     say(pf ? '완벽 반격!' : '반격 성공', `${when}반격 사격 · 궁극기 +${pf ? c.ultCounter : c.ultGood}%${pf ? ' · 약점 노출' : ''}`, pf ? '' : ' good');
   }
   /* 큰 타격 글자는 화면 위쪽 한 자리에 한 줄만: 새 글자가 앞 글자를 바로 바꿈. 기체 위에는 겹치지 않음 */
+  let pend = null, last = null;
   function say(big, small, cls) {
-    if (!setup()) return; L.querySelectorAll('.tx').forEach(x => x.remove());
+    if (!setup()) return; const b = window.__b3 && window.__b3.B; if (b && b.cine) { pend = [big, small, cls]; return; }   // 궁극기 같은 연출 중에는 미뤘다가 끝나면 보여 줌
+    L.querySelectorAll('.tx').forEach(x => x.remove()); last = [performance.now(), [big, small, cls]];
     const t = document.createElement('div'); t.className = 'tx' + (cls || ''); t.innerHTML = `<b>${big}</b><small>${small || ''}</small>`;
     L.appendChild(t); setTimeout(() => t.remove(), 1400);
   }
@@ -63,7 +65,9 @@
   window.RING3 = {
     tick(b) {
       if (!b || !b.S || !setup()) return; const S = b.S;
-      if (S !== S0) { S0 = S; ev = 0; stop(); }
+      if (S !== S0) { S0 = S; ev = 0; pend = null; stop(); }
+      if (b.cine) { const t = L.querySelector('.tx'); if (t) { if (last && performance.now() - last[0] < 400) pend = last[1]; t.remove(); } }   // 연출 화면 위에 글자가 겹치지 않게
+      else if (pend) { const p = pend; pend = null; if (!S.over) say(...p); }
       for (; ev < S.events.length; ev++) {
         const e = S.events[ev];
         if (e.type === 'forecast' && e.who === 'A') { stop(); if (S.A.ordersLeft > 0) { cur = { act: e.act, until: e.until, win: e.win, lead: Math.max(.1, e.lead), key: e.counter[0], hint: hints++ < CFG.hintMax }; } }
