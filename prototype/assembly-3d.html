@@ -1646,15 +1646,18 @@ const b3cv=document.getElementById('b3cv'),b3ov=document.getElementById('b3ov'),
 function b3Spec(t,paint){return{legs:t.legs,body:t.body,head:t.head||3,equip:t.equip||[{key:t.weapon||'말벌'}],shields:t.shields,shield:t.shields?null:t.shield,paint}}
 /* ── 경기장: 강철 돔(기본) / 서울 도심 / 부산 항구. 도시 맵은 맵 묶음(prototype/maps)을 불러와 SC3 배율로 줄여 씀 ── */
 const MAPS3={dome:{name:'강철 돔',sub:'기본 · 엄폐물 5개',mod:'./maps/steel-dome/steel-dome.js',fn:'buildSteelDome',layout:'./maps/steel-dome/steel-dome-layout.json',sim:false},city:{name:'서울 도심',sub:'2층 상가 · 버스 정류장',mod:'./maps/city-korea/city-korea.js',fn:'buildCityKorea',layout:'./maps/city-korea/city-korea-layout.json',dem:'./maps/city-korea/seoul-dem.json',opt:{placement:'proposal'}},
- seoul:{name:'서울 청계천',sub:'실제 지도 · 80×24 물길 바닥',mod:'./maps/seoul-real/seoul-real.js',fn:'buildSeoulReal',layout:'./maps/seoul-real/seoul-real-layout.json',dem:'./maps/seoul-real/seoul-real-dem.json',opt:{dataUrl:'./maps/seoul-real/seoul-real-data.json',field:'80x24'},field:'80x24'},
+ seoul:{name:'서울 청계천',sub:'실제 지도 · 80×24 물길 바닥',mod:'./maps/seoul-real/seoul-real.js',fn:'buildSeoulReal',layout:'./maps/seoul-real/seoul-real-layout.json',dem:'./maps/seoul-real/seoul-real-dem.json',opt:{dataUrl:'./maps/seoul-real/seoul-real-data.json',field:'80x24'},field:'80x24',variants:'./maps/seoul-real/seoul-real-variants.js'},
  busan:{name:'부산 항구',sub:'컨테이너 · 탱크 · 바다(빠지면 파손)',mod:'./maps/busan-port/busan-port.js',fn:'buildBusanPort',layout:'./maps/busan-port/busan-port-layout.json',dem:'./maps/busan-port/busan-dem.json'},
  russia:{name:'무르만스크 조선소',sub:'선체 블록 9m · 강관 더미',mod:'./maps/russia-yard/russia-yard.js',fn:'buildRussiaYard',layout:'./maps/russia-yard/russia-yard-layout.json',dem:'./maps/russia-yard/khibiny-dem.json',sim:true},
  norway:{name:'베르겐 부두',sub:'목조 창고 · 목재 더미',mod:'./maps/norway-fjord/norway-fjord.js',fn:'buildNorwayFjord',layout:'./maps/norway-fjord/norway-fjord-layout.json',dem:'./maps/norway-fjord/bergen-dem.json',sim:true},
  mexico:{name:'멕시코시티 운하',sub:'회랑 집 · 꽃 가판대 · 운하(빠지면 파손)',mod:'./maps/mexico-canal/mexico-canal.js',fn:'buildMexicoCanal',layout:'./maps/mexico-canal/mexico-canal-layout.json',dem:'./maps/mexico-canal/mexico-dem.json',sim:true}};
 let MAP3='dome';
 {const mb=document.getElementById('mapBtns');for(const k in MAPS3){const b=document.createElement('button');b.className='enemy';b.dataset.k=k;b.innerHTML=`${MAPS3[k].name}<small>${MAPS3[k].sub}</small>`;b.onclick=()=>{MAP3=k;mb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===k))};mb.appendChild(b)}mb.querySelector('button').classList.add('on')}
-function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()=>{});for(const u of[D.layout,D.dem,D.opt&&D.opt.dataUrl])if(u)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}   // 제목 화면에서 미리 받아 두기(출격이 빨라짐)
-async function loadMap3(k){const D=MAPS3[k];const mod=await import(D.mod);const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{})});
+function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()=>{});if(D.variants)import(D.variants).catch(()=>{});for(const u of[D.layout,D.dem,D.opt&&D.opt.dataUrl])if(u)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}   // 제목 화면에서 미리 받아 두기(출격이 빨라짐)
+// 판별 변형: 판 이름(판1~3)으로 구간·날씨·소품 배치를 무작위로 고르고, 바로 전에 나온 것은 피함. 주소에 &variant=판1/a/비 로 콕 집어 보기, &variant=0 이면 원래 맵
+async function pickVar3(D,key){const q=new URLSearchParams(location.search).get('variant');if(!D.variants||!key||q==='0')return null;const V=await import(D.variants),[k,layout,weather]=(q||'').split('/'),K='ra_variant';let last='';try{last=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(!last||typeof last!=='object')last={};
+ const v=V.pickVariant(k||key,{last:last[k||key],layout,weather});if(v){last[v.key]=v.id;try{localStorage.setItem(K,JSON.stringify(last))}catch(e){}}return v}
+async function loadMap3(k,vkey){const D=MAPS3[k];const[mod,variant]=await Promise.all([import(D.mod),pickVar3(D,vkey).catch(e=>{console.warn(e);return null})]);const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{}),variant});
  if(D.sim&&m.layout)SIM.addMap(k,m.layout);
  if(D.field&&m.collision)SIM.addField(k,m.collision,m.layout.fields[D.field].spawn);   // 실제 지도 전장: 경기 구역 크기·엄폐물·출발 자리를 맵 묶음의 충돌 자료에서
  m.root.scale.setScalar(SC3);mergeMap3(m);if(k==='seoul'){mergeGlow3(m);splitMap3(m)}m.root.traverse(o=>o.layers.set(L3));return m}
@@ -1715,7 +1718,7 @@ async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;docume
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
  let map=null;if(MAPS3[MAP3].mod){OPENING3=true;const g3=document.getElementById('go3d'),t0=g3.textContent;g3.textContent='경기장 불러오는 중…';
-  try{map=await loadMap3(MAP3)}catch(e){console.error(e);MAPFAIL3=true;map=null}finally{OPENING3=false;g3.textContent=t0}}
+  try{map=await loadMap3(MAP3,pre&&pre.variant)}catch(e){console.error(e);MAPFAIL3=true;map=null}finally{OPENING3=false;g3.textContent=t0}}
  // 맞는 확률(보이는 면적)은 도트 전투와 같은 방법으로 셈. 내 3대와 상대 3대를 한 번씩 찍음
 let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  TEAM[CUR]=snapBuild();my=TEAM.map((t,i)=>{loadBuild(t);const sp=snapSprite();return{name:(i+1)+'호',spec:b3Spec(t),build:{...buildOf(t),area:sp.area},hp:null,dead:false}});loadBuild(TEAM[CUR]);
@@ -1724,7 +1727,10 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  const scene=new T.Scene();scene.background=new T.Color(0x05090f);scene.fog=new T.Fog(0x05090f,26,60);
  if(map){const E=map.env;scene.background=new T.Color(E.background);const ff=E.fog.backdropFar||E.fog.far;scene.fog=new T.Fog(E.fog.color,E.fog.near*SC3*1.6,ff*SC3)}
  const lights=[new T.DirectionalLight(0xffffff,2.4),new T.DirectionalLight(0x9fc4ff,1.6),new T.AmbientLight(0xffffff,.85)];
- lights[0].position.set(-6,10,7);lights[1].position.set(5,4,-8);for(const l of lights){l.layers.enable(L3);scene.add(l)}
+ lights[0].position.set(-6,10,7);lights[1].position.set(5,4,-8);
+ // 변형의 날씨 빛: 도시(굽기)는 그대로, 기체를 비추는 빛은 절반만 물들여 잘 보이게
+ const cityL=[lights[0],lights[1],{color:lights[2].color.clone(),intensity:.74}];if(map&&map.lightTint)['key','fill','amb'].forEach((k,i)=>{const r=map.lightTint[k],c=lights[i].color,o=c.clone();if(i<2)cityL[i]={position:lights[i].position,intensity:lights[i].intensity,color:o.clone()};cityL[i].color.setRGB(o.r*r[0],o.g*r[1],o.b*r[2]);c.setRGB(o.r*(1+r[0])/2,o.g*(1+r[1])/2,o.b*(1+r[2])/2)});
+ for(const l of lights){l.layers.enable(L3);scene.add(l)}
  let dome=null,domeObjs;if(map){scene.add(map.root);const G=map.groups;domeObjs=[G.ground,G.backdrop,G.edge,G.water].filter(Boolean)}else{const n0=scene.children.length;dome=buildDome(scene);domeObjs=scene.children.slice(n0)}
  if(!REN3)REN3=new T.WebGLRenderer({canvas:b3cv,antialias:LV3.lv<2,powerPreference:'high-performance'});const ren=REN3;ren.setPixelRatio(pxr3());
  P3.env=P3.ready?envFor3(ren):null;
@@ -1736,7 +1742,7 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  B3={S:null,scene,cam,ren,R:{A:null,B:null},covers:[],chunks:[],shots,beam,FX:[],FL:[],evIdx:0,acc:0,speed:B3speed,t:0,last:performance.now(),shake:0,cx:0,hw:9,slow:1,
   cine:null,Q:[],dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
  PROPS3=[];JOLT3.clear();SCORCH3=null;if(map&&(MAP3==='city'||MAP3==='seoul')){scorchInit3(scene);props3Init(map,scene)}
- AUTOQ3=!LV3.pick;if(map&&MAP3==='seoul')bakeMap3(map,[lights[0],lights[1],{color:lights[2].color,intensity:.74}]);if(AUTOQ3&&LV3.fps>=55&&LV3.lv>LV3.top)LV3.lv--;QUAL3=LAD3[LV3.lv][0];LV3.fps=0;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();TICK3=performance.now();cancelAnimationFrame(RAF3);RAF3=requestAnimationFrame(tick3D)}
+ AUTOQ3=!LV3.pick;if(map&&MAP3==='seoul')bakeMap3(map,cityL);if(AUTOQ3&&LV3.fps>=55&&LV3.lv>LV3.top)LV3.lv--;QUAL3=LAD3[LV3.lv][0];LV3.fps=0;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();TICK3=performance.now();cancelAnimationFrame(RAF3);RAF3=requestAnimationFrame(tick3D)}
 window.RA={P3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
 function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');if(LASTPRE&&LASTPRE.onClose)LASTPRE.onClose();
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
@@ -2011,7 +2017,7 @@ function coverPos3(id,tg,from){const b=B3;
  if(b.map){const mc=b.map.covers[id];if(mc){const p=mc.group.getWorldPosition(new T.Vector3());p.y=Math.min(mc.height()*SC3*.6,1.4)+Math.random()*.3;p.z+=(mc.def.size[2]/2)*SC3*.8;return p}}
  const c=b.covers.find(g=>g.userData.c.id===id);return c?c.position.clone().setY(.6+Math.random()*.4):partPoint(tg,0)}
 // 전투 계산의 엄폐물 내구도 → 맵 그림의 4단계(온전·흠집·반파·잔해). 단계가 바뀌면 새로 지은 조각에 전투 카메라 층을 다시 입힘
-const COVER_KO={car:'차량 파괴',truck:'트럭 파괴',busStop:'정류장 파괴',lpgRack:'가스통 폭발',barrier:'바리케이드 파괴',drums:'드럼통 폭발',sentry:'감시 초소 붕괴',booth:'관리 초소 붕괴',kiosk:'가판대 파괴',reedBed:'갈대밭 불탐',slab:'보행판 붕괴',tentStall:'포장마차 파괴',planters:'화분 파괴',hoarding:'가림막 파괴'};
+const COVER_KO={car:'차량 파괴',truck:'트럭 파괴',busStop:'정류장 파괴',lpgRack:'가스통 폭발',barrier:'바리케이드 파괴',drums:'드럼통 폭발',sentry:'감시 초소 붕괴',booth:'관리 초소 붕괴',kiosk:'가판대 파괴',reedBed:'갈대밭 불탐',slab:'보행판 붕괴',tentStall:'포장마차 파괴',planters:'화분 파괴',hoarding:'가림막 파괴',lantern:'등불 조형물 붕괴',lanternS:'등불 파괴',fallenSign:'간판 파괴',floodlight:'작업등 파괴',crates:'물자 상자 파괴',relay:'중계기 파괴'};
 function mapCovers3(){const b=B3;for(const c of b.S.covers){const mc=b.map.covers[c.id];if(!mc)continue;const st0=mc.stage;mc.hp=mc.def.hp*Math.max(0,c.hp)/c.max;mc.updateStage();
  if(mc.stage!==st0){mergeGroup3(mc.group);if(b.map.baked){mc.group.updateMatrixWorld(true);mc.group.traverse(o=>{if(o.isMesh)bakeMesh3(o,b.map.bakeLights)});bakeSet3(mc.group,QUAL3!=='높음')}mc.group.traverse(o=>o.layers.set(L3));if(st0>=0&&b.S.time>0){if(mc.stage===3){if(!SND.play('coverBroken.'+mc.def.type))SND.play('coverBroken');SND.play('cover.dust',{delay:2})}else SND.play('cover.stage'+Math.min(2,mc.stage),{all:mc.stage===2});const p=mc.group.getWorldPosition(new T.Vector3());burst3(p.x,.8,p.z,mc.stage===3?40:16,'debris');coverFx3(mc,st0,p);phyCover3(c.id,mc);rubble3(mc,mc.stage===3?12:5);for(let i=0;i<(mc.stage===3?14:6);i++)smoke3(p.x+(Math.random()-.5)*2.4,.4+Math.random(),p.z+(Math.random()-.5)*.8,0,.7,1.8);b.shake=Math.max(b.shake,mc.stage===3?.4:.2);if(mc.stage===3)float3('A',COVER_KO[mc.def.type]||'건물 붕괴','#ff9a1f',1,p.clone().setY(2.6))}}}}
 // 진 이유: 라운드마다 모아 두고 끝에 겹치지 않게 최대 3개(같은 원인은 더 큰 쪽만)
