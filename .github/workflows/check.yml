@@ -11,10 +11,10 @@ name: 자동 검사
 
 on:
   pull_request:
-    paths-ignore: ['**/*.md', 'docs/archive/**']   # 글(.md)만 바뀐 PR은 검사 자체를 건너뜀
+    paths-ignore: ['**/*.md', 'docs/**']   # 글(.md)과 docs 폴더만 바뀐 PR은 검사 자체를 건너뜀
   push:
     branches: [main]
-    paths-ignore: ['**/*.md', 'docs/archive/**']
+    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch: {}                             # Actions 화면에서 손으로 돌리기
 
 concurrency:                                        # 같은 PR에 새로 올리면 이전 검사는 취소

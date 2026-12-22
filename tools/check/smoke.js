@@ -209,6 +209,9 @@ async function sliceFlow(page, errs) {
   // 전투를 열고 시간이 흐를 때까지. 등장 연출은 화면을 눌러 건너뜀
   const skip = () => page.mouse.click(W / 2, H * .35).catch(() => {});
   const opened = async name => {
+    // 출격 앞에 나올 수 있는 확인: 과적 확인 줄(#gOver), 다음 판 정찰 화면의 출격 단추
+    const ask = page.locator('#gOver button:visible, #b3end [data-a="sortie"]:visible').first();
+    await page.waitForTimeout(500); if (await ask.count()) await ask.click({ timeout: 10000 }).catch(() => {});
     if (!(await page.locator('#b3d.open').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push(`${name}: 출격 뒤 3D 전투가 열리지 않음`); return false; }
     await page.evaluate(() => { for (const q of ['[data-s3="4"]', '[data-q3="낮음"]']) { const b = document.querySelector(q); if (b) b.click(); } });
     for (const t = Date.now(); Date.now() - t < 120000 && !errs.length;) {
@@ -235,8 +238,9 @@ async function sliceFlow(page, errs) {
     if (!errs.length) errs.push(`${name}: 8분 안에 끝나지 않음`);
     return '';
   };
-  // 반대쪽 결과 화면도 빨리 보려고 한쪽을 "마지막 한 대, 바디 내구도 1"로 만듦. 마지막 한 발과 승패 판정은 게임이 그대로 함
-  const weaken = side => page.evaluate(s => { const b = RA.B3, M = b.M, now = M[s][s === 'my' ? M.ia : M.ib]; b.S[s === 'my' ? 'A' : 'B'].hp.body = 1; for (const r of M[s]) if (r !== now) r.dead = true; }, side);
+  // 반대쪽 결과 화면도 빨리 보려고 한쪽을 "마지막 한 대, 바디 내구도 일부만"으로 만듦. 싸움과 승패 판정은 게임이 그대로 함
+  // 질 때는 3할을 남김: 한 발에 끝나면 진 이유가 쌓일 틈이 없음
+  const weaken = (side, keep) => page.evaluate(([s, keep]) => { const b = RA.B3, M = b.M, now = M[s][s === 'my' ? M.ia : M.ib]; b.S[s === 'my' ? 'A' : 'B'].hp.body *= keep; for (const r of M[s]) if (r !== now) r.dead = true; }, [side, keep]);
   // 결과 화면 내용
   const lose = async () => {
     const n = await page.locator('#b3end.open .card[data-i]').count();
@@ -263,8 +267,8 @@ async function sliceFlow(page, errs) {
   if (r === 'lose') {   // 졌으면 진 이유를 보고, 다시 도전해서 이긴 화면까지
     await lose(); await page.locator('#b3end.open [data-a="retry"]').click();
     if (!(await opened('체험판 판1 다시 도전'))) return;
-    await weaken('en'); r = await finish('체험판 판1 다시 도전'); if (!r) return;
-    if (r !== 'win') { errs.push('체험판 판1: 상대 내구도를 1로 낮춰도 이기지 못함'); return; }
+    await weaken('en', .01); r = await finish('체험판 판1 다시 도전'); if (!r) return;
+    if (r !== 'win') { errs.push('체험판 판1: 상대를 약하게 해도 이기지 못함'); return; }
   }
   // 5) 이긴 화면 → 보급 고르기 → 판2가 열림
   await win(); if (errs.length) return;
@@ -273,7 +277,7 @@ async function sliceFlow(page, errs) {
   if (!(cleared >= 1)) errs.push('판1을 이겼는데 판2 잠금이 풀린 것으로 저장되지 않음: ' + cleared);
   mark('판2 시작');
   // 6) 판1에서 진 이유 화면을 못 봤으면 판2에서 봄
-  if (natural === 'win') { await weaken('my'); r = await finish('체험판 판2'); if (!r) return; if (r === 'lose') await lose(); else errs.push('체험판 판2: 내 내구도를 1로 낮춰도 지지 않아 패배 화면을 못 봄'); }
+  if (natural === 'win') { await weaken('my', .3); r = await finish('체험판 판2'); if (!r) return; if (r === 'lose') await lose(); else errs.push('체험판 판2: 내 기체를 약하게 해도 지지 않아 패배 화면을 못 봄'); }
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
 }
 
