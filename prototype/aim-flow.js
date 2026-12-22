@@ -32,10 +32,10 @@ body.slice .g-stats #gAmmo{flex:0 1 auto;min-width:0;max-width:226px;padding:8px
 
 /* 라운드 기록 모으기. 상대 AI도 조준 사격을 하므로 내 것만(ammoFx.who='B'는 맞은 쪽).
    다총열은 한 번 누르면 6발이 나가 사건도 여러 번 → 누른 번호(aim)로 묶어 '한 번 쏜 것'으로 셈 */
-export const newAim = () => ({ n: 0, ok: 0, bounce: 0, byB: {}, combo: 0, blast: 0, shock: 0, heat: 0, left: 0, most: 0 });
+export const newAim = () => ({ n: 0, ok: 0, bounce: 0, byB: {}, combo: 0, blast: 0, shock: 0, heat: 0, left: 0, most: 0, open: 0 });
 export const brokeBy = (E, e) => E.some(x => x.type === 'broken' && x.who === e.who && x.part === e.part && Math.abs(x.t - e.t) < .02);   // 고폭이 '뚫음'과 '떼어 냄'은 다름
 export function tallyAim(W, S) {
-  const st = S.A.st.aim, melted = {}, P = new Map(); let hot = 0; W.n += st ? st.n : 0;
+  const st = S.A.st.aim, melted = {}, P = new Map(); let hot = 0; W.n += st ? st.n : 0; W.open += S.events.filter(e => e.type === 'aimOpen' && e.who === 'A').length;
   for (const e of S.events) {
     if (e.type !== 'ammoFx' || e.who !== 'B') continue;
     const p = P.get(e.aim) || P.set(e.aim, { ammo: e.ammo, fx: new Set() }).get(e.aim); p.fx.add(e.fx);
@@ -61,7 +61,7 @@ export function aimWin(W) {
 /* 진 이유 카드 한 장(없으면 null): 안 누름 → 튕김 → 탄을 반 넘게 남김 */
 export function aimLose(W) {
   const card = (k, o) => { const [title, tip, hint, ev] = TXT.lose[k].map(t => fill(t, o)); return { slot: 'aim', title, tip, hint, ev }; };
-  if (!W.n) return card('none', {});
+  if (!W.n) return W.open ? card('none', {}) : null;   // 원이 한 번도 안 떴으면 '안 눌렀어요'라고 하지 않음
   if (W.bounce >= 2 && W.bounce / W.n >= .5) { const k = top(W.byB)[0]; return card('bounce', { n: W.n, m: W.bounce, k: nameOf(k), t: TXT.bounceTip[k] || TXT.bounceTip.그밖 }); }
   if (W.left > W.most / 2) return card('left', { n: W.left, m: W.n });
   return null;
