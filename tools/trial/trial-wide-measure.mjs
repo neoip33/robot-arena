@@ -1,0 +1,66 @@
+// 체험판 2탄(?slice=2, 200×120m 서울 도시 전장) 승률 재기. garage.js의 2탄 부품 변환·상대 구성과 city-plan.js의 건물 배치를 그대로 씀.
+// node tools/trial/trial-wide-measure.mjs [판 수=60] [조작 good|hands|perfect] [표 all|stage|duel]
+//   LOAD=wide  → 비교판 &load=wide 적재량(std.json 적재_넓게: 이족 80·4족 115·캐터필러 170)
+//   stage = 추천 팀·하체별 팀이 판1~3 상대와 3대 전멸전, duel = 조립끼리 1대1 맞대결(서로 보통 조작)
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { widePlan } from '../../prototype/maps/seoul-real/city-plan.js';
+const require = createRequire(import.meta.url), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), R = p => path.join(ROOT, p);
+const SIM = require(R('prototype/battle-sim.js')), C = SIM.C, WIDE = process.env.LOAD === 'wide';
+const std = JSON.parse(fs.readFileSync(R('prototype/models/std/std.json'), 'utf8')).parts, BY = {};
+for (const p of std) { p.std = true; if (p.stats2) Object.assign(p.stats, p.stats2); if (WIDE && p.stats.적재_넓게) p.stats.적재 = p.stats.적재_넓게; BY[p.name] = p; }   // assembly-3d.html P3.loadStd와 같음
+
+// 전장: 200×120 도시(건물 30채, 양쪽 거울). 출발 자리도 city-plan.js 그대로
+const WP = widePlan('200x120', { seed: 1, st: [0, 0] });
+SIM.addField('wide', { field: { w: WP.field.w, h: WP.field.h }, covers: WP.covers.map(c => ({ ...c, pos: [c.pos[0], c.pos[2]] })) }, WP.field.spawn);
+
+// garage.js 무기 변환(방패는 쏘지 않음)
+const isSh = n => !!BY[n] && BY[n].family === '방패', TPL = { 소구경: '말벌', 대구경: '대포', 근접: '검', 화학: '부식포' };
+for (const p of std) if (p.part === 'weapon' && p.family !== '방패') { const st = p.stats, fam = p.family;
+  const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...C.weapons[TPL[fam]] };
+  const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
+  w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
+  if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
+  C.weapons[p.name] = w; }
+const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' }, CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
+function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = C.legs[L.type], sh = r.weps.find(isSh), ss = sh && BY[sh].stats, guns = r.weps.filter(n => !isSh(n));
+  return { legs: L.type, body: B.type, weapon: guns[0], weapons: guns.map(n => ({ key: n, grade: 3, ammo: '철갑탄' })), ammo: '철갑탄', shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0,
+    headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: CHIP_DEF[H.type] || '카이팅', prefMul: 1, aimAmmo: r.aimAmmo, area: sh ? [...tl.area.map(a => a * (1 - ss.맞는면적_몫)), ss.맞는면적_몫] : tl.area,
+    headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, accFall: H.stats.명중감소_m,
+    legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },
+    bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm }, headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } }; }
+
+// garage.js 2탄 상대·추천(LOAD=wide면 셋째 추천이 4족)
+const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', HL = '정찰 헤드', HA = '중장갑 헤드', SR = '4연장 미사일', SH = '팔 방패';
+const R_ = (legs, head, ...weps) => ({ legs, body: SB, head, weps }), G_ = (g, r) => Object.assign(r, { grade: g }), W_ = r => Object.assign(r, { worn: .6 }), all = ['ap', 'he', 'emp', 'acid', 'fire'];
+const ENEMY = { 판1: [W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LQ, HL, SM))), W_(G_(1, R_(LB, HL, SC, SC)))], 판2: [R_(LT, HA, SC, SH), R_(LQ, HL, SC, SM), G_(1, R_(LT, HA, SC, SR))], 판3: [R_(LT, HA, SM, SH), G_(5, R_(LQ, HL, SR, SM)), G_(5, R_(LT, HL, SC, SR))] };
+const AMMO = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] }; for (const k in AMMO) AMMO[k].forEach((a, i) => { ENEMY[k][i].aimAmmo = a; });
+const KITS = { 판1: ['ap', 'he', 'emp'], 판2: ['ap', 'he', 'emp', 'acid'], 판3: null };
+const REC = [R_(LB, HA, SM, SM), R_(LT, HA, SC, SM), WIDE ? R_(LQ, HL, SC, SM) : R_(LB, HL, SC, SM)];
+// 하체별 조립(1대1 맞대결·하체 팀). 같은 하체 안에서 가벼운 것 → 화력 떡칠 순
+const BUILDS = { '이족 기관포2': R_(LB, HA, SM, SM), '이족 기관포+방패': R_(LB, HA, SM, SH), '이족 포+기관포': R_(LB, HL, SC, SM), '이족 포2': R_(LB, HL, SC, SC),
+  '4족 미사일+기관포': R_(LQ, HL, SR, SM), '4족 포+기관포': R_(LQ, HL, SC, SM), '4족 포+기관포+방패': R_(LQ, HL, SC, SM, SH),
+  '캐터 포+기관포': R_(LT, HA, SC, SM), '캐터 포2': R_(LT, HA, SC, SC), '캐터 포2+방패': R_(LT, HA, SC, SC, SH), '캐터 포2+기관포+방패': R_(LT, HA, SC, SC, SM, SH) };
+
+const N = +process.argv[2] || 60, MODE = process.argv[3] || 'good', WHAT = process.argv[4] || 'all';
+function duel(a, b, ha, hb, seed, last, kit, modeA, modeB) { const s = SIM.create(a, b, seed, { last, map: 'wide', ult: false, quick: true, aim: true, aimKit: kit, aimKitB: modeB ? kit : null });
+  for (const w of ['A', 'B']) { s[w].rad = 1.6; s[w].wr = 2.2; }   // 3D 발 반지름(assembly-3d footRad3)과 비슷하게
+  if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
+  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); SIM.step(s); } return s; }
+const worn = b => b && b.worn ? { body: b.bodyStat.hp * b.worn } : null;
+function match(TA, TB, seed, kit) { let i = 0, j = 0, ha = null, hb = worn(TB[0]), t = 0, r = 0;
+  while (i < TA.length && j < TB.length && r < 12) { const s = duel(TA[i], TB[j], ha, hb, seed + r * 31, { A: i === TA.length - 1, B: j === TB.length - 1 }, kit, MODE); t += s.time; r++;
+    if (s.winner === 'A') { ha = { ...s.A.hp }; j++; hb = worn(TB[j]); } else { hb = { ...s.B.hp }; ha = null; i++; } }
+  return { win: j >= TB.length && i < TA.length, t }; }
+const team = rs => rs.map(r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; return b; });
+const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${l.over ? ` 과적 -${Math.round(l.spdCut * 100)}%` : ''}`; };
+console.log(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
+if (WHAT !== 'duel') { const rows = [], TEAMS = { 추천: REC, '이족 셋(기관포2)': [0, 0, 0].map(() => BUILDS['이족 기관포2']), '4족 셋(포+기관포+방패)': [0, 0, 0].map(() => BUILDS['4족 포+기관포+방패']), '캐터 셋(포2+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+방패']), '캐터 셋(포2+기관포+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+기관포+방패']) };
+  for (const tn in TEAMS) { const row = { 팀: tn, 하중: TEAMS[tn].map(ld).join(' · ') }; for (const e in ENEMY) { let w = 0, t = 0; for (let k = 0; k < N; k++) { const m = match(team(TEAMS[tn]), team(ENEMY[e]), k * 7919 + 5, KITS[e]); w += m.win; t += m.t; } row[e] = Math.round(w / N * 100); row[e + ' 초'] = Math.round(t / N); } rows.push(row); }
+  console.log('판1~3 승률(%) · 경기 시간(초)'); console.table(rows); }
+if (WHAT !== 'stage') { const K = Object.keys(BUILDS), bl = Object.fromEntries(K.map(k => [k, buildOf(BUILDS[k])])), W = {}, T = {}, H = {}; K.forEach(k => { W[k] = 0; T[k] = 0; });
+  const M = Math.max(2, Math.round(N / 5));   // 짝마다 판 수(좌우 바꿔 번갈아)
+  for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) for (let q = 0; q < M; q++) { const sw = q & 1, a = sw ? K[j] : K[i], b = sw ? K[i] : K[j];
+    const s = duel(bl[a], bl[b], null, null, q * 7919 + i * 31 + j, { A: true, B: true }, null, MODE, MODE); T[a]++; T[b]++; const win = s.winner === 'A' ? a : b; W[win]++;
+    const la = a.split(' ')[0], lb = b.split(' ')[0]; if (la !== lb) { const key = [la, lb].sort().join(' 대 '); H[key] = H[key] || {}; H[key][win.split(' ')[0]] = (H[key][win.split(' ')[0]] || 0) + 1; } }
+  console.log(`1대1 맞대결(서로 ${MODE}, 짝마다 ${M}판): 조립별 전체 승률`); console.table(K.map(k => ({ 조립: k, 하중: ld(BUILDS[k]), 승률: Math.round(W[k] / T[k] * 100) })).sort((x, y) => y.승률 - x.승률));
+  console.log('하체끼리(다른 하체 조립끼리만 센 승률 %)'); console.table(Object.entries(H).map(([k, v]) => { const [p, q] = k.split(' 대 '), n = (v[p] || 0) + (v[q] || 0); return { 짝: k, [p]: Math.round((v[p] || 0) / n * 100), [q]: Math.round((v[q] || 0) / n * 100) }; })); }
