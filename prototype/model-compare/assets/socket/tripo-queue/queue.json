@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "common": {
+  "tool": "tripo_image_to_model",
+  "family": "hd",
+  "model_version": "v3.5-20261108",
+  "texture": true,
+  "pbr": true,
+  "delight": true,
+  "texture_quality": "standard",
+  "export": {
+   "format": "glb",
+   "texture_size": 2048,
+   "then": "gltf-transform copy → dequantize (압축 풀기)"
+  },
+  "credits_each": 45,
+  "prompt_note": "HD image_to_model은 글 묘사문을 받지 않음 → 기준 그림 원본(색 바꾸지 않음)을 그대로 입력. negative도 없음. 그림이 곧 지시"
+ },
+ "post_process": [
+  "Tripo 원본은 앞 +x로 나옴. 그림 시점이 3/4라 앞 방향이 어긋나면 y축으로 돌려 앞 = +x 로 맞춤",
+  "목표 결합 링 지름에 맞게 배율 → 원점을 주 결합 자리로 옮김 (placeholder/parts.json 규칙)",
+  "기본 색은 남색·건메탈로 가볍게 (STANDARD.md 4장), 칠 영역 마스크 tools/paint_mask.py",
+  "꺾인 모서리 법선 35° (tools/fix-cannon.mjs의 crease 부분)",
+  "만화풍 사본 *-toon.glb",
+  "placeholder 폴더의 같은 이름 파일을 교체 → 체험판 코드 수정 없음"
+ ],
+ "items": [
+  {
+   "order": 1,
+   "name": "legs-biped",
+   "input": "input/legs-biped.jpg",
+   "face_limit": 30000,
+   "target": {
+    "waist_ring_diameter": 0.67,
+    "height_total": 1.7,
+    "leg_armor_width_min": 0.25,
+    "knee_disc": 0.22,
+    "foot_length": 0.65,
+    "hip_spacing": 0.54,
+    "note": "그림 그대로면 다리 굵기·발이 계산값보다 약 20% 작음 → 링 아래만 1.2배 (STANDARD.md 9장). 키는 카메라로"
+   },
+   "sockets_draft": {
+    "waist": [
+     0,
+     0,
+     0
+    ],
+    "hip_L": [
+     0,
+     -0.33,
+     0.27
+    ],
+    "knee_L": [
+     0.14,
+     -0.88,
+     0.27
+    ],
+    "ankle_L": [
+     0.02,
+     -1.5,
+     0.27
+    ],
+    "ground_y": -1.7
+   },
+   "extra": "관절에서 자르기: tools/cut.mjs + tripo-queue/seg-biped.json (값은 실제 모델을 재고 다듬음). 자르기가 지저분하면 예비로 Tripo 부위 나누기(약 40크레딧)"
+  },
+  {
+   "order": 2,
+   "name": "head-lens",
+   "input": "input/head-lens.jpg",
+   "face_limit": 15000,
+   "target": {
+    "neck_ring_diameter": 0.38,
+    "height": 0.57
+   },
+   "sockets_draft": {
+    "neck": [
+     0,
+     0,
+     0
+    ],
+    "eye": [
+     0.29,
+     0.36,
+     0.04
+    ]
+   }
+  },
+  {
+   "order": 3,
+   "name": "weapon-minigun",
+   "input": "input/weapon-minigun.jpg",
+   "face_limit": 15000,
+   "target": {
+    "length": 1.1,
+    "mount_disc_diameter": 0.35,
+    "note": "무기는 길이로 배율, 그림 속 결합구가 작으면 코드 어댑터 원판(지름 0.35)을 끼움"
+   },
+   "sockets_draft": {
+    "mount": [
+     0,
+     0,
+     0
+    ],
+    "mount_dir": [
+     0,
+     0,
+     -1
+    ],
+    "muzzle": [
+     0.82,
+     0.2,
+     0.18
+    ],
+    "spin_axis": "x"
+   },
+   "extra": "포신 묶음을 cut.mjs로 따로 떼면 회전 연출 가능"
+  },
+  {
+   "order": 4,
+   "name": "legs-tracked",
+   "input": "input/legs-tracked.jpg",
+   "face_limit": 30000,
+   "target": {
+    "waist_ring_diameter": 0.67,
+    "track_width_min": 0.3,
+    "length": 2.15,
+    "ground_y": -0.78,
+    "note": "그림 궤도 폭 약 0.22 → 0.3 이상으로 넓힘(궤도만 z로 늘리기)"
+   },
+   "sockets_draft": {
+    "waist": [
+     0,
+     0,
+     0
+    ],
+    "ground_y": -0.78
+   }
+  },
+  {
+   "order": 5,
+   "name": "head-armored",
+   "input": "input/head-armored.jpg",
+   "face_limit": 15000,
+   "target": {
+    "neck_ring_diameter": 0.38,
+    "height": 0.6
+   },
+   "sockets_draft": {
+    "neck": [
+     0,
+     0,
+     0
+    ],
+    "eye": [
+     0.275,
+     0.33,
+     0
+    ]
+   }
+  },
+  {
+   "order": 6,
+   "name": "weapon-cannon (포 2호)",
+   "input": "input/weapon-cannon.jpg",
+   "face_limit": 15000,
+   "target": {
+    "length": 1.3,
+    "mount_disc_diameter": 0.35
+   },
+   "sockets_draft": {
+    "mount": [
+     0,
+     0,
+     0
+    ],
+    "mount_dir": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "extra": "포신 주퇴: cut.mjs (seg-cannon.json 방식). 결합구가 옆면에 파묻혀 있어 1호의 양쪽 원판 문제 없을 것"
+  }
+ ],
+ "total_credits": 270,
+ "with_retry_buffer": "약 360"
+}
