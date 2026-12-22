@@ -399,7 +399,11 @@
     }
    },
    "style": "속사형",
-   "tripo": true
+   "tripo": true,
+   "stats2": {
+    "사거리": 70,
+    "피해": 12
+   }
   },
   {
    "id": "std-legs-quad",
@@ -555,13 +559,13 @@
    "toon": "weapon-shield-toon.glb",
    "fwd": "x",
    "stats": {
-    "무게": 18,
+    "무게": 12,
     "장갑_mm": 70,
-    "내구도": 202,
+    "내구도": 134,
     "막는_비율": 0.7,
     "정면각_도": 60,
-    "맞는면적_몫": 0.44,
-    "sim_shields": 1.8
+    "맞는면적_몫": 0.4,
+    "sim_shields": 1.2
    },
    "sockets": {
     "mount_point": {
