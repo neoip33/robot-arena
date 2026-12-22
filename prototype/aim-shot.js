@@ -81,7 +81,7 @@
   function press(id) {
     const t = T.get(id), S = S0; if (!t || sel || !S || S.over) return;
     if (!ammoOf(S).some(a => a.ok)) { play('ui.error'); return; }
-    const at = S.time, pf = Math.abs(at - t.e.act) <= t.e.win;
+    const at = RA.B3 && RA.B3.now != null ? RA.B3.now : S.time, pf = Math.abs(at - t.e.act) <= t.e.win;
     const free = fired < CFG.free; rate = free ? 0 : CFG.rate;
     sel = { id, free, e: t.e, at, pf, t0: performance.now(), x: t.x, y: t.y, keep: true };
     if (pf) { const f = el('div', 'aimF'); if (t.e.crit) f.style.cssText = `width:${CFG.size * 1.7}px;height:${CFG.size * 1.7}px;margin:${-CFG.size * .85}px;border:4px solid #ff3d5e;`; f.style.left = (t.px ?? t.x) + 'px'; f.style.top = (t.py ?? t.y) + 'px'; L.appendChild(f); setTimeout(() => f.remove(), 400); }
@@ -189,7 +189,7 @@
       const list = [...T.values()]; for (const t of list) track(b, t, dt, W, Hh);
       const h = d * CFG.hit; place(list, h, d, W, Hh, now);
       for (const t of list) {
-        const x = t.px, y = t.py, rem = t.e.act - S.time, g = Math.max(0, Math.min(1, rem / Math.max(.1, t.e.lead)));
+        const x = t.px, y = t.py, rem = t.e.act - (b.now ?? S.time), g = Math.max(0, Math.min(1, rem / Math.max(.1, t.e.lead)));
         t.b.style.display = t.ok && !sel ? '' : 'none'; t.b.style.setProperty('--d', d + 'px'); t.b.style.width = t.b.style.height = h + 'px'; t.b.style.transform = `translate(${x - h / 2}px,${y - h / 2}px)`;
         t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; t.b.className = 'aimT' + (t.e.crit ? ' crit' : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off'); const lb = ready ? (t.e.crit ? '치명! ' : '') + PART(t.e.part) : '장전 중'; if (t.b.children[2].textContent !== lb) t.b.children[2].textContent = lb;
       }

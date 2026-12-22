@@ -62,7 +62,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|entry-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -287,9 +287,11 @@ async function sliceFlow(page, errs) {
   if (!(await opened('체험판 판1'))) return;
   await quals('체험판 판1'); if (errs.length) return;
   // 탄종별 착탄 연출(ammo-fx.js)과 폭발(blast-fx.js): 다섯 탄종 이벤트를 넣어 자국·열·전기·불꽃·연기 꼬리가 실제로 생기는지. 보이는 것만 바뀌고 승패 계산은 그대로
-  await page.evaluate(() => { window.__afx = { n: 0, heat: 0, shock: 0 }; const S = RA.B3.S; for (const [ammo, fx, part] of [['ap', 'pierce', 'body'], ['he', 'blast', 'legs'], ['emp', 'shock', 'head'], ['acid', 'melt', 'body'], ['fire', 'heat', 'legs']]) S.events.push({ type: 'ammoFx', t: S.time, who: 'B', part, ammo, fx, dur: 4 }); }).catch(() => {});
+  //   화질을 재는 동안 상대가 부서지면 넣은 이벤트가 사라지므로(다음 기체는 깨끗함), 살아 있고 연출 중이 아닐 때 넣고 기체가 바뀌면 다시 넣음
+  await page.evaluate(() => { window.__afx = { n: 0, heat: 0, shock: 0 }; });
+  const put = () => page.evaluate(() => { const b = RA.B3, S = b.S; if (b.cine || b.pit || S.over || S.B.dead || window.__afxR === b.R.B) return; window.__afxR = b.R.B; for (const [ammo, fx, part] of [['ap', 'pierce', 'body'], ['he', 'blast', 'legs'], ['emp', 'shock', 'head'], ['acid', 'melt', 'body'], ['fire', 'heat', 'legs']]) S.events.push({ type: 'ammoFx', t: S.time, who: 'B', part, ammo, fx, dur: 4 }); }).catch(() => {});
   const afx = () => page.evaluate(() => { const x = window.AMMO3 && AMMO3.state('B'), g = window.__afx; if (x) { g.n = Math.max(g.n, x.spots.length); g.heat = Math.max(g.heat, x.heat); g.shock = Math.max(g.shock, x.shock); } const y = window.BLAST3 && BLAST3.stats(); if (y) { g.fx = Math.max(g.fx || 0, y.fx); g.puffs = Math.max(g.puffs || 0, y.puffs); } return g.n >= 4 && g.heat > 0 && g.shock > 0 && g.fx > 10 && g.puffs > 50; }).catch(() => false);
-  let fxOk = false; for (const t = Date.now(); Date.now() - t < 30000 && !fxOk && !errs.length;) { fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
+  let fxOk = false; for (const t = Date.now(); Date.now() - t < 45000 && !fxOk && !errs.length;) { await put(); fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
   if (!fxOk) errs.push(`탄종별 착탄 연출이 나오지 않음 ${JSON.stringify(await page.evaluate(() => window.__afx).catch(() => null))}`);
   // 반경 폭발: 탄이 닿을 때 이벤트의 blast.r(m)만큼(×0.41칸) 터지는지
   await page.evaluate(() => { const b = RA.B3, to = b.R.B.mirror.position.clone(); to.y = 1.5; AMMO3.arrive({ e: { kind: '대구경', blast: { r: 11, covers: Object.keys(b.map && b.map.covers || {}).slice(0, 1) } }, from: b.R.A.mirror.position.clone(), to }); }).catch(e => errs.push('반경 폭발 오류 ' + e.message));
@@ -406,6 +408,20 @@ async function aimFlow(page, errs, tag) {
     if (!on) return '경고 글자나 붉은 빛이 안 나옴'; if (!fell) return '다리가 끊겨도 안 넘어짐'; return await wait(() => gone() || !RUSH3.state().banner && !RUSH3.state().glow) ? '' : '돌진이 끝나도 경고가 안 꺼짐';
   });
   if (ru) errs.push('자폭 돌진 연출: ' + ru);
+  // 등장 장면(entry-cut.js): 두 편의 콘티가 나오고, 카메라 앞이 안 막히고, 끝나면 두 기체가 모두 보이는 전투 화각으로 돌아와야 함
+  const en = await page.evaluate(async () => {
+    const b = RA.B3, S = b.S; if (!window.ENTRY3) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 45000) { clearInterval(h); r(f()); } }, 40); }), gone = () => b !== RA.B3 || S !== b.S || S.over;
+    if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
+    const go = c => { c.t = 0; c.at = performance.now(); c.dur = 1.6; c.fired = {}; return c; }, seen = {};
+    b.Q = [{ k: 'entry', w: 'B', sit: 'round_start' }, { k: 'round' }]; b.cine = go({ k: 'entry', w: 'A', sit: 'round_start' });
+    const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
+    if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss/.test(seen.B.board)) return '적 콘티가 안 나옴';
+    for (const w of ['A', 'B']) if (seen[w].score < 7) return `${w} 카메라 앞이 막힘(${seen[w].score})`;
+    const back = await wait(() => gone() || b.cine || !document.getElementById('entry3') && Math.abs(b.cam.fov - b.fov0) < .1 && ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; }));
+    return back ? '' : '끝난 뒤 두 기체가 한 화면에 안 들어오거나 화각·이름표가 안 돌아옴';
+  });
+  if (en) errs.push('등장 장면: ' + en);
 }
 
 async function garageSockets(page, errs) {
