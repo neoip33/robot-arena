@@ -115,7 +115,7 @@ async function sliceCheck(page, errs) {
   if (!(r.gx[0] * r.gx[1] < 0)) errs.push('체험판 포 2문이 양쪽에 붙지 않음: ' + JSON.stringify(r.gx));
   // 첫 화면(제목)이 떠 있어야 하고, 시작을 누르면 닫혀야 함
   if (!(await page.locator('#gTitle.on #gStart').isVisible().catch(() => false))) errs.push('체험판 첫 화면(제목)이 안 뜸');
-  await page.screenshot({ path: path.join(OUT, `slice-title-${page.viewportSize().width}.png`) });
+  await page.screenshot({ path: path.join(OUT, `slice-title-${page.viewportSize().width}.png`), timeout: 60000 }).catch(() => {});   // 느린 검사 기계에선 사진이 늦을 수 있음(사진은 참고용)
   await page.click('#gStart').catch(() => {});
   if (await page.locator('#gTitle.on').isVisible().catch(() => false)) errs.push('체험판 첫 화면 시작 버튼이 안 닫힘');
   // 출전 → 3D 전투가 열리고 몇 초 돌아가는지(끝까지는 3D 조립 화면 검사가 봄)
@@ -125,7 +125,7 @@ async function sliceCheck(page, errs) {
   // 느린 검사 기계(소프트웨어 그리기)는 한 화면이 오래 걸려 등장 연출이 길어짐 → 화면을 눌러 연출을 건너뛰며 최대 약 2분
   let ran = false;
   for (let i = 0; i < 40 && !ran; i++) { ran = await page.evaluate(() => !!(RA.B3 && RA.B3.S && RA.B3.S.time > 1)); if (!ran) { await page.mouse.click(page.viewportSize().width / 2, page.viewportSize().height * .35).catch(() => {}); await page.waitForTimeout(3000); } }
-  await page.screenshot({ path: path.join(OUT, `slice-battle-${page.viewportSize().width}.png`) });
+  await page.screenshot({ path: path.join(OUT, `slice-battle-${page.viewportSize().width}.png`), timeout: 60000 }).catch(() => {});
   if (!ran) errs.push('체험판 전투 시간이 흐르지 않음');
   console.log(`      체험판: 부품 ${r.list}종(기준만), 결합 ${r.sock.map(s => s.name + ' ' + s.d).join(' / ')}`);
 }
