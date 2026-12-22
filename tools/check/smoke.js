@@ -117,9 +117,9 @@ async function sliceCheck(page, errs) {
   await page.click('#gGo');
   if (!(await page.locator('#b3d').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push('체험판 출전 뒤 3D 전투가 열리지 않음'); return; }
   // 등장 연출 뒤 전투 시간이 1초 넘게 흐를 때까지(느린 검사 기계는 오래 걸려 최대 45초)
-  const ok = await page.waitForFunction(() => RA.B3 && RA.B3.S && RA.B3.S.time > 1, null, { timeout: 45000 }).then(() => true, () => false);
+  const ran = await page.waitForFunction(() => RA.B3 && RA.B3.S && RA.B3.S.time > 1, null, { timeout: 45000 }).then(() => true, () => false);
   await page.screenshot({ path: path.join(OUT, `slice-battle-${page.viewportSize().width}.png`) });
-  if (!ok) errs.push('체험판 전투 시간이 흐르지 않음');
+  if (!ran) errs.push('체험판 전투 시간이 흐르지 않음');
   console.log(`      체험판: 부품 ${r.list}종(기준만), 결합 ${r.sock.map(s => s.name + ' ' + s.d).join(' / ')}`);
 }
 async function garageSockets(page, errs) {
