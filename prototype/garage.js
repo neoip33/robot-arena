@@ -145,7 +145,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
   if (AIM && SLICE) { const all = ['ap', 'he', 'emp', 'acid', 'fire'], K = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] };
     for (const k in K) K[k].forEach((a, i) => { ENEMIES[k].team[i].aimAmmo = a; }); ENEMIES.판3.team[1].grade = 5; }
-  const KEY = window.S2 ? 'robotArena.slice2Team.v1' : SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
+  const LOADW = window.S2 && /[?&]load=wide/.test(location.search);   // 비교판: 하체별 적재량 격차를 넓힘(std.json 적재_넓게). 이족 80에는 포+기관포(91)가 과적이라 셋째 추천을 4족으로
+  if (LOADW) DEF[2] = R_('4족 하체', SB, HL, SC, SM);
+  const KEY = LOADW ? 'robotArena.slice2Team.wide.v1' : window.S2 ? 'robotArena.slice2Team.v1' : SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   // 옛 저장: 관제 모듈 이름이 바뀜(2026-12-22)
   const OLD_HEAD = { '렌즈형 머리': HL, '장갑형 머리': HA };
