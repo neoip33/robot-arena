@@ -162,6 +162,9 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3end button.alt{background:transparent;border:1px solid #2f4b66;color:#eef6fc;border-radius:5px;padding:0 16px;min-height:44px}
 /* 체험판: 개발용 표시(fps·그리기 횟수·화질 버튼) 숨김 */
 #b3d.slice .fps,#b3d.slice .qlab,#b3d.slice [data-q3]{display:none}
+/* 큰 화면: 글자·단추·전투 글자판을 통째로 키움(1080p 창 1.5배, 1440p 2배). 3D 그림의 해상도는 pxr3·UZ가 그대로 지킴 */
+:root{--uz:1}@media (min-width:1560px) and (min-height:800px){:root{--uz:1.25}}@media (min-width:1840px) and (min-height:880px){:root{--uz:1.5}}@media (min-width:2400px) and (min-height:1180px){:root{--uz:2}}@media (min-width:3600px) and (min-height:1800px){:root{--uz:3}}
+body.slice{zoom:var(--uz)}
 /* 체험판 전투 HUD: 화면 전체가 전투, 글자판은 위에 얹음(디자인 시안 slice-ui/1-battle) */
 #b3d.slice .top{position:absolute;left:0;right:0;top:0;z-index:6;border:0;padding:14px 16px;background:linear-gradient(180deg,rgba(5,9,15,.55),rgba(5,9,15,0));pointer-events:none}
 #b3d.slice .top>*{pointer-events:auto}#b3d.slice .top h2{font-size:15px;color:#e6f0f8;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-radius:6px;padding:8px 14px}
@@ -179,7 +182,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3d.slice .top.menu #b3snd{top:106px}#b3d.slice .top.menu #b3close{top:152px}
 #b3d.slice #b3stage{position:absolute;inset:0}
 #b3rnd{display:none}#b3d.slice #b3rnd{display:flex;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;align-items:center;gap:14px;pointer-events:none}
-#b3rnd b{display:grid;place-items:center;min-width:76px;padding:4px 12px 6px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-radius:6px;font:400 26px/1 'Orbit',sans-serif;color:#e6f0f8}#b3rnd b small{font-size:10px;letter-spacing:.3em;color:#8aa0b4;margin-bottom:4px}
+#b3rnd b{display:grid;place-items:center;min-width:76px;padding:4px 12px 6px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-radius:6px;font:400 26px/1 'Orbit',sans-serif;color:#e6f0f8}#b3rnd b small{font-size:11px;letter-spacing:.3em;color:#8aa0b4;margin-bottom:4px}
 #b3rnd .dm{display:flex;gap:5px}#b3rnd i{width:13px;height:13px;transform:rotate(45deg);border-radius:2px}#b3rnd i.a{background:#7fe8ff;box-shadow:0 0 8px #7fe8ff}#b3rnd i.e{background:#ff5a4a;box-shadow:0 0 8px #ff5a4a}#b3rnd i.x{background:#2a3644;box-shadow:none}
 #b3d.slice #b3tell{top:86px;border-radius:0;border-width:1px 0;background:linear-gradient(90deg,rgba(60,10,10,0),rgba(60,12,12,.88) 20%,rgba(60,12,12,.88) 80%,rgba(60,10,10,0));padding:7px 60px;border-color:#ff5a4a}
 #b3d.slice .ords{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;padding:0;gap:8px;flex-wrap:nowrap;counter-reset:o3;align-items:flex-end}
@@ -1183,7 +1186,7 @@ function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userD
 function slotBox3(R,q){const b=new T.Box3();for(const o of slotPieces(R,q))b.expandByObject(o);return b}
 const TINT3={A:[.86,.97,1.1],B:[1.12,.88,.84]};
 function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
- g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team)teamPaint3(m,R.spec.team==='B'?'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
+ g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team)teamPaint3(m,R.spec.team==='B'?R.spec.livery||'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
  for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
@@ -1206,7 +1209,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
  const CM=SK.collarMat(P3.toon,GRAD3,P3.env),V3=a=>new T.Vector3().fromArray(a);
  const ring=(host,at,axis,r,len,opt,stage)=>{const c=SK.collar(at,axis,r,len,CM,opt||{});c.userData.stage=stage;R.rings.push(c);c.traverse(o=>{o.layers.enableAll();if(o.isMesh&&P3.toon&&o.geometry.type==='CylinderGeometry'&&!o.userData.ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.ol=1;e.layers.enableAll();o.add(e)}});host.add(c);return c};
  // 절차적 서브 파츠(sockets.js): 허리 터렛 링·무기 마운트 암·덧붙임 파츠. 결합 고리처럼 R.rings에 넣어 조립 연출에서 그 단계가 붙을 때 나타남
- const AM=SK.addonMat(P3.toon,GRAD3,P3.env),GL=SK.glowMat(R.spec.team==='B'?0xff6a4a:0x5fe0d0);
+ const AM=SK.addonMat(P3.toon,GRAD3,P3.env),GL=SK.glowMat(R.spec.team==='B'?({enemy2:0xffb83a,enemy3:0xff4ad8}[R.spec.livery]||0xff6a4a):0x5fe0d0);
  const sub=(host,g,stage)=>{g.userData.stage=stage;R.rings.push(g);g.traverse(o=>{o.layers.enableAll();if(o.isMesh&&P3.toon&&!o.userData.ol&&o.material!==GL&&/Cylinder|Box/.test(o.geometry.type)){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.ol=1;e.layers.enableAll();o.add(e)}});host.add(g);return g};
  const keep=(G,host)=>{const g=G.g;host.add(g);g.updateMatrixWorld(true);G.host=host;G.pos=g.position.clone();G.quat=g.quaternion.clone();G.scl=g.scale.clone();G.box=new T.Box3().setFromObject(g)};
  const pair=(name,a,ap,b,bp)=>R.sock.push({name,a,ap:V3(ap),b,bp:V3(bp)});   // 검사용: a 좌표의 ap와 b 좌표의 bp가 같은 점이어야 함
@@ -1621,7 +1624,8 @@ const SOFT3=(()=>{try{const g=document.createElement('canvas').getContext('webgl
 let LV3=(()=>{try{const v=JSON.parse(localStorage.getItem('robotArena.q3')||'null');if(v&&LAD3[v.lv])return v}catch(e){}return SOFT3?{lv:3,top:2}:{lv:1,top:0}})();
 const saveLv3=()=>{try{localStorage.setItem('robotArena.q3',JSON.stringify(LV3))}catch(e){}};
 let QUAL3=LAD3[LV3.lv][0];
-function pxr3(){const w=b3cv.clientWidth||innerWidth,h=b3cv.clientHeight||innerHeight,k=LAD3[LV3.lv][0]===QUAL3?LAD3[LV3.lv][1]:1;return Math.min(devicePixelRatio,innerWidth<760?1.5:2,Math.sqrt(PIX3[QUAL3]/Math.max(1,w*h)))*k}
+const UZ=window.UZ=()=>document.body.currentCSSZoom||1;   // 큰 화면에서 화면 글자판을 키운 배율(--uz). 마우스 좌표(화면 기준)를 글자판 좌표로 바꿀 때 나눔
+function pxr3(){const w=b3cv.clientWidth||innerWidth,h=b3cv.clientHeight||innerHeight,k=LAD3[LV3.lv][0]===QUAL3?LAD3[LV3.lv][1]:1;return Math.min(devicePixelRatio*UZ(),innerWidth<760?1.5:2*UZ(),Math.sqrt(PIX3[QUAL3]/Math.max(1,w*h)))*k}
 function applyPx3(){const v=pxr3();if(B3&&Math.abs(B3.ren.getPixelRatio()-v)>.01){B3.ren.setPixelRatio(v);resize3D()}}
 let LREQ=[];
 function light3(p,col,int,life){int=Math.min(int,45);if(!B3||!B3.lp||!B3.lp.length)return;LREQ.push({p:p.clone?p.clone():new T.Vector3(p.x,p.y,p.z),col,int,life,t:0})}
@@ -1760,7 +1764,7 @@ function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElement
 let REN3=null;
 let B3speed=1;
 function resize3D(){if(!B3)return;const w=b3cv.clientWidth,h=b3cv.clientHeight;B3.ren.setSize(w,h,false);if(B3.comp){B3.comp.setPixelRatio(B3.ren.getPixelRatio());B3.comp.setSize(w,h)}B3.cam.aspect=w/h;B3.cam.updateProjectionMatrix();
- const dpr=Math.min(devicePixelRatio,2);b3ov.width=w*dpr;b3ov.height=h*dpr;b3g.setTransform(dpr,0,0,dpr,0,0);
+ const dpr=Math.min(devicePixelRatio*UZ(),3);b3ov.width=w*dpr;b3ov.height=h*dpr;b3g.setTransform(dpr,0,0,dpr,0,0);
  const uS=h*B3.ren.getPixelRatio()/(2*Math.tan(B3.cam.fov*Math.PI/360));P3A.material.uniforms.uS.value=uS;P3S.material.uniforms.uS.value=uS;P3A.material.uniforms.uMax.value=P3S.material.uniforms.uMax.value=h*B3.ren.getPixelRatio()*.2}   // 불꽃 한 점은 화면 높이의 20%까지만(가까운 연출 카메라에서 하얗게 덮이는 것 방지)
 addEventListener('resize',()=>resize3D());
 document.getElementById('go3d').onclick=()=>open3D();
@@ -2398,7 +2402,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  if(b.whiteT>0){g.fillStyle=`rgba(255,255,255,${Math.min(.85,b.whiteT*2.2)})`;g.fillRect(0,0,W,H);b.whiteT-=dt}
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
- if(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c)){g.textAlign='left';g.font='10px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
+ if(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c)){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}

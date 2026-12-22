@@ -33,7 +33,7 @@
     L.append(ring, hint); d.appendChild(L); return true;
   }
   const btnOf = k => document.querySelector(`#b3d [data-o3="${k}"]`);
-  function boxOf(btn) { const r = btn.getBoundingClientRect(), o = L.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; }
+  function boxOf(btn) { const r = btn.getBoundingClientRect(), o = L.getBoundingClientRect(); const z = window.UZ ? UZ() : 1; return { x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z }; }
   function place(el, b, w, h) { el.style.left = b.x + b.w / 2 - w / 2 + 'px'; el.style.top = b.y + b.h / 2 - h / 2 + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
   function hide() { ring.style.display = hint.style.display = 'none'; }
   function stop() { if (cur && cur.src) { try { cur.src.stop(); } catch (x) {} } cur = null; hide(); }
