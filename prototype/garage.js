@@ -83,7 +83,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 #gTitle .em{position:absolute;inset:0;overflow:hidden}#gTitle .em i{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffb060;box-shadow:0 0 8px #ff8a30;animation:emb linear infinite;opacity:0}
 @keyframes emb{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh);opacity:0}}
 @media (max-width:900px){body.titleOn .g-view canvas{left:0;width:100%;height:58%}#gTitle{background:linear-gradient(0deg,rgba(6,10,18,.96) 42%,rgba(6,10,18,0) 66%)}#gTitle .tbox{left:22px;top:auto;bottom:24px;transform:none}#gTitle h1{font-size:44px}#gTitle .eng{font-size:11px;letter-spacing:.4em}#gTitle .lore{margin-bottom:16px;font-size:13px}#gTitle .mn{width:100%;height:46px}#gTitle .mn.go{height:52px}#gTitle .sub2{width:100%}#gTitle .foot,#gTitle .ver{display:none}#gTitle .tag{right:12px;top:12px}}`;
-  if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
+  if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
   // ── 부품 수치 → 전투 계산 단위 ──
@@ -384,7 +384,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     $('gStats').innerHTML = cell(`${starsOf(r)}성`, `팀 합계 ${tot} / 33`, tot > 33) + cell(`${ld.tot} / ${ld.load}`, ld.over > 0 ? `과적: 속도 -${Math.round(ld.spdCut * 100)}%` : '무게 / 적재량', ld.over > 0)
       + cell(B.stats.정면_유효_mm + 'mm', '바디 정면 장갑') + cell(`${B.stats.내구도}·${L.stats.내구도}·${H.stats.내구도}`, '내구도 바디·하체·머리') + cell(fmt(L.stats.속도), `속도 · ${L.type}`);
     if (SG) SG.stats();
-    const over = tot > 33; $('gGo').disabled = over; $('gMsg').textContent = over ? `팀 별 합계가 ${tot}성이에요. 33성 이하로 맞춰 주세요` : SLICE && !S.fought && !S.cleared ? '추천 기체 3대가 준비됐어요. 바로 출격해도 돼요 ▶' : ''; $('gMsg').classList.toggle('ok', !over);
+    const over = tot > 33; $('gGo').disabled = over; $('gMsg').textContent = over ? `팀 별 합계가 ${tot}성이에요. 33성 이하로 맞춰 주세요` : SLICE && !S.fought && !S.cleared && JSON.stringify(S.team) === JSON.stringify(DEF) ? '추천 기체 3대가 준비됐어요. 바로 출격해도 돼요 ▶' : ''; $('gMsg').classList.toggle('ok', !over);
   }
   function renderBottom() {
     if (SG) return SG.bottom(ENEMIES, BONUS);   // 작전 지도: 서울 3판. 앞 판을 이겨야 다음 칸이 열림
@@ -456,8 +456,16 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     // 추천할 부품을 이미 달고 있으면 다른 칸을 추천
     const two = t => t.weps.length > 1, big2 = t => t.weps.some(w => w.name === SC), HAS = { '장갑형 머리': t => t.head === HA, 캐터필러: t => t.legs === LT, 이족: t => t.legs === LB, '대구경 포': big2, '양쪽에 하나씩': two, '하나 더': two };
     const ALT = { '장갑형 머리': ['order', '머리는 이미 튼튼한 쪽이에요. 거리를 벌리는 성향으로 바꾸고, 예고가 뜨면 긴급 회피로 떨어지세요.', '거리 두기'], 캐터필러: ['weapon', '하체는 이미 짐을 가장 많이 져요. 무기를 하나 떼거나 가벼운 다총열로 바꿔 보세요.', '무게 덜기'], 이족: ['order', '하체는 이미 빠른 쪽이에요. 긴급 회피를 예고에 맞춰 쓰거나 성향을 바꿔 보세요.', '성향 바꾸기'], '대구경 포': ['order', '관통은 충분해요. 돌격 성향으로 붙거나, 약점이 열렸을 때 쏘게 전진 압박을 써 보세요.', '붙어 싸우기'], '양쪽에 하나씩': ['legs', '무기는 이미 둘이에요. 오래 버티는 캐터필러나 피하기 쉬운 이족으로 바꿔 보세요.', '다른 하체'], '하나 더': ['order', '무기는 이미 둘이에요. 재장전 동안 거리를 벌리는 성향을 써 보세요.', '거리 두기'] };
+    // 추천대로 바꿨다가 더 나빠지는 조언 막기: 이족에 실으면 하중을 넘기는 기체, 이미 쓰고 있는 성향
+    const WANT = { '거리 두기': '카이팅', '돌격 파쇄': '돌격', '붙어 싸우기': '돌격' };
+    const better = (t, y) => {
+      const chip = t.chip || CHIP_DEF[BY[t.head].type], heavy = n => SIM.loadOf(buildOf(n)).over > 0;
+      if (y[2] === '이족' && heavy({ ...t, legs: LB })) y = ['order', '이 무장은 이족에 실으면 하중을 넘겨 더 느려져요. 하체는 두고, 거리를 벌리는 성향과 긴급 회피로 덜 맞아 보세요.', '거리 두기'];
+      if (y[2] === '대구경 포' && t.legs === LB) y = [y[0], y[1] + ' 이족에는 무거우니 캐터필러와 함께 달아요.', y[2]];
+      if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '성향은 이미 그렇게 맞춰져 있어요. 무기를 먼저 노리는 성향으로 바꿔 상대 화력부터 줄여 보세요.', '무기 먼저'];
+      return y; };
     const li = Math.max(0, r.last), rs = [], used = new Set();
-    for (const [re, slot, ttl, tip, hint] of FIX) { if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = has ? ALT[hint] : [slot, tip || x.tip || '', hint]; if (used.has(y[0])) continue; used.add(y[0]); rs.push({ ...x, slot: y[0], ia, title: ttl(x.title), tip: y[1], hint: y[2] }); }
+    for (const [re, slot, ttl, tip, hint] of FIX) { if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint]); if (used.has(y[0])) continue; used.add(y[0]); rs.push({ ...x, slot: y[0], ia, title: ttl(x.title), tip: y[1], hint: y[2] }); }
     const PART = (k, T0) => k === 'legs' ? T0.legs : k === 'weapon' ? T0.weps[0].name : T0.head, GO = { legs: '하체 바꾸기', head: '머리 바꾸기', order: '성향 칩 바꾸기', weapon: '무기 바꾸기' };
     const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `성향 칩 · ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지 카이팅'])[1]}` : PART(k, T0);
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
