@@ -1,0 +1,59 @@
+diff --git a/prototype/assembly-3d.html b/prototype/assembly-3d.html
+index 9459898..3632e9d 100644
+--- a/prototype/assembly-3d.html
++++ b/prototype/assembly-3d.html
+@@ -1284,15 +1284,18 @@ function nodeOff3(R,G,p,mass,kick,spin){const ch=new T.Group();new T.Box3().setF
+  const C=hitKick3(R,G,ch,1.3);C.v.multiplyScalar(kick);C.r.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(spin);C.mass=mass;chunkAdd3(C);return[p,C]}
+ function nodeBack3([p,C]){chunkDel3(C);restorePlate(p);p.traverse(o=>o.layers.enableAll());B3.scene.remove(C.m);B3.chunks=B3.chunks.filter(c=>c!==C)}
+ function platesBack3(G){(G.off||[]).forEach(nodeBack3);G.off=null}
+-// 기준 하체 완파: 이족은 카메라 쪽 무릎 아래가 통째로 떨어져 한 다리로 버팀, 캐터필러는 남은 장갑판이 모두 떨어짐(차체는 그대로)
+-function stdLegBreak3(R,G){const K=['knee_L','knee_R'].map(n=>G.g.getObjectByName(n)).filter(Boolean),z=o=>o.getWorldPosition(new T.Vector3()).z;if(K.length)G.legOff=nodeOff3(R,G,K.sort((a,b)=>z(b)-z(a))[0],14,3.2,9)}
++// 기준 하체 완파: 이족은 카메라 쪽 무릎 아래가 통째로 떨어져 한 다리로 버팀. 캐터필러는 카메라 쪽 궤도(track_ 노드 3조각)가 끊겨 흩어지고 차체가 그쪽으로 주저앉음(바퀴는 남음)
++function stdLegBreak3(R,G){const N=(...a)=>a.map(n=>G.g.getObjectByName(n)).filter(Boolean),z=o=>new T.Box3().setFromObject(o).getCenter(new T.Vector3()).z,off=G.legOff=[];
++ const K=N('knee_L','knee_R');if(K.length){off.push(nodeOff3(R,G,K.sort((a,b)=>z(b)-z(a))[0],14,3.2,9));return}
++ const E=N('track_L_1','track_R_1');if(!E.length)return;const side=E.sort((a,b)=>z(b)-z(a))[0].name.slice(0,8);for(const p of N(side+'0',side+'1',side+'2'))off.push(nodeOff3(R,G,p,9,1.5,5));
++ const g=G.g;G.sag={p:g.position.clone(),q:g.quaternion.clone()};const w=g.parent.getWorldQuaternion(new T.Quaternion()),ax=new T.Vector3(1,0,0).applyQuaternion(w.invert());g.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(ax,.05));g.position.y-=.045}
+ function glbDamage3(R,q,l,was){const G=R.glb&&R.glb[q];if(!G)return;
+  if(l>was)platesOff3(R,G,l===2);else if(l===0)platesBack3(G);
+  if(l>=1&&!G.dark){G.dark=1;for(const[m]of G.cols){m.color.multiplyScalar(.5);m.roughness=Math.min(1,m.roughness+.3)}}
+  if(l===0&&G.dark){G.dark=0;for(const[m,c,r]of G.cols){m.color.copy(c);m.roughness=r}}
+  // 완파: 머리·무기는 모델이 떨어져 나감. 하체는 떼면 몸이 뜨므로 모델을 남기고 더 시커멓게 + 금속 파편만 튐. 옛 코드 도형은 다시 보이지 않게 함
+  if(l===2&&was<2){if(q===1){G.wreck=1;P3.by[G.name]&&P3.by[G.name].std?stdLegBreak3(R,G):legBreak3(R,G);shards3(R,G,6)}else glbOff3(R,G)}
+- if(l<2&&was===2){if(q===1){if(G.wreck){G.wreck=0;if(G.legOff){nodeBack3(G.legOff);G.legOff=null}legFix3(G)}}else glbBack3(R,G)}}
++ if(l<2&&was===2){if(q===1){if(G.wreck){G.wreck=0;if(G.legOff){G.legOff.forEach(nodeBack3);G.legOff=null}if(G.sag){G.g.position.copy(G.sag.p);G.g.quaternion.copy(G.sag.q);G.sag=null}legFix3(G)}}else glbBack3(R,G)}}
+ // 하체 완파: Tripo 하체 모델을 카메라 쪽 절반(앞다리·한쪽 궤도)과 나머지로 갈라, 그 절반만 Tripo 조각 그대로 떨어져 나감(어제 기체 시안의 '조각 떨어짐'과 같은 방식)
+ function legBreak3(R,G){G.g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(G.g),cz=bx.getCenter(new T.Vector3()).z,v=new T.Vector3(),sub=(g,idx)=>{const n=new T.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(idx);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return n};
+  const meshes=[];G.g.traverse(o=>{if(o.isMesh&&!o.userData.outline&&o.geometry.index)meshes.push(o)});const off=[];G.split=[];
+diff --git a/prototype/team-paint.js b/prototype/team-paint.js
+index 8e38569..2412042 100644
+--- a/prototype/team-paint.js
++++ b/prototype/team-paint.js
+@@ -12,12 +12,13 @@ export const TEAM={
+ };
+ const NAVY_LUM=0.146*0.3+0.182*0.59+0.259*0.11;
+ const HSV=`vec3 tp_hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+-uniform vec3 tpPaint;uniform vec3 tpAccent;uniform float tpOn;`;
++uniform vec3 tpPaint;uniform vec3 tpBase;uniform vec3 tpAccent;uniform float tpOn;`;
+ const MAPF=`#include <map_fragment>
+-  {vec3 c=diffuseColor.rgb;vec3 cs=pow(max(c,vec3(0.)),vec3(1./2.2));vec3 hs=tp_hsv(cs);float hue=hs.x*360.;
++  {vec3 dk=min(diffuse/max(tpBase,vec3(1e-3)),vec3(1.));   // 파손 그을림(재질 색을 어둡게 한 만큼)은 칠을 바꾼 뒤에 곱함: 밝기 상한에 묻히지 않게
++   vec3 c=diffuseColor.rgb/max(dk,vec3(1e-3));vec3 cs=pow(max(c,vec3(0.)),vec3(1./2.2));vec3 hs=tp_hsv(cs);float hue=hs.x*360.;
+    float w=smoothstep(0.14,0.24,hs.y)*smoothstep(185.,200.,hue)*(1.-smoothstep(255.,270.,hue));
+    float lum=dot(cs,vec3(0.3,0.59,0.11));vec3 nc=pow(clamp(tpPaint*clamp(lum/${NAVY_LUM.toFixed(4)},0.,2.4),0.,1.),vec3(2.2));
+-   diffuseColor.rgb=mix(c,nc,w*tpOn);}`;
++   diffuseColor.rgb=mix(c,nc,w*tpOn)*dk;}`;
+ const EMF=`#include <emissivemap_fragment>
+   {vec3 e=totalEmissiveRadiance;float mx=max(e.r,max(e.g,e.b));if(mx>0.02){vec3 hs=tp_hsv(pow(e/mx,vec3(1./2.2)));float hue=hs.x*360.;
+    float w=smoothstep(0.25,0.4,hs.y)*smoothstep(160.,175.,hue)*(1.-smoothstep(215.,230.,hue));
+@@ -26,9 +27,9 @@ const isNavy=col=>{const c=col.clone().convertLinearToSRGB(),hsl={};c.getHSL(hsl
+ export function patchMaterial(mat,team,{clone=true}={}){
+  const t=typeof team==='string'?TEAM[team]:team;const m=clone?mat.clone():mat;m.userData.team=t;
+  if(!m.map){if(m.color&&isNavy(m.color)){const c=m.color.clone().convertLinearToSRGB();const k=Math.min(2.4,(c.r*0.3+c.g*0.59+c.b*0.11)/NAVY_LUM);m.color.setRGB(...t.paint.map(v=>Math.min(1,v*k)),T.SRGBColorSpace)}return m}
+- const prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):()=>'';
++ const base=new T.Vector3(m.color.r,m.color.g,m.color.b),prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):()=>'';
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
+-  sh.uniforms.tpPaint={value:new T.Vector3(...t.paint)};sh.uniforms.tpAccent={value:new T.Vector3(...t.accent)};sh.uniforms.tpOn={value:1};
++  sh.uniforms.tpBase={value:base};sh.uniforms.tpPaint={value:new T.Vector3(...t.paint)};sh.uniforms.tpAccent={value:new T.Vector3(...t.accent)};sh.uniforms.tpOn={value:1};
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+HSV).replace('#include <map_fragment>',MAPF).replace('#include <emissivemap_fragment>',EMF)};
+  m.customProgramCacheKey=()=>prevKey()+'|tp_'+t.paint.join()+t.accent.join();m.needsUpdate=true;
+  return m}

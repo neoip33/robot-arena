@@ -1,0 +1,5 @@
+// 표면 깊이 재기: depth.mjs file axis(+x,-z..) u0,u1,v0,v1  → 그 창 안에서 바깥쪽 표면 위치 통계
+import {NodeIO} from '@gltf-transform/core';const [f,...q]=process.argv.slice(2);const d=await new NodeIO().read(f);const P=[];
+for(const n of d.getRoot().listNodes()){const m=n.getMesh();if(!m||/armor|_part/.test(n.getName()))continue;const M=n.getWorldMatrix();for(const p of m.listPrimitives()){const a=p.getAttribute('POSITION'),v=[];for(let i=0;i<a.getCount();i++){a.getElement(i,v);P.push([0,1,2].map(k=>M[k]*v[0]+M[4+k]*v[1]+M[8+k]*v[2]+M[12+k]))}}}
+for(const s of q){const [ax,r]=s.split(':');const k='xyz'.indexOf(ax[1]),sg=ax[0]==='-'?-1:1,[u,v]=[0,1,2].filter(i=>i!==k);const R=r.split(',').map(Number);const G=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const du=(R[1]-R[0])/3,dv=(R[3]-R[2])/3;const w=P.filter(p=>p[u]>=R[0]+i*du&&p[u]<R[0]+(i+1)*du&&p[v]>=R[2]+j*dv&&p[v]<R[2]+(j+1)*dv).map(p=>p[k]*sg);G.push(w.length?Math.max(...w).toFixed(3):'-')}
+ console.log(s,'[u열마다 v 아래→위]',G.slice(0,3).join(' '),'|',G.slice(3,6).join(' '),'|',G.slice(6).join(' '))}

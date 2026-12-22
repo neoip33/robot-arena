@@ -151,3 +151,6 @@ Tripo 결과물 크기를 맞추는 기준. 계산식: mock/load-calc.py. 게임
 - 체험판 완성 전까지 Tripo 추가 생성·재시도 0 (윤호 13:20 지시문).
 - [코드 장갑판 2026-12-22] tools/armor/armor-kit.js(ExtrudeGeometry: 45° 베벨, 육각 윤곽, 어두운 테두리 바탕판, 겹친 작은 판, 볼트, 슬릿, 주황 표식, 옆·뒤 클립). build2.html에서 무릎(이족)·어깨(body-2)·캐터필러 스커트 3장+앞 경사판을 만들고 merge.mjs로 GLB에 구움. Tripo 판(허벅지·정강이, placeholder/armor/)과 함께 씀.
 - [2026-12-22 2차 점검] body-2는 기준 자체라 어깨판만 덧댐. 대구경 포 cannon-1에 코드 판 armor_cannon_side(바깥 옆, 둥근 축 덮개 가림)·armor_cannon_top(위 꺾인 판) 추가, 원본 cannon-1-noarmor.glb.
+- [2026-12-22 16시 머리·무기·궤도] 노드 규칙: armor_*=떼어지는 판, track_L/R_0·1·2=떼어지는 궤도 조각(앞·가운데·뒤), cap_*·trim_*=안 떼어짐. 추가한 판: 렌즈 머리 armor_headside_L/R·armor_crown, 장갑 머리 armor_headside_L/R·armor_headback, 다총열 armor_gun_side·armor_gun_drum, 대구경 포 armor_cannon_sleeve(포신 방열 덮개)+고정 고리 trim_barrel. 작은 판은 옆 클립 없이(clips:false), 모서리를 많이 자른 판(cut 0.28 이상)은 볼트를 안쪽으로.
+- 코드 판 재질 armor_paint는 512px 도장 그림(armor-kit.js paintMap: 얼룩·긁힘·닳은 모서리)이라 Tripo 표면과 같은 결로 보임. 재질별로 합쳐 판 1장 = 메시 3~4개.
+- 궤도 나누기: tools/belt.mjs(차체 윤곽과의 거리로 띠만 고름, 바퀴 원판 제외). 게임 완파 처리와 파손 그을림 수정은 tools/track-wreck.patch.
