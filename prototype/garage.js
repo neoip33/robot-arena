@@ -470,6 +470,11 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const WANT = { '거리 두기': '카이팅', '돌격 파쇄': '돌격', '붙어 싸우기': '돌격' };
     const better = (t, y) => {
       const chip = t.chip || CHIP_DEF[BY[t.head].type], heavy = n => SIM.loadOf(buildOf(n)).over > 0;
+      // 무기 둘이 다 부서졌을 때: 탄이 튕겨서 졌으면 포부터, 아니면 캐터필러. 이족과 캐터필러를 번갈아 권하지 않음
+      if (y[2] === '다른 하체') {
+        if (!big2(t) && (r.reasons || []).some(q => /튕겼/.test(q.title))) y = ['weapon', '무기는 이미 둘인데 탄이 정면 장갑(92mm)에 튕겨 오래 맞았어요. 한쪽을 대구경 포(관통 167)로 바꿔 먼저 쓰러뜨리세요.', '대구경 포'];
+        else if (t.legs === LT) y = ['order', '무기는 이미 둘이고 하체도 튼튼한 쪽이에요. 거리를 벌리는 성향으로 바꿔 덜 맞아 보세요.', '거리 두기'];
+        else y = ['legs', '무기는 이미 둘이에요. 더 오래 버티는 캐터필러로 바꿔 보세요.', '캐터필러']; }
       if (y[2] === '이족' && heavy({ ...t, legs: LB })) y = ['order', '이 무장은 이족에 실으면 하중을 넘겨 더 느려져요. 하체는 두고, 거리를 벌리는 성향과 긴급 회피로 덜 맞아 보세요.', '거리 두기'];
       if (y[2] === '대구경 포' && t.legs === LB) y = [y[0], y[1] + ' 이족에는 무거우니 캐터필러와 함께 달아요.', y[2]];
       if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '성향은 이미 그렇게 맞춰져 있어요. 무기를 먼저 노리는 성향으로 바꿔 상대 화력부터 줄여 보세요.', '무기 먼저'];
