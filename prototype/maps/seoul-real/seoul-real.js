@@ -6,6 +6,7 @@
 // 라이선스: 건물·도로·하천 © OpenStreetMap contributors (ODbL 1.0) — 게임 크레딧에 표기할 것(README)
 import { makeKit } from '../kit/map-kit.js';
 import { makeOccupation, MEND } from '../kit/occupation.js';
+import { makeStreetKit } from '../kit/street-kit.js';
 
 export async function buildSeoulReal(THREE, opt = {}) {
   const J = async u => (await fetch(u)).json();
@@ -24,6 +25,8 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const toField = ([x, z]) => { const [s, t] = toStreet(x, z); return [+(s - FS).toFixed(2), +(t - FT).toFixed(2)]; };
   const [FX, FZ] = toWorld(FS, FT);
   /* 변형이 비우라고 한 네모(거리 좌표) 안의 건물은 뺌: 보수가 밀어 버린 빈터 */ if (VR && VR.clear) { const [a, b, c, d] = VR.clear; data = { ...data0, near: data0.near.filter(q => !q.p.every(v => { const [s, t] = toStreet(...v); return s > a && t > b && s < c && t < d; })) }; }
+  /* 도로 전장: 북쪽 길가 첫 줄은 손으로 만든 가게 줄로 바꿔 끼움(골목·물길 자리는 그대로 비움). 그 뒤 실제 건물은 어두운 배경 실루엣 */
+  if (STREET) data = { ...data, near: data.near.filter(q => { const P = q.p.map(v => toStreet(...v)); return !(P.some(([s, t]) => t > -46 && t < 0 && Math.abs(s - FS) < 66)) && !P.every(([, t]) => t > 70) && !(q.h < 26 && P.every(([, t]) => t < -130)); }) };   // 첫 줄에 가려 안 보이는 먼 낮은 건물도 뺌
   const root = new THREE.Group(); root.name = 'seoulReal';
   const shift = new THREE.Group(); shift.position.set(-FS, -FY, -FT); root.add(shift);                 // 거리 좌표
   const rot = new THREE.Group(); rot.rotation.y = SA; shift.add(rot); const world = new THREE.Group(); world.position.set(-SO[0], 0, -SO[1]); rot.add(world);   // 실제 좌표
@@ -34,7 +37,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const SLIT = WX.signLit ?? 3, WET = WX.wet ?? 1;   // 켜진 간판 비율(5칸 중), 바닥에 비친 빛 세기
   // 수표교 서쪽은 하천이 조금씩 북쪽으로 휨: 거리 좌표로 놓는 난간 쪽 소품을 그만큼 옮김
   const bend = s => s > -10 ? 0 : s > -80 ? (s + 10) * .028 : -1.96 + (s + 80) * .06;
-  const LIT = occ ? (night ? .06 : .02) : night ? .32 : .1, LAMP = WX.lamp ?? (occ ? (night ? 0xffe2b0 : MEND.cold) : 0xffd8a0), occN = occ && night;   /* 점령된 밤: 창은 거의 꺼지고 가로등·일부 간판만 */
+  const LIT = STREET ? .2 : occ ? (night ? .06 : .02) : night ? .32 : .1, LAMP = WX.lamp ?? (occ ? (night ? 0xffe2b0 : MEND.cold) : 0xffd8a0), occN = occ && night;   /* 점령된 밤: 창은 거의 꺼지고 가로등·일부 간판만 */
 
   const sky = K.sky(groups.sky, WX.sky ? WX.sky : night
     ? { top: 0x04080f, mid: 0x0c1626, horizon: 0x2a3048, ground: 0x0a0c10, sunDir: [.3, .1, -1], sunColor: 0x2a2a3a, sunSize: 2, sunGlow: .2, stars: .25, clouds: .4, cloudColor: 0x1a2030 }
@@ -55,7 +58,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const texMat = (tex, o = {}) => new THREE.MeshToonMaterial({ map: tex, gradientMap: K.grad, vertexColors: !!o.vc, color: o.color ?? 0xffffff, side: o.side ?? THREE.FrontSide });
 
   // ── 바닥: 보도(넓은 판, 하천 골은 구멍) + 실제 도로 + 차선 ──
-  const sideTex = K.groundTex('concrete', { color: occN ? 0x4c566a : night ? 0x5c5e64 : 0x9a9892, panels: 10, seed: 41 }); sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
+  const sideTex = K.groundTex('concrete', { color: STREET ? 0x3b4454 : occN ? 0x4c566a : night ? 0x5c5e64 : 0x9a9892, panels: 10, seed: 41 }); sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
   const asphTex = K.groundTex('asphalt', { color: night ? 0x1c2129 : 0x2b2f35, seed: 42 }); asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
   const RG = 520, square = [[-RG, -RG], [RG, -RG], [RG, RG], [-RG, RG]];
   G.add(new THREE.Mesh(flatGeo([square, ...data.channel.map(p => p[0])], 0, 3), texMat(sideTex)));
@@ -118,12 +121,12 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const dim = WX.dim ?? (occN ? .5 : occ ? .62 : night ? .5 : .9);   // 배경은 로봇보다 어둡게
   const wallGeo = Object.fromEntries(KINDS.map(k => [k, []])), storeGeo = [], roofGeo = [], roofTops = [];
 
-  for (const b of data.near) { const p = b.p, n = p.length, H = b.h, y0 = b.mh || 0, tint = TINT[b.k][Math.floor(b.s * TINT[b.k].length)].map((v, k) => v * dim * (occN ? [.7, .8, 1.05][k] : 1));   /* 점령된 밤: 갈색 빼고 남색으로 */
+  for (const b of data.near) { const p = b.p, n = p.length, H = b.h, y0 = b.mh || 0, tint = TINT[b.k][Math.floor(b.s * TINT[b.k].length)].map((v, k) => v * dim * (STREET ? [.34, .44, .66][k] : occN ? [.7, .8, 1.05][k] : 1));   /* 점령된 밤: 갈색 빼고 남색으로 */
     const ground = (b.k === 'shop' || b.k === 'old' || (b.k === 'office' && b.s < .5)) && y0 === 0 && H > 6;
     const pos = [], uv = [], col = [], sp = [], su = [], sc = []; let acc = b.s * 40;
     for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0), ya = ground ? 4 : y0, u0 = acc / 12, u1 = (acc + L) / 12; acc += L;
       pos.push(x0, ya, z0, x1, ya, z1, x1, H, z1, x0, ya, z0, x1, H, z1, x0, H, z0); const va = ya / 13.6, vb = H / 13.6; uv.push(u0, va, u1, va, u1, vb, u0, va, u1, vb, u0, vb); for (const lo of [1, 1, 0, 1, 0, 0]) { const m = lo ? (ya < 1 ? .55 : .8) : 1; col.push(tint[0] * m, tint[1] * m, tint[2] * m); }
-      if (ground) { const v0 = 0, v1 = 1, a = acc / 16; sp.push(x0, 0, z0, x1, 0, z1, x1, 4, z1, x0, 0, z0, x1, 4, z1, x0, 4, z0); su.push((acc - L) / 16, v0, a, v0, a, v1, (acc - L) / 16, v0, a, v1, (acc - L) / 16, v1); for (let k = 0; k < 6; k++) sc.push(dim, dim, dim); } }
+      if (ground) { const v0 = 0, v1 = 1, a = acc / 16; sp.push(x0, 0, z0, x1, 0, z1, x1, 4, z1, x0, 0, z0, x1, 4, z1, x0, 4, z0); su.push((acc - L) / 16, v0, a, v0, a, v1, (acc - L) / 16, v0, a, v1, (acc - L) / 16, v1); for (let k = 0; k < 6; k++) sc.push(...(STREET ? [dim * .3, dim * .36, dim * .5] : [dim, dim, dim])); } }
     // 바깥쪽을 보게(다각형이 시계 방향이면 뒤집힘)
     let area = 0; for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n]; area += x0 * z1 - x1 * z0; }
     const fix = (P, U, C) => { if (area > 0 && C) for (let i = 0; i < C.length; i += 9) for (let k = 0; k < 3; k++) { const t = C[i + 3 + k]; C[i + 3 + k] = C[i + 6 + k]; C[i + 6 + k] = t; }
@@ -161,7 +164,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const hashS = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const style = t => { const bg = (occN ? SBG_LIT : SBG)[hashS(t) % (occN ? SBG_LIT : SBG).length], light = bg === '#f0e6c8' || bg === '#e8e8e0' || bg === '#d89a1a'; return occ && !(occN && hashS(t) % 5 < SLIT) ? ['#1a1c20', '#4a4a52'] : [bg, light ? (hashS(t) % 2 ? '#a0201a' : '#1a2a5a') : (hashS(t) % 3 ? '#f4f0e8' : '#ffd24a')]; };
   const gl = occ ? (occN ? 6 : 0) : night ? 8 : 1.5, litSign = t => !occ || (occN && hashS(t) % 5 < SLIT);
-  { let si = 0; for (const b of data.near) { if (b.k === 'apt') continue; const p = b.p, n = p.length; let cx = 0, cz = 0; for (const v of p) { cx += v[0]; cz += v[1]; } cx /= n; cz /= n; if (Math.hypot(cx - FX, cz - FZ) > 160) continue;
+  { let si = 0; for (const b of data.near) { if (b.k === 'apt') continue; const p = b.p, n = p.length; if (STREET && toStreet(...p[0])[1] < 0 && Math.abs(toStreet(...p[0])[0] - FS) < 110) continue; let cx = 0, cz = 0; for (const v of p) { cx += v[0]; cz += v[1]; } cx /= n; cz /= n; if (Math.hypot(cx - FX, cz - FZ) > 160) continue;
     let area = 0; for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n]; area += x0 * z1 - x1 * z0; }
     const floors = b.k === 'glass' ? 1 : Math.max(1, Math.min(5, Math.floor(b.h / 3.4) - 1));
     for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0); if (L < 4) continue;
@@ -227,9 +230,9 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const poleScreen = (s, y, t, w, h, k, ry) => { box(SG, .3, y - h / 2, .3, s, 0, t, iron); return [s, y, t, w, h, k, ry]; };
   const bedY = !BED ? 0 : 0;
   O.dress(SG, SG, ST, { boss: VR ? { name: opt.bossName || '어둑시니', x: FS + 14, y: 5.6, z: -43.5, w: 17, ry: 0, proj: [FS + 34, -20, 16] } : { name: opt.bossName || '어둑시니', x: FS, y: 15, z: 18.4, w: 7, ry: Math.PI, proj: [FS + 30, !BED ? -16 : 14, 16] },
-    screens: [poleScreen(FS - 26, 9, 17.6, 4, 2, 0, Math.PI), poleScreen(FS + 22, 10, 17.6, 4, 2, 2, Math.PI), poleScreen(FS - (VR && VR.theme === 'relay' ? 14 : 6), 10, -27.4, 5, 2.5, 1, 0), poleScreen(FS + 36, 8, -27.4, 3, 1.5, 3, 0)],
+    screens: [poleScreen(FS - 26, 9, 17.6, 4, 2, 0, Math.PI), poleScreen(FS + 22, 10, 17.6, 4, 2, 2, Math.PI), ...(STREET ? [poleScreen(FS + VR.screen, 8.6, -30.4, 3.6, 1.8, 1, 0)] : [poleScreen(FS - 6, 10, -27.4, 5, 2.5, 1, 0), poleScreen(FS + 36, 8, -27.4, 3, 1.5, 3, 0)])],
     barricades: STREET ? [[FS - FIELD.w / 2 - 7, FT, 21, Math.PI / 2], [FS + FIELD.w / 2 + 7, FT, 21, Math.PI / 2]] : [[FS - FIELD.w / 2 - 6, -20.5, 13, Math.PI / 2], [FS + FIELD.w / 2 + 6, -20.5, 13, Math.PI / 2], [FS - FIELD.w / 2 - 6, 15.6, 6, Math.PI / 2], [FS + FIELD.w / 2 + 6, 15.6, 6, Math.PI / 2]],
-    drones: VR ? { lantern: [[FS + 24, 17, -17]], market: [[FS - 22, 18, -16], [FS + 30, 19, 4]], relay: [[FS - 26, 17, -15], [FS - 4, 20, -19], [FS + 34, 18, -15]] }[VR.theme] : [[FS - 12, 16, -6], [FS + 18, 18, 6], [FS + 40, 20, -14]],
+    drones: VR ? [] : [[FS - 12, 16, -6], [FS + 18, 18, 6], [FS + 40, 20, -14]],
     lights: [[FS - 40, FS - 10, 6.4, -27.6], [FS + 6, FS + 38, 6.4, -27.6], [FS - 30, FS + 30, 6, 18.2]], banners: [[FS - 20, 4, -12.7], [FS + 20, 4, -12.7], [FS - 20, 4, 12.4, Math.PI], [FS + 20, 4, 12.4, Math.PI]] });
   if (occ && !STREET) for (const s of [FS - FIELD.w / 2 - 6, FS + FIELD.w / 2 + 6]) { const g = new THREE.Group(); g.position.y = -DEPTH + .3; SG.add(g); O.barricade(g, s, 0, 22, { ry: Math.PI / 2, lampParent: g }); }   // 물길 바닥도 막음
 
@@ -240,7 +243,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
       for (let i = 0; i < 7; i++) { const y = q() * 256, gr = g.createLinearGradient(0, y - 14, 0, y + 14); gr.addColorStop(0, 'rgba(120,150,200,0)'); gr.addColorStop(.5, 'rgba(120,150,200,.06)'); gr.addColorStop(1, 'rgba(120,150,200,0)'); g.fillStyle = gr; g.fillRect(0, y - 14, 256, 28); } }, { linear: true, repeat: true });
     const quad = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], put = (rings, y, tile, mat, name) => { const m = new THREE.Mesh(merge(rings.map(q => flatGeo([q], y, tile))), mat); m.name = name; shift.add(m); return m; };   // 카메라 앞 비우기 셰이더를 받지 않게 거리 묶음(SG) 밖에
     put([quad(x0, TN, x1, TS)], Y, 12, texMat(roadTex), 'road');
-    put([quad(x0, -31.5, x1, TN), quad(x0, TS, x1, TE)], Y + .13, 3, texMat(sideTex), 'walk');   // 인도와 난간 밑 턱
+    put([quad(x0, -44, x1, TN), quad(x0, TS, x1, TE)], Y + .13, 3, texMat(sideTex), 'walk');   // 인도와 난간 밑 턱
     const kerb = new THREE.MeshToonMaterial({ color: 0x6a7488, gradientMap: K.grad }); for (const t of [TN, TS]) box(shift, RX * 2, .15, .22, FS, Y, t, kerb);
     { const L = RX * 2, g = new THREE.PlaneGeometry(L, DEPTH); const uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * L / 4, uv.getY(i) * DEPTH / 2); const m = new THREE.Mesh(g, texMat(stoneTex, { color: 0x5a6c94 })); m.position.set(FS, -DEPTH / 2 + .1, TE); shift.add(m); }   // 덮은 노면의 앞면(물길 쪽 돌벽)
     // 난간: 굵은 기둥 + 위아래 가로대 + 살
@@ -257,6 +260,15 @@ export async function buildSeoulReal(THREE, opt = {}) {
     for (let x = -66; x <= 66; x += 19) { const s = FS + x, t = -27.4; box(SG, .2, 9, .2, s, 0, t, iron); box(SG, .14, .14, 2.6, s, 8.9, t + 1.2, iron); box(SG, .5, .16, 1, s, 8.76, t + 2.4, toon(0x2a2e34)); box(SG, .4, .05, .8, s, 8.7, t + 2.4, basic(LAMP)); K.glow(SG, s, 8.6, t + 2.6, 3.2, 2.2, LAMP, .75); K.pool(SG, s, t + 3.4, 11, 7, LAMP, .3, Y + .02); }
     // 젖은 노면에 길게 비친 간판 빛(뒤쪽 가장자리만)
     const RC = SLIT ? [0x38c8d8, 0xff5ab0, 0xffb040, 0x38c8d8, 0xff6a4a] : [0xff4a30, 0x5078c0]; for (let i = 0; i < 15; i++) { const x = -52 + i * 7.6 + (i * 37 % 5) * .5; K.pool(SG, FS + x, TN + 2.2 + (i % 3) * .4, .8, 5, RC[i % RC.length], Math.min(.4, .17 * WET), Y + .02); } }
+
+  // ── 도로 전장 뒷줄: 가게 줄, 갈래 물길과 아치 다리, 버스·승용차, 옥상 감시탑 ──
+  const beams = new THREE.Group(), beamTicks = []; beams.name = 'beams'; shift.add(beams);
+  if (STREET) { const Q = makeStreetKit(THREE, K), g = new THREE.Group(); g.position.set(FS, 0, 0); SG.add(g); const gb = new THREE.Group(); gb.position.x = FS; beams.add(gb); const [c0, c1] = VR.canal;
+    const row = Q.shopRow(g, { x0: -64, x1: 64, z: -32, seed: VR.seed, lit: SLIT === 0 ? (WX.id === '정전' ? 1 : 2) : Math.min(4, SLIT + 1), gaps: [[c0 - 3.4, c1 + 3.4], ...(VR.gaps || [])] });
+    Q.canal(g, { x0: c0, x1: c1, z0: -29.6, z1: -78, waterMat: texMat(waveTex), water: beams.parent === shift ? gb : g, bridge: 8 });
+    Q.bus(g, VR.bus, .2, -28.6, { num: ['271', '604', '153'][VR.seed % 3], on: SLIT > 0 }); for (const [x, c, ry] of VR.cars) Q.car(g, x, .2, -28.8, { color: c, ry });
+    const tall = row.filter(b => Math.abs(b.x) < 44), used = new Set(), sc = (b, f) => Math.abs(b.x - f) + b.H * 3, at = f => tall.reduce((a, b) => !used.has(b) && (used.has(a) || sc(b, f) < sc(a, f)) ? b : a);   // 화면 안에 탑이 다 보이게 낮은 건물을 먼저 고름
+    if (occ) for (const [f, dx, k] of VR.towers) { const b = at(f); if (used.has(b)) continue; used.add(b); beamTicks.push(Q.guardTower(g, gb, b.x, b.H, b.z - 5.5, { h: 4.4, aim: [b.x + dx, .5, -27.5], phase: k * 2.1 })); } }
 
   // ── 판별 꾸밈(부딪히지 않는 풍경): 전장 북쪽(게임 카메라에 보이는 쪽) 위주 ──
   if (VR) { const TH = VR.theme;
@@ -278,7 +290,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
 
   // ── 엄폐물(전장 안). 수치는 layout.covers ──
   const rub = [toon(0x8a8070), toon(0x6a6458), toon(0x4a4a4e), toon(0x9a8a78)];
-  const concA = toon(0x727a88), concB = toon(0x626b7a), concD = toon(0x4a5260), concY = toon(0xb8902e);
+  const concA = toon(0x5f6775), concB = toon(0x525b6a), concD = toon(0x4a5260), concY = toon(0xb8902e);
   const jerseyG = new Map(), jerseyBlock = (g, L, h, x, z, mat, ry = 0) => { const k = L.toFixed(2) + h.toFixed(2); let q = jerseyG.get(k); if (!q) { const sh = new THREE.Shape(); [[-.52, 0], [.52, 0], [.52, .16 * h], [.24, .42 * h], [.17, h], [-.17, h], [-.24, .42 * h], [-.52, .16 * h]].forEach((v, i) => i ? sh.lineTo(...v) : sh.moveTo(...v)); q = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }); q.translate(0, 0, -L / 2); q.rotateY(Math.PI / 2); jerseyG.set(k, q); }
     const m = new THREE.Mesh(q, mat); m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); return m; };
   const builders = {
@@ -336,10 +348,10 @@ export async function buildSeoulReal(THREE, opt = {}) {
       if (st >= 1) for (const z of [-.12, .12]) K.cracks(g, -w * .3, h * .55, z, 1.4, .8); },
     // 연료 드럼통 더미: 아래 넷 + 위 하나. 빨간 통이 섞여 있어 다 부서지면 터짐
     drums(g, c, st, rr) { const cols = [0xa8302a, 0x2e5288, 0xa8302a, 0x5a6470, 0xd08a2a], rim = toon(0x2a2e34); K.blob(g, 0, 0, 2.8, 3.2, .45);
-      if (st === 3) { K.decal(g, 'scorch', 0, 0, 4.4, 4.4); for (const [x, z, r] of [[-.8, .9, .4], [.9, -.7, 1.7]]) cyl(g, .33, .33, 1, x, .33, z, toon(0x26262a), 10, { rz: Math.PI / 2, ry: r }); return; }
-      const P = [[-.45, -.75, 0], [.45, -.7, 0], [-.4, .1, 0], [.5, .15, 0], [-.1, .95, 0]]; P.forEach(([x, z], i) => { if (st === 2 && i > 2) { cyl(g, .33, .33, 1, x * 1.5, .33, z, toon(K.shade(cols[i], .6).getHex()), 10, { rz: Math.PI / 2, ry: i }); return; }
+      if (st === 3) { K.decal(g, 'scorch', 0, 0, 4.4, 4.4); for (const [x, z, r] of [[-.8, .9, .4], [.9, -.7, 1.7]]) cyl(g, .33, .33, 1, x, -.17, z, toon(0x26262a), 10, { rz: Math.PI / 2, ry: r }); return; }
+      const P = [[-.45, -.75, 0], [.45, -.7, 0], [-.4, .1, 0], [.5, .15, 0], [-.1, .95, 0]]; P.forEach(([x, z], i) => { if (st === 2 && i > 2) { cyl(g, .33, .33, 1, x * 1.5, -.17, z, toon(K.shade(cols[i], .6).getHex()), 10, { rz: Math.PI / 2, ry: i }); return; }
         cyl(g, .36, .36, 1.1, x, 0, z, toon(st ? K.shade(cols[i], .75).getHex() : cols[i]), 12); for (const y of [.34, .72, 1.08]) cyl(g, .385, .385, .05, x, y, z, rim, 12); });
-      if (st < 2) cyl(g, .34, .34, 1, .02, 1.46, -.3, toon(cols[4]), 12, { rz: Math.PI / 2, ry: .3 }); },
+      if (st < 2) cyl(g, .34, .34, 1, .02, .96, -.3, toon(cols[4]), 12, { rz: Math.PI / 2, ry: .3 }); },
     // 점령군 감시 초소: 네 다리 위 상자 초소 + 탐조등. 반파면 기울고 불이 꺼짐
     sentry(g, c, st, rr) { const [w, h, d] = c.size, leg = toon(0x3a424e), hull = toon(0x5a626e), blk = toon(0x1a1c20), warn = basic(MEND.orange); K.blob(g, 0, 0, w + 1, d + 1, .45);
       if (st === 3) { K.rubble(g, { w: w + .6, d: d + .6, h: .7, n: 14, mats: [hull, leg, blk], rr, size: .7 }); K.decal(g, 'scorch', 0, 0, 4, 4); return; }
@@ -473,7 +485,8 @@ export async function buildSeoulReal(THREE, opt = {}) {
     : { background: 0x7a6a8a, fog: { color: 0xb09a96, near: 180, far: 950, backdropFar: 2600 }, lighting: { key: { c: 0xffc488, i: 2.2, dir: [-10, 6, 6] }, fill: { c: 0x9aa8e0, i: 1.0, dir: [6, 5, -8] }, amb: { c: 0x8a8a9e, i: .85 } } };
   // 게임은 기준 조명(흰빛)을 그대로 쓰므로, 변형의 빛을 "원래 점령된 밤 대비 몇 배"(빛깔별)로 알려 줌. 너무 튀지 않게 .5~1.7배로 묶음
   const lightTint = !WX.env ? null : (() => { const base = { key: [0xa0b4ec, 1.25], fill: [0xffa860, .42], amb: [0x30406a, .95] }, out = {}; for (const k in base) { const a = new THREE.Color(env.lighting[k].c), b = new THREE.Color(base[k][0]); out[k] = ['r', 'g', 'b'].map(c => Math.min(1.7, Math.max(.5, Math.sqrt(a[c] * env.lighting[k].i / (b[c] * base[k][1]))))); } return out; })();
-  const tick = dt => { waveTex.offset.x += dt * .01; sky.tick(dt); if (rainU) rainU.t.value = (rainU.t.value + dt) % 1000; };
+  let beamT = 0;
+  const tick = dt => { waveTex.offset.x += dt * .01; sky.tick(dt); if (beamTicks.length) { beamT += dt; for (const f of beamTicks) f(beamT); } if (rainU) rainU.t.value = (rainU.t.value + dt) % 1000; };
   const setQuality = q => { BD.visible = q !== '낮음'; D.visible = q !== '낮음'; };
   // 게임 판정용: 전장 좌표(원점 = 전장 가운데 바닥, x = 청계천 따라 동쪽, z = 남쪽)
   const hw = FIELD.w / 2, hh = FIELD.h / 2, near = ([x, z], m) => Math.abs(x) < hw + m && Math.abs(z) < hh + m;
