@@ -1448,12 +1448,14 @@ function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',n
  const p=new T.Points(g,m);p.frustumCulled=false;p.layers.set(L3);p.userData.list=[];return p}
 let P3A=null,P3S=null;
 function part3(sys,o){if(sys.userData.list.length<PMAX)sys.userData.list.push(o)}
-const COLS={spark:[[1,.95,.7],[1,.6,.12]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.97,.85],[1,.5,.15]],chem:[[.85,1,.8],[.25,.75,.3]],blue:[[.8,.9,1],[.35,.6,1]],white:[[1,1,1],[.6,.65,.7]]};
+const COLS={spark:[[1,.95,.7],[1,.6,.12]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.97,.85],[1,.5,.15]],blast:[[1,.72,.32],[.95,.34,.08]],chem:[[.85,1,.8],[.25,.75,.3]],blue:[[.8,.9,1],[.35,.6,1]],white:[[1,1,1],[.6,.65,.7]]};
 function burst3(x,y,z,n,kind){for(let i=0;i<n;i++){const a=Math.random()*6.28,u=Math.random()*2-1,s=(kind==='debris'?2:3)+Math.random()*4;
  part3(P3A,{x,y,z,vx:Math.cos(a)*Math.sqrt(1-u*u)*s,vy:Math.abs(u)*s+1,vz:Math.sin(a)*Math.sqrt(1-u*u)*s,g:-9,t:0,life:.25+Math.random()*.35,size:.07+Math.random()*.05,col:COLS[kind==='debris'?'spark':kind]||COLS.spark})}}
 function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:1.6,col:dark?[[.34,.35,.38],[.2,.21,.23]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.32:.3})}   // 2026-12-22 윤호 '검정 그림자' 지적: 검은 연기가 로봇을 덮지 않게 짙은 회색·옅게
 function boom3(x,y,z,r,kind){phyBlast3(x,y,z,r*2.4,r*5);if(r>=.8&&B3)B3.bloomDip=.45;const c=kind==='화학'?COLS.chem:COLS.boom;light3({x,y:y+.3,z},kind==='화학'?0x8dff7a:0xff9a40,r*32,.4);
- for(let i=0;i<14;i++)part3(P3A,{x:x+(Math.random()-.5)*r*.6,y:y+(Math.random()-.5)*r*.6,z:z+(Math.random()-.5)*r*.4,vx:(Math.random()-.5)*r,vy:(Math.random())*r,vz:(Math.random()-.5)*r,g:0,t:0,life:.35+Math.random()*.2,size:r*(.6+Math.random()*.6),grow:.8,col:c});
+ // 큰 폭발은 더하기 빛 14개가 한곳에 겹쳐 흰 덩어리로 기체를 덮었음: 넓게 흩고 한 겹을 옅게, 색은 주황부터(파편·흔들림·물리는 그대로)
+ const bg=r>=.5,sp=bg?1.5:.6,bc=bg&&c===COLS.boom?COLS.blast:c;
+ for(let i=0;i<14;i++)part3(P3A,{a:bg?.3:1,x:x+(Math.random()-.5)*r*sp,y:y+(Math.random()-.5)*r*sp,z:z+(Math.random()-.5)*r*.4,vx:(Math.random()-.5)*r,vy:(Math.random())*r,vz:(Math.random()-.5)*r,g:0,t:0,life:.35+Math.random()*.2,size:r*(bg?.4+Math.random()*.5:.6+Math.random()*.6),grow:.8,col:bc});
  for(let i=0;i<6;i++)smoke3(x+(Math.random()-.5)*r,y+(Math.random()-.5)*r*.5,z,1,r*.7,1.4);burst3(x,y,z,Math.round(10+r*14),kind==='화학'?'chem':'spark');FLASH3=Math.max(FLASH3,Math.min(1,r*.5))}
 function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.position.array,C=sys.geometry.attributes.col.array,Z=sys.geometry.attributes.size.array;let n=0;
  sys.userData.list=L.filter(p=>{p.t+=dt;if(p.t>p.life)return false;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.02){p.y=.02;p.vy*=-.3;p.vx*=.6;p.vz*=.6}
