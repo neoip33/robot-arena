@@ -1,56 +1,80 @@
 /* 3D 전투 소리 (Web Audio). 배정표 = assets/sounds/sound-map.json (음향 스레드가 관리, 파일 이름은 바뀌지 않음)
- SND.play('shot.소구경',{pan,far}) 한 번 재생 · SND.loop(id,key,on,{rate}) 반복 소리 켜고 끄기 · SND.music('battle') 배경 음악
+ SND.play('shot.소구경',{pan,far}) 한 번 재생 · SND.loop(id,key,on,{rate}) 반복 소리 켜고 끄기 · SND.music('battle') 배경 음악 · SND.musicNext(역할) 지금 곡(한 번짜리)이 끝나면 이어서
  규칙(sound-map rules): 동시 최대 16개, 키마다 max개, ×2·×4 배속이면 같은 키 0.06초 안 재호출 무시·발걸음/탄피 끔.
+ 소리가 겹쳐도 찌그러지지 않게 마지막에 제한기(limiter)를 둠. 점검: node tools/sound/play_check.js
  브라우저는 사용자가 한 번 누른 뒤에만 소리를 낼 수 있어서, 3D 전투 버튼을 누를 때 init()을 부름 */
 (function () {
   const BASE = (window.SND_BASE || '../assets/sounds/');
   const st = JSON.parse(localStorage.getItem('ra_snd') || '{"on":true,"vol":0.8}');
-  const S = { ctx: null, map: null, buf: {}, loading: {}, voices: [], last: {}, loops: {}, mus: null, musRole: null, speed: 1, on: st.on, vol: st.vol, ext: 'ogg', ready: false };
+  const S = { ctx: null, map: null, buf: {}, loading: {}, voices: [], last: {}, loops: {}, mus: null, musRole: null, musN: 0, after: null, raw: {}, wait: [], speed: 1, on: st.on, vol: st.vol, ext: 'ogg', ready: false };
   function save() { localStorage.setItem('ra_snd', JSON.stringify({ on: S.on, vol: S.vol })); }
+  const bytes = url => S.raw[url] || (S.raw[url] = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }));
+  const getMap = () => S.mapP || (S.mapP = fetch(BASE + 'sound-map.json').then(r => r.json()).catch(() => { S.mapP = null; return null; }));
+  const LATER = /^(nation|yokai|gacha|merge|crowd|amb|base|ai|tree)\./;   // 지금 화면들이 안 쓰는 소리는 처음에 받지 않고, 부를 때 받음
+  const oggOK = () => new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+  // 첫 클릭 전에 미리 받아 두기(소리는 안 냄): 첫 버튼 소리와 첫 곡이 늦지 않게
+  S.warm = async function (keys, roles) {
+    S.ext = oggOK(); const m = await getMap(); if (!m || S.ctx) return; const get = (kind, n) => n && bytes(BASE + 'demo/' + kind + '/' + S.ext + '/' + n + '.' + S.ext).catch(() => {});
+    for (const k of keys) for (const f of (m.events[k] || { files: [] }).files) get('sfx', f); for (const r of roles) if (m.music[r]) { get('music', m.music[r].file); get('music', m.music[r].intro); }
+  };
   function load(name, kind) {
     const k = kind + '/' + name; if (S.buf[k] || S.loading[k]) return S.loading[k];
     const url = BASE + 'demo/' + kind + '/' + S.ext + '/' + name + '.' + S.ext;
-    return (S.loading[k] = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
-      .then(a => new Promise((ok, no) => S.ctx.decodeAudioData(a, ok, no))).then(b => (S.buf[k] = b)).catch(() => null));
+    return (S.loading[k] = bytes(url).then(a => { delete S.raw[url]; return a; }).then(a => new Promise((ok, no) => S.ctx.decodeAudioData(a, ok, no))).then(b => (S.buf[k] = b)).catch(() => null));
   }
   S.init = async function () {
     if (S.ctx) { if (S.ctx.state === 'suspended') S.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     S.ctx = new AC();
-    S.ext = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
-    S.master = S.ctx.createGain(); S.master.connect(S.ctx.destination);
+    S.ext = oggOK();
+    // 제한기: 큰 소리가 겹치면 전체를 순간 눌러 줌(문턱 -10dB). 그래도 넘치는 뾰족한 끝은 부드럽게 둥글림(한계 0.98)
+    S.master = S.ctx.createGain(); const lim = S.ctx.createDynamicsCompressor(), post = S.ctx.createGain(), sh = S.ctx.createWaveShaper(), N = 4097, cv = new Float32Array(N);
+    lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .15; post.gain.value = .4;   // .4 = 제한기가 저절로 올리는 크기(약 +5dB) 되돌림 + 곡선 입력 폭(±2) 맞춤
+    for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .75 ? a : .75 + .23 * Math.tanh((a - .75) / .23)); }
+    sh.curve = cv; S.master.connect(lim); lim.connect(post); post.connect(sh); sh.connect(S.ctx.destination);
+    // 다른 창으로 가면 화면(전투)이 멈추므로 소리도 같이 멈춤(연사 반복음이 혼자 울리던 것)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) S.ctx.suspend(); else S.ctx.resume(); });
     S.busM = S.ctx.createGain(); S.busS = S.ctx.createGain(); S.busU = S.ctx.createGain();
     for (const b of [S.busM, S.busS, S.busU]) b.connect(S.master);
     S.apply();
-    try { S.map = await (await fetch(BASE + 'sound-map.json')).json(); } catch (e) { S.map = null; return; }
+    S.map = await getMap(); if (!S.map) return;
     const R = S.map.rules.busVol; S.busM.gain.value = R.music; S.busS.gain.value = R.sfx; S.busU.gain.value = R.ui; S.duckV = 1;
-    const names = new Set(); for (const k in S.map.events) for (const f of S.map.events[k].files) names.add(f);
-    await Promise.all([...names].map(n => load(n, 'sfx'))); S.ready = true;
+    // 음악과 방금 누른 버튼 소리가 먼저, 나머지 효과음은 그다음
     if (S.wantMusic) S.music(S.wantMusic);
+    const W = S.wait; S.wait = []; for (const w of W) { const e = S.map.events[w.key]; if (e) await Promise.all(e.files.map(n => load(n, 'sfx'))); if (performance.now() - w.t < 1500) S.play(w.key, w.o); }
+    const names = new Set(); for (const k in S.map.events) if (!LATER.test(k)) for (const f of S.map.events[k].files) names.add(f);
+    await Promise.all([...names].map(n => load(n, 'sfx'))); S.ready = true;
   };
   S.apply = function () { if (S.master) S.master.gain.setTargetAtTime(S.on ? S.vol : 0, S.ctx.currentTime, .03); save(); };
   S.setOn = v => { S.on = v; S.apply(); };
   S.setVol = v => { S.vol = v; S.apply(); };
+  const cut = (v, now) => { S.voices = S.voices.filter(x => x !== v); try { v.g.gain.setTargetAtTime(0, now, .025); v.src.stop(now + .15); } catch (x) {} };
+  // 한 방에 여러 신호(약점·반격·경직·파괴·쿵)가 같이 울리면 뒤에 온 것일수록 작게: 1 → 0.65 → 0.45 → 0.35
+  let hitT = -9, hitN = 0; const HIT = (key, now) => { if (!/^(weak|broken|counter\.(perfect|good)|counter$|stagger|hitstop|explode|backblast)/.test(key)) return 1; if (now - hitT > .08) { hitT = now; hitN = 0; } return [1, .65, .45, .35][Math.min(3, hitN++)]; };
   // 한 번 재생. o.pan -1~1(화면 좌우), o.far(카메라에서 먼 로봇: ×0.6), o.vol 배율, o.rate 배율, o.delay 초, o.file 특정 파일
   S.play = function (key, o = {}) {
-    if (!S.ready || !S.on) return null; const e = S.map.events[key]; if (!e) return null;
+    if (!S.on || !S.ctx) return null; if (!S.map) { if (/^ui\./.test(key)) S.wait.push({ key, o, t: performance.now() }); return null; }
+    const e = S.map.events[key]; if (!e) return null;
     const now = S.ctx.currentTime;
+    // 같은 순간에 같은 소리가 두 번 불리면 하나만(두 배로 커지기만 함). 시간차·파일을 정해 부른 것은 그대로
+    if (!o.delay && !o.file && now - (S.last[key] == null ? -9 : S.last[key]) < .03) return null;
     if (S.speed > 1) { if (/^(step|casing)/.test(key)) return null; if (now - (S.last[key] || -9) < .06) return null; }
     S.voices = S.voices.filter(v => v.end > now);
-    if (S.voices.filter(v => v.key === key).length >= (e.max || 4)) return null;
-    if (S.voices.length >= S.map.rules.maxVoices) { const v = S.voices.shift(); try { v.src.stop(); } catch (x) {} }
+    // 자리가 없으면: 같은 소리 중 0.35초 넘게 울린 것을 줄여 끄고 새 소리를 냄(꼬리가 긴 소리가 다음 소리를 막던 것). 전체가 꽉 차면 가장 작은 소리를 끔
+    const same = S.voices.filter(v => v.key === key); if (same.length >= (e.max || 4)) { if (now - same[0].t < .35) return null; cut(same[0], now); }
+    if (S.voices.length >= S.map.rules.maxVoices) cut(S.voices.reduce((a, v) => v.vol < a.vol ? v : a), now);
     S.last[key] = now;
     const files = o.file ? [o.file] : (o.all ? e.files : [e.files[(S.last['#' + key] = ((S.last['#' + key] || 0) + 1) % e.files.length)]]);
     let first = null;
     files.forEach((f, i) => {
-      const b = S.buf['sfx/' + f]; if (!b) return;
+      const b = S.buf['sfx/' + f]; if (!b) { const p = load(f, 'sfx'), t0 = performance.now(); if (!o.late && /^(ui|supply|asm)\./.test(key)) p.then(() => { if (performance.now() - t0 < 600) S.play(key, { ...o, file: f, late: 1 }); }); return; }   // 아직 받는 중: 버튼 소리는 곧 받아지면 그때 냄
       const src = S.ctx.createBufferSource(); src.buffer = b;
       src.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (e.pitch || 0));
-      const g = S.ctx.createGain(); g.gain.value = (e.vol == null ? 1 : e.vol) * (o.vol == null ? 1 : o.vol) * (o.far ? .6 : 1);
+      const g = S.ctx.createGain(); g.gain.value = (e.vol == null ? 1 : e.vol) * (o.vol == null ? 1 : o.vol) * (o.far ? .6 : 1) * (e.trim && e.trim[f] || 1) * HIT(key, now);
       let node = g; if (S.ctx.createStereoPanner) { const p = S.ctx.createStereoPanner(); p.pan.value = Math.max(-.6, Math.min(.6, o.pan || 0)); g.connect(p); node = p; }
       src.connect(g); node.connect(/^ui\./.test(key) ? S.busU : S.busS);
       const t = now + (o.delay || 0) + (o.all ? i * (o.gap || 0) : 0); src.start(t, o.offset || 0);
-      S.voices.push({ key, src, end: t + b.duration / src.playbackRate.value }); first = first || src;
+      S.voices.push({ key, src, g, t, vol: g.gain.value, end: t + b.duration / src.playbackRate.value }); first = first || src;
     });
     return first;
   };
@@ -70,18 +94,20 @@
   S.stopLoops = function () { for (const id in S.loops) { try { S.loops[id].src.stop(); } catch (x) {} } S.loops = {}; };
   // 배경 음악: 역할 이름(battle/boss/final/win/lose/result/title/assembly). 1초 동안 겹쳐 바꿈. boss는 앞부분(intro) 다음 반복
   S.music = async function (role) {
-    S.wantMusic = role; if (!S.ready) return; if (S.musRole === role) return; S.musRole = role;
+    S.wantMusic = role; if (S.musRole !== role) S.after = null; if (!S.ctx || !S.map) return; if (S.musRole === role) return; S.musRole = role; const n = ++S.musN;   // n: 받는 동안 다른 곡으로 바뀌었다 돌아와도 두 번 틀지 않게
     const m = S.map.music[role]; const old = S.mus; S.mus = null;
     if (old) { old.g.gain.setTargetAtTime(0, S.ctx.currentTime, .35); setTimeout(() => { try { old.src.stop(); if (old.intro) old.intro.stop(); } catch (x) {} }, 1500); }
     if (!m) return;
-    const [b, bi] = await Promise.all([load(m.file, 'music'), m.intro ? load(m.intro, 'music') : null]); if (!b || S.musRole !== role) return;
+    const [b, bi] = await Promise.all([load(m.file, 'music'), m.intro ? load(m.intro, 'music') : null]); if (!b || S.musN !== n) return;
     const g = S.ctx.createGain(); g.gain.value = 0; g.connect(S.busM); g.gain.setTargetAtTime(S.duckV, S.ctx.currentTime, .3);
     const src = S.ctx.createBufferSource(); src.buffer = b; src.loop = !!m.loop; src.connect(g);
     let t = S.ctx.currentTime + .05, intro = null;
     if (bi) { intro = S.ctx.createBufferSource(); intro.buffer = bi; intro.connect(g); intro.start(t); t += bi.duration; }
     src.start(t); S.mus = { src, g, intro };
+    if (!m.loop) setTimeout(() => { if (S.musN === n && S.after) S.music(S.after); }, Math.max(0, b.duration - .5) * 1000);
   };
-  S.stopMusic = function () { S.musRole = null; S.wantMusic = null; if (S.mus) { const m = S.mus; m.g.gain.setTargetAtTime(0, S.ctx.currentTime, .3); setTimeout(() => { try { m.src.stop(); if (m.intro) m.intro.stop(); } catch (x) {} }, 1200); S.mus = null; } };
+  S.musicNext = function (role) { const m = S.map && S.map.music[S.musRole]; if (!m || m.loop) return S.music(role); S.after = role; };   // 승리 곡처럼 한 번짜리가 끝까지 울린 뒤 다음 곡
+  S.stopMusic = function () { S.musRole = null; S.wantMusic = null; S.after = null; S.musN++; S.duckV = 1; if (S.mus) { const m = S.mus; m.g.gain.setTargetAtTime(0, S.ctx.currentTime, .3); setTimeout(() => { try { m.src.stop(); if (m.intro) m.intro.stop(); } catch (x) {} }, 1200); S.mus = null; } };
   // 궁극기·대사 동안 음악을 낮춤(1=원래, 0.35=낮춤)
   S.duck = function (v) { S.duckV = v; if (S.mus) S.mus.g.gain.setTargetAtTime(v, S.ctx.currentTime, .15); };
   window.SND = S;

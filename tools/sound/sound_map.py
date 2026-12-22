@@ -28,7 +28,7 @@ EV = {
   'fly.미사일':    v(['missile_fly_loop'], .4, 0, 1, loop=True, note='미사일이 날아가는 동안'),
   # 도착(ev.arrive) 시 ev.res에 따라
   'hit.pen':       v(['penetrate_1','penetrate_2','penetrate_3'], .9, .05, 4, note='대구경·미사일은 explosion_small 겹치기'),
-  'hit.pen.근접':  v(['melee_hit_heavy_1','melee_hit_heavy_2'], 1.0, .05, 2),
+  'hit.pen.근접':  v(['melee_hit_heavy_1','melee_hit_heavy_2'], .65, .05, 2),
   'hit.bounce':    v(['ricochet_1','ricochet_2','ricochet_3'], .8, .07, 3),
   'hit.bounce.근접': v(['melee_hit_light_1','melee_hit_light_2'], .8, .05, 2),
   'hit.block':     v(['shield_block_1','shield_block_2'], .9, .05, 3, note='방패가 막음'),
@@ -36,7 +36,7 @@ EV = {
   'hit.cover':     v(['debris_1','debris_2'], .7, .06, 3, note='엄폐물·건물이 대신 맞음'),
   'hit.miss':      v(['miss_ground'], .5, .08, 3, note='대구경·미사일만. 소구경 빗나감은 소리 없음'),
   'hit.dodge':     v(['melee_swing_light_1'], .3, .1, 2, note='탄이 옆을 스침(선택)'),
-  'explode.small': v(['explosion_small_1','explosion_small_2'], .9, .06, 3, note='대구경 관통·미사일 명중'),
+  'explode.small': v(['explosion_small_1','explosion_small_2'], .6, .06, 3, note='대구경 관통·미사일 명중'),
   'explode.large': v(['explosion_large_1','explosion_large_2'], 1.0, .04, 2, note='탄약고 유폭·로봇 완파·궁극기'),
   'hitstop':       v(['hitstop_thump'], .6, 0, 1, note='맞는 순간 멈춤과 함께'),
   'push':          v(['knockback_scrape'], .6, .05, 2, note='ev.push가 클 때'),
@@ -63,7 +63,7 @@ EV = {
   # 움직임 (거리에 따라 작게)
   'step.이족':     v(['step_biped_1','step_biped_2','step_biped_3','step_biped_4'], .45, .06, 4, note='발이 닿을 때'),
   'step.4족':      v(['step_biped_1','step_biped_2','step_biped_3','step_biped_4'], .4, .1, 6, note='높이 0.9배로'),
-  'step.heavy':    v(['step_heavy_1','step_heavy_2'], .6, .05, 2, note='과적·대형'),
+  'step.heavy':    v(['step_heavy_1','step_heavy_2'], 1.0, .05, 2, note='과적·대형'),
   'track':         v(['track_loop'], .45, 0, 2, loop=True, note='캐터필러, 속도에 맞춰 재생 속도 0.8~1.2'),
   'servo':         v(['servo_1','servo_2','servo_3'], .3, .08, 2, note='방향 바꿀 때'),
   'turret':        v(['turret_turn_loop'], .3, 0, 2, loop=True),
@@ -74,7 +74,7 @@ EV = {
   'ult.ready':     v(['ult_ready'], .9, 0, 1), 'ult.cutin': v(['cutin_whoosh'], 1.0, 0, 1),
   'ult.charge':    v(['ult_charge'], 1.0, 0, 1), 'ult.freeze': v(['ult_freeze'], .9, 0, 1),
   'ult.boom':      v(['explosion_large_2'], 1.0, 0, 1), 'dmg.count': v(['dmg_count'], .6, .1, 8),
-  'ui.click': v(['ui_click'], .6, 0, 3), 'ui.back': v(['ui_back'], .6, 0, 2), 'ui.error': v(['ui_error'], .6, 0, 1),
+  'ui.click': v(['ui_click'], .6, 0, 3), 'ui.back': v(['ui_back'], 1.0, 0, 2), 'ui.error': v(['ui_error'], .6, 0, 1),
   'ui.open': v(['ui_open'], .6, 0, 2), 'ui.close': v(['ui_close'], .6, 0, 2),
   'part.attach': v(['part_attach'], .8, .04, 2), 'part.detach': v(['part_detach'], .8, .04, 2),
   'overload.alarm': v(['overload_alarm'], .7, 0, 1),
@@ -110,7 +110,7 @@ EV.update({
   'ult.riser':     v(['ult_riser'], .9, 0, 1, note='흑백 정지 직전'),
   'ult.boom':      v(['ult_impact_1','ult_impact_2','ult_impact_3'], 1.0, 0, 1),
   'ult.shockwave': v(['ult_shockwave'], .9, 0, 1), 'ult.elec': v(['ult_emp'], .9, 0, 1, note='전기 궁극기'),
-  'ui.hover': v(['ui_hover'], .4, 0, 2), 'ui.confirm': v(['ui_confirm'], .6, 0, 1), 'ui.click': v(['ui_click_2','ui_click'], .6, 0, 3),
+  'ui.hover': v(['ui_hover'], .4, 0, 2), 'ui.confirm': v(['ui_confirm'], .6, 0, 1), 'ui.click': v(['ui_click_2'], .6, 0, 3),
   'ui.notify': v(['ui_notify'], .6, 0, 1), 'ui.scan': v(['ui_scan'], .5, 0, 1, note='부품 정보 보기'),
   'gacha.open': v(['gacha_open'], .8, 0, 1), 'gacha.reveal': v(['gacha_reveal'], .8, 0, 1),
   'gacha.low': v(['jingle_gacha_low'], .8, 0, 1, note='0.5~2.5성'), 'gacha.mid': v(['gacha_rare','jingle_gacha_mid'], .9, 0, 1, note='3~4성'),
@@ -194,7 +194,7 @@ EV.update({
   # v0.3 신호. 키 이름 = battle-sim 이벤트 type
   'tell':              v(['sig_tell'], .7, 0, 1, note='상대 패턴 예고(tell)'),
   'forecast':          v(['sig_forecast'], .6, 0, 1, note='우리 머리가 패턴을 읽음(forecast), UI 버스 권장'),
-  'counter':           v(['sig_counter'], 1.0, .02, 1, note='카운터 성공'),
+  'counter':           v(['sig_counter'], .7, .02, 1, note='카운터 성공'),
   'stagger':           v(['sig_stagger'], .9, .03, 2, note='경직'),
   'ult.full':          v(['ult_full'], .8, 0, 1, note='궁극기 게이지 100%. ult.ready(버튼 켜짐)보다 화려'),
   # 서울 도심 소품. coverBroken.<type>, hit.cover.<type>
@@ -203,7 +203,7 @@ EV.update({
   'coverBroken.busStop': v(['prop_bus_stop'], .9, .04, 2, note='버스 정류장 유리벽'),
   'coverBroken.barrier': v(['prop_barrier_1','prop_barrier_2'], 1.0, .05, 2, note='콘크리트 방벽'),
   'coverBroken.crate':   v(['prop_crate_1','prop_crate_2'], .9, .06, 2, note='나무 상자'),
-  'coverBroken.drums':   v(['prop_drum_burst'], 1.0, .04, 2, note='드럼통이 터짐'),
+  'coverBroken.drums':   v(['prop_drum_burst'], .65, .04, 2, note='드럼통이 터짐'),
   'hit.cover.drums':     v(['prop_drum_hit'], .7, .06, 3, note='드럼통에 맞음(텅)'),
   'hit.cover.car':       v(['prop_drum_hit'], .6, .1, 3, note='차에 맞음(금속)'),
 })
@@ -371,7 +371,7 @@ EV.update({
 EV.update({
   'ui.start':        v(['ui_start'], .9, 0, 1, note='제목 화면 "출격 준비" 버튼'),
   'counter.ring':    v(['counter_ring'], .7, 0, 1, note='링이 좁혀 오기 시작할 때(예고 0.6초) 재생. 파일 1.0초 지점 = PERFECT 순간(예고 1.6초)'),
-  'counter.perfect': v(['counter_perfect'], 1.0, .02, 1, note='PERFECT COUNTER'),
+  'counter.perfect': v(['counter_perfect'], .8, .02, 1, note='PERFECT COUNTER'),
   'counter.good':    v(['counter_good'], .8, .03, 1, note='GOOD'),
   'weak.chance':     v(['weak_chance'], .7, 0, 1, note='약점 찬스 열림(0.4초 박동 3번)'),
   'weak.hit':        v(['weak_hit'], 1.0, .03, 1, note='WEAKPOINT HIT'),
@@ -397,6 +397,18 @@ RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
   'distance': '카메라에서 먼 로봇의 소리는 vol × 0.6, 좌우 팬은 화면 x 위치로 -0.6~0.6'}
+# 같은 키 안에서 번갈아 나는 파일끼리 크기를 맞추는 배율(ffmpeg ebur128 순간 최대 음량으로 잰 값의 가운데에 맞춤, 최대 ±8dB). 2026-12-22 소리 점검
+TRIM = {
+  'hit.cover': {'debris_3': .82, 'debris_4': .94, 'debris_1': 2.5, 'debris_2': 1.06},
+  'hit.bounce': {'ricochet_1': 1.12, 'ricochet_2': 1.0, 'ricochet_3': .53},
+  'coverBroken.crate': {'prop_crate_1': 1.9, 'prop_crate_2': .53},
+  'cover.glass': {'glass_break_1': 1.93, 'glass_break_2': .6, 'glass_break_3': 1.0},
+  'coverBroken': {'building_collapse_1': .65},
+  'ult.charge': {'ult_charge_3': .55, 'ult_charge': 1.27},
+  'cover.stage2': {'building_half_2': 1.4},
+  'cover.dust': {'dust_settle_2': .8, 'dust_settle': 2.2},
+}
+for _k, _t in TRIM.items(): EV[_k]['trim'] = _t
 def main():
     names = sorted({f for e in EV.values() for f in e['files']})
     for n in names: assert os.path.exists(R + f'sfx/ogg/{n}.ogg'), n
