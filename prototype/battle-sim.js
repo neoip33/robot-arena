@@ -6,6 +6,7 @@
 // SIM-START
 const C = {
   arena: 40, depth: 8.4, dt: 0.05, maxT: 90,
+  halfCover: .6,   // 반파 엄폐물의 높이 비율 = 가리는 비율 배수
   botR: 1.4,   // 로봇 발밑 반지름(m). 엄폐물과 이만큼 떨어져 섬: 3D 로봇(키 8m)의 다리가 차·상자 위에 올라타 보이지 않게 (2026-12-21 윤호 지적)
   // 방향: 하체 방향(이동)과 몸통 방향(조준)이 따로. 맞은 쪽에 따라 장갑·약점 게이지가 달라짐(정면/측면/후면)
   side: { 정면: { deg: 45, armor: 1, gauge: 1 }, 측면: { deg: 135, armor: .7, gauge: 2 }, 후면: { deg: 180, armor: .45, gauge: 3 } },
@@ -170,13 +171,18 @@ function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그
   return null;
 }
 function solveCovers(S, a) {   // 엄폐물과 겹치면 가장 가까운 면 밖으로 밀어냄. 발밑 반지름 = 3D 화면이 하체 크기로 알려 준 값(큰 캐터필러는 차에 겹치지 않게 더 멀리 섬)
-  const rb = a.rad || C.botR;
-  for (const c of S.covers) { if (c.hp <= 0) continue;
-    if (c.w) { const hx = c.w / 2 + rb, hy = c.d / 2 + rb, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) {
-      const ny = c.y + Math.sign(oy || 1) * hy, okY = !a.rad || (ny >= 1 && ny <= C.depth - 1);   // 경기 구역 밖으로는 밀지 않음(그쪽이면 옆으로)
-      if (hx - Math.abs(ox) < hy - Math.abs(oy) || !okY) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = ny; } continue; }
-    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + rb) { a.x = c.x + ox / (od || 1) * (c.r + rb); a.y = c.y + oy / (od || 1) * (c.r + rb); } }
+  // 네 방향 중 경기 구역 안에 남는 쪽만 고름: 왼쪽 벽과 빨간 차 사이에 끼면 벽 밖으로 밀렸다가 다시 안으로 당겨져 차 위에 서 보였음(2026-12-22, 겹친 시간 9% → 0.4%)
+  const rb = a.rad || C.botR, inside = (x, y, c) => c.w ? Math.abs(x - c.x) < c.w / 2 + rb && Math.abs(y - c.y) < c.d / 2 + rb : Math.hypot(x - c.x, y - c.y) < c.r + rb;
+  for (let it = 0; it < 3; it++) { const c = S.covers.find(c => c.hp > 0 && inside(a.x, a.y, c)); if (!c) return;
+    let cand;
+    if (c.w) { const hx = c.w / 2 + rb + .01, hy = c.d / 2 + rb + .01; cand = [[c.x - hx, a.y], [c.x + hx, a.y], [a.x, c.y - hy], [a.x, c.y + hy]]; }
+    else { const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy) || 1, R = c.r + rb + .01; cand = [[c.x + ox / od * R, c.y + oy / od * R], [c.x - R, a.y], [c.x + R, a.y], [a.x, c.y - R], [a.x, c.y + R]]; }
+    const ok = cand.filter(([x, y]) => x >= 1 && x <= C.arena - 1 && y >= 1 && y <= C.depth - 1);
+    const p = (ok.length ? ok : cand).sort((m, n) => Math.hypot(m[0] - a.x, m[1] - a.y) - Math.hypot(n[0] - a.x, n[1] - a.y))[0];
+    a.x = Math.max(1, Math.min(C.arena - 1, p[0])); a.y = Math.max(1, Math.min(C.depth - 1, p[1])); }
 }
+// 가리는 비율: 반파(내구 33% 이하)면 높이가 60%로 낮아져 덜 가림(맵 layout stages.halfHeight). 건물 1 → 0.6, 차·정류장 0.35 → 0.21
+function coverBlock(c) { const b = c.block == null ? 1 : c.block; return c.max && c.hp <= c.max * .33 ? b * C.halfCover : b; }
 function hideSpot(S, a, b) {   // 상대(b)에게서 엄폐물 반대편 바로 뒤. 실제로 선이 막히는 자리만, 가까운 곳 먼저
   const rb = a.rad || C.botR; let best = null, bs = 1e9;
   for (const c of S.covers) { if (c.hp <= 0 || !c.w || c.hp < c.max * .33) continue;
@@ -282,7 +288,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   }
   let passMul = 1;
   if (ranged) { const c = coverBetween(S, a, b); const CR = S.rule === 'city' ? CITY_RULE[w.kind] || { b: 1, p: 0 } : null;
-    if (c && (!CR || ((c.block == null || R() < c.block) && !(CR.over && R() < CR.over)))) {   // 엄폐물이 대신 맞음(도시: 낮은 엄폐물은 일부만 가리고, 미사일은 절반이 위로 넘어감)
+    const blk = c ? coverBlock(c) : 1;
+    if (c && (!CR || ((blk >= 1 || R() < blk) && !(CR.over && R() < CR.over)))) {   // 엄폐물이 대신 맞음(도시: 낮은 엄폐물은 일부만 가리고, 미사일은 절반이 위로 넘어감)
     const cd = w.dmg * (CR ? CR.b : w.kind === '대구경' ? 2 : w.kind === '화학' ? 1.5 : 1); c.hp = Math.max(0, c.hp - cd); ev.cover = c.id; ev.coverDmg = cd;
     if (c.hp <= 0) S.events.push({ t: S.time, type: 'coverBroken', id: c.id });
     if (!CR || !CR.p) { ev.res = 'cover'; ev.dmg = cd; b.st.covered = (b.st.covered || 0) + 1; return; }
@@ -382,7 +389,9 @@ function stepBot(S, a, b, aw, bw, dt) {
   let pref = (alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1) * (a.chip === '카이팅' ? C.v03.chip.kite : a.chip === '돌격' ? C.v03.chip.rush : 1) * (a.b.prefMul || 1);
   if (pk === 'rush') {   // 근접 돌진: 상대에게 직선으로. 닿으면 근접 피해 2배(카운터당하면 빗나감)
     const toE = angTo(a, b); a.hL = a.hT = toE; a.vx = Math.cos(toE) * C.v03.pat.rushV; a.vy = Math.sin(toE) * C.v03.pat.rushV; a.moving = true;
-    a.x = Math.max(1, Math.min(C.arena - 1, a.x + a.vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + a.vy * dt)); if (a.rad) solveCovers(S, a);
+    a.x = Math.max(1, Math.min(C.arena - 1, a.x + a.vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + a.vy * dt));
+    { const md = minGap(a, b), nd = dist(a, b); if (nd < md) { a.x = Math.max(1, Math.min(C.arena - 1, a.x - Math.cos(toE) * (md - nd))); a.y = Math.max(1, Math.min(C.depth - 1, a.y - Math.sin(toE) * (md - nd))); } }   // 돌진도 상대 몸을 뚫고 들어가지 않게
+    if (a.rad) solveCovers(S, a);
     if (!a.pat.hit && dist(a, b) < Math.max(2.2, minGap(a, b) + .8)) { a.pat.hit = true; a.pat.t = Math.min(a.pat.t, .15);
       const ev = { t: S.time, arrive: S.time, type: 'shot', who: aw, kind: '근접', from: a.x, fromY: a.y, to: b.x, rush: 1 }; S.events.push(ev);
       if (a.pat.countered) { ev.res = 'dodge'; a.st.dodged++; b.st.iDodged++; }
@@ -431,8 +440,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   a.hT = turnTo(a.hT, toE, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
   a.vx = vx; a.vy = vy;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
-  solveCovers(S, a);
-  const md = minGap(a, b), nd = dist(a, b); if (nd < md) { a.x -= Math.cos(toE) * (md - nd); a.y -= Math.sin(toE) * (md - nd); }
+  const md = minGap(a, b), nd = dist(a, b); if (nd < md) { a.x = Math.max(1, Math.min(C.arena - 1, a.x - Math.cos(toE) * (md - nd))); a.y = Math.max(1, Math.min(C.depth - 1, a.y - Math.sin(toE) * (md - nd))); }
+  solveCovers(S, a);   // 상대와 떨어지기 뒤에 엄폐물 밀어내기(순서가 반대면 상대에게 밀려 차·건물 안으로 다시 들어갔음)
   a.moving = vm > .3;
   const strafe = vm;
   if (a.ld.self > 0 && (a.moving || strafe > 0) && a.hp.legs > 0) { const sd = a.max.legs * a.ld.self * dt * (a.moving ? 1 : .5); a.hp.legs = Math.max(0, a.hp.legs - sd); a.st.selfDmg += sd; }
