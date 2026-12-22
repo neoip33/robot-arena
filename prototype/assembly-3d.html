@@ -168,6 +168,12 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3d.slice .top .r{gap:6px}#b3d.slice .top button{min-height:38px;min-width:38px;padding:0 10px;font-size:13px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-radius:6px}
 #b3d.slice #b3snd,#b3d.slice #b3bark,#b3d.slice #b3close{font-size:0;background-repeat:no-repeat;background-position:center;background-size:20px}
 #b3d.slice #b3snd{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe4f2' stroke-width='2'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4z'/%3E%3Cpath d='M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E")}#b3d.slice #b3bark{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe4f2' stroke-width='2'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E")}#b3d.slice #b3close{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe4f2' stroke-width='2'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}
+#b3spd,#b3set{display:none}   /* 체험판: 배속 하나와 설정 하나로 묶음. 대사·소리·나가기는 설정을 눌러야 펼쳐짐 */
+#b3d.slice [data-s3]{display:none}#b3d.slice #b3spd,#b3d.slice #b3set{display:block}#b3d.slice #b3spd{color:#f2b134;font-family:'Orbit',sans-serif}
+#b3d.slice #b3set{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe4f2' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:20px}
+#b3d.slice #b3bark,#b3d.slice #b3snd,#b3d.slice #b3close{display:none}
+#b3d.slice .top.menu #b3bark,#b3d.slice .top.menu #b3snd,#b3d.slice .top.menu #b3close{display:block;position:absolute;right:16px;top:60px;width:170px;height:42px;padding:0 14px 0 42px;font-size:13px;text-align:left;background-position:12px center;background-color:rgba(12,19,29,.97)}
+#b3d.slice .top.menu #b3snd{top:106px}#b3d.slice .top.menu #b3close{top:152px}
 #b3d.slice #b3stage{position:absolute;inset:0}
 #b3rnd{display:none}#b3d.slice #b3rnd{display:flex;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;align-items:center;gap:14px;pointer-events:none}
 #b3rnd b{display:grid;place-items:center;min-width:76px;padding:4px 12px 6px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-radius:6px;font:400 26px/1 'Orbit',sans-serif;color:#e6f0f8}#b3rnd b small{font-size:10px;letter-spacing:.3em;color:#8aa0b4;margin-bottom:4px}
@@ -190,12 +196,12 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3d.slice .bot .st{margin:0 0 3px;padding:0;border:0;background:none;font-size:11px;color:#f2b134}
 #b3d.slice .sb{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px;font-size:12px;color:#b8c8d8;margin:2px 0}#b3d.slice .sb i{height:6px;background:#1c2b3a;border-radius:3px;overflow:hidden}#b3d.slice .sb i b{display:block;height:100%;transition:width .2s}
 @media (max-width:1100px) and (min-width:761px){#b3d.slice .bot .side{width:200px}#b3d.slice .ords [data-o3]{width:96px}}
-@media (max-width:760px){#b3d.slice .top{padding:8px}#b3d.slice .top h2{display:none}#b3d.slice #b3rnd{top:58px;gap:8px}#b3rnd b{min-width:56px;font-size:18px}
- #b3d.slice .ords{bottom:8px;left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;gap:6px}#b3d.slice .ords [data-o3]{width:calc(25% - 22px);min-width:0;height:46px;padding:0 3px 0 22px;font-size:11px;word-break:keep-all;line-height:1.2}#b3d.slice .ords [data-o3]::before{left:4px}
+@media (max-width:760px){#b3d.slice .top{padding:8px}#b3d.slice .top h2{display:none}#b3d.slice #b3rnd{top:10px;gap:8px}#b3rnd b{min-width:56px;font-size:18px}
+ #b3d.slice .ords{bottom:8px;left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;gap:6px}#b3d.slice .ords [data-o3]{width:calc(25% - 22px);min-width:0;height:46px;padding:0 4px;text-align:center;font-size:12px;word-break:keep-all;line-height:1.2}#b3d.slice .ords [data-o3]::before{display:none}
  #b3d.slice .ult{width:56px;height:56px;min-width:56px;margin-left:0}#b3d.slice .ult::before{top:12px;font-size:11px}#b3d.slice .ult::after{top:28px}
  #b3d.slice .bot{bottom:76px;left:8px;right:8px;gap:6px}#b3d.slice .bot .side{width:auto;flex:1;min-width:0;padding:5px 8px}#b3d.slice .bot h3 small{display:none}#b3d.slice .sb{font-size:10px;grid-template-columns:28px 1fr;margin:1px 0}
- #b3d.slice #b3tell{top:104px;bottom:auto;padding:5px 20px}
- #b3d.slice .top .r{width:auto!important;margin-left:auto!important;order:0!important;flex-wrap:nowrap}#b3d.slice [data-s3]{display:none}#b3d.slice .top button{min-height:36px;min-width:36px}
+ #b3d.slice #b3tell{top:58px;bottom:auto;padding:5px 20px}
+ #b3d.slice .top .r{width:auto!important;margin-left:auto!important;order:0!important;flex-wrap:nowrap}#b3d.slice .top button{min-height:36px;min-width:36px}
  #b3d.slice .ult{flex:none!important;padding:0!important;font-size:0!important;order:0!important}#b3d.slice #b3ord,#b3d.slice .ords>span:first-child{display:none}
  #b3d.slice .bot .st{display:none}#b3d.slice .bot h3{font-size:13px;margin:0 0 2px}}
 @media (max-width:760px){#b3tell{top:auto;bottom:52px;font-size:14px;padding:5px 10px;max-width:calc(100% - 16px);white-space:normal;text-align:center}}
@@ -249,7 +255,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 </main>
 <div id="b3d" role="dialog" aria-label="3D 전투">
  <div class="top"><h2>3D 전투 · 시험</h2><span id="b3title" style="color:var(--tx);font-size:13px"></span>
-  <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3bark" title="대사 컷인: 켜기 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3again">다시</button><button id="b3close">닫기</button></div>
+  <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3bark" title="대사 컷인: 켜기 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3spd" title="전투 배속 바꾸기">×1</button><button id="b3set" aria-expanded="false" aria-label="설정" title="설정"></button><button id="b3again">다시</button><button id="b3close">나가기</button></div>
  <div id="b3stage"><canvas id="b3cv"></canvas><canvas id="b3ov"></canvas><div id="b3rnd" aria-hidden="true"></div><div id="b3tell" aria-live="polite"></div><div id="b3pit" role="dialog" aria-label="정비"></div><div id="b3end" role="dialog" aria-label="판 결과"></div></div>
  <div class="ords"><span style="white-space:nowrap">전술 명령</span> <button data-o3="무기 노려" title="4초 동안 상대 주포를 우선 조준">무장 제압</button><button data-o3="다리 끊어" title="4초 동안 상대 하체를 우선 조준">기동 봉쇄</button><button data-o3="붙어라" title="상대에게 바짝 붙음">전진 압박</button><button data-o3="피해라" title="옆걸음·회피 2배, 서울에서는 엄폐물 뒤로">긴급 회피</button><span id="b3ord"></span><button id="b3ult" class="ult" disabled title="궁극기: 라운드마다 1번, 시작 5초 뒤부터 (단축키 스페이스)">궁극기</button></div>
  <div class="bot"><div class="side" id="b3hudA"></div><div class="side en" id="b3hudB"></div></div>
@@ -1609,15 +1615,17 @@ const b3cv=document.getElementById('b3cv'),b3ov=document.getElementById('b3ov'),
 function b3Spec(t,paint){return{legs:t.legs,body:t.body,head:t.head||3,equip:t.equip||[{key:t.weapon||'말벌'}],shields:t.shields,shield:t.shields?null:t.shield,paint}}
 /* ── 경기장: 강철 돔(기본) / 서울 도심 / 부산 항구. 도시 맵은 맵 묶음(prototype/maps)을 불러와 SC3 배율로 줄여 씀 ── */
 const MAPS3={dome:{name:'강철 돔',sub:'기본 · 엄폐물 5개',mod:'./maps/steel-dome/steel-dome.js',fn:'buildSteelDome',layout:'./maps/steel-dome/steel-dome-layout.json',sim:false},city:{name:'서울 도심',sub:'2층 상가 · 버스 정류장',mod:'./maps/city-korea/city-korea.js',fn:'buildCityKorea',layout:'./maps/city-korea/city-korea-layout.json',dem:'./maps/city-korea/seoul-dem.json',opt:{placement:'proposal'}},
+ seoul:{name:'서울 청계천',sub:'실제 지도 · 80×24 물길 바닥',mod:'./maps/seoul-real/seoul-real.js',fn:'buildSeoulReal',layout:'./maps/seoul-real/seoul-real-layout.json',dem:'./maps/seoul-real/seoul-real-dem.json',opt:{dataUrl:'./maps/seoul-real/seoul-real-data.json',field:'80x24'},field:'80x24'},
  busan:{name:'부산 항구',sub:'컨테이너 · 탱크 · 바다(빠지면 파손)',mod:'./maps/busan-port/busan-port.js',fn:'buildBusanPort',layout:'./maps/busan-port/busan-port-layout.json',dem:'./maps/busan-port/busan-dem.json'},
  russia:{name:'무르만스크 조선소',sub:'선체 블록 9m · 강관 더미',mod:'./maps/russia-yard/russia-yard.js',fn:'buildRussiaYard',layout:'./maps/russia-yard/russia-yard-layout.json',dem:'./maps/russia-yard/khibiny-dem.json',sim:true},
  norway:{name:'베르겐 부두',sub:'목조 창고 · 목재 더미',mod:'./maps/norway-fjord/norway-fjord.js',fn:'buildNorwayFjord',layout:'./maps/norway-fjord/norway-fjord-layout.json',dem:'./maps/norway-fjord/bergen-dem.json',sim:true},
  mexico:{name:'멕시코시티 운하',sub:'회랑 집 · 꽃 가판대 · 운하(빠지면 파손)',mod:'./maps/mexico-canal/mexico-canal.js',fn:'buildMexicoCanal',layout:'./maps/mexico-canal/mexico-canal-layout.json',dem:'./maps/mexico-canal/mexico-dem.json',sim:true}};
 let MAP3='dome';
 {const mb=document.getElementById('mapBtns');for(const k in MAPS3){const b=document.createElement('button');b.className='enemy';b.dataset.k=k;b.innerHTML=`${MAPS3[k].name}<small>${MAPS3[k].sub}</small>`;b.onclick=()=>{MAP3=k;mb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===k))};mb.appendChild(b)}mb.querySelector('button').classList.add('on')}
-function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()=>{});for(const u of[D.layout,D.dem])if(u)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}   // 제목 화면에서 미리 받아 두기(출격이 빨라짐)
+function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()=>{});for(const u of[D.layout,D.dem,D.opt&&D.opt.dataUrl])if(u)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}   // 제목 화면에서 미리 받아 두기(출격이 빨라짐)
 async function loadMap3(k){const D=MAPS3[k];const mod=await import(D.mod);const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{})});
  if(D.sim&&m.layout)SIM.addMap(k,m.layout);
+ if(D.field&&m.collision)SIM.addField(k,m.collision,m.layout.fields[D.field].spawn);   // 실제 지도 전장: 경기 구역 크기·엄폐물·출발 자리를 맵 묶음의 충돌 자료에서
  m.root.scale.setScalar(SC3);mergeMap3(m);m.root.traverse(o=>o.layers.set(L3));return m}
 // 맵 그리기 횟수 줄이기: 바닥·끝 벽·바다의 움직이지 않는 조각을 재질 종류별로 한 덩어리로 합침(색은 꼭짓점 색으로 옮김).
 // 엄폐물(부서지며 바뀜)·크레인·반투명(물결)은 그대로 둠
@@ -1661,7 +1669,7 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  const shots=makeShots();for(const k in shots)scene.add(shots[k]);
  B3={S:null,scene,cam,ren,R:{A:null,B:null},covers:[],chunks:[],shots,beam,FX:[],FL:[],evIdx:0,acc:0,speed:B3speed,t:0,last:performance.now(),shake:0,cx:0,hw:9,slow:1,
   cine:null,Q:[],dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
- PROPS3=[];JOLT3.clear();SCORCH3=null;if(map&&MAP3==='city'){scorchInit3(scene);props3Init(map,scene)}
+ PROPS3=[];JOLT3.clear();SCORCH3=null;if(map&&(MAP3==='city'||MAP3==='seoul')){scorchInit3(scene);if(MAP3==='city')props3Init(map,scene)}
  AUTOQ3=true;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();requestAnimationFrame(tick3D)}
 window.RA={P3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
 function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');if(LASTPRE&&LASTPRE.onClose)LASTPRE.onClose();
@@ -1682,7 +1690,9 @@ addEventListener('keydown',e=>{if(B3&&(e.code==='Space'||e.key==='u'||e.key==='U
 addEventListener('keydown',e=>{if(!B3||!/^[1-4]$/.test(e.key)||e.target.tagName==='INPUT')return;const bt=document.querySelectorAll('#b3d [data-o3]')[+e.key-1];if(bt&&!bt.disabled){e.preventDefault();bt.click()}});   // 전술 명령 단축키 1~4
 document.getElementById('b3bark').onclick=e=>{const L=['켜기','중요한 것만','끄기'];BK_MODE=L[(L.indexOf(BK_MODE)+1)%3];e.target.textContent='대사 '+BK_MODE;if(BK_MODE==='끄기'&&B3)B3.bk.cur=[]};
 document.getElementById('b3again').onclick=()=>open3D();
-document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.dataset.s3;SND.speed=B3speed;if(B3)B3.speed=B3speed;document.querySelectorAll('[data-s3]').forEach(x=>x.classList.toggle('on',x===b))});
+document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.dataset.s3;SND.speed=B3speed;if(B3)B3.speed=B3speed;document.querySelectorAll('[data-s3]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('b3spd').textContent='×'+B3speed});
+document.getElementById('b3spd').onclick=()=>{const l=[...document.querySelectorAll('[data-s3]')];l[(l.findIndex(x=>+x.dataset.s3===B3speed)+1)%l.length].click()};
+{const st=document.getElementById('b3set'),r=st.closest('.top'),set=on=>{r.classList.toggle('menu',on);st.setAttribute('aria-expanded',on)};st.onclick=()=>set(!r.classList.contains('menu'));document.addEventListener('pointerdown',e=>{if(!r.contains(e.target))set(false)});document.getElementById('b3close').addEventListener('click',()=>set(false))}
 document.querySelectorAll('[data-o3]').forEach(b=>b.onclick=()=>{if(B3&&!B3.S.over&&!B3.cine&&SIM.order(B3.S,'A',b.dataset.o3)){SND.play('order');ord3()}});
 function ord3(){const n=B3?B3.S.A.ordersLeft:3;document.getElementById('b3ord').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o3]').forEach(b=>b.disabled=!B3||B3.S.over||n<=0)}
 /* v0.3 패턴 분석 예고: 내 머리가 상대 예비 동작을 읽으면 위에 문구 + 추천 카운터 버튼 깜빡임. 카운터 성공이면 초록으로 바뀌었다 사라짐 */
@@ -1814,7 +1824,7 @@ function face3(g,x,y,s,who){const u=s/16;const R=(a,b2,c,d,col)=>{g.fillStyle=co
  g.strokeStyle=BARKS[who].col;g.lineWidth=1.5;g.strokeRect(x+.5,y+.5,s-1,s-1)}
 const b3dEl=document.getElementById('b3d');
 function drawBarks3(g,W,H){const bk=B3.bk;if(!bk)return;for(const c of bk.cur){if(c.t<0)continue;const a=Math.min(1,c.t/.12,(c.dur-c.t)/.15);if(a<=0)continue;g.globalAlpha=a;
- const left=c.w==='A',small=!!c.react,sl=b3dEl.classList.contains('slice'),sw=W>=1100,bw=Math.min(W-20,small?400:sl&&sw?(left?W/2-108-196:W/2-108-284):600),bh=small?44:Math.min(70,Math.max(56,H*.11)),y=sl?(sw?12:150)+(small?(sw?50:66):0):small?12+Math.min(70,Math.max(56,H*.11))+6:12,bx0=small?(left?10:W-10-bw):sl&&sw?(left?W/2-108-bw:W/2+108):(W-bw)/2,fs=bh-12,col=BARKS[c.who].col;
+ const left=c.w==='A',small=!!c.react,sl=b3dEl.classList.contains('slice'),sw=W>=1100,bw=Math.min(W-20,small?400:sl&&sw?(left?W/2-108-196:W/2-108-284):600),bh=small?44:Math.min(70,Math.max(56,H*.11)),y=sl?(sw?12:112)+(small?(sw?50:66):0):small?12+Math.min(70,Math.max(56,H*.11))+6:12,bx0=small?(left?10:W-10-bw):sl&&sw?(left?W/2-108-bw:W/2+108):(W-bw)/2,fs=bh-12,col=BARKS[c.who].col;
  g.fillStyle='rgba(8,14,22,.92)';g.fillRect(bx0,y,bw,bh);g.fillStyle=col;g.fillRect(bx0,y,bw,2);g.strokeStyle='#2c4a63';g.lineWidth=1;g.strokeRect(bx0+.5,y+.5,bw-1,bh-1);
  face3(g,left?bx0+6:bx0+bw-6-fs,y+6,fs,c.who);const tx=left?bx0+fs+16:bx0+14;g.textAlign='left';
  g.font=(small?'10':'12')+'px "IBM Plex Sans KR",sans-serif';g.fillStyle=col;g.fillText(BARKS[c.who].name+(left?' · 우리 정비감독':' · 상대 정비감독'),tx,y+(small?15:20));
@@ -1878,7 +1888,7 @@ function props3Tick(dt){if(!PROPS3.length||!B3||!B3.S)return;const G=9.8*SC3,S=B
 // 엄폐물 종류(car·busStop·shop2f…): 맞는 소리를 종류별로(음향 PR 84 키 hit.cover.car 등, 없으면 hit.cover)
 function coverType3(id){const mc=B3&&B3.map&&B3.map.covers[id];return mc?mc.def.type:null}
 // 차가 맞거나 옆에서 터지면 들썩임: 차체가 잠깐 뜨고 맞은 반대쪽으로 기울었다가 출렁이며 돌아옴(그림만, 판정 없음)
-function carJolt3(id,pow,dir){const mc=B3&&B3.map&&B3.map.covers[id];if(!mc||mc.def.type!=='car'||mc.stage>=3)return;const g=mc.group;
+function carJolt3(id,pow,dir){const mc=B3&&B3.map&&B3.map.covers[id];if(!mc||(mc.def.type!=='car'&&mc.def.type!=='truck')||mc.stage>=3)return;const g=mc.group;
  if(!g.userData.j0)g.userData.j0={y:g.position.y,rx:g.rotation.x,rz:g.rotation.z};const d=new T.Vector3(dir.x,0,dir.z);if(d.lengthSq()<1e-6)d.set(1,0,0);d.normalize();
  const J=g.userData.jolt||(g.userData.jolt={t:0,a:0,dx:0,dz:0});J.t=0;J.a=Math.min(1.4,Math.max(J.a*.5,0)+pow);J.dx=d.x;J.dz=d.z;JOLT3.add(g)}
 const JOLT3=new Set();
@@ -2139,10 +2149,13 @@ function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w
  let st='?';try{st=SIM.starsOf(r.build)}catch(e){}
  g.fillStyle='rgba(12,19,29,.92)';g.fillRect(x,y,pw,48);g.strokeStyle='#2c4a63';g.lineWidth=1;g.strokeRect(x+.5,y+.5,pw-1,47);g.fillStyle=left?'#7fe8ff':'#ff5a4a';g.fillRect(left?x:x+pw-3,y,3,48);g.textAlign=left?'left':'right';const tx=left?x+12:x+pw-12;
  g.font='600 19px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle='#eef6fc';g.fillText(r.name,tx,y+22);g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='#f2b134';g.fillText(`${'★'.repeat(Math.min(5,Math.round(st/3)||0))}  ${st}성 · ${R.spec.legs}·${R.spec.body}`,tx,y+40);g.textAlign='center';g.globalAlpha=1;window.__plateBox={x0:x,x1:x+pw,y0:y,y1:y+48}}
-function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0;const ty=asp>1.6?2.2:1.7;
- {const [xa]=w3(S.A.x,S.A.y),[xb]=w3(S.B.x,S.B.y),dx=Math.abs(xa-xb);   // 두 기체 거리에 따라 당기고 밂(폰 세로는 원래 숫자, PC는 feel3.js 숫자)
-  hw=asp<1.1?Math.min(full,Math.max(3.4,dx/2+2.2)):window.FEEL3?FEEL3.follow(dx,full,asp):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2))}
- const d=hw/(tv*asp)+.8,el=15*Math.PI/180;return{hw,cx,ty,tv,asp,pos:new T.Vector3(cx,ty+Math.sin(el)*d,Math.cos(el)*d),look:new T.Vector3(cx,ty,0)}}
+function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0,cz=0;let ty=asp>1.6?2.2:1.7;const big=SIM.C.arena>40;
+ {const [xa,za]=w3(S.A.x,S.A.y),[xb,zb]=w3(S.B.x,S.B.y),dx=Math.abs(xa-xb);   // 두 기체 거리에 따라 당기고 밂(폰 세로는 원래 숫자, PC는 feel3.js 숫자)
+  hw=asp<1.1?Math.min(full,Math.max(3,dx/2+1.7)):window.FEEL3?FEEL3.follow(dx,full,asp):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2));
+  if(big){const hz=SIM.C.depth/2*SC3;cz=Math.max(-hz*.8,Math.min(hz*.8,(za+zb)/2*.35+Math.max(za,zb)*.65));hw=Math.min(full,Math.max(hw,dx/2+(asp<1.1?1.5:2.4)+Math.abs(za-zb)*(asp<1.1?.3:.6)))}
+  if(asp<1.1)ty+=hw*.35}   // 폰 세로: 기체를 화면 가운데보다 아래(체력 판 바로 위)에 두어 빈 앞바닥을 줄임
+  // 넓은 전장(실제 지도 80×24): 앞뒤로도 따라가고, 앞쪽 기체에 더 맞춰 발이 아래 명령 버튼에 가리지 않게, 깊이가 벌어지면 물러남
+ const d=hw/(tv*asp)+.8,el=15*Math.PI/180;return{hw,cx,cz,ty,tv,asp,pos:new T.Vector3(cx,ty+Math.sin(el)*d,cz+Math.cos(el)*d),look:new T.Vector3(cx,ty,cz)}}
 // 연출 카메라가 건물·엄폐물 속으로 들어가지 않게: 보는 곳→카메라 사이를 막는 상자가 있으면 그 앞으로 당기고, 너무 가까우면 상자 위로 올림
 function camBoxes3(){const b=B3;if(b.camBox&&b.t-b.camBoxT<.5)return b.camBox;const out=[];
  const add=g=>{if(!g||!g.visible)return;const bx=new T.Box3().setFromObject(g);if(!bx.isEmpty())out.push(bx.expandByScalar(.2))};
@@ -2167,10 +2180,12 @@ function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};ov=camSides
   if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else{pos.y=Math.max(pos.y,best.max.y+.9)}}
  return{pos,look}}
 function camera3(dt,ov){const c=B3.cam,st=stdCam3();if(ov)ov=camGuard3(ov);B3.shake=Math.max(0,B3.shake-dt);const s=B3.shake*.25,jit=()=>(Math.random()-.5)*s;
- if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;window.FEEL3&&FEEL3.cam(c,B3,dt,true);return}
- const a=1-Math.exp(-dt*2.5);B3.hw+=(st.hw-B3.hw)*a;B3.cx+=(st.cx-B3.cx)*a;const d=B3.hw/(st.tv*st.asp)+.8,el=15*Math.PI/180;
+ if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;B3.cz=st.cz;window.FEEL3&&FEEL3.cam(c,B3,dt,true);viewCut3(c,ov.look);return}
+ const a=1-Math.exp(-dt*2.5);B3.hw+=(st.hw-B3.hw)*a;B3.cx+=(st.cx-B3.cx)*a;B3.cz=(B3.cz||0)+(st.cz-(B3.cz||0))*a;const d=B3.hw/(st.tv*st.asp)+.8,el=15*Math.PI/180;
  B3.punch=Math.max(0,(B3.punch||0)-dt*7);const pk=B3.punch*B3.punch;   /* 대구경 발사: 화면이 짧게 앞으로 툭 밀렸다 돌아옴 */
- c.position.set(B3.cx+jit(),st.ty+Math.sin(el)*d+jit()-pk*.12,Math.cos(el)*d-pk*.45);c.lookAt(B3.cx,st.ty-pk*.05,0);window.FEEL3&&FEEL3.cam(c,B3,dt,false,new T.Vector3(B3.cx,st.ty-pk*.05,0))}
+ c.position.set(B3.cx+jit(),st.ty+Math.sin(el)*d+jit()-pk*.12,B3.cz+Math.cos(el)*d-pk*.45);c.lookAt(B3.cx,st.ty-pk*.05,B3.cz);window.FEEL3&&FEEL3.cam(c,B3,dt,false,new T.Vector3(B3.cx,st.ty-pk*.05,B3.cz));viewCut3(c)}
+// 실제 지도 전장: 카메라와 기체 사이 건물·간판·가로수를 점무늬로 비움. 반지름(m)은 두 기체가 멀수록 넓게
+function viewCut3(c,foc){const b=B3;if(!b.map||!b.map.setViewCut||!b.R.A||!b.R.B)return;const pa=b.R.A.mirror.position,pb=b.R.B.mirror.position;b.map.setViewCut(c.position,foc||pa.clone().add(pb).multiplyScalar(.5),Math.max(16,pa.distanceTo(pb)/SC3/2+10))}
 /* ── 프레임 자동 조절: 2초 평균이 목표(PC 60, 폰 30)의 85% 아래면 화질을 한 칸 내리고(빛·연기 줄임), 가장 낮은 화질에서는 해상도를 낮춤. 손으로 화질을 고르면 그 경기에서는 자동 조절을 멈춤 ── */
 let AUTOQ3=true;
 function autoQual3(dt){const b=B3;if(!AUTOQ3)return;const a=b.aq||(b.aq={n:0,t:0,cool:4});a.n++;a.t+=dt;a.cool-=dt;if(a.t<2)return;const fps=a.n/a.t;a.n=0;a.t=0;if(a.cool>0)return;
@@ -2234,7 +2249,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  if(b.whiteT>0){g.fillStyle=`rgba(255,255,255,${Math.min(.85,b.whiteT*2.2)})`;g.fillRect(0,0,W,H);b.whiteT-=dt}
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
- if(b.map&&b.map.layout.backdrop&&b.map.layout.backdrop.credit&&(b.result||!c)){g.textAlign='left';g.font='10px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText('먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}
+ if(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c)){g.textAlign='left';g.font='10px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}

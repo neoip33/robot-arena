@@ -5,7 +5,7 @@
 (function (root) {
 // SIM-START
 const C = {
-  arena: 40, depth: 8.4, dt: 0.05, maxT: 90,
+  arena: 40, depth: 8.4, arena0: 40, depth0: 8.4, dt: 0.05, maxT: 90,
   halfCover: .6,   // 반파 엄폐물의 높이 비율 = 가리는 비율 배수
   botR: 1.4,   // 로봇 발밑 반지름(m). 엄폐물과 이만큼 떨어져 섬: 3D 로봇(키 8m)의 다리가 차·상자 위에 올라타 보이지 않게 (2026-12-21 윤호 지적)
   // 방향: 하체 방향(이동)과 몸통 방향(조준)이 따로. 맞은 쪽에 따라 장갑·약점 게이지가 달라짐(정면/측면/후면)
@@ -141,8 +141,10 @@ const MATCHUP = { 근접: '대구경', 대구경: '화학', 화학: '소구경',
 const CITY_RULE = { 소구경: { b: .3, p: 0 }, 대구경: { b: 2, p: .8 }, 미사일: { b: 1.5, p: .35, over: .5 }, 화학: { b: .3, p: .25 }, 근접: { b: 0, p: 1 } };
 function create(buildA, buildB, seed, opt) {
   const R = rng(seed == null ? (Math.random() * 1e9) | 0 : seed);
-  const A = makeBot(buildA, 5, 1), B = makeBot(buildB, C.arena - 5, -1);
   const M = opt && MAPS[opt.map];
+  // 경기 구역 크기: 맵마다 다를 수 있음(서울 실제 전장 80×24). 규칙 곳곳이 C.arena·C.depth를 보므로 경기를 만들 때 바꿔 둠(한 번에 한 경기)
+  C.arena = M && M.arena || C.arena0; C.depth = M && M.depth || C.depth0;
+  const sp = M && M.spawn, A = sp ? makeBot(buildA, sp.A[0], 1, sp.A[1]) : makeBot(buildA, 5, 1), B = sp ? makeBot(buildB, sp.B[0], -1, sp.B[1]) : makeBot(buildB, C.arena - 5, -1);
   for (const bot of [A, B]) bot.pat.next = C.v03.pat.first[0] + R() * (C.v03.pat.first[1] - C.v03.pat.first[0]);
   return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0, ultOn: !!(opt && opt.ult),
     covers: (M ? M.covers : C.covers).map(c => ({ ...c, r: c.r || Math.max(c.w, c.d) / 2, max: c.hp })) };
@@ -441,7 +443,7 @@ function stepBot(S, a, b, aw, bw, dt) {
         gx = cs.x + ux * (rr + 1.2); gy = cs.y + uy * (rr + 1.2); mode = '엄폐'; }
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
   // 서울 도심: 긴급 회피 명령·재장전·내 재장전 틈·밀릴 때는 가까운 엄폐물 뒤(상대 쪽에서 선이 막히는 자리)로 들어감
-  if (S.map === 'city' && !meleeMe && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; } }
+  if ((S.map === 'city' || S.map === 'seoul') && !meleeMe && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; } }
   a.mode = mode;
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
   // 속도 = 목표 쪽 + 옆걸음(회피)
@@ -653,7 +655,18 @@ function addMap(key, layout, rule) {
   return MAPS[key];
 }
 
-const API = { C, PART_KO, PAT, loadOf, makeBot, create, addMap, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
+// 실제 지도 전장(맵 스레드 seoul-real-collision-*.json): field{w,h}, covers[{pos:[x,z], rotY, size:[w,h,d], hp, block}] → 전투 좌표(x 0~w, y 0~h).
+// 돌린 상자는 감싸는 직사각형으로 판정. spawn = layout.fields[..].spawn {A:[x,z],B:[x,z]}
+function addField(key, col, spawn, rule) {
+  const W = col.field.w, H = col.field.h;
+  const covers = (col.covers || []).filter(c => c.hp && c.size).map(c => { const a = c.rotY || 0, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+    return { id: c.id, type: c.type, x: c.pos[0] + W / 2, y: c.pos[1] + H / 2, w: c.size[0] * cs + c.size[2] * sn, d: c.size[0] * sn + c.size[2] * cs, hp: c.hp, block: c.block != null ? c.block : 1, tall: c.size[1] }; });
+  const at = p => [p[0] + W / 2, p[1] + H / 2];
+  MAPS[key] = { rule: rule || 'city', covers, arena: W, depth: H, spawn: spawn ? { A: at(spawn.A), B: at(spawn.B) } : null };
+  return MAPS[key];
+}
+
+const API = { C, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
