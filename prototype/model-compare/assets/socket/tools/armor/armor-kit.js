@@ -15,7 +15,7 @@ export function hexShape(w,h,cut=0.22,taper=0.85){const s=new T.Shape(),a=w/2,b=
 function extr(shape,depth,bev){const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:1,curveSegments:1});g.computeVertexNormals();return g}
 // 모양 좌표(x=폭, y=높이, z=두께) → 판 좌표(z=폭, y=높이, x=두께) 로 돌림
 const toPlate=g=>{g.rotateY(Math.PI/2);return g};
-export function makeArmorPlate(o={}){const {w=0.32,h=0.45,t=0.05,cut=0.22,taper=0.85,vents=3,decal=true,clips=true,bolts=true,name='armor_plate',layered=true}=o;
+export function makeArmorPlate(o={}){const {w=0.32,h=0.45,t=0.05,cut=0.22,taper=0.85,vents=3,decal=true,clips=true,bolts=true,name='armor_plate',layered=true,fold=0,ribs=0,boltRow=0}=o;
  const G=new T.Group();G.name=name;const M=ARMOR_MAT;
  // 1) 어두운 바탕판(테두리 단 + 뒷면 프레임)
  const base=toPlate(extr(hexShape(w,h,cut,taper),t*0.55,t*0.18));G.add(new T.Mesh(base,M.rim));
@@ -34,4 +34,13 @@ export function makeArmorPlate(o={}){const {w=0.32,h=0.45,t=0.05,cut=0.22,taper=
  // 7) 옆 고정 클립(위·아래, 양옆) + 뒷면 클립
  if(clips){for(const s of [-1,1])for(const y of [h*0.25,-h*0.25]){const c=new T.Mesh(new T.BoxGeometry(t*1.1,h*0.08,t*0.5),M.rim);c.position.set(t*0.4,y,s*(w*0.45+t*0.1));G.add(c);const k=new T.Mesh(new T.BoxGeometry(t*0.5,h*0.05,t*0.25),M.metal);k.position.set(t*0.9,y,s*(w*0.45+t*0.3));G.add(k)}
   for(const y of [h*0.25,-h*0.25]){const c=new T.Mesh(new T.BoxGeometry(t*0.9,h*0.09,w*0.3),M.rim);c.position.set(-t*0.4,y,0);G.add(c)}}
+ // 8) 꺾인 윗면(fold 라디안): 위 가장자리에서 안쪽으로 꺾인 띠판 + 꺾임선 어두운 단
+ if(fold){const fh=h*0.34;const pv=new T.Group();pv.position.set(t*0.55,h*0.45,0);pv.rotation.z=fold;G.add(pv);
+  const fb=toPlate(extr(hexShape(w*0.92,fh,0.25,0.92),t*0.5,t*0.22));fb.translate(-t*0.1,fh*0.5,0);pv.add(new T.Mesh(fb,M.paint));
+  const ln=new T.Mesh(new T.BoxGeometry(t*0.5,t*0.35,w*0.86),M.rim);ln.position.set(t*0.7,0,0);pv.add(ln);
+  const bg=new T.CylinderGeometry(t*0.14,t*0.14,t*0.16,8);bg.rotateZ(Math.PI/2);const n=Math.max(2,Math.round(w/0.14));for(let i=0;i<n;i++){const m=new T.Mesh(bg,M.metal);m.position.set(t*0.72,fh*0.55,-w*0.4+i*w*0.8/(n-1));pv.add(m)}}
+ // 9) 가로 보강 단(ribs 개수): 겉판 위 어두운 띠
+ for(let i=0;i<ribs;i++){const y=-h*0.3+i*h*0.22;const m=new T.Mesh(new T.BoxGeometry(t*0.35,h*0.05,w*0.8),M.rim);m.position.set(t*1.3,y,0);G.add(m)}
+ // 10) 아래 가장자리 볼트 줄(긴 판용)
+ if(boltRow){const bg=new T.CylinderGeometry(t*0.15,t*0.15,t*0.18,8);bg.rotateZ(Math.PI/2);for(let i=0;i<boltRow;i++){const m=new T.Mesh(bg,M.metal);m.position.set(t*1.38,-h*0.36,-w*0.38+i*w*0.76/(boltRow-1));G.add(m)}}
  G.traverse(m=>{if(m.isMesh)m.name=name+'_part'});return G}
