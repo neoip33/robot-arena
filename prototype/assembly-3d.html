@@ -321,6 +321,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="city-break.js"></script><!-- 빗나간 탄에 부서지는 거리 -->
 <script src="follow-cam.js"></script><!-- 따라가는 카메라(2탄) -->
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
+<script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
 <script src="quad-gait.js"></script><!-- 4족 걸음 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
@@ -1899,6 +1900,8 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
   if(e.who==='A')tell3(e,true);else tell3(e,'bad')}
  else if(e.type==='stagger'){stop3(.06);B3.shake=Math.max(B3.shake,.3);B3.R[e.who].stagT=SIM.C.v03.stag}   // 경직은 뒤로 젖혀짐·멈춤·흔들림으로만
  else if(e.type==='ultHit'){ult3Hit(e)}
+ else if(e.type==='boomStart'){float3(e.who,'자폭 돌진!','#ff5a4a',1);SND.play('ult.charge',{pan:pan3(e.who)});if(!B3.cine)B3.shake=Math.max(B3.shake,.2)}
+ else if(e.type==='boom'){const p=B3.R[e.who].mirror.position,q=new T.Vector3(p.x,1,p.z);if(window.BLAST3)BLAST3.blast(q,e.r*SC3,{});phyBlast3(p.x,.4,p.z,e.r*SC3,16);SND.play('ult.boom',{pan:pan3(e.who)});stop3(.12);B3.shake=Math.max(B3.shake,.6);if(e.hit.length)float3(e.hit[0],'자폭 충격 -'+e.dmg,'#ff9a1f',1)}
  else if(e.type==='drown'){SND.play('drown',{pan:pan3(e.who)});const R=B3.R[e.who],p=R.mirror.position;float3(e.who,'침수!','#7fe8ff',1);for(let i=0;i<60;i++){const a=Math.random()*6.28;part3(P3A,{x:p.x+(Math.random()-.5),y:.2,z:p.z+.3,vx:Math.cos(a)*1.5,vy:3+Math.random()*5,vz:Math.sin(a)*1.2,g:9,t:0,life:1.2,size:.25,col:COLS.blue})}B3.shake=.5}}}
 
 /* ══════ 3단계: 연출 감독 (디자인 캔버스 콘티: 라운드·교체, 등장 1.4초, 파괴 2.8초, 전멸·승리 5.5초) ══════
@@ -2067,9 +2070,10 @@ function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S,b.M.lastA):[])].
 // 판 기록: 라운드마다 새로 시작하는 전투 통계를 경기 전체로 더함(결과 화면용)
 function rec3(b){const a=b.M.rec||{dealt:0,taken:0,cnt:0,weak:0},s=b.S;if(!s)return a;return{dealt:a.dealt+s.A.st.dealt,taken:a.taken+s.A.st.takenAll,cnt:a.cnt+(s.A.st.counters||0),weak:a.weak+Object.values(s.B.st.weak).reduce((x,y)=>x+y,0),fore:b.M.foreN||0}}
 const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판마다 다른 음악
+const last3=(L,r)=>L.every(x=>x===r||x.dead);   // 그 편의 마지막 기체인지(상대는 마지막 기체일 때만 자폭 돌진)
 function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
- const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice')});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
+ const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice'),last:window.S2?{A:last3(M.my,a),B:last3(M.en,e)}:undefined});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
  b.evIdx=0;b.acc=0;b.FX=[];STK=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
@@ -2300,10 +2304,12 @@ function chunksTick3(dt){const w=B3.phy;if(w){w.step(PHY3.step,Math.min(dt,.1),4
  for(const ch of B3.chunks||[]){if(ch.rest||ch.body)continue;const m=ch.m;ch.v.y-=14*dt;m.position.addScaledVector(ch.v,dt);m.rotation.x+=ch.r.x*dt;m.rotation.y+=ch.r.y*dt;m.rotation.z+=ch.r.z*dt;
  if(m.position.y<.05){m.position.y=.05;if(Math.abs(ch.v.y)<1.5){ch.rest=1}else{ch.v.y*=-.3;ch.v.x*=.5;ch.v.z*=.5;ch.r.multiplyScalar(.5)}}}
  if(Math.random()<.3)for(const ch of B3.chunks||[])if(!ch.rubble&&Math.random()<.05)smoke3(ch.m.position.x,ch.m.position.y+.2,ch.m.position.z,1,.28,1)}
-function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w],p=ease(t/.2),left=w==='A',pw=Math.min(280,W-28),y=H*.64,x=left?14-(1-p)*16:W-pw-14+(1-p)*16;g.globalAlpha=p;   /* 화면 밖에서 밀려 들어오지 않고 제자리에서 나타남(잘림 방지) */
+function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w],p=ease(t/.2),left=w==='A',pw=Math.min(280,W-28),y=H*.64,x=left?14-(1-p)*12:W-pw-14+(1-p)*12;g.globalAlpha=p;   /* 화면 밖에서 밀려 들어오지 않고 제자리에서 나타남(잘림 방지) */
  let st='?';try{st=SIM.starsOf(r.build)}catch(e){}
  g.fillStyle='rgba(12,19,29,.92)';g.fillRect(x,y,pw,48);g.strokeStyle='#2c4a63';g.lineWidth=1;g.strokeRect(x+.5,y+.5,pw-1,47);g.fillStyle=left?'#7fe8ff':'#ff5a4a';g.fillRect(left?x:x+pw-3,y,3,48);g.textAlign=left?'left':'right';const tx=left?x+12:x+pw-12;
  g.font='600 19px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle='#eef6fc';g.fillText(r.name,tx,y+22);g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='#f2b134';g.fillText(`${'★'.repeat(Math.min(5,Math.round(st/3)||0))}  ${st}성 · ${R.spec.legs}·${R.spec.body}`,tx,y+40);g.textAlign='center';g.globalAlpha=1;window.__plateBox={x0:x,x1:x+pw,y0:y,y1:y+48}}
+// 안개는 가까운 카메라 기준으로 잡힌 거리라, 카메라가 물러난 만큼 안개도 뒤로 민다(2탄. 안 밀면 '물안개' 날씨에서 로봇과 건물이 통째로 안 보임)
+function fogAt3(d){const f=B3.scene.fog;if(!f)return;const o=B3.fog0||(B3.fog0=[f.near,f.far]),s=Math.max(0,d-14);f.near=o[0]+s;f.far=o[1]+s*1.6}
 function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0,cz=0;let ty=asp>1.6?2.2:1.7;const big=SIM.C.arena>40;
  {const [xa,za]=w3(S.A.x,S.A.y),[xb,zb]=w3(S.B.x,S.B.y),dx=Math.abs(xa-xb);   // 두 기체 거리에 따라 당기고 밂(폰 세로는 원래 숫자, PC는 feel3.js 숫자)
   hw=asp<1.1?Math.min(full,Math.max(3,dx/2+1.7)):window.FEEL3?FEEL3.follow(dx,full,asp):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2));
@@ -2335,8 +2341,8 @@ function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};ov=camSides
   if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else{pos.y=Math.max(pos.y,best.max.y+.9)}}
  return{pos,look}}
 function camera3(dt,ov){const c=B3.cam,st=stdCam3();if(ov)ov=camGuard3(ov);B3.shake=Math.max(0,B3.shake-dt);const s=B3.shake*.25,jit=()=>(Math.random()-.5)*s;
- if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;B3.cz=st.cz;window.FEEL3&&FEEL3.cam(c,B3,dt,true);viewCut3(c,ov.look);if(window.S2)CAM2.reset();return}
- if(window.S2){const S=B3.S,k=CAM2.tick(c,w3(S.A.x,S.A.y),w3(S.B.x,S.B.y),dt,{asp:st.asp,tv:st.tv,sc3:SC3,rh:3.3,half:[SIM.C.arena/2*SC3,SIM.C.depth/2*SC3],slow:window.AIM3&&AIM3.slow});B3.hw=k.hw;B3.cx=k.x;B3.cz=k.z;c.position.x+=jit();c.position.y+=jit();window.FEEL3&&FEEL3.cam(c,B3,dt,false,new T.Vector3(k.x,k.y,k.z));viewCut3(c);if(B3.map&&B3.map.setBlock){const e=w=>B3.R[w].mirror.position.clone().setY(1.2);B3.map.setBlock(c.position,[e('A'),e('B')],dt)}return}
+ if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;B3.cz=st.cz;window.FEEL3&&FEEL3.cam(c,B3,dt,true);viewCut3(c,ov.look);if(window.S2){CAM2.reset();fogAt3(0)}return}
+ if(window.S2){const S=B3.S,k=CAM2.tick(c,w3(S.A.x,S.A.y),w3(S.B.x,S.B.y),dt,{asp:st.asp,tv:st.tv,sc3:SC3,rh:3.3,half:[SIM.C.arena/2*SC3,SIM.C.depth/2*SC3],slow:window.AIM3&&AIM3.slow});B3.hw=k.hw;B3.cx=k.x;B3.cz=k.z;c.position.x+=jit();c.position.y+=jit();fogAt3(CAM2.now.d);window.FEEL3&&FEEL3.cam(c,B3,dt,false,new T.Vector3(k.x,k.y,k.z));viewCut3(c);if(B3.map&&B3.map.setBlock){const e=w=>B3.R[w].mirror.position.clone().setY(1.2);B3.map.setBlock(c.position,[e('A'),e('B')],dt)}return}
  const a=1-Math.exp(-dt*2.5);B3.hw+=(st.hw-B3.hw)*a;B3.cx+=(st.cx-B3.cx)*a;B3.cz=(B3.cz||0)+(st.cz-(B3.cz||0))*a;const d=B3.hw/(st.tv*st.asp)+.8,el=15*Math.PI/180;
  B3.punch=Math.max(0,(B3.punch||0)-dt*7);const pk=B3.punch*B3.punch;   /* 대구경 발사: 화면이 짧게 앞으로 툭 밀렸다 돌아옴 */
  c.position.set(B3.cx+jit(),st.ty+Math.sin(el)*d+jit()-pk*.12,B3.cz+Math.cos(el)*d-pk*.45);c.lookAt(B3.cx,st.ty-pk*.05,B3.cz);window.FEEL3&&FEEL3.cam(c,B3,dt,false,new T.Vector3(B3.cx,st.ty-pk*.05,B3.cz));viewCut3(c)}
