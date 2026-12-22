@@ -145,7 +145,7 @@
       if (sel) {
         const left = 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
         if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); return; }
-        const mx = sel.R + sel.hw + 6, my = sel.R + 40, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - 30, t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
+        const mx = sel.R + sel.hw + 6, my = sel.R + 40, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - (W < 760 ? 100 : 30), t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
         P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
         V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
         line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;

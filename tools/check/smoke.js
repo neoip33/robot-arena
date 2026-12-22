@@ -62,7 +62,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -363,6 +363,15 @@ async function aimFlow(page, errs, tag) {
     return Object.entries(R.slotCache).filter(([, a]) => a.some(o => !on(o))).map(x => x[0]);
   });
   if (stray.length) errs.push('약점 타격: 떨어진 조각이 부위 위치 계산에 남음(부위 ' + stray.join(',') + ')');
+  // 움직임 연출(move-fx.js): 대시 상태가 들어오면 노즐 불꽃과 빛줄기가 나오고, 끝나면 불꽃이 꺼져야 함
+  const mv = await page.evaluate(async () => {
+    const S = RA.B3.S, a = S.A; if (!window.MOVE3) return '파일을 못 불러옴'; if (RA.B3.R.A.spec.legs !== '이족' || a.hp.legs <= 0 || a.dead) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 20000) { clearInterval(h); r(f()); } }, 60); });
+    const own = Object.getOwnPropertyDescriptor(a, 'boost'); Object.defineProperty(a, 'boost', { configurable: true, get: () => ({ k: 'dash', t: .1, dur: .4, dx: 1, dy: 0, h: 0 }), set() {} });
+    const on = await wait(() => S !== RA.B3.S || a.dead || a.hp.legs <= 0 || MOVE3.stats().flames > 0 && MOVE3.stats().lines > 0); delete a.boost; if (own) Object.defineProperty(a, 'boost', own); a.boost = null;
+    if (!on) return '대시 불꽃이 안 나옴'; return await wait(() => S !== RA.B3.S || !!RA.B3.cine || !MOVE3.stats().flames) ? '' : '대시가 끝나도 불꽃이 안 꺼짐';
+  });
+  if (mv) errs.push('움직임 연출: ' + mv);
   if (!(await page.waitForFunction(() => RA.B3.S.events.some(e => e.type === 'shot' && e.aim && e.who === 'A'), null, { timeout: 20000 }).then(() => true, () => false))) errs.push('약점 타격: 1번 탄을 골라도 발사가 안 됨');
 }
 
