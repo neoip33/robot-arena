@@ -23,13 +23,13 @@ body.slice .g-ptabs button{display:flex;align-items:center;justify-content:cente
 .g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
 #gHint{padding:9px 14px;font-size:12px;color:#8aa0b4;border-bottom:1px solid rgba(44,74,99,.5)}#gHint b{color:#e3ecf4;font-weight:600}
 body.slice .g-equip{min-height:0;padding:7px 14px}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
-body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0}
+body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2 .ty{display:none}#gList.t2 .g-pc .r{line-height:1.3}
 .g-pc{position:relative;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;text-align:left}
 .g-pc:hover{border-color:#5f87a5}.g-pc:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
 .g-pc .im{height:118px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 70%,rgba(127,232,255,.16),transparent 70%)}#gList.wp .im{height:86px}#gList.wp .im img{height:84px}.g-pc .im img{height:114px;width:114px;object-fit:contain;pointer-events:none}.g-pc img.wait{animation:gwait 1.1s ease-in-out infinite alternate}
 .g-pc .bd{padding:6px 11px 10px}.g-pc h4{display:flex;align-items:baseline;gap:6px;margin:0;font-size:14px}.g-pc h4 em{margin-left:auto;font:normal 11px 'Orbit',sans-serif;color:#f2b134;white-space:nowrap}
 .g-pc .ty{margin:1px 0 5px;font-size:11px;color:#8aa0b4}.g-pc .r{display:flex;justify-content:space-between;font-size:12px;line-height:19px;color:#b9cad8}.g-pc .r b{font:400 12px/19px 'Orbit',sans-serif}.g-pc .up{color:#5fd39a}.g-pc .dn{color:#ff6a5a}
-.g-pc .bg{position:absolute;left:8px;top:8px;padding:1px 7px;border-radius:3px;background:#7fe8ff;color:#06121a;font-size:10.5px;font-weight:700}
+.g-pc .bg{position:absolute;left:8px;top:8px;padding:1px 7px;border-radius:3px;background:#7fe8ff;color:#06121a;font-size:11px;font-weight:700}
 .g-pc.on{border-color:#7fe8ff;box-shadow:0 0 0 1px #7fe8ff}.g-pc.sel{border-color:#f2b134;box-shadow:0 0 0 1px #f2b134,0 0 22px rgba(242,177,52,.25)}.g-pc.sel:not(.on) .bg{background:#f2b134;color:#1a1205}
 #garage .g-pc button{display:block;width:100%;min-height:32px;margin-top:8px;border:0;border-radius:5px;background:#f2b134;color:#1a1205;font-size:13px;font-weight:700}#garage .g-pc button.sw{margin-top:6px;background:none;border:1px solid #2c4a63;color:#e3ecf4;font-weight:500;font-size:12px}
 #gDet{margin:0 14px;padding:10px 0 12px;border-top:1px solid rgba(44,74,99,.5);font-size:12px;line-height:1.55;color:#b9cad8}#gDet b{color:#f2b134}
@@ -44,11 +44,11 @@ body.slice #gAsm{display:none}body.slice .g-bot .msg:not(:empty){flex:0 1 auto}b
 @media (min-width:901px) and (max-width:1220px){body.slice #gTabs .s{display:none}}.g-bot .lab{white-space:nowrap}body.slice .g-bot .grp{flex-wrap:nowrap}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{min-height:36px;border-radius:6px;background:none;font-size:12px;white-space:nowrap}
 body.slice .g-bot .go{flex:none;width:200px;height:52px;padding:0;border:0;border-radius:6px;font:700 22px 'IBM Plex Sans KR',sans-serif;box-shadow:0 0 26px rgba(242,177,52,.35)}.g-bot .go small{margin-left:10px;font:400 11px 'Orbit',sans-serif;color:#5a3e08}
 #gLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#gCo{position:absolute;inset:0;pointer-events:none}body.titleOn #gLines,body.titleOn #gCo{display:none}
-#gCo div{position:absolute;left:0;top:0;padding:5px 10px 6px;border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:4px;background:rgba(10,18,28,.88);font-size:10.5px;line-height:1.45;color:#8aa0b4;white-space:nowrap}
+#gCo div{position:absolute;left:0;top:0;padding:5px 10px 6px;border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:4px;background:rgba(10,18,28,.88);font-size:11px;line-height:1.45;color:#8aa0b4;white-space:nowrap}
 #gCo b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}#gCo em{margin-left:6px;font:normal 11px 'Orbit',sans-serif;color:#f2b134}#gCo .empty{border:1px dashed #f2b134;border-left:3px solid #f2b134;background:rgba(40,28,6,.8)}#gCo .empty b{color:#f2b134}
 #gGhost{position:fixed;left:0;top:0;z-index:30;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 @media (max-width:1180px) and (min-width:901px){body.slice .g-top .tabs button{width:136px}body.slice .g-side{width:380px}body.slice #gArmBox{right:416px!important}#gScout{display:none}.g-stats .load~div:last-child{display:none}}
-@media (max-width:900px){body.slice .g-top{height:auto;padding:8px 12px}body.slice .g-top .tabs{margin:0;gap:6px}body.slice .g-top .tabs button{width:auto;height:46px;gap:6px;padding:0 7px}.g-top .tabs .n{font-size:13px}.g-top .tabs .m{font-size:10px;overflow:hidden}.g-top .tabs .m b{font-size:10.5px;letter-spacing:-.03em}.g-top .tabs .s{display:none}
+@media (max-width:900px){body.slice .g-top{height:auto;padding:8px 12px}body.slice .g-top .tabs{margin:0;gap:6px}body.slice .g-top .tabs button{width:auto;height:46px;gap:6px;padding:0 7px}.g-top .tabs .n{font-size:13px}.g-top .tabs .m{font-size:11px;overflow:hidden}.g-top .tabs .m b{font-size:11px;letter-spacing:-.03em}.g-top .tabs .s{display:none}
 #gCap{order:4;width:100%;margin:0}body.slice:not(.titleOn) .g-view{position:relative}#gLines,#gCo{display:none}body.slice #gArmBox{right:12px!important}
 body.slice .g-stats{position:static;display:grid;grid-template-columns:1fr 1fr 1fr;padding:8px 12px 10px}body.slice .g-stats div{min-width:0;height:auto}body.slice .g-stats .load{grid-column:1/-1;width:auto}
 body.slice .g-side{position:static;width:auto;border-width:1px 0;border-radius:0}body.slice .g-ptabs button{min-height:48px}#garage .g-pc button{min-height:44px}#gHint{display:none}.g-bot .go small{display:none}body.slice .g-equip .cur button{min-height:40px;min-width:40px}
@@ -128,7 +128,7 @@ export function sliceGarage(X) {
   }
   // 카드를 끌어 기체 위에 놓기. 조금(8px) 움직이기 전에는 그냥 누르기
   let drag = null;
-  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.on = true; const im = document.createElement('img'); im.id = 'gGhost'; im.alt = ''; im.src = X.thumbOf(drag.p.name); document.body.appendChild(im); drag.im = im; } drag.im.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; });
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.on = true; const im = document.createElement('img'); im.id = 'gGhost'; im.alt = ''; im.src = X.thumbOf(drag.p.name); document.body.appendChild(im); drag.im = im; } drag.im.style.transform = `translate(${e.clientX / UZ()}px,${e.clientY / UZ()}px)`; });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return; d.im.remove(); noClick = performance.now(); if (e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY) === cv) equip(d.p); };
   let noClick = 0; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
@@ -166,7 +166,8 @@ export function sliceGarage(X) {
       c.onclick = pick; c.onkeydown = e => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pick(); } };
       c.onpointerdown = e => { if (e.target.tagName === 'BUTTON' || (e.pointerType === 'touch')) return; drag = { id: e.pointerId, p, part: p.part, x: e.clientX, y: e.clientY }; };
       el.appendChild(c); }
-    det(ptab);
+    det(ptab); el.classList.remove('t1', 't2');
+    if (wide()) { for (const t of ['t1', 't2']) if (el.scrollHeight > el.clientHeight + 1) { el.classList.add(t); } const on = el.querySelector('.sel'); if (on && el.scrollHeight > el.clientHeight + 1) el.scrollTop = on.offsetTop + on.offsetHeight - el.offsetTop - el.clientHeight + 12; }   // 낮은 창: 그림부터 줄이고, 그래도 넘치면 고른 카드의 단추가 보이게 내림
   }
   function det(ptab) {   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
     const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < 4 : r[ptab] !== p.name); if (use) put(n, p); const l = load(n), who = use ? `${p.name}${eul(p.name)} 달면 ` : '지금 기체는 ';

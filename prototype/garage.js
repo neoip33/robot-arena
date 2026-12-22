@@ -126,6 +126,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     돌격: { name: '돌격 팀', sub: '이족 · 경량 · 근접과 소구경', team: [R_('치타', '에어포일', '투견', '케페시', '머스킷'), R_('사마귀', '케찰', '바바야가', '케페시'), R_('피스톤', '칼새', '자이로', '석궁')] },
     속성: { name: '속성 팀', sub: '4족 · 표준 · 화염·빙결·전기', team: [R_('스카라브', '툰드라', '포수', '불화살'), R_('멧돼지', '허니콤', '콰우틀리', '얼음송곳'), R_('하이에나', '모노코크', '사냥개', '쿨롱')] } };
   // 체험판(docs/TRIAL-v0.md 3·4장): 기준 부품 7종. 추천 조립 3대 = 말벌·토치카·파수꾼, 상대 = 서울 3판(순찰조 → 종지기 → 어둑시니)
+  const LIVERY = { 판2: 'enemy2', 판3: 'enemy3' };   // 판마다 다른 상대 도색(team-paint.js). 없으면 검붉은색
   const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
   const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
   const DEF = SLICE ? [R_(LB, SB, HA, SM, SM), R_(LT, SB, HA, SC, SM), R_(LB, SB, HL, SC, SM)] : DEF0;   // 무기 2개가 기본(2026-12-22 윤호, TRIAL-v0 17장)
@@ -152,7 +153,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const G = document.createElement('div'); G.id = 'garage';
   G.innerHTML = `<div class="g-top"><h1>${SLICE ? '격납고 <b>조립</b>' : '조립 <b>공방</b>'}</h1><div class="tabs" id="gTabs"></div>${SLICE ? '<div id="gCap"></div>' : ''}<button class="home" id="gHome">첫 화면</button></div>
 <div class="g-body"><div class="g-view"><canvas id="gcv"></canvas><div class="g-name" id="gName"></div>${SLICE ? '<svg id="gLines" aria-hidden="true"></svg><div id="gCo"></div>' : ''}<div class="g-stats" id="gStats"></div></div>
-<div class="g-side" id="gSideBox"><div class="g-ptabs" id="gPT"></div>${SLICE ? '<div id="gHint"><b>끌어서 붙이기</b> 카드를 기체 위로 끌어 놓거나, 카드를 고르고 <b>장착</b>. 붙은 무기를 기체 밖으로 끌면 떼어져요</div>' : ''}<div class="g-equip" id="gEq"></div><div class="g-list" id="gList"></div>${SLICE ? '<div id="gDet"></div>' : ''}</div></div>
+<div class="g-side" id="gSideBox"><div class="g-ptabs" id="gPT"></div>${SLICE ? '<div id="gHint"><b>끌어서 붙이기</b> 카드를 기체 위로 · <b>끌어서 떼기</b> 붙은 무기를 기체 밖으로</div>' : ''}<div class="g-equip" id="gEq"></div><div class="g-list" id="gList"></div>${SLICE ? '<div id="gDet"></div>' : ''}</div></div>
 <div class="g-bot"><div class="grp"><span class="lab">${SLICE ? '작전' : '상대'}</span><span id="gEn" class="grp"></span></div><div class="grp"><span class="lab">경기장</span><span id="gMap" class="grp"></span></div>${SLICE ? '<span id="gScout"></span>' : ''}<span class="msg" id="gMsg"></span><div class="grp"><button id="gAsm" title="하체부터 소켓 축을 따라 결합하는 조립 연출(약 5초)">기체 확정</button><button id="gSave" title="지금 기체를 설계도 파일(JSON)로 저장">설계도 저장</button><button id="gLoad" title="설계도 파일 불러오기">불러오기</button><input type="file" id="gFile" accept=".json,application/json" hidden></div><button class="go" id="gGo">출전!</button></div><button id="gSkip" style="position:fixed;right:18px;top:64px;display:none;min-height:40px;padding:0 16px;border:1px solid #f2b134;border-radius:4px;background:#0a1422d0;color:#f2b134;z-index:4">건너뛰기 ▶</button>`;
   document.body.appendChild(G);
   const $ = id => document.getElementById(id);
@@ -189,7 +190,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 
 
   // 3D 미리보기
-  const cv = $('gcv'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const cv = $('gcv'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2) * UZ());
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 100);
   const kl = new T.DirectionalLight(0xffffff, 2.4); kl.position.set(-5, 8, 6); const rl = new T.DirectionalLight(0x9fc4ff, 1.6); rl.position.set(5, 3, -7);
   sc.add(kl, rl, new T.AmbientLight(0xffffff, .55));
@@ -220,10 +221,10 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       wdrag.at = { p: p.toArray().map(x => +x.toFixed(4)), n: n.toArray().map(x => +x.toFixed(4)), rot: 0 }; gn.g.position.copy(p).addScaledVector(n, .15); }
     else { const q = ndc(e); wdrag.at = null; gn.g.position.copy(par.worldToLocal(new T.Vector3(q.x, q.y, wdrag.z).unproject(cam))); }
     wdrag.off = !h && !(over && hitOf(e, own));   // 머리·하체 위는 '밖'이 아님: 놓으면 제자리로
-    const last = r.weps.length < 2;
+    const last = r.weps.length < 2, z = UZ();
     offTag.className = 'on' + (wdrag.off ? last ? ' no' : ' off' : '') + (over ? '' : ' far'); document.body.classList.toggle('gOffOn', wdrag.off && !last);
     offTag.lastChild.textContent = h ? '여기로 옮겨 달기' : !wdrag.off ? '놓으면 제자리로' : last ? '마지막 무기라 뗄 수 없어요' : '여기 놓으면 떼어 냄';
-    offTag.style.transform = `translate(${Math.min(innerWidth - offTag.offsetWidth - 8, Math.max(8, e.clientX - offTag.offsetWidth / 2))}px,${Math.max(8, e.clientY - offTag.offsetHeight - 26)}px)`;
+    offTag.style.transform = `translate(${Math.min(innerWidth / z - offTag.offsetWidth - 8, Math.max(8, e.clientX / z - offTag.offsetWidth / 2))}px,${Math.max(8, e.clientY / z - offTag.offsetHeight - 26)}px)`;
   }
   cv.addEventListener('pointerdown', e => {
     if (wdrag) return;
@@ -298,7 +299,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   (function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; tt += dt;
     if (!document.getElementById('b3d').classList.contains('open') && G.style.display !== 'none') {
-      const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * ren.getPixelRatio()) || cv.height !== Math.round(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+      const w = cv.clientWidth, h = cv.clientHeight, pr = Math.min(devicePixelRatio, 2) * UZ(); if (ren.getPixelRatio() !== pr) ren.setPixelRatio(pr); if (cv.width !== Math.round(w * ren.getPixelRatio()) || cv.height !== Math.round(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       if (auto && (!SLICE || document.body.classList.contains('titleOn'))) yaw = SLICE ? .75 + Math.sin(tt * .35) * .22 : yaw + dt * .25;   // 제목 화면: 글자 쪽(왼쪽)을 보며 천천히 흔들림
       const onT = document.body.classList.contains('titleOn'), camY0 = camY, dist0 = dist; if (onT) { camY += fitD * .035; dist = fitD * .93; } kl.intensity = onT ? 2.6 : SLICE ? 3.5 : 2.4; if (SLICE) { rl.color.set(onT ? 0xff9a5a : 0x9fc4ff); rl.intensity = onT ? 3.2 : 2.2; }
       cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, camY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, camY, 0); camY = camY0; dist = dist0;
@@ -358,7 +359,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     ARM = armorRows(); for (const x of ARM) { const G = robot.glb[x.q]; if (!G) continue; for (const [m] of G.cols) m.color.setHex(ARMC[x.c]);
       const t = document.createElement('div'); t.style.cssText = `position:absolute;transform:translate(-50%,-50%);font-size:11px;padding:1px 5px;border-radius:3px;background:rgba(8,14,24,.85);border:1px solid #${ARMC[x.c].toString(16).padStart(6, '0')};white-space:nowrap`; t.textContent = `${x.ko} ${ARMS[x.c]} ${x.a}mm`; t.dataset.q = x.q; armTags.appendChild(t); }
   }
-  function placeArmTags() { if (!ARM || !robot) return; const r = cv.getBoundingClientRect(); for (const t of armTags.children) { const G = robot.glb[t.dataset.q]; if (!G) continue; const c = new T.Box3().setFromObject(G.g).getCenter(new T.Vector3()).project(cam); t.style.left = (c.x + 1) / 2 * r.width + 'px'; t.style.top = (1 - c.y) / 2 * r.height + 'px'; } }
+  function placeArmTags() { if (!ARM || !robot) return; const r = { width: cv.clientWidth, height: cv.clientHeight }; for (const t of armTags.children) { const G = robot.glb[t.dataset.q]; if (!G) continue; const c = new T.Box3().setFromObject(G.g).getCenter(new T.Vector3()).project(cam); t.style.left = (c.x + 1) / 2 * r.width + 'px'; t.style.top = (1 - c.y) / 2 * r.height + 'px'; } }
 
   // ── 목록·장착·능력치 ──
   const PART_T = [['legs', '하체'], ['body', '바디'], ['head', '머리'], ['weapon', '무기']];
@@ -465,7 +466,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n, pen(n) >= b.정면_유효_mm, pen(n) >= b.측면_mm, pen(n) >= b.후면_mm])));
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=sortie]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
-    P3.needToon(E.team.flatMap(partsOf)).then(() => scoutScene(be, RA, E.team.map(specOf))).catch(() => {});
+    P3.needToon(E.team.flatMap(partsOf)).then(() => scoutScene(be, RA, E.team.map(r => ({ ...specOf(r), livery: LIVERY[S.enemy] })))).catch(() => {});
   }
   let AW = newAim();   // 조준 사격 기록(새 조작)
   let WHY = newWhy();   // 이 판의 기록(이긴 이유 한 줄)
@@ -541,7 +542,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     WHY = newWhy(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     const make = () => ({
       my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: (i + 1) + '호', spec: specOf(r), build: b, hp: null, dead: false }; }),
-      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: r.worn ? { body: Math.round(buildOf(r).bodyStat.hp * r.worn) } : null, dead: false })) });   // worn = 낡은 기체(바디를 깎인 채 출격)
+      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: { ...specOf(r), livery: LIVERY[S.enemy] }, build: buildOf(r), hp: r.worn ? { body: Math.round(buildOf(r).bodyStat.hp * r.worn) } : null, dead: false })) });   // worn = 낡은 기체(바디를 깎인 채 출격)
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };

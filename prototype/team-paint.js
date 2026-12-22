@@ -9,6 +9,9 @@ import * as T from 'three';
 export const TEAM={
  ally :{paint:[0.146,0.182,0.259],accent:[0.10,0.85,0.90],name:'내 편 남색+청록'},
  enemy:{paint:[0.25,0.095,0.085],accent:[1.00,0.22,0.12],name:'상대 검붉은색+적색'},
+ // 체험판 판마다 다른 상대(spec.livery): 판1 순찰조는 위의 검붉은색
+ enemy2:{paint:[0.33,0.225,0.075],accent:[1.00,0.70,0.15],name:'판2 종지기 청동색+호박색'},
+ enemy3:{paint:[0.235,0.095,0.32],accent:[1.00,0.20,0.85],name:'판3 어둑시니 먹보라+자홍색'},
 };
 const NAVY_LUM=0.146*0.3+0.182*0.59+0.259*0.11;
 const HSV=`vec3 tp_hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
