@@ -3,6 +3,12 @@
 <title>조립 공방 시제품: 3D 조립 + 도트 변환</title>
 <meta name="claude:search" content="로봇 조립 게임 시제품. 셀 음영 3D 로봇을 끌어서 돌려 보고, 같은 모델이 옆에서 전투용 픽셀아트 도트로 바뀌어 보인다. 하체를 이족이나 캐터필러로 바꾸면 3D와 도트가 함께 바뀐다. 80년대 셀화 슈퍼로봇 분위기.">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
+<!-- importmap은 모듈을 미리 받기 전에 있어야 함 -->
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
+<script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
+if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js'])L('modulepreload',u);
+ for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-armored.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'})}</script>
 <style>
 /* 세련된 미래형(나) — design-direction 규칙 */
 :root{--bg:#0c131d;--pn:rgba(18,30,44,.82);--pn2:rgba(24,40,58,.9);--ln:#2c4a63;--ln2:#3d6585;--am:#f2b134;--cy:#7fe8ff;--dg:#ff5a4a;--tx:#d8e6f2;--mu:#7f97ab;--ok:#5fe0a0;
@@ -177,6 +183,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3d.slice .ult{--p:0;margin-left:8px;width:74px;height:74px;min-width:74px;border-radius:50%;padding:0;font-size:0;position:relative;border:0;background:radial-gradient(circle,rgba(18,30,44,.95) 62%,transparent 63%),conic-gradient(#f2b134 calc(var(--p)*1%),#2c4a63 0);animation:none}
 #b3d.slice .ult::before{content:'궁극기';position:absolute;left:0;right:0;top:20px;font-size:13px;font-weight:700;color:#e6f0f8}#b3d.slice .ult::after{content:attr(data-pc);position:absolute;left:0;right:0;top:38px;font:400 11px 'Orbit',sans-serif;color:#f2b134}
 #b3d.slice .ult.rdy{box-shadow:0 0 22px rgba(242,177,52,.7);animation:ultp 1s ease-in-out infinite}#b3d.slice .ult:disabled{opacity:1}
+#b3d.slice .ords,#b3d.slice .ult{transition:opacity .2s}#b3d.slice.cinema .ords,#b3d.slice.cinema .ult{opacity:0!important;pointer-events:none}   /* 연출 중에는 누를 수 없는 단추를 치워 장면을 크게 */
 #b3d.slice .bot{position:absolute;left:16px;right:16px;bottom:16px;z-index:5;display:flex;justify-content:space-between;border:0;padding:0;pointer-events:none}
 #b3d.slice .bot .side{width:262px;padding:8px 12px 10px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:6px}#b3d.slice .bot .side.en{border-left-color:#ff5a4a}
 #b3d.slice .bot h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;font-size:15px}#b3d.slice .bot h3 b{color:#7fe8ff}#b3d.slice .bot .en h3 b{color:#ff5a4a}#b3d.slice .bot h3 small{font-size:11px;color:#8aa0b4;overflow:hidden;text-overflow:ellipsis}
@@ -280,7 +287,6 @@ input[type=range]{accent-color:var(--am);height:28px}
 </script>
 <script src="battle-sim.js"></script>
 <script src="sound3.js"></script>
-<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script type="module">
 import * as T0 from 'three';
 import {mergeVertices,mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1136,12 +1142,14 @@ function loadParts3D(names){const base=P3.base||(P3.base=(async()=>{const d=awai
 P3.need=names=>Promise.all((names||[]).filter(n=>n&&P3.by[n]&&P3.by[n].file).map(n=>P3.loading[n]||(P3.loading[n]=(async()=>{const p=P3.by[n];
   const load=async f=>{const g=(await P3.loader.loadAsync(f)).scene;const w=new T.Group();g.rotation.y=p.fwd==='x'?-Math.PI/2:0;w.add(g);w.updateMatrixWorld(true);   // 앞쪽을 +z로
    g.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.castShadow=false}});return w};
-  const dir=p.std?'models/std/':'models/parts/',w=await load(dir+p.file),gt=p.std&&p.toon?await load(dir+p.toon):null;   // 기준 부품은 만화풍 색 모델(전투용)을 따로 받음
-  P3.src[p.name]={g:w,gt,box:new T.Box3().setFromObject(w),p};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
+  const dir=p.std?'models/std/':'models/parts/',w=await load(dir+p.file);
+  P3.src[p.name]={g:w,gt:null,box:new T.Box3().setFromObject(w),p,loadToon:p.std&&p.toon?()=>load(dir+p.toon):null};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
 /* 체험판 기준(스탠다드) 부품: models/std/std.json. file이 없는 부품은 임시(코드로 그린 받침). slice=true면 부품 목록을 기준 부품만으로 바꿈(예전 46개는 숨김, 지우지 않음) */
 P3.loadStd=async slice=>{if(!P3.std){const d=await(await fetch('models/std/std.json')).json();P3.std=d.parts;
   for(const p of d.parts){p.std=true;P3.by[p.name]=p;if(p.file&&p.sockets)P3.sockJSON[p.file]=p.sockets}}
  if(slice)P3.list=P3.std;return P3.std};
+// 전투용 만화풍 모델은 첫 화면에 필요 없어 따로: 제목 화면이 뜬 뒤 미리 받고, 출격할 때 한 번 더 기다림
+P3.needToon=async names=>{names=[...new Set(names)];await P3.need(names);await Promise.all(names.map(n=>{const s=P3.src[n];if(!s||!s.loadToon||s.gt)return;return s.toonP||(s.toonP=s.loadToon().then(w=>{s.gt=w}).catch(e=>{s.toonP=null;throw e}))}))};
 P3.loadAll=async(first=[])=>{const q=[...new Set([...first,...P3.list.map(p=>p.name)])].filter(n=>!P3.loading[n]);const run=async()=>{while(q.length){const n=q.shift();if(!P3.loading[n])await P3.need([n]).catch(()=>{})}};await Promise.all([run(),run(),run()])};
 function envFor3(ren){if(!P3.envs.has(ren)){const pm=new T.PMREMGenerator(ren);P3.envs.set(ren,pm.fromScene(new T.RoomEnvironment(),.04).texture);pm.dispose()}return P3.envs.get(ren)}
 function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userData.slot===q)out.push(o)});return out}
@@ -1607,6 +1615,7 @@ const MAPS3={dome:{name:'강철 돔',sub:'기본 · 엄폐물 5개',mod:'./maps/
  mexico:{name:'멕시코시티 운하',sub:'회랑 집 · 꽃 가판대 · 운하(빠지면 파손)',mod:'./maps/mexico-canal/mexico-canal.js',fn:'buildMexicoCanal',layout:'./maps/mexico-canal/mexico-canal-layout.json',dem:'./maps/mexico-canal/mexico-dem.json',sim:true}};
 let MAP3='dome';
 {const mb=document.getElementById('mapBtns');for(const k in MAPS3){const b=document.createElement('button');b.className='enemy';b.dataset.k=k;b.innerHTML=`${MAPS3[k].name}<small>${MAPS3[k].sub}</small>`;b.onclick=()=>{MAP3=k;mb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===k))};mb.appendChild(b)}mb.querySelector('button').classList.add('on')}
+function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()=>{});for(const u of[D.layout,D.dem])if(u)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}   // 제목 화면에서 미리 받아 두기(출격이 빨라짐)
 async function loadMap3(k){const D=MAPS3[k];const mod=await import(D.mod);const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{})});
  if(D.sim&&m.layout)SIM.addMap(k,m.layout);
  m.root.scale.setScalar(SC3);mergeMap3(m);m.root.traverse(o=>o.layers.set(L3));return m}
@@ -1654,7 +1663,7 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
   cine:null,Q:[],dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
  PROPS3=[];JOLT3.clear();SCORCH3=null;if(map&&MAP3==='city'){scorchInit3(scene);props3Init(map,scene)}
  AUTOQ3=true;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();requestAnimationFrame(tick3D)}
-window.RA={P3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
+window.RA={P3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
 function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');if(LASTPRE&&LASTPRE.onClose)LASTPRE.onClose();
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
  if(b.comp)b.comp.dispose();for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}
@@ -2047,7 +2056,7 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
  if(!c.hit)return;const u=c.t-h0,e=c.hit;
  if(u>=.5&&u<.95){const q=Math.min(1,(u-.5)/.12),sc=1.5-.5*ease(q);g.save();g.globalAlpha=Math.min(1,q*2);g.translate(W/2,H*.3);g.scale(sc,sc);g.font=`600 ${Math.min(64,W/7)}px "Orbit","IBM Plex Sans KR",sans-serif`;g.lineWidth=8;g.strokeStyle='#05090f';g.strokeText(c.nm.name,0,0);g.fillStyle='#f2b134';g.fillText(c.nm.name,0,0);g.restore();g.globalAlpha=1}
  const tn=e.fin?1.2:1.05;if(u>=tn){const RT=B3.R[c.w==='A'?'B':'A'],[x,y,ok]=scr(RT.mirror.position.clone().setY(3.2));const q=Math.min(1,(u-tn)/.15),sc=1.6-.6*ease(q),fade=Math.min(1,(c.dur-c.t)/.25);if(!ok)return;
-  g.save();g.globalAlpha=fade;g.translate(Math.max(80,Math.min(W-80,x)),Math.max(70,Math.min(H*.7,y-(u-tn)*14)));g.scale(sc,sc);const fs=e.fin?Math.min(72,W/7):Math.min(56,W/8);g.font=`600 ${fs}px "Orbit","IBM Plex Sans KR",sans-serif`;g.lineWidth=7;g.strokeStyle='#05090f';const s2='-'+e.dmg;g.strokeText(s2,0,0);g.fillStyle=e.fin?'#ff5a4a':'#f2b134';g.fillText(s2,0,0);
+  g.save();g.globalAlpha=fade;g.translate(Math.max(80,Math.min(W-80,x)),Math.max(W>760?124:96,Math.min(H*.7,y-(u-tn)*14)));g.scale(sc,sc);const fs=e.fin?Math.min(72,W/7):Math.min(56,W/8);g.font=`600 ${fs}px "Orbit","IBM Plex Sans KR",sans-serif`;g.lineWidth=7;g.strokeStyle='#05090f';const s2='-'+e.dmg;g.strokeText(s2,0,0);g.fillStyle=e.fin?'#ff5a4a':'#f2b134';g.fillText(s2,0,0);
   const sub=e.drown?'침수! 결정타':e.fin?'결정타!':e.dodge>=10?`${e.dodge}% 피함`:'정타!';g.font='600 15px "IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeText(sub,0,26);g.fillStyle='#eef6fc';g.fillText(sub,0,26);g.restore();g.globalAlpha=1}}
 /* ── 매 프레임 연출: 로봇·폭발을 움직이고 카메라 자리를 돌려줌(null이면 평소 카메라) ── */
 function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t)=>{if(c.t>=t&&!c.fired[k]){c.fired[k]=1;return true}return false};const std=stdCam3();
@@ -2148,7 +2157,11 @@ function camHit3(pos,look){const ms=camMeshes3();const d=pos.clone().sub(look),L
 function camRay3(pos,look){let r=camHit3(pos,look);if(!r)return pos;
  if(r.h.point.y<1.8){const up=pos.clone();up.y=Math.max(up.y,r.h.point.y+1.6);if(!camHit3(up,look))return up}   // 낮은 난간·끝 벽은 카메라를 위로 올려 넘김
  return look.clone().addScaledVector(r.d,Math.max(.8,r.h.distance-.4))}   // 높은 벽·크레인은 그 앞으로 당김
-function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};const bx=camBoxes3();if(!bx.length)return ov;const pos=ov.pos.clone(),look=ov.look;
+// 보는 곳은 안 막혀도 카메라 바로 옆 건물이 화면 한쪽을 덮을 때: 좌우 방향으로도 광선을 쏴 가까이 걸리면 경기장 가운데·앞쪽으로 옮김
+function camSides3(ov){const ms=camMeshes3();if(!ms.length)return ov;const c=B3.cam,hw=Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect)*.85,pos=ov.pos.clone(),L=pos.distanceTo(ov.look);
+ const blocked=()=>{const f=ov.look.clone().sub(pos).setY(0).normalize();for(const s of[-1,1]){const d=f.clone().applyAxisAngle(new T.Vector3(0,1,0),s*hw);_rc3.set(pos,d);_rc3.near=0;_rc3.far=L*.75;if(_rc3.intersectObjects(ms,false).some(h=>h.object.visible))return true}return false};
+ for(let k=0;k<5&&blocked();k++){pos.x*=.8;pos.lerp(ov.look,.08)}return{pos,look:ov.look}}
+function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};ov=camSides3(ov);const bx=camBoxes3();if(!bx.length)return ov;const pos=ov.pos.clone(),look=ov.look;
  for(let k=0;k<2;k++){const dir=pos.clone().sub(look),L=dir.length();if(L<1e-3)break;dir.divideScalar(L);_ray.set(look,dir);let best=null,bd=L;
   for(const b of bx){if(b.containsPoint(look))continue;if(_ray.intersectBox(b,_hit)){const d=_hit.distanceTo(look);if(d<bd){bd=d;best=b}}}
   if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else{pos.y=Math.max(pos.y,best.max.y+.9)}}
@@ -2225,9 +2238,9 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}
- if(b.toast&&b.toast.small){const T2=b.toast;T2.t+=dt;if(T2.t>2)b.toast=null;else{g.globalAlpha=Math.min(1,(2-T2.t)*3)*.8;g.font='11px "IBM Plex Sans KR",sans-serif';g.textAlign='right';g.fillStyle='#9fb6c8';g.fillText(T2.s,W-10,H-10);g.textAlign='center';g.globalAlpha=1}}
+ if(b.toast&&b.toast.small){const T2=b.toast;T2.t+=dt;if(T2.t>2)b.toast=null;else{g.globalAlpha=Math.min(1,(2-T2.t)*3)*.8;g.font='11px "IBM Plex Sans KR",sans-serif';g.textAlign='right';g.fillStyle='#9fb6c8';g.fillText(T2.s,W-10,H-26);g.textAlign='center';g.globalAlpha=1}}
  else if(b.toast){const T2=b.toast;T2.t+=dt;if(T2.t>3.5)b.toast=null;else{g.globalAlpha=Math.min(1,(3.5-T2.t)*2);g.font='13px "IBM Plex Sans KR",sans-serif';const tw=g.measureText(T2.s).width+24;g.fillStyle='rgba(12,19,29,.94)';g.fillRect((W-tw)/2,H-64,tw,28);g.strokeStyle='#f2b134';g.strokeRect((W-tw)/2+.5,H-63.5,tw-1,27);g.fillStyle='#f2b134';g.fillText(T2.s,W/2,H-45);g.globalAlpha=1}}}
-function hud3(){const b=B3;ultBtn3();document.getElementById('b3tell').style.visibility=b.cine?'hidden':'';if(ultHold3())return;if(document.getElementById('b3d').classList.contains('slice')){hudS3(b);return}for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);
+function hud3(){const b=B3;ultBtn3();document.getElementById('b3d').classList.toggle('cinema',!!(b.cine&&b.cine.k!=='round'));document.getElementById('b3tell').style.visibility=b.cine?'hidden':'';if(ultHold3())return;if(document.getElementById('b3d').classList.contains('slice')){hudS3(b);return}for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);
  el.innerHTML=`<h3>${w==='A'?'내 '+nm3('A'):'상대 · '+nm3('B')} <small>${b.M?(w==='A'?b.M.my:b.M.en).map(x=>x.dead?'✕':'●').join('')+' · ':''}${B.guns.map(g=>g.w.name).join(' + ')}${B.reloadT>0?' · 재장전':''}${B.t.head>0?' · 머리 고장':''}${B.hp.legs<=0?' · '+(B.b.legs==='이족'?'하체 파괴(이동 불가)':'하체 파괴(절룩임)'):''}${B.guns.every(g=>B.hp[g.part]<=0)?' · 무기 파괴':''}${B.backBlast?' · 후폭풍':''}${B.chip?' · '+({무기:'무기 노림',하체:'하체 봉쇄',카이팅:'카이팅',돌격:'돌격'}[B.chip]||''):''}</small></h3>`+partRow('바디',B.hp.body,B.max.body,B.armor.body)+partRow('하체',B.hp.legs,B.max.legs,B.armor.legs)+partRow('무기',B.hp.weapon,B.max.weapon,B.armor.weapon)+B.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],B.hp[g.part],B.max[g.part],B.armor[g.part])).join('')+partRow('머리',B.hp.head,B.max.head,B.armor.head)}
  document.getElementById('b3fps').textContent=b.fps.txt}
 // 체험판 전투 HUD(디자인 시안 slice-ui 1-battle): 위 가운데 라운드·남은 기체, 양옆 아래 작은 기체 카드, 막대 4개(바디·하체·무기·머리)

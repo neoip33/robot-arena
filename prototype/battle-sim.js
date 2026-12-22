@@ -494,7 +494,8 @@ function stepBot(S, a, b, aw, bw, dt) {
     let blocked = bx < 1 || bx > C.arena - 1 || by < 1 || by > (S.water || C.depth) - 1;
     if (!blocked) for (const c of S.covers) { if (c.hp <= 0) continue; const ex = Math.max(0, Math.abs(bx - c.x) - (c.w || c.r * 2) / 2), ey = Math.max(0, Math.abs(by - c.y) - (c.d || c.r * 2) / 2); if (Math.hypot(ex, ey) < 1.2) { blocked = true; break; } }
     a.backBlast = blocked;
-    if (blocked) { const sd = a.max.body * C.mount.backSelf * (w.kind === '대구경' ? C.mount.backHeavy : .25); a.hp.body = Math.max(1, a.hp.body - sd); a.st.selfDmg += sd; S.events.push({ t: S.time, type: 'backblast', who: aw, dmg: Math.max(1, Math.round(sd)) }); }
+    if (blocked) { const sd = a.max.body * C.mount.backSelf * (w.kind === '대구경' ? C.mount.backHeavy : .25); a.hp.body = Math.max(1, a.hp.body - sd); a.st.blastDmg = (a.st.blastDmg || 0) + sd;   // 후폭풍은 과적과 따로(진 이유가 '하중 79/111인데 과적'으로 나오던 것)
+      S.events.push({ t: S.time, type: 'backblast', who: aw, dmg: Math.max(1, Math.round(sd)) }); }
   } else if (!firedNow) a.backBlast = false;
   const m = a.guns[0]; a.ammo = m.ammo; a.reloadT = m.reloadT;
 }
@@ -614,7 +615,7 @@ function reasons(S, who) {
     out.push({ s: me.st.bounces / me.st.hits, bad: true, slot: 'ammo', title: `내 공격의 ${pc(me.st.bounces, me.st.hits)}%가 튕겼어요`, tip: `상대 바디 장갑이 ${Math.round(op.armor.body)}mm예요. ${me.b.ammo === '철갑탄' ? '고폭탄은 못 뚫어도 50%가 들어가요.' : '근접이나 화학 무기는 두꺼운 장갑을 처리해요.'}` });
   if ((me.st.weak.head || 0) + (me.hp.head <= 0 ? 1 : 0) > 0)
     out.push({ s: .5 + me.st.headStunT / 20, bad: true, slot: 'shield', title: me.hp.head <= 0 ? '머리(통제 장치)가 부서졌어요' : `머리가 고장 나 ${me.st.headStunT.toFixed(1)}초 동안 명중·회피가 떨어졌어요`, tip: me.b.shield === 'head' && me.hp.shield <= 0 ? '머리 앞 방패가 부서진 뒤 맞았어요. 거리를 벌리거나 방패 내구도가 큰 바디(방패는 바디의 40%)를 써 보세요.' : me.b.shield === 'head' ? '방패가 다 못 가린 틈으로 맞았어요. 화학탄은 머리 고장을 2배로 채워요.' : '머리 앞에 방패를 달면 정면 공격을 70% 막아요.' });
-  if (me.st.selfDmg > 3)
+  if (me.st.selfDmg > 3 && me.ld.over > 0)
     out.push({ s: me.st.selfDmg / me.max.legs + .2, bad: true, slot: 'legs', title: `과적으로 다리가 스스로 ${Math.round(me.st.selfDmg)} 상했어요`, tip: `하중 ${me.ld.tot}/${me.ld.load}. 짐을 줄이거나 적재량이 큰 하체로 바꿔 보세요.` });
   if (me.st.enemyHits > 5 && me.st.enemyPens / me.st.enemyHits > .6 && me.b.body !== '중장갑')
     out.push({ s: me.st.enemyPens / me.st.enemyHits * .8, bad: true, slot: 'body', title: `상대 공격의 ${pc(me.st.enemyPens, me.st.enemyHits)}%가 내 장갑을 뚫었어요`, tip: `바디 장갑 ${me.B.armor}mm. 더 두꺼운 바디는 무겁지만 튕겨 내요.` });
