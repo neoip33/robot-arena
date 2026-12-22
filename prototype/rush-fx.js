@@ -18,7 +18,7 @@ const css=`#rush3{position:absolute;inset:0;z-index:5;pointer-events:none;displa
 #rush3 .rushV{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 52%,rgba(150,8,8,.5));opacity:var(--k,.5)}
 #rush3 .rushB{position:absolute;left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;padding:8px 22px 9px;border:2px solid #ff4a3a;border-radius:6px;background:rgba(38,8,10,.92);color:#fff}
 #rush3 .rushB b{display:block;font:700 26px/1.25 'IBM Plex Sans KR',sans-serif;color:#ff7a68}#rush3 .rushB span{display:block;margin-top:2px;font-size:15px;font-weight:600}#rush3 .rushB em{font-style:normal;color:#ffd27a}
-#rush3 .rushB{transition:opacity .15s}#b3d:has(#ring3 .tx) #rush3 .rushB{opacity:0}/* 큰 타격 글자가 뜬 1.4초 동안은 자리를 비켜 줌 */
+#rush3 .rushB{transition:opacity .15s}#b3d:has(#ring3 .tx) #rush3 .rushB,#b3d:has(#ring3 .tx) #aimTip{opacity:0}/* 큰 타격 글자가 뜬 1.4초 동안은 자리를 비켜 줌 */
 @media (max-width:760px){#rush3 .rushB{top:112px;padding:6px 14px 7px}#rush3 .rushB b{font-size:21px}#rush3 .rushB span{font-size:14px}}`;
 
 function setup(b){
