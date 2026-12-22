@@ -1099,7 +1099,7 @@ function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userD
 function slotBox3(R,q){const b=new T.Box3();for(const o of slotPieces(R,q))b.expandByObject(o);return b}
 const TINT3={A:[.86,.97,1.1],B:[1.12,.88,.84]};
 function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
- g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:new T.Color(1.45,1.45,1.5)});ol.push(o)}else o.material=o.material.clone();const m=o.material;m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
+ g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5):src.color.clone().multiplyScalar(1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
  for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
@@ -1128,15 +1128,20 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
  const pair=(name,a,ap,b,bp)=>R.sock.push({name,a,ap:V3(ap),b,bp:V3(bp)});   // 검사용: a 좌표의 ap와 b 좌표의 bp가 같은 점이어야 함
  const bodyH=(()=>{const cb=slotBox3(R,0);return cb.isEmpty()?1.4:cb.max.y-cb.min.y})();
  let legW=.6,waistY=R.lg.hip;
+ // 기준 부품(std)끼리는 같은 단위(바디 폭 약 1)라 바디 배율 하나로 모두 키움(하중 계산 비율 유지, STANDARD.md 9장)
+ const isStd=n=>n&&P3.by[n]&&P3.by[n].std&&P3.src[n],stdBody=isStd(P.body),Kstd=1;   // 바디 폭 1 = 2.4m(STANDARD.md 9장) = 게임 1칸 → 이족 기체 키 약 3.3(로봇 8m)
  // ① 하체: 땅에 세우고 허리 소켓이 하체 그룹 원점 바로 위(x=z=0)에 오게
- if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
+ if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.legs)?Kstd:Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
   R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,-S.box.min.y*k,-ws.p[2]*k);keep(G,R.lg.g);
   waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;
-  for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;if(ty!=='캐터필러')legSwing3(R,G,ty)}
+  for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
+  // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
+  const J={};G.g.traverse(o=>{if(/^(hip|knee|ankle)_[LR]$/.test(o.name))J[o.name]={o,z:o.rotation.z}});
+  if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0}}else if(ty!=='캐터필러')legSwing3(R,G,ty)}
  R.bd.g.position.set(0,waistY,0);
  // ② 바디: 허리 마운트를 몸통 그룹 원점(= 허리 피벗)에
  let BS=null,kb=1,bpos=new T.Vector3();
- if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));BS=sock3(P.body);
+ if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=stdBody?Kstd:Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));BS=sock3(P.body);
   R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
   if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
   for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
@@ -1160,7 +1165,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   const nk=R.bd.J.neck;nk.position.copy(V3(BS.neck_socket.p).multiplyScalar(kb).add(bpos));nk.rotation.set(0,0,0);nk.scale.set(1,1,1)}
  R.root.updateMatrixWorld(true);
  // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
- if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
+ if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.head)?Kstd:Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
   if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);
   if(BS)pair('목',R.bd.g,R.bd.J.neck.position.toArray(),R.hd,[0,0,0]);
   for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G;
@@ -1639,6 +1644,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  R.flash=Math.max(0,R.flash-dt);R.toonV.emissive.setScalar(R.flash>0?.55*R.flash/.08:0);
  if(R.glbMats){const e=R.flash>0?.45*R.flash/.08:0;if(e!==R.glbE){R.glbE=e;for(const m of R.glbMats)m.emissive.setScalar(e)}}
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
+ if(R.legJ){const u=R.legU.value,J=R.legJ;for(const s of['L','R']){const v=s==='L'?u:-u,b=Math.max(0,-v);J['hip_'+s].o.rotation.z=J['hip_'+s].z+v*.42;if(J['knee_'+s])J['knee_'+s].o.rotation.z=J['knee_'+s].z-b*.75;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z=J['ankle_'+s].z+b*.3}}
  const eyesOff=(b.t.head>0&&Math.sin(t*40)>0)||R.lv[3]>=2;const ek=R.eyeK??1;R.visorM.emissiveIntensity=eyesOff?0:.6*ek;R.visorM.color.set(eyesOff||ek<.5?RAMP.black[1]:RAMP.visor[1]);
  if(R.pose==='win'){if(R.spec.legs==='캐터필러')R.bd.g.rotation.y=B3.t*2.2;else{R.wp=Math.min(1,(R.wp||0)+dt*3);R.bd.J.armR.rotation.x=-.35-2.3*R.wp;R.bd.J.elR.rotation.x=-1.25+1*R.wp;R.bd.J.armL.rotation.x=-.4*R.wp}}else R.wp=0}
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */

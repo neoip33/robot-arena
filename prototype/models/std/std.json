@@ -1,5 +1,5 @@
 {
- "_설명": "체험판 기준(스탠다드) 부품. 원본·규격은 /mnt/project-files/design/tripo-socket-body/STANDARD.md. file이 null인 부품은 아직 3D가 없어 임시(코드로 그린 받침)로 보임: 모델이 나오면 GLB를 이 폴더에 넣고 file·toon·sockets만 적으면 바로 끼워짐. 좌표는 게임 기준(앞 +z, 위 +y, 원본 배율 1, 바디 폭 약 1), fwd가 x면 불러올 때 y축 -90도 돌린 뒤의 좌표. 수치(stats)는 같은 종류·등급의 예전 부품 값을 임시로 빌려 씀(borrow).",
+ "_설명": "체험판 기준(스탠다드) 부품. 원본·규격은 /mnt/project-files/design/tripo-socket-body/STANDARD.md. placeholder=true는 모델링 스레드가 코드로 만든 임시 모델(placeholder/, 같은 좌표 규칙): Tripo 진짜 모델이 나오면 같은 파일 이름으로 바꿔 넣으면 됨. 좌표는 게임 기준(앞 +z, 위 +y, 바디 폭 약 1), fwd가 x면 불러올 때 y축 -90도 돌린 뒤의 좌표. 기준 부품끼리는 같은 배율로 조립(하중 계산 비율 그대로). 수치(stats)는 같은 종류·등급의 예전 부품 값을 임시로 빌려 씀(borrow).",
  "parts": [
   {
    "id": "std-body-2",
@@ -143,7 +143,7 @@
    "part": "legs",
    "type": "이족",
    "star": 2,
-   "file": null,
+   "file": "legs-biped.glb",
    "planned": "legs-biped-1.glb (refs/ref-legs-biped.png, 링 지름 0.67)",
    "borrow": "치타",
    "stats": {
@@ -154,7 +154,25 @@
     "밀림_저항": 0.7,
     "횡이동": 1,
     "완파_속도": 0
-   }
+   },
+   "toon": null,
+   "fwd": "x",
+   "sockets": {
+    "waist_socket": {
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "n": [
+      0,
+      1,
+      0
+     ],
+     "w": 0.67
+    }
+   },
+   "placeholder": true
   },
   {
    "id": "std-legs-tracked",
@@ -162,7 +180,7 @@
    "part": "legs",
    "type": "캐터필러",
    "star": 2,
-   "file": null,
+   "file": "legs-tracked.glb",
    "planned": "legs-tracked-1.glb (refs/ref-legs-tracked.png)",
    "borrow": "눈사태",
    "stats": {
@@ -173,7 +191,25 @@
     "밀림_저항": 1.84,
     "횡이동": 0.51,
     "완파_속도": 0.3
-   }
+   },
+   "toon": null,
+   "fwd": "x",
+   "sockets": {
+    "waist_socket": {
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "n": [
+      0,
+      1,
+      0
+     ],
+     "w": 0.67
+    }
+   },
+   "placeholder": true
   },
   {
    "id": "std-head-lens",
@@ -181,7 +217,7 @@
    "part": "head",
    "type": "저격수",
    "star": 2,
-   "file": null,
+   "file": "head-lens.glb",
    "planned": "head-lens-1.glb (refs/ref-head-lens.png, 목 링 0.38)",
    "borrow": "아르주나",
    "stats": {
@@ -197,7 +233,25 @@
     "성향_특화": 1.1,
     "내구도": 62,
     "장갑_mm": 23
-   }
+   },
+   "toon": null,
+   "fwd": "x",
+   "sockets": {
+    "neck_mount": {
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "n": [
+      0,
+      -1,
+      0
+     ],
+     "w": 0.38
+    }
+   },
+   "placeholder": true
   },
   {
    "id": "std-head-armored",
@@ -205,7 +259,7 @@
    "part": "head",
    "type": "해체자",
    "star": 2,
-   "file": null,
+   "file": "head-armored.glb",
    "planned": "head-armored-1.glb (refs/ref-head-armored.png)",
    "borrow": "브레이커",
    "stats": {
@@ -221,6 +275,80 @@
     "성향_특화": 1.1,
     "내구도": 62,
     "장갑_mm": 23
+   },
+   "toon": null,
+   "fwd": "x",
+   "sockets": {
+    "neck_mount": {
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "n": [
+      0,
+      -1,
+      0
+     ],
+     "w": 0.38
+    }
+   },
+   "placeholder": true
+  },
+  {
+   "id": "std-minigun",
+   "name": "다총열 기관포",
+   "part": "weapon",
+   "type": "소구경포",
+   "family": "소구경",
+   "star": 2,
+   "file": "weapon-minigun.glb",
+   "toon": null,
+   "fwd": "x",
+   "placeholder": true,
+   "planned": "Tripo 모델(refs/ref-weapon-minigun.png)",
+   "borrow": "머스킷",
+   "stats": {
+    "피해": 12,
+    "발사간격": 0.22,
+    "탄창": 40,
+    "재장전초": 3,
+    "사거리": 44,
+    "탄속": 105,
+    "탄속_배율": 1,
+    "관통_mm": 73,
+    "먼거리_관통배율": 0.5,
+    "무게": 12,
+    "무기내구도": 82,
+    "무기장갑_mm": 5,
+    "밀어내기": 0
+   },
+   "sockets": {
+    "mount_point": {
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "n": [
+      1,
+      0,
+      0
+     ],
+     "w": 0.35
+    },
+    "muzzle": {
+     "p": [
+      -0.18,
+      0.2,
+      0.82
+     ],
+     "n": [
+      0,
+      0,
+      1
+     ]
+    }
    }
   }
  ]

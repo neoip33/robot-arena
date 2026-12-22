@@ -130,7 +130,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   const grid = new T.PolarGridHelper(2.6, 16, 5, 64, 0x3f7fa8, 0x1e4466); grid.position.y = .004; sc.add(grid);
   cam.layers.enableAll();
   const env = RA.envFor3(ren);
-  let robot = null, yaw = -.9, pitch = .12, dist = 9.5, auto = true;
+  let robot = null, yaw = -.9, pitch = .12, dist = 9.5, auto = true, camY = 1.75, fitD = 9.5;
   const pts = new Map();
   // 무기 자유 배치: 붙은 무기를 눌러 끌면 바디 표면 어디든(누른 지점과 그 면의 방향) 옮겨 붙음. 빈 곳을 끌면 돌려 보기
   const ray = new T.Raycaster(); ray.layers.enableAll(); let wdrag = null;
@@ -152,12 +152,15 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   const up = e => { pts.delete(e.pointerId); if (wdrag) { const r = S.team[S.cur], w = r.weps[wdrag.i]; if (w && wdrag.at) { w.at = wdrag.at; save(); shown = null; renderAll(); SND3('asm.clamp'); } else if (wdrag) { shown = null; renderAll(); } wdrag = null; cv.style.cursor = ''; } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const SND3 = k => { try { window.SND && SND.play(k); } catch (e) {} };
-  cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(5, Math.min(16, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
   function showRobot() {
     if (typeof ASMG !== "undefined" && ASMG) { ASMG = null; $("gSkip").style.display = "none"; $("gAsm").disabled = false; }
     if (robot) { sc.remove(robot.mirror); robot.mirror.traverse(o => { if (o.isMesh && o.material && o.userData.glbSlot != null) o.material.dispose(); }); }
     RA.P3.env = env; RA.P3.toon = false; robot = RA.makeRobot3D({ ...specOf(S.team[S.cur]), team: 'A' }); RA.P3.env = null; RA.P3.toon = true; robot.bd0 = robot.bd.g.position.y;
     sc.add(robot.mirror);
+    // 기체 전체가 보이게: 키에 맞춰 바라보는 높이·거리(아래 능력치 카드에 하체가 가리지 않게 조금 위로 올려 보이게)
+    { robot.mirror.updateMatrixWorld(true); const bx = new T.Box3(); robot.mirror.traverse(o => { if (o.isMesh && o.visible && !o.userData.outline) bx.expandByObject(o); });
+      if (!bx.isEmpty()) { const h = bx.max.y - Math.max(0, bx.min.y); const nd = Math.max(8, h * 2.9); camY = Math.max(1.2, h * .36); if (Math.abs(nd - fitD) > .3) { dist = dist * nd / fitD; fitD = nd; } } }
     if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
   }
   // 부품을 바꿀 때 손맛: 위에서 내려앉아(0.12초) 눌렸다 튀어 오르는 0.15초 탄성 바운스 + 결합 지점 스파크 + 철컥 소리
@@ -198,7 +201,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     if (!document.getElementById('b3d').classList.contains('open') && G.style.display !== 'none') {
       const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * ren.getPixelRatio()) || cv.height !== Math.round(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       if (auto) yaw += dt * .25;
-      cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 1.7 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, 1.75, 0);
+      cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, camY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, camY, 0);
       if (robot && ASMG) { ASMG.t += dt; if (RA.asmPose3(robot, ASMG.t, st => SND3(st.key === 'legs' ? 'asm.drop' : st.key === 'body' ? 'asm.clamp' : st.key === 'head' ? 'asm.twist' : 'asm.bolt'))) endAsm(); }
       else if (robot) { robot.bd.g.position.y = robot.bd0 + Math.sin(tt * 1.6) * .015 + tickBounce(dt); }
       tickSparks(dt);
@@ -293,7 +296,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     for (const p of list) {
       const on = ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name;
       const b = document.createElement('button'); b.className = 'g-card' + (on ? ' on' : '');
-      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] || !p.file ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${p.std && !p.file ? '3D 모델 준비 중 · 지금은 임시 받침<br>' : ''}${cardSub(p)}</small>`;
+      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] || !p.file ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${p.placeholder ? '임시 모델 · 진짜 모델 준비 중<br>' : ''}${cardSub(p)}</small>`;
       b.title = `${p.name} · ${p.origin}`;
       // 카드를 누르면 바로 장착: 무기는 비어 있는 다음 추천 자리(오른팔→왼팔→등 오른쪽→등 왼쪽)에. 붙은 뒤 끌어서 위치 미세 조정
       b.onclick = async () => {
