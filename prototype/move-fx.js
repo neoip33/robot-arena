@@ -5,11 +5,12 @@
    ① 이족: 부스터 대시·짧은 도약 — 시안 심지+주황 노즐 불꽃, 지나간 자리 빛줄기, 웅크림·착지 스파크와 먼지
    ② 이족 다리 완파 — 주저앉아 남은 다리로 밀며 끌고 감, 바닥 긁는 불꽃
    ③ 캐터필러 — 가속·제동에 차체가 앞뒤로 출렁이고, 달리며 쏘면 차체가 받아 냄, 궤도 뒤 흙먼지
-   ④ 4족 — 옆걸음 때 몸을 낮추고 가는 쪽으로 기울임 (체험판에는 4족 부품이 아직 없음) */
+   ④ 4족 — 옆걸음 때 몸을 낮추고 가는 쪽으로 기울임 */
 (function(){
 const T=window.THREE;if(!T)return;
 const CFG={
  dash:{lean:.34,sink:.16,len:1.15,streak:70},          // 기울기(라디안), 내려앉음, 불꽃 길이, 초당 빛줄기 수
+ far:{from:13,max:1.7},                                // 넓은 전장: 카메라가 이보다 멀면 불꽃·빛줄기를 그만큼 키움(최대 배율)
  hop:{lean:.16,tuck:.55,len:1.35},                     // 도약: 다리 접는 양, 불꽃 길이
  land:{sink:.34,t:.42,sparks:34,shake:[.1,.1]},        // 착지: 주저앉는 깊이·시간, 스파크 수, 흔들림
  drag:{sink:.42,lean:.32,per:1.15,push:.1,stump:.62,foot:.14,sparks:26},   // 다리 끌기: 한 번 미는 주기(초)
@@ -97,10 +98,10 @@ window.MOVE3={CFG,
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
   R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
   if(R.teamRing){const g=R.teamRing,q=R.mirror;q.updateMatrix();g.matrixAutoUpdate=false;g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
-  if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2;
+  if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2,z=F.b.cam?Math.max(1,Math.min(CFG.far.max,F.b.cam.position.distanceTo(p)/CFG.far.from)):1;m.z=z;
    R.mirror.updateMatrixWorld(true);const J=R.legJ;   // 노즐은 등 뒤 좌우와 두 발목: 몸이 돌거나 기울어도 붙어 있게 관절 자리에서 바로 읽음
-   for(const q of[-1,1]){flame(R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len,.2);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6,.12)}
-   if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03),len:rnd(.9,2.1),dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
+   for(const q of[-1,1]){flame(R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z,.2*z);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z,.12*z)}
+   if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03)*z,len:rnd(.9,2.1)*z,dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
  /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
  tick(b,dt){if(!ready(b))return;let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
