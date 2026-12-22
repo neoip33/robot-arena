@@ -15,7 +15,7 @@ const platform = arg('platform') || 'win32';
 fs.rmSync(GAME, { recursive: true, force: true });
 const copy = (from, to = from) => fs.cpSync(path.join(ROOT, from), path.join(GAME, to), { recursive: true });
 // prototype의 js는 모두 넣음(파일 이름을 하나씩 적었더니 새로 나눈 feel3.js 등이 PC 판에서 빠졌음)
-for (const f of ['assembly-3d.html', ...fs.readdirSync(path.join(ROOT, 'prototype')).filter(x => x.endsWith('.js') && x !== 'battle-test.js'), 'mecha-one.html', 'mecha-one', 'vendor', 'models', 'maps', 'ending']) copy('prototype/' + f);
+for (const f of ['assembly-3d.html', ...fs.readdirSync(path.join(ROOT, 'prototype')).filter(x => x.endsWith('.js') && x !== 'battle-test.js'), 'mecha-one.html', 'mecha-one', 'vendor', 'models', 'maps', 'scenes']) copy('prototype/' + f);
 copy('config');
 copy('robot-parts.json');
 copy('assets/sounds/sound-map.json');

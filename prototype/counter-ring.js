@@ -10,7 +10,7 @@
 #ring3 .rg{position:absolute;box-sizing:border-box;border:3px solid #ffd27a;border-radius:8px;display:none}
 #ring3 .rg.hit{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.55)}
 #ring3 .rg.late{border-color:#5fe0d0;opacity:.7!important}
-#ring3 .ringTip{position:absolute;display:none;transform:translate(-50%,-100%);padding:3px 9px;border-radius:4px;background:rgba(12,19,29,.92);border:1px solid #f2b134;color:#ffd27a;font:600 12px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}
+#ring3 .ringTip{position:absolute;display:none;transform:translate(-50%,-100%);padding:3px 9px;border-radius:4px;background:rgba(12,19,29,.92);border:1px solid #f2b134;color:#ffd27a;font:600 12px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}@media (max-width:760px){#ring3 .ringTip span{display:none}}
 #ring3 .rp{position:absolute;box-sizing:border-box;border:2px solid #ffd24a;border-radius:8px;animation:ringOut .35s ease-out forwards}
 #ring3 .rp.good{border-color:#5fe0d0}
 #ring3 .tx{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;white-space:nowrap;animation:ringTx 1.33s linear forwards}
@@ -28,7 +28,7 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     L = document.createElement('div'); L.id = 'ring3'; L.setAttribute('aria-live', 'polite');
     ring = Object.assign(document.createElement('div'), { className: 'rg' });
-    hint = Object.assign(document.createElement('div'), { className: 'ringTip', textContent: '테두리가 겹칠 때 누르세요' });
+    hint = Object.assign(document.createElement('div'), { className: 'ringTip', innerHTML: '테두리가 버튼에 겹치는 순간 누르세요.<span> 딱 맞으면 PERFECT, 상대 약점이 열려요.</span>' });
     L.append(ring, hint); d.appendChild(L); return true;
   }
   const btnOf = k => document.querySelector(`#b3d [data-o3="${k}"]`);
