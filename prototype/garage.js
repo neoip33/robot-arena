@@ -15,6 +15,9 @@ async function start() {
   const css = document.createElement('style');
   css.textContent = `
 body.demo>header,body.demo>main,body.demo #battle{display:none!important}
+#gOff{position:fixed;left:0;top:0;z-index:31;display:none;pointer-events:none;padding:7px 12px;border:1px solid #7fe8ff;border-radius:6px;background:rgba(8,16,26,.94);color:#dff6ff;font-size:13px;text-align:center;white-space:nowrap}
+#gOff.on{display:block} #gOff.off{border-color:#f2b134;color:#ffd27a} #gOff.no{border-color:#e5533d;color:#ffb3a6} #gOff img{display:none;width:84px;height:84px;margin:0 auto 4px} #gOff.far img{display:block}
+body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
 #garage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:#0a1422;color:#e6f0f8;font:14px/1.5 'IBM Plex Sans KR',sans-serif;
  background-image:linear-gradient(rgba(95,224,208,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(95,224,208,.04) 1px,transparent 1px);background-size:48px 48px}
 #garage button{font:inherit;color:inherit;cursor:pointer}
@@ -144,7 +147,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const G = document.createElement('div'); G.id = 'garage';
   G.innerHTML = `<div class="g-top"><h1>${SLICE ? '격납고 <b>조립</b>' : '조립 <b>공방</b>'}</h1><div class="tabs" id="gTabs"></div>${SLICE ? '<div id="gCap"></div>' : ''}<button class="home" id="gHome">첫 화면</button></div>
 <div class="g-body"><div class="g-view"><canvas id="gcv"></canvas><div class="g-name" id="gName"></div>${SLICE ? '<svg id="gLines" aria-hidden="true"></svg><div id="gCo"></div>' : ''}<div class="g-stats" id="gStats"></div></div>
-<div class="g-side" id="gSideBox"><div class="g-ptabs" id="gPT"></div>${SLICE ? '<div id="gHint"><b>끌어서 붙이기</b> 카드를 기체 위로 끌어 놓거나, 카드를 고르고 <b>장착</b></div>' : ''}<div class="g-equip" id="gEq"></div><div class="g-list" id="gList"></div>${SLICE ? '<div id="gDet"></div>' : ''}</div></div>
+<div class="g-side" id="gSideBox"><div class="g-ptabs" id="gPT"></div>${SLICE ? '<div id="gHint"><b>끌어서 붙이기</b> 카드를 기체 위로 끌어 놓거나, 카드를 고르고 <b>장착</b>. 붙은 무기를 기체 밖으로 끌면 떼어져요</div>' : ''}<div class="g-equip" id="gEq"></div><div class="g-list" id="gList"></div>${SLICE ? '<div id="gDet"></div>' : ''}</div></div>
 <div class="g-bot"><div class="grp"><span class="lab">${SLICE ? '작전' : '상대'}</span><span id="gEn" class="grp"></span></div><div class="grp"><span class="lab">경기장</span><span id="gMap" class="grp"></span></div>${SLICE ? '<span id="gScout"></span>' : ''}<span class="msg" id="gMsg"></span><div class="grp"><button id="gAsm" title="하체부터 소켓 축을 따라 결합하는 조립 연출(약 5초)">기체 확정</button><button id="gSave" title="지금 기체를 설계도 파일(JSON)로 저장">설계도 저장</button><button id="gLoad" title="설계도 파일 불러오기">불러오기</button><input type="file" id="gFile" accept=".json,application/json" hidden></div><button class="go" id="gGo">출전!</button></div><button id="gSkip" style="position:fixed;right:18px;top:64px;display:none;min-height:40px;padding:0 16px;border:1px solid #f2b134;border-radius:4px;background:#0a1422d0;color:#f2b134;z-index:4">건너뛰기 ▶</button>`;
   document.body.appendChild(G);
   const $ = id => document.getElementById(id);
@@ -200,19 +203,41 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const ndc = e => { const r = cv.getBoundingClientRect(); return new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); };
   const hitOf = (e, test) => { if (!robot) return null; ray.setFromCamera(ndc(e), cam); const ms = []; robot.mirror.traverse(o => { if (o.isMesh && !o.userData.outline && !o.userData.collar && o.visible && test(o)) ms.push(o); }); return ray.intersectObjects(ms, false)[0] || null; };
   const slotOf = o => { while (o && o.userData.glbSlot == null) o = o.parent; return o ? o.userData.glbSlot : null; };
+  // 붙은 무기를 기체 밖(빈 곳이나 부품 목록)에 놓으면 떼어 냄. 무기는 커서를 따라오고, 놓기 전에 어떻게 되는지 글로 보여 줌
+  const offTag = document.createElement('div'); offTag.id = 'gOff'; offTag.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(offTag);
+  const wEnd = () => { wdrag = null; cv.style.cursor = ''; offTag.className = ''; document.body.classList.remove('gOffOn'); };
+  function wMove(e) {
+    const gn = robot && robot.guns[wdrag.i], r = S.team[S.cur], w = r.weps[wdrag.i]; if (!gn || !w) return;
+    if (!wdrag.on) { if (Math.hypot(e.clientX - wdrag.x, e.clientY - wdrag.y) < 8) return; wdrag.on = true; wdrag.z = gn.g.getWorldPosition(new T.Vector3()).project(cam).z; offTag.firstChild.src = thumbOf(w.name); }
+    const over = document.elementFromPoint(e.clientX, e.clientY) === cv, own = o => { const q = slotOf(o); return q != null && q !== (wdrag.i ? 4 + wdrag.i : 2); };
+    const h = over && hitOf(e, o => slotOf(o) === 0), par = gn.g.parent; par.updateMatrixWorld(true);
+    if (h) { const p = par.worldToLocal(h.point.clone()), n = h.face.normal.clone().transformDirection(h.object.matrixWorld).transformDirection(new T.Matrix4().copy(par.matrixWorld).invert()).normalize();
+      wdrag.at = { p: p.toArray().map(x => +x.toFixed(4)), n: n.toArray().map(x => +x.toFixed(4)), rot: 0 }; gn.g.position.copy(p).addScaledVector(n, .15); }
+    else { const q = ndc(e); wdrag.at = null; gn.g.position.copy(par.worldToLocal(new T.Vector3(q.x, q.y, wdrag.z).unproject(cam))); }
+    wdrag.off = !h && !(over && hitOf(e, own));   // 머리·하체 위는 '밖'이 아님: 놓으면 제자리로
+    const last = r.weps.length < 2;
+    offTag.className = 'on' + (wdrag.off ? last ? ' no' : ' off' : '') + (over ? '' : ' far'); document.body.classList.toggle('gOffOn', wdrag.off && !last);
+    offTag.lastChild.textContent = h ? '여기로 옮겨 달기' : !wdrag.off ? '놓으면 제자리로' : last ? '마지막 무기라 뗄 수 없어요' : '여기 놓으면 떼어 냄';
+    offTag.style.transform = `translate(${Math.min(innerWidth - offTag.offsetWidth - 8, Math.max(8, e.clientX - offTag.offsetWidth / 2))}px,${Math.max(8, e.clientY - offTag.offsetHeight - 26)}px)`;
+  }
   cv.addEventListener('pointerdown', e => {
+    if (wdrag) return;
     cv.setPointerCapture(e.pointerId); auto = false;
-    const h = hitOf(e, o => { const q = slotOf(o); return q === 2 || q >= 5; });
-    if (h) { const q = slotOf(h.object); wdrag = { i: q === 2 ? 0 : q - 4, at: null }; cv.style.cursor = 'grabbing'; return; }
+    const gunHit = (dx, dy) => hitOf({ clientX: e.clientX + dx, clientY: e.clientY + dy }, o => { const q = slotOf(o); return q === 2 || q >= 5; });
+    let h = gunHit(0, 0); if (!h && e.pointerType === 'touch') for (const [x, y] of [[-14, 0], [14, 0], [0, -14], [0, 14]]) if (h = gunHit(x, y)) break;   // 손가락은 굵어서 조금 빗나가도 잡힘
+    if (h) { const q = slotOf(h.object); wdrag = { i: q === 2 ? 0 : q - 4, at: null, id: e.pointerId, x: e.clientX, y: e.clientY }; cv.style.cursor = 'grabbing'; return; }
     pts.set(e.pointerId, [e.clientX, e.clientY]);
   });
+  cv.addEventListener('touchstart', e => { if (wdrag) e.preventDefault(); }, { passive: false });   // 무기를 잡았을 때만 화면 밀기를 막음(다른 곳은 그대로 스크롤)
   cv.addEventListener('pointermove', e => {
-    if (wdrag) { const h = hitOf(e, o => slotOf(o) === 0); const gn = robot.guns[wdrag.i];
-      if (h && gn) { const bd = robot.bd.g; bd.updateMatrixWorld(true); const p = bd.worldToLocal(h.point.clone()), n = h.face.normal.clone().transformDirection(h.object.matrixWorld).transformDirection(new T.Matrix4().copy(bd.matrixWorld).invert()).normalize();
-        wdrag.at = { p: p.toArray().map(x => +x.toFixed(4)), n: n.toArray().map(x => +x.toFixed(4)), rot: 0 }; gn.g.position.copy(p).addScaledVector(n, .15); }
-      return; }
+    if (wdrag) { if (e.pointerId === wdrag.id) wMove(e); return; }
     const p = pts.get(e.pointerId); if (!p) return; yaw -= (e.clientX - p[0]) * .01; pitch = Math.max(-.2, Math.min(1, pitch + (e.clientY - p[1]) * .006)); pts.set(e.pointerId, [e.clientX, e.clientY]); });
-  const up = e => { pts.delete(e.pointerId); if (wdrag) { const r = S.team[S.cur], w = r.weps[wdrag.i]; if (w && wdrag.at) { w.at = wdrag.at; save(); shown = null; renderAll(); SND3('asm.clamp'); } else if (wdrag) { shown = null; renderAll(); } wdrag = null; cv.style.cursor = ''; } };
+  const up = e => {
+    pts.delete(e.pointerId); if (!wdrag || e.pointerId !== wdrag.id) return;
+    const d = wdrag, r = S.team[S.cur], w = r.weps[d.i]; wEnd(); if (!d.on) return;
+    if (e.type === 'pointerup' && w) { if (d.at) { w.at = d.at; save(); SND3('asm.clamp'); } else if (d.off && r.weps.length > 1) { r.weps.splice(d.i, 1); save(); SND3('asm.bolt'); } }
+    shown = null; renderAll();
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const bgm = k => { if (!SLICE || !window.SND) return; try { SND.init(); SND.music(k); } catch (e) {} };   // 체험판 배경 음악(sound-map의 slice_*·seoul_*). 브라우저는 한 번 누른 뒤에만 소리를 냄
   const SND3 = k => { try { window.SND && SND.play(k); } catch (e) {} };
@@ -364,7 +389,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       el.appendChild(d);
     });
     if (SLICE) return;
-    const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = ptab === 'weapon' ? (r.weps.length < 4 ? (SLICE ? '카드: 무기 추가 · 끌기: 위치 이동' : '카드를 누르면 무기를 하나 더 붙여요 (최대 4개) · 붙은 무기를 끌면 바디 표면 어디든 옮겨 붙어요') : '무기는 4개까지예요. ✕로 떼고 바꿔요') : '무기 탭에서 무기를 붙이고 떼요'; el.appendChild(h);
+    const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = ptab === 'weapon' ? (r.weps.length < 4 ? (SLICE ? '카드: 무기 추가 · 끌기: 위치 이동 · 밖으로 끌기: 떼기' : '카드를 누르면 무기를 하나 더 붙여요 (최대 4개) · 붙은 무기를 끌면 바디 표면 어디든 옮겨 붙어요') : '무기는 4개까지예요. ✕로 떼고 바꿔요') : '무기 탭에서 무기를 붙이고 떼요'; el.appendChild(h);
   }
   function renderList() {
     if (SG) return SG.list(ptab);
@@ -543,5 +568,6 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 화면이 뜬 뒤 뒤에서: 우리 팀 나머지 → 고른 상대 팀 → 남은 부품 전부
   P3.loadAll([...S.team.flatMap(partsOf), ...ENEMIES[S.enemy].team.flatMap(partsOf)]).then(() => { window.__partsAll = true; return P3.needToon([...S.team, ...ENEMIES[S.enemy].team].flatMap(partsOf)); }).catch(() => {});
   if (SLICE && RA.preMap3) RA.preMap3(SLICE_MAP);
+  window.__gunAt = i => { const c = cv.getBoundingClientRect(), v = new T.Box3().setFromObject(robot.guns[i].g).getCenter(new T.Vector3()).project(cam); return [c.left + (v.x + 1) / 2 * c.width, c.top + (1 - v.y) / 2 * c.height]; };   // 검사용: 붙은 무기의 화면 자리
   window.__gspec = i => specOf(S.team[i]); window.__gcam = (y, p, d) => { yaw = y; pitch = p; dist = d; auto = false; }; window.__garageReady = true;
 }
