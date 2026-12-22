@@ -1559,7 +1559,7 @@ function pathAt(f,tt,out){if(f.e.kind==='미사일'){const c=f.ctrl,u=1-tt;out.s
 const _a=new T.Vector3(),_b=new T.Vector3();
 function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,ric:0,shell:0,mis:0,glob:0,flash:0,casing:0,bigcas:0,chip:0,flstR:0,flstO:0,flstW:0,flbrR:0,flbrO:0,flbrW:0};
  chipsTick(dt,X,n);B3.FX=B3.FX.filter(f=>{const k=f.e.kind;
-  if(k==='근접'){const R=B3.R[f.e.who],c=R.mirror.position,sd=R.mirror.scale.x,el=(S.time-f.t0)/.18;   // 휘두르는 궤적: 위에서 앞아래로 쓸어내리는 빛 호
+  if(k==='근접'){const R=B3.R[f.e.who],c=R.mirror.position,sd=R.mirror.scale.x,el=Math.max(0,S.time-f.t0)/.18;   // 휘두르는 궤적: 위에서 앞아래로 쓸어내리는 빛 호
    if(el<1){for(let i=0;i<4;i++){const a=-1.2+(el+i*.05)*2.6;part3(P3A,{x:c.x+sd*(.9+Math.cos(a)*1.1),y:2+Math.sin(-a)*1.1,z:c.z+.4,vx:0,vy:0,vz:0,g:0,t:0,life:.18,size:.28,col:COLS.white})}return true}
    if(!f.done){f.done=1;arrive3(f)}return false}
   if(f.off&&!B3.R[f.tw].dead3){f.to.copy(B3.R[f.tw].mirror.position).add(f.off);}
@@ -2406,6 +2406,16 @@ function dropCine3(){const b=B3,c=b.cine;b.cine=null;b.slow=1;b3cv.style.filter=
 setInterval(()=>{const b=B3;if(!b||document.hidden||window.__b3hold||b3endEl.classList.contains('open'))return;const c=b.cine,t=performance.now();
  if(c&&c.at&&t-c.at>9000+(c.dur||0)*1000)c.skip=true;
  if(TICK3&&t-TICK3>2500)tick3D(t)},1000);
+/* 계산은 0.05초에 한 걸음이라 슬로우(0.5배속)에서는 0.1초, 탄 고르기(0.08배속)에서는 0.6초에 한 번만 움직임.
+   걸음 직전 자리를 적어 두고(mark3) 그릴 때만 이전과 지금 사이를 이어 줌(blend3, 돌려주는 함수를 부르면 원래 값으로). 승패 계산 값은 그대로 */
+const LERP3=['x','y','hL','hT'];
+function mark3(b){const S=b.S,p=b.pv3={S,t:S.time};for(const w of['A','B']){const q=p[w]={};for(const k of LERP3)q[k]=S[w][k];const o=q.o=S[w].boost;q.h=o?o.h:0}}
+function viewT3(b){const p=b.pv3,S=b.S;return p&&p.S===S?p.t+(S.time-p.t)*Math.min(1,b.acc/SIM.C.dt):S.time}
+function blend3(b){const p=b.pv3,S=b.S;if(!p||p.S!==S)return()=>{};const u=Math.min(1,b.acc/SIM.C.dt),t0=S.time,sv={};S.time=p.t+(t0-p.t)*u;
+ for(const w of['A','B']){const B=S[w],q=p[w],o=sv[w]={};for(const k of LERP3)o[k]=B[k];const hop=B.boost;if(hop&&hop===q.o){o.boost=hop;B.boost={...hop,h:q.h+(hop.h-q.h)*u}}   // 도약 높이도
+  if(Math.hypot(B.x-q.x,B.y-q.y)>3)continue;   // 순간 이동은 잇지 않음
+  B.x=q.x+(B.x-q.x)*u;B.y=q.y+(B.y-q.y)*u;B.hL=q.hL+wrap(B.hL-q.hL)*u;B.hT=q.hT+wrap(B.hT-q.hT)*u}
+ return()=>{S.time=t0;for(const w of['A','B'])Object.assign(S[w],sv[w])}}
 function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if(now-endT3>700){B3.last=now;return false}}else endT3=0;   // 결과 화면이 뜨면 뒤 전투는 그리지 않음(가려져 안 보이는데 계속 그리던 것)
  if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=window.__b3hold?0:Math.min(.1,(now-b.last)/1000),cdt=window.__b3hold?0:Math.min(.34,(now-b.last)/1000);b.last=now;   // cdt: 장면 시계. 화면이 1초에 3~10장뿐이어도 장면이 몇 배로 늘어져 멈춘 것처럼 보이지 않게
  b.t+=dt;
@@ -2414,19 +2424,20 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  else if(b.result){b.result.t+=dt}
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
- else if(!b.S.over){b.acc+=dt*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
+ else if(!b.S.over){b.acc+=dt*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');mark3(b);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&CUT3.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);
+ b.now=viewT3(b);const back3=blend3(b);try{   // 여기부터 카메라까지는 계산 걸음 사이를 이은 자리로 그림
  for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
  shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.BLAST3&&BLAST3.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.2:b.map?.42:.85;if(b.map)b.bloom.radius=b.bloomDip>0?.12:.35}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
  autoQual3();   // 그리기 전에 부를 것: 화질을 바꾸면 화면 크기가 다시 잡혀 비워지므로, 그린 뒤에 부르면 한 장이 새까맣게 나감
- if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov);batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&window.WET3)WET3.mirror(b);if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
+ if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov)}finally{back3()}batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&window.WET3)WET3.mirror(b);if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=innerWidth<760?`${Math.round(b.fps.n/b.fps.t)}fps · ${info.calls}회`:`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
- overlay3(dt);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
+ overlay3(dt);b.now=viewT3(b);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
 const _p=new T.Vector3();
 function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.clearRect(0,0,W,H);
  const scr=p=>{_p.copy(p).project(b.cam);return[(_p.x+1)/2*W,(1-_p.y)/2*H,_p.z<1]};
