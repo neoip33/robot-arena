@@ -125,7 +125,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
   const DEF = SLICE ? [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)] : DEF0;
   const ENEMIES = SLICE ? {
-    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC))] },
+    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC))].map(r => Object.assign(r, { worn: .6 })) },   // TRIAL-v0 14장: 손을 안 대도(궁극기 안 누름) 판1은 대체로 이김 63→89%
     판2: { name: '판2 종지기', sub: '중간보스 · 캐터필러 셋 · 옆과 뒤가 얇음', names: ['종지기 경비', '종지기 포병', '종지기'], team: [R_(LT, SB, HA, SC), R_(LT, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SC))] },   // TRIAL-v0 7-4 가: 하중을 넘긴 종지기는 머리도 낡음(판2 추천 31→47%)
     판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
   const KEY = SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
@@ -445,11 +445,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); };
       return; }
     // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
-    // 진 이유 카드(TRIAL-v0 7-1): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
+    // 진 이유 카드(TRIAL-v0 7-1, 14장): 순위대로(무기·머리 '부서짐'은 진 기체 대부분에 남는 끝 상태라 맨 뒤), 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
     const num = t => (t.match(/[\d.]+/) || [''])[0];
     const FIX = [
-      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
-      [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.', '장갑형 머리'],
       [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '장갑형 머리'],
       [/과적/, 'legs', t => t, null, '캐터필러'],
       [/튕겼/, 'weapon', t => t, '상대 정면 장갑이 92mm라 다총열(관통 73)로는 안 뚫려요. 대구경 포(관통 167)를 달거나 옆(27mm)·뒤(18mm)로 돌아가세요.', '대구경 포'],
@@ -457,7 +455,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       [/옆·뒤를/, 'legs', t => t, '옆은 27mm, 뒤는 18mm예요. 빠른 이족이 돌아 들어왔어요. 내 쪽도 이족으로 맞추거나, 기동 봉쇄로 상대 다리를 먼저 끊으세요.', '이족'],
       [/예고를 .*놓쳤/, 'order', t => t, '예고 창의 고리가 줄어드는 끝에 추천 버튼을 누르면 반격하고 궁극기가 25% 차요.', '판단이 높은 머리'],
       [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.', '하나 더'],
-      [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.', '이족']];
+      [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.', '이족'],
+      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
+      [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.', '장갑형 머리']];
     // 추천할 부품을 이미 달고 있으면 다른 칸을 추천
     const two = t => t.weps.length > 1, big2 = t => t.weps.some(w => w.name === SC), HAS = { '장갑형 머리': t => t.head === HA, 캐터필러: t => t.legs === LT, 이족: t => t.legs === LB, '대구경 포': big2, '양쪽에 하나씩': two, '하나 더': two };
     const ALT = { '장갑형 머리': ['order', '머리는 이미 튼튼한 쪽이에요. 거리를 벌리는 성향으로 바꾸고, 예고가 뜨면 긴급 회피로 떨어지세요.', '거리 두기'], 캐터필러: ['weapon', '하체는 이미 짐을 가장 많이 져요. 무기를 하나 떼거나 가벼운 다총열로 바꿔 보세요.', '무게 덜기'], 이족: ['order', '하체는 이미 빠른 쪽이에요. 긴급 회피를 예고에 맞춰 쓰거나 성향을 바꿔 보세요.', '성향 바꾸기'], '대구경 포': ['order', '관통은 충분해요. 돌격 성향으로 붙거나, 약점이 열렸을 때 쏘게 전진 압박을 써 보세요.', '붙어 싸우기'], '양쪽에 하나씩': ['legs', '무기는 이미 둘이에요. 오래 버티는 캐터필러나 피하기 쉬운 이족으로 바꿔 보세요.', '다른 하체'], '하나 더': ['order', '무기는 이미 둘이에요. 재장전 동안 거리를 벌리는 성향을 써 보세요.', '거리 두기'] };
@@ -490,7 +490,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     WHY = newWhy(); S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     const make = () => ({
       my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: (i + 1) + '호', spec: specOf(r), build: b, hp: null, dead: false }; }),
-      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
+      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: r.worn ? { body: Math.round(buildOf(r).bodyStat.hp * r.worn) } : null, dead: false }))   // worn = 낡은 기체(바디를 깎인 채 출격) });
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, make, slice: true, title: `서울 · ${E.name}`, onRound: st => tally(WHY, st), onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
