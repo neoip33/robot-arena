@@ -5,7 +5,7 @@
 (function () {
   const QS = new URLSearchParams(location.search);
   if (window.AIM == null) window.AIM = QS.has('slice') && QS.get('aim') === '1';
-  const CFG = { rate: .2, pick: 1.5, ease: .09, late: .6, size: 64, sizeM: 56, hit: 1.4, ring: 2.2, hints: 2 };   // 슬로우 배속 · 고르는 시간(실제 초) · 느려지는 데 걸리는 시간 · 늦은 선택 허용(전투 초) · 원 지름(PC/폰) · 누르는 넓이 배율 · 고리 시작 배율 · 도움말 횟수
+  const CFG = { rate: .2, pick: 1.5, ease: .09, late: .6, size: 64, sizeM: 56, hit: 1.4, ring: 2.2 };   // 슬로우 배속 · 고르는 시간(실제 초) · 느려지는 데 걸리는 시간 · 늦은 선택 허용(전투 초) · 원 지름(PC/폰) · 누르는 넓이 배율 · 고리 시작 배율
   const AMMO = {   // 화면 이름·한 일 요약·색. 순서 = 숫자 키 1~5
     ap: ['철갑·경심', '뚫기', '#ffd27a'], he: ['고폭', '부수기', '#ff9a4a'], emp: ['전격', '마비', '#7fc8ff'], acid: ['부식', '녹이기', '#9be36a'], fire: ['화염', '과열', '#ff6a4a'] };
   const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
@@ -33,13 +33,13 @@
 #aim3 .aimB:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.8)}
 #aim3 .aimL{position:absolute;left:0;top:0;height:1px;background:#f2b134;transform-origin:0 0;display:none}
 #aim3 .aimH,#aim3 .aimN{position:absolute;left:50%;transform:translateX(-50%);display:none;padding:5px 12px;border-radius:4px;background:rgba(12,19,29,.92);border:1px solid #2c4a63;color:#eef6fc;font-size:14px;font-weight:600;text-align:center;white-space:nowrap}
-#aim3 .aimH{bottom:24px}#aim3 .aimN{top:92px;border-color:#ff5a4a;color:#ffb0a6}
+#aim3 .aimH{bottom:24px}#aim3 .aimN{top:150px;border-color:#ff5a4a;color:#ffb0a6}
 #aim3 .aimF{position:absolute;border:2px solid #fff;border-radius:50%;width:64px;height:64px;margin:-32px;animation:aimOut .35s ease-out forwards}
 @keyframes aimPop{from{opacity:0;scale:.5}}@keyframes aimOut{to{scale:2;opacity:0}}
 @media (max-width:760px){#aim3 .aimB{width:76px;height:58px;margin:-29px 0 0 -38px}#aim3 .aimH{bottom:186px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){#aim3 .aimB,#aim3 .aimF{animation-duration:.01s}}`;
 
-  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, tk = 0, hints = 0, busy = null, lastFx = {};
+  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, tk = 0, busy = null, lastFx = {};
   const sim = () => window.RA && RA.SIM, real = () => !!(sim() && sim().aimShot);
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
   const play = (key, o) => window.SND && SND.play && SND.play(key, o);
@@ -58,7 +58,7 @@
     const b = el('button', 'aimT', `<i></i><u></u><b>${PART(e.part)}</b>`); b.type = 'button'; b.tabIndex = -1; b.dataset.part = e.part; b.setAttribute('aria-label', PART(e.part) + ' 약점 타격');
     b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); press(e.id); });
     b.addEventListener('click', () => press(e.id));   // 키보드·보조 기기용. 이미 눌렀으면 아무 일도 안 함
-    L.insertBefore(b, P); T.set(e.id, { e, b, x: null, y: null }); play('weak.chance', { gain: .5 }); hints++;
+    L.insertBefore(b, P); T.set(e.id, { e, b, x: null, y: null }); play('weak.chance', { gain: .5 });
   }
   function close(id) { const t = T.get(id); if (!t) return; t.b.remove(); T.delete(id); if (sel && sel.id === id && !sel.keep) release(); }
   function clear() { release(); for (const t of T.values()) t.b.remove(); T.clear(); }
@@ -86,7 +86,7 @@
     if (!a || !a.ok) { play('ui.error'); return; }
     const s = sel, ok = API().shot(S0, { id: s.id, part: s.e.part, ammo, at: s.at });
     if (!ok) { play('ui.error'); release(); return; }
-    play('ui.confirm'); hints = 9; release(); close(s.id);
+    play('ui.confirm'); release(); close(s.id);
   }
   function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; line.style.display = 'none'; }
 
@@ -165,7 +165,7 @@
         V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
         line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;
         hint.style.display = 'block'; hint.textContent = W < 760 ? '탄을 골라 쏘세요 · 다른 곳을 누르면 취소' : '1~5 탄 고르기 · Space 취소';
-      } else if (list.length && hints <= CFG.hints) { hint.style.display = 'block'; hint.textContent = '원을 누르면 시간이 느려지고, 탄을 골라 쏠 수 있어요'; }
+      }
     },
     state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), stub: !real(), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, x: Math.round(t.x), y: Math.round(t.y) })) }; }
   };

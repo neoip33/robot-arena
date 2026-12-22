@@ -294,6 +294,7 @@ input[type=range]{accent-color:var(--am);height:28px}
  addEventListener('unhandledrejection',e=>show('시작하다가 문제가 생겼어요: '+((e.reason&&e.reason.message)||e.reason)));
  setTimeout(()=>show('시작하는 데 너무 오래 걸려요. 새로 고침해 주세요.'),15000)})();
 </script>
+<script>window.AIM=/[?&]slice=1/.test(location.search)&&/[?&]aim=1/.test(location.search)   // 새 조작(원 → 탄종). 흐름은 aim-flow.js</script>
 <script src="battle-sim.js"></script>
 <script src="sound3.js"></script>
 <script type="module">
@@ -1715,7 +1716,7 @@ function mergeGroup3(G,skip){if(!G)return[0,0];G.updateMatrixWorld(true);const i
  for(const o of drop)if(o.parent)o.parent.remove(o);return[before,after]}
 let OPENING3=false,MAPFAIL3=false;
 let LASTPRE=null;
-async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
+async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
  if(pre&&pre.map)MAP3=pre.map;
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
@@ -1765,8 +1766,8 @@ document.getElementById('b3close').onclick=askQuit3;
 document.getElementById('b3ult').onclick=()=>useUlt3();
 {const sb=document.getElementById('b3snd'),sv=document.getElementById('b3vol');const upd=()=>{sb.textContent=SND.on?'소리 켬':'소리 끔';sb.classList.toggle('on',SND.on);sv.value=Math.round(SND.vol*100)};upd();
  sb.onclick=()=>{SND.init();SND.setOn(!SND.on);upd()};sv.oninput=()=>{SND.init();SND.setVol(sv.value/100);if(!SND.on){SND.setOn(true)}upd()}}
-addEventListener('keydown',e=>{if(!B3||document.getElementById('b3quit'))return;const sp=e.code==='Space'&&!B3.pit&&!B3.result;if(B3.cine&&(sp||e.key==='Enter')){e.preventDefault();if(sp)useUlt3();B3.cine.skip=true;return}if(sp||e.key==='u'||e.key==='U'){e.preventDefault();useUlt3()}});
-addEventListener('keydown',e=>{if(!B3||!/^[1-4]$/.test(e.key)||e.target.tagName==='INPUT')return;const bt=document.querySelectorAll('#b3d [data-o3]')[+e.key-1];if(bt&&!bt.disabled){e.preventDefault();bt.click()}});   // 전술 명령 단축키 1~4
+addEventListener('keydown',e=>{if(!B3||document.getElementById('b3quit'))return;const sp=e.code==='Space'&&!B3.pit&&!B3.result;if(B3.cine&&(sp||e.key==='Enter')){e.preventDefault();if(sp)useUlt3();B3.cine.skip=true;return}if(window.AIM)return;if(sp||e.key==='u'||e.key==='U'){e.preventDefault();useUlt3()}});
+addEventListener('keydown',e=>{if(!B3||window.AIM||!/^[1-4]$/.test(e.key)||e.target.tagName==='INPUT')return;const bt=document.querySelectorAll('#b3d [data-o3]')[+e.key-1];if(bt&&!bt.disabled){e.preventDefault();bt.click()}});   // 전술 명령 단축키 1~4
 document.getElementById('b3bark').onclick=e=>{const L=['켜기','중요한 것만','끄기'];BK_MODE=L[(L.indexOf(BK_MODE)+1)%3];e.target.textContent='대사 '+BK_MODE;if(BK_MODE==='끄기'&&B3)B3.bk.cur=[]};
 document.getElementById('b3again').onclick=()=>open3D();
 document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.dataset.s3;SND.speed=B3speed;if(B3)B3.speed=B3speed;document.querySelectorAll('[data-s3]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('b3spd').textContent='×'+B3speed});
@@ -1776,7 +1777,7 @@ document.querySelectorAll('[data-o3]').forEach(b=>b.onclick=()=>{if(B3&&!B3.S.ov
 function ord3(){const n=B3?B3.S.A.ordersLeft:3;document.getElementById('b3ord').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o3]').forEach(b=>b.disabled=!B3||B3.S.over||n<=0)}
 /* v0.3 패턴 분석 예고: 내 머리가 상대 예비 동작을 읽으면 위에 문구 + 추천 카운터 버튼 깜빡임. 카운터 성공이면 초록으로 바뀌었다 사라짐 */
 const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','붙어라':'전진 압박','피해라':'긴급 회피'};   // 전술 명령 화면 이름(계산 안 이름은 그대로)
-function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
+function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);if(window.AIM)return;document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
  if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
  if(e.blind){el.className='on bad';el.innerHTML='센서 파손 — 분석 불가<small>머리가 부서져 상대 예고를 읽을 수 없어요</small>';tell3.tm=setTimeout(()=>tell3(null),1600);return}
@@ -2027,13 +2028,13 @@ function mapCovers3(){const b=B3;for(const c of b.S.covers){const mc=b.map.cover
  if(mc.stage!==st0){mergeGroup3(mc.group);if(b.map.baked){mc.group.updateMatrixWorld(true);mc.group.traverse(o=>{if(o.isMesh)bakeMesh3(o,b.map.bakeLights)});bakeSet3(mc.group,QUAL3!=='높음')}mc.group.traverse(o=>o.layers.set(L3));if(st0>=0&&b.S.time>0){if(mc.stage===3){if(!SND.play('coverBroken.'+mc.def.type))SND.play('coverBroken');SND.play('cover.dust',{delay:2})}else SND.play('cover.stage'+Math.min(2,mc.stage),{all:mc.stage===2});const p=mc.group.getWorldPosition(new T.Vector3());burst3(p.x,.8,p.z,mc.stage===3?40:16,'debris');coverFx3(mc,st0,p);phyCover3(c.id,mc);rubble3(mc,mc.stage===3?12:5);for(let i=0;i<(mc.stage===3?14:6);i++)smoke3(p.x+(Math.random()-.5)*2.4,.4+Math.random(),p.z+(Math.random()-.5)*.8,0,.7,1.8);b.shake=Math.max(b.shake,mc.stage===3?.4:.2);if(mc.stage===3)float3('A',COVER_KO[mc.def.type]||'건물 붕괴','#ff9a1f',1,p.clone().setY(2.6))}}}}
 // 진 이유: 라운드마다 모아 두고 끝에 겹치지 않게 최대 3개(같은 원인은 더 큰 쪽만)
 function rsOf3(S,ia){const w0=S.winner;S.winner='B';const r=SIM.reasons(S,'A');S.winner=w0;return r.filter(x=>x.bad).map(x=>({...x,ia}))}   // ia = 그 라운드에 싸운 내 기체 번호(카드가 엉뚱한 기체를 가리키지 않게)
-function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S,b.M.lastA):[])].sort((x,y)=>y.s-x.s),seen=new Set(),out=[];for(const x of all){const k=x.slot+'|'+x.title.replace(/[\d.%]+/g,'');if(seen.has(k))continue;seen.add(k);out.push(x);}if((b.M.miss||0)>2)out.push({s:.4,bad:true,slot:'order',title:`상대 예고를 ${b.M.miss}번 놓쳤어요`});if(b.M.ultRdy&&!b.M.ultUse)out.push({s:.45,bad:true,slot:'ult',title:'궁극기를 한 번도 안 눌렀어요'});return out}   // 궁극기 카드는 버튼이 실제로 빛난 적이 있을 때만
+function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S,b.M.lastA):[])].sort((x,y)=>y.s-x.s),seen=new Set(),out=[];for(const x of all){const k=x.slot+'|'+x.title.replace(/[\d.%]+/g,'');if(seen.has(k))continue;seen.add(k);out.push(x);}if(window.AIM)return out;if((b.M.miss||0)>2)out.push({s:.4,bad:true,slot:'order',title:`상대 예고를 ${b.M.miss}번 놓쳤어요`});if(b.M.ultRdy&&!b.M.ultUse)out.push({s:.45,bad:true,slot:'ult',title:'궁극기를 한 번도 안 눌렀어요'});return out}   // 궁극기 카드는 버튼이 실제로 빛난 적이 있을 때만
 // 판 기록: 라운드마다 새로 시작하는 전투 통계를 경기 전체로 더함(결과 화면용)
 function rec3(b){const a=b.M.rec||{dealt:0,taken:0,cnt:0,weak:0},s=b.S;if(!s)return a;return{dealt:a.dealt+s.A.st.dealt,taken:a.taken+s.A.st.takenAll,cnt:a.cnt+(s.A.st.counters||0),weak:a.weak+Object.values(s.B.st.weak).reduce((x,y)=>x+y,0),fore:b.M.foreN||0}}
 const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판마다 다른 음악
 function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
- const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true,quick:b3dEl.classList.contains('slice')});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
+ const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice')});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
  b.evIdx=0;b.acc=0;b.FX=[];STK=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
@@ -2105,10 +2106,10 @@ function ultElem3(w){const S=B3.S,B=S[w],R=B3.R[w];const gi=Math.max(0,B.guns.fi
 function ultName3(w,kind){if(kind==='화학'){const el=ultElem3(w);return{name:ULT_ELEM[el]||'속성 폭발',sub:'속성 폭발 · '+el}}return{name:ULT_NAME[kind]||'궁극기',sub:{근접:'벽으로 몰아붙이는 일격',소구경:'붙어서 쏟아붓는 연사',대구경:'멈춘 상대를 꿰뚫는 한 발',미사일:'피하기 어려운 유도탄'}[kind]||''}}
 function ultDur3(c){return(c.noCut?0:ULT_CUT)+(c.hit?(c.hit.fin?3.6:2.0):0)}
 function ultHold3(){const c=B3&&B3.cine;return!!(c&&c.k==='ult'&&c.hit&&!c.fired.boom)}
-function ultBtn3(){const el=document.getElementById('b3ult'),b=B3;if(!b||!b.S){el.disabled=true;el.classList.remove('rdy');return}const S=b.S,a=S.A,nm=ULT_NAME[SIM.ultKind(a)]||'궁극기';let txt,rdy=false;
+function ultBtn3(){if(window.AIM)return;const el=document.getElementById('b3ult'),b=B3;if(!b||!b.S){el.disabled=true;el.classList.remove('rdy');return}const S=b.S,a=S.A,nm=ULT_NAME[SIM.ultKind(a)]||'궁극기';let txt,rdy=false;
  if(a.ultCharge>0)txt='조준 중…';else if(a.ultUsed)txt='궁극기 사용함';else if(S.over||a.dead)txt='궁극기';else if((a.ultG||0)<100)txt=`${SIM.ultCombo(a).name} ${Math.floor(a.ultG||0)}%`;else{txt='궁극기 · '+SIM.ultCombo(a).name;rdy=true}
  el.textContent=txt;{const pc=a.ultUsed?0:rdy?100:Math.floor(a.ultG||0);el.style.setProperty('--p',pc);el.dataset.pc=rdy?'준비':a.ultUsed?'사용함':pc+'%'}const ok=rdy&&!b.cine&&!b.result;if(ok&&!b.ultRdy){b.ultRdy=true;if(b.M)b.M.ultRdy=1;SND.play('ult.full')||SND.play('ult.ready')}el.disabled=!ok;el.classList.toggle('rdy',ok)}
-function useUlt3(){const b=B3;if(!b||b.result||!b.S||b.S.over)return;const a=b.S.A;if((a.ultG||0)>=100&&b.M)b.M.ultUse=1;if(!b.cine&&SIM.ult(b.S,'A')){b.ultWant=false;events3();ultBtn3()}
+function useUlt3(){const b=B3;if(window.AIM||!b||b.result||!b.S||b.S.over)return;const a=b.S.A;if((a.ultG||0)>=100&&b.M)b.M.ultUse=1;if(!b.cine&&SIM.ult(b.S,'A')){b.ultWant=false;events3();ultBtn3()}
  else if((a.ultG||0)>=100&&!a.ultUsed&&!a.dead)b.ultWant=true}   // 100%인데 지금 못 쏘는 순간(상대 궁극기 장면 중, 내 기체가 비틀거리는 중)에 누르면 받아 두었다가 풀리는 즉시 발동. 예전에는 눌러도 조용히 무시됐음
 function ult3Start(e){const b=B3;b.S.ultFlag=false;SND.play('ult.cutin');SND.duck(.35);if(e.charge)SND.play('ult.charge',{delay:.5});const who=e.who==='A'?(Math.random()<.15?'ok':'sol'):'maru';
  const line=BK_MODE!=='끄기'?bkPick(who,'ultimate'):null;const n0=ultName3(e.who,e.kind),c={k:'ult',w:e.who,kind:e.kind,charge:e.charge>0,hit:null,who,line:line&&line.txt,nm:e.name?{name:e.name,sub:n0.name+' · '+n0.sub}:n0};
@@ -2340,7 +2341,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  else if(b.result){b.result.t+=dt}
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
- else if(!b.S.over){b.acc+=dt*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
+ else if(!b.S.over){b.acc+=dt*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;if(!window.AIM)SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&CUT3.tick(b);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);

@@ -61,7 +61,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|feel3\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -319,6 +319,8 @@ async function aimFlow(page, errs, tag) {
     }
     return null;
   };
+  const old = await page.evaluate(() => ['.ords', '#b3ult', '#b3tell', '#ring3 .rg'].filter(q => [...document.querySelectorAll('#b3d ' + q)].some(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')));
+  if (old.length) errs.push('약점 타격: 옛 명령 버튼·배너·궁극기가 남아 보임: ' + old.join(', '));
   let a = await press(); if (!a) { if (!errs.length) errs.push('약점 타격: 2분 동안 원이 안 뜸'); return; }
   if (a.bad) { errs.push('약점 타격: 원을 다른 것이 가림(' + a.bad + ')'); return; }
   if (!a.slow || a.n < 1) { errs.push(`약점 타격: 눌러도 슬로우·탄종 선택이 안 뜸(탄종 ${a.n}칸)`); return; }
