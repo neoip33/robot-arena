@@ -50,3 +50,17 @@
 - 건물·도로·하천: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). Overture Maps Foundation 배포본(2026-12-16)으로 받음. 일부 건물 높이 자료 출처는 Overture 표기를 따름.
 - 고도: Copernicus DEM GLO-30, © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2017-2018, ESA 제공.
 - ODbL은 자료를 고쳐 쓴 경우 "고친 자료"를 같은 조건으로 공개하라고 요구할 수 있음. 게임 화면은 "만든 작품(Produced Work)"이라 표기만 하면 되지만, `seoul-real-data.json`을 따로 배포하면 그 파일도 ODbL로 공개해야 함. 출시 전 확인 필요.
+
+## 판별 변형 (2026-12-22)
+`seoul-real-variants.js`: 판마다 청계천의 다른 구간 + 날씨 2가지 + 소품 배치 3가지(18가지). 안 주면 원래 모습 그대로.
+
+| 판 | 구간(실제 자리) | 날씨·불빛 | 배치 |
+|---|---|---|---|
+| 판1 | 수표교 다리 앞 | 해진직후 / 물안개 | a 등불 자리, b 버드나무 산책로, c 물 위의 등불 |
+| 판2 | 간판 상가 앞 | 비 / 갠밤 | a 버려진 찻길, b 무너진 간판, c 막힌 물길 |
+| 판3 | 관수교 앞 빈터(건물 1채를 지워 비움) | 붉은안개 / 정전 | a 감시 광장, b 이중 방벽, c 물자 집결지 |
+
+- 쓰는 법: `buildSeoulReal(THREE, { …, variant: pickVariant('판1', { last }) })`. 충돌 자료와 출발 자리는 `m.collision`, `m.layout.fields`에 변형대로 나옴
+- 게임에서 콕 집어 보기: `?slice=1&variant=판2/b/비`, 원래 맵: `&variant=0`
+- 배치 규칙: 가운데를 중심으로 반 바퀴 대칭, 사격선 위 엄폐물의 내구 합 500·막는 비율 합 3.3으로 모두 같게. 날씨는 계산에 영향 없음
+- 속도 규칙: 실시간 점 광원·화면을 덮는 안개 판 금지. 안개는 fog 값, 비는 선 묶음 1개
