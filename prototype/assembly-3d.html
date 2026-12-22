@@ -2132,7 +2132,7 @@ function roundOver3(){const b=B3,M=b.M,S=b.S;tell3(null);for(const c of S.covers
  M.log.push(`${M.round}R ${a.name} 대 ${e.name}: `+(S.A.dead&&S.B.dead?'둘 다 파괴':S.A.dead?a.name+' 파괴':S.B.dead?e.name+' 파괴':'시간 끝(파손은 남음)'));
  const myLeft=M.my.filter(r=>!r.dead).length,enLeft=M.en.filter(r=>!r.dead).length;const kills=['A','B'].filter(w=>S[w].dead);
  const killer=w=>{const o=S[w==='A'?'B':'A'];return(o.w&&o.w.kind)||'소구경'};
- let over=!myLeft||!enLeft||M.round>=12,won=enLeft===0&&myLeft>0;
+ let over=!myLeft||!enLeft||M.round>=12,won=enLeft===0&&(myLeft>0||S.boomWin==='A');if(!won&&S.boomWin==='B')kills.reverse();   // 마지막 기체끼리 자폭으로 함께 부서지면 자폭한 쪽이 승리. 마지막 장면은 진 쪽이 쓰러지는 것
  if(over&&myLeft&&enLeft){const f=l=>l.reduce((s,r)=>s+(r.dead?0:r.hp.body/(r.build.body?SIM.C.bodies[r.build.body].hp:1)),0);won=f(M.my)>=f(M.en)}
  b.Q=[];kills.forEach((w,i)=>{const fin=over&&i===kills.length-1&&(w==='A'?!myLeft:!enLeft);b.Q.push({k:fin?'final':'kill',w,kind:killer(w),won,both:kills.length>1})});
  if(over&&!b.Q.some(q=>q.k==='final'))b.Q.push({k:'end',won});else if(over)b.Q.push({k:'end',won});else b.Q.push({k:'pit'});
@@ -2393,9 +2393,10 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.BLAST3&&BLAST3.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.2:b.map?.42:.85;if(b.map)b.bloom.radius=b.bloomDip>0?.12:.35}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
+ autoQual3();   // 그리기 전에 부를 것: 화질을 바꾸면 화면 크기가 다시 잡혀 비워지므로, 그린 뒤에 부르면 한 장이 새까맣게 나감
  if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov);batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&window.WET3)WET3.mirror(b);if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=innerWidth<760?`${Math.round(b.fps.n/b.fps.t)}fps · ${info.calls}회`:`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
- autoQual3();overlay3(dt);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
+ overlay3(dt);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
 const _p=new T.Vector3();
 function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.clearRect(0,0,W,H);
  const scr=p=>{_p.copy(p).project(b.cam);return[(_p.x+1)/2*W,(1-_p.y)/2*H,_p.z<1]};
