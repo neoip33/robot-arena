@@ -53,6 +53,22 @@ const C = {
   ang: { on: true, maxDeg: 80, skew: 1.6, ricFrom: 30, ricTo: 70, ricDmg: .03 },
   angle: [[.6, 1], [.3, 1.4], [.1, 0]],   // 정면 / 비스듬 1.4배 / 아주 비스듬 = 철갑탄 튕김
   shield: { wt: 10, hpRatio: .4, armor: 80, cut: .7 },
+  // 새 조작(create opt.aim, 주소 ?aim=1): 적 노출 부위 타겟을 누르고 탄종을 골라 쏘는 "한 발". 전술 명령·궁극기는 양쪽 모두 없음.
+  // 근거: docs/BALANCE.md 31장, tools/balance/ammo-physics.js. 관통은 단면적당 운동 에너지 E/A ∝ mm(다총열 철갑 73mm에 눈금 한 번),
+  // 고폭 폭압 관통 ≈ 작약(∝구경³)의 세제곱근, 부식 깎임 ∝ 구경, 방전 ∝ 탄 부피^0.5(표면으로 흩어짐), 소이 ∝ 작약 발열량.
+  // 한 발 = 소구경 1초 점사 6발(0.17초 간격), 대구경 1발. max = 1대1마다 다시 차는 발수, cool = 쏜 뒤 기다리는 초
+  aim: {
+    ammo: { ap: { name: '철갑·경심', max: 3, cool: 5, desc: '두꺼운 정면 장갑을 뚫음. 기관포 경심은 가까울수록 강함' },
+      he: { name: '고폭', max: 2, cool: 8, desc: '얇은 무기·다리를 폭압으로 떼어 냄. 두꺼운 장갑엔 안 들음' },
+      emp: { name: '전기', max: 1, cool: 12, desc: '장갑을 안 뚫고 머리·센서를 바로 마비(4초)' },
+      acid: { name: '부식', max: 2, cool: 6, desc: '맞은 부위 장갑을 깎음(경기 끝까지). 다음 철갑이 뚫리게' },
+      fire: { name: '소이', max: 2, cool: 8, desc: '불붙여 발사 -20%, 재장전 1.3배 느림, 바디 초당 2%' } },
+    order: ['ap', 'he', 'emp', 'acid', 'fire'],
+    phys: { small: { ap: { near: 109, far: 36, dmg: .8, fail: .1 }, he: { pen: 5, dmg: 1.3, fail: .3 }, emp: { stun: .25, dmg: .2 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
+      big: { ap: { near: 166, far: 118, dmg: 1, fail: .1 }, he: { pen: 18, dmg: 1.5, fail: .3, splash: .35 }, emp: { stun: 1, dmg: .2 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
+    burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 6, burnReload: 1.3,
+    target: { first: 2, every: [2.5, 4], lead: 1.2, win: .25, keep: .6, open: 2 },   // 타겟: 링이 겹치는 때(act)까지 lead초, ±win이면 PERFECT(빗나감·회피 없음), act+keep까지 받음
+    ai: { use: { 1: .3, 3: .6, 5: .85 }, perfect: { 1: .05, 3: .3, 5: .6 } } },   // 상대 AI가 타겟을 쓰는 비율·PERFECT 비율(머리 판단 단계별). TRIAL-v0 16장에서 맞춤
   weakRatio: .5, penGauge: .5,
   headStun: { acc: .55, rof: .7, dodge: .45, dur: 4 },   // 2026-12-22 윤호 지시문(예전 .7/.8/.7)
   headDead: { acc: .35, rof: .55, dodge: .25 },   // 머리(센서·통제) 완파: 눈이 멀어 헛방 절반 이상, 회피 거의 못 함. 2026-12-22 윤호 지시문(TRIAL-v0 15장, 예전 .8/.8/.7)
@@ -148,7 +164,7 @@ function create(buildA, buildB, seed, opt) {
   const sp = M && M.spawn, A = sp ? makeBot(buildA, sp.A[0], 1, sp.A[1]) : makeBot(buildA, 5, 1), B = sp ? makeBot(buildB, sp.B[0], -1, sp.B[1]) : makeBot(buildB, C.arena - 5, -1);
   const Q = opt && opt.quick ? C.v03.quick : null;
   for (const bot of [A, B]) { const f = Q ? (bot === A ? Q.me : Q.you) : C.v03.pat.first; bot.pat.next = f[0] + R() * (f[1] - f[0]); }
-  return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0, ultOn: !!(opt && opt.ult), quick: Q,
+  return { C, R, A, B, time: 0, over: false, winner: null, events: [], map: M ? opt.map : null, rule: M ? M.rule : null, water: M ? M.water || 0 : 0, ultOn: !!(opt && opt.ult) && !(opt && opt.aim), quick: Q, aim: !!(opt && opt.aim), aimN: 0, aimKit: { A: opt && opt.aimKit || null, B: opt && opt.aimKitB || null },
     covers: (M ? M.covers : C.covers).map(c => ({ ...c, r: c.r || Math.max(c.w, c.d) / 2, max: c.hp })) };
 }
 
@@ -290,18 +306,18 @@ function damagePart(S, bot, part, dmg, who, gaugeMul, cell) {
 }
 
 function shoot(S, a, b, aw, bw, w, forceMiss) {
-  const R = S.R, d = dist(a, b), ammo = C.ammo[w.ammoKey || a.b.ammo] || C.ammo.철갑탄;
+  const R = S.R, d = dist(a, b), ammo = C.ammo[w.ammoKey || a.b.ammo] || C.ammo.철갑탄, AM = S._aim && S[S._aim.who] === a ? S._aim : null, sure = AM && AM.grade === 'perfect';
   a.st.shots++; b.st.enemyShots++;
   const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
   S.events.push(ev);
   const heatPen = (w.rof >= 1.5 ? (a.recoilHeat || 0) * C.mount.recoilAcc * (a.b.mountOff || 0) : 0);   // 편중 장착 반동: 연사할수록 명중 ↓
-  if (forceMiss || R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r - heatPen) * (1 - d / 100) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1)) { a.st.miss++; ev.res = 'miss'; return; }
+  if (forceMiss || !sure && R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r - heatPen) * (1 - d / 100) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1)) { a.st.miss++; ev.res = 'miss'; return; }
   if (ranged) {
     // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
     const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
     const p = Math.min(C.dodgeMax, perp * travel / C.dodgeK * brain(b).dodge * (b.order === '피해라' ? 2 : 1)) * headMul(b, 'dodge');
-    if (R() < p) { a.st.dodged++; b.st.iDodged++; ev.res = 'dodge'; return; }
+    if (!sure && R() < p) { a.st.dodged++; b.st.iDodged++; ev.res = 'dodge'; return; }
   }
   let passMul = 1;
   if (ranged) { const c = coverBetween(S, a, b); const CR = S.rule === 'city' ? CITY_RULE[w.kind] || { b: 1, p: 0 } : null;
@@ -318,7 +334,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, area = hm === 1 ? area0 : area0.map((v, i) => i === 3 ? v * hm : v), P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
   const sum = area.reduce((x, y) => x + y, 0) || 1; u *= sum;
   for (let i = 0, acc = 0; i < area.length; i++) { acc += area[i]; if (u < acc) { part = P5[i]; break; } }
-  const smart = R() < brain(a).smart;
+  if (AM) part = AM.part === 'body' || b.hp[AM.part] > 0 ? AM.part : 'body';   // 새 조작: 고른 부위(이미 부서졌으면 바디)
+  const smart = !AM && R() < brain(a).smart;
   if (smart) {   // 좋은 머리: 약해진 칸·고장 직전 부위·방패 없는 곳을 골라 노림
     let best = null, bs = -1;
     for (const k of ['body', 'legs', 'head', ...b.guns.map(g => g.part)]) { if (k !== 'body' && b.hp[k] <= 0) continue; if (b.b.shield === k && b.hp.shield > 0) continue;
@@ -330,14 +347,14 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
     if (w.kind === '화학' && b.hp.head > 0 && b.t.head <= 0) part = 'head';
   }
   // v0.3: 명령(무기 노려·다리 끊어)이 머리 칩(무기 먼저·하체 먼저)보다 앞섬
-  { const gp = (b.guns.find(g => b.hp[g.part] > 0) || {}).part, legsOK = b.hp.legs > 0;
+  if (!AM) { const gp = (b.guns.find(g => b.hp[g.part] > 0) || {}).part, legsOK = b.hp.legs > 0;
     const want = a.order === '무기 노려' && R() < C.v03.aimOrder ? gp : a.order === '다리 끊어' && R() < C.v03.aimOrder ? (legsOK ? 'legs' : null)
       : a.chip === '무기' && R() < C.v03.chip.aim ? gp : a.chip === '하체' && R() < C.v03.chip.aim ? (legsOK ? 'legs' : null) : null;
     if (want) { part = want; ev.aimed = 1; }
     if (a.counterAim && b.chance && b.t.chance > 0 && !b.chance.used && R() < C.v03.aimOrder) { part = b.chance.part; ev.aimed = 1; } }
   if (!b.b.area && part === 'weapon' && b.guns.length > 1 && !ev.aimed) part = b.guns[Math.floor(R() * b.guns.length)].part;
   if (GUN_PARTS.includes(part) && b.hp[part] == null) part = 'body';
-  if (part === 'shield' && !(b.b.shield && b.hp.shield > 0)) part = b.b.shield || 'body';
+  if (part === 'shield' && !(b.b.shield && b.hp.shield > 0)) part = b.zone[b.b.shield] ? b.b.shield : 'body';   // 방패가 부서진 뒤: 가리던 부위(자유 배치 'free'는 바디)에 맞음
   if (b.b.body == null && part === 'body') part = 'head';
   let cell = Math.floor(R() * C.zones);
   if (smart && part !== 'shield') { const Z = b.zone[part]; cell = Z.indexOf(Z.reduce((m, z) => z.c > m.c ? z : m, Z[cell])); }
@@ -358,7 +375,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
     damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; return;
   }
   let gaugeMul = 1;
-  if (w.kind === '화학') {
+  if (AM) { const r = aimEffect(S, a, b, bw, w, AM, part, cell, d, ev); dmg *= r.mul; gaugeMul = r.gauge; }
+  else if (w.kind === '화학') {
     gaugeMul = part === 'head' ? w.headGauge : 1;
     // 속성(부품 이름 무기만 elem이 있음): 부식=장갑 약화(예전 그대로), 화염=3초 불(바디 초당 2%, 발사 -20%), 빙결=1.5초 느려짐(이동 -40%), 전기=머리 게이지 배율만
     if (!w.elem || w.elem === '부식') {
@@ -388,6 +406,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   if (CH) { b.chance.used = true; dmg *= CH.dmg; gaugeMul *= CH.gauge; ev.chance = 1; S._chanceHit = true; }
   const nW = S.events.length;
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge * (a.b.headGauge || 1), cell); ev.dmg = dmg; a.st.dealt += dmg;   // headGauge: 정찰 헤드의 약점 포착(약점 게이지가 더 빨리 참)
+  if (AM && ev.fx) S.events.push({ t: S.time, type: 'ammoFx', who: bw, part, ammo: AM.ammo, fx: ev.fx, dur: ev.fxDur || 0, val: ev.fxVal || 0, aim: AM.id });
   if (b.b.coreSensor && part === 'body' && ev.res === 'pen' && side === '정면' && b.hp.head > 0) damagePart(S, b, 'head', dmg * b.b.coreSensor, bw, 1, cell);   // 내장형 바이저: 바디 정면이 뚫리면 안쪽 센서도 상함
   if (CH) { S._chanceHit = false; a.st.chanceHits = (a.st.chanceHits || 0) + 1;
     if (!S.events.slice(nW).some(e => e.type === 'weak' && e.chance)) S.events.push({ t: S.time, type: 'weak', who: bw, part, txt: '약점 명중', chance: true, dmg });
@@ -492,7 +511,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); firedNow = true; if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;   // 어느 무기가 쐈는지(그림용)
     g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1) * (a.t.burn > 0 ? .8 : 1)
       * (pk === 'burst' && !retreat ? 2 : 1) * (a.pat.ph === 'tell' && a.pat.kind === 'mag' ? 1.5 : 1) * (a.t.over > 0 ? C.v03.overRof : 1));
-    if (gw.mag && a.t.over <= 0) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
+    if (gw.mag && a.t.over <= 0) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload * (S.aim && a.t.burn > 0 ? C.aim.burnReload : 1); S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
   }
   // 반동 열기: 연사 무기(rof≥1.5)가 쏘면 차오르고 쉬면 식는다
   if (firedNow && w.rof >= 1.5) { a.recoilHeat = Math.min(1, (a.recoilHeat || 0) + C.mount.heatUp); a.noFireT = 0; }
@@ -513,6 +532,7 @@ function step(S) {
   if (S.over) return;
   const dt = C.dt; S.time += dt;
   stepBot(S, S.A, S.B, 'A', 'B', dt); stepBot(S, S.B, S.A, 'B', 'A', dt);
+  if (S.aim) for (const w of ['A', 'B']) aimStep(S, w, dt);
   if (S.A.dead || S.B.dead || S.time >= C.maxT) {
     S.over = true;
     if (S.A.dead && !S.B.dead) S.winner = 'B'; else if (S.B.dead && !S.A.dead) S.winner = 'A';
@@ -598,6 +618,7 @@ function aiUlt(S, who) {
 
 /* AI의 이동 지시: 재장전 중에 상대가 가까우면 "벌려라", 근접이면 "붙어라" */
 function aiOrders(S, who) {
+  if (S.aim) return aiAim(S, who);   // 새 조작: 전술 명령·궁극기 대신 골라 쏘기
   aiUlt(S, who);
   const a = S[who], b = S[who === 'A' ? 'B' : 'A'];
   if (a.ordersLeft <= 0 || a.order) return;
@@ -673,7 +694,90 @@ function addField(key, col, spawn, rule) {
   return MAPS[key];
 }
 
-const API = { C, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
+/* ── 새 조작: 부위·탄종 골라 쏘기(create opt.aim). 개발 2팀 화면과 맞춘 이름: aimOpen/aimClose 이벤트, aimAmmo, aimShot, aimPreview, ammoFx ── */
+const AIM_K = { pierce: 'ap', bounce: 'ap', blast: 'he', shock: 'emp', melt: 'acid', heat: 'fire' };
+function aimGun(bot) { return bot.guns.find(g => bot.hp[g.part] > 0 && (g.w.kind === '대구경' || g.w.kind === '소구경')) || null; }
+function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
+  const P = C.aim.phys[w.kind === '대구경' ? 'big' : 'small'][AM.ammo], R = S.R, st = a.st.aim || (a.st.aim = { n: 0, by: {}, bounce: 0, detach: 0, stun: 0 });
+  const eff = b.armor[part] * C.side[ev.side].armor * (1 - b.zone[part][ev.cell].c);
+  let mul = P.dmg, gauge = 1;
+  if (AM.ammo === 'ap' || AM.ammo === 'he') {
+    let pen = AM.ammo === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / w.range) : P.pen, k = 1, ric = false;
+    if (AM.ammo === 'ap' && C.ang.on) { const A = C.ang, th = A.maxDeg * Math.pow(R(), A.skew); k = 1 / Math.cos(th * Math.PI / 180); ric = th > A.ricFrom && R() < Math.min(1, (th - A.ricFrom) / (A.ricTo - A.ricFrom)); ev.ang = Math.round(th); }
+    ev.pen = Math.round(pen); ev.armor = Math.round(eff * k);
+    if (!ric && pen >= eff * k) { a.st.pens++; b.st.enemyPens++; gauge = 1 + C.penGauge; ev.res = 'pen'; ev.fx = AM.ammo === 'ap' ? 'pierce' : 'blast';
+      if (P.splash) for (const q of ['body', 'legs', 'head', ...b.guns.map(g => g.part)].filter(q => q !== part && b.hp[q] > 0).slice(0, 2)) damagePart(S, b, q, w.dmg * P.splash, bw, 1, cell); }
+    else { a.st.bounces++; st.bounce++; ev.res = 'bounce'; ev.fx = 'bounce'; mul = ric ? C.ang.ricDmg : P.fail; }
+  } else {
+    ev.res = 'chem';
+    if (AM.ammo === 'emp') { if (b.hp.head > 0) { b.empG = (b.empG || 0) + P.stun; if (b.empG >= .999) { b.empG = 0; b.t.head = C.headStun.dur; st.stun++; ev.fx = 'shock'; ev.fxDur = C.headStun.dur; S.events.push({ t: S.time, type: 'weak', who: bw, part: 'head', txt: '전기 마비' }); } } }
+    else if (AM.ammo === 'acid') { const cut = Math.min(b.armor[part], P.mm); b.armor[part] -= cut; ev.fx = 'melt'; ev.fxVal = Math.round(cut * 10) / 10; }
+    else if (AM.ammo === 'fire') { b.t.burn = Math.min(C.aim.burnMax, (b.t.burn || 0) + P.burn); ev.fx = 'heat'; ev.fxDur = +b.t.burn.toFixed(1); }
+  }
+  return { mul, gauge };
+}
+function aimInit(S, who) { const a = S[who]; if (a.aim) return a.aim; const own = (S.aimKit && S.aimKit[who]) || a.b.aimAmmo || C.aim.order;
+  a.aim = { left: Object.fromEntries(own.map(k => [k, C.aim.ammo[k].max])), cd: Object.fromEntries(own.map(k => [k, 0])), T: [], next: C.aim.target.first, q: [], plan: {} }; return a.aim; }
+function aimAmmo(S, who) { const A = aimInit(S, who), gun = aimGun(S[who]);
+  return C.aim.order.filter(k => k in A.left).map(k => ({ k, name: C.aim.ammo[k].name, left: A.left[k], max: C.aim.ammo[k].max, cd: +Math.max(0, A.cd[k]).toFixed(2), ok: !!gun && A.left[k] > 0 && A.cd[k] <= 0 && !A.q.length })); }
+function aimOpenT(S, who, part, why, act, until) { const A = aimInit(S, who), fw = who === 'A' ? 'B' : 'A', T = C.aim.target;
+  if (A.T.length >= T.open || A.T.some(t => t.part === part)) return null;
+  const t = { id: ++S.aimN, who, foe: fw, part, why, lead: +(act - S.time).toFixed(3), act, win: T.win, until };
+  A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t }); return t; }
+function aimStep(S, who, dt) {
+  const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], T = C.aim.target;
+  for (const k in A.cd) A.cd[k] -= dt;
+  // 점사 대기열: 소구경 6발을 0.17초 간격으로
+  while (A.q.length && A.q[0].t <= S.time + 1e-9) { const s = A.q.shift(), g = aimGun(me); if (!g || me.dead || op.dead) { A.q.length = 0; break; }
+    S._aim = s; const n0 = S.events.length; shoot(S, me, op, who, fw, g.w); S._aim = null;
+    const ev = S.events[n0]; if (ev && ev.type === 'shot') Object.assign(ev, { gun: g.part, aim: s.id, ammo: s.ammo, grade: s.grade }); }
+  // 닫힐 타겟
+  for (let i = A.T.length - 1; i >= 0; i--) if (S.time > A.T[i].until + T.keep || (A.T[i].part !== 'body' && op.hp[A.T[i].part] <= 0)) { S.events.push({ t: S.time, type: 'aimClose', id: A.T[i].id, who }); A.T.splice(i, 1); }
+  if (me.dead || op.dead || !aimGun(me)) return;
+  // 상대가 예비 동작에 들어가면 그 부위(무기·다리), 평소엔 몇 초마다 노출 부위 하나
+  if (op.pat.ph === 'tell' && !op.pat.countered && !A.T.some(t => t.why === 'tell')) { const p = chancePart(op, op.pat.kind), act = S.time + op.pat.t; aimOpenT(S, who, p, 'tell', act, act + T.keep); }
+  A.next -= dt;
+  if (A.next <= 0) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
+    const parts = ['body', 'legs', 'head', ...op.guns.map(g => g.part)].filter(p => p === 'body' || op.hp[p] > 0), p = parts[Math.floor(S.R() * parts.length)];
+    aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }
+}
+function aimShot(S, who, o) {
+  if (!S.aim || S.over) return false; const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], t = A.T.find(x => x.id === o.id), k = o.ammo, g = aimGun(me);
+  if (!t || !g || !(k in A.left) || A.left[k] <= 0 || A.cd[k] > 0 || A.q.length || S.time > t.until + C.aim.target.keep) return false;
+  const at = o.at == null ? S.time : o.at, grade = Math.abs(at - t.act) <= t.win ? 'perfect' : 'good';
+  A.left[k]--; A.cd[k] = C.aim.ammo[k].cool; A.T.splice(A.T.indexOf(t), 1); S.events.push({ t: S.time, type: 'aimClose', id: t.id, who, used: k });
+  const st = me.st.aim || (me.st.aim = { n: 0, by: {}, bounce: 0, detach: 0, stun: 0 }); st.n++; st.by[k] = (st.by[k] || 0) + 1; if (grade === 'perfect') st.perfect = (st.perfect || 0) + 1;
+  // 예비 동작 중에 맞히면 반격: 상대 동작이 끊기고 그 탄 1발을 돌려받음
+  if (t.why === 'tell' && op.pat.ph && !op.pat.countered) { op.pat.countered = true; A.left[k] = Math.min(C.aim.ammo[k].max, A.left[k] + 1); me.st.counters = (me.st.counters || 0) + 1; if (grade === 'perfect') me.st.perfect = (me.st.perfect || 0) + 1;
+    S.events.push({ t: S.time, type: 'counter', who, foe: fw, kind: op.pat.kind, aim: 1, grade, ammo: k }); }
+  const n = C.aim.burst[g.w.kind] || 1, part = o.part && (o.part === t.part) ? o.part : t.part;
+  for (let i = 0; i < n; i++) A.q.push({ t: S.time + i * C.aim.gap, who, id: t.id, part, ammo: k, grade });
+  aimStep(S, who, 0); return true;
+}
+function aimPreview(S, who, part, k) {   // 화면 미리 보기(확률 없이 정면·지금 거리 기준)
+  const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me); if (!g) return null;
+  const P = C.aim.phys[g.w.kind === '대구경' ? 'big' : 'small'][k], d = dist(me, op), armor = Math.round(op.armor[part] || 0), n = C.aim.burst[g.w.kind] || 1;
+  if (k === 'ap' || k === 'he') { const pen = Math.round(k === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / g.w.range) : P.pen), ok = pen >= armor; return { res: ok ? 'pen' : 'bounce', pen, armor, dmg: Math.round(g.w.dmg * (ok ? P.dmg : P.fail) * n) }; }
+  return { res: k === 'emp' ? 'shock' : k === 'acid' ? 'melt' : 'heat', pen: 0, armor, dmg: Math.round(g.w.dmg * P.dmg * n), val: k === 'acid' ? P.mm * n : k === 'fire' ? Math.min(C.aim.burnMax, P.burn * n) : P.stun * n };
+}
+function aimPick(S, who, part) {   // AI가 고르는 탄: 머리=전기, 얇은 부위=고폭, 뚫리면 철갑, 안 뚫리면 부식, 그 밖엔 소이
+  const L = aimAmmo(S, who).filter(x => x.ok).map(x => x.k), op = S[who === 'A' ? 'B' : 'A'], pv = k => aimPreview(S, who, part, k);
+  if (part === 'head' && op.hp.head > 0 && op.t.head <= 0 && L.includes('emp')) return 'emp';
+  if (part !== 'body' && L.includes('he') && pv('he').res === 'pen') return 'he';
+  if (L.includes('ap') && pv('ap').res === 'pen') return 'ap';
+  if (L.includes('acid') && part === 'body') return 'acid';
+  return L.includes('fire') ? 'fire' : L[0] || null;
+}
+function aiAim(S, who) {
+  const A = aimInit(S, who), me = S[who], g = gradeOf(me), AI = C.aim.ai, mode = S.aimMode && S.aimMode[who];
+  if (mode === 'off') return;
+  for (const t of A.T) { let p = A.plan[t.id];
+    if (!p) { const use = mode === 'perfect' || mode === 'good' ? 1 : AI.use[g] || .8, pf = mode === 'perfect' ? 1 : mode === 'good' ? 0 : AI.perfect[g] || .4;
+      p = A.plan[t.id] = S.R() < use ? { at: S.R() < pf ? t.act : t.act + t.win + S.R() * (t.until - t.act - t.win) } : { skip: 1 }; }
+    if (p.skip || p.done || S.time < p.at) continue;
+    const k = aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
+}
+const API = { C, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimPick };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
