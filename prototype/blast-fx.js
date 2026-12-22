@@ -50,7 +50,7 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   f=vec4((h*(g+g2)*.8+vec3(1.)*exp(-pow((r-.875)/.012,2.))*.3)*o,g*.2*o);}
  else if(k==3){                                                     // 붓으로 그은 충격 고리: 굵기가 바뀌고 끝이 갈라짐
   float m=n2(vec2(a*1.3+vZ,2.)),gap=smoothstep(.22,.42,n2(vec2(a*.9+vZ*2.,7.))+.18-t*.45),w=(.03+.10*m)*gap,rr=r-.80-.05*n2(vec2(a*7.+vZ,r*2.));
-  float g=smoothstep(w,w*.55,abs(rr)),st=step(.35+t*.5,n2(vec2(a*1.5,r*60.+vZ)));float sp=smoothstep(.09,.0,abs(fract(a*3.8+vZ)-.5)*r*(1.+7.*(r-.8)))*step(.8,r)*step(h1(floor(a*3.8+vZ)),.55)*gap;
+  float g=smoothstep(w+.001,w*.55,abs(rr))*step(.012,w)*step(r,1.),st=step(.35+t*.5,n2(vec2(a*1.5,r*60.+vZ)));float sp=smoothstep(.09,.0,abs(fract(a*3.8+vZ)-.5)*r*(1.+7.*(r-.8)))*step(.8,r)*step(h1(floor(a*3.8+vZ)),.55)*gap;
   float al=max(g*mix(1.,st,.55),sp*step(r,1.))*o;f=vec4(vec3(.80,.76,.70)*al,al*.9);}
  else if(k==4){                                                     // 만화풍 불꽃 조각: 휜 띠에서 뾰족한 혀가 바깥으로
   float x=u.x,b=x*x*-.45,tri=abs(fract(x*1.9+vZ)-.5)*2.,id=floor(x*1.9+vZ),h=(1.-pow(abs(x),1.6))*(.22+.95*pow(tri,1.5)*(.45+.75*h1(id+vZ)));
@@ -128,7 +128,8 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
     put(K.ring, c, .36, { s0: 1.4 * r, s1: 6.2 * r, a: .8, col: [.86, .89, .95], hold: .35, ease: 3 });
     const nf = r > .5 ? 8 : 5, a0 = R() * 6.28; for (let i = 0; i < nf; i++) { const a = a0 + i / nf * 6.283 + S() * .5, d = plane(a), s = (.7 + R() * R() * 1.3) * r; put(K.flame, c.clone().addScaledVector(d, (.8 + R() * .7) * r), .36 + R() * .2, { delay: .02 + R() * .02, v: d.clone().multiplyScalar((4 + R() * 5.5) * r), drag: 5.5, s0: s * .8, s1: s * 1.25, asp: .85 + R() * .5, rot: a - Math.PI / 2 + S() * .5, hold: .72, col: WHITE }) }
     sparks(c, null, 34 * r, 15 * Math.sqrt(r), 0, { w: .085, life: .6, len: .11, r0: .6 * r });
-    if (!chem) { const nt = Math.round((CFG.trails[kit.Q] || 7) * (r > .8 ? 1 : r > .5 ? .8 : .55)), b0 = R() * 6.28; for (let i = 0; i < nt; i++) trail(p.clone().addScaledVector(F.f, i % 5 ? -.8 : .4), b0 + i / nt * 6.283 + S() * .3, (2.5 + R() * 1.9) * Math.sqrt(r) * (kit.Q === '낮음' ? .85 : 1), Math.sqrt(r), .0 + R() * .02) }
+    const twin = F.bt != null && F.b.t - F.bt < .3 && F.bp.distanceTo(p) < 2.2; F.bt = F.b.t; F.bp = p.clone();   // 고폭 명중과 부위 파괴가 겹치면 연기 꼬리는 한 번만(기체를 덮지 않게)
+    if (!chem && !twin) { const nt = Math.round((CFG.trails[kit.Q] || 7) * (r > .8 ? 1 : r > .5 ? .8 : .55)), b0 = R() * 6.28; for (let i = 0; i < nt; i++) trail(p.clone().addScaledVector(F.f, i % 5 ? -.8 : .4), b0 + i / nt * 6.283 + S() * .3, (2.5 + R() * 1.9) * Math.sqrt(r) * (kit.Q === '낮음' ? .85 : 1), Math.sqrt(r), .0 + R() * .02) }
     glow(p, chem ? [.4, 1, .35] : HOT, 1.25, 2.3 * r, .35); glow(p.clone().add(V(S() * 1.4, 0, .5)), GOLD, .8, 1.1 * r, .3);
   }
   /* dir = 탄이 날아가는 방향. 불꽃은 뚫린 구멍에서 탄이 온 쪽으로 되뿜고, 일부는 몸 뒤로 빠져나감 */
