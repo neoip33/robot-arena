@@ -46,7 +46,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const texMat = (tex, o = {}) => new THREE.MeshToonMaterial({ map: tex, gradientMap: K.grad, vertexColors: !!o.vc, color: o.color ?? 0xffffff, side: o.side ?? THREE.FrontSide });
 
   // ── 바닥: 보도(넓은 판, 하천 골은 구멍) + 실제 도로 + 차선 ──
-  const sideTex = K.groundTex('concrete', { color: night ? 0x5c5e64 : 0x9a9892, panels: 10, seed: 41 }); sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
+  const sideTex = K.groundTex('concrete', { color: occN ? 0x4c566a : night ? 0x5c5e64 : 0x9a9892, panels: 10, seed: 41 }); sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
   const asphTex = K.groundTex('asphalt', { color: night ? 0x1c2129 : 0x2b2f35, seed: 42 }); asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
   const RG = 520, square = [[-RG, -RG], [RG, -RG], [RG, RG], [-RG, RG]];
   G.add(new THREE.Mesh(flatGeo([square, ...data.channel.map(p => p[0])], 0, 3), texMat(sideTex)));
@@ -64,7 +64,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const stoneTex = K.canvasTex(128, 64, g => { const q = rnd(3); g.fillStyle = '#8a8274'; g.fillRect(0, 0, 128, 64); for (let y = 0; y < 64; y += 16) for (let x = (y / 16 % 2) * 16; x < 128 + 32; x += 32) { g.fillStyle = `hsl(35,${8 + q() * 8}%,${44 + q() * 14}%)`; g.fillRect(x - 32 + 1, y + 1, 30, 14); } }, { linear: true, repeat: true });
   { const walls = [], wallsS = []; for (const p of data.channel) for (const rg of p) { for (let i = 0; i < rg.length; i++) { const [x0, z0] = rg[i], [x1, z1] = rg[(i + 1) % rg.length], L = Math.hypot(x1 - x0, z1 - z0);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0, z0, x1, 0, z1, x1, -DEPTH, z1, x0, 0, z0, x1, -DEPTH, z1, x0, -DEPTH, z0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, DEPTH / 2, L / 4, DEPTH / 2, L / 4, 0, 0, DEPTH / 2, L / 4, 0, 0, 0], 2)); (toStreet((x0 + x1) / 2, (z0 + z1) / 2)[1] > 0 ? wallsS : walls).push(g); } }
-    const NC = night ? 0x707890 : 0xffffff, wm = texMat(stoneTex, { side: THREE.DoubleSide, color: NC }); CH.add(new THREE.Mesh(merge(walls), wm));
+    const NC = occN ? 0x5a6c94 : night ? 0x707890 : 0xffffff, wm = texMat(stoneTex, { side: THREE.DoubleSide, color: NC }); CH.add(new THREE.Mesh(merge(walls), wm));
     /* 남쪽 돌벽(카메라 쪽)은 따로: 비우기 셰이더를 이것만 받음 */ if (wallsS.length) CH.add(new THREE.Mesh(merge(wallsS), southCutMats.wall = texMat(stoneTex, { side: THREE.DoubleSide, color: NC })));
     CH.add(new THREE.Mesh(merge(data.channel.map(p => flatGeo(p, -DEPTH + .3, 2))), texMat(K.groundTex('concrete', { color: 0xa09a8a, panels: 8, seed: 44 }), { color: NC })));
     // 난간: 하천 골 가장자리를 따라 1m(도로 쪽). 다리 자리는 비움
@@ -109,7 +109,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const dim = occN ? .5 : occ ? .62 : night ? .5 : .9;   // 배경은 로봇보다 어둡게
   const wallGeo = Object.fromEntries(KINDS.map(k => [k, []])), storeGeo = [], roofGeo = [], roofTops = [];
 
-  for (const b of data.near) { const p = b.p, n = p.length, H = b.h, y0 = b.mh || 0, tint = TINT[b.k][Math.floor(b.s * TINT[b.k].length)].map(v => v * dim);
+  for (const b of data.near) { const p = b.p, n = p.length, H = b.h, y0 = b.mh || 0, tint = TINT[b.k][Math.floor(b.s * TINT[b.k].length)].map((v, k) => v * dim * (occN ? [.7, .8, 1.05][k] : 1));   /* 점령된 밤: 갈색 빼고 남색으로 */
     const ground = (b.k === 'shop' || b.k === 'old' || (b.k === 'office' && b.s < .5)) && y0 === 0 && H > 6;
     const pos = [], uv = [], col = [], sp = [], su = [], sc = []; let acc = b.s * 40;
     for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0), ya = ground ? 4 : y0, u0 = acc / 12, u1 = (acc + L) / 12; acc += L;
@@ -147,10 +147,11 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const SU = ['치과', '내과', '한의원', '영어 학원', '수학 교실', '당구장', 'PC방', '노래방', '미용실', '태권도', '부동산', '세무사', '법무사', '헬스', '스크린 골프', '사진관', '고시원', '피아노', '독서실', '기원', '디자인', '설계 사무소', '무역', '여행사'];
   const SV = ['노래방', '당구장', '학원', '한의원', 'PC방', '세무사', '인쇄소', '여관', '사우나', '치과'];
   const awnM = (occ ? [0x3a3430, 0x34383e, 0x40342e] : [0xb8402a, 0x2a6a8a, 0x3a7a4a, 0xc89a3a]).map(c => toon(night ? K.shade(c, .7).getHex() : c));
+  const SBG_LIT = ['#d89a1a', '#1a6a7a', '#f0e6c8', '#c8302a', '#13304a', '#2a8a9a'];
   const SBG = ['#13304a', '#4a2a14', '#1a3a2a', '#5a1a22', '#2a2a4a', '#f0e6c8', '#c8302a', '#1a5aa0', '#e8e8e0', '#2a6a3a', '#d89a1a'];
   const hashS = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const style = t => { const bg = SBG[hashS(t) % SBG.length], light = bg === '#f0e6c8' || bg === '#e8e8e0' || bg === '#d89a1a'; return occ && !(occN && hashS(t) % 5 < 2) ? ['#1a1c20', '#4a4a52'] : [bg, light ? (hashS(t) % 2 ? '#a0201a' : '#1a2a5a') : (hashS(t) % 3 ? '#f4f0e8' : '#ffd24a')]; };
-  const gl = occ ? (occN ? 6 : 0) : night ? 8 : 1.5, litSign = t => !occ || (occN && hashS(t) % 5 < 2);
+  const style = t => { const bg = (occN ? SBG_LIT : SBG)[hashS(t) % (occN ? SBG_LIT : SBG).length], light = bg === '#f0e6c8' || bg === '#e8e8e0' || bg === '#d89a1a'; return occ && !(occN && hashS(t) % 5 < 3) ? ['#1a1c20', '#4a4a52'] : [bg, light ? (hashS(t) % 2 ? '#a0201a' : '#1a2a5a') : (hashS(t) % 3 ? '#f4f0e8' : '#ffd24a')]; };
+  const gl = occ ? (occN ? 6 : 0) : night ? 8 : 1.5, litSign = t => !occ || (occN && hashS(t) % 5 < 3);
   { let si = 0; for (const b of data.near) { if (b.k === 'apt') continue; const p = b.p, n = p.length; let cx = 0, cz = 0; for (const v of p) { cx += v[0]; cz += v[1]; } cx /= n; cz /= n; if (Math.hypot(cx - FX, cz - FZ) > 160) continue;
     let area = 0; for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n]; area += x0 * z1 - x1 * z0; }
     const floors = b.k === 'glass' ? 1 : Math.max(1, Math.min(5, Math.floor(b.h / 3.4) - 1));
@@ -179,7 +180,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
     box(SG, .16, 8.5, .16, s, 0, t, iron); if (occ && Math.round(s / 20) % 3 === 0) { box(SG, .3, .3, .3, s, 6.2, t + d * .2, redM); K.glow(SG, s, 6.35, t + d * .4, 1.6, 1.6, 0xff2a1a, occN ? .7 : .4); } box(SG, .1, .1, 2, s, 8.4, t + d * 1, iron); box(SG, .55, .16, .8, s, 8.3, t + d * 2, toon(0x2a2e34)); K.glow(SG, s, 8.1, t + d * 2, 2.4, 1.6, LAMP, night ? .7 : .16); if (night) K.pool(SG, s, t + d * 4, 9, 7, LAMP, .22); }
   for (const s0 of [-46, 52, 128]) for (const t of [-28, -13.4, 12.9, 18.6]) { const d = t < -20 || t > 15 ? (t < 0 ? 1 : -1) : (t < 0 ? -1 : 1); box(SG, .14, 4.2, .14, s0 + 3.6, 0, t, iron); box(SG, .3, 1.1, .45, s0 + 3.6, 3.2, t, toon(0x1e2024));
     for (let k = 0; k < 3; k++) box(SG, .05, .22, .22, s0 + 3.6 - .17, 3.35 + k * .32, t, basic([0xff4a3a, 0xffc040, 0x40e080][k], { transparent: true, opacity: k === 2 ? 1 : .35 })); }
-  const leafM = (occN ? [0x4e5236, 0x444a30, 0x585a3a] : occ ? [0x8a8040, 0x7a7038, 0x9a9048] : [0xd8b434, 0xb8a030, 0x9aa83a]).map(c => toon(c)), barkM = toon(0x4a3a2a);
+  const leafM = (occN ? [0x1c2432, 0x202838, 0x18202c] : occ ? [0x8a8040, 0x7a7038, 0x9a9048] : [0xd8b434, 0xb8a030, 0x9aa83a]).map(c => toon(c)), barkM = toon(occN ? 0x14181f : 0x4a3a2a);
   const ico = new THREE.IcosahedronGeometry(1, 1);
   const ginkgo = (parent, x, z, sc = 1, seed = 0) => { const q = rnd(Math.floor(Math.abs(x * 13 + z * 7)) + seed + 1); cyl(parent, .2 * sc, .3 * sc, 3.4 * sc, x, 0, z, barkM, 6);
     for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(ico, leafM[k % 3]); const rr = (1.05 + q() * .45) * sc; m.scale.set(rr, rr * (1.1 + q() * .25), rr); m.position.set(x + (q() - .5) * 1.3 * sc, (4.0 + k * .85 + q() * .4) * sc, z + (q() - .5) * 1.4 * sc); m.rotation.set(q() * 3, q() * 3, 0); parent.add(m); } };
@@ -194,6 +195,12 @@ export async function buildSeoulReal(THREE, opt = {}) {
   for (const [kind, s, t, ry] of [['bus', -30, -22.5, 0], ['taxi', -8, -17, Math.PI], ['car', 3, -23, 0], ['bus', 62, -17, Math.PI], ['taxi', 84, -23, .05], ['car', 96, -17.5, Math.PI], ['taxi', 70, 15.4, 0], ['car', 108, 15.6, 0], ['bus', 150, -22.5, 0], ['taxi', -70, -17, Math.PI], ['car', -96, 15.5, 0]])
     if (!inField(s, t, 4)) vehicle(SG, kind, s, t, ry + (occ ? (r() - .5) * .5 : 0));
 
+  // ── 밤: 물길 산책로 볼라드 등과 빛웅덩이(기체가 서는 띠를 한 단계 밝게), 물에 길게 비친 간판 빛 ──
+  if (night) { const bl = basic(0xffd08a), REF = [0xffb040, 0x40d8e8, 0xffc860, 0x3ab8c8, 0xff7a5a];
+    for (let s = -150; s <= 300; s += 9) for (const t0 of [-10.9, 10.9]) { if (nearBr(s)) continue; const d = -Math.sign(t0);
+      box(bedG, .25, .9, .25, s, 0, t0, toon(0x2a3040)); box(bedG, .3, .12, .3, s, .9, t0, bl); K.pool(bedG, s, t0 + d * 3.4, 10, 8, 0xffc070, occN ? .5 : .4, .04); }
+    for (let x = -200; x <= 320; x += 4.5) { const zc = zAtChannel(x); if (zc == null) continue; const k = Math.abs(Math.round(x * 3.7)) % REF.length; if (k === 0) continue;
+      for (const sd of [-1, 1]) { const m = K.pool(CH, x + sd * 1.1, zc + sd * 2.2, .9, 4.2, REF[(k + (sd > 0 ? 2 : 0)) % REF.length], .45, -DEPTH + .46); m.rotation.z = 0; } } }
   // ── 청계천 바닥 꾸밈: 물가 수풀, 돌 테두리 ──
   { const reedM = toon(occ ? 0x5a6040 : 0x6a8a3a), reedM2 = toon(occ ? 0x7a7050 : 0xb8a860), edgeM = toon(0xb0a898);
     for (let s = -190; s <= 470; s += 2.2) for (const t0 of [-4.2, 4.2]) { if (inField(s, t0, 0) && FY !== 0) { if ((s + t0) % 3 < 1.5) continue; }   // 물길 전장 안은 듬성듬성
@@ -309,7 +316,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   /* 물길 바닥 전장(80×24)은 도로 판(보도·차도·차선)도 비움: 기체 하체를 가리는 길 가장자리 */ if (FY !== 0) G.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (!m.userData.cut) { m.userData.cut = 1; addCut(m); } });
   for (const g of [B, S, D, SG]) g.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) if (!m.userData.cut) { m.userData.cut = 1; addCut(m); } });
   const env = occN
-    ? { background: 0x0a1322, fog: { color: 0x0e1828, near: 110, far: 620, backdropFar: 2200 }, lighting: { key: { c: 0xa0b4ec, i: 1.25, dir: [-4, 12, 8] }, fill: { c: 0xff9a4a, i: .7, dir: [4, 6, -8] }, amb: { c: 0x2e3a58, i: .85 } } }
+    ? { background: 0x0a1322, fog: { color: 0x0e1828, near: 110, far: 620, backdropFar: 2200 }, lighting: { key: { c: 0xa0b4ec, i: 1.25, dir: [-4, 12, 8] }, fill: { c: 0xffa860, i: .42, dir: [4, 6, -8] }, amb: { c: 0x30406a, i: .95 } } }
     : night
     ? { background: 0x0c1626, fog: { color: 0x101a2c, near: 140, far: 700, backdropFar: 2600 }, lighting: { key: { c: 0x8aa0e0, i: .95, dir: [-4, 12, 8] }, fill: { c: 0xff9a50, i: .8, dir: [4, 6, -8] }, amb: { c: 0x26304a, i: .6 } } }
     : { background: 0x7a6a8a, fog: { color: 0xb09a96, near: 180, far: 950, backdropFar: 2600 }, lighting: { key: { c: 0xffc488, i: 2.2, dir: [-10, 6, 6] }, fill: { c: 0x9aa8e0, i: 1.0, dir: [6, 5, -8] }, amb: { c: 0x8a8a9e, i: .85 } } };
