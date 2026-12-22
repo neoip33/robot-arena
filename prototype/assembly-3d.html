@@ -1979,10 +1979,11 @@ function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M
  h+=`<div class="en">${enTxt}</div>`;el.innerHTML=h;el.classList.add('open');SND.play('ui.open');
  el.querySelectorAll('[data-tac]').forEach(x=>x.onclick=()=>{const[k,v]=x.dataset.tac.split(':');T[k]=k==='dist'?+v:v||null;SND.play('ui.click');x.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))});
  el.querySelectorAll('[data-pit]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.pit));const f=el.querySelector('button');if(f)f.focus({preventScroll:true})}
-function pitPick3(v){const b=B3;if(!b||!b.pit)return;const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');b.pit=null;SND.play('ui.click');
- if(v&&v[0]==='s'){M.ia=+v.slice(1)}else if(v&&v[0]==='r'){const k=v.slice(1),a=repair3(M.my[M.ia],k);toast3(`${M.my[M.ia].name} ${PIT_PARTS.find(p=>p[0]===k)[1]} 수리 +${Math.round(a)}`)}
- nextRound3()}
-function pitTick3(dt){const b=B3;if(!b.pit)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
+function pitPick3(v){const b=B3;if(!b||!b.pit||b.pit.wipe)return;let how='그대로 계속';const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');SND.play('ui.click');
+ if(v&&v[0]==='s'){M.ia=+v.slice(1);how='교체 완료'}else if(v&&v[0]==='r'){const k=v.slice(1),a=repair3(M.my[M.ia],k);toast3(`${M.my[M.ia].name} ${PIT_PARTS.find(p=>p[0]===k)[1]} 수리 +${Math.round(a)}`);how='수리 완료'}
+ const go=()=>{if(B3!==b)return;b.pit=null;nextRound3()};
+ if(LASTPRE&&LASTPRE.slice&&window.CUT3&&CUT3.wipe){b.pit={t:9,wipe:true};CUT3.wipe(how,`${M.my[M.ia].name} 출격 · 상대 ${M.en[M.ib].name}`,go)}else go()}   // 문이 닫힌 사이에 바꿔 뚝 끊겨 보이지 않게
+function pitTick3(dt){const b=B3;if(!b.pit||b.pit.wipe)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
 function nextRound3(){const M=B3.M;if(M.my[M.ia].dead)M.ia=M.my.findIndex(r=>!r.dead);if(M.en[M.ib].dead)M.ib=M.en.findIndex(r=>!r.dead);startRound3()}
 // 라운드가 끝나면: 쓰러진 쪽을 파괴(또는 전멸) 연출에 넣고, 끝나면 자동 정비 후 다음 라운드
 function roundOver3(){const b=B3,M=b.M,S=b.S;for(const c of S.covers)M.coverHp[c.id]=c.hp;const a=M.my[M.ia],e=M.en[M.ib];a.hp={...S.A.hp};e.hp={...S.B.hp};if(S.A.dead)a.dead=true;if(S.B.dead)e.dead=true;
