@@ -1,7 +1,7 @@
 /* 데모 조립 공방 (assembly-3d.html?demo=1 일 때만 켜짐)
    Tripo 3D 모델이 있는 0.5~2성 부품 46개(models/parts.json)로 로봇 3대를 조립하고, 상대 팀·경기장을 골라 3D 전멸전으로 보냄.
    전투·연출은 assembly-3d.html의 3D 전투(window.RA)를 그대로 씀. 부품 수치는 robot-parts.json 값을 전투 계산(battle-sim.js) 단위로 옮김 */
-import { SLICE_CSS, sliceGarage } from './garage-slice.js';
+import { SLICE_CSS, RESULT_CSS, sliceGarage, recHTML, loseHTML, supplyHTML } from './garage-slice.js';
 const QS = new URLSearchParams(location.search), SLICE = QS.has('slice'), DEMO = QS.has('demo') || SLICE;
 // ?slice=1: 체험판 틀(2026-12-22 단기 목표). 부품 목록을 기준(스탠다드) 부품(models/std/std.json)만으로 바꿈. 예전 46개는 숨김만(지우지 않음)
 if (DEMO) start();
@@ -82,7 +82,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 #gTitle .em{position:absolute;inset:0;overflow:hidden}#gTitle .em i{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffb060;box-shadow:0 0 8px #ff8a30;animation:emb linear infinite;opacity:0}
 @keyframes emb{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh);opacity:0}}
 @media (max-width:900px){body.titleOn .g-view canvas{left:0;width:100%;height:58%}#gTitle{background:linear-gradient(0deg,rgba(6,10,18,.96) 42%,rgba(6,10,18,0) 66%)}#gTitle .tbox{left:22px;top:auto;bottom:24px;transform:none}#gTitle h1{font-size:44px}#gTitle .eng{font-size:11px;letter-spacing:.4em}#gTitle .lore{margin-bottom:16px;font-size:13px}#gTitle .mn{width:100%;height:46px}#gTitle .mn.go{height:52px}#gTitle .sub2{width:100%}#gTitle .foot,#gTitle .ver{display:none}#gTitle .tag{right:12px;top:12px}}`;
-  if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
+  if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
   // ── 부품 수치 → 전투 계산 단위 ──
@@ -158,9 +158,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 <button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
 <span class="foot">체험판 · 서울 탈환 ${ks.length}판</span><span class="ver">DEMO v0.3</span>`;
     t.classList.add('on'); document.body.classList.add('titleOn');
-    const close = () => { t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; };
+    const close = () => { t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; bgm('slice_hangar'); };
     const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
-    addEventListener('keydown', key);
+    addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
     $('gStart').onclick = () => { if (all) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } close(); };
     $('gPick').onclick = () => $('gPicks').classList.toggle('on');
     t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.enemy = b.dataset.k; save(); renderAll(); close(); });
@@ -202,6 +202,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const p = pts.get(e.pointerId); if (!p) return; yaw -= (e.clientX - p[0]) * .01; pitch = Math.max(-.2, Math.min(1, pitch + (e.clientY - p[1]) * .006)); pts.set(e.pointerId, [e.clientX, e.clientY]); });
   const up = e => { pts.delete(e.pointerId); if (wdrag) { const r = S.team[S.cur], w = r.weps[wdrag.i]; if (w && wdrag.at) { w.at = wdrag.at; save(); shown = null; renderAll(); SND3('asm.clamp'); } else if (wdrag) { shown = null; renderAll(); } wdrag = null; cv.style.cursor = ''; } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const bgm = k => { if (!SLICE || !window.SND) return; try { SND.init(); SND.music(k); } catch (e) {} };   // 체험판 배경 음악(sound-map의 slice_*·seoul_*). 브라우저는 한 번 누른 뒤에만 소리를 냄
   const SND3 = k => { try { window.SND && SND.play(k); } catch (e) {} };
   cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
   function showRobot() {
@@ -393,15 +394,25 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     탄약: { t: '특수탄 보급', d: '다음 판 대구경은 지연작약탄, 소구경은 초경심탄으로 시작', ap: b => { for (const w of b.weapons) { const k = (SIM.C.weapons[w.key] || {}).kind; if (k === '대구경') w.ammo = '지연작약탄'; else if (k === '소구경') w.ammo = '초경심탄'; } b.ammo = b.weapons[0].ammo; } },
     제압: { t: '전술 칩: 무장 제압', d: '다음 판 세 기체 모두 상대 무기를 먼저 노림', ap: b => { b.chip = '무기'; } },
     지휘: { t: '지휘 모듈', d: '다음 판 선봉(1호) 머리가 판단 5단계(명령 4번 · 예고 2초 전)', ap: (b, i) => { if (i === 0) b.headGrade = 5; } } };
+  // 보급 카드: 지금 우리 팀 값과 받은 뒤 값을 전투 계산에서 그대로 읽어 비교
+  function supplyCards() {
+    const A = SIM.C.ammo, V = SIM.C.v03, g = buildOf(S.team[0]).headGrade, CN = k => (CHIPS.find(c => c[0] === k) || [, k])[1], big = BY[SC].stats.관통_mm, sm = BY[SM].stats.관통_mm;
+    return [
+      { k: '탄약', ty: '탄약', col: '#7fe8ff', img: thumbOf(SC), rows: [['다총열 관통(가까이)', `${sm}mm`, `${Math.round(sm * A.초경심탄.near[0])}mm`], ['대구경 피해', '100%', `${Math.round(A.지연작약탄.dmg * 100)}%`], ['대구경 옆 부위 폭발', '없음', `${Math.round(A.지연작약탄.splash * 100)}%`]] },
+      { k: '제압', ty: '전술 칩', col: '#5fd39a', img: thumbOf(SM), rows: S.team.map((r, i) => [`${i + 1}호 성향`, CN(buildOf(r).chip).replace(/ (노림|봉쇄|카이팅|파쇄)$/, ''), '무기 먼저']) },
+      { k: '지휘', ty: '머리', col: '#f2b134', img: thumbOf(S.team[0].head), rows: [['1호 전술 명령', `${V.uses[g]}번`, `${V.uses[5]}번`], ['상대 예고', `${V.lead[g]}초 전`, `${V.lead[5]}초 전`], ['예고 알아챔', `${Math.round(V.detect[g] * 100)}%`, `${Math.round(V.detect[5] * 100)}%`]] }
+    ].map(c => ({ ...c, t: BONUS[c.k].t, d: BONUS[c.k].d }));
+  }
+  // 결과 화면 단축키: 1~3 보급 고르기, ENTER 다음/다시, G 격납고
+  if (SLICE) addEventListener('keydown', e => { const be = $('b3end'); if (!be.classList.contains('open') || e.repeat) return; const q = /^[1-3]$/.test(e.key) ? be.querySelectorAll('[data-b]')[+e.key - 1] : e.key === 'Enter' ? (document.activeElement && be.contains(document.activeElement) ? null : be.querySelector('.go')) : /^[gGㅎ]$/.test(e.key) ? be.querySelector('[data-a=garage]') : null; if (q) { e.preventDefault(); e.stopImmediatePropagation(); q.click(); } });
   function sliceEnd(r) {
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy];
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1; if (!last) S.enemy = ks[i + 1]; save();
-      const be = RA.endPanel(last ? `<div class="box"><h3 class="win">서울 해방</h3><div class="esub">어둑시니 기함을 쓰러뜨렸어요. 간판에 불이 다시 들어옵니다.</div><div class="esub">다음 도시: 부산 (준비 중)</div>
+      if (!last) { bgm('slice_supply'); SND3('supply.in'); }
+      const be = RA.endPanel(last ? `<div class="rs"><h3 class="win">서울 해방</h3><div class="esub">어둑시니 기함을 쓰러뜨렸어요. 간판에 불이 다시 들어옵니다.</div>${recHTML(r.rec)}<div class="esub">다음 도시: 부산 (준비 중)</div>
           <div class="row"><button class="go" data-a="again">처음부터 다시</button><button class="alt" data-a="garage">격납고로</button></div></div>`
-        : `<div class="box"><h3 class="win">승리</h3><div class="esub">${E.name} 돌파 · 내 팀 ${r.my.map(x => x.dead ? '✕' : '●').join(' ')}</div>
-          <div class="esub">보급 하나를 골라 다음 판에 써요 · 다음 상대: ${ENEMIES[ks[i + 1]].sub}</div><div class="cards">${Object.keys(BONUS).map(k => `<button class="card" data-b="${k}">${BONUS[k].t}<small>${BONUS[k].d}</small></button>`).join('')}</div>
-          <div class="row"><button class="go" data-a="next">다음 판 · ${ENEMIES[ks[i + 1]].name} ▶</button><button class="alt" data-a="garage">격납고에서 손보기</button></div></div>`);
-      be.querySelectorAll('[data-b]').forEach(c => c.onclick = () => { S.bonus = c.dataset.b; save(); be.querySelectorAll('[data-b]').forEach(x => x.classList.toggle('pick', x === c)); });
+        : supplyHTML(`${E.name.replace('판', '판 ')} 돌파 · 하나를 골라 다음 판에 쓰세요 · 다음 상대: ${ENEMIES[ks[i + 1]].sub}`, `${ENEMIES[ks[i + 1]].name.replace('판', '판 ')}`, supplyCards()));
+      be.querySelectorAll('[data-b]').forEach(c => { c.onmouseenter = () => SND3('supply.hover'); c.onclick = () => { S.bonus = c.dataset.b; save(); SND3('supply.pick'); be.querySelectorAll('[data-b]').forEach(x => x.classList.toggle('pick', x === c)); }; });
       be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
       const nx = be.querySelector('[data-a=next]'); if (nx) nx.onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
       const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); };
@@ -410,22 +421,23 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     // 진 이유 카드(TRIAL-v0 7-1): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
     const num = t => (t.match(/[\d.]+/) || [''])[0];
     const FIX = [
-      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.'],
-      [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.'],
-      [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.'],
-      [/과적/, 'legs', t => t, null],
-      [/튕겼/, 'weapon', t => t, '상대 정면 장갑이 92mm라 다총열(관통 73)로는 안 뚫려요. 대구경 포(관통 167)를 달거나 옆(27mm)·뒤(18mm)로 돌아가세요.'],
-      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫어요. 상대 "과열 김" 예고 때 전진 압박으로 끊어 보세요.'],
-      [/옆·뒤를/, 'legs', t => t, '옆은 27mm, 뒤는 18mm예요. 빠른 이족이 돌아 들어왔어요. 내 쪽도 이족으로 맞추거나, 기동 봉쇄로 상대 다리를 먼저 끊으세요.'],
-      [/예고를 .*놓쳤/, 'order', t => t, '예고 창의 원이 줄어드는 끝에 추천 버튼을 누르면 반격하고 궁극기가 25% 차요.'],
-      [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.'],
-      [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.']];
+      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
+      [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.', '장갑형 머리'],
+      [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '장갑형 머리'],
+      [/과적/, 'legs', t => t, null, '캐터필러'],
+      [/튕겼/, 'weapon', t => t, '상대 정면 장갑이 92mm라 다총열(관통 73)로는 안 뚫려요. 대구경 포(관통 167)를 달거나 옆(27mm)·뒤(18mm)로 돌아가세요.', '대구경 포'],
+      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫어요. 상대 "과열 김" 예고 때 전진 압박으로 끊어 보세요.', '돌격 파쇄'],
+      [/옆·뒤를/, 'legs', t => t, '옆은 27mm, 뒤는 18mm예요. 빠른 이족이 돌아 들어왔어요. 내 쪽도 이족으로 맞추거나, 기동 봉쇄로 상대 다리를 먼저 끊으세요.', '이족'],
+      [/예고를 .*놓쳤/, 'order', t => t, '예고 창의 고리가 줄어드는 끝에 추천 버튼을 누르면 반격하고 궁극기가 25% 차요.', '판단이 높은 머리'],
+      [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.', '하나 더'],
+      [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.', '이족']];
     const rs = [], used = new Set();
-    for (const [re, slot, ttl, tip] of FIX) { if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; used.add(slot); rs.push({ ...x, slot, title: ttl(x.title), tip: tip || x.tip }); }
-    const be = RA.endPanel(`<div class="box"><h3 class="lose">패배</h3><div class="esub">${E.name} · 카드를 누르면 그 칸을 고치러 가요</div>
-      <div class="cards">${rs.map((x, j) => `<button class="card" data-i="${j}">${x.title}<small>${x.tip || ''}</small></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
-      <div class="row"><button class="go" data-a="retry">같은 판 다시</button><button class="alt" data-a="garage">격납고로</button></div></div>`);
-    be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; RA.close3D(); flashSlot(x.slot); });
+    for (const [re, slot, ttl, tip, hint] of FIX) { if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; used.add(slot); rs.push({ ...x, slot, title: ttl(x.title), tip: tip || x.tip || '', hint }); }
+    const li = Math.max(0, r.last), T0 = S.team[li], PART = { legs: () => T0.legs, head: () => T0.head, order: () => T0.head, weapon: () => T0.weps[0].name }, GO = { legs: '하체 바꾸기', head: '머리 바꾸기', order: '성향 칩 바꾸기', weapon: '무기 바꾸기' };
+    const now = k => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `성향 칩 · ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지 카이팅'])[1]}` : PART[k]();
+    SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
+    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(PART[x.slot]()), ev: `지금 ${li + 1}호: ${now(x.slot)}`, go: GO[x.slot], hint: x.hint }))));
+    be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; S.cur = li; save(); RA.close3D(); flashSlot(x.slot); });
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=retry]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
   }
@@ -436,7 +448,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: (i + 1) + '호', spec: specOf(r), build: b, hp: null, dead: false }; }),
       en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
     await P3.need([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
-    try { await RA.open3D(SLICE ? { map: 'city', make, slice: true, title: `서울 · ${E.name}`, onEnd: sliceEnd } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: 'city', make, slice: true, title: `서울 · ${E.name}`, onEnd: sliceEnd, onClose: () => bgm('slice_hangar'), music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;
