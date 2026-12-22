@@ -11,8 +11,8 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const J = async u => (await fetch(u)).json();
   const [data, layout] = await Promise.all([opt.data || J(opt.dataUrl || './seoul-real-data.json'), opt.layout || J(opt.layoutUrl || './seoul-real-layout.json')]);
   const K = makeKit(THREE, { font: opt.font, atlasSize: 2048 }), { toon, basic, box, cyl, rnd } = K;
-  const OPT = opt.option || 'A', night = OPT === 'B', r = rnd(opt.seed ?? 31);
-  const ST = opt.state || 'classic', occ = ST === 'occupied' || ST === 'boss', lib = ST === 'liberated', O = makeOccupation(THREE, K, opt.font);
+  const OPT = opt.option || 'B', night = OPT === 'B', r = rnd(opt.seed ?? 31);
+  const ST = opt.state || 'occupied', occ = ST === 'occupied' || ST === 'boss', lib = ST === 'liberated', O = makeOccupation(THREE, K, opt.font);
   // 좌표 세 가지: 실제(world, 자료 그대로) → 거리(s = 청계천 따라 동쪽, t = 남쪽, 원점 = 수표교 아래 물길 가운데) → 전장(원점 = 고른 전장 가운데 바닥)
   const FK = opt.field || '80x24', FIELD = layout.fields[FK], SO = layout.street.origin, SA = layout.street.angleDeg * Math.PI / 180, cA = Math.cos(SA), sA = Math.sin(SA);
   const [FS, FT] = FIELD.st, FY = FIELD.floorY;
@@ -25,7 +25,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const groups = {}; for (const k of ['sky', 'ground', 'channel', 'buildings', 'signs', 'detail', 'street', 'covers', 'backdrop', 'water']) { const g = new THREE.Group(); g.name = k; groups[k] = g; (k === 'sky' || k === 'covers' ? root : k === 'street' ? shift : world).add(g); }
   const G = groups.ground, CH = groups.channel, B = groups.buildings, S = groups.signs, D = groups.detail, W = groups.water, SG = groups.street;
   const inField = (s, t, m = 1) => Math.abs(s - FS) < FIELD.w / 2 + m && Math.abs(t - FT) < FIELD.h / 2 + m && (FY === 0 || Math.abs(t) < 12);
-  const LIT = occ ? .02 : night ? .32 : .1, LAMP = occ ? MEND.cold : 0xffd8a0;
+  const LIT = occ ? (night ? .06 : .02) : night ? .32 : .1, LAMP = occ ? (night ? 0xffe2b0 : MEND.cold) : 0xffd8a0, occN = occ && night;   /* 점령된 밤: 창은 거의 꺼지고 가로등·일부 간판만 */
 
   const sky = K.sky(groups.sky, night
     ? { top: 0x04080f, mid: 0x0c1626, horizon: 0x2a3048, ground: 0x0a0c10, sunDir: [.3, .1, -1], sunColor: 0x2a2a3a, sunSize: 2, sunGlow: .2, stars: .25, clouds: .4, cloudColor: 0x1a2030 }
@@ -46,8 +46,8 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const texMat = (tex, o = {}) => new THREE.MeshToonMaterial({ map: tex, gradientMap: K.grad, vertexColors: !!o.vc, color: o.color ?? 0xffffff, side: o.side ?? THREE.FrontSide });
 
   // ── 바닥: 보도(넓은 판, 하천 골은 구멍) + 실제 도로 + 차선 ──
-  const sideTex = K.groundTex('concrete', { color: night ? 0x5a5a5c : 0x9a9892, panels: 6, seed: 41 }); sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
-  const asphTex = K.groundTex('asphalt', { color: 0x2b2f35, seed: 42 }); asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
+  const sideTex = K.groundTex('concrete', { color: night ? 0x5c5e64 : 0x9a9892, panels: 10, seed: 41 }); sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
+  const asphTex = K.groundTex('asphalt', { color: night ? 0x1c2129 : 0x2b2f35, seed: 42 }); asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
   const RG = 520, square = [[-RG, -RG], [RG, -RG], [RG, RG], [-RG, RG]];
   G.add(new THREE.Mesh(flatGeo([square, ...data.channel.map(p => p[0])], 0, 3), texMat(sideTex)));
   G.add(new THREE.Mesh(merge(data.roads.map(p => flatGeo(p, .03, 7))), texMat(asphTex)));
@@ -64,9 +64,9 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const stoneTex = K.canvasTex(128, 64, g => { const q = rnd(3); g.fillStyle = '#8a8274'; g.fillRect(0, 0, 128, 64); for (let y = 0; y < 64; y += 16) for (let x = (y / 16 % 2) * 16; x < 128 + 32; x += 32) { g.fillStyle = `hsl(35,${8 + q() * 8}%,${44 + q() * 14}%)`; g.fillRect(x - 32 + 1, y + 1, 30, 14); } }, { linear: true, repeat: true });
   { const walls = [], wallsS = []; for (const p of data.channel) for (const rg of p) { for (let i = 0; i < rg.length; i++) { const [x0, z0] = rg[i], [x1, z1] = rg[(i + 1) % rg.length], L = Math.hypot(x1 - x0, z1 - z0);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0, z0, x1, 0, z1, x1, -DEPTH, z1, x0, 0, z0, x1, -DEPTH, z1, x0, -DEPTH, z0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, DEPTH / 2, L / 4, DEPTH / 2, L / 4, 0, 0, DEPTH / 2, L / 4, 0, 0, 0], 2)); (toStreet((x0 + x1) / 2, (z0 + z1) / 2)[1] > 0 ? wallsS : walls).push(g); } }
-    const wm = texMat(stoneTex, { side: THREE.DoubleSide }); CH.add(new THREE.Mesh(merge(walls), wm));
-    /* 남쪽 돌벽(카메라 쪽)은 따로: 비우기 셰이더를 이것만 받음 */ if (wallsS.length) CH.add(new THREE.Mesh(merge(wallsS), southCutMats.wall = texMat(stoneTex, { side: THREE.DoubleSide })));
-    CH.add(new THREE.Mesh(merge(data.channel.map(p => flatGeo(p, -DEPTH + .3, 2))), texMat(K.groundTex('concrete', { color: 0xa09a8a, panels: 8, seed: 44 }))));
+    const NC = night ? 0x707890 : 0xffffff, wm = texMat(stoneTex, { side: THREE.DoubleSide, color: NC }); CH.add(new THREE.Mesh(merge(walls), wm));
+    /* 남쪽 돌벽(카메라 쪽)은 따로: 비우기 셰이더를 이것만 받음 */ if (wallsS.length) CH.add(new THREE.Mesh(merge(wallsS), southCutMats.wall = texMat(stoneTex, { side: THREE.DoubleSide, color: NC })));
+    CH.add(new THREE.Mesh(merge(data.channel.map(p => flatGeo(p, -DEPTH + .3, 2))), texMat(K.groundTex('concrete', { color: 0xa09a8a, panels: 8, seed: 44 }), { color: NC })));
     // 난간: 하천 골 가장자리를 따라 1m(도로 쪽). 다리 자리는 비움
     const brs = data.bridges.filter(b => b.w >= 4); const nearBridge = (x, z) => brs.some(b => b.l.some(([bx, bz], i) => i < b.l.length - 1 && Math.hypot(x - bx, z - bz) < b.w / 2 + 6 + Math.hypot(b.l[i + 1][0] - bx, b.l[i + 1][1] - bz)));
     for (const p of data.channel) for (const rg of p) for (let i = 0; i < rg.length; i++) { const [x0, z0] = rg[i], [x1, z1] = rg[(i + 1) % rg.length], L = Math.hypot(x1 - x0, z1 - z0); if (L < .5) continue;
@@ -97,25 +97,34 @@ export async function buildSeoulReal(THREE, opt = {}) {
       g.fillStyle = kind === 'old' ? '#8a7a68' : '#a89a88'; g.fillRect(0, 0, T, T); g.globalAlpha = .12; for (let i = 0; i < 400; i++) { g.fillStyle = q() < .5 ? '#fff' : '#000'; g.fillRect(q() * T, q() * T, 6, 3); } g.globalAlpha = 1;
       for (let f = 0; f < FL; f++) for (let b = 0; b < BAY; b++) { g.fillStyle = '#d8d0c0'; g.fillRect(b * bw + 8, f * fh + 10, bw - 16, fh - 24); g.fillStyle = q() < LIT ? '#e8c890' : '#2e3a46'; g.fillRect(b * bw + 11, f * fh + 13, bw - 22, fh - 30); g.fillStyle = '#d8d0c0'; g.fillRect(b * bw + bw / 2 - 1, f * fh + 13, 2, fh - 30);
         if (q() < .35) { g.fillStyle = '#c8c8c0'; g.fillRect(b * bw + 14, f * fh + fh - 14, 22, 12); g.fillStyle = '#5a5a58'; g.beginPath(); g.arc(b * bw + 25, f * fh + fh - 8, 4, 0, 7); g.fill(); } } }
+    // 창틀 깊이와 빗물 얼룩(모든 종류): 상자처럼 납작해 보이지 않게
+    if (kind !== 'glass') { const img = g.getImageData(0, 0, T, T), d = img.data, at = (x, y) => (y * T + x) * 4; const isWin = (x, y) => { const k = at(x, y); return d[k] + d[k + 1] + d[k + 2] < 260 || (d[k] > 200 && d[k + 2] < 170); };
+      const sh = new Uint8Array(T * T); for (let y = 1; y < T - 1; y++) for (let x = 1; x < T - 1; x++) if (!isWin(x, y)) { if (isWin(x + 1, y + 1) || isWin(x + 2, y + 2)) sh[y * T + x] = 1; else if (isWin(x, y - 1)) sh[y * T + x] = 2; }
+      for (let i = 0; i < T * T; i++) { const k = i * 4, m = sh[i] === 1 ? .55 : sh[i] === 2 ? 1.25 : 1; if (m !== 1) { d[k] = Math.min(255, d[k] * m); d[k + 1] = Math.min(255, d[k + 1] * m); d[k + 2] = Math.min(255, d[k + 2] * m); } }
+      g.putImageData(img, 0, 0); const q2 = rnd(kind.length * 11); g.globalAlpha = .16; for (let i = 0; i < 14; i++) { const x = q2() * T, w = 3 + q2() * 10, gr = g.createLinearGradient(0, 0, 0, T * (.3 + q2() * .7)); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, T); } g.globalAlpha = 1; }
   }, { repeat: true });
   const storeTex = K.canvasTex(256, 64, g => { const q = rnd(77); g.fillStyle = '#3a3a3e'; g.fillRect(0, 0, 256, 64); for (let b = 0; b < 4; b++) { const sh = occ || q() < .25; g.fillStyle = sh ? '#5a6068' : (night ? '#e8d0a0' : '#4a6a80'); g.fillRect(b * 64 + 3, 14, 58, 50); if (sh) for (let k = 0; k < 10; k++) { g.fillStyle = '#3e444c'; g.fillRect(b * 64 + 3, 16 + k * 5, 58, 1); } g.fillStyle = ['#2a6a8a', '#a0503a', '#3a7a5a', '#b08a3a'][b]; g.fillRect(b * 64 + 1, 2, 62, 10); } }, { repeat: true });
   const KINDS = ['glass', 'office', 'shop', 'old', 'apt'], FTX = Object.fromEntries(KINDS.map(k => [k, facade(k)]));
   const TINT = { glass: [[.85, .95, 1.05], [.75, .85, .95]], office: [[1, .96, .9], [.85, .85, .88], [.95, .88, .8]], shop: [[1, .92, .86], [.88, .92, .95], [.95, .85, .8], [.9, .9, .85]], old: [[1, .9, .8], [.85, .82, .78]], apt: [[1, 1, 1], [.95, .95, .9]] };
-  const dim = occ ? .62 : night ? .5 : .9;   // 배경은 로봇보다 어둡게
+  const dim = occN ? .5 : occ ? .62 : night ? .5 : .9;   // 배경은 로봇보다 어둡게
   const wallGeo = Object.fromEntries(KINDS.map(k => [k, []])), storeGeo = [], roofGeo = [], roofTops = [];
 
   for (const b of data.near) { const p = b.p, n = p.length, H = b.h, y0 = b.mh || 0, tint = TINT[b.k][Math.floor(b.s * TINT[b.k].length)].map(v => v * dim);
     const ground = (b.k === 'shop' || b.k === 'old' || (b.k === 'office' && b.s < .5)) && y0 === 0 && H > 6;
     const pos = [], uv = [], col = [], sp = [], su = [], sc = []; let acc = b.s * 40;
     for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0), ya = ground ? 4 : y0, u0 = acc / 12, u1 = (acc + L) / 12; acc += L;
-      pos.push(x0, ya, z0, x1, ya, z1, x1, H, z1, x0, ya, z0, x1, H, z1, x0, H, z0); const va = ya / 13.6, vb = H / 13.6; uv.push(u0, va, u1, va, u1, vb, u0, va, u1, vb, u0, vb); for (let k = 0; k < 6; k++) col.push(...tint);
+      pos.push(x0, ya, z0, x1, ya, z1, x1, H, z1, x0, ya, z0, x1, H, z1, x0, H, z0); const va = ya / 13.6, vb = H / 13.6; uv.push(u0, va, u1, va, u1, vb, u0, va, u1, vb, u0, vb); for (const lo of [1, 1, 0, 1, 0, 0]) { const m = lo ? (ya < 1 ? .55 : .8) : 1; col.push(tint[0] * m, tint[1] * m, tint[2] * m); }
       if (ground) { const v0 = 0, v1 = 1, a = acc / 16; sp.push(x0, 0, z0, x1, 0, z1, x1, 4, z1, x0, 0, z0, x1, 4, z1, x0, 4, z0); su.push((acc - L) / 16, v0, a, v0, a, v1, (acc - L) / 16, v0, a, v1, (acc - L) / 16, v1); for (let k = 0; k < 6; k++) sc.push(dim, dim, dim); } }
     // 바깥쪽을 보게(다각형이 시계 방향이면 뒤집힘)
     let area = 0; for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n]; area += x0 * z1 - x1 * z0; }
-    const fix = (P, U, C) => { if (area > 0) for (let i = 0; i < P.length; i += 9) { for (let k = 0; k < 3; k++) { const t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; } const j = i / 9 * 6; for (let k = 0; k < 2; k++) { const t = U[j + 2 + k]; U[j + 2 + k] = U[j + 4 + k]; U[j + 4 + k] = t; } } };
-    fix(pos, uv); fix(sp, su);
+    const fix = (P, U, C) => { if (area > 0 && C) for (let i = 0; i < C.length; i += 9) for (let k = 0; k < 3; k++) { const t = C[i + 3 + k]; C[i + 3 + k] = C[i + 6 + k]; C[i + 6 + k] = t; }
+      if (area > 0) for (let i = 0; i < P.length; i += 9) { for (let k = 0; k < 3; k++) { const t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; } const j = i / 9 * 6; for (let k = 0; k < 2; k++) { const t = U[j + 2 + k]; U[j + 2 + k] = U[j + 4 + k]; U[j + 4 + k] = t; } } };
+    fix(pos, uv, col); fix(sp, su);
     const mk = (P, U, C) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
     wallGeo[b.k].push(mk(pos, uv, col)); if (sp.length) storeGeo.push(mk(sp, su, sc));
+    if (H < 80 && Math.hypot(p[0][0] - FX, p[0][1] - FZ) < 320) { const pp = [], pu = [], pc = []; let ac = 0; for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0);
+        pp.push(x0, H, z0, x1, H, z1, x1, H + .9, z1, x0, H, z0, x1, H + .9, z1, x0, H + .9, z0); pu.push(ac / 3, 0, (ac + L) / 3, 0, (ac + L) / 3, .3, ac / 3, 0, (ac + L) / 3, .3, ac / 3, .3); ac += L; for (let k = 0; k < 6; k++) pc.push(.72 * dim, .72 * dim, .74 * dim); }
+      fix(pp, pu, pc); roofGeo.push(mk(pp, pu, pc)); }
     try { const rg = flatGeo([p], H, 6, true); const c = new Float32Array(rg.attributes.position.count * 3).fill(.55 * dim); rg.setAttribute('color', new THREE.BufferAttribute(c, 3)); roofGeo.push(rg); } catch (e) { }
     const cx = p.reduce((a, v) => a + v[0], 0) / n, cz = p.reduce((a, v) => a + v[1], 0) / n; roofTops.push([cx, cz, H, b]); }
   const roofTex = K.groundTex('concrete', { color: 0x8a8a88, panels: 3, seed: 45 }); roofTex.wrapS = roofTex.wrapT = THREE.RepeatWrapping;
@@ -124,7 +133,11 @@ export async function buildSeoulReal(THREE, opt = {}) {
   if (storeGeo.length) { const m = texMat(storeTex, { vc: true }); bMats.push(m); B.add(new THREE.Mesh(merge(storeGeo), m)); }
   if (roofGeo.length) { const m = texMat(roofTex, { vc: true }); bMats.push(m); B.add(new THREE.Mesh(merge(roofGeo), m)); }
   // 옥상: 물탱크·실외기·옥상 광고판 틀(한국 도심 옥상)
+  const redM = basic(0xff2a1a), stairM = toon(0x8a8682), ductM = toon(0x6a6e74);
   for (const [cx, cz, H, b] of roofTops) { const q = b.s; if (Math.hypot(cx - FX, cz - FZ) > 260) continue;
+    if (q > .15 && q < .7 && H < 70) box(D, 3, 2.8, 3.2, cx + 2, H, cz - 1.5, stairM);   /* 계단실 */
+    if (q > .55) { box(D, 4, .5, .5, cx - 1, H + .6, cz + 2, ductM); box(D, .5, 1.1, .5, cx - 3, H, cz + 2, ductM); }   /* 덕트 */
+    if (occ && Math.floor(q * 997) % 7 === 0) { box(D, .12, 3.5, .12, cx, H, cz, toon(0x2a2e34)); box(D, .5, .35, .5, cx, H + 3.5, cz, redM); K.glow(D, cx, H + 3.7, cz, 3.2, 3.2, 0xff2a1a, occN ? .85 : .5); }   /* 보수 감시등 */
     if (q < .45 && H < 40) cyl(D, .8, .8, 1.6, cx + (q - .2) * 4, H, cz, toon(q < .2 ? 0x4a7aa8 : 0xa8a8a0), 10);
     if (q > .3 && q < .8) box(D, 1.1, .8, .8, cx - 1.5, H, cz + 1, toon(0xb8bcc0));
     if (q > .85 && H < 35) { box(D, .15, 3, .15, cx - 3, H, cz, toon(0x3a3e44)); box(D, .15, 3, .15, cx + 3, H, cz, toon(0x3a3e44)); K.sign(S, ['○○빌딩', '임대 문의', '한빛 학원', '대성 상가'][Math.floor(q * 40) % 4], occ ? '#1a1c20' : '#0c1a2a', occ ? '#4a4a52' : '#7fe8ff', 6, 1.6, cx, H + 3.6, cz + .1, { w: 192, h: 48, glow: occ ? 0 : night ? 10 : 3 }); } }
@@ -133,10 +146,11 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const SG0 = ['공구', '조명', '인쇄', '전기 자재', '철물', '타일', '페인트', '국밥', '분식', '약국', '열쇠', '커피', '호프', '백반', '복사', '도장', '간판', '을지 상회', '대성 전기', '한일 공구', '중앙 조명', '제일 인쇄', '순댓국', '칼국수', '김밥', '빵집', '꽃집', '안경'];
   const SU = ['치과', '내과', '한의원', '영어 학원', '수학 교실', '당구장', 'PC방', '노래방', '미용실', '태권도', '부동산', '세무사', '법무사', '헬스', '스크린 골프', '사진관', '고시원', '피아노', '독서실', '기원', '디자인', '설계 사무소', '무역', '여행사'];
   const SV = ['노래방', '당구장', '학원', '한의원', 'PC방', '세무사', '인쇄소', '여관', '사우나', '치과'];
+  const awnM = (occ ? [0x3a3430, 0x34383e, 0x40342e] : [0xb8402a, 0x2a6a8a, 0x3a7a4a, 0xc89a3a]).map(c => toon(night ? K.shade(c, .7).getHex() : c));
   const SBG = ['#13304a', '#4a2a14', '#1a3a2a', '#5a1a22', '#2a2a4a', '#f0e6c8', '#c8302a', '#1a5aa0', '#e8e8e0', '#2a6a3a', '#d89a1a'];
   const hashS = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const style = t => { const bg = SBG[hashS(t) % SBG.length], light = bg === '#f0e6c8' || bg === '#e8e8e0' || bg === '#d89a1a'; return occ ? ['#1a1c20', '#4a4a52'] : [bg, light ? (hashS(t) % 2 ? '#a0201a' : '#1a2a5a') : (hashS(t) % 3 ? '#f4f0e8' : '#ffd24a')]; };
-  const gl = occ ? 0 : night ? 8 : 1.5;
+  const style = t => { const bg = SBG[hashS(t) % SBG.length], light = bg === '#f0e6c8' || bg === '#e8e8e0' || bg === '#d89a1a'; return occ && !(occN && hashS(t) % 5 < 2) ? ['#1a1c20', '#4a4a52'] : [bg, light ? (hashS(t) % 2 ? '#a0201a' : '#1a2a5a') : (hashS(t) % 3 ? '#f4f0e8' : '#ffd24a')]; };
+  const gl = occ ? (occN ? 6 : 0) : night ? 8 : 1.5, litSign = t => !occ || (occN && hashS(t) % 5 < 2);
   { let si = 0; for (const b of data.near) { if (b.k === 'apt') continue; const p = b.p, n = p.length; let cx = 0, cz = 0; for (const v of p) { cx += v[0]; cz += v[1]; } cx /= n; cz /= n; if (Math.hypot(cx - FX, cz - FZ) > 160) continue;
     let area = 0; for (let i = 0; i < n; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % n]; area += x0 * z1 - x1 * z0; }
     const floors = b.k === 'glass' ? 1 : Math.max(1, Math.min(5, Math.floor(b.h / 3.4) - 1));
@@ -147,19 +161,25 @@ export async function buildSeoulReal(THREE, opt = {}) {
       for (let j = 0; j < segs; j++) { const a = (j + .5) / segs, px = x0 + (x1 - x0) * a + nx * .16, pz = z0 + (z1 - z0) * a + nz * .16;
         for (let f = 0; f < floors; f++) { si++; const q = ((si * 2654435761) >>> 0) / 4294967296; if (f > 0 && q < .3) continue;
           const t = f === 0 ? SG0[si % SG0.length] : SU[(si * 7) % SU.length], [bg, fg] = style(t), w = Math.min(sl * .86, f === 0 ? 7 : 5.5), h = f === 0 ? 1.15 : .95;
-          K.sign(S, t, bg, fg, w, h, px, f === 0 ? 4.3 : 3.4 * f + 4.6, pz, { w: 192, h: 40, glow: gl, ry }); } }
+          if (f === 0) {   /* 1층: 간판 뒤 받침(돌출) + 차양 + 젖은 길에 비친 빛 */
+            box(D, w + .25, h + .25, .3, px + nx * .0, 4.3 - h / 2 - .12, pz + nz * .0, toon(0x2a2c30), { ry });
+            K.sign(S, t, bg, fg, w, h, px + nx * .17, 4.3, pz + nz * .17, { w: 192, h: 40, glow: gl, ry });
+            if (night && litSign(t)) K.glow(D, px + nx * .5, 4.3, pz + nz * .5, w * 1.5, h * 2.6, new THREE.Color(bg).lerp(new THREE.Color(0xffffff), .35).getHex(), .3, { ry });
+            if (q > .3 && b.k !== 'glass') { const am = awnM[si % awnM.length]; box(D, w * .95, .14, 1.4, px + nx * .7, 3.35, pz + nz * .7, am, { ry }); box(D, w * .95, .45, .06, px + nx * 1.4, 2.95, pz + nz * 1.4, am, { ry }); }
+            if (night && litSign(t)) K.pool(D, px + nx * 5, pz + nz * 5, w * .9, 5, new THREE.Color(bg).lerp(new THREE.Color(0xffffff), .3).getHex(), .16, .05);
+          } else { K.sign(S, t, bg, fg, w, h, px, 3.4 * f + 4.6, pz, { w: 192, h: 40, glow: gl, ry }); if (night && litSign(t) && q > .6) K.glow(D, px + nx * .4, 3.4 * f + 4.6, pz + nz * .4, w * 1.4, h * 2.4, new THREE.Color(bg).lerp(new THREE.Color(0xffffff), .35).getHex(), .22, { ry }); } } }
       if (b.h > 9 && floors > 1 && Math.abs(i + Math.round(cx)) % 2 === 0) { const t = SV[Math.abs(i + Math.round(cz)) % SV.length], hh = Math.min(7, b.h - 5), sx = x0 + (x1 - x0) * (1.2 / L) + nx * 1, sz = z0 + (z1 - z0) * (1.2 / L) + nz * 1;
-        K.sign(S, t, occ ? '#16161c' : '#1a1030', occ ? '#3e3a46' : ['#ff7ad0', '#7fe8ff', '#ffd24a', '#ff8a5a'][hashS(t) % 4], 1, hh, sx, 5.2 + hh / 2, sz, { w: 36, h: 160, glow: gl * 2, vertical: true, ry: ry + Math.PI / 2 }); } } } }
+        K.sign(S, t, occ && !(occN && hashS(t) % 2 === 0) ? '#16161c' : '#1a1030', occ && !(occN && hashS(t) % 2 === 0) ? '#3e3a46' : ['#ff7ad0', '#7fe8ff', '#ffd24a', '#ff8a5a'][hashS(t) % 4], 1, hh, sx, 5.2 + hh / 2, sz, { w: 36, h: 160, glow: gl * 2, vertical: true, ry: ry + Math.PI / 2 }); } } } }
   if (night && !occ) for (let k = 0; k < 18; k++) K.glow(SG, FS + (k - 9) * 9, 5, k % 2 ? 17.5 : -26.5, 6, 3, [0xffd0a0, 0xff9ad8, 0x9ae8ff][k % 3], .1);
 
   // ── 거리 가구(거리 좌표 s, t): 하천 쪽 가로등, 신호등, 가로수, 버스·택시(전장 밖 장식) ──
   const iron = toon(0x4a525c), bedG = new THREE.Group(); bedG.position.y = -DEPTH + .3; SG.add(bedG);
   const nearBr = s => Math.abs(s - 13) < 6 || Math.abs(s - 212) < 10;
   for (let s = -160; s <= 260; s += 20) for (const t of [-12.9, 12.6]) { if (nearBr(s)) continue; const d = t < 0 ? -1 : 1;   // 난간 옆 가로등: 팔이 도로 쪽으로
-    box(SG, .16, 8.5, .16, s, 0, t, iron); box(SG, .1, .1, 2, s, 8.4, t + d * 1, iron); box(SG, .55, .16, .8, s, 8.3, t + d * 2, toon(0x2a2e34)); K.glow(SG, s, 8.1, t + d * 2, 2.4, 1.6, LAMP, night ? .7 : .16); if (night) K.pool(SG, s, t + d * 4, 9, 7, LAMP, .22); }
+    box(SG, .16, 8.5, .16, s, 0, t, iron); if (occ && Math.round(s / 20) % 3 === 0) { box(SG, .3, .3, .3, s, 6.2, t + d * .2, redM); K.glow(SG, s, 6.35, t + d * .4, 1.6, 1.6, 0xff2a1a, occN ? .7 : .4); } box(SG, .1, .1, 2, s, 8.4, t + d * 1, iron); box(SG, .55, .16, .8, s, 8.3, t + d * 2, toon(0x2a2e34)); K.glow(SG, s, 8.1, t + d * 2, 2.4, 1.6, LAMP, night ? .7 : .16); if (night) K.pool(SG, s, t + d * 4, 9, 7, LAMP, .22); }
   for (const s0 of [-46, 52, 128]) for (const t of [-28, -13.4, 12.9, 18.6]) { const d = t < -20 || t > 15 ? (t < 0 ? 1 : -1) : (t < 0 ? -1 : 1); box(SG, .14, 4.2, .14, s0 + 3.6, 0, t, iron); box(SG, .3, 1.1, .45, s0 + 3.6, 3.2, t, toon(0x1e2024));
     for (let k = 0; k < 3; k++) box(SG, .05, .22, .22, s0 + 3.6 - .17, 3.35 + k * .32, t, basic([0xff4a3a, 0xffc040, 0x40e080][k], { transparent: true, opacity: k === 2 ? 1 : .35 })); }
-  const leafM = (occ ? [0x8a8040, 0x7a7038, 0x9a9048] : [0xd8b434, 0xb8a030, 0x9aa83a]).map(c => toon(c)), barkM = toon(0x4a3a2a);
+  const leafM = (occN ? [0x4e5236, 0x444a30, 0x585a3a] : occ ? [0x8a8040, 0x7a7038, 0x9a9048] : [0xd8b434, 0xb8a030, 0x9aa83a]).map(c => toon(c)), barkM = toon(0x4a3a2a);
   const ico = new THREE.IcosahedronGeometry(1, 1);
   const ginkgo = (parent, x, z, sc = 1, seed = 0) => { const q = rnd(Math.floor(Math.abs(x * 13 + z * 7)) + seed + 1); cyl(parent, .2 * sc, .3 * sc, 3.4 * sc, x, 0, z, barkM, 6);
     for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(ico, leafM[k % 3]); const rr = (1.05 + q() * .45) * sc; m.scale.set(rr, rr * (1.1 + q() * .25), rr); m.position.set(x + (q() - .5) * 1.3 * sc, (4.0 + k * .85 + q() * .4) * sc, z + (q() - .5) * 1.4 * sc); m.rotation.set(q() * 3, q() * 3, 0); parent.add(m); } };
@@ -288,7 +308,9 @@ export async function buildSeoulReal(THREE, opt = {}) {
   for (const m of Object.values(southCutMats)) { m.userData.cut = 1; addCut(m); }
   /* 물길 바닥 전장(80×24)은 도로 판(보도·차도·차선)도 비움: 기체 하체를 가리는 길 가장자리 */ if (FY !== 0) G.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (!m.userData.cut) { m.userData.cut = 1; addCut(m); } });
   for (const g of [B, S, D, SG]) g.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) if (!m.userData.cut) { m.userData.cut = 1; addCut(m); } });
-  const env = night
+  const env = occN
+    ? { background: 0x0a1322, fog: { color: 0x0e1828, near: 110, far: 620, backdropFar: 2200 }, lighting: { key: { c: 0xa0b4ec, i: 1.25, dir: [-4, 12, 8] }, fill: { c: 0xff9a4a, i: .7, dir: [4, 6, -8] }, amb: { c: 0x2e3a58, i: .85 } } }
+    : night
     ? { background: 0x0c1626, fog: { color: 0x101a2c, near: 140, far: 700, backdropFar: 2600 }, lighting: { key: { c: 0x8aa0e0, i: .95, dir: [-4, 12, 8] }, fill: { c: 0xff9a50, i: .8, dir: [4, 6, -8] }, amb: { c: 0x26304a, i: .6 } } }
     : { background: 0x7a6a8a, fog: { color: 0xb09a96, near: 180, far: 950, backdropFar: 2600 }, lighting: { key: { c: 0xffc488, i: 2.2, dir: [-10, 6, 6] }, fill: { c: 0x9aa8e0, i: 1.0, dir: [6, 5, -8] }, amb: { c: 0x8a8a9e, i: .85 } } };
   const tick = dt => { waveTex.offset.x += dt * .01; sky.tick(dt); };
@@ -305,5 +327,5 @@ export async function buildSeoulReal(THREE, opt = {}) {
     bridges: FY === 0 ? data.bridges.filter(b => b.w >= 4).map(b => ({ name: b.n || '수표교', w: b.w, line: b.l.map(toField) })).filter(b => b.line.some(v => near(v, 5))) : [],
     walls: FY === 0 ? data.near.map(b => ({ poly: b.p.map(toField), h: b.h })).filter(b => b.poly.some(v => near(v, 1))) : [] };
   return { root, groups, covers, trees, env, layout, data, field: FK, option: OPT, state: ST, collision, tick, setQuality, setViewCut,
-    applyEnv: (scene, lights, Sc = 1) => K.applyEnv(O.envFor(env, ST), scene, lights, Sc), credit: data.license };
+    applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: data.license };
 }
