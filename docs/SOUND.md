@@ -512,3 +512,35 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 | 부서진 차 경보 | prop.carAlarm (반복) | prop_car_alarm_loop |
 
 v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js 이벤트 type과 이름이 같다.
+
+## 14. 6단계: 체험판 첫인상과 새 화면 소리 (2026-12-22)
+
+윤호 "첫인상이 구매로 이어진다". 화면 시안(`/mnt/project-files/design/slice-ui/UI-SPEC.md`)의 제목·타이밍 카운터·결과·보급 화면에 맞춰 소리 13개를 만들고, 체험판 음악 역할을 정했다. 조리법 `tools/sound/build_kit5.py`.
+
+### 14-1. 음악 (SND.music 역할 → 파일)
+| 역할 | 곡 | 쓰는 곳 |
+|---|---|---|
+| slice_title | title_epic_main_menu (후보 title_play_now) | 제목 화면 |
+| slice_hangar | assembly_hero_preparing (후보 base_factory) | 격납고 조립 |
+| slice_map | city_bleak_terminal | 작전 지도 |
+| seoul_1 | ai_open_warfare | 서울 1판 순찰조(긴장 낮음) |
+| seoul_2 | ai_savage_ambush | 서울 2판 중간보스(더 빠름) |
+| seoul_3 | boss_metal9_opening → boss_metal9_loop | 서울 3판 보스(가장 셈) |
+| slice_win | win_brass_fanfare (12초, 한 번) | 승리 |
+| slice_supply | result_hero_joyful | 보급 고르기 |
+| slice_lose | base_cold_silence | 패배·진 이유 |
+
+데모 묶음의 음악은 이제 소리 크기를 맞춰(EBU R128, -16 LUFS) 만든다. 곡마다 크기가 많이 달라(-24~-6 dB) 화면이 바뀔 때 갑자기 커지거나 작아지던 것을 막는다.
+
+### 14-2. 효과음
+| 화면 | 키 | 파일 | 언제 |
+|---|---|---|---|
+| 제목 | ui.start | ui_start | 출격 준비 버튼 |
+| 타이밍 카운터 | counter.ring | counter_ring | 링이 좁혀 오기 시작(예고 0.6초). 파일 1.0초 지점이 PERFECT 순간 |
+| | counter.perfect / counter.good | counter_perfect, counter_good | 판정 |
+| | weak.chance | weak_chance | 약점 찬스 열림(0.4초 박동) |
+| | weak.hit | weak_hit | WEAKPOINT HIT |
+| | hitstop.heavy | hitstop_heavy | 히트스톱 순간의 쿵 |
+| 보급 | supply.in / supply.hover / supply.pick / supply.reroll | supply_cards_in, supply_hover, supply_pick, supply_reroll | 카드 등장·올림·고름·다시 뽑기 |
+| 패배 | defeat.hit | defeat_hit | 패배 글자가 뜰 때 |
+| | reason.flip | reason_flip | 진 이유 카드 한 장마다 |

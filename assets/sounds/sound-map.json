@@ -154,6 +154,58 @@
     "us_western_rock_metal",
     "us_old_west"
    ]
+  },
+  "slice_title": {
+   "file": "title_epic_main_menu",
+   "loop": true,
+   "alt": [
+    "title_play_now"
+   ],
+   "note": "제목 화면"
+  },
+  "slice_hangar": {
+   "file": "assembly_hero_preparing",
+   "loop": true,
+   "alt": [
+    "base_factory"
+   ],
+   "note": "격납고 조립. 낮게 amb.base를 겹쳐도 좋음"
+  },
+  "slice_map": {
+   "file": "city_bleak_terminal",
+   "loop": true,
+   "note": "작전 지도(서울 3판 고르기)"
+  },
+  "seoul_1": {
+   "file": "ai_open_warfare",
+   "loop": true,
+   "note": "서울 1판 순찰조: 긴장 낮음"
+  },
+  "seoul_2": {
+   "file": "ai_savage_ambush",
+   "loop": true,
+   "note": "서울 2판 중간보스: 더 빠르게"
+  },
+  "seoul_3": {
+   "intro": "boss_metal9_opening",
+   "file": "boss_metal9_loop",
+   "loop": true,
+   "note": "서울 3판 보스: 가장 세게"
+  },
+  "slice_win": {
+   "file": "win_brass_fanfare",
+   "loop": false,
+   "note": "승리 12초, 끝나면 slice_supply"
+  },
+  "slice_supply": {
+   "file": "result_hero_joyful",
+   "loop": true,
+   "note": "보급 고르기 화면"
+  },
+  "slice_lose": {
+   "file": "base_cold_silence",
+   "loop": true,
+   "note": "패배·진 이유 화면(조용히 다시 고치러 가는 느낌)"
   }
  },
  "events": {
@@ -1731,6 +1783,123 @@
    "pitch": 0.06,
    "max": 2,
    "note": "부품 떼기"
+  },
+  "ui.start": {
+   "files": [
+    "ui_start"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "제목 화면 \"출격 준비\" 버튼"
+  },
+  "counter.ring": {
+   "files": [
+    "counter_ring"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "링이 좁혀 오기 시작할 때(예고 0.6초) 재생. 파일 1.0초 지점 = PERFECT 순간(예고 1.6초)"
+  },
+  "counter.perfect": {
+   "files": [
+    "counter_perfect"
+   ],
+   "vol": 1.0,
+   "pitch": 0.02,
+   "max": 1,
+   "note": "PERFECT COUNTER"
+  },
+  "counter.good": {
+   "files": [
+    "counter_good"
+   ],
+   "vol": 0.8,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "GOOD"
+  },
+  "weak.chance": {
+   "files": [
+    "weak_chance"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "약점 찬스 열림(0.4초 박동 3번)"
+  },
+  "weak.hit": {
+   "files": [
+    "weak_hit"
+   ],
+   "vol": 1.0,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "WEAKPOINT HIT"
+  },
+  "hitstop.heavy": {
+   "files": [
+    "hitstop_heavy"
+   ],
+   "vol": 1.0,
+   "pitch": 0.03,
+   "max": 2,
+   "note": "히트스톱 순간 묵직한 한 방(카운터·약점·대구경 직격)"
+  },
+  "supply.in": {
+   "files": [
+    "supply_cards_in"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "보급 카드 3장 등장"
+  },
+  "supply.hover": {
+   "files": [
+    "supply_hover"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "카드 위에 올림"
+  },
+  "supply.pick": {
+   "files": [
+    "supply_pick"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "카드 고름"
+  },
+  "supply.reroll": {
+   "files": [
+    "supply_reroll"
+   ],
+   "vol": 0.7,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "다시 뽑기"
+  },
+  "reason.flip": {
+   "files": [
+    "reason_flip"
+   ],
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 3,
+   "note": "진 이유 카드 한 장마다, 0.15초 간격"
+  },
+  "defeat.hit": {
+   "files": [
+    "defeat_hit"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "패배 글자가 뜰 때, 음악 slice_lose 전에"
   }
  }
 }
