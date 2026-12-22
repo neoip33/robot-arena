@@ -4,7 +4,7 @@ import * as T from 'three';import {RoundedBoxGeometry} from 'three/addons/geomet
 const navy=new T.MeshStandardMaterial({name:'armor_paint',color:new T.Color().setRGB(0.146,0.182,0.259,T.SRGBColorSpace),roughness:.55,metalness:.3});
 const inset=new T.MeshStandardMaterial({name:'armor_inset',color:new T.Color().setRGB(0.11,0.135,0.19,T.SRGBColorSpace),roughness:.6,metalness:.3});
 const metal=new T.MeshStandardMaterial({name:'armor_bolt',color:new T.Color().setRGB(0.42,0.44,0.47,T.SRGBColorSpace),roughness:.45,metalness:.8});
-const cap=new T.MeshStandardMaterial({name:'joint_cap',color:new T.Color().setRGB(0.30,0.32,0.36,T.SRGBColorSpace),roughness:.5,metalness:.75});
+const cap=new T.MeshStandardMaterial({name:'joint_cap',color:new T.Color().setRGB(0.20,0.215,0.24,T.SRGBColorSpace),roughness:.5,metalness:.75});
 const capd=new T.MeshStandardMaterial({name:'joint_cap_rim',color:new T.Color().setRGB(0.16,0.17,0.2,T.SRGBColorSpace),roughness:.6,metalness:.6});
 const root=new T.Group();
 function plate(name,piv,a,b,off,len,wid,th,zc){const d=new T.Vector2(b[0]-a[0],b[1]-a[1]).normalize();const n=new T.Vector2(-d.y,d.x);if(n.x<0)n.multiplyScalar(-1);
@@ -17,12 +17,13 @@ function plate(name,piv,a,b,off,len,wid,th,zc){const d=new T.Vector2(b[0]-a[0],b
 function jcap(name,piv,r,len){const g=new T.Group();g.name=name;g.userData.parent=piv.name;
  const a=new T.CylinderGeometry(r,r,len,28);a.rotateX(Math.PI/2);g.add(new T.Mesh(a,cap));const b=new T.CylinderGeometry(r*0.6,r*0.6,len+0.03,24);b.rotateX(Math.PI/2);g.add(new T.Mesh(b,capd));
  const c=new T.CylinderGeometry(r*0.28,r*0.28,len+0.06,16);c.rotateX(Math.PI/2);g.add(new T.Mesh(c,cap));root.add(g)}
+const ONLYCAPS=true;const _plate=plate;plate=(...a)=>{if(!ONLYCAPS)_plate(...a)};
 for(const [S,k] of [['L',1],['R',-1]]){const z=0.41*k;const hip={name:'hip_'+S,p:[0,-0.36,z]},knee={name:'knee_'+S,p:[0.26,-0.79,z]},ank={name:'ankle_'+S,p:[-0.03,-1.42,z]};
  plate('armor_thigh_'+S,hip,[0,-0.36],[0.26,-0.79],0.10,0.44,0.30,0.075,z);
  plate('armor_thigh_side_'+S,hip,[0,-0.36],[0.26,-0.79],0.0,0.38,0.05,0.22,z+k*0.165);
  plate('armor_shin_'+S,knee,[0.26,-0.79],[-0.03,-1.42],0.10,0.50,0.30,0.08,z);
  plate('armor_shin_side_'+S,knee,[0.26,-0.79],[-0.03,-1.42],-0.02,0.40,0.05,0.20,z+k*0.165);
- jcap('cap_hip_'+S,hip,0.12,0.30);jcap('cap_knee_'+S,knee,0.13,0.30);jcap('cap_ankle_'+S,ank,0.10,0.28);
+ jcap('cap_hip_'+S,hip,0.11,0.24);jcap('cap_knee_'+S,knee,0.12,0.24);jcap('cap_ankle_'+S,ank,0.09,0.22);
 }
 window.exportGLB=async()=>{const ab=await new GLTFExporter().parseAsync(root,{binary:true});let s='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 window.parents=()=>root.children.map(c=>[c.name,c.userData.parent]);window.__ready=true;

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';import {makeArmorPlate} from './armor-kit.js';
+function orient(g,dir,up=[0,1,0]){const x=new T.Vector3(...dir).normalize();let y=new T.Vector3(...up);y.addScaledVector(x,-y.dot(x)).normalize();const z=new T.Vector3().crossVectors(x,y);g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));return g}
+const sets={};const add=(set,g,parent)=>{(sets[set]=sets[set]||{root:new T.Group(),par:[]}).root.add(g);sets[set].par.push([g.name,parent||''])};
+// 이족 무릎판 (knee 노드 기준 좌표)
+for(const [S,k] of [['L',1],['R',-1]]){const p=makeArmorPlate({name:'armor_knee_'+S,w:0.24,h:0.24,t:0.045,vents:0,layered:false,cut:0.3,taper:0.8});p.position.set(0.13,0.02,0);orient(p,[1,0.25,0]);if(k<0)p.scale.z=-1;add('biped',p,'knee_'+S)}
+// 바디 어깨판 (body-2 원본 좌표: 앞 +x, 옆 결합 자리 z ±0.5, y 0.53)
+for(const [S,k] of [['L',1],['R',-1]]){const p=makeArmorPlate({name:'armor_shoulder_'+S,w:0.42,h:0.30,t:0.05,vents:3,cut:0.25,taper:0.9});p.position.set(-0.08,0.72,k*0.36);orient(p,[0,0.85,k*0.53],[1,0,0]);if(k<0)p.scale.z=-1;add('body',p,'')}
+// 캐터필러 경사 스커트 3장씩 + 전면 판 2장 (legs-tracked 좌표, 궤도 바깥 z ±0.745)
+for(const [S,k] of [['L',1],['R',-1]]){for(let i=0;i<3;i++){const p=makeArmorPlate({name:`armor_skirt_${S}${i}`,w:0.70,h:0.30,t:0.05,vents:i===1?3:0,decal:i===0,cut:0.18,taper:1,layered:false,clips:true});
+  p.position.set(0.72-i*0.72,-0.27,k*0.77);orient(p,[0,0.2,k],[0,1,0]);p.scale.z=k*(k>0?-1:1)*-1;add('tracked',p,'')}
+ const f=makeArmorPlate({name:'armor_glacis_'+S,w:0.52,h:0.38,t:0.06,vents:0,cut:0.2,taper:0.9});f.position.set(1.06,-0.30,k*0.29);orient(f,[0.75,0.66,0]);if(k<0)f.scale.z=-1;add('tracked',f,'')}
+window.sets=()=>Object.keys(sets);window.par=k=>sets[k].par;
+window.exportGLB=async k=>{const ab=await new GLTFExporter().parseAsync(sets[k].root,{binary:true});let s='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+window.__ready=true;
+</script></body></html>

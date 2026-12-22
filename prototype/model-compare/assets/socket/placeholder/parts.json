@@ -63,6 +63,12 @@
     "radius": 0.175,
     "game_name": "armR"
    }
+  },
+  "armor": {
+   "file": "../body-2.glb (장갑 덧댄 판으로 덮어씀, 원본은 body-2-noarmor.glb)",
+   "nodes": [
+    "armor_shoulder_L/R"
+   ]
   }
  },
  "parts": {
@@ -146,11 +152,15 @@
    "armor": {
     "nodes": [
      "armor_thigh_L/R (hip_ 밑)",
-     "armor_thigh_side_L/R",
      "armor_shin_L/R (knee_ 밑)",
-     "armor_shin_side_L/R"
+     "armor_knee_L/R (knee_ 밑, 코드 판)"
     ],
-    "note": "코드로 만든 남색 장갑판(재질 armor_paint). 파손 때 이 노드만 떼어 떨어뜨리면 됨. 판 폭 0.30, 두께 0.075~0.08 → 비율표 장갑 폭 0.25↑ 충족"
+    "source": "refs/ref-armor-plates.png 판 그림 → Tripo(판 1개=GLB 1개, armor/armor-thigh.glb·armor-shin.glb). 좌우는 같은 메시를 z 배율 -1로 재사용",
+    "size": {
+     "thigh": "높이 0.56·폭 약 0.44",
+     "shin": "높이 0.68·폭 약 0.32"
+    },
+    "note": "파손 때 armor_* 노드만 떼어 떨어뜨리면 됨. 재질 armor_plate(텍스처 있음)"
    },
    "joint_caps": {
     "nodes": [
@@ -159,11 +169,11 @@
      "cap_ankle_L/R"
     ],
     "radius": {
-     "hip": 0.12,
-     "knee": 0.13,
-     "ankle": 0.1
+     "hip": 0.11,
+     "knee": 0.12,
+     "ankle": 0.09
     },
-    "note": "자른 자리를 덮는 관절 원판(축 z). 크게 굽혀도 틈이 안 보임"
+    "note": "자른 자리를 덮는 관절 원판(축 z, 텍스처 없는 재질 joint_cap)"
    }
   },
   "legs-tracked": {
@@ -207,7 +217,14 @@
    ],
    "toon": "legs-tracked-toon.glb",
    "paint_mask": "masks/legs-tracked-paint.png",
-   "version": "다시 뽑음(면 수 약 4만, 모서리 부드럽게)"
+   "version": "다시 뽑음(면 수 약 4만, 모서리 부드럽게)",
+   "armor": {
+    "nodes": [
+     "armor_skirt_L0~2, R0~2 (옆 경사 스커트)",
+     "armor_glacis_L/R (앞 경사판)"
+    ],
+    "note": "코드 장갑판(tools/armor/armor-kit.js). 원래 차체의 울퉁불퉁한 옆·앞면을 가림. 파손 때 노드만 떼기"
+   }
   },
   "head-lens": {
    "file": "head-lens.glb",
@@ -435,5 +452,6 @@
    "side_b": "weapon-cannon"
   }
  },
- "source": "2026-12-22 Tripo 실제 모델(기준 그림 → image_to_model, 45크레딧×5). 코드 임시 부품은 code-old/"
+ "source": "2026-12-22 Tripo 실제 모델(기준 그림 → image_to_model, 45크레딧×5). 코드 임시 부품은 code-old/",
+ "armor_kit": "tools/armor/armor-kit.js makeArmorPlate({w,h,t,...}) — STANDARD 11장 기준 코드 장갑판. 재질 armor_paint/rim/metal/slit/decal(텍스처 없음)"
 }
