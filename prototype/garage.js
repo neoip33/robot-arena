@@ -487,12 +487,12 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     d.innerHTML = `<span>${o.map(([n, l]) => `${n}호 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
   $('gGo').onclick = async () => {
     const b = $('gGo'); b.disabled = true; const t0 = b.innerHTML; b.textContent = '경기장 준비 중…';
-    WHY = newWhy(); S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만
+    WHY = newWhy(); S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     const make = () => ({
       my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: (i + 1) + '호', spec: specOf(r), build: b, hp: null, dead: false }; }),
       en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
-    try { await RA.open3D(SLICE ? { map: SLICE_MAP, make, slice: true, title: `서울 · ${E.name}`, onRound: st => tally(WHY, st), onEnd: sliceEnd, onClose: () => bgm('slice_hangar'), music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: SLICE_MAP, make, slice: true, title: `서울 · ${E.name}`, onRound: st => tally(WHY, st), onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;
