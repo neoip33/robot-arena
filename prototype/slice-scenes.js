@@ -19,14 +19,14 @@ export const SCENE_CSS = `
 .sc.end .ft{min-height:176px;grid-template-columns:1fr 1fr 300px;padding:24px 56px 26px}.sc.end .m{font:400 17px/1.75 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;padding-right:32px}.sc.end .m span{display:block;min-height:30px}
 .sc.end .n{border-left:1px solid #2c4a63;padding:0 32px}.sc.end .n b{display:block;font:400 26px/1.2 'Orbit','IBM Plex Sans KR',sans-serif;color:#7fe8ff}.sc.end .n p{margin:10px 0 0;font-size:15px;line-height:1.6;word-break:keep-all}.sc.end .b{display:flex;flex-direction:column;gap:8px}
 .sc.scout .hd{position:absolute;left:0;right:0;top:0;padding:26px 40px 70px;background:radial-gradient(ellipse 44% 100% at 0 0,rgba(8,13,21,.95) 35%,rgba(8,13,21,0))}.sc.scout .hd small{font-size:14px;color:#8aa0b4}.sc.scout .hd h2{margin:2px 0 0;font:400 44px/1.15 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff}.sc.scout .hd p{margin:6px 0 0;font-size:16px;word-break:keep-all}
-.sc.scout .ft{min-height:206px;grid-template-columns:repeat(3,1fr) 316px;padding:18px 40px 26px}.sc.scout .e{padding:0 22px;border-left:1px solid #2c4a63}.sc.scout .e:first-child{padding-left:0;border:0}
+.sc.scout .ft{min-height:206px;grid-template-columns:repeat(3,1fr) 316px;padding:18px 40px 26px}.sc.scout .ft.one{grid-template-columns:1fr 440px}.sc.scout .e{padding:0 22px;border-left:1px solid #2c4a63}.sc.scout .e:first-child{padding-left:0;border:0}
 #b3end .sc .e h3{margin:0;font:600 19px/1.35 'IBM Plex Sans KR',sans-serif;letter-spacing:0;color:#ff8a7c}.sc.scout .e p{margin:6px 0 0;font-size:14px;line-height:1.55;word-break:keep-all}.sc.scout .e p.w{margin-top:8px;color:#f2b134}
 .sc.scout .a{padding-left:26px;border-left:1px solid #2c4a63}.sc table{border-collapse:collapse;width:100%;font-size:14px}.sc td,.sc th{padding:5px 0;text-align:center;font-weight:400;color:#8aa0b4}.sc td:first-child,.sc th:first-child{text-align:left;color:#e3ecf4}.sc td.y{color:#5fd39a;font-weight:600}.sc td.x{color:#ff6a5a;font-weight:600}.sc td.m{color:#f2b134;font-weight:600}.sc.scout p.nt{margin:6px 0 0;font-size:12px;line-height:1.45;color:#8aa0b4;word-break:keep-all}.sc tr+tr td{border-top:1px solid rgba(44,74,99,.6)}
 .sc .bt{display:flex;gap:8px;margin-top:14px}.sc .bt button{flex:1}
 @media (max-width:900px){.sc .bg{bottom:auto;height:56%}.sc.end .tt{padding:26px 14px 40px}.sc.end .tt h2{font-size:48px}.sc.end .tt p{font-size:15px}
 .sc.end .ft{grid-template-columns:1fr;align-content:space-between;gap:12px;padding:18px 20px 30px;overflow:auto}.sc.end .m{font-size:15px;padding:0}.sc.end .m span{min-height:26px}.sc.end .n{border-left:0;border-top:1px solid #2c4a63;padding:12px 0 0}.sc.end .n b{font-size:22px}
 .sc.end .bg{height:42%}.sc.end .ft{top:42%}.sc.scout .bg{top:116px;height:26%}.sc.scout .hd{padding:18px 16px 10px;background:none}.sc.scout .hd h2{font-size:32px}.sc.scout .hd p{font-size:14px}
-.sc.scout .ft{top:calc(26% + 116px);grid-template-columns:1fr;align-content:start;gap:9px;padding:14px 16px 28px;overflow:auto}.sc.scout .e{padding:0 0 9px;border-left:0;border-bottom:1px solid #2c4a63}#b3end .sc .e h3{font-size:16px}.sc.scout .e p,.sc.scout .e p.w{margin-top:2px;font-size:13px;line-height:1.45}.sc.scout .a{padding:0;border:0}.sc.scout .bt{margin-top:10px}}
+.sc.scout .ft{top:calc(26% + 116px);grid-template-columns:1fr;align-content:start;gap:9px;padding:14px 16px 28px;overflow:auto}.sc.scout .ft.one{grid-template-columns:1fr}.sc.scout .e{padding:0 0 9px;border-left:0;border-bottom:1px solid #2c4a63}#b3end .sc .e h3{font-size:16px}.sc.scout .e p,.sc.scout .e p.w{margin-top:2px;font-size:13px;line-height:1.45}.sc.scout .a{padding:0;border:0}.sc.scout .bt{margin-top:10px}}
 @media (min-width:901px) and (max-height:620px){.sc.end .tt{padding-top:34px}.sc.end .tt h2{font-size:60px}}`;
 
 const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${window.S2 ? 'v2/' : ''}${n}.jpg`, import.meta.url).href; });
@@ -42,7 +42,7 @@ function shoot(RA, shot, specs, team, looks) {
   const g = document.createElement('canvas'); g.width = g.height = 64; { const c = g.getContext('2d'), q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(.6, 'rgba(0,0,0,.45)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }
   const sh = new T.MeshBasicMaterial({ map: new T.CanvasTexture(g), transparent: true, depthWrite: false });
   const env0 = RA.P3.env, toon0 = RA.P3.toon; RA.P3.env = null; RA.P3.toon = true;
-  const bots = specs.map((s, i) => { const R = RA.makeRobot3D({ ...s, team }), [x, z, ry] = Q.pos[i]; R.mirror.position.set(x * SC3, 0, z * SC3); R.root.rotation.y = ry;
+  const bots = specs.map((s, i) => { const R = RA.makeRobot3D({ ...s, team }), [x, z, ry] = Q.pos[specs.length === 1 && shot === 'scout' ? 1 : i]; R.mirror.position.set(x * SC3, 0, z * SC3); R.root.rotation.y = ry;
     const m = new T.Mesh(new T.PlaneGeometry(3.6, 3), sh); m.rotation.x = -Math.PI / 2; m.position.set(x * SC3, .02, z * SC3); m.renderOrder = -1; sc.add(R.mirror, m);
     R.mirror.traverse(o => { if (o.userData && o.userData.xray) o.visible = false; });
     // 정찰: 키 큰 이족은 머리가 화면 위로 잘리므로, 머리가 보일 때까지 카메라에서 뒤로 물림
@@ -58,10 +58,10 @@ function shoot(RA, shot, specs, team, looks) {
 const mix = (bg, bot) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); if (bot) g.drawImage(bot, 0, 0); return c; };
 const safeShoot = (...a) => { try { return shoot(...a); } catch (e) { console.warn('사이 장면 기체를 그리지 못함', e); return a[4].map(() => null); } };   // 그림이 안 돼도 다음 버튼은 눌려야 함
 
-export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무기, 정면, 옆, 뒤], 값 2=뚫림 1=가까이서만 0=막힘 */
+export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무기, 정면, 옆, 뒤], 값 3=녹임 2=뚫림 1=가까이서만 0=막힘 */
   `<div class="sc scout"><div class="bg"></div><div class="hd"><small>다음 상대 정찰</small><h2>${name}</h2><p>${line}</p></div>
-<div class="ft">${foes.map(f => `<div class="e"><h3>${f.n}</h3><p>${f.l}</p><p class="w">${f.w}</p></div>`).join('')}
-<div class="a"><table><tr><th>내 무기가 뚫는 곳</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y'][y]}">${['막힘', '가까이서만', '뚫림'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
+<div class="ft${foes.length === 1 ? ' one' : ''}">${foes.map(f => `<div class="e"><h3>${f.n}</h3><p>${f.l}</p><p class="w">${f.w}</p></div>`).join('')}
+<div class="a"><table><tr><th>내 무기가 뚫는 곳</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y', 'y'][y]}">${['막힘', '가까이서만', '뚫림', '녹임'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
 <div class="bt"><button data-a="garage">조립 고치기</button><button class="go" data-a="sortie">출격</button></div></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 export async function scoutScene(be, RA, specs) {
   const root = be.querySelector('.sc'), bg = await load('scout').catch(() => null); if (!bg || !root.isConnected) return;
