@@ -42,7 +42,7 @@ function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
     float th=vEr*.7+pow(fr,2.2)*.8;if(n<th+.012)discard;              // 가장자리일수록 많이 찢김(만화풍이라 반투명 대신 딱 끊음)
     float l=dot(N,Ld)*.5+.5+(n-.5)*.28;vec3 col=l>.64?qL:(l>.4?qM:qD);
     col=mix(col*vRim,col,smoothstep(th+.035,th+.09,n));gl_FragColor=vec4(col,vOp);}`})}
-function puffGeo(){const g=new T.IcosahedronGeometry(1,3),p=g.attributes.position,v=new T.Vector3();
+function puffGeo(){const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,v=new T.Vector3();
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=1+.16*Math.sin(v.x*2.3+1.1)*Math.sin(v.y*2.1+2.7)+.1*Math.sin(v.z*3.7+.4+v.x*1.3);v.multiplyScalar(k);p.setXYZ(i,v.x,v.y,v.z)}
  g.computeVertexNormals();return g}
 let GEO=null,MAT=null,SHG=null,SHM=null;
@@ -56,7 +56,9 @@ function setup(b,o){if(!GEO){GEO=puffGeo();MAT=puffMat();SHG=new T.TetrahedronGe
 function ready(b){if(!b||!b.scene)return false;if(!F||F.b!==b)setup(b,{L3:window.FEEL3.L3??5});return true}
 
 /* 덩이 하나: pos, 속도, 크기 s→s*grow, 수명, 찢김 er0→er1(끝에서 완전히 찢겨 사라짐), 색표 pal, 납작 flat */
-function puff(p,v,s,life,o={}){if(F.P.length>=CFG.puffMax)F.P.shift();
+/* 화질에 따라 덩이 수를 줄임(높음 100%·보통 60%·낮음 25%): 느린 컴퓨터·자동 검사에서 전투가 끊기지 않게 */
+const QK={높음:1,보통:.6,낮음:.25};function qk(){const b=window.__b3;return QK[b&&b.Q]??1}
+function puff(p,v,s,life,o={}){const k=qk();if(k<1&&Math.random()>k)return;if(F.P.length>=CFG.puffMax)F.P.shift();
  F.P.push({p:p.clone(),v:v.clone(),s,grow:o.grow??1.8,life,t:-(o.delay||0),er0:o.er0??.12,er1:o.er1??.42,op:o.op??.95,pal:o.pal||0,flat:o.flat||1,wide:o.wide||1,drag:o.drag??3,rise:o.rise??.25,seed:Math.random()*20,ry:Math.random()*6.28,rx:(Math.random()-.5)*.6})}
 function tickPuffs(dt){const L=F.P,M=F._M,q=F._q,s=F._s,e=F._e,A=F.iA.array;let n=0;
  F.P=L.filter(c=>{c.t+=dt;if(c.t<0)return true;if(c.t>=c.life)return false;const f=c.t/c.life;
