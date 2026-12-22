@@ -37,6 +37,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
+  { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -60,7 +61,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|feel3\.js|battle-cut\.js|team-paint\.js|armor-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|feel3\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -275,6 +276,7 @@ async function sliceFlow(page, errs) {
   await quals('체험판 판1'); if (errs.length) return;
   if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
   if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
+  if (await page.evaluate(() => !window.AIM3 || AIM3.state().on || !!document.getElementById('aim3'))) errs.push('약점 타격이 주소 옵션(aim=1) 없이 켜졌거나 aim-shot.js를 못 불러옴');
   await battleShot(page, 'slice-battle-1280.png'); mark('판1 시작');
   let r = await finish('체험판 판1'); if (!r) return;
   const natural = r;
@@ -293,6 +295,39 @@ async function sliceFlow(page, errs) {
   // 6) 판1에서 진 이유 화면을 못 봤으면 판2에서 봄
   if (natural === 'win') { await weaken('my', .3); r = await finish('체험판 판2'); if (!r) return; if (r === 'lose') await lose(); else errs.push('체험판 판2: 내 기체를 약하게 해도 지지 않아 패배 화면을 못 봄'); }
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
+}
+
+// 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 고르지 않으면 저절로 풀리는지도 봄
+async function aimFlow(page, errs, tag) {
+  const W = page.viewportSize().width, H = page.viewportSize().height;
+  const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
+  if (!ok) { errs.push('약점 타격: 첫 화면이 준비되지 않음'); return; }
+  await page.click('#gStart').catch(() => {}); await page.click('#gGo');
+  if (!(await page.locator('#b3d.open').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push('약점 타격: 전투가 열리지 않음'); return; }
+  await page.evaluate(() => document.querySelector('[data-q3="낮음"]').click());
+  // 원 한가운데가 아니라 보이는 원의 바깥(반지름 1.2배)을 누름: 넉넉한 누르는 넓이 확인. 찾기와 누르기를 화면 안에서 한 번에 해서 원이 움직여도 놓치지 않음
+  const press = async () => {
+    for (const t = Date.now(); Date.now() - t < 120000 && !errs.length;) {
+      await drawRatio(page, .12); if (await page.evaluate(() => !!(RA.B3 && RA.B3.cine))) await page.mouse.click(W / 2, H * .3).catch(() => {});
+      const got = await page.evaluate(() => {
+        const b = [...document.querySelectorAll('#aim3 .aimT')].find(x => x.offsetWidth); if (!b) return null;
+        const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, d = b.children[0].getBoundingClientRect().width, hit = document.elementFromPoint(x + d * .6, y);
+        if (!hit || hit.closest('.aimT') !== b) return { bad: hit ? hit.id || hit.className || hit.tagName : '없음' };
+        hit.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x + d * .6, clientY: y })); return { part: b.dataset.part, slow: AIM3.slow, n: document.querySelectorAll('#aim3 .aimB').length, time: RA.B3.S.time };
+      }).catch(() => null);
+      if (got) return got; await page.waitForTimeout(150);
+    }
+    return null;
+  };
+  let a = await press(); if (!a) { if (!errs.length) errs.push('약점 타격: 2분 동안 원이 안 뜸'); return; }
+  if (a.bad) { errs.push('약점 타격: 원을 다른 것이 가림(' + a.bad + ')'); return; }
+  if (!a.slow || a.n < 1) { errs.push(`약점 타격: 눌러도 슬로우·탄종 선택이 안 뜸(탄종 ${a.n}칸)`); return; }
+  await page.screenshot({ path: path.join(OUT, `aim-${tag}.png`), timeout: 60000 }).catch(() => {});
+  if (!(await page.waitForFunction(() => !AIM3.slow, null, { timeout: 15000 }).then(() => true, () => false))) { errs.push('약점 타격: 고르지 않아도 슬로우가 안 풀림'); return; }
+  a = await press(); if (!a || a.bad || !a.slow) { if (!errs.length) errs.push('약점 타격: 두 번째 원을 못 누름'); return; }
+  const r = await page.evaluate(() => { const S = RA.B3.S, n = S.events.length; dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true })); return { slow: AIM3.slow, now: S.events.slice(n).map(e => e.type) }; });
+  if (r.slow) errs.push('약점 타격: 탄을 골라도 슬로우가 안 풀림');
+  if (!(await page.waitForFunction(() => RA.B3.S.events.some(e => e.type === 'shot' && e.aim && e.who === 'A'), null, { timeout: 20000 }).then(() => true, () => false))) errs.push('약점 타격: 1번 탄을 골라도 발사가 안 됨');
 }
 
 async function garageSockets(page, errs) {
