@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><body style="margin:0;background:#0b1120"><canvas id="c" width="1600" height="720"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';import {applyTeamPaint} from './team-paint.js';
+const Q=new URLSearchParams(location.search);const CW=+(Q.get('w')||1600),CH=+(Q.get('h')||720);c.width=CW;c.height=CH;
+const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true,alpha:true});r.toneMapping=T.ACESFilmicToneMapping;r.setScissorTest(true);r.setClearColor(0,0);
+const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
+const TB=+(Q.get('tb')||1.6),OL=+(Q.get('ol')||0.004),OLC=Q.get('olc')||'111722',HEMI=+(Q.get('hemi')||2.6);
+const GRAD3=(()=>{const g=(Q.get('grad')||'90,170,255').split(',').map(Number);const t=new T.DataTexture(new Uint8Array(g),g.length,1,T.RedFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t})();
+const cfg=JSON.parse(Q.get('cfg'));const W=CW/cfg.length;
+const load=async f=>(await L.loadAsync(f)).scene;
+for(let i=0;i<cfg.length;i++){const k=cfg[i];const toon=k.toon,sf=toon?'-toon':'';const s=new T.Scene();if(!Q.get('clear'))s.background=new T.Color(toon?0x2a3346:0xe2e6ec);s.environment=toon?null:env;
+ s.add(new T.DirectionalLight(0xffffff,2.4).translateX(-3).translateY(5).translateZ(4));s.add(new T.HemisphereLight(0xdfe8ff,0x2a3040,toon?HEMI:0.6));
+ const grp=new T.Group();grp.add(await load('n-body'+sf+'.glb'));grp.add(await load('n-'+k.legs+sf+'.glb'));
+ const h=await load('n-'+k.head+sf+'.glb');h.position.set(-0.06,0.79,0);grp.add(h);
+ const wf=w=>w==='cannon'?(toon?'c1t.glb':'c1.glb'):'n-weapon-minigun'+sf+'.glb';
+ const wa=await load(wf(k.wa));wa.position.set(-0.064,0.526,0.5);grp.add(wa);const wb=await load(wf(k.wb));wb.position.set(-0.068,0.529,-0.5);wb.scale.z=-1;grp.add(wb);
+ if(toon){const ol=[];grp.traverse(o=>{if(o.isMesh){const m=o.material;const n=new T.MeshToonMaterial({map:m.map,color:m.map?0xffffff:m.color,gradientMap:GRAD3,emissiveMap:m.emissiveMap,emissive:m.emissiveMap?0xffffff:0});n.name=m.name;n.color.multiplyScalar(TB);o.material=n;ol.push(o)}});
+  if(OL>0)for(const o of ol){const m=new T.Mesh(o.geometry,new T.MeshBasicMaterial({color:new T.Color('#'+OLC),side:T.BackSide}));m.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*'+OL.toFixed(4)+';')};o.add(m)}}
+ if(k.team)applyTeamPaint(grp,k.team);
+ if(k.flip)grp.rotation.y=Math.PI;
+ s.add(grp);const box=new T.Box3().setFromObject(grp),sz=box.getSize(new T.Vector3()),ce=box.getCenter(new T.Vector3());
+ const cam=new T.PerspectiveCamera(30,W/CH,.01,100);const d=Math.max(sz.x,sz.y,sz.z)*(k.zz||2.3);cam.position.copy(ce).add(new T.Vector3(...(k.dir||[1,0.35,0.85])).normalize().multiplyScalar(d));cam.lookAt(ce);
+ r.setViewport(i*W,0,W,CH);r.setScissor(i*W,0,W,CH);r.render(s,cam)}
+window.__ready=true;
+</script></body></html>

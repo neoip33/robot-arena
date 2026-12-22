@@ -1,6 +1,6 @@
 // 장갑판 모듈 (STANDARD.md 11장 기준: 각진 두꺼운 판, 45° 경사 베벨, 육각 윤곽, 어두운 테두리 단·뒷면 프레임, 옆 고정 클립, 볼트, 통풍 슬릿, 주황 표식)
 // 좌표: 바깥면 +x, 위 +y, 폭 z. 원점 = 판 뒷면 가운데. makeArmorPlate({w,h,t,...}) → THREE.Group (이름 armor_*)
-import * as T from 'three';
+import * as T from 'three';import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const sc=(r,g,b)=>new T.Color().setRGB(r,g,b,T.SRGBColorSpace);
 export const ARMOR_MAT={
  paint:new T.MeshStandardMaterial({name:'armor_paint',color:sc(0.13,0.165,0.24),roughness:.6,metalness:.15}),
@@ -43,4 +43,7 @@ export function makeArmorPlate(o={}){const {w=0.32,h=0.45,t=0.05,cut=0.22,taper=
  for(let i=0;i<ribs;i++){const y=-h*0.3+i*h*0.22;const m=new T.Mesh(new T.BoxGeometry(t*0.35,h*0.05,w*0.8),M.rim);m.position.set(t*1.3,y,0);G.add(m)}
  // 10) 아래 가장자리 볼트 줄(긴 판용)
  if(boltRow){const bg=new T.CylinderGeometry(t*0.15,t*0.15,t*0.18,8);bg.rotateZ(Math.PI/2);for(let i=0;i<boltRow;i++){const m=new T.Mesh(bg,M.metal);m.position.set(t*1.38,-h*0.36,-w*0.38+i*w*0.76/(boltRow-1));G.add(m)}}
- G.traverse(m=>{if(m.isMesh)m.name=name+'_part'});return G}
+ // 11) 재질별로 합치기(판 1장 = 메시 최대 5개, 그리기 횟수 절약). 판 그룹(armor_*)은 그대로라 판 단위로 떼어 낼 수 있음
+ G.updateMatrixWorld(true);const by=new Map();G.traverse(m=>{if(m.isMesh){const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);(by.get(m.material)||by.set(m.material,[]).get(m.material)).push(g)}});
+ const R=new T.Group();R.name=name;for(const [mat,gs] of by){const mm=new T.Mesh(mergeGeometries(gs,false),mat);mm.name=name+'_'+mat.name.replace('armor_','')+'_part';R.add(mm)}
+ return R}
