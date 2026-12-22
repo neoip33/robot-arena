@@ -1628,7 +1628,7 @@ let CHIPS=[];
 function chips3(p,dir,n){for(let i=0;i<n;i++)CHIPS.push({p:p.clone(),v:new T.Vector3(dir.x*-2+(Math.random()-.5)*4,1.5+Math.random()*3,dir.z*-2+(Math.random()-.5)*4),r:new T.Vector3(Math.random()*6,Math.random()*6,Math.random()*6),rv:new T.Vector3(Math.random()*15,Math.random()*15,0),t:0,s:.04+Math.random()*.06})}
 function chipsTick(dt,X,n){CHIPS=CHIPS.filter(c=>{c.t+=dt;if(c.t>1.6)return false;if(!c.rest){c.v.y-=12*dt;c.p.addScaledVector(c.v,dt);c.r.addScaledVector(c.rv,dt);if(c.p.y<.03){c.p.y=.03;if(Math.abs(c.v.y)<.8)c.rest=1;else{c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5}}}
   _q.setFromEuler(new T.Euler(c.r.x,c.r.y,c.r.z));_s.setScalar(c.s*(c.t>1.3?1-(c.t-1.3)/.3:1));_M.compose(c.p,_q,_s);if(n.chip<160)X.chip.setMatrixAt(n.chip++,_M);return true})}
-function setQual3(q){QUAL3=q;edgeMat.visible=q!=='낮음';if(B3&&B3.map){B3.map.groups.backdrop.visible=q!=='낮음';if(B3.map.baked)bakeSet3(B3.map.root,q!=='높음')}applyPx3();   // 낮음: 먼 배경 도시도 뺌
+function setQual3(q){QUAL3=q;edgeMat.visible=q!=='낮음';if(B3&&B3.map){B3.map.groups.backdrop.visible=q!=='낮음';B3.dk=10;if(B3.map.baked)bakeSet3(B3.map.root,q!=='높음'&&!B3.noBake)}applyPx3();   // 낮음: 먼 배경 도시도 뺌
     // 낮음: 로봇 가는 선(외곽 선분)을 빼서 그리기 횟수를 줄임
  document.querySelectorAll('[data-q3]').forEach(b=>b.classList.toggle('on',b.dataset.q3===q));if(B3)setupFx3()}
 function setupFx3(){const b=B3,Q=Q3[QUAL3];for(const l of b.lp||[])b.scene.remove(l);b.lp=[];
@@ -2280,6 +2280,11 @@ function viewCut3(c,foc){const b=B3;if(!b.map||!b.map.setViewCut||!b.R.A||!b.R.B
 /* ── 프레임 자동 조절: 최근 화면 간격의 가운데값으로 판단(순간 멈칫은 무시). 1.2초마다 보고, 20장/초도 안 되면 바로 '낮음'으로, 그 밖에는 한 칸씩.
  내려간 칸은 기억해 다음 전투부터 바로 씀. 넉넉했으면(55장 이상) 다음 전투에서 한 칸 올려 보고, 다시 느려지면 그 칸은 더 시도하지 않음(top) ── */
 let AUTOQ3=true;
+/* 배경이 검게 그려지는 기기를 위한 안전장치(2026-12-22 윤호 "낮음에서 배경이 검게 사라짐", 시험 환경에서는 재현 안 됨): 화질을 바꾼 뒤 열 번째 화면을 한 번 찍어 보고,
+ 절반 넘게 새까마면 구운 재질 대신 원래 재질로 되돌리고 먼 배경도 켬. darkRatio3: 화면 세 줄에서 새까만 점의 비율(0~1) */
+function darkRatio3(){const g=B3.ren.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight,px=new Uint8Array(w*4);let k=0;for(const y of[.45,.6,.75]){g.readPixels(0,Math.floor(h*y),w,1,g.RGBA,g.UNSIGNED_BYTE,px);for(let i=0;i<w*4;i+=4)if(Math.max(px[i],px[i+1],px[i+2])<12)k++}return k/(w*3)}
+function darkCheck3(){const b=B3;if(!b.map)return;b.dark=darkRatio3();if(b.dark<.5||b.noBake||!b.map.baked||QUAL3==='높음'){b.dkn=0;return}if(!b.dkn){b.dkn=1;b.dk=10;return}   // 장면이 잠깐 어두운 것일 수 있어 두 번 이어서 검을 때만 되돌림
+ b.noBake=1;bakeSet3(b.map.root,false);b.map.groups.backdrop.visible=true;b.dk=10;console.warn('배경이 검게 그려져 원래 재질로 되돌림',QUAL3,b.dark.toFixed(2))}
 function autoQual3(){const b=B3,now=performance.now(),a=b.aq||(b.aq={v:[],last:now,t:now+1500});const d=now-a.last;a.last=now;if(!AUTOQ3||document.hidden||window.__b3hold)return;if(b.cine&&/^(kill|final|ult)$/.test(b.cine.k)){a.v=[];a.t=now+1200;return}   // 큰 장면 중에는 화질을 바꾸지 않음(바꾸면 재질을 모두 다시 준비해 그 순간 화면이 굳음)
  if(d<2000)a.v.push(d);if(now<a.t||a.v.length<8)return;
  const m=a.v.sort((x,y)=>x-y)[a.v.length>>1],fps=1000/m;a.v=[];a.t=now+1200;LV3.fps=Math.round(fps);if(fps>=(innerWidth<760?28:42)||LV3.lv>=LAD3.length-1){saveLv3();return}
@@ -2315,7 +2320,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  shots3(fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.3:b.map?.5:.85}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
- if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov);batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(!b.cine)renderHitcam(dt);
+ if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov);batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=innerWidth<760?`${Math.round(b.fps.n/b.fps.t)}fps · ${info.calls}회`:`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
  autoQual3();overlay3(dt);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
 const _p=new T.Vector3();
