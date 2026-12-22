@@ -100,8 +100,8 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const st = p.stats, fam = p.family;
     const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...SIM.C.weapons[TPL[fam]] };
     const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
-    if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; }
-    else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; }
+    if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.둔기) w.shieldMul = st.둔기.방패피해; }
+    else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; if (st.탄속) w.speed = st.탄속; if (st.누적) { w.stack = st.누적; w.stackMax = st.누적최대; } }
     else w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
     if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; if (p.std) Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
     SIM.C.weapons[p.name] = w;
@@ -404,7 +404,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     if (SLICE && ptab !== 'weapon') return;
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
-      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); }; d.appendChild(b); }
+      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { r.weps.splice(i, 1); save(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });

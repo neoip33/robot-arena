@@ -94,7 +94,7 @@ export function sliceGarage(X) {
     const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>${star}성</em></b>`, ...extra }); };
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
     pt('head', R.glb[3], `관제 모듈 · ${H.type} 성향`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
-    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${SLOT_KO[i]} · 방패` : `${SLOT_KO[i]} 무기 · ${w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
+    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${SLOT_KO[i]} · 방패` : `${SLOT_KO[i]} 무기 · ${{ 근접: '둔기', 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
     const e = r.weps.length < 2 && (R.slotAt || [])[r.weps.length]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${SLOT_KO[r.weps.length]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
     $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
@@ -142,7 +142,7 @@ export function sliceGarage(X) {
     legs: p => [['속도', p.stats.속도], ['적재', p.stats.적재], ['내구도', p.stats.내구도]],
     body: p => [['정면 장갑', p.stats.정면_유효_mm, 'mm'], ['옆 장갑', p.stats.측면_mm, 'mm'], ['내구도', p.stats.내구도]],
     head: p => [['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 && p.stats.탐지_m ? [['탐지 거리', p.stats.탐지_m, 'm']] : [])],
-    weapon: p => X.isSh(p.name) ? [['막는 피해', p.stats.막는_비율 * 100, '%'], ['막는 각도', p.stats.정면각_도 * 2, '°'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]] : [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
+    weapon: p => X.isSh(p.name) ? [['막는 피해', p.stats.막는_비율 * 100, '%'], ['막는 각도', p.stats.정면각_도 * 2, '°'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]] : [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], p.stats.누적 ? ['장갑 약화 최대', p.stats.누적 * p.stats.누적최대 * 100, '%'] : ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
   const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
@@ -164,7 +164,7 @@ export function sliceGarage(X) {
     for (const p of ps) {
       const on = has(p), s = sel === p.name, c = document.createElement('div'); c.className = 'g-pc' + (on ? ' on' : '') + (s ? ' sel' : ''); c.tabIndex = 0; c.dataset.part = p.name;
       const at = r.weps.map((w, i) => w.name === p.name ? SLOT_KO[i] : '').filter(Boolean), base = p === cur || X.isSh(p.name) ? null : ROWS[ptab](cur);
-      let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const d = base ? f1(val - base[i][1]) : 0; return `<div class="r">${k}<b>${val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
+      let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const o = base && base.find(q => q[0] === k), d = o ? f1(val - o[1]) : 0; return `<div class="r">${k}<b>${val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (s && (!on || ptab === 'weapon')) { const n = clone(r), at1 = bestAt(r, p); put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 == null ? '붙이면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${l.tot} / ${l.load}</b></div>`; }
       c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>${p.star}성</em></h4><div class="ty">${typeOf(p)}</div>${rows}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
