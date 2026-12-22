@@ -10,7 +10,7 @@ const MAPK = process.env.MAP || 'city';
 if (MAPK === 'seoul') SIM.addField('seoul', JSON.parse(fs.readFileSync(R('prototype/maps/seoul-real/seoul-real-collision-80x24.json'), 'utf8')), JSON.parse(fs.readFileSync(R('prototype/maps/seoul-real/seoul-real-layout.json'), 'utf8')).fields['80x24'].spawn);
 const TPL = { 소구경: '말벌', 대구경: '대포' };
 for (const p of std) if (p.part === 'weapon') { const st = p.stats, b = { ...C.weapons[TPL[p.family]] };
-  C.weapons[p.name] = { ...b, name: p.name, kind: p.family, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload, pen: [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))] }; }
+  C.weapons[p.name] = { ...b, name: p.name, kind: p.family, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload, pen: [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))] }; }
 const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' }, CFG_SPD = { 이족: 18, 캐터필러: 10 }, CFG_STR = { 이족: 1, 캐터필러: .55 };
 function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = C.legs[L.type];
   return { legs: L.type, body: B.type, weapon: r.weps[0], weapons: r.weps.map(n => ({ key: n, grade: 3, ammo: '철갑탄' })), ammo: '철갑탄', shield: null, shields: 0, extra: 0,
@@ -46,11 +46,11 @@ function myOrders(s) { const a = s.A, b = s.B, f = a.fore;
   if (MODE === 'hands') return;   // 게임은 내 궁극기를 직접 눌러야 발동(assembly-3d.html은 B만 aiOrders)
   const keep = a.ordersLeft; a.ordersLeft = 0; SIM.aiOrders(s, 'A'); a.ordersLeft = keep;   // 궁극기만 AI에게 맡김
   if (MODE === 'perfect' && f && f.shown && f.ok && b.pat.ph && !b.pat.countered && Math.abs(s.time - f.act) <= f.win * .5) SIM.order(s, 'A', f.counter[0]); }
-function duel(a, b, ha, hb, seed) { const s = SIM.create(a, b, seed, { map: MAPK, ult: !AIM, quick: process.env.QUICK !== '0', aim: AIM, aimKit: KIT || KITS[STAGE] || null, aimKitB: process.env.KITB ? process.env.KITB.split(',') : null });
+function duel(a, b, ha, hb, seed, last) { const s = SIM.create(a, b, seed, { last, map: MAPK, ult: !AIM, quick: process.env.QUICK !== '0', aim: AIM, aimKit: KIT || KITS[STAGE] || null, aimKitB: process.env.KITB ? process.env.KITB.split(',') : null });
   if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
   while (!s.over) { myOrders(s); SIM.aiOrders(s, 'B'); SIM.step(s); } return s; }
 function match(TA, TB, seed) { let i = 0, j = 0, ha = null, hb = TB[0] && TB[0].worn ? { body: TB[0].bodyStat.hp * TB[0].worn } : null, t = 0, r = 0;
-  while (i < TA.length && j < TB.length && r < 12) { const s = duel(TA[i], TB[j], ha, hb, seed + r * 31); t += s.time; r++;
+  while (i < TA.length && j < TB.length && r < 12) { const s = duel(TA[i], TB[j], ha, hb, seed + r * 31, { A: i === TA.length - 1, B: j === TB.length - 1 }); t += s.time; r++;
     if (s.winner === 'A') { ha = { ...s.A.hp }; j++; hb = TB[j] && TB[j].worn ? { body: TB[j].bodyStat.hp * TB[j].worn } : null; } else if (s.winner === 'B') { hb = { ...s.B.hp }; ha = null; i++; } else { i++; j++; ha = null; hb = TB[j] && TB[j].worn ? { body: TB[j].bodyStat.hp * TB[j].worn } : null; } }
   return { win: j >= TB.length && i < TA.length, t, r }; }
 const team = (rs, bon) => rs.map((r, i) => { const b = buildOf(r); if (r.worn) b.worn = r.worn; (BONUS[bon] || BONUS.없음)(b, i); return b; });
