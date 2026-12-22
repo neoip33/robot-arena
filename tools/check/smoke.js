@@ -145,6 +145,17 @@ async function sliceCheck(page, errs) {
   if (!r.std) errs.push('체험판 부품 목록에 예전 부품이 섞임');
   const bad = r.sock.filter(s => s.d > .001); if (bad.length || r.sock.length < 2) errs.push('체험판 결합 오차: ' + JSON.stringify(r.sock));
   if (!(r.gx[0] * r.gx[1] < 0)) errs.push('체험판 포 2문이 양쪽에 붙지 않음: ' + JSON.stringify(r.gx));
+  // 붙은 무기를 기체 밖으로 끌면 떼어지고, 마지막 한 문은 남아야 함
+  await page.locator('#gStart').click({ timeout: 5000 }).catch(() => {}); await page.waitForFunction(() => !document.body.classList.contains('titleOn'), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(500); await page.evaluate(() => { const d = __blueprint.get(); d.weapons = [d.weapons[0], { ...d.weapons[0] }]; __blueprint.set(d); }); await page.waitForTimeout(1500);
+  const guns = () => page.evaluate(() => __blueprint.get().weapons.length), cv = await page.locator('#gcv').boundingBox();
+  for (const [want, say] of [[1, '놓기 전 안내'], [1, '마지막 무기']]) {
+    const [x, y] = await page.evaluate(() => __gunAt(0)), tx = cv.x + 30, ty = cv.y + cv.height * .7;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + tx) / 2, (y + ty) / 2); await page.mouse.move(tx, ty);
+    const tag = await page.evaluate(() => { const t = document.getElementById('gOff'); return t && t.classList.contains('on') ? t.innerText : ''; }); await page.mouse.up(); await page.waitForTimeout(800);
+    if (!/떼어 냄|뗄 수 없/.test(tag)) errs.push(`체험판 끌어서 떼기(${say}): 안내가 안 보임 "${tag}"`);
+    if (await guns() !== want) errs.push(`체험판 끌어서 떼기(${say}): 무기 ${await guns()}문, ${want}문이어야 함`);
+  }
   console.log(`      체험판: 부품 ${r.list}종(기준만), 결합 ${r.sock.map(s => s.name + ' ' + s.d).join(' / ')}`);
 }
 
