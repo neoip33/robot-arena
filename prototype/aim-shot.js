@@ -70,7 +70,7 @@
     const at = S.time, pf = Math.abs(at - t.e.act) <= t.e.win;
     sel = { id, e: t.e, at, pf, t0: performance.now(), x: t.x, y: t.y, keep: true };
     if (pf) { const f = el('div', 'aimF'); f.style.left = t.x + 'px'; f.style.top = t.y + 'px'; L.appendChild(f); setTimeout(() => f.remove(), 400); }
-    play(pf ? 'counter.perfect' : 'ui.scan'); menu(); L.classList.add('slow');
+    play(pf ? 'counter.perfect' : 'ui.scan'); menu();   // 'slow' 표시는 tick이 자리를 잡은 뒤 붙임(앞 자리에서 한 장 번쩍 보이지 않게)
   }
   function menu() {
     const S = S0, list = ammoOf(S), m = L.clientWidth < 760, R = m ? 94 : 116, mm = armorOf(S, sel.e.part);
@@ -135,7 +135,8 @@
       const W = L.clientWidth, Hh = L.clientHeight, d = W < 760 ? CFG.sizeM : CFG.size;
       for (const [id, t] of T) if (!(sel && sel.id === id) && (S.time > t.e.until || !alive(S, t.e.part))) close(id);
       const list = [...T.values()]; for (const t of list) track(b, t, dt, W, Hh);
-      if (list.length > 1) { const [p, q] = list, dx = q.x - p.x, dy = q.y - p.y, r = Math.hypot(dx, dy) || 1, min = d * 1.45; if (r < min) { const m = (min - r) / 2 / r; p.sx = -(dx || 1) * m; p.sy = -dy * m; q.sx = (dx || 1) * m; q.sy = dy * m; } else p.sx = p.sy = q.sx = q.sy = 0; }
+      for (const t of list) t.sx = t.sy = 0;
+      if (list.length > 1) { const [p, q] = list, dx = q.x - p.x, dy = q.y - p.y, r = Math.hypot(dx, dy) || 1, min = d * 1.45; if (r < min) { const m = (min - r) / 2 / r; p.sx = -(dx || 1) * m; p.sy = -dy * m; q.sx = (dx || 1) * m; q.sy = dy * m; } }
       for (const t of list) {
         const h = d * CFG.hit, x = Math.max(h / 2, Math.min(W - h / 2, t.x + (t.sx || 0))), y = Math.max(h / 2, Math.min(Hh - h / 2, t.y + (t.sy || 0))), rem = t.e.act - S.time, g = Math.max(0, Math.min(1, rem / Math.max(.1, t.e.lead)));
         t.b.style.display = t.ok && !sel ? '' : 'none'; t.b.style.setProperty('--d', d + 'px'); t.b.style.width = t.b.style.height = h + 'px'; t.b.style.transform = `translate(${x - h / 2}px,${y - h / 2}px)`;
@@ -145,7 +146,7 @@
         const left = 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
         if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); return; }
         const mx = sel.R + sel.hw + 6, my = sel.R + 40, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - 30, t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
-        P.style.transform = `translate(${cx}px,${cy}px)`; P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
+        P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
         V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
         line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;
         hint.style.display = 'block'; hint.textContent = W < 760 ? '탄을 골라 쏘세요 · 다른 곳을 누르면 취소' : '1~5 탄 고르기 · Space 취소';
