@@ -40,7 +40,9 @@
 #cutGate i:first-child{top:0;border-bottom:2px solid #f2b134;transform:translateY(-101%)}#cutGate i:nth-child(2){bottom:0;border-top:2px solid #f2b134;transform:translateY(101%)}
 #cutGate.on i{transform:none}#cutGate.off i{transition:transform .38s cubic-bezier(.3,.1,.2,1)}
 #cutGate div{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .15s .16s}#cutGate.on div{opacity:1}#cutGate.off div{transition:none;opacity:0}
-#cutGate b{display:inline-block;padding:8px 34px;background:#0c131d;border:1px solid #f2b134;font:400 44px 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;letter-spacing:.14em}#cutGate small{display:block;margin-top:12px;font:600 15px 'IBM Plex Sans KR',sans-serif;color:#cfe4f2}`;
+#cutGate b{display:inline-block;padding:8px 34px;background:#0c131d;border:1px solid #f2b134;font:400 44px 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;letter-spacing:.14em}#cutGate small{display:block;margin-top:12px;font:600 15px 'IBM Plex Sans KR',sans-serif;color:#cfe4f2}
+#cutGate.quick i{transition:transform .2s cubic-bezier(.5,0,.8,.6)}#cutGate.quick.off i{transition:transform .26s cubic-bezier(.3,.1,.2,1)}#cutGate.quick div{transition-delay:.1s}#cutGate.quick b{font-size:34px;letter-spacing:.08em}
+@media (max-width:760px){#cutGate.quick b{font-size:24px;padding:8px 18px}}`;
   const GOLD = '#f2b134', RED = '#ff5a4a', WHITE = '#eef6fc';
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const B = () => window.__B3 && window.__B3();
@@ -56,6 +58,12 @@
   }
   function gateOpen() { if (!gate) return; const g = gate; gate = null; g.classList.add('off'); g.classList.remove('on'); setTimeout(() => g.remove(), CFG.gate.open + 60); }
   function gateDrop() { if (gate) { gate.remove(); gate = null; } }
+  /* 정비(교체·수리) 뒤 전환: 문이 닫힌 동안(mid) 기체와 자리를 바꾸고 다시 엶. 모두 약 0.9초 */
+  function wipe(big, sub, mid) {
+    const g = document.createElement('div'); g.id = 'cutGate'; g.className = 'quick'; g.innerHTML = '<i></i><i></i><div><b></b><small></small></div>'; g.querySelector('b').textContent = big; g.querySelector('small').textContent = sub;
+    document.body.appendChild(g); g.offsetHeight; g.classList.add('on');
+    setTimeout(() => { try { mid(); } finally { setTimeout(() => { g.classList.add('off'); g.classList.remove('on'); setTimeout(() => g.remove(), 300); }, 60); } }, 560);
+  }
   document.addEventListener('click', e => {
     const go = e.target.closest && e.target.closest('#gGo'); if (!go || pass || go.disabled || !document.body.classList.contains('slice') && !/[?&]slice/.test(location.search)) return;
     e.stopImmediatePropagation(); e.preventDefault(); if (gate) return;
@@ -116,7 +124,7 @@
   }
 
   window.CUT3 = {
-    CFG,
+    CFG, wipe,
     /* 등장 카메라: 들어오는 기체의 앞쪽 옆, 무릎 높이에서 올려다보며 천천히 다가감. 떨어지는 동안은 시선이 따라 내려옴 */
     entry(c, R, x, z, side, K, guard) {
       const b = window.RA && RA.B3; if (b && b.beam) b.beam.visible = false;   // 가까이서 보면 단색 기둥처럼 보여 이 컷에서는 뺌
