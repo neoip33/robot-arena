@@ -42,6 +42,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
 .g-card:hover,.g-card:focus-visible{border-color:#5fe0d0;outline:none}
 .g-card.on{border-color:#f2b134;background:rgba(242,177,52,.07)}
 .g-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(circle at 50% 60%,#1a2d44,#0d1828 70%);border-radius:3px;margin-bottom:5px}
+.g-card img.wait{animation:gwait 1.1s ease-in-out infinite alternate}@keyframes gwait{from{opacity:.35}to{opacity:.8}}
 .g-card b{font-weight:600;font-size:14px}.g-card .st{color:#f2b134;font-size:12px;margin-left:4px}
 .g-card small{display:block;color:#8ea6ba;font-size:11.5px;line-height:1.35}
 .g-bot{display:flex;align-items:center;gap:14px;padding:10px 18px;border-top:1px solid #22384f;flex-wrap:wrap}
@@ -56,8 +57,10 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
 `;
   document.head.appendChild(css);
   const ld = document.createElement('div'); ld.id = 'gload'; ld.textContent = '부품 모델 불러오는 중…'; document.body.appendChild(ld);
-  await RA.loadParts3D();
+  // 지연 로딩: 부품 목록만 받고, 지금 보이는 1호 기체의 부품 GLB만 먼저(약 1MB). 나머지는 화면이 뜬 뒤 뒤에서 받음
+  await RA.loadParts3D([]);
   const P3 = RA.P3, BY = P3.by;
+  const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
   // ── 부품 수치 → 전투 계산 단위 ──
   const TPL = { 소구경: '말벌', 대구경: '대포', 근접: '검', 화학: '부식포' };
@@ -95,6 +98,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: '철벽', map: 'dome' };
   if (!RA.MAPS3[S.map]) S.map = 'dome';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  ld.textContent = '기체 불러오는 중…'; await P3.need(partsOf(S.team[S.cur]));
 
   // ── 화면 ──
   const G = document.createElement('div'); G.id = 'garage';
@@ -144,6 +148,34 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     if (robot) { sc.remove(robot.mirror); robot.mirror.traverse(o => { if (o.isMesh && o.material && o.userData.glbSlot != null) o.material.dispose(); }); }
     RA.P3.env = env; RA.P3.toon = false; robot = RA.makeRobot3D({ ...specOf(S.team[S.cur]), team: 'A' }); RA.P3.env = null; RA.P3.toon = true; robot.bd0 = robot.bd.g.position.y;
     sc.add(robot.mirror);
+    if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
+  }
+  // 부품을 바꿀 때 손맛: 위에서 내려앉아(0.12초) 눌렸다 튀어 오르는 0.15초 탄성 바운스 + 결합 지점 스파크 + 철컥 소리
+  let BOUNCE = null, BNC = null; const SPK = [];
+  const spkMat = new T.PointsMaterial({ color: 0xffd27a, size: .07, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  function sparks(at, n = 26) {
+    const pos = new Float32Array(n * 3), vel = []; for (let i = 0; i < n; i++) { pos.set([at.x, at.y, at.z], i * 3); const a = Math.random() * Math.PI * 2, u = .6 + Math.random() * 2.2; vel.push(Math.cos(a) * u, 1 + Math.random() * 2.4, Math.sin(a) * u); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = new T.Points(g, spkMat.clone()); m.layers.enableAll(); sc.add(m); SPK.push({ m, vel, t: 0 });
+  }
+  function tickSparks(dt) {
+    for (let i = SPK.length - 1; i >= 0; i--) { const s = SPK[i]; s.t += dt; const P = s.m.geometry.attributes.position;
+      for (let j = 0; j < P.count; j++) { s.vel[j * 3 + 1] -= 9 * dt; P.setXYZ(j, P.getX(j) + s.vel[j * 3] * dt, P.getY(j) + s.vel[j * 3 + 1] * dt, P.getZ(j) + s.vel[j * 3 + 2] * dt); }
+      P.needsUpdate = true; s.m.material.opacity = Math.max(0, 1 - s.t / .4); if (s.t > .4) { sc.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); SPK.splice(i, 1); } }
+  }
+  function startBounce(b) {
+    const R = robot; let o = null, ax = new T.Vector3(0, 1, 0), h = .45;
+    if (b.kind === 'legs') { o = R.mirror; h = .3; } else if (b.kind === 'body') o = null; else if (b.kind === 'head') o = R.hd;
+    else if (b.kind === 'w') { const w = (R.asmW || []).find(x => x.i === b.i), gn = R.guns[b.i]; if (!gn) return; o = gn.g; if (w) ax = w.sn.clone(); h = .3; }
+    BNC = { kind: b.kind, o, base: o ? o.position.clone() : null, ax, h, t: 0, hit: false };
+  }
+  function bounceOff(t, h) { return t < .12 ? h * (1 - (t / .12) ** 2) : -.06 * Math.sin(Math.PI * 2 * Math.min(1, (t - .12) / .15)) * (1 - Math.min(1, (t - .12) / .15)); }
+  function tickBounce(dt) {
+    if (!BNC || !robot) return 0; BNC.t += dt; const t = BNC.t, off = t >= .27 ? 0 : bounceOff(t, BNC.h);
+    if (BNC.o) BNC.o.position.copy(BNC.base).addScaledVector(BNC.ax, off / (BNC.o.parent ? BNC.o.parent.getWorldScale(new T.Vector3()).y : 1));
+    if (!BNC.hit && t >= .12) { BNC.hit = true; const R = robot; R.root.updateMatrixWorld(true);
+      const at = BNC.kind === 'legs' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'body' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'head' ? R.hd.getWorldPosition(new T.Vector3()) : BNC.o.getWorldPosition(new T.Vector3());
+      sparks(at); window.__bounceN = (window.__bounceN || 0) + 1; SND3('asm.clamp'); if (BNC.kind === 'w') SND3('asm.bolt'); }
+    const kind = BNC.kind; if (t >= .27) BNC = null; return kind === 'body' ? off : 0;
   }
   // 조립 완료 연출(분해도 결합, 약 5초) · 건너뛰기
   let ASMG = null;
@@ -158,26 +190,30 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
       if (auto) yaw += dt * .25;
       cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 1.7 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, 1.75, 0);
       if (robot && ASMG) { ASMG.t += dt; if (RA.asmPose3(robot, ASMG.t, st => SND3(st.key === 'legs' ? 'asm.drop' : st.key === 'body' ? 'asm.clamp' : st.key === 'head' ? 'asm.twist' : 'asm.bolt'))) endAsm(); }
-      else if (robot) { robot.bd.g.position.y = robot.bd0 + Math.sin(tt * 1.6) * .015; }
+      else if (robot) { robot.bd.g.position.y = robot.bd0 + Math.sin(tt * 1.6) * .015 + tickBounce(dt); }
+      tickSparks(dt);
       ren.render(sc, cam); placeArmTags();
     }
     requestAnimationFrame(frame);
   })(last);
 
   // 부품 사진(한 번만 찍음)
-  const THUMB = {};
-  {
-    const r2 = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r2.setSize(160, 160); const e2 = RA.envFor3(r2);
-    const s2 = new T.Scene(); const d2 = new T.DirectionalLight(0xffffff, 2.2); d2.position.set(-3, 5, 4); s2.add(d2, new T.AmbientLight(0xffffff, .5));
-    const c2 = new T.PerspectiveCamera(28, 1, .01, 100);
-    for (const p of P3.list) {
-      const src = P3.src[p.name], g = src.g.clone(true); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; o.material.envMapIntensity = .8; } });
+  // 부품 사진: 모델을 받는 대로 한 장씩 찍어 카드에 채움(받기 전에는 빈 칸)
+  const THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const r2 = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r2.setSize(160, 160); const e2 = RA.envFor3(r2);
+  const s2 = new T.Scene(); { const d2 = new T.DirectionalLight(0xffffff, 2.2); d2.position.set(-3, 5, 4); s2.add(d2, new T.AmbientLight(0xffffff, .5)); }
+  const c2 = new T.PerspectiveCamera(28, 1, .01, 100);
+  function thumbOf(name) {
+    if (THUMB[name]) return THUMB[name];
+    {
+      const p = BY[name], src = P3.src[p.name]; if (!src) return BLANK; const g = src.g.clone(true); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; o.material.envMapIntensity = .8; } });
       const b = src.box, c = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3()), R = Math.max(sz.x, sz.y, sz.z);
       s2.add(g); const d = R * 2.3; c2.position.set(c.x + d * .62, c.y + d * .32, c.z + d * .72); c2.lookAt(c); r2.render(s2, c2); THUMB[p.name] = r2.domElement.toDataURL('image/png'); s2.remove(g);
       g.traverse(o => { if (o.isMesh) o.material.dispose(); });
     }
-    r2.dispose();
+    return THUMB[name];
   }
+  P3.onLoad = name => { for (const im of document.querySelectorAll('#gList img[data-n]')) if (im.dataset.n === name) { im.src = thumbOf(name); im.classList.remove('wait'); } };
 
   // 탄종(무기군별 대표 1개씩 추가, battle-sim C.ammo). '철갑탄'은 화학·미사일에선 기본 탄
   const AMMO = { 소구경: ['철갑탄', '고폭탄', '초경심탄'], 대구경: ['철갑탄', '고폭탄', '지연작약탄'], 화학: ['철갑탄', '용해부식액'], 미사일: ['철갑탄', '이중관통탄두'] };
@@ -221,7 +257,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     return `${p.type.replace('포', '')} · 무게 ${s.무게}<br>피해 ${fmt(s.피해)} · ${w.kind === '화학' ? s.속성 : '관통 ' + s.관통_mm + 'mm'}`;
   }
   function renderTabs() {
-    $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'); b.className = i === S.cur ? 'on' : ''; b.innerHTML = `${i + 1}호<small>${starsOf(r)}성 · ${BY[r.legs].type}</small>`; b.onclick = () => { S.cur = i; save(); renderAll(); }; $('gTabs').appendChild(b); });
+    $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'); b.className = i === S.cur ? 'on' : ''; b.innerHTML = `${i + 1}호<small>${starsOf(r)}성 · ${BY[r.legs].type}</small>`; b.onclick = () => { S.cur = i; BOUNCE = { kind: 'legs' }; save(); renderAll(); }; $('gTabs').appendChild(b); });
     $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.textContent = n; b.className = k === ptab ? 'on' : ''; b.onclick = () => { ptab = k; renderTabs(); renderList(); }; $('gPT').appendChild(b); }
   }
   function renderEquip() {
@@ -240,11 +276,14 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     for (const p of list) {
       const on = ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name;
       const b = document.createElement('button'); b.className = 'g-card' + (on ? ' on' : '');
-      b.innerHTML = `<img alt="" src="${THUMB[p.name]}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${cardSub(p)}</small>`;
+      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${cardSub(p)}</small>`;
       b.title = `${p.name} · ${p.origin}`;
-      b.onclick = () => {
-        if (ptab === 'weapon') { if (r.weps.length >= 4) return; r.weps.push({ name: p.name, ammo: '철갑탄' }); }
-        else r[ptab] = p.name;
+      // 카드를 누르면 바로 장착: 무기는 비어 있는 다음 추천 자리(오른팔→왼팔→등 오른쪽→등 왼쪽)에. 붙은 뒤 끌어서 위치 미세 조정
+      b.onclick = async () => {
+        if (ptab === 'weapon' && r.weps.length >= 4) return;
+        if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
+        if (ptab === 'weapon') { r.weps.push({ name: p.name, ammo: '철갑탄' }); BOUNCE = { kind: 'w', i: r.weps.length - 1 }; }
+        else { r[ptab] = p.name; BOUNCE = { kind: ptab }; }
         save(); renderAll();
       };
       el.appendChild(b);
@@ -264,13 +303,16 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     $('gMap').innerHTML = ''; for (const k in RA.MAPS3) { const M = RA.MAPS3[k], b = document.createElement('button'); b.textContent = M.name; b.title = M.sub; b.className = S.map === k ? 'on' : ''; b.onclick = () => { S.map = k; save(); renderBottom(); }; $('gMap').appendChild(b); }
   }
   let shown = null;
-  function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom(); const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } if (ARM) renderArmor(); }
+  function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom();
+    const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n]); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
+    const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } if (ARM) renderArmor(); }
   $('gGo').onclick = async () => {
     const b = $('gGo'); b.disabled = true; const t0 = b.textContent; b.textContent = '경기장 준비 중…';
     const E = ENEMIES[S.enemy];
     const make = () => ({
       my: S.team.map((r, i) => ({ name: (i + 1) + '호', spec: specOf(r), build: buildOf(r), hp: null, dead: false })),
       en: E.team.map((r, i) => ({ key: S.enemy, name: `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
+    await P3.need([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     try { await RA.open3D({ map: S.map, make }); } finally { b.textContent = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
@@ -293,5 +335,8 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  renderAll(); ld.remove(); window.__gspec = i => specOf(S.team[i]); window.__garageReady = true;
+  renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
+  // 화면이 뜬 뒤 뒤에서: 우리 팀 나머지 → 고른 상대 팀 → 남은 부품 전부
+  P3.loadAll([...S.team.flatMap(partsOf), ...ENEMIES[S.enemy].team.flatMap(partsOf)]).then(() => { window.__partsAll = true; });
+  window.__gspec = i => specOf(S.team[i]); window.__gcam = (y, p, d) => { yaw = y; pitch = p; dist = d; auto = false; }; window.__garageReady = true;
 }

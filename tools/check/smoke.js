@@ -94,13 +94,18 @@ async function battle3d(page, errs, tag) {
   else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
 }
 
+const RA_ALL = 46;   // Tripo 부품 모델 수
 async function garageSockets(page, errs) {
   // 부품 소켓 검사: 하체·바디·머리·무기를 바꿔 끼워도 맞물린 두 점 사이 거리가 0이어야 함(떠 있는 부품 없음)
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.list.length, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('조립 공방이 열리지 않음'); return; }
-  const r = await page.evaluate(() => {
+  // 첫 화면 지연 로딩: 1호 부품만 먼저 받았는지(46개 전부가 아님) 확인하고, 검사할 조합 부품을 받음
+  const first = await page.evaluate(() => window.__firstParts);
+  if (first >= RA_ALL) errs.push(`조립 공방이 처음부터 부품 ${first}개를 다 받음(지연 로딩 안 됨)`);
+  const r = await page.evaluate(async () => {
     const BY = RA.P3.by, out = [];
     const C = [['랩터', '두정갑', '도깨비', '석궁', '머스킷'], ['켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷', '석궁'], ['눈사태', '현무', '아르주나', '컬버린'], ['스카라브', '툰드라', '포수', '불화살', '얼음송곳', '쿨롱']];
+    await RA.P3.need(C.flat());
     for (const [l, b, h, ...w] of C) {
       if (!BY[l] || !BY[b] || !BY[h]) { out.push({ c: l + b + h, miss: 1 }); continue; }
       const R = RA.makeRobot3D({ legs: BY[l].type === '캐터필러' ? '캐터필러' : '이족', body: BY[b].type, head: 1, team: 'A', equip: w.map(key => ({ key })), parts: { legs: l, body: b, head: h } });
@@ -126,6 +131,19 @@ async function garageSockets(page, errs) {
   // 장갑 보기: 부위마다 관통·각도·불가 판정이 나와야 함
   const arm = await page.evaluate(() => window.__armor ? __armor.on() : null);
   if (!arm || arm.length < 3 || !arm.every(x => 'gyr'.includes(x.c))) errs.push('장갑 보기 판정이 안 나옴');
+  // 카드 클릭 장착 + 바운스: 무기 탭에서 카드를 누르면 무기가 하나 늘고, 바운스(스파크·소리)가 한 번 터져야 함. 서브 파츠(터렛 링·마운트 암)도 붙어 있어야 함
+  const ck = await page.evaluate(async () => {
+    const n0 = __blueprint.get().weapons.length, b0 = window.__bounceN || 0;
+    if (n0 >= 4) return '';
+    [...document.querySelectorAll('#gPT button')].find(b => b.textContent === '무기').click(); await new Promise(r => setTimeout(r, 100));
+    document.querySelector('#gList .g-card:not(.on)').click();
+    for (let i = 0; i < 100 && (window.__bounceN || 0) === b0; i++) await new Promise(r => setTimeout(r, 100));
+    if (__blueprint.get().weapons.length !== n0 + 1) return '카드를 눌러도 무기가 안 붙음';
+    if ((window.__bounceN || 0) === b0) return '장착 바운스가 안 터짐';
+    const R = RA.makeRobot3D({ ...__gspec(0), team: 'A' }); const subs = (R.rings || []).length;
+    return subs >= 2 + R.guns.filter(g => g.g.parent).length ? '' : '서브 파츠가 모자람(' + subs + ')';
+  });
+  if (ck) errs.push(ck);
 }
 
 async function mechaOne(page, errs, tag) {

@@ -1061,11 +1061,17 @@ const OLM3=(()=>{const m=new T.MeshBasicMaterial({color:0x111722,side:T.BackSide
 const OLG3=new Map();
 function olGeo3(g){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){a[i*3]=P.getX(i);a[i*3+1]=P.getY(i);a[i*3+2]=P.getZ(i)}
  let n=new T.BufferGeometry();n.setAttribute('position',new T.BufferAttribute(a,3));if(g.index)n.setIndex(g.index.clone());n=T.mergeVertices(n,1e-4);n.computeVertexNormals();OLG3.set(g.uuid,n);return n}
-function loadParts3D(){if(P3.ready)return P3.ready;return P3.ready=(async()=>{const d=await(await fetch('models/parts.json')).json();P3.list=d.parts;for(const p of d.parts)P3.by[p.name]=p;
- try{P3.sockJSON=(await(await fetch('models/sockets.json')).json()).parts||{}}catch(e){P3.sockJSON={}}   // 찍어 둔 소켓(없으면 자동 계산)
- const L=new T.GLTFLoader();L.setMeshoptDecoder(T.MeshoptDecoder);
- await Promise.all(d.parts.map(async p=>{const g=(await L.loadAsync('models/parts/'+p.file)).scene;const w=new T.Group();g.rotation.y=p.fwd==='x'?-Math.PI/2:0;w.add(g);w.updateMatrixWorld(true);   // 앞쪽을 +z로
-  g.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.castShadow=false}});P3.src[p.name]={g:w,box:new T.Box3().setFromObject(w),p}}))})()}
+/* 부품 모델 지연 로딩: 목록(parts.json)만 먼저 받고, GLB는 필요한 것만 P3.need(이름들)로 받음(같은 이름은 한 번만).
+   P3.loadAll()은 나머지를 뒤에서 3개씩 차례로 받음. 받을 때마다 P3.onLoad(이름) 호출(조립 화면의 부품 사진 채우기) */
+P3.loading={};P3.onLoad=null;
+function loadParts3D(names){const base=P3.base||(P3.base=(async()=>{const d=await(await fetch('models/parts.json')).json();P3.list=d.parts;for(const p of d.parts)P3.by[p.name]=p;
+  try{P3.sockJSON=(await(await fetch('models/sockets.json')).json()).parts||{}}catch(e){P3.sockJSON={}}   // 찍어 둔 소켓(없으면 자동 계산)
+  P3.loader=new T.GLTFLoader();P3.loader.setMeshoptDecoder(T.MeshoptDecoder)})());
+ const r=base.then(()=>P3.need(names===undefined?P3.list.map(p=>p.name):names));if(names===undefined)P3.ready=r;else if(!P3.ready)P3.ready=base;return r}
+P3.need=names=>Promise.all((names||[]).filter(n=>n&&P3.by[n]).map(n=>P3.loading[n]||(P3.loading[n]=(async()=>{const p=P3.by[n];
+  const g=(await P3.loader.loadAsync('models/parts/'+p.file)).scene;const w=new T.Group();g.rotation.y=p.fwd==='x'?-Math.PI/2:0;w.add(g);w.updateMatrixWorld(true);   // 앞쪽을 +z로
+  g.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.castShadow=false}});P3.src[p.name]={g:w,box:new T.Box3().setFromObject(w),p};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
+P3.loadAll=async(first=[])=>{const q=[...new Set([...first,...P3.list.map(p=>p.name)])].filter(n=>!P3.loading[n]);const run=async()=>{while(q.length){const n=q.shift();if(!P3.loading[n])await P3.need([n]).catch(()=>{})}};await Promise.all([run(),run(),run()])};
 function envFor3(ren){if(!P3.envs.has(ren)){const pm=new T.PMREMGenerator(ren);P3.envs.set(ren,pm.fromScene(new T.RoomEnvironment(),.04).texture);pm.dispose()}return P3.envs.get(ren)}
 function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userData.slot===q)out.push(o)});return out}
 function slotBox3(R,q){const b=new T.Box3();for(const o of slotPieces(R,q))b.expandByObject(o);return b}
@@ -1093,6 +1099,9 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
  R.root.traverse(o=>{if(isGlow(o)||o.userData.flame)o.visible=false});   // 코드 로봇의 빛 구슬·추진 불꽃은 숨김(모델에는 없음)
  const CM=SK.collarMat(P3.toon,GRAD3,P3.env),V3=a=>new T.Vector3().fromArray(a);
  const ring=(host,at,axis,r,len,opt,stage)=>{const c=SK.collar(at,axis,r,len,CM,opt||{});c.userData.stage=stage;R.rings.push(c);c.traverse(o=>{o.layers.enableAll();if(o.isMesh&&P3.toon&&o.geometry.type==='CylinderGeometry'&&!o.userData.ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.ol=1;e.layers.enableAll();o.add(e)}});host.add(c);return c};
+ // 절차적 서브 파츠(sockets.js): 허리 터렛 링·무기 마운트 암·덧붙임 파츠. 결합 고리처럼 R.rings에 넣어 조립 연출에서 그 단계가 붙을 때 나타남
+ const AM=SK.addonMat(P3.toon,GRAD3,P3.env),GL=SK.glowMat(R.spec.team==='B'?0xff6a4a:0x5fe0d0);
+ const sub=(host,g,stage)=>{g.userData.stage=stage;R.rings.push(g);g.traverse(o=>{o.layers.enableAll();if(o.isMesh&&P3.toon&&!o.userData.ol&&o.material!==GL&&/Cylinder|Box/.test(o.geometry.type)){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.ol=1;e.layers.enableAll();o.add(e)}});host.add(g);return g};
  const keep=(G,host)=>{const g=G.g;host.add(g);g.updateMatrixWorld(true);G.host=host;G.pos=g.position.clone();G.quat=g.quaternion.clone();G.scl=g.scale.clone();G.box=new T.Box3().setFromObject(g)};
  const pair=(name,a,ap,b,bp)=>R.sock.push({name,a,ap:V3(ap),b,bp:V3(bp)});   // 검사용: a 좌표의 ap와 b 좌표의 bp가 같은 점이어야 함
  const bodyH=(()=>{const cb=slotBox3(R,0);return cb.isEmpty()?1.4:cb.max.y-cb.min.y})();
@@ -1109,8 +1118,17 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
   if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
   for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
-  const bw=(BS.waist_mount.w||sz.x*.4)*kb,r=Math.max(.07,Math.min(.34,Math.min(bw,legW)*.32)),ov=SK.INSET*(sz.y*kb);
-  ring(R.bd.g,new T.Vector3(0,-ov*.3,0),new T.Vector3(0,1,0),r,Math.max(.1,ov*3.2),null,'body');
+  const bw=(BS.waist_mount.w||sz.x*.4)*kb,r=Math.max(.2,Math.min(.55,Math.max(Math.min(bw,legW)*.6,Math.min(sz.x*kb,legW*2.2)*.2))),ov=SK.INSET*(sz.y*kb),rh=Math.max(.16,Math.min(.3,bodyH*.16));
+  // 허리 회전 터렛 링(두꺼운 링 + 볼트 요철 + 양옆 유압 피스톤). 아래 절반이 하체 위로 드러남
+  sub(R.bd.g,SK.turretRing(new T.Vector3(0,-ov*.3-rh*.15,0),r,rh,rh*.3,CM,AM,Math.max(r*.95,Math.min(r*1.75,legW*.5))),'body');
+  // 등급·장갑별 덧붙임 파츠: 장갑 종류는 어깨 모양(중장갑=반응장갑 블록, 표준=덧댐 판), 등급은 안테나·방열 덕트·배기관 수
+  {const BP=P3.by[P.body],st=R.spec.addonStar!=null?R.spec.addonStar:BP.star,ty=R.spec.addonType||BP.type,sp=S.spots||(S.spots=SK.addonSpots(S.V||(S.V=SK.verts(S.g)),S.g)),at=a=>a&&{p:V3(a.p).multiplyScalar(kb).add(bpos).toArray(),n:a.n},W=sz.x*kb;
+   R.addon={star:st,type:ty,n:0};const add=g=>{sub(R.bd.g,g,'body');R.addon.n++};
+   for(const [nm,sd] of [['shR',-1],['shL',1]]){const a=at(sp[nm]);if(!a)continue;
+    if(ty==='중장갑')add(SK.eraBlocks(a,sd,W*(st>=3?.26:.21),3,st>=3?3:2,CM,AM));else if(ty==='표준'||st>=3)add(SK.appliquePlate(a,sd,W*(st>=3?.19:.15),CM,AM))}
+   const bt=at(sp.backTop);if(bt&&st>=1.5){add(SK.antenna(bt,bodyH*(st>=5?.75:.5),CM,GL));if(st>=3){const b2=sp.backTop2||(sp.backTop2=SK.addonSpots.mirror(S.g,sp.backTop,sp.cx));const q=at(b2);if(q)add(SK.antenna(q,bodyH*(st>=5?.6:.38),CM,GL))}}
+   const bk=at(sp.back);if(bk&&st>=2){const n=st>=3?2:1,dw=W*(n>1?.2:.28);for(let i=0;i<n;i++){const p={p:bk.p.slice(),n:bk.n};p.p[0]+=(i-(n-1)/2)*dw*1.15;const d=SK.heatDuct(p,dw,bodyH*.24,CM,AM);add(d);
+     if(st>=4){const ex=new T.Mesh(new T.CylinderGeometry(dw*.12,dw*.14,bodyH*.4,10),CM);ex.position.set(0,bodyH*.25,-dw*.3);ex.userData.collar=1;d.add(ex);ex.layers.enableAll()}}}}
   // 몸통-어깨 틈: 가로 연결 핀
   for(const gp of BS._gaps||[]){const a=new T.Vector3(gp.x0,gp.y,gp.z).multiplyScalar(kb).add(bpos),b=new T.Vector3(gp.x1,gp.y,gp.z).multiplyScalar(kb).add(bpos);
    ring(R.bd.g,a.clone().add(b).multiplyScalar(.5),b.clone().sub(a),Math.max(.035,Math.min(.11,bodyH*.045)),a.distanceTo(b),{pin:1},'body')}
@@ -1139,11 +1157,15 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   gn.g.parent&&gn.g.parent.remove(gn.g);R.bd.g.add(gn.g);gn.g.scale.setScalar(1);gn.g.rotation.set(0,0,0);gn.g.position.copy(sp);
   for(const o of slotPieces(R,q))o.visible=false;gn.g.traverse(o=>{if(isGlow(o))o.visible=false});
   if(e.at&&e.at.rot)gn.g.rotation.y=e.at.rot;
-  G.g.scale.setScalar(k);SK.mate(G.g,mt,{p:new T.Vector3(),n:sn},true);keep(G,gn.g);R.glb[q]=G;R.asmW.push({G,sn:sn.clone(),i});
+  // 무기는 마운트 암 기둥 길이 Lp만큼 바깥에 붙음(기둥·힌지가 보이게)
+  const Lp=Math.max(.14,Math.min(.32,Math.min(sz.x,sz.y)*k*.42));
+  G.g.scale.setScalar(k);SK.mate(G.g,mt,{p:sn.clone().multiplyScalar(Lp),n:sn},true);keep(G,gn.g);R.glb[q]=G;R.asmW.push({G,sn:sn.clone(),i});
   pair('무기'+(i+1),R.bd.g,sp.toArray(),gn.g,[0,0,0]);
   // 받침(브래킷): 소켓 축을 따라 바디 안쪽에서 무기 안쪽까지
-  const r=Math.max(.04,Math.min(.11,Math.min(sz.x,sz.y)*k*.22)),L=Math.max(.12,Math.min(sz.x,sz.y)*k*.35);
-  ring(R.bd.g,sp.clone(),sn.clone(),r,L,null,'w'+i);
+  // 마운트 암: 받침판 → 기둥 → 힌지 관절 + 작은 탄약 상자(바디 뒤쪽 편). 무기 그룹 안이라 무기와 같이 움직임
+  {const r=Math.max(.035,Math.min(.075,Math.min(sz.x,sz.y)*k*.13)),iq=gn.g.quaternion.clone().invert(),nl=sn.clone().applyQuaternion(iq);
+   let sd=new T.Vector3(0,0,-1).addScaledVector(sn,-sn.z);if(sd.lengthSq()<.04)sd=new T.Vector3(0,-1,0).addScaledVector(sn,-sn.y);sd.normalize().applyQuaternion(iq);
+   const ma=SK.mountArm(nl,Lp+.03,r,sd,CM,AM);ma.position.copy(nl).multiplyScalar(-.03);sub(gn.g,ma,'w'+i)}
   const tip=gn.g.worldToLocal(new T.Vector3(0,0,0).copy(G.g.localToWorld(new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z))));gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0});
  R.root.updateMatrixWorld(true);R.slotCache={}}
 /* 분해도 결합 연출: 하체가 내려앉고 → 바디가 허리 소켓 축(위→아래)을 따라 → 머리가 목 소켓 축으로 → 무기가 각자 붙는 면의 축(바깥→안)으로 밀려 들어와 '철컥'.
