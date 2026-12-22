@@ -71,6 +71,8 @@ const C = {
   counter: { gauge: .25, dur: 1.2, acc: .2, dodge: 1.5 },
   // 패턴 예고(v0.3): 돌진 예열 0.75초 / 연사 후 회피 예고 0.6초 / 대구경 과열 예고 최대 1.6초, 연사 2.2초면 회피 차례
   tell: { dashWind: .75, dashSpeed: 26, dashT: .4, chemWind: .6, heavyWind: 1.6, burstNeed: 2.2 },
+  // 반동·후폭풍(v0.3 2차): 한쪽 편중 장착(연사 무기)은 연사할수록 명중이 떨어지고(×장착 편차·열기), 대구경·미사일은 뒤 4.5m 안이 막히면 후폭풍으로 자체 피해
+  mount: { recoilAcc: .18, heatUp: .1, heatDown: .45, backRange: 4.5, backSelf: .015, backHeavy: .5 },
 };
 const PARTS = ['body', 'legs', 'weapon', 'head'];
 const PART_KO = { body: '바디', legs: '하체', weapon: '무기', head: '머리', shield: '방패', weapon2: '무기2', weapon3: '무기3', weapon4: '무기4' };
@@ -115,7 +117,7 @@ function makeBot(b, x, dir, y) {
     gauge: Object.fromEntries(parts.map(k => [k, 0])), guns,
     zone: Object.fromEntries(parts.map(k => [k, Array.from({ length: C.zones }, () => ({ c: 0, t: 0, hit: 0 }))])), weakUsed: {}, ammo: w.mag, reloadT: 0, cd: 0.5,
     t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0, burn: 0, ice: 0 }, order: null, orderT: 0, ordersLeft: (C.headGrade[b.headGrade || 3] || C.headGrade[3]).orders, ultUsed: false, ultCharge: 0, dead: false, moving: false, st,
-    headAI: C.headAI.includes(b.headAI) ? b.headAI : null, ultGauge: 0, counterT: 0, tell: null, patCd: 0, dashT: 0, dashVx: 0, dashVy: 0, burstT: 0, aiT: null };
+    headAI: C.headAI.includes(b.headAI) ? b.headAI : null, ultGauge: 0, counterT: 0, tell: null, patCd: 0, dashT: 0, dashVx: 0, dashVy: 0, burstT: 0, aiT: null, recoilHeat: 0, backBlast: false, ultStyle: null };
 }
 
 function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
@@ -221,7 +223,8 @@ function shoot(S, a, b, aw, bw, w) {
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
   S.events.push(ev);
   if (a.counterT > 0) ev.counter = 1;
-  if (R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r + (a.counterT > 0 ? C.counter.acc : 0)) * (1 - d / 100) * headMul(a, 'acc')) { a.st.miss++; ev.res = 'miss'; return; }
+  const heatPen = (w.rof >= 1.5 ? (a.recoilHeat || 0) * C.mount.recoilAcc * (a.b.mountOff || 0) : 0);   // 편중 장착 반동: 연사할수록 명중 ↓
+  if (R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r + (a.counterT > 0 ? C.counter.acc : 0) - heatPen) * (1 - d / 100) * headMul(a, 'acc')) { a.st.miss++; ev.res = 'miss'; return; }
   if (ranged) {
     // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
     const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
@@ -322,6 +325,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   a.ultGauge = Math.min(1, (a.ultGauge || 0) + dt * C.ult.gaugeRate);   // 궁극기 게이지: 시간이 지나면 참, 카운터 성공 +25%
   const d = dist(a, b), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기, br = brain(a);
   let pref = alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1;
+  if (a.b.prefMul) pref *= a.b.prefMul;   // 정비 때 고른 기본 교전 거리(가깝게 0.7 / 보통 1 / 멀게 1.35)
   if (a.headAI === '거리 유지 카이팅') pref *= 1.35; else if (a.headAI === '돌격 파쇄') pref = Math.min(pref, 6);
   if (a.ultCharge > 0) { a.ultCharge -= dt; a.vx = a.vy = 0; a.moving = false; a.hT = turnTo(a.hT, angTo(a, b), Math.PI * dt); if (a.ultCharge <= 0) ultHit(S, aw); return; }   // 조준 포격: 1.5초 동안 서서 조준
   pattern(S, a, b, aw, dt, d, alive, br);   // 적 행동 패턴 예고(tell) → 본동작(돌진·회피)
@@ -391,6 +395,16 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (gw.mag) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
   }
   if (firedNow) a.burstT = (a.burstT || 0) + dt; else a.burstT = Math.max(0, (a.burstT || 0) - dt * .6);   // 연사 시간 누적 → 2.2초면 회피 예고
+  if (firedNow && w.rof >= 1.5) { a.recoilHeat = Math.min(1, (a.recoilHeat || 0) + C.mount.heatUp); a.noFireT = 0; }
+  else { a.noFireT = (a.noFireT || 0) + dt; if (a.noFireT > .35) a.recoilHeat = Math.max(0, (a.recoilHeat || 0) - dt * C.mount.heatDown); }   // 반동 열기: 연사 무기(rof≥1.5)가 쏘면 차오르고 쉬면 식는다
+  // 후폭풍 배기: 대구경·미사일 뒤 4.5m 안이 벽·엄폐물로 막혀 있으면 자체 피해 + 경고
+  if (firedNow && (w.kind === '대구경' || w.kind === '미사일')) {
+    const bx = a.x - Math.cos(toE) * C.mount.backRange, by = a.y - Math.sin(toE) * C.mount.backRange;
+    let blocked = bx < 1 || bx > C.arena - 1 || by < 1 || by > (S.water || C.depth) - 1;
+    if (!blocked) for (const c of S.covers) { if (c.hp <= 0) continue; const ex = Math.max(0, Math.abs(bx - c.x) - (c.w || c.r * 2) / 2), ey = Math.max(0, Math.abs(by - c.y) - (c.d || c.r * 2) / 2); if (Math.hypot(ex, ey) < 1.2) { blocked = true; break; } }
+    a.backBlast = blocked;
+    if (blocked) { const sd = a.max.body * C.mount.backSelf * (w.kind === '대구경' ? C.mount.backHeavy : .25); a.hp.body = Math.max(1, a.hp.body - sd); a.st.selfDmg += sd; S.events.push({ t: S.time, type: 'backblast', who: aw, dmg: Math.round(sd) }); }
+  } else a.backBlast = a.backBlast && false;
   const m = a.guns[0]; a.ammo = m.ammo; a.reloadT = m.reloadT;
 }
 
@@ -436,11 +450,22 @@ function step(S) {
    근접=돌진 강타(벽에 몰린 상대를 더 세게 밀어 붙임), 소구경=탄막(붙었을 때 강함, 여러 부위에 흩어짐),
    대구경=조준 포격(1.5초 서서 조준, 상대가 느리거나 멈췄을 때), 화학=속성 폭발(쌓인 상태이상만큼 강함), 미사일=유도 일제 사격(잘 못 피함) */
 function ultKind(bot) { const g = bot.guns.find(x => bot.hp[x.part] > 0); return g ? g.w.kind : '근접'; }
+/* 궁극기 4종+특수 코어(v0.3 2차): 구성에 따라 이름과 성질이 바뀐다
+   · 특수 코어: 말벌(한국 세트 신기전 계열) 5성 — 이족이면 구미호(여우불 난사), 그 밖이면 신기전(화살비)
+   · 철벽 돌진(중장갑 바디·방패) · 연막 급습(이족·화학) · 과부하 일제 사격(그 밖의 원거리 화력) */
+function ultStyle(bot) {
+  const b = bot.b || bot, eq = (b.weapons && b.weapons[0]) || { key: b.weapon, grade: b.weaponGrade || 3 }, key = eq.key || b.weapon, grade = eq.grade || 3;
+  if (key === '말벌' && grade >= 5) return b.legs === '이족' ? '구미호' : '신기전';
+  if (b.body === '중장갑' || b.shield) return '철벽 돌진';
+  if (b.legs === '이족' || (C.weapons[key] && C.weapons[key].kind === '화학')) return '연막 급습';
+  return '과부하 일제 사격';
+}
+const ULT_STYLE_TXT = { '신기전': '화살비 일제 사격 · 특수 코어', '구미호': '여우불 난사 · 특수 코어', '과부하 일제 사격': '모든 포문을 과부하로 열어붙인다', '철벽 돌진': '장갑을 앞세워 짓밟는다', '연막 급습': '연막 속에서 기습한다' };
 function ultReady(S, who) { const a = S[who]; return !!(S.ultOn && a && !a.ultUsed && !a.dead && !S.over && S.time >= C.ult.start && (a.ultGauge || 0) >= 1 && a.ultCharge <= 0); }   // 시작 5초 뒤 + 게이지 100%(시간·카운터로 참)
 function ult(S, who) {
   if (!ultReady(S, who)) return false;
-  const a = S[who], kind = ultKind(a); a.ultUsed = true; a.ultKind = kind;
-  S.events.push({ t: S.time, type: 'ultStart', who, kind, charge: kind === '대구경' ? C.ult.charge : 0 }); S.ultFlag = true;   // ultFlag: 화면이 연출을 끼워 넣도록 계산을 잠시 멈추는 표시
+  const a = S[who], kind = ultKind(a); a.ultUsed = true; a.ultKind = kind; a.ultStyle = ultStyle(a);
+  S.events.push({ t: S.time, type: 'ultStart', who, kind, style: a.ultStyle, charge: kind === '대구경' ? C.ult.charge : 0 }); S.ultFlag = true;   // ultFlag: 화면이 연출을 끼워 넣도록 계산을 잠시 멈추는 표시
   if (kind === '대구경') { a.ultCharge = C.ult.charge; return true; }
   ultHit(S, who); return true;
 }
@@ -463,11 +488,19 @@ function ultHit(S, who) {
     mul = .4 + 1.2 * Math.min(1, st); dodge *= .7;
     }   // 쌓인 부식·고장을 터뜨림(쌓인 만큼 셈)
   else if (kind === '미사일') { mul = 1; parts = { body: .7, legs: .3 }; push = .8; }
+  // 궁극기 구성별 성질(v0.3 2차): 무기 계열(look/kind)은 모양, style은 실제 성질
+  const st = a.ultStyle;
+  if (st === '신기전') { mul = d < 10 ? 1.1 : .9; parts = { body: .45, legs: .2, weapon: .2, head: .15 }; dodge *= .35; }
+  else if (st === '구미호') { mul = 1.05; parts = { body: .5, legs: .15, weapon: .2, head: .15 }; dodge *= .55; b.t.burn = 3; }
+  else if (st === '과부하 일제 사격') { mul = 1.15; dodge *= .45; push = Math.max(push, 1.1); a.hp.body = Math.max(1, a.hp.body - a.max.body * .04); }
+  else if (st === '철벽 돌진') { const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1); a.x = b.x - ux * 1.4; a.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y - uy * 1.4));
+    const wall = Math.min(b.x - 1, C.arena - 1 - b.x, b.y - 1, (S.water || C.depth - 1) - b.y); mul = wall < 2.5 ? 1.3 : 1.05; dodge *= .35; push = 4.2 * C.knock.legMass.이족 / (b.ld.tot / 3 + (C.knock.legMass[b.b.legs] || 40)); }
+  else if (st === '연막 급습') { mul = d < 12 ? 1.2 : 1.0; dodge *= .15; }
   const dmg = base * mul * (1 - dodge); let dealt = 0;
   for (const k in parts) { const pk = k !== 'body' && b.hp[k] <= 0 ? 'body' : k; const v = dmg * parts[k] * (pk === 'body' ? 1 : b.max[pk] / b.max.body * 1.6);
     damagePart(S, b, pk, v, bw, U.gauge, null); dealt += v; }
   a.st.dealt += dealt; a.st.ult = dealt;
-  const ev = { t: S.time, type: 'ultHit', who, kind, dmg: Math.round(dealt), dodge: Math.round(dodge * 100), fin: b.dead, ax0, ay0, ax: a.x, ay: a.y, bx0: b.x, by0: b.y };
+  const ev = { t: S.time, type: 'ultHit', who, kind, style: a.ultStyle, styleTxt: ULT_STYLE_TXT[a.ultStyle] || '', dmg: Math.round(dealt), dodge: Math.round(dodge * 100), fin: b.dead, ax0, ay0, ax: a.x, ay: a.y, bx0: b.x, by0: b.y };
   if (push && !b.dead) { const ux = (b.x - a.x) / (dist(a, b) || 1), uy = (b.y - a.y) / (dist(a, b) || 1);
     b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + uy * push + (S.water && b.y > 6 ? push * .3 : 0))); ev.push = push; ev.bx = b.x; ev.by = b.y;
     if (S.water && b.y > S.water) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.fin = true; ev.drown = true; } }
@@ -475,8 +508,13 @@ function ultHit(S, who) {
 }
 /* AI의 궁극기 판단: 머리가 스스로 판단하면(3성 이상) 계열별 좋은 때를 기다리고, 1성(프로그램)은 아무 때나 씀. 라운드 끝 3초 전에는 무조건 씀 */
 function ultGood(S, who) {
-  const a = S[who], b = S[who === 'A' ? 'B' : 'A'], d = dist(a, b), k = ultKind(a);
+  const a = S[who], b = S[who === 'A' ? 'B' : 'A'], d = dist(a, b), k = ultKind(a), st = ultStyle(a);
   if (b.t.leg > 0 || b.t.head > 0 || b.hp.head <= 0 || b.hp.body < b.max.body * C.ult.ratio * .9 || a.hp.body < a.max.body * .3 || S.time > C.maxT - 3) return true;   // 마무리, 또는 내가 곧 쓰러질 것 같으면 아끼지 않음
+  if (st === '철벽 돌진') return Math.min(b.x - 1, C.arena - 1 - b.x, b.y - 1, (S.water || C.depth - 1) - b.y) < 3 && d < 14;
+  if (st === '연막 급습') return d < 13 || b.reloadT > 0;
+  if (st === '신기전') return d < 20 && !b.ld.r;
+  if (st === '구미호') return (b.corr || 0) > .05 || d < 14;
+  if (st === '과부하 일제 사격') return d < 18;
   if (k === '근접') return Math.min(b.x - 1, C.arena - 1 - b.x, b.y - 1, (S.water || C.depth - 1) - b.y) < 2.5 && d < 12;
   if (k === '소구경') return d < 6;
   if (k === '대구경') return Math.hypot(b.vx, b.vy) < .8 || b.ultCharge > 0;
@@ -560,7 +598,7 @@ function addMap(key, layout, rule) {
   return MAPS[key];
 }
 
-const API = { C, PART_KO, loadOf, makeBot, create, addMap, step, order, aiOrders, ult, ultReady, ultKind, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
+const API = { C, PART_KO, loadOf, makeBot, create, addMap, step, order, aiOrders, ult, ultReady, ultKind, ultStyle, ULT_STYLE_TXT, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

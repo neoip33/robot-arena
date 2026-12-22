@@ -147,6 +147,28 @@ check('3D 데모 전투 v0.3 — 지시 횟수·예고·카운터', () => {
   return `예고 ${tells}회 · 카운터 ${counters}회`;
 });
 
+// 5c. 전투 v0.3 2차: 구성별 궁극기 5종, 기본 교전 거리(prefMul), 편중 장착 반동 열기, 대구경 후폭풍
+check('3D 데모 전투 v0.3 2차 — 궁극기 구성·교전 거리·반동/후폭풍', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js'));
+  const mk = o => ({ legs: '이족', body: '경량', weapon: '말벌', ammo: '철갑탄', shield: null, headGrade: 3, ...o });
+  const style = b => S.ultStyle(S.create(b, mk({}), 1).A);
+  const cases = [[mk({ weapons: [{ key: '말벌', grade: 5, ammo: '철갑탄' }] }), '구미호'], [mk({ legs: '캐터필러', weapons: [{ key: '말벌', grade: 5, ammo: '철갑탄' }] }), '신기전'], [mk({ body: '중장갑' }), '철벽 돌진'], [mk({ body: '표준', shield: 'head', weapons: [{ key: '대포', grade: 3, ammo: '철갑탄' }], weapon: '대포' }), '철벽 돌진'], [mk({ body: '표준', weapons: [{ key: '대포', grade: 3, ammo: '철갑탄' }], weapon: '대포' }), '연막 급습'], [mk({ legs: '캐터필러', body: '표준', weapons: [{ key: '부식포', grade: 3 }], weapon: '부식포' }), '연막 급습'], [mk({ legs: '4족', body: '표준', weapons: [{ key: '말벌', grade: 3, ammo: '철갑탄' }] }), '과부하 일제 사격']];
+  for (const [b, want] of cases) { const got = style(b); must(got === want, `궁극기 구성 ${want} 기대했는데 ${got}`); must(S.ULT_STYLE_TXT[got], `${got} 설명 문구 없음`); }
+  // 궁극기 이벤트에 style이 실리고 구성별 궁극기가 실제로 발동하는지
+  let ev = 0; for (const [b, want] of cases) { const r = S.run(b, mk({ legs: '캐터필러', body: '중장갑', weapons: [{ key: '대포', grade: 3, ammo: '철갑탄' }], weapon: '대포' }), 17, { ult: true });
+    must(['A', 'B'].includes(r.winner), `${want} 경기 승자 이상: ${r.winner}`); const hit = r.events.find(e => e.type === 'ultHit' && e.who === 'A'); if (hit) { must(hit.style === want, `ultHit style ${hit.style}(기대 ${want})`); ev++; } }
+  must(ev > 0, '구성별 궁극기가 한 번도 발동 안 함');
+  // 편중 장착(mountOff 1) 연사 반동 열기가 차오르는지
+  const cr = S.create(mk({ body: '표준', mountOff: 1 }), mk({ body: '표준' }), 5, { ult: false }); let maxHeat = 0;
+  for (let i = 0; i < 600 && !cr.over; i++) { S.aiOrders(cr, 'B'); S.step(cr); maxHeat = Math.max(maxHeat, cr.A.recoilHeat || 0); }
+  must(maxHeat > .5, `편중 장착 연사 반동 열기가 안 오름: ${maxHeat}`);
+  // 대구경 후폭풍: 벽을 등지고 쏘면 자체 피해 이벤트
+  const cb = S.create(mk({ body: '표준', weapons: [{ key: '대포', grade: 3, ammo: '철갑탄' }], weapon: '대포' }), mk({ body: '중장갑' }), 5, { ult: false }); let bb = 0;
+  for (let i = 0; i < 600 && !cb.over; i++) { S.aiOrders(cb, 'B'); S.step(cb); }
+  bb = cb.events.filter(e => e.type === 'backblast' && e.who === 'A').length; must(bb > 0, '벽을 등진 대구경 후폭풍 이벤트가 없음');
+  return `궁극기 ${ev}회 발동 · 반동 열기 최대 ${maxHeat.toFixed(2)} · 후폭풍 ${bb}회`;
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));

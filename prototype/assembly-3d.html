@@ -615,7 +615,7 @@ const parOf=n=>n==='hand'?body.J.handR:n==='elR'?body.J.elR:n==='legs'?legs.g:bo
 const tOf=g=>({par:parName(g),pos:g.position.toArray(),rot:[g.rotation.x,g.rotation.y,g.rotation.z]});
 function putT(g,t){parOf(t.par).add(g);g.position.fromArray(t.pos);g.rotation.set(...t.rot)}
 function snapBuild(){return{legs:legKey,body:BODY,head:HEADG,headAI:HEADAI,equip:EQUIP.map(e=>({key:e.key,grade:e.grade,ammo:e.ammo||'철갑탄',t:tOf(e.g)})),shields:SHIELDS.map(tOf)}}
-function buildOf(t){const eq=t.equip.length?t.equip:[{key:'말벌',grade:3}],n=t.shields?t.shields.length:(t.shield?1:0);return{legs:t.legs,body:t.body,weapon:eq[0].key,weapons:eq.map(e=>({key:e.key,grade:e.grade,ammo:e.ammo||'철갑탄'})),ammo:eq[0].ammo||'철갑탄',shield:n?'free':null,shields:n,extra:0,headGrade:t.head,headAI:t.headAI||'무기 먼저 노림'}}
+function buildOf(t){const eq=t.equip.length?t.equip:[{key:'말벌',grade:3}],n=t.shields?t.shields.length:(t.shield?1:0),mt=eq[0]&&eq[0].t;return{legs:t.legs,body:t.body,weapon:eq[0].key,weapons:eq.map(e=>({key:e.key,grade:e.grade,ammo:e.ammo||'철갑탄'})),ammo:eq[0].ammo||'철갑탄',shield:n?'free':null,shields:n,extra:0,headGrade:t.head,headAI:t.headAI||'무기 먼저 노림',mountOff:mt&&mt.par!=='hand'?Math.min(1,Math.abs(mt.pos[0])):0}}
 const SIDE_SPOTS=[{par:'body',pos:[-.78,1.44,-.05],rot:[0,0,0]},{par:'body',pos:[-.7,.9,.15],rot:[0,0,0]},{par:'legs',pos:[-.55,.9,.1],rot:[0,0,0]}];
 function loadBuild(t){setLegs(t.legs);setBody(t.body);setHead(t.head);setHeadAI(t.headAI||'무기 먼저 노림');
  for(const e of EQUIP.slice(1))e.g.parent&&e.g.parent.remove(e.g);EQUIP.length=1;
@@ -861,6 +861,7 @@ function handleEvents(){
   else if(e.type==='broken'){float(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);shake=.5}
   else if(e.type==='reload'){float(e.who,'재장전','#ff9a1f',1)}
   else if(e.type==='counter'){float(e.who,e.txt,'#ffd21f',1);shake=.15}
+  else if(e.type==='backblast'){float(e.who,'후폭풍 막힘','#ff9a1f',1)}
   else if(e.type==='coverBroken'){shake=.2}
   else if(e.type==='order'&&e.who==='B'){float('B',e.kind+'!','#fff',1)}}}
 function arrive(f){if(!f.res||f.res==='miss')return;if(f.side&&f.side!=='정면'&&(f.res==='pen'||f.res==='bounce'||f.res==='chem'))float(f.tgt,f.side+'!','#ff9a1f',1);if(f.push>.5)float(f.tgt,'밀림','#ffb347',0);
@@ -1658,6 +1659,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
  else if(e.type==='broken'){stop3(.45);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true);B3.shake=Math.max(B3.shake,.55);if(B3.R[e.who])B3.R[e.who].reel=Math.max(B3.R[e.who].reel||0,.8)}   // 부위 파괴 경직: 0.45초 정지 + 화면 흠들림
  else if(e.type==='tell'){SND.play('ui.open',{pan:pan3(e.who),vol:.5})}
  else if(e.type==='counter'){stop3(.08);SND.play('weak',{pan:pan3(e.who),vol:.7});float3(e.who,'✦ '+e.txt,'#ffd21f',1);B3.shake=Math.max(B3.shake,.18)}
+ else if(e.type==='backblast'){float3(e.who,'후폭풍 막힘! -'+e.dmg,'#ff9a1f',1);SND.play('hit.cover',{pan:pan3(e.who),vol:.5})}
  else if(e.type==='order'&&e.who==='B'){float3('B',e.kind+'!','#fff',1);SND.play('order',{vol:.6});ord3()}
  else if(e.type==='coverBroken'&&!B3.map){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}
  else if(e.type==='ultStart'){ult3Start(e)}
@@ -1720,7 +1722,7 @@ function coverPos3(id,tg){const b=B3;if(b.map){const mc=b.map.covers[id];if(mc){
 function mapCovers3(){const b=B3;for(const c of b.S.covers){const mc=b.map.covers[c.id];if(!mc)continue;const st0=mc.stage;mc.hp=mc.def.hp*Math.max(0,c.hp)/c.max;mc.updateStage();
  if(mc.stage!==st0){mergeGroup3(mc.group);mc.group.traverse(o=>o.layers.set(L3));if(st0>=0&&b.S.time>0){if(mc.stage===3){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}else SND.play('cover.stage'+Math.min(2,mc.stage),{all:mc.stage===2});const p=mc.group.getWorldPosition(new T.Vector3());burst3(p.x,.8,p.z,mc.stage===3?40:16,'debris');phyCover3(c.id,mc);rubble3(mc,mc.stage===3?12:5);for(let i=0;i<(mc.stage===3?14:6);i++)smoke3(p.x+(Math.random()-.5)*2.4,.4+Math.random(),p.z+(Math.random()-.5)*.8,0,.7,1.8);b.shake=Math.max(b.shake,mc.stage===3?.4:.2);if(mc.stage===3)float3('A','건물 붕괴','#ff9a1f',1,p.clone().setY(2.6))}}}}
 function startRound3(){const b=B3,M=b.M;M.round++;const a=M.my[M.ia],e=M.en[M.ib];
- const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
+ const S=SIM.create({...a.build,prefMul:STANCE[a.stance||'보통']},e.build,undefined,{map:b.mapKey,ult:true});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
  b.evIdx=0;b.acc=0;b.FX=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
@@ -1744,12 +1746,13 @@ function rate3(c){if(c.skip)return 10;if(c.k==='ult')return 1;   // 궁극기 �
 /* ── 정비(라운드 사이): 교체나 수리 중 하나를 직접 고름(기획 확정). 수리는 부위 1곳, 잃은 내구도의 40%(완전히 부서진 부위는 20%).
  15초 안에 안 고르면 그대로 계속(쓰러졌으면 다음 기체). 상대는 AI가 같은 규칙으로 고름 ── */
 const PIT_T=15,PIT_PARTS=[['body','바디'],['legs','하체'],['weapon','무기'],['weapon2','무기 2'],['weapon3','무기 3'],['weapon4','무기 4'],['head','머리'],['shield','방패']];
+const STANCE={ '가깝게': .7, '보통': 1, '멀게': 1.35 };   // 반격 준비: 기본 교전 거리 배율
 function maxOf3(r){return SIM.create(r.build,r.build).A.max}
 function repair3(r,k){const mx=maxOf3(r);if(!r.hp)r.hp={...mx};const cur=r.hp[k]??mx[k],lost=mx[k]-cur;if(!(lost>0))return 0;const add=lost*(cur<=0?SIM.C.repair.broken:SIM.C.repair.ratio);r.hp[k]=cur+add;return add}
-function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M.my[M.ia],dead=cur.dead;b.pit={t:PIT_T};
+function pit3(keepT){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M.my[M.ia],dead=cur.dead;if(!keepT||!b.pit)b.pit={t:(b.pit&&keepT)?b.pit.t:PIT_T};
  // 상대 AI 정비: 쓰러졌으면 다음 기체, 바디 35% 아래면 더 성한 기체로 교체, 아니면 가장 많이 잃은 부위 수리
- const e=M.en[M.ib];let enTxt='';if(e.dead){M.ib=M.en.findIndex(r=>!r.dead);enTxt=`상대: ${M.en[M.ib].name} 출격`}else{const mx=maxOf3(e),hp=e.hp||mx,ratio=hp.body/mx.body;const alt=M.en.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ib).sort((x,y)=>{const a=(x[0].hp||maxOf3(x[0])),c=(y[0].hp||maxOf3(y[0]));return c.body/maxOf3(y[0]).body-a.body/maxOf3(x[0]).body})[0];
-  if(ratio<.35&&alt){M.ib=alt[1];enTxt=`상대: ${alt[0].name}(으)로 교체`}else{let bk=null,bl=0;for(const[k]of PIT_PARTS){if(mx[k]==null||!mx[k])continue;const l=(mx[k]-(hp[k]??mx[k]))/mx[k];if(l>bl){bl=l;bk=k}}if(bk){const a=repair3(e,bk);enTxt=`상대: ${e.name} ${PIT_PARTS.find(p=>p[0]===bk)[1]} 수리 +${Math.round(a)}`}else enTxt='상대: 그대로 계속'}}
+ const e=M.en[M.ib];let enTxt='';if(e.dead){M.ib=M.en.findIndex(r=>!r.dead);enTxt=`상대: ${M.en[M.ib].name} 출격 · ${M.en[M.ib].build.headAI||''}`}else{const mx=maxOf3(e),hp=e.hp||mx,ratio=hp.body/mx.body;const alt=M.en.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ib).sort((x,y)=>{const a=(x[0].hp||maxOf3(x[0])),c=(y[0].hp||maxOf3(y[0]));return c.body/maxOf3(y[0]).body-a.body/maxOf3(x[0]).body})[0];
+  if(ratio<.35&&alt){M.ib=alt[1];enTxt=`상대: ${alt[0].name}(으)로 교체 · ${alt[0].build.headAI||''}`}else{let bk=null,bl=0;for(const[k]of PIT_PARTS){if(mx[k]==null||!mx[k])continue;const l=(mx[k]-(hp[k]??mx[k]))/mx[k];if(l>bl){bl=l;bk=k}}if(bk){const a=repair3(e,bk);enTxt=`상대: ${e.name} ${PIT_PARTS.find(p=>p[0]===bk)[1]} 수리 +${Math.round(a)}`}else enTxt='상대: 그대로 계속'}}
  const pc=(r,k)=>{const mx=maxOf3(r),hp=r.hp||mx;return Math.round(100*Math.max(0,hp[k]??mx[k])/mx[k])};
  const swaps=M.my.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ia);
  let h=`<h3>정비 <b id="b3pitT">${PIT_T}초</b></h3><p class="sub">${dead?`${cur.name}이(가) 쓰러졌어요. 다음에 나갈 기체를 골라 주세요.`:'교체나 수리 중 하나만 고를 수 있어요. 파손은 경기 끝까지 남아요.'}</p>`;
@@ -1757,9 +1760,21 @@ function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M
  if(!dead){const mx=maxOf3(cur),hp=cur.hp||mx;const opts=PIT_PARTS.filter(([k])=>mx[k]>0&&(hp[k]??mx[k])<mx[k]-.5);
   h+=`<h4>수리 · ${cur.name}</h4><div class="row">`+(opts.length?opts.map(([k,n])=>{const c=hp[k]??mx[k],add=(mx[k]-c)*(c<=0?SIM.C.repair.broken:SIM.C.repair.ratio);return`<button data-pit="r${k}">${n} ${Math.round(100*Math.max(0,c)/mx[k])}% → ${Math.round(100*(Math.max(0,c)+add)/mx[k])}%<small>${c<=0?'완전히 부서짐: 20%만 회복':'잃은 내구도의 40% 회복'}</small></button>`}).join(''):'<span class="sub">고칠 곳이 없어요.</span>')+`</div>`;
   h+=`<div class="row" style="margin-top:10px"><button class="go" data-pit="keep">그대로 계속</button></div>`}
- h+=`<div class="en">${enTxt}</div>`;el.innerHTML=h;el.classList.add('open');SND.play('ui.open');
- el.querySelectorAll('[data-pit]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.pit));const f=el.querySelector('button');if(f)f.focus({preventScroll:true})}
-function pitPick3(v){const b=B3;if(!b||!b.pit)return;const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');b.pit=null;SND.play('ui.click');
+ h+=`<div class="en">${enTxt}</div>`;
+ // 반격 준비(공짜): 상대 다음 기체를 본 뒤 탄종 전환·기본 교전 거리 변경
+ const ammoNow=cur.build.weapons.map(w=>w.ammo||'철갑탄').join(' · ');
+ h+=`<h4>반격 준비 · ${cur.name} <small style="color:var(--mu);font-weight:400">상대를 보고 정하는 공짜 준비</small></h4><div class="row">`
+  +`<button data-prep="ammo">탄종: ${ammoNow}<small>철갑탄 ↔ 고폭탄 (화학 무기 제외)</small></button>`
+  +Object.keys(STANCE).map(s=>`<button data-prep="stance:${s}" class="${(cur.stance||'보통')===s?'on':''}">${s}<small>기본 교전 거리 ×${STANCE[s]}</small></button>`).join('')+`</div>`;
+ el.innerHTML=h;el.classList.add('open');SND.play('ui.open');
+ el.querySelectorAll('[data-pit]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.pit));el.querySelectorAll('[data-prep]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.prep));const f=el.querySelector('button');if(f)f.focus({preventScroll:true})}
+function pitPick3(v){const b=B3;if(!b||!b.pit)return;const M=b.M,el=document.getElementById('b3pit');
+ if(v&&v[0]==='p'){   // 반격 준비: 창을 닫지 않고 바로 바꿈
+  const cur=M.my[M.ia];SND.play('ui.click');
+  if(v==='pammo'){for(const w of cur.build.weapons)if((SIM.C.weapons[w.key]||{}).kind!=='화학')w.ammo=(w.ammo||'철갑탄')==='철갑탄'?'고폭탄':'철갑탄';for(const e of cur.spec.equip||[])e.ammo=(e.ammo||'철갑탄')==='철갑탄'?'고폭탄':'철갑탄';toast3(`${cur.name} 탄종 → ${cur.build.weapons.map(w=>w.ammo||'철갑탄').join(' · ')}`)}
+  else if(v.startsWith('pstance:')){cur.stance=v.slice(8);toast3(`${cur.name} 기본 교전 거리 → ${cur.stance}(×${STANCE[cur.stance]})`)}
+  pit3(true);return }
+ el.classList.remove('open');b.pit=null;SND.play('ui.click');
  if(v&&v[0]==='s'){M.ia=+v.slice(1)}else if(v&&v[0]==='r'){const k=v.slice(1),a=repair3(M.my[M.ia],k);toast3(`${M.my[M.ia].name} ${PIT_PARTS.find(p=>p[0]===k)[1]} 수리 +${Math.round(a)}`)}
  nextRound3()}
 function pitTick3(dt){const b=B3;if(!b.pit)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
@@ -1780,22 +1795,22 @@ function roundOver3(){const b=B3,M=b.M,S=b.S;for(const c of S.covers)M.coverHp[c
  대구경은 1.5초 서서 조준(그동안 계산이 돌아 상대가 움직이면 덜 맞음): 컷인 → 조준선 → 맞을 때 두 번째 연출 ══════ */
 const ULT_CUT=.8,ULT_NAME={근접:'돌진 강타',소구경:'탄막',대구경:'조준 포격',미사일:'유도 일제 사격',화학:'속성 폭발'},ULT_ELEM={화염:'화마',전기:'천벌',부식:'역병',빙결:'빙하기'};
 function ultElem3(w){const S=B3.S,B=S[w],R=B3.R[w];const gi=Math.max(0,B.guns.findIndex(g=>B.hp[g.part]>0));const k=(R.spec.equip[gi]||{}).key;return(SIM.C.weapons[k]||{}).elem||'부식'}
-function ultName3(w,kind){if(kind==='화학'){const el=ultElem3(w);return{name:ULT_ELEM[el]||'속성 폭발',sub:'속성 폭발 · '+el}}return{name:ULT_NAME[kind]||'궁극기',sub:{근접:'벽으로 몰아붙이는 일격',소구경:'붙어서 쏟아붓는 연사',대구경:'멈춘 상대를 꿰뚫는 한 발',미사일:'피하기 어려운 유도탄'}[kind]||''}}
+function ultName3(w,kind,style){if(style&&SIM.ULT_STYLE_TXT[style])return{name:style,sub:SIM.ULT_STYLE_TXT[style]};if(kind==='화학'){const el=ultElem3(w);return{name:ULT_ELEM[el]||'속성 폭발',sub:'속성 폭발 · '+el}}return{name:ULT_NAME[kind]||'궁극기',sub:{근접:'벽으로 몰아붙이는 일격',소구경:'붙어서 쏟아붓는 연사',대구경:'멈춘 상대를 꿰뚫는 한 발',미사일:'피하기 어려운 유도탄'}[kind]||''}}
 function ultDur3(c){return(c.noCut?0:ULT_CUT)+(c.hit?(c.hit.fin?3.6:2.0):0)}
 function ultHold3(){const c=B3&&B3.cine;return!!(c&&c.k==='ult'&&c.hit&&!c.fired.boom)}
-function ultBtn3(){const el=document.getElementById('b3ult'),b=B3;if(!b||!b.S){el.disabled=true;el.classList.remove('rdy');return}const S=b.S,a=S.A,nm=ULT_NAME[SIM.ultKind(a)]||'궁극기';let txt,rdy=false;
+function ultBtn3(){const el=document.getElementById('b3ult'),b=B3;if(!b||!b.S){el.disabled=true;el.classList.remove('rdy');return}const S=b.S,a=S.A,nm=SIM.ultStyle(a);let txt,rdy=false;
  if(a.ultCharge>0)txt='조준 중…';else if(a.ultUsed)txt='궁극기 사용함';else if(S.over||a.dead)txt='궁극기';else if(S.time<SIM.C.ult.start||(a.ultGauge||0)<1)txt=`궁극기 ${Math.round(Math.min(1,a.ultGauge||0)*100)}%`;else{txt='궁극기 · '+nm;rdy=true}
  el.textContent=txt;const ok=rdy&&!b.cine&&!b.result;if(ok&&!b.ultRdy){b.ultRdy=true;SND.play('ult.ready')}el.disabled=!ok;el.classList.toggle('rdy',ok)}
 function useUlt3(){const b=B3;if(!b||b.cine||b.result||!b.S||b.S.over)return;if(SIM.ult(b.S,'A')){events3();ultBtn3()}}
 function ult3Start(e){const b=B3;b.S.ultFlag=false;SND.play('ult.cutin');SND.duck(.35);if(e.charge)SND.play('ult.charge',{delay:.5});const who=e.who==='A'?(Math.random()<.15?'ok':'sol'):'maru';
- const line=BK_MODE!=='끄기'?bkPick(who,'ultimate'):null;const c={k:'ult',w:e.who,kind:e.kind,charge:e.charge>0,hit:null,who,line:line&&line.txt,nm:ultName3(e.who,e.kind)};
+ const line=BK_MODE!=='끄기'?bkPick(who,'ultimate'):null;const c={k:'ult',w:e.who,kind:e.kind,style:e.style,charge:e.charge>0,hit:null,who,line:line&&line.txt,nm:ultName3(e.who,e.kind,e.style)};
  b.hc=null;b.Q.unshift(c);if(!b.cine)nextCine3()}
 function ult3Hit(e){const b=B3;b.S.ultFlag=false;const tw=e.who==='A'?'B':'A',RA=b.R[e.who],RT=b.R[tw];
  // 계산은 이미 돌진·밀림을 끝냈으므로, 그림은 원래 자리에서 시작해 연출 안에서 옮겨 감
- if(e.kind==='근접'){const[x0,z0]=w3(e.ax0,e.ay0),[x1,z1]=w3(e.ax,e.ay);RA.dx=x0-x1;RA.dz=z0-z1}
+ if(e.kind==='근접'||e.style==='철벽 돌진'){const[x0,z0]=w3(e.ax0,e.ay0),[x1,z1]=w3(e.ax,e.ay);RA.dx=x0-x1;RA.dz=z0-z1}
  if(e.push){const[x0,z0]=w3(e.bx0,e.by0),[x1,z1]=w3(e.bx,e.by);RT.dx=x0-x1;RT.dz=z0-z1}
  const c=b.cine;if(c&&c.k==='ult'&&c.w===e.who&&!c.hit&&!c.charge){c.hit=e;c.dur=ultDur3(c);return}
- const n={k:'ult',w:e.who,kind:e.kind,hit:e,noCut:true,nm:ultName3(e.who,e.kind)};b.Q.unshift(n);if(!b.cine)nextCine3()}
+ const n={k:'ult',w:e.who,kind:e.kind,style:e.style,hit:e,noCut:true,nm:ultName3(e.who,e.kind,e.style)};b.Q.unshift(n);if(!b.cine)nextCine3()}
 function ultEnd3(c){const b=B3;SND.duck(1);b3cv.style.filter='';b.slow=1;if(c.hit&&!c.fired.boom)ultBoom3(c);for(const w of['A','B']){const R=b.R[w];if(R){R.kb.x+=R.dx;R.kb.z+=R.dz||0;R.dx=0;R.dz=0}}}
 // 무기별 폭발: 근접=베기 호, 소구경=쏟아지는 예광탄, 대구경=관통 광선과 충격파, 화학=속성 구름, 미사일=연속 폭발
 function ultBoom3(c){const b=B3,e=c.hit,tw=c.w==='A'?'B':'A',RA=b.R[c.w],RT=b.R[tw];c.fired.boom=1;b3cv.style.filter='';
@@ -1811,6 +1826,13 @@ function ultBoom3(c){const b=B3,e=c.hit,tw=c.w==='A'?'B':'A',RA=b.R[c.w],RT=b.R[
   for(let i=0;i<24;i++)part3(P3A,{x:tp.x,y:tp.y,z:tp.z,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,vz:(Math.random()-.5)*4,g:0,t:0,life:.5,size:.25,col})}
  else{for(let i=0;i<8;i++){const b0=B3;setTimeout(()=>{if(B3===b0)boom3(tp.x+(Math.random()-.5)*2,tp.y+(Math.random()-.4)*1.6,tp.z+(Math.random()-.5)*.8,.9*s,'미사일')},i*55)}}
  b.shake=fin?.9:.6;if(e.drown){const p=RT.mirror.position;for(let i=0;i<60;i++){const a=Math.random()*6.28;part3(P3A,{x:p.x+(Math.random()-.5),y:.2,z:p.z+.3,vx:Math.cos(a)*1.5,vy:3+Math.random()*5,vz:Math.sin(a)*1.2,g:9,t:0,life:1.2,size:.25,col:COLS.blue})}}
+ // 궁극기 구성별 추가 연출: 연막 급습·과부하 일제 사격·구미호 여우불·신기전 화살비·철벽 돌진 흙먼지
+ const stl=c.style||e.style;
+ if(stl==='연막 급습'){for(let i=0;i<60;i++){const a=Math.random()*6.28,r=Math.random();part3(P3S,{x:tp.x,y:1.2+Math.random()*2,z:tp.z+.4,vx:Math.cos(a)*r*3.4,vy:.4+Math.random()*1.2,vz:Math.sin(a)*r*2,g:0,t:0,life:1.4+Math.random(),size:.7,grow:1.8,col:[[.62,.72,.66],[.28,.34,.32]],a:.6})}light3(tp,0x9fe8c8,30,.4)}
+ else if(stl==='과부하 일제 사격'){for(let i=0;i<4;i++){const b0=B3;setTimeout(()=>{if(B3===b0)boom3(tp.x+(Math.random()-.5)*1.8,tp.y+(Math.random()-.3)*1.4,tp.z+(Math.random()-.5)*.7,1.0*s,'소구경')},120+i*110)}for(let i=0;i<30;i++)part3(P3A,{x:mz.x,y:mz.y,z:mz.z,vx:dir*(6+Math.random()*8),vy:(Math.random()-.5)*4,vz:(Math.random()-.5)*2,g:0,t:0,life:.4,size:.3,col:COLS.fire})}
+ else if(stl==='구미호'){for(let i=0;i<70;i++){const a=Math.random()*6.28,u=Math.random();part3(P3A,{x:tp.x+(Math.random()-.5)*1.4,y:.6+Math.random()*2.4,z:tp.z+.4,vx:Math.cos(a)*u*3.6,vy:1.2+Math.random()*2.2,vz:Math.sin(a)*u*2.2,g:-1.5,t:0,life:.7+Math.random()*.5,size:.34,grow:-.3,col:[[1,.95,.7],[1,.42,.12]],a:.95})}light3(tp,0xff8a3a,55,.6);for(let i=0;i<16;i++){const a=i/16*6.28;part3(P3A,{x:tp.x+Math.cos(a)*1.5,y:1.4+Math.sin(a)*1.5,z:tp.z+.5,vx:Math.cos(a)*1.2,vy:Math.sin(a)*1.2,vz:0,g:0,t:0,life:.8,size:.35,col:[[1,.98,.85],[1,.6,.2]]})}}
+ else if(stl==='신기전'){for(let i=0;i<46;i++){const a=-1.2+Math.random()*2.4,x0=tp.x+Math.sin(a)*2.6,y0=9.5,z0=tp.z+.5+Math.cos(a)*1.4;part3(P3A,{x:x0,y:y0,z:z0,vx:(tp.x-x0)/.28,vy:(tp.y+.3-y0)/.28,vz:(tp.z+.3-z0)/.28,g:0,t:0,life:.3,size:.3,col:[[1,.98,.8],[1,.62,.16]]})}light3(tp,0xffe08a,40,.4)}
+ else if(stl==='철벽 돌진'){for(let i=0;i<40;i++){const a=i/40*6.28;part3(P3S,{x:tp.x+Math.cos(a)*.5,y:.25,z:tp.z+Math.sin(a)*.3,vx:Math.cos(a)*4.2,vy:.3,vz:Math.sin(a)*2.2,g:0,t:0,life:1,size:.55,grow:1.7,col:[[.72,.74,.78],[.4,.42,.46]],a:.5})}b.shake=Math.max(b.shake,.95)}
  for(const w of['A','B'])damage3(w);hud3()}
 // 카메라와 단계별 움직임
 function ultCam3(c,dt,K,std){const b=B3,tw=c.w==='A'?'B':'A',RA=b.R[c.w],RT=b.R[tw];const once=(k,t)=>{if(c.t>=t&&!c.fired[k]){c.fired[k]=1;return true}return false};
