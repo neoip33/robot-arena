@@ -98,7 +98,7 @@ const C = {
   engage: { 소구경: .5, 대구경: .65, 화학: .6, 미사일: .6 },
   boom: { aiDelay: 1, v: 13, legless: .35, reach: .8, r: 4, maxT: 12, dmgK: 1, min: 80, shock: .3 },
   corner: { minSize: 4, gap: .6, pref: .8, reachWide: 30 },   // 건물 모서리 숨기: 긴 변 4m 이상 건물만, 모서리에서 .6m 바깥, 거리 점수 .8배(가운데 뒤보다 모서리를 먼저), 넓은 맵(폭 100m 이상)은 30m 안 모서리까지
-  move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, hide: .9, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: 0 },
+  move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, hide: .9, hideMax: 3, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: 0 },
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
     pat: { every: [7, 9], first: [3.5, 5.5], tell: 2, gap: 2.5, mag: 2, rush: 1, rushV: 13, rushDmg: 2, burst: 1.5, retreat: 2 },
@@ -533,8 +533,9 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (a.peekT > 0) { a.peekT -= dt; const pa = toE + Math.PI / 2 * a.zdir; gx += Math.cos(pa) * M.peekOut; gy += Math.sin(pa) * M.peekOut; mode = '엄폐 사격';
       if (Math.hypot(gx - a.x, gy - a.y) < .8) a.peekT = Math.min(a.peekT, M.peekStay); }
     else { const pa = toE + Math.PI / 2; const sw = Math.sin(S.time * M.swayW + (a.dir > 0 ? 0 : 1.7)) * M.sway; gx += Math.cos(pa) * sw; gy += Math.sin(pa) * sw; }   // 숨은 동안에도 엄폐물 뒤에서 좌우로 자리를 바꿈
-    if (!(a.peekT > 0) && Math.hypot(gx - a.x, gy - a.y) < 1.2 + M.sway) { a.hideT = (a.hideT || 0) + dt; if (a.hideT > M.hide) { a.hideT = 0; a.peekT = M.peek; if (!a.corner && S.R() < .5) a.zdir *= -1; } } }
-  else { a.hideT = 0; a.peekT = 0; }
+    if (!(a.peekT > 0)) a.hideAll = (a.hideAll || 0) + dt;   // 숨을 자리에 못 닿아도(상대가 움직여 자리가 바뀜·다리 파손) hideMax초 지나면 나와 쏨(개발 4팀 2탄 점검)
+    if (!(a.peekT > 0) && (Math.hypot(gx - a.x, gy - a.y) < 1.2 + M.sway || a.hideAll > M.hideMax)) { a.hideT = (a.hideT || 0) + dt; if (a.hideT > M.hide || a.hideAll > M.hideMax) { a.hideAll = 0; a.hideT = 0; a.peekT = M.peek; if (!a.corner && S.R() < .5) a.zdir *= -1; } } }
+  else { a.hideT = 0; a.peekT = 0; a.hideAll = 0; }
   a.mode = mode;
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
   // 속도 = 목표 쪽 + 옆걸음(회피)
