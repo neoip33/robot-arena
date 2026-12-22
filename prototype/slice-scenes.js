@@ -21,7 +21,7 @@ export const SCENE_CSS = `
 .sc.scout .hd{position:absolute;left:0;right:0;top:0;padding:26px 40px 70px;background:radial-gradient(ellipse 44% 100% at 0 0,rgba(8,13,21,.95) 35%,rgba(8,13,21,0))}.sc.scout .hd small{font-size:14px;color:#8aa0b4}.sc.scout .hd h2{margin:2px 0 0;font:400 44px/1.15 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff}.sc.scout .hd p{margin:6px 0 0;font-size:16px;word-break:keep-all}
 .sc.scout .ft{min-height:206px;grid-template-columns:repeat(3,1fr) 316px;padding:18px 40px 26px}.sc.scout .e{padding:0 22px;border-left:1px solid #2c4a63}.sc.scout .e:first-child{padding-left:0;border:0}
 #b3end .sc .e h3{margin:0;font:600 19px/1.35 'IBM Plex Sans KR',sans-serif;letter-spacing:0;color:#ff8a7c}.sc.scout .e p{margin:6px 0 0;font-size:14px;line-height:1.55;word-break:keep-all}.sc.scout .e p.w{margin-top:8px;color:#f2b134}
-.sc.scout .a{padding-left:26px;border-left:1px solid #2c4a63}.sc table{border-collapse:collapse;width:100%;font-size:14px}.sc td,.sc th{padding:5px 0;text-align:center;font-weight:400;color:#8aa0b4}.sc td:first-child,.sc th:first-child{text-align:left;color:#e3ecf4}.sc td.y{color:#5fd39a;font-weight:600}.sc td.x{color:#ff6a5a;font-weight:600}.sc tr+tr td{border-top:1px solid rgba(44,74,99,.6)}
+.sc.scout .a{padding-left:26px;border-left:1px solid #2c4a63}.sc table{border-collapse:collapse;width:100%;font-size:14px}.sc td,.sc th{padding:5px 0;text-align:center;font-weight:400;color:#8aa0b4}.sc td:first-child,.sc th:first-child{text-align:left;color:#e3ecf4}.sc td.y{color:#5fd39a;font-weight:600}.sc td.x{color:#ff6a5a;font-weight:600}.sc td.m{color:#f2b134;font-weight:600}.sc.scout p.nt{margin:6px 0 0;font-size:12px;line-height:1.45;color:#8aa0b4;word-break:keep-all}.sc tr+tr td{border-top:1px solid rgba(44,74,99,.6)}
 .sc .bt{display:flex;gap:8px;margin-top:14px}.sc .bt button{flex:1}
 @media (max-width:900px){.sc .bg{bottom:auto;height:56%}.sc.end .tt{padding:26px 14px 40px}.sc.end .tt h2{font-size:48px}.sc.end .tt p{font-size:15px}
 .sc.end .ft{grid-template-columns:1fr;align-content:space-between;gap:12px;padding:18px 20px 30px;overflow:auto}.sc.end .m{font-size:15px;padding:0}.sc.end .m span{min-height:26px}.sc.end .n{border-left:0;border-top:1px solid #2c4a63;padding:12px 0 0}.sc.end .n b{font-size:22px}
@@ -58,9 +58,10 @@ function shoot(RA, shot, specs, team, looks) {
 const mix = (bg, bot) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); if (bot) g.drawImage(bot, 0, 0); return c; };
 const safeShoot = (...a) => { try { return shoot(...a); } catch (e) { console.warn('사이 장면 기체를 그리지 못함', e); return a[4].map(() => null); } };   // 그림이 안 돼도 다음 버튼은 눌려야 함
 
-export const scoutHTML = (name, line, foes, rows) => `<div class="sc scout"><div class="bg"></div><div class="hd"><small>다음 상대 정찰</small><h2>${name}</h2><p>${line}</p></div>
+export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무기, 정면, 옆, 뒤], 값 2=뚫림 1=가까이서만 0=막힘 */
+  `<div class="sc scout"><div class="bg"></div><div class="hd"><small>다음 상대 정찰</small><h2>${name}</h2><p>${line}</p></div>
 <div class="ft">${foes.map(f => `<div class="e"><h3>${f.n}</h3><p>${f.l}</p><p class="w">${f.w}</p></div>`).join('')}
-<div class="a"><table><tr><th>내 무기가 뚫는 곳</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${y ? 'y' : 'x'}">${y ? '뚫림' : '막힘'}</td>`).join('')}</tr>`).join('')}</table>
+<div class="a"><table><tr><th>내 무기가 뚫는 곳</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y'][y]}">${['막힘', '가까이서만', '뚫림'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
 <div class="bt"><button data-a="garage">조립 고치기</button><button class="go" data-a="sortie">출격</button></div></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 export async function scoutScene(be, RA, specs) {
   const root = be.querySelector('.sc'), bg = await load('scout').catch(() => null); if (!bg || !root.isConnected) return;

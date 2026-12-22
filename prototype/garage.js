@@ -120,7 +120,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
   }
-  const specOf = r => ({ legs: codeLegs(BY[r.legs].type), body: BY[r.body].type, head: 1, equip: r.weps.map(w => ({ key: w.name, at: w.at || null })), parts: { legs: r.legs, body: r.body, head: r.head }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
+  const specOf = r => ({ legs: codeLegs(BY[r.legs].type), legsKo: BY[r.legs].type, body: BY[r.body].type, head: 1, equip: r.weps.map(w => ({ key: w.name, at: w.at || null })), parts: { legs: r.legs, body: r.body, head: r.head }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
   const R_ = (legs, body, head, ...weps) => ({ legs, body, head, weps: weps.map(n => ({ name: n, ammo: '철갑탄' })) });
   const DEF0 = [R_('랩터', '두정갑', '도깨비', '석궁'), R_('눈사태', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷')];
   const ENEMIES0 = {
@@ -468,12 +468,17 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   if (SLICE) addEventListener('keydown', e => { const be = $('b3end'); if (!be.classList.contains('open') || e.repeat) return; const q = /^[1-3]$/.test(e.key) ? be.querySelectorAll('[data-b]')[+e.key - 1] : e.key === 'Enter' ? (document.activeElement && be.contains(document.activeElement) ? null : be.querySelector('.go')) : /^[gGㅎ]$/.test(e.key) ? be.querySelector('[data-a=garage]') : null; if (q) { e.preventDefault(); e.stopImmediatePropagation(); q.click(); } });
   // 다음 상대 정찰(보급 뒤): 상대 셋의 모습과 무장, 내 무기가 뚫는 곳만 보여 줌. 정답 조립은 알려 주지 않음
   const FOE = { 판1: ['셋 다 이족입니다. 빠르지만 관제 모듈이 둔합니다.', ['빠르게 다가와 쏩니다', '빠르게 다가와 쏩니다', '하중을 넘겨 느립니다']], 판2: ['셋 다 캐터필러입니다. 느리고, 정면만 두껍습니다.', ['과열 김이 오르면 포가 멈춥니다', '무기가 둘이라 한쪽을 부숴도 계속 쏩니다', '포가 둘이지만 느리고, 머리 판단이 1단계입니다']], 판3: ['기함은 내 카운터를 읽습니다.', ['느리지만 붙으면 탄을 쏟아냅니다', '빠르게 돌아 옆을 노립니다', '머리 판단이 5단계입니다']] };
-  if (AIM) Object.assign(FOE, TXT.scout);
+  if (AIM) Object.assign(FOE, window.S2 ? TXT.scout2 : TXT.scout);
   function showScout() {
-    bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[SB].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => r.weps.map(w => w.name)))];
-    const arm = r => { const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '다총열'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
+    bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[SB].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => gunsOf(r).map(w => w.name)))];
+    const arm = r => { if (window.S2) { const n = r.weps.map(w => w.name); return `${r.legs} · ${n.length > 1 && n[0] === n[1] ? n[0] + ' 두 문' : n.join(' + ')} · ${r.head}`; }
+      const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '다총열'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
     const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 특수탄 보급을 골랐으면 그 값으로
-    const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n, pen(n) >= b.정면_유효_mm, pen(n) >= b.측면_mm, pen(n) >= b.후면_mm])));
+    // 2탄은 실제로 싸우는 거리(약 40m)로 계산. 전투와 같은 식: 거리에 따라 줄어든 관통 ≥ 정면 장갑 × 방향 배율. 10m 안에서만 뚫리면 '가까이서만'
+    const penAt = (n, d) => { const w = SIM.C.weapons[n], t = Math.min(1, d / w.range), sp = S.bonus === '탄약' && n === SM ? A.초경심탄.near : [1, 1]; return (w.pen[0] + (w.pen[1] - w.pen[0]) * t) * (sp[0] + (sp[1] - sp[0]) * t); };
+    const cells = n => window.S2 ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return penAt(n, 40) >= a ? 2 : penAt(n, 10) >= a ? 1 : 0; }) : [b.정면_유효_mm, b.측면_mm, b.후면_mm].map(a => pen(n) >= a ? 2 : 0);
+    const sh = window.S2 ? E.team.map((r, i) => r.weps.some(w => isSh(w.name)) && E.names[i]).filter(Boolean) : [], note = window.S2 ? `40m 거리 기준${sh.length ? ` · ${sh.join(', ')}의 정면은 방패가 일부 막습니다` : ''}` : '';
+    const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n, ...cells(n)]), note));
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=sortie]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
     P3.needToon(E.team.flatMap(partsOf)).then(() => scoutScene(be, RA, E.team.map(r => ({ ...specOf(r), livery: LIVERY[S.enemy] })))).catch(() => {});
