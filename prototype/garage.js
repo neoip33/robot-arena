@@ -62,7 +62,16 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   // 지연 로딩: 부품 목록만 받고, 지금 보이는 1호 기체의 부품 GLB만 먼저(약 1MB). 나머지는 화면이 뜬 뒤 뒤에서 받음
   await RA.loadParts3D([]);
   const P3 = RA.P3, BY = P3.by;
-  if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice .sub,body.slice details.dev,body.slice .note{display:none}'; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
+  const TITLE_CSS = `#gTitle{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(10,20,34,.55),rgba(6,12,22,.94) 70%);backdrop-filter:blur(3px);color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif}
+#gTitle.on{display:grid;animation:tIn .35s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}
+#gTitle .tbox{width:min(560px,calc(100% - 32px));padding:34px 36px 28px;border:1px solid #2a4a66;border-radius:8px;background:rgba(10,20,34,.82);box-shadow:0 0 0 1px rgba(95,224,208,.08),0 20px 60px rgba(0,0,0,.5);text-align:center}
+#gTitle .kick{margin:0;color:#5fe0d0;letter-spacing:.2em;font-size:13px}#gTitle h1{margin:6px 0 10px;font-size:46px;letter-spacing:.06em;font-weight:700}#gTitle h1 b{color:#f2b134}
+#gTitle .lore{margin:0 0 18px;color:#b8c8d8}#gTitle .route{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 22px}
+#gTitle .route li{flex:1;padding:8px 4px;border:1px solid #22384f;border-radius:5px;color:#7f93a8;font-size:14px}#gTitle .route li span{display:block;font-size:11px;letter-spacing:.1em}
+#gTitle .route li.now{border-color:#f2b134;color:#f2b134}#gTitle .route li.done{border-color:#2e6b63;color:#5fe0d0}
+#gTitle .start{min-width:220px;height:52px;border:0;border-radius:6px;background:#f2b134;color:#0c131d;font:700 18px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#gTitle .start:hover{filter:brightness(1.08)}
+#gTitle .thint{margin:16px 0 0;color:#7f93a8;font-size:12px}@media (max-width:500px){#gTitle .tbox{padding:26px 18px 22px}#gTitle h1{font-size:36px}}`;
+  if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
   // ── 부품 수치 → 전투 계산 단위 ──
@@ -123,7 +132,18 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
 <div class="g-bot"><div class="grp"><span class="lab">${SLICE ? '작전' : '상대'}</span><span id="gEn" class="grp"></span></div><div class="grp"><span class="lab">경기장</span><span id="gMap" class="grp"></span></div><span class="msg" id="gMsg"></span><div class="grp"><button id="gAsm" title="하체부터 소켓 축을 따라 결합하는 조립 연출(약 5초)">기체 확정</button><button id="gSave" title="지금 기체를 설계도 파일(JSON)로 저장">설계도 저장</button><button id="gLoad" title="설계도 파일 불러오기">불러오기</button><input type="file" id="gFile" accept=".json,application/json" hidden></div><button class="go" id="gGo">출전!</button></div><button id="gSkip" style="position:fixed;right:18px;top:64px;display:none;min-height:40px;padding:0 16px;border:1px solid #f2b134;border-radius:4px;background:#0a1422d0;color:#f2b134;z-index:4">건너뛰기 ▶</button>`;
   document.body.appendChild(G);
   const $ = id => document.getElementById(id);
-  $('gHome').onclick = () => { if (window.RA_CLIENT) window.RA_CLIENT.home(); else location.href = '../index.html'; };
+  $('gHome').onclick = () => { if (SLICE) return title(); if (window.RA_CLIENT) window.RA_CLIENT.home(); else location.href = '../index.html'; };
+  // 체험판 첫 화면: 제목·한 줄 배경·시작 (뒤에 조립 화면이 흐리게 보임)
+  function title() {
+    let t = $('gTitle'); if (!t) { t = document.createElement('div'); t.id = 'gTitle'; document.body.appendChild(t); }
+    const n = S.cleared || 0, ks = Object.keys(ENEMIES);
+    t.innerHTML = `<div class="tbox"><p class="kick">체험판 · 서울 탈환</p><h1>로봇 <b>투기장</b></h1>
+<p class="lore">AI가 점령한 서울. 기체 세 대를 직접 조립해 도심을 되찾으세요.</p>
+<ol class="route">${ks.map((k, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}">${ENEMIES[k].name}</li>`).join('')}</ol>
+<button class="start" id="gStart">${n ? (n >= ks.length ? '다시 도전' : '이어서 · 판' + (n + 1)) : '시작'}</button>
+<p class="thint">조립 → 출격 → 3대 전멸전. 전투 중엔 전술 명령과 궁극기만 직접 눌러요.</p></div>`;
+    t.classList.add('on'); $('gStart').onclick = () => { t.classList.remove('on'); if (n >= ks.length) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } };
+  }
 
   // 3D 미리보기
   const cv = $('gcv'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -397,7 +417,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
+  renderAll(); ld.remove(); if (SLICE && !/[?&]notitle/.test(location.search)) title(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
   // 화면이 뜬 뒤 뒤에서: 우리 팀 나머지 → 고른 상대 팀 → 남은 부품 전부
   P3.loadAll([...S.team.flatMap(partsOf), ...ENEMIES[S.enemy].team.flatMap(partsOf)]).then(() => { window.__partsAll = true; });
   window.__gspec = i => specOf(S.team[i]); window.__gcam = (y, p, d) => { yaw = y; pitch = p; dist = d; auto = false; }; window.__garageReady = true;

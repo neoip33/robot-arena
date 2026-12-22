@@ -113,6 +113,11 @@ async function sliceCheck(page, errs) {
   if (!r.std) errs.push('체험판 부품 목록에 예전 부품이 섞임');
   const bad = r.sock.filter(s => s.d > .001); if (bad.length || r.sock.length < 2) errs.push('체험판 결합 오차: ' + JSON.stringify(r.sock));
   if (!(r.gx[0] * r.gx[1] < 0)) errs.push('체험판 포 2문이 양쪽에 붙지 않음: ' + JSON.stringify(r.gx));
+  // 첫 화면(제목)이 떠 있어야 하고, 시작을 누르면 닫혀야 함
+  if (!(await page.locator('#gTitle.on #gStart').isVisible().catch(() => false))) errs.push('체험판 첫 화면(제목)이 안 뜸');
+  await page.screenshot({ path: path.join(OUT, `slice-title-${page.viewportSize().width}.png`) });
+  await page.click('#gStart').catch(() => {});
+  if (await page.locator('#gTitle.on').isVisible().catch(() => false)) errs.push('체험판 첫 화면 시작 버튼이 안 닫힘');
   // 출전 → 3D 전투가 열리고 몇 초 돌아가는지(끝까지는 3D 조립 화면 검사가 봄)
   await page.click('#gGo');
   if (!(await page.locator('#b3d').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push('체험판 출전 뒤 3D 전투가 열리지 않음'); return; }

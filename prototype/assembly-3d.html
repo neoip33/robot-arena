@@ -2089,7 +2089,7 @@ function autoQual3(dt){const b=B3;if(!AUTOQ3)return;const a=b.aq||(b.aq={n:0,t:0
  if(QUAL3==='높음'){setQual3('보통');toast3(`화면이 끊겨서(${Math.round(fps)}장/초) 화질을 '보통'으로 낮췄어요`)}
  else if(QUAL3==='보통'){setQual3('낮음');toast3(`화면이 끊겨서(${Math.round(fps)}장/초) 화질을 '낮음'으로 낮췄어요`)}
  else if(b.ren.getPixelRatio()>1){b.ren.setPixelRatio(1);resize3D();toast3('화면이 끊겨서 해상도를 낮췄어요')}}
-function toast3(s){B3.toast={s,t:0}}
+function toast3(s){if(document.body.classList.contains('slice')&&/화질|해상도/.test(s))return;B3.toast={s,t:0}}   // 체험판: 화질 자동 조절은 조용히
 
 function tick3D(now){if(!B3)return;if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=window.__b3hold?0:Math.min(.1,(now-b.last)/1000);b.last=now;b.t+=dt;
  let ov=null,c=b.cine;
