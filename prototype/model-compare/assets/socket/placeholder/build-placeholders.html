@@ -1,0 +1,94 @@
+<!DOCTYPE html><html><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const MAT={
+ paint:new T.MeshStandardMaterial({name:'paint',color:new T.Color().setRGB(0.11,0.15,0.26,T.SRGBColorSpace),metalness:0.2,roughness:0.6}),
+ metal:new T.MeshStandardMaterial({name:'metal',color:new T.Color().setRGB(0.30,0.32,0.35,T.SRGBColorSpace),metalness:0.75,roughness:0.5}),
+ dark:new T.MeshStandardMaterial({name:'dark',color:new T.Color().setRGB(0.07,0.08,0.09,T.SRGBColorSpace),metalness:0.5,roughness:0.6}),
+ amber:new T.MeshStandardMaterial({name:'amber',color:new T.Color().setRGB(0.85,0.5,0.1,T.SRGBColorSpace),metalness:0.1,roughness:0.6}),
+ cyan:new T.MeshStandardMaterial({name:'cyan_glow',color:new T.Color().setRGB(0.1,0.3,0.35,T.SRGBColorSpace),emissive:new T.Color().setRGB(0.25,0.85,1.0,T.SRGBColorSpace),emissiveIntensity:1.5}),
+ lens:new T.MeshStandardMaterial({name:'lens_glow',color:new T.Color().setRGB(0.3,0.15,0.03,T.SRGBColorSpace),emissive:new T.Color().setRGB(1.0,0.55,0.15,T.SRGBColorSpace),emissiveIntensity:1.2,roughness:0.2})};
+// 노드마다 재질별로 합쳐 그리기 횟수 줄이기
+class G{constructor(name){this.node=new T.Group();this.node.name=name;this.parts={}}
+ add(geo,mat,p=[0,0,0],r=[0,0,0]){const m=new T.Matrix4().compose(new T.Vector3(...p),new T.Quaternion().setFromEuler(new T.Euler(...r)),new T.Vector3(1,1,1));const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);(this.parts[mat]=this.parts[mat]||[]).push(g);return this}
+ box(w,h,d,mat,p,r,rad=0.012){const g=Math.min(w,h,d)<0.06?new T.BoxGeometry(w,h,d):new RoundedBoxGeometry(w,h,d,1,Math.min(rad,w/3,h/3,d/3));return this.add(g,mat,p,r)}
+ cyl(r,h,mat,p,rot=[0,0,0],seg=24,r2){return this.add(new T.CylinderGeometry(r2??r,r,h,seg),mat,p,rot)}
+ ringY(ro,ri,h,mat,p,seg=48){const pts=[new T.Vector2(ri,0),new T.Vector2(ro,0),new T.Vector2(ro,h),new T.Vector2(ri,h),new T.Vector2(ri,0)];return this.add(new T.LatheGeometry(pts,seg),mat,p)}
+ teeth(r,n,y,h,mat,sz=0.03){for(let i=0;i<n;i++){const a=i/n*Math.PI*2;this.box(sz,h,sz*0.8,mat,[Math.cos(a)*r,y,Math.sin(a)*r],[0,-a,0],0.003)}return this}
+ bolts(r,n,y,mat,br=0.012,axis='y'){for(let i=0;i<n;i++){const a=i/n*Math.PI*2;if(axis==='y')this.cyl(br,0.02,mat,[Math.cos(a)*r,y,Math.sin(a)*r],[0,0,0],6);else this.cyl(br,0.02,mat,[Math.cos(a)*r,Math.sin(a)*r,y],[Math.PI/2,0,0],6)}return this}
+ done(){for(const [k,gs] of Object.entries(this.parts)){const m=new T.Mesh(mergeGeometries(gs),MAT[k]);m.name=this.node.name+'_'+k;this.node.add(m)}return this.node}}
+const deg=Math.PI/180;
+// ---------- 이족 하체 (원점 = 위 링 윗면 중심, 앞 +x, 위 +y, 왼쪽 +z) ----------
+function biped(){const root=new T.Group();root.name='legs-biped';
+ const pel=new G('pelvis');
+ pel.ringY(0.335,0.24,0.06,'metal',[0,-0.06,0]).teeth(0.345,56,-0.03,0.05,'metal',0.028).bolts(0.29,16,0.002,'dark')
+  .cyl(0.17,0.12,'metal',[0,-0.12,0]).box(0.42,0.24,0.5,'paint',[0,-0.3,0]).box(0.3,0.06,0.3,'dark',[0,-0.18,0])
+  .box(0.05,0.12,0.2,'amber',[0.212,-0.3,0],[0,0,0],0.004).cyl(0.03,0.2,'metal',[-0.16,-0.2,0.12],[0,0,0.3],8).cyl(0.03,0.2,'metal',[-0.16,-0.2,-0.12],[0,0,0.3],8);
+ root.add(pel.done());
+ for(const s of [1,-1]){const L=s>0?'L':'R';
+  const hip=new T.Group();hip.name='hip_'+L;hip.position.set(0,-0.33,0.27*s);root.add(hip);
+  const hg=new G('hipJoint_'+L);hg.cyl(0.14,0.14,'metal',[0,0,0],[Math.PI/2,0,0],24).bolts(0.11,8,0.072*s,'dark',0.01,'z').cyl(0.06,0.02,'dark',[0,0,0.08*s],[Math.PI/2,0,0]);hip.add(hg.done());
+  // 허벅지: 엉덩이(0,0) → 무릎(0.14,-0.55)
+  const ka=Math.atan2(0.14,0.55);const th=new G('thigh_'+L);
+  th.box(0.27,0.5,0.25,'paint',[0.07,-0.27,0],[0,0,ka]).box(0.2,0.3,0.27,'metal',[0.05,-0.25,0],[0,0,ka],0.02)
+   .box(0.02,0.18,0.12,'amber',[0.21,-0.3,0],[0,0,ka],0.004).cyl(0.035,0.42,'metal',[-0.07,-0.3,0],[0,0,ka],10).cyl(0.05,0.18,'dark',[-0.05,-0.18,0],[0,0,ka],10);
+  hip.add(th.done());
+  const knee=new T.Group();knee.name='knee_'+L;knee.position.set(0.14,-0.55,0);hip.add(knee);
+  const kg=new G('kneeJoint_'+L);kg.cyl(0.11,0.3,'metal',[0,0,0],[Math.PI/2,0,0],24).cyl(0.07,0.32,'dark',[0,0,0],[Math.PI/2,0,0],16).bolts(0.09,8,0.15*s,'dark',0.008,'z');knee.add(kg.done());
+  // 정강이: 무릎 → 발목(-0.12,-0.62)
+  const sa=Math.atan2(-0.12,0.62);const sh=new G('shin_'+L);
+  sh.box(0.25,0.5,0.25,'paint',[-0.06,-0.32,0],[0,0,sa]).box(0.08,0.42,0.22,'paint',[0.09,-0.3,0],[0,0,sa],0.02)
+   .cyl(0.04,0.4,'metal',[-0.17,-0.3,0],[0,0,sa],10).cyl(0.055,0.16,'dark',[-0.16,-0.15,0],[0,0,sa],10).box(0.02,0.14,0.1,'cyan',[0.135,-0.22,0],[0,0,sa],0.004);
+  knee.add(sh.done());
+  const ank=new T.Group();ank.name='ankle_'+L;ank.position.set(-0.12,-0.62,0);knee.add(ank);
+  const fg=new G('foot_'+L);fg.cyl(0.08,0.24,'metal',[0,0,0],[Math.PI/2,0,0],18)
+   .box(0.42,0.1,0.3,'paint',[0.06,-0.15,0]).box(0.2,0.08,0.3,'metal',[0.36,-0.16,0]).box(0.12,0.07,0.28,'metal',[-0.22,-0.165,0])
+   .box(0.65,0.03,0.3,'dark',[0.1,-0.185,0],[0,0,0],0.005).cyl(0.03,0.16,'metal',[-0.1,-0.07,0],[0,0,0.6],8);
+  ank.add(fg.done());}
+ return root}
+// ---------- 캐터필러 (원점 = 위 링 윗면 중심, 땅 y=-0.78) ----------
+function tracked(){const root=new T.Group();root.name='legs-tracked';const h=new G('hull');
+ h.ringY(0.335,0.24,0.06,'metal',[0,-0.06,0]).teeth(0.345,56,-0.03,0.05,'metal',0.028).bolts(0.29,16,0.002,'dark')
+  .box(1.95,0.36,1.0,'paint',[0.05,-0.27,0],[0,0,0],0.03).box(0.5,0.3,1.0,'paint',[1.12,-0.33,0],[0,0,-0.6],0.03)
+  .box(0.7,0.04,0.5,'metal',[-0.55,-0.07,0],[0,0,0],0.01).box(0.35,0.06,0.25,'dark',[0.55,-0.08,0.25]).box(0.35,0.06,0.25,'dark',[0.55,-0.08,-0.25]);
+ for(const s of [1,-1]){
+  h.box(2.25,0.04,0.36,'paint',[0.05,-0.27,0.7*s],[0,0,0],0.01).box(0.04,0.14,0.3,'amber',[1.18,-0.33,0.7*s],[0,0,0],0.004)
+   .box(1.9,0.07,0.33,'dark',[0.02,-0.315,0.7*s],[0,0,0],0.02).box(1.9,0.07,0.33,'dark',[0.02,-0.745,0.7*s],[0,0,0],0.02)
+   .cyl(0.22,0.33,'dark',[1.0,-0.53,0.7*s],[Math.PI/2,0,0],24).cyl(0.22,0.33,'dark',[-0.95,-0.53,0.7*s],[Math.PI/2,0,0],24)
+   .cyl(0.17,0.34,'metal',[1.0,-0.53,0.7*s],[Math.PI/2,0,0],12).cyl(0.17,0.34,'metal',[-0.95,-0.53,0.7*s],[Math.PI/2,0,0],18);
+  for(let i=0;i<6;i++)h.cyl(0.13,0.12,'metal',[-0.65+i*0.27,-0.6,0.7*s+0.1*s],[Math.PI/2,0,0],20).cyl(0.13,0.12,'metal',[-0.65+i*0.27,-0.6,0.7*s-0.1*s],[Math.PI/2,0,0],20).cyl(0.05,0.36,'dark',[-0.65+i*0.27,-0.6,0.7*s],[Math.PI/2,0,0],8);
+  for(let i=0;i<34;i++)h.box(0.04,0.02,0.34,'metal',[-0.95+i*0.058,-0.775,0.7*s],[0,0,0],0.004).box(0.04,0.02,0.34,'metal',[-0.95+i*0.058,-0.285,0.7*s],[0,0,0],0.004);}
+ root.add(h.done());return root}
+// ---------- 머리 (원점 = 목 링 아랫면 중심) ----------
+function headLens(){const root=new T.Group();root.name='head-lens';const g=new G('head');
+ g.ringY(0.19,0.13,0.06,'metal',[0,0,0]).bolts(0.165,10,0.062,'dark',0.008).cyl(0.11,0.14,'dark',[0,0.12,0])
+  .box(0.46,0.3,0.44,'paint',[-0.02,0.32,0],[0,0,0],0.06).box(0.36,0.1,0.38,'paint',[-0.04,0.5,0],[0,0,0],0.04)
+  .box(0.2,0.18,0.34,'paint',[0.2,0.22,0],[0,0,-0.15],0.04).box(0.12,0.12,0.12,'paint',[-0.05,0.3,0.25],[0,0,0],0.03).box(0.12,0.12,0.12,'paint',[-0.05,0.3,-0.25],[0,0,0],0.03)
+  .box(0.1,0.1,0.26,'dark',[0.24,0.36,0],[0,0,0],0.02).cyl(0.06,0.06,'lens',[0.29,0.36,0.04],[0,0,Math.PI/2],20).cyl(0.035,0.05,'lens',[0.285,0.37,-0.08],[0,0,Math.PI/2],16).cyl(0.025,0.05,'lens',[0.285,0.31,-0.03],[0,0,Math.PI/2],12)
+  .box(0.08,0.015,0.12,'lens',[0.24,0.44,0],[0,0,0],0.004).box(0.05,0.03,0.1,'dark',[0.1,0.56,0],[0,0,0],0.008)
+  .box(0.025,0.26,0.035,'metal',[-0.16,0.66,0.13],[0.25,0,0.35],0.005).box(0.025,0.26,0.035,'metal',[-0.16,0.66,-0.13],[-0.25,0,0.35],0.005)
+  .cyl(0.035,0.06,'lens',[0.0,0.32,0.31],[Math.PI/2,0,0],12).cyl(0.035,0.06,'lens',[0.0,0.32,-0.31],[Math.PI/2,0,0],12);
+ root.add(g.done());return root}
+function headArmored(){const root=new T.Group();root.name='head-armored';const g=new G('head');
+ g.ringY(0.19,0.13,0.06,'metal',[0,0,0]).teeth(0.198,28,0.03,0.05,'metal',0.022).cyl(0.12,0.12,'dark',[0,0.11,0])
+  .box(0.5,0.22,0.5,'paint',[0,0.24,0],[0,0,0],0.03).box(0.44,0.14,0.46,'paint',[-0.02,0.42,0],[0,0,0],0.03)
+  .box(0.16,0.12,0.44,'paint',[0.22,0.43,0],[0,0,-0.35],0.02).box(0.06,0.05,0.34,'dark',[0.25,0.33,0],[0,0,0],0.01).box(0.02,0.03,0.3,'lens',[0.275,0.33,0],[0,0,0],0.004)
+  .box(0.18,0.14,0.46,'paint',[0.2,0.19,0],[0,0,0.2],0.02).box(0.02,0.04,0.14,'amber',[0.3,0.43,0.12],[0,0,-0.35],0.003).box(0.02,0.04,0.14,'amber',[0.3,0.21,-0.14],[0,0,0.2],0.003)
+  .box(0.08,0.06,0.08,'dark',[0.05,0.52,0.12]).box(0.08,0.06,0.08,'dark',[0.05,0.52,-0.12]).cyl(0.015,0.14,'metal',[-0.15,0.56,-0.16],[0,0,0],6);
+ for(const s of [1,-1])for(let i=0;i<3;i++)g.cyl(0.035,0.14,'metal',[0.08,0.2+i*0.075,0.27*s],[Math.PI/2-0.6*s,0,0],12).cyl(0.022,0.142,'dark',[0.08,0.2+i*0.075,0.27*s],[Math.PI/2-0.6*s,0,0],8);
+ root.add(g.done());return root}
+// ---------- 소구경 다총열 (원점 = 결합 원판 면 중심, 바디 쪽 -z, 포신 +x) ----------
+function minigun(){const root=new T.Group();root.name='weapon-minigun';const g=new G('gun');
+ g.cyl(0.175,0.04,'metal',[0,0,0.02],[Math.PI/2,0,0],32).bolts(0.15,10,0.042,'dark',0.01,'z').cyl(0.08,0.06,'dark',[0,0,0.05],[Math.PI/2,0,0],16)
+  .box(0.4,0.32,0.26,'paint',[-0.03,-0.06,0.19],[0,0,0],0.03).box(0.02,0.1,0.18,'amber',[0.172,-0.06,0.19],[0,0,0],0.003)
+  .box(0.5,0.26,0.24,'paint',[-0.03,0.2,0.18],[0,0,0],0.03).box(0.3,0.04,0.18,'dark',[-0.05,0.34,0.18]).box(0.03,0.02,0.2,'cyan',[0.1,0.33,0.18],[0,0,0],0.004)
+  .cyl(0.06,0.24,'metal',[-0.2,0.2,0.31],[0,0,Math.PI/2],16).box(0.08,0.2,0.1,'dark',[0.1,0.06,0.3],[0,0,0.2],0.01)
+  .cyl(0.1,0.06,'metal',[0.25,0.2,0.18],[0,0,Math.PI/2],24).cyl(0.085,0.04,'metal',[0.47,0.2,0.18],[0,0,Math.PI/2],24).cyl(0.09,0.13,'metal',[0.75,0.2,0.18],[0,0,Math.PI/2],24).cyl(0.03,0.6,'dark',[0.52,0.2,0.18],[0,0,Math.PI/2],10);
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2;g.cyl(0.02,0.6,'metal',[0.52,0.2+Math.cos(a)*0.055,0.18+Math.sin(a)*0.055],[0,0,Math.PI/2],10).cyl(0.012,0.02,'dark',[0.82,0.2+Math.cos(a)*0.055,0.18+Math.sin(a)*0.055],[0,0,Math.PI/2],8)}
+ root.add(g.done());return root}
+window.BUILD={biped,tracked,headLens,headArmored,minigun};
+window.exportGLB=async name=>{const o=window.BUILD[name]();const s=new T.Scene();s.add(o);const ab=await new GLTFExporter().parseAsync(s,{binary:true});let b='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(b)};
+window.__ready=true;
+</script></body></html>

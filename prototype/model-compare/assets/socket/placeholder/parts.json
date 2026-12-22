@@ -1,0 +1,381 @@
+{
+ "version": 1,
+ "rule": {
+  "frame": "앞 +x, 위 +y, 왼쪽 +z. 단위 = 바디 폭 1 (body-2의 z 폭 1.0). 게임 좌표(앞 +z)로 쓸 때는 조립 전체를 y축 -90° 돌림: x'=-z, z'=x",
+  "origin": "부품 원점 = 주 결합 자리. 하체: 위 링 윗면 중심(바디 아래 허리 링과 맞닿음), 머리: 목 링 아랫면 중심, 무기: 결합 원판 면 중심(바디 쪽 -z, 두께는 +z)",
+  "swap": "진짜 Tripo 모델도 같은 파일 이름·같은 원점·같은 단위로 맞춰 넣음 → 파일만 바꾸면 됨"
+ },
+ "body": {
+  "file": "../body-2.glb",
+  "sockets": {
+   "waist": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "radius": 0.335
+   },
+   "neck": {
+    "pos": [
+     -0.15,
+     0.815,
+     0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "radius": 0.19
+   },
+   "side_a": {
+    "pos": [
+     -0.064,
+     0.526,
+     0.5
+    ],
+    "dir": [
+     0,
+     0,
+     1
+    ],
+    "radius": 0.175,
+    "game_name": "armL"
+   },
+   "side_b": {
+    "pos": [
+     -0.068,
+     0.529,
+     -0.5
+    ],
+    "dir": [
+     0,
+     0,
+     -1
+    ],
+    "radius": 0.175,
+    "game_name": "armR"
+   }
+  }
+ },
+ "parts": {
+  "legs-biped": {
+   "file": "legs-biped.glb",
+   "kind": "legs",
+   "type": "이족",
+   "load": 60,
+   "attach": "body.waist",
+   "bounds": [
+    [
+     -0.36,
+     -1.7,
+     -0.43
+    ],
+    [
+     0.48,
+     0.01,
+     0.43
+    ]
+   ],
+   "sockets": {
+    "waist": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.335
+    }
+   },
+   "ground_y": -1.7,
+   "joints": {
+    "hip_L": [
+     0,
+     -0.33,
+     0.27
+    ],
+    "knee_L": [
+     0.14,
+     -0.88,
+     0.27
+    ],
+    "ankle_L": [
+     0.02,
+     -1.5,
+     0.27
+    ],
+    "hip_R": [
+     0,
+     -0.33,
+     -0.27
+    ],
+    "knee_R": [
+     0.14,
+     -0.88,
+     -0.27
+    ],
+    "ankle_R": [
+     0.02,
+     -1.5,
+     -0.27
+    ]
+   },
+   "joint_axis": "모두 z축(앞뒤로 굽힘)",
+   "hierarchy": "pelvis / hip_L > thigh_L, knee_L > shin_L, ankle_L > foot_L (R 같음). 노드를 돌리면 아래가 따라감",
+   "ratio": {
+    "다리 뼈대 지름": 0.17,
+    "장갑 폭": 0.25,
+    "무릎 원판": 0.22,
+    "발 길이": 0.65,
+    "엉덩이 간격": 0.54
+   }
+  },
+  "legs-tracked": {
+   "file": "legs-tracked.glb",
+   "kind": "legs",
+   "type": "캐터필러",
+   "load": 100,
+   "attach": "body.waist",
+   "bounds": [
+    [
+     -1.17,
+     -0.785,
+     -0.88
+    ],
+    [
+     1.4,
+     0.01,
+     0.88
+    ]
+   ],
+   "sockets": {
+    "waist": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.335
+    }
+   },
+   "ground_y": -0.78,
+   "track_width": 0.33,
+   "track_centers_z": [
+    0.7,
+    -0.7
+   ]
+  },
+  "head-lens": {
+   "file": "head-lens.glb",
+   "kind": "head",
+   "attach": "body.neck",
+   "bounds": [
+    [
+     -0.25,
+     0,
+     -0.34
+    ],
+    [
+     0.32,
+     0.79,
+     0.34
+    ]
+   ],
+   "sockets": {
+    "neck": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      0,
+      -1,
+      0
+     ],
+     "radius": 0.19
+    }
+   },
+   "eye": {
+    "pos": [
+     0.29,
+     0.36,
+     0.04
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "head-armored": {
+   "file": "head-armored.glb",
+   "kind": "head",
+   "attach": "body.neck",
+   "bounds": [
+    [
+     -0.25,
+     0,
+     -0.35
+    ],
+    [
+     0.32,
+     0.63,
+     0.35
+    ]
+   ],
+   "sockets": {
+    "neck": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      0,
+      -1,
+      0
+     ],
+     "radius": 0.19
+    }
+   },
+   "eye": {
+    "pos": [
+     0.275,
+     0.33,
+     0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ]
+   },
+   "smoke_launchers": {
+    "L": [
+     0.08,
+     0.27,
+     0.27
+    ],
+    "R": [
+     0.08,
+     0.27,
+     -0.27
+    ]
+   }
+  },
+  "weapon-minigun": {
+   "file": "weapon-minigun.glb",
+   "kind": "weapon",
+   "class": "소구경",
+   "weight": 15,
+   "attach": "body.side_a 또는 side_b(이때 z 배율 -1)",
+   "bounds": [
+    [
+     -0.32,
+     -0.22,
+     0
+    ],
+    [
+     0.83,
+     0.36,
+     0.37
+    ]
+   ],
+   "sockets": {
+    "mount": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      0,
+      0,
+      -1
+     ],
+     "radius": 0.175
+    }
+   },
+   "muzzle": {
+    "pos": [
+     0.82,
+     0.2,
+     0.18
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ]
+   },
+   "spin_axis": "x (포신 6개 묶음 중심 y0.2 z0.18)"
+  },
+  "weapon-cannon": {
+   "file": "../cannon-1.glb",
+   "kind": "weapon",
+   "class": "대구경",
+   "weight": 50,
+   "attach": "body.side_a 또는 side_b(z 배율 -1)",
+   "note": "진짜 Tripo 모델(포 1호). 좌표는 ../sockets-cannon-1.json",
+   "sockets": {
+    "mount": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      0,
+      0,
+      -1
+     ],
+     "radius": 0.175
+    }
+   },
+   "muzzle": {
+    "pos": [
+     0.917,
+     0.11,
+     0.19
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "example_assembly": {
+  "A": {
+   "legs": "legs-biped",
+   "head": "head-lens",
+   "side_a": "weapon-cannon",
+   "side_b": "weapon-minigun"
+  },
+  "B": {
+   "legs": "legs-tracked",
+   "head": "head-armored",
+   "side_a": "weapon-minigun",
+   "side_b": "weapon-cannon"
+  }
+ }
+}
