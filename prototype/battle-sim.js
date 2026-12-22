@@ -67,7 +67,7 @@ const C = {
     phys: { small: { ap: { near: 109, far: 36, dmg: .8, fail: .1 }, he: { pen: 5, dmg: 1.3, fail: .3 }, emp: { stun: .25, dmg: .2 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
       big: { ap: { near: 166, far: 118, dmg: 1.8, fail: .1 }, he: { pen: 18, dmg: 2.2, fail: .3, splash: .35 }, emp: { stun: 1, dmg: .2 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
     burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 6, burnReload: 1.3,
-    target: { first: 2, every: [5, 7], lead: 1.2, win: .25, keep: .6, open: 2 },   // 타겟: 링이 겹치는 때(act)까지 lead초, ±win이면 PERFECT(빗나감·회피 없음), act+keep까지 받음
+    target: { first: 2, gap: 12, every: [5, 7], lead: 1.2, win: .25, keep: 1.2, open: 2 },   // 타겟: 링이 겹치는 때(act)까지 lead초, ±win이면 PERFECT(빗나감·회피 없음), act+keep까지 받고 keep만큼 더 떠 있음. gap = 앞 원이 뜬 뒤 다음 원까지 최소 초(2026-12-23 불릿 타임: 떠 있는 시간 2.4→3.6초, 대신 덜 자주)
     ai: { use: { 1: .3, 3: .45, 5: .6 }, perfect: { 1: .05, 3: .2, 5: .3 } } },   // 상대 AI가 타겟을 쓰는 비율·PERFECT 비율(머리 판단 단계별). TRIAL-v0 16장에서 맞춤
   weakRatio: .5, penGauge: .5,
   headStun: { acc: .55, rof: .7, dodge: .45, dur: 4 },   // 2026-12-22 윤호 지시문(예전 .7/.8/.7)
@@ -841,7 +841,7 @@ function aimAmmo(S, who) { const A = aimInit(S, who), gun = aimGun(S[who]);
 function aimOpenT(S, who, part, why, act, until) { const A = aimInit(S, who), fw = who === 'A' ? 'B' : 'A', T = C.aim.target;
   if (A.T.length >= T.open || A.T.some(t => t.part === part)) return null;
   const t = { id: ++S.aimN, who, foe: fw, part, why, lead: +(act - S.time).toFixed(3), act, win: T.win, until };
-  A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t }); return t; }
+  A.last = S.time; A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t }); return t; }
 function aimStep(S, who, dt) {
   const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], T = C.aim.target;
   for (const k in A.cd) A.cd[k] -= dt;
@@ -853,9 +853,10 @@ function aimStep(S, who, dt) {
   for (let i = A.T.length - 1; i >= 0; i--) if (S.time > A.T[i].until + T.keep || (A.T[i].part !== 'body' && op.hp[A.T[i].part] <= 0)) { S.events.push({ t: S.time, type: 'aimClose', id: A.T[i].id, who }); A.T.splice(i, 1); }
   if (me.dead || op.dead || !aimGun(me)) return;
   // 상대가 예비 동작에 들어가면 그 부위(무기·다리), 평소엔 몇 초마다 노출 부위 하나
-  if (op.pat.ph === 'tell' && !op.pat.countered && !A.T.some(t => t.why === 'tell')) { const p = chancePart(op, op.pat.kind), act = S.time + op.pat.t; aimOpenT(S, who, p, 'tell', act, act + T.keep); }
+  const rest = A.last != null && S.time - A.last < T.gap;   // 원이 너무 자주 뜨지 않게: 앞 원이 뜬 뒤 gap초는 쉼(예비 동작 원도 포함)
+  if (!rest && op.pat.ph === 'tell' && op.pat.t >= T.lead && !op.pat.countered && !A.T.some(t => t.why === 'tell')) { const p = chancePart(op, op.pat.kind), act = S.time + op.pat.t; aimOpenT(S, who, p, 'tell', act, act + T.keep); }
   A.next -= dt;
-  if (A.next <= 0) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
+  if (!rest && A.next <= 0 && S.time - (A.last ?? -99) >= T.gap) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
     const parts = ['body', 'legs', 'head', ...op.guns.map(g => g.part)].filter(p => p === 'body' || op.hp[p] > 0), p = parts[Math.floor(S.R() * parts.length)];
     aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }
 }
@@ -872,10 +873,15 @@ function aimShot(S, who, o) {
   for (let i = 0; i < n; i++) A.q.push({ t: S.time + i * C.aim.gap, who, id: t.id, part, ammo: k, grade });
   aimStep(S, who, 0); return true;
 }
+function penChance(pen, eff, angled) {   // 뚫릴 확률(aimEffect와 같은 식: 맞는 각도에 따라 두꺼워지고 튕김). 난수를 쓰지 않아 전투 결과에 영향 없음
+  if (!angled || !C.ang.on) return pen >= eff ? 1 : 0;
+  const A = C.ang, N = 60; let p = 0;
+  for (let i = 0; i < N; i++) { const th = A.maxDeg * Math.pow((i + .5) / N, A.skew); if (pen >= eff / Math.cos(th * Math.PI / 180)) p += th > A.ricFrom ? 1 - Math.min(1, (th - A.ricFrom) / (A.ricTo - A.ricFrom)) : 1; }
+  return +(p / N).toFixed(3); }
 function aimPreview(S, who, part, k) {   // 화면 미리 보기(확률 없이 정면·지금 거리 기준)
   const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me); if (!g) return null;
   const P = C.aim.phys[g.w.kind === '소구경' ? 'small' : 'big'][k], d = dist(me, op), armor = Math.round(op.armor[part] || 0), n = C.aim.burst[g.w.kind] || 1;
-  if (k === 'ap' || k === 'he') { const pen = Math.round(k === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / g.w.range) : P.pen), ok = pen >= armor; return { res: ok ? 'pen' : 'bounce', pen, armor, dmg: Math.round(g.w.dmg * (ok ? P.dmg : P.fail) * n) }; }
+  if (k === 'ap' || k === 'he') { const pen = Math.round(k === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / g.w.range) : P.pen), ok = pen >= armor; return { res: ok ? 'pen' : 'bounce', pen, armor, dmg: Math.round(g.w.dmg * (ok ? P.dmg : P.fail) * n), side: sideOf(op, me, part), chance: penChance(pen, armor * C.side[sideOf(op, me, part)].armor, k === 'ap') }; }
   return { res: k === 'emp' ? 'shock' : k === 'acid' ? 'melt' : 'heat', pen: 0, armor, dmg: Math.round(g.w.dmg * P.dmg * n), val: k === 'acid' ? P.mm * n : k === 'fire' ? Math.min(C.aim.burnMax, P.burn * n) : P.stun * n };
 }
 function aimPick(S, who, part) {   // AI가 고르는 탄: 머리=전기, 얇은 부위=고폭, 뚫리면 철갑, 안 뚫리면 부식, 그 밖엔 소이

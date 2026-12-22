@@ -221,6 +221,7 @@ body.slice{zoom:var(--uz)}
 #b3pit button:hover,#b3pit button:focus-visible{border-color:#f2b134}#b3pit button small{display:block;color:#9fb6c8;font-size:11px}#b3pit button.go{border-color:#f2b134;color:#f2b134}#b3pit button.best{display:block;width:100%;margin:4px 0 12px;padding:14px 16px;border-color:#f2b134;background:#f2b134;color:#0c131d;font-size:19px;font-weight:600}#b3pit button.best small{margin-top:3px;font-size:13px;font-weight:400;color:#2b2310}#b3pit button.best i{float:right;font:600 12px 'IBM Plex Sans KR',sans-serif;padding:3px 8px;border:1px solid #0c131d;border-radius:4px}#b3pit details{margin-top:10px}#b3pit summary{min-height:36px;line-height:36px;cursor:pointer;color:#9fb6c8;font-size:13px}#b3pit .en{margin-top:10px;font-size:12px;color:#ff8a7a}
 #b3d .bot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 10px;border-top:1px solid var(--ln)}
 #b3d .bot .side{padding:6px 8px;min-width:0}#b3d .bot h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#b3d .ords[hidden],#b3ult[hidden]{display:none!important}
 #b3d .ords{padding:0 10px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mu)}
 #b3d .bot h3 small{white-space:nowrap}
 @media (max-width:760px){#b3d .top{flex-wrap:wrap;padding:4px 8px;gap:4px 6px}#b3d .top h2{display:none}#b3title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important;order:1}#b3again{order:2}#b3close{order:3}#b3d .top .r{order:4;width:100%;flex-wrap:nowrap;margin-left:0;overflow-x:auto;scrollbar-width:none;gap:6px}#b3d .top .r::-webkit-scrollbar{display:none}#b3d .top .r>*{flex:none}#b3d .bot h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#b3d .fps{min-width:0;font-size:11px;max-width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -1741,7 +1742,7 @@ function mergeGroup3(G,skip){if(!G)return[0,0];G.updateMatrixWorld(true);const i
  for(const o of drop)if(o.parent)o.parent.remove(o);return[before,after]}
 let OPENING3=false,MAPFAIL3=false;
 let LASTPRE=null;
-async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
+async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);for(const e of document.querySelectorAll('#b3d>.ords,#b3ult'))e.hidden=!!window.AIM;/* 새 조작에는 궁극기·전술 명령이 없음: 화면과 화면 읽기 기기 모두에서 숨김 */document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
  if(pre&&pre.map)MAP3=pre.map;
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
