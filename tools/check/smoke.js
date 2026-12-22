@@ -62,7 +62,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|entry-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -406,6 +406,20 @@ async function aimFlow(page, errs, tag) {
     if (!on) return '경고 글자나 붉은 빛이 안 나옴'; if (!fell) return '다리가 끊겨도 안 넘어짐'; return await wait(() => gone() || !RUSH3.state().banner && !RUSH3.state().glow) ? '' : '돌진이 끝나도 경고가 안 꺼짐';
   });
   if (ru) errs.push('자폭 돌진 연출: ' + ru);
+  // 등장 장면(entry-cut.js): 두 편의 콘티가 나오고, 카메라 앞이 안 막히고, 끝나면 두 기체가 모두 보이는 전투 화각으로 돌아와야 함
+  const en = await page.evaluate(async () => {
+    const b = RA.B3, S = b.S; if (!window.ENTRY3) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 45000) { clearInterval(h); r(f()); } }, 40); }), gone = () => b !== RA.B3 || S !== b.S || S.over;
+    if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
+    const go = c => { c.t = 0; c.at = performance.now(); c.dur = 1.6; c.fired = {}; return c; }, seen = {};
+    b.Q = [{ k: 'entry', w: 'B', sit: 'round_start' }, { k: 'round' }]; b.cine = go({ k: 'entry', w: 'A', sit: 'round_start' });
+    const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
+    if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss/.test(seen.B.board)) return '적 콘티가 안 나옴';
+    for (const w of ['A', 'B']) if (seen[w].score < 7) return `${w} 카메라 앞이 막힘(${seen[w].score})`;
+    const back = await wait(() => gone() || b.cine || !document.getElementById('entry3') && Math.abs(b.cam.fov - b.fov0) < .1 && ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; }));
+    return back ? '' : '끝난 뒤 두 기체가 한 화면에 안 들어오거나 화각·이름표가 안 돌아옴';
+  });
+  if (en) errs.push('등장 장면: ' + en);
 }
 
 async function garageSockets(page, errs) {

@@ -150,6 +150,7 @@
     },
     /* ROUND 카메라: 평소 자리보다 조금 다가간 곳에서 뒤로 물러나 두 기체가 처음부터 끝까지 함께 보이게(옛 자리는 넓은 전장에서 바닥만 보였음) */
     round(c, std) {
+      if (window.ENTRY3) return ENTRY3.back(c, B(), std);   // 등장이 끝난 자리에서 전투 카메라까지 한 번에 물러남
       const q = Math.min(1, c.t / Math.max(.6, c.dur)), e = 1 - Math.pow(1 - q, 3), d = std.pos.clone().sub(std.look);
       return { pos: std.look.clone().addScaledVector(d, .86 + .14 * e), look: std.look.clone() };
     },
@@ -166,11 +167,12 @@
     hold(b, ov) { const c = b.cine;
       if (c && c.k === 'final' && c.won && c.t >= 3.5 && ov && b.cam.aspect > 1.1) { const d = ov.look.clone().sub(ov.pos), n = Math.hypot(d.x, d.z) || 1; ov.look.x += d.z / n * 1.7; ov.look.z -= d.x / n * 1.7; }   // 보는 곳을 왼쪽으로 옮겨 이긴 기체는 오른쪽, 글자는 왼쪽
       if (c && c.k === 'final' && ov) { last = ov; lastB = b; } return ov || (b.result && lastB === b ? last : null); },
-    tick(b) {
+    tick(b, dt) {
+      if (window.ENTRY3) ENTRY3.tick(b, dt);
       const el = document.getElementById('b3d'), c = b.cine, M = b.M;
       if (c && M && !c.fired.cutLen) { c.fired.cutLen = 1; const G = CFG.again, n = b.cutN || (b.cutN = {}), k = c.k; n[k] = (n[k] || 0) + 1;
         if (c.k === 'final' && c.won) c.dur = G.final;
-        if (n[k] > 1) { if (c.k === 'entry') c.dur = G.entry; else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
+        if (n[k] > 1) { if (c.k === 'entry') { if (c.board !== 'boss') c.dur = G.entry; } else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
       if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
       if (b !== b0) { b0 = b; clear(); el.classList.remove('cutLose'); requestAnimationFrame(() => requestAnimationFrame(gateOpen)); }
       if (c && (c.k === 'kill' || c.k === 'final') && !c.fired.cutClean) { c.fired.cutClean = 1; b.FX = []; b.hc = null; }   // 계산이 멈춘 동안 탄 줄기와 약점 확대창이 허공에 굳어 있던 것 치움
