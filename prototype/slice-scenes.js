@@ -47,7 +47,7 @@ function shoot(RA, shot, specs, team, looks) {
     R.mirror.traverse(o => { if (o.userData && o.userData.xray) o.visible = false; });
     // 정찰: 키 큰 이족은 머리가 화면 위로 잘리므로, 머리가 보일 때까지 카메라에서 뒤로 물림
     if (shot === 'scout') { cam.updateMatrixWorld(); const back = new T.Vector3(x * SC3 - cam.position.x, 0, z * SC3 - cam.position.z).normalize().multiplyScalar(.4);
-      for (let k = 0; k < 20; k++) { R.mirror.updateMatrixWorld(true); const b = new T.Box3().setFromObject(R.mirror), top = b.getCenter(new T.Vector3()); top.y = b.max.y; if (top.project(cam).y < .62) break; R.mirror.position.add(back); m.position.add(back); } }
+      for (let k = 0; k < 60; k++) { R.mirror.updateMatrixWorld(true); const b = new T.Box3().setFromObject(R.mirror), top = b.getCenter(new T.Vector3()); top.y = b.max.y; if (top.project(cam).y < (R.hk > 1 ? 1 : .62)) break; R.mirror.position.add(back); m.position.add(back); } }
     return R; });
   RA.P3.env = env0; RA.P3.toon = toon0;
   const out = looks.map(L => { key.color.set(L.key[0]); key.intensity = L.key[1]; rim.intensity = L.rim; amb.color.set(L.amb[0]); amb.intensity = L.amb[1]; ren.render(sc, cam);

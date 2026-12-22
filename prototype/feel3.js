@@ -147,7 +147,7 @@ function burstAt(p,big){for(let i=0;i<(big?22:12);i++){const a=R01()*6.28,u=R01(
 /* PERFECT 반격 탄: 포구에서 불빛 받은 연기 고리가 한 번 더 퍼짐(번쩍임은 더하지 않음) */
 function perfShot(mz){const p=mz.p,d=mz.d.clone().normalize(),sd=V(-d.z,0,d.x);for(let i=0;i<8;i++){const a=i/8*6.2832,v=sd.clone().multiplyScalar(Math.cos(a)*3).add(V(0,Math.sin(a)*3,0)).addScaledVector(d,1.2);
  puff(p.clone().addScaledVector(d,.2),v,.1+R01()*.05,.4,{pal:2,grow:2.2,drag:6,er0:.12,er1:.4,op:.85})}kick(...CFG.shake.fire)}
-function hitPoint(w,part){const R=F.b.R[w];if(!R)return null;const y={legs:.8,head:2.9,body:2.1}[part]??1.9;return R.mirror.position.clone().add(V(0,y,0))}
+function hitPoint(w,part){const R=F.b.R[w];if(!R)return null;const y={legs:.8,head:2.9,body:2.1}[part]??1.9;return R.mirror.position.clone().add(V(0,y*(R.hk||1),0))}
 
 /* ── 회전식 다총열 소리(sound-map에 키가 있을 때만): 회전 시작 → 반복 → 멈춤, 오래 쏘면 과열, 멈추면 식음 ── */
 function rotary(R){if(!R||!R.spec)return false;if(R.fRot!=null)return R.fRot;const eq=(R.spec.equip||[])[0]||{},nm=String(eq.key||'')+' '+String((R.spec.parts||{}).weapon||'');return R.fRot=/다총열|기관포|미니건|minigun/i.test(nm)}
