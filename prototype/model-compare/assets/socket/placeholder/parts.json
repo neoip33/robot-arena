@@ -133,7 +133,7 @@
     ]
    },
    "joint_axis": "모두 z축(앞뒤로 굽힘)",
-   "hierarchy": "pelvis / hip_L > knee_L > ankle_L (R 같음, rest=pelvis 밑 잔여). 노드 rotation.z로 앞뒤 굽힘, 양쪽 같은 부호. 걷기 범위 약 ±20°(더 크면 자른 단면 틈이 보임)",
+   "hierarchy": "pelvis / hip_L > knee_L > ankle_L (R 같음, rest=pelvis 밑 잔여). 장갑판·덮개는 각 관절 노드의 자식. rotation.z로 굽힘, 양쪽 같은 부호. 덮개 덕에 ±45°까지 틈 안 보임",
    "ratio": {
     "다리 뼈대 지름": 0.17,
     "장갑 폭": 0.25,
@@ -142,7 +142,29 @@
     "엉덩이 간격": 0.54
    },
    "toon": "legs-biped-toon.glb",
-   "paint_mask": "masks/legs-biped-paint.png"
+   "paint_mask": "masks/legs-biped-paint.png",
+   "armor": {
+    "nodes": [
+     "armor_thigh_L/R (hip_ 밑)",
+     "armor_thigh_side_L/R",
+     "armor_shin_L/R (knee_ 밑)",
+     "armor_shin_side_L/R"
+    ],
+    "note": "코드로 만든 남색 장갑판(재질 armor_paint). 파손 때 이 노드만 떼어 떨어뜨리면 됨. 판 폭 0.30, 두께 0.075~0.08 → 비율표 장갑 폭 0.25↑ 충족"
+   },
+   "joint_caps": {
+    "nodes": [
+     "cap_hip_L/R",
+     "cap_knee_L/R",
+     "cap_ankle_L/R"
+    ],
+    "radius": {
+     "hip": 0.12,
+     "knee": 0.13,
+     "ankle": 0.1
+    },
+    "note": "자른 자리를 덮는 관절 원판(축 z). 크게 굽혀도 틈이 안 보임"
+   }
   },
   "legs-tracked": {
    "file": "legs-tracked.glb",
@@ -152,14 +174,14 @@
    "attach": "body.waist",
    "bounds": [
     [
-     -1.025,
-     -0.704,
+     -1.019,
+     -0.724,
      -0.744
     ],
     [
-     1.12,
+     1.096,
      0,
-     0.746
+     0.745
     ]
    ],
    "sockets": {
@@ -177,14 +199,15 @@
      "radius": 0.335
     }
    },
-   "ground_y": -0.704,
+   "ground_y": -0.724,
    "track_width": 0.3,
    "track_centers_z": [
-    0.56,
-    -0.56
+    0.567,
+    -0.566
    ],
    "toon": "legs-tracked-toon.glb",
-   "paint_mask": "masks/legs-tracked-paint.png"
+   "paint_mask": "masks/legs-tracked-paint.png",
+   "version": "다시 뽑음(면 수 약 4만, 모서리 부드럽게)"
   },
   "head-lens": {
    "file": "head-lens.glb",
@@ -324,7 +347,7 @@
       0
      ],
      "radius": 0.065,
-     "note": "총열 6개 묶음 중심. 회전 총열은 한 덩어리(돌리려면 자르기 필요)"
+     "note": "총열 6개 묶음 중심. barrel 노드를 돌려도 이 점은 그대로(회전축 위)"
     }
    },
    "muzzle": {
@@ -342,7 +365,25 @@
    "spin_axis": "x (포신 6개 묶음 중심 y0.2 z0.18)",
    "toon": "weapon-minigun-toon.glb",
    "paint_mask": "masks/weapon-minigun-paint.png",
-   "length": 1.1
+   "length": 1.1,
+   "nodes": {
+    "barrel": {
+     "pivot": [
+      0.27,
+      0.188,
+      0.197
+     ],
+     "spin_axis": "x (rotation.x)",
+     "note": "총열 묶음. 쏠 때 rotation.x를 돌림(예: 초당 3~6바퀴)"
+    },
+    "receiver": {
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
   },
   "weapon-cannon": {
    "file": "../cannon-1.glb",
