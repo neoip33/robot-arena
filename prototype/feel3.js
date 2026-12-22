@@ -179,7 +179,7 @@ window.FEEL3={CFG,
  shot(R,e,mz){const b=window.__B3?window.__B3():null;if(!ready(b))return;if(e.counter&&e.grade==='perfect')perfShot(mz);if(e.kind==='대구경'){heavyFire(R,mz);snd('recoil.대구경',{pan:pan(e.who),delay:.35})}else if(e.kind==='소구경')lightFire(R,mz,rotary(R))},
  /* 회전식이고 반복 소리가 있으면 한 발씩 나는 소리를 끔 */
  quietShot(R,e){return e.kind==='소구경'&&rotary(R)&&sndOK('rot.fire.loop')},
- hit(f){if(F)onHit(f)},
+ hit(f){if(F)onHit(f);window.AMMO3&&AMMO3.arrive(f);window.BLAST3&&BLAST3.landed(f)},   // 반경 폭발(ammo-fx.js)과 예광탄 잔광(blast-fx.js)도 닿는 순간을 여기서 받음
  /* 매 프레임(events3 다음): 이벤트 훑기, 히트스톱, 덩이 움직임 */
  tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.3:F.ms>45?.6:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
  if(F.S!==b.S){F.S=b.S;F.ev=0}const S=b.S;
@@ -194,9 +194,9 @@ window.FEEL3={CFG,
    else if(e.type==='counter'){const pf=e.grade==='perfect';snd(e.who!=='A'?'counter':pf?'counter.perfect':'counter.good',{pan:pan(e.who)});if(!b.cine){snd('hitstop.heavy',{pan:pan(e.who),vol:pf?1:.7});if(pf){b.stop=Math.max(b.stop||0,.05);kick(...CFG.shake.hit)}}}}   // PERFECT: 0.05초 멈춤 + 흔들림, 반격 탄은 shot()에서 화염을 키움
   if(!F.rhT||b.t-F.rhT>1){F.rhT=b.t;const hs=['A','B'].map(w=>b.R[w]&&!b.R[w].dead3?new T.Box3().setFromObject(b.R[w].root).getSize(V(0,0,0)).y:0).filter(h=>h>.5&&h<12);if(hs.length)F.rh=Math.max(...hs);for(const w of['A','B'])if(b.R[w])rimOn(b.R[w])}   // 파손으로 다시 합친 재질도 1초 안에 윤곽 빛을 받게
   const fdt=dt*(b.slow||1);for(const w of['A','B']){const R=b.R[w];if(!R)continue;coolTick(R,fdt);if(rotary(R))rotTick(w,R)}
-  tickPuffs(fdt);tickShards(fdt);tickScorch(fdt);chanceTick(fdt);F.K=F.K.filter(k=>(k.t+=dt)<k.dur);if(F.Z)F.Z.t+=dt;if(F.Pl)F.Pl.t+=dt;if(F.hl&&b.S.over)chanceOff()},
+  window.MOVE3&&MOVE3.tick(b,fdt*(window.AIM3?AIM3.time(1):1));tickPuffs(fdt);tickShards(fdt);tickScorch(fdt);chanceTick(fdt);F.K=F.K.filter(k=>(k.t+=dt)<k.dur);if(F.Z)F.Z.t+=dt;if(F.Pl)F.Pl.t+=dt;if(F.hl&&b.S.over)chanceOff()},
  /* pose3 다음: 대구경 몸 반동(허리 내려앉음·뒤로 젖혀짐) */
- pose(R,dt){const k=R.fk;if(!k)return;k.t+=dt;const c=CFG.recoil,t=k.t;let e;
+ pose(R,dt){window.MOVE3&&MOVE3.pose(R,dt);const k=R.fk;if(!k)return;k.t+=dt;const c=CFG.recoil,t=k.t;let e;
   if(t<.05)e=.25*t/.05;else if(t<c.back)e=.25+.75*(t-.05)/(c.back-.05);else{const u=(t-c.back)/c.ret;if(u>=1){R.fk=null;return}e=1-u*u*(3-2*u)}
   R.bd.g.position.y-=c.sink*e;R.bd.g.rotation.x-=c.lean*e},
  /* PC 추적 카메라 숫자(stdCam3에서 씀): 두 기체 x 거리·화면 비율 → 반폭(화면 가로의 절반이 3D 몇 칸인지) */
@@ -215,6 +215,8 @@ window.FEEL3={CFG,
  shards(p,d,n){if(F)for(let i=0;i<n;i++){const s=3+R01()*6;shard(p,V(d.x*s+(R01()-.5)*4,2+R01()*4.5,d.z*s+(R01()-.5)*3),.07+R01()*.13)}},
  /* 윤곽 빛 세기: 비 오는 밤 도시에서는 기체 색이 하얗게 뜨지 않게 낮춤 */
  rim(k){RIMU.rimC.value.set(CFG.rim.col).multiplyScalar(k)},
+ /* 다른 연출 파일(move-fx.js)에서 쓰는 연기 덩이·흔들림 */
+ puff(...a){if(F)puff(...a)},kick(...a){if(F)kick(...a)},
  /* 시험용 */
  stats(){return F?{puffs:F.P.length,shards:F.D.length,kicks:F.K.length,zoom:!!F.Z,pull:!!F.Pl,far:!!F.far,chance:F.HL.length}:null}};
 })();

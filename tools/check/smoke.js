@@ -38,6 +38,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [60, 60] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -61,7 +62,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -139,7 +140,7 @@ async function sliceCheck(page, errs) {
   // 체험판 틀: 기준 부품만 목록에 있고, 바디 B2 + 포 C1 양쪽 직결이 오차 0으로 맞물리는지 (제목·출격·전투·결과는 아래 '체험판 흐름'이 봄)
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.std && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('체험판 조립 화면이 열리지 않음'); return; }
-  const r = await page.evaluate(async () => { const P3 = RA.P3; await P3.need(['캐터필러 하체', '로리카 바디', '장갑형 머리', '컬버린 대구경 포']); const R = RA.makeRobot3D({ legs: '캐터필러', body: '표준', head: 1, equip: [{ key: '컬버린 대구경 포' }, { key: '컬버린 대구경 포' }], parts: { legs: '캐터필러 하체', body: '로리카 바디', head: '장갑형 머리' } });
+  const r = await page.evaluate(async () => { const P3 = RA.P3; await P3.need(['캐터필러 하체', '로리카 바디', '중장갑 헤드', '컬버린 대구경 포']); const R = RA.makeRobot3D({ legs: '캐터필러', body: '표준', head: 1, equip: [{ key: '컬버린 대구경 포' }, { key: '컬버린 대구경 포' }], parts: { legs: '캐터필러 하체', body: '로리카 바디', head: '중장갑 헤드' } });
     const g = R.guns.map(gn => gn.g.getWorldPosition(new THREE.Vector3()).x);
     return { list: P3.list.length, std: P3.list.every(p => p.std), sock: RA.sockReport3(R), gx: g }; }).catch(e => ({ err: String(e) }));
   if (r.err) { errs.push('체험판 검사 오류: ' + r.err); return; }
@@ -290,6 +291,9 @@ async function sliceFlow(page, errs) {
   const afx = () => page.evaluate(() => { const x = window.AMMO3 && AMMO3.state('B'), g = window.__afx; if (x) { g.n = Math.max(g.n, x.spots.length); g.heat = Math.max(g.heat, x.heat); g.shock = Math.max(g.shock, x.shock); } const y = window.BLAST3 && BLAST3.stats(); if (y) { g.fx = Math.max(g.fx || 0, y.fx); g.puffs = Math.max(g.puffs || 0, y.puffs); } return g.n >= 4 && g.heat > 0 && g.shock > 0 && g.fx > 10 && g.puffs > 50; }).catch(() => false);
   let fxOk = false; for (const t = Date.now(); Date.now() - t < 30000 && !fxOk && !errs.length;) { fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
   if (!fxOk) errs.push(`탄종별 착탄 연출이 나오지 않음 ${JSON.stringify(await page.evaluate(() => window.__afx).catch(() => null))}`);
+  // 반경 폭발: 탄이 닿을 때 이벤트의 blast.r(m)만큼(×0.41칸) 터지는지
+  await page.evaluate(() => { const b = RA.B3, to = b.R.B.mirror.position.clone(); to.y = 1.5; AMMO3.arrive({ e: { kind: '대구경', blast: { r: 11, covers: Object.keys(b.map && b.map.covers || {}).slice(0, 1) } }, from: b.R.A.mirror.position.clone(), to }); }).catch(e => errs.push('반경 폭발 오류 ' + e.message));
+  if (!(await page.waitForFunction(() => { const y = window.BLAST3 && BLAST3.stats(); return y && Math.abs(y.area - 11 * .41) < .01; }, null, { timeout: 20000 }).catch(() => null))) errs.push('반경 폭발(blast.r)이 그려지지 않음');
   if (!(await page.evaluate(() => !!(window.WET3 && WET3.stats())).catch(() => false))) errs.push('비 오는 밤(wet-night.js)이 켜지지 않음');
   if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
   if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
@@ -315,6 +319,12 @@ async function sliceFlow(page, errs) {
 }
 
 // 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 고르지 않으면 저절로 풀리는지도 봄
+// 체험판 2탄(?slice=2): 약점 타격 흐름에 더해, 따라가는 카메라가 두 기체를 화면 안에 담는지와 버튼 손맛이 켜져 있는지
+async function slice2(page, errs, tag) {
+  await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
+  const r = await page.evaluate(() => { const b = RA.B3, c = b.cam; c.updateMatrixWorld(); const on = ['A', 'B'].map(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); return { on, cam: window.CAM2 && CAM2.now, hit: !!window.UIHIT, slow: AIM3.slow, cine: !!b.cine }; });
+  if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
+}
 async function aimFlow(page, errs, tag) {
   const W = page.viewportSize().width, H = page.viewportSize().height;
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
@@ -353,6 +363,15 @@ async function aimFlow(page, errs, tag) {
     return Object.entries(R.slotCache).filter(([, a]) => a.some(o => !on(o))).map(x => x[0]);
   });
   if (stray.length) errs.push('약점 타격: 떨어진 조각이 부위 위치 계산에 남음(부위 ' + stray.join(',') + ')');
+  // 움직임 연출(move-fx.js): 대시 상태가 들어오면 노즐 불꽃과 빛줄기가 나오고, 끝나면 불꽃이 꺼져야 함
+  const mv = await page.evaluate(async () => {
+    const S = RA.B3.S, a = S.A; if (!window.MOVE3) return '파일을 못 불러옴'; if (RA.B3.R.A.spec.legs !== '이족' || a.hp.legs <= 0 || a.dead) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 20000) { clearInterval(h); r(f()); } }, 60); });
+    const own = Object.getOwnPropertyDescriptor(a, 'boost'); Object.defineProperty(a, 'boost', { configurable: true, get: () => ({ k: 'dash', t: .1, dur: .4, dx: 1, dy: 0, h: 0 }), set() {} });
+    const on = await wait(() => S !== RA.B3.S || a.dead || a.hp.legs <= 0 || MOVE3.stats().flames > 0 && MOVE3.stats().lines > 0); delete a.boost; if (own) Object.defineProperty(a, 'boost', own); a.boost = null;
+    if (!on) return '대시 불꽃이 안 나옴'; return await wait(() => S !== RA.B3.S || !!RA.B3.cine || !MOVE3.stats().flames) ? '' : '대시가 끝나도 불꽃이 안 꺼짐';
+  });
+  if (mv) errs.push('움직임 연출: ' + mv);
   if (!(await page.waitForFunction(() => RA.B3.S.events.some(e => e.type === 'shot' && e.aim && e.who === 'A'), null, { timeout: 20000 }).then(() => true, () => false))) errs.push('약점 타격: 1번 탄을 골라도 발사가 안 됨');
 }
 

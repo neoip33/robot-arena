@@ -9,7 +9,7 @@
   const AMMO = {   // 화면 이름·한 일 요약·색. 순서 = 숫자 키 1~5
     ap: ['철갑·경심', '뚫기', '#ffd27a'], he: ['고폭', '부수기', '#ff9a4a'], emp: ['전격', '마비', '#7fc8ff'], acid: ['부식', '녹이기', '#9be36a'], fire: ['화염', '과열', '#ff6a4a'] };
   const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
-  const PART = p => /^weapon/.test(p) ? '무기' : { body: '바디', legs: '하체', head: '센서', shield: '방패' }[p] || p;
+  const PART = p => /^weapon/.test(p) ? '무기' : { body: '바디', legs: '하체', head: '관제 모듈', shield: '방패' }[p] || p;
   const css = `
 #aim3{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
 #b3d.cinema #aim3,#b3d:has(#b3end.open) #aim3,#b3d:has(#b3pit.open) #aim3{display:none}
@@ -145,7 +145,7 @@
       if (sel) {
         const left = 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
         if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); return; }
-        const mx = sel.R + sel.hw + 6, my = sel.R + 40, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - 30, t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
+        const mx = sel.R + sel.hw + 6, my = sel.R + 40, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - (W < 760 ? 100 : 30), t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
         P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
         V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
         line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;

@@ -1,5 +1,6 @@
 /* 폭발·관통·전기 연출 — 개발 3팀, 2026-12-22 (윤호 "빗속 불꽃 반사 · 긴 스파크 · 섬광 폭발" 지시문과 기준 그림 3장)
      BLAST3.boom(p,r,{chem})      하얀 섬광 구체 → 얇은 충격파 → 만화풍 불꽃 조각 → 사방으로 뻗는 흰 연기 꼬리(끝에 달아오른 파편, 바닥에 닿으면 물보라)
+     BLAST3.blast(p,R,{at})       반경 폭발: 충격파와 바닥 먼지가 정확히 R(3D 칸 = m×0.41)까지 퍼짐. at=[함께 부서진 엄폐물 자리]
      BLAST3.pierce(p,dir,k)       관통: 탄이 온 쪽으로 뿜는 불줄기 + 길게 늘어난 스파크 + 붓 느낌 충격 고리 + 집중선
      BLAST3.shock(p,k)            전기: 흰 섬광 + 동심원 고리 2겹 + 바깥으로 뻗는 번개
      BLAST3.bolts(경로들)          이번 화면에 그릴 번개(매 화면 다시 넘김)   BLAST3.glow(p,색,세기,크기,수명) 젖은 바닥 반사
@@ -13,10 +14,12 @@
     trails: { 높음: 9, 보통: 8, 낮음: 5 },           // 연기 꼬리 줄 수
     flash: .11,                                     // 섬광 구체가 하얗게 꽉 찬 시간(초)
     trailLife: 1.25,
+    thin: .0042,                                    // 스파크·번개·예광탄의 최소 굵기(화면 높이 기준, 1080 화면에서 약 2.3점): 카메라가 멀어져도 실처럼 사라지지 않게
+    dust: { 높음: 64, 보통: 46, 낮음: 26 }, rocks: { 높음: 30, 보통: 20, 낮음: 12 },
   };
   const V = (x, y, z) => new T.Vector3(x, y, z), R = Math.random, S = () => R() - .5;
   // 묶음 하나에서 모양을 고르는 번호
-  const K = { core: 0, ring: 1, halo: 2, brush: 3, flame: 4, spark: 5, splash: 6, refl: 7, bolt: 8, jet: 9, ripple: 10, focus: 11, soft: 12 };
+  const K = { core: 0, ring: 1, halo: 2, brush: 3, flame: 4, spark: 5, splash: 6, refl: 7, bolt: 8, jet: 9, ripple: 10, focus: 11, soft: 12, wave: 13, rock: 14 };
   const HOT = [1, .42, .07], GOLD = [1, .62, .16], WHITE = [1, 1, 1], BLUE = [.10, .42, 1];
 
   const NOISE = `float h1(float n){return fract(sin(n*127.1)*43758.5453);}
@@ -27,10 +30,10 @@ float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 void main(){int k=int(iP.w+.5);u=position.xy*2.;vS=iS;vC=iC;vK=iP.w;vZ=iV.w;vA=1.;vec3 w=iP.xyz;
  vec3 cr=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),cu=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  if(k==11){vec4 c=projectionMatrix*viewMatrix*vec4(w,1.);vC.xy=c.xy/c.w;vA=projectionMatrix[1][1]/projectionMatrix[0][0];gl_Position=vec4(u,0.,1.);return;}
- if(k==5||k==8||k==9){vec3 a=iV.xyz,d=normalize(cameraPosition-w),s=normalize(cross(a,d)+1e-5);w+=a*(position.y+.5)+s*position.x*iS.x;}
+ if(k==5||k==8||k==9){vec3 a=iV.xyz,d=normalize(cameraPosition-w),s=normalize(cross(a,d)+1e-5);float mw=distance(cameraPosition,w)*THIN/projectionMatrix[1][1];w+=a*(position.y+.5)+s*position.x*max(iS.x,mw*(k==8?2.4:1.));}
  else if(k==3){vec3 n=normalize(iV.xyz),t=normalize(cross(n,vec3(0.,1.,.01))),b=cross(n,t);w+=(t*position.x+b*position.y)*iS.x;}
  else if(k==7){vec3 a=vec3(cameraPosition.x-w.x,0.,cameraPosition.z-w.z);a=normalize(a);vec3 s=vec3(-a.z,0.,a.x);w+=s*position.x*iS.x+a*(position.y+.5)*iS.y;}
- else if(k==10){w+=vec3(position.x,0.,position.y)*iS.x;}
+ else if(k==10||k==13){w+=vec3(position.x,0.,position.y)*iS.x;}
  else if(k==6){w+=(cr*position.x*iS.x)+vec3(0.,1.,0.)*(position.y+.5)*iS.y;}
  else{float c=cos(iC.w),s=sin(iC.w);vec2 q=vec2(position.x*iS.x,position.y*iS.y);w+=cr*(q.x*c-q.y*s)+cu*(q.x*s+q.y*c);}
  vec4 mv=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*mv;}`;
@@ -72,6 +75,11 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   float co=exp(-x*x*16.)*b;f=vec4((c*g*(b*1.25+.16)+mix(c,vec3(1.,.95,.85),.6)*co*g*.9)*o,0.);}
  else if(k==8){float d=abs(u.x),co=smoothstep(.20,.10,d),g=exp(-d*d*8.);f=vec4((vec3(.92,1.02,1.1)*co+c*g*.85)*o,co*o*.8);}   // 번개 마디
  else if(k==10){float g=smoothstep(.09,.0,abs(r-.25-.7*t))+.6*smoothstep(.07,.0,abs(r-.1-.5*t));f=vec4(c*g*o*(1.-t),0.);}      // 빗방울·파편 물결
+ else if(k==13){                                                    // 바닥을 훑는 충격파: 가장자리(반경)가 또렷하고 안쪽은 빛이 번짐
+  float n=n2(vec2(a*5.+vZ,2.)),w=.018+.02*n,g=smoothstep(w,w*.25,abs(r-.955)),in1=smoothstep(.25,.95,r)*step(r,.955)*(.10+.16*n2(vec2(a*9.+vZ,r*3.)));f=vec4(c*(g*1.1+in1)*o,g*o*.35);}
+ else if(k==14){                                                    // 콘크리트 조각: 각진 덩이, 왼쪽 위 빛 3단
+  float s=a/PI*.5+.5,i=floor(s*5.),e=.45+.5*h1(i+floor(vZ)),e2=.45+.5*h1(mod(i+1.,5.)+floor(vZ)),q=fract(s*5.),ed=e*e2/(e*q+e2*(1.-q)+.0001)*.97;if(r>ed)discard;
+  float an=a+vC.w,l=sin(an+.6)*r*1.1+(h1(i+vZ)-.5)*.5;vec3 b=r>ed-.09?vec3(.035,.04,.05):l>.25?vC.rgb:l>-.2?vC.rgb*.58:vC.rgb*.32;f=vec4(b*o,o);}
  else if(k==11){                                                    // 집중선: 화면 가장자리에서 맞은 곳으로
   vec2 q=(u-vC.xy)*vec2(vA,1.);float an=atan(q.y,q.x),s=an*24.+vZ,i=floor(s),rr=length(q),st=1.05+.75*h1(i+vZ);float d=abs(fract(s)-.5)*rr;
   float g=step(h1(i*2.+vZ),.42)*smoothstep(.030*(rr-st+.35),.0,d-.004)*smoothstep(st,st+.3,rr);f=vec4(vec3(.86,.92,1.)*g*o,g*o*.4);}
@@ -83,9 +91,9 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   const PV = `attribute vec4 iP,iS;varying vec2 u;varying vec4 vS;varying vec3 vW;void main(){u=position.xy*2.;vS=iS;
  vec4 mv=viewMatrix*vec4(iP.xyz,1.);float ol=step(.5,iS.x);float s=iP.w;mv.xy+=position.xy*2.*(s+ol*(.022+s*.05))*1.12;mv.z-=ol*(.05+s*.9);gl_Position=projectionMatrix*mv;}`;
   const PF = `${NOISE}varying vec2 u;varying vec4 vS;uniform vec3 cW,cM,cD,cO;void main(){float r=length(u),a=atan(u.y,u.x);
- float e=.86+.10*sin(a*3.+vS.y*9.)*sin(a*2.+vS.y*5.);if(r>e)discard;float er=vS.z;if(er>0.&&n2(u*2.6+vS.y*31.)<er*1.1-.05+(r-.6)*.25*er)discard;
- if(vS.x>.5){gl_FragColor=vec4(cO,1.);}else{vec3 N=vec3(u/e,sqrt(max(0.,1.-r*r/(e*e))));float l=dot(N,normalize(vec3(-.5,.78,.42)))+(n2(u*2.2+vS.y*17.)-.5)*.3;
-  vec3 c=l>.50?cW:(l>.10?cM:cD);float w=vS.w;gl_FragColor=vec4(mix(c,c*vec3(1.12,.78,.46)+vec3(.10,.03,0.),w),1.);}
+ float e=.86+.10*sin(a*3.+vS.y*9.)*sin(a*2.+vS.y*5.);if(vS.w<-.5)e+=.055*sin(a*7.+vS.y*13.);if(r>e)discard;float er=vS.z;if(er>0.&&n2(u*2.6+vS.y*31.)<er*1.1-.05+(r-.6)*.25*er)discard;
+ if(vS.x>.5){gl_FragColor=vec4(vS.w<-.5?vec3(.115,.112,.115):cO,1.);}else{vec3 N=vec3(u/e,sqrt(max(0.,1.-r*r/(e*e))));float l=dot(N,normalize(vec3(-.5,.78,.42)))+(n2(u*2.2+vS.y*17.)-.5)*.3;
+  vec3 c=l>.50?cW:(l>.10?cM:cD);float w=max(0.,vS.w);if(vS.w<-.5){c=mix(c,vec3(.62),.5)*vec3(.62,.575,.52)*(.86+.28*n2(u*5.+vS.y*23.));w=clamp(vS.w+2.,0.,1.);}gl_FragColor=vec4(mix(c,c*vec3(1.12,.78,.46)+vec3(.10,.03,0.)+vec3(.5,.18,.02)*step(vS.w,-.5)*w,w),1.);}
  #include <colorspace_fragment>
 }`;
   let kit = null, F = null;
@@ -95,14 +103,14 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
     const m = new T.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; m.layers.set(kit.L3); m.visible = false; g.instanceCount = 0; return m;
   }
   function setup(b) {
-    const fx = batch(CFG.max, ['iP', 'iV', 'iS', 'iC'], new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), 9);
+    const fx = batch(CFG.max, ['iP', 'iV', 'iS', 'iC'], new T.ShaderMaterial({ vertexShader: VERT.replace('THIN', CFG.thin.toFixed(5)), fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), 9);
     const c = h => ({ value: new T.Color(h) }), sm = batch(CFG.puffs * 2, ['iP', 'iS'], new T.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: { cW: c(0xe9e6e0), cM: c(0xc6c6c8), cD: c(0x8e93a0), cO: c(0x363c48) } }), 2);
-    b.scene.add(sm, fx); F = { b, fx, sm, L: [], T: [], B: [], later: [], r: V(1, 0, 0), u: V(0, 1, 0), f: V(0, 0, 1) };
+    b.scene.add(sm, fx); F = { b, fx, sm, L: [], T: [], B: [], D: [], W: [], seen: new Set(), later: [], r: V(1, 0, 0), u: V(0, 1, 0), f: V(0, 0, 1) };
   }
   function on() { const b = kit && kit.B; if (!b) return false; if (!F || F.b !== b) setup(b); F.r.setFromMatrixColumn(b.cam.matrixWorld, 0); F.u.setFromMatrixColumn(b.cam.matrixWorld, 1); F.f.setFromMatrixColumn(b.cam.matrixWorld, 2); return true }
   const qk = () => CFG.q[kit.Q] ?? 1, cnt = n => Math.max(1, Math.round(n * qk()));
   /* 하나 넣기: k 모양, p 자리, life 수명, s0→s1 크기, o 진하기(나이에 따라 fade), v 속도, ax 방향 */
-  function put(k, p, life, o = {}) { if (F.L.length < CFG.max - 220) F.L.push({ k, p: p.clone(), life, t: -(o.delay || 0), s0: o.s0 ?? 1, s1: o.s1 ?? o.s0 ?? 1, asp: o.asp || 1, a: o.a ?? 1, v: o.v || null, g: o.g || 0, drag: o.drag || 0, ax: o.ax || null, col: o.col || WHITE, rot: o.rot || 0, seed: o.seed ?? R() * 50, hold: o.hold ?? 0, ease: o.ease ?? 2, len: o.len || 0, fl: o.fl ?? 1 }) }
+  function put(k, p, life, o = {}) { if (F.L.length < CFG.max - 220) F.L.push({ k, p: p.clone(), life, t: -(o.delay || 0), s0: o.s0 ?? 1, s1: o.s1 ?? o.s0 ?? 1, asp: o.asp || 1, a: o.a ?? 1, v: o.v || null, g: o.g || 0, drag: o.drag || 0, ax: o.ax || null, col: o.col || WHITE, rot: o.rot || 0, seed: o.seed ?? R() * 50, hold: o.hold ?? 0, ease: o.ease ?? 2, len: o.len || 0, fl: o.fl ?? 1, tag: F.tag, roll: o.roll || 0 }) }
   const plane = a => F.r.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.u, Math.sin(a));
 
   /* 젖은 바닥 반사: 빛의 발밑에서 보는 쪽으로 길게 번짐 */
@@ -118,19 +126,59 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
     const w1 = (.13 + R() * .14) * len * .5 * (R() < .5 ? 1 : -1), f1 = 4.2 + R() * 3, ph = R() * 6.28, sag = .10 + R() * .14, P = [], n = Math.round(len / (.082 * Math.sqrt(r)));
     let hit = null; for (let i = 0; i <= n; i++) { const s = i / n, q = p.clone().addScaledVector(d, r * .5 + len * s).addScaledVector(sd, (Math.sin(s * f1 + ph) - Math.sin(ph)) * w1 + (i % 2 ? 1 : -1) * .035 * r + Math.sin(s * 13 + ph * 3) * .06 * r); q.y -= sag * len * s * s;
       if (q.y < .07) { q.y = .07; P.push(q); hit = P.length - 1; break } P.push(q) }
-    F.T.push({ P, n, r, t: -(delay || 0), life: CFG.trailLife * (.85 + R() * .3), hit, seed: R() * 9, dr: P.map(() => V(S() * .10, .05 + R() * .12, S() * .1)), sz: P.map((_, i) => (.6 + R() * .6) * (1.05 - .62 * i / n)) });
+    F.T.push({ tag: F.tag, P, n, r, t: -(delay || 0), life: CFG.trailLife * (.85 + R() * .3), hit, seed: R() * 9, dr: P.map(() => V(S() * .10, .05 + R() * .12, S() * .1)), sz: P.map((_, i) => (.6 + R() * .6) * (1.05 - .62 * i / n)) });
   }
   const reach = (T0, t) => (1 - Math.exp(-Math.max(0, t) * 10)) * 1.03 * T0.n;                         // 지금까지 뻗은 덩이 번호
 
   function boom(p, r = 1, o = {}) {
-    if (!on()) return; r = Math.max(.35, Math.min(1.7, r)); const c = p.clone().addScaledVector(F.f, .75 * Math.min(1, r) + .15), chem = o.chem, col = chem ? [.45, 1, .4] : [1, .66, .28];
-    put(K.core, c, CFG.flash + .11, { s0: 2.9 * r, s1: 4.4 * r, a: 1, col, hold: .72, ease: 3 }); put(K.soft, c, .34, { s0: 4.2 * r, s1: 5.2 * r, a: .13, col });
-    put(K.ring, c, .36, { s0: 1.4 * r, s1: 6.2 * r, a: .8, col: [.86, .89, .95], hold: .35, ease: 3 });
+    if (!on()) return; if (!o.wide && F.wt != null && F.b.t - F.wt < .3 && Math.hypot(F.wp.x - p.x, F.wp.z - p.z) < F.wr) return;   // 반경 폭발 안에서 함께 터진 작은 폭발은 합침
+    r = Math.max(.35, Math.min(o.wide ? 2.6 : 1.7, r)); F.tag = o.wide ? 0 : ++TAG; F.lt = F.b.t; F.lp = p.clone(); const c = p.clone().addScaledVector(F.f, .75 * Math.min(1, r) + .15), chem = o.chem, col = chem ? [.45, 1, .4] : [1, .66, .28];
+    put(K.core, c, CFG.flash + .11, { s0: (o.wide ? 1.9 : 2.9) * r, s1: (o.wide ? 3.1 : 4.4) * r, a: 1, col, hold: .72, ease: 3 }); put(K.soft, c, .34, { s0: 4.2 * r, s1: 5.2 * r, a: .13, col });
+    if (!o.wide) put(K.ring, c, .36, { s0: 1.4 * r, s1: 6.2 * r, a: .8, col: [.86, .89, .95], hold: .35, ease: 3 });
     const nf = r > .5 ? 8 : 5, a0 = R() * 6.28; for (let i = 0; i < nf; i++) { const a = a0 + i / nf * 6.283 + S() * .5, d = plane(a), s = (.7 + R() * R() * 1.3) * r; put(K.flame, c.clone().addScaledVector(d, (.8 + R() * .7) * r), .36 + R() * .2, { delay: .02 + R() * .02, v: d.clone().multiplyScalar((4 + R() * 5.5) * r), drag: 5.5, s0: s * .8, s1: s * 1.25, asp: .85 + R() * .5, rot: a - Math.PI / 2 + S() * .5, hold: .72, col: WHITE }) }
     sparks(c, null, 34 * r, 15 * Math.sqrt(r), 0, { w: .085, life: .6, len: .11, r0: .6 * r });
     const twin = F.bt != null && F.b.t - F.bt < .3 && F.bp.distanceTo(p) < 2.2; F.bt = F.b.t; F.bp = p.clone();   // 고폭 명중과 부위 파괴가 겹치면 연기 꼬리는 한 번만(기체를 덮지 않게)
-    if (!chem && !twin) { const nt = Math.round((CFG.trails[kit.Q] || 7) * (r > .8 ? 1 : r > .5 ? .8 : .55)), b0 = R() * 6.28; for (let i = 0; i < nt; i++) trail(p.clone().addScaledVector(F.f, i % 5 ? -.8 : .4), b0 + i / nt * 6.283 + S() * .3, (2.5 + R() * 1.9) * Math.sqrt(r) * (kit.Q === '낮음' ? .85 : 1), Math.sqrt(r), .0 + R() * .02) }
-    glow(p, chem ? [.4, 1, .35] : HOT, 1.25, 2.3 * r, .35); glow(p.clone().add(V(S() * 1.4, 0, .5)), GOLD, .8, 1.1 * r, .3);
+    if (!chem && !twin) { const nt = Math.round((CFG.trails[kit.Q] || 7) * (r > .8 ? 1 : r > .5 ? .8 : .55)), b0 = R() * 6.28; for (let i = 0; i < nt; i++) trail(p.clone().addScaledVector(F.f, i % 5 ? -.8 : .4), b0 + i / nt * 6.283 + S() * .3, (2.5 + R() * 1.9) * (o.wide ? r * .62 : Math.sqrt(r)) * (kit.Q === '낮음' ? .85 : 1), Math.sqrt(r), .0 + R() * .02) }
+    glow(p, chem ? [.4, 1, .35] : HOT, 1.25, 2.3 * r, .35); glow(p.clone().add(V(S() * 1.4, 0, .5)), GOLD, .8, 1.1 * r, .3); F.tag = 0;
+  }
+  let TAG = 0;
+  /* 흙먼지 덩이 하나: 바깥으로 밀려나다 느려지고 부풀며 흩어짐 */
+  const dust = (p, v, z, life, o = {}) => F.D.push({ p, v, z, life, t: -(o.delay || 0), drag: o.drag ?? 3.2, up: o.up || 0, grow: o.grow ?? .9, hot: o.hot || 0, seed: R() * 7 });
+  function rocks(p, n, spd, z, o = {}) {
+    for (let i = Math.round(n); i-- > 0;) { const a = R() * 6.283, h = .25 + R() * .9, s = spd * (.35 + R() * .85), g = .42 + R() * .3; put(K.rock, p.clone().add(V(S() * (o.w || .5), R() * (o.h || .4), S() * (o.w || .5))), 1.1 + R() * .7, { v: V(Math.cos(a) * s, s * h, Math.sin(a) * s * .8), g: -11, s0: z * (.4 + R() * R() * 1.5), asp: .7 + R() * .5, col: [g * 1.02, g, g * .95], rot: R() * 6, roll: S() * 16, hold: .8 }) }
+  }
+  /* 반경 폭발(고폭·미사일): RR = 피해가 닿는 바깥 거리(3D 칸). 공중 고리·바닥 충격파·먼지 벽이 같은 거리에서 멈춰 눈으로 반경을 읽을 수 있다 */
+  function blast(p, RR, o = {}) {
+    if (!on() || !(RR > 0)) return; RR = Math.min(12, RR); const r = RR / 2.55, g = V(p.x, .06, p.z), back = V(-F.f.x, 0, -F.f.z).normalize();
+    if (F.lt != null && F.b.t - F.lt < .12 && F.lp.distanceTo(p) < RR) { F.L = F.L.filter(q => q.tag !== TAG); F.T = F.T.filter(q => q.tag !== TAG); F.bt = null }   // 바로 앞에 그린 작은 폭발을 대신함
+    F.wt = F.b.t; F.wp = p.clone(); F.wr = RR;
+    boom(p, r, { wide: 1 });
+    put(K.ring, p.clone().addScaledVector(F.f, .3), .42, { s0: RR * .5, s1: RR * 2 / .93, a: .9, col: [.95, .93, .88], hold: .4, ease: 3 });
+    put(K.wave, g, .75, { s0: RR * .5, s1: RR * 2 / .955, a: 1, col: [1, .72, .42], hold: .35, ease: 4 });
+    const n = CFG.dust[kit.Q] || 26, a0 = R() * 6.28; for (let i = 0; i < n; i++) {                                      // 바닥 먼지 벽: 3.2/초로 느려지므로 처음 속도 = 거리×3.2
+      const a = a0 + i / n * 6.283 + S() * .15, d = V(Math.cos(a), 0, Math.sin(a)), near = Math.max(0, d.dot(F.f)), z = RR * (.034 + R() * .040) * (1 - .35 * near) * (kit.Q === '낮음' ? 1.3 : 1);
+      dust(g.clone().addScaledVector(d, RR * .22).setY(z * .6), d.multiplyScalar(RR * .74 * 3.2 * (.72 + R() * .30)), z, (.75 + R() * .6), { up: .5 + R() * .9, grow: 1.1 }) }
+    for (let i = 0; i < n * .55; i++) { const z = RR * (.040 + R() * .055) * (kit.Q === '낮음' ? 1.3 : 1); dust(p.clone().addScaledVector(back, .8 + R() * .6).add(V(S() * RR * .4, -R() * p.y * .6, 0)), V(S() * RR * 1.5, RR * (.2 + R() * 1.25), 0).addScaledVector(back, R() * .8), z, .7 + R() * .6, { drag: 2.6, delay: R() * .05, hot: 1, grow: 1.1 }) }   // 위로 솟는 기둥은 기체 뒤로
+    rocks(g, (CFG.rocks[kit.Q] || 20), RR * 1.9, .10 * Math.sqrt(RR));
+    for (const q of (o.at || []).slice(0, 5)) smash(q, Math.min(1.6, RR / 3.2), q.clone().sub(p).dot(F.f) > .2 ? .3 : 1);   // 기체 앞쪽(카메라 쪽) 엄폐물은 먼지를 줄여 기체가 보이게
+    glow(p, HOT, 1.3, 1.1 * RR, .45); for (let i = 0; i < 3; i++) { const a = R() * 6.28; glow(p.clone().add(V(Math.cos(a) * RR * .6, 0, Math.sin(a) * RR * .6)), GOLD, .7, .35 * RR, .3) }
+  }
+  /* 엄폐물·건물이 폭발에 휩쓸림: 콘크리트 조각과 먼지 뭉치 */
+  function smash(p, k = 1, haze = 1) {
+    if (!on()) return; rocks(p, (CFG.rocks[kit.Q] || 20) * .6 * k, 5.5 * k, .2 * k, { w: 1.4 * k, h: 1.6 * k });
+    for (let i = 0, n = Math.round((CFG.dust[kit.Q] || 26) * .28 * k * haze); i < n; i++) dust(p.clone().add(V(S() * 1.8 * k, R() * .9 * k, S() * .5)).addScaledVector(F.f, -.9), V(S() * 4 * k, .4 + R() * 1.3, -R() * 1.5), (.14 + R() * .20) * k, .9 + R() * .7, { delay: R() * .08, up: .3 });
+  }
+  /* 탄이 닿은 뒤 잠깐 남는 빛줄기(먼 카메라에서만). feel3.js의 hit이 부름 */
+  function landed(f) { const k = f.e.kind; if (on() && (k === '소구경' || k === '대구경') && f.from && f.to) F.W.push({ a: f.from.clone(), b: f.to.clone(), t: 0, life: k === '대구경' ? .2 : .1, big: k === '대구경' }) }
+  /* 예광탄 보강: 멀리서도 보이게 최소 굵기를 지키는 빛줄기를 날아가는 탄 위에 덧그림(탄 목록은 B3.FX를 읽기만 함) */
+  function tracers(w, dt) {
+    const S0 = F.b.S; if (!S0 || !F.b.FX) return; const far = Math.min(1, Math.max(0, (F.b.cam.position.distanceTo(_c.set(F.b.cx || 0, 1.5, F.b.cz || 0)) - 11) / 9));
+    for (const f of F.b.FX) { const k = f.e && f.e.kind; if (k !== '소구경' && k !== '대구경' && k !== '미사일' || !f.from || !f.to) continue; F.seen.add(f) }
+    for (const f of F.seen) { const big = f.e.kind !== '소구경', mis = f.e.kind === '미사일';
+      if (f.done || F.b.FX.indexOf(f) < 0) { F.seen.delete(f); continue }
+      const u = (S0.time - f.t0) / (f.t1 - f.t0); if (u < 0 || u > 1 || mis) continue; const d = f.to.clone().sub(f.from), l = d.length(), L = Math.min(big ? 5 : 3, l * u); if (L < .05) continue; d.divideScalar(l);
+      w(K.spark, f.from.clone().addScaledVector(d, l * u - L), d, L, 3, big ? .2 : .07, 1, 0, big ? 1.4 : .5 + .6 * far, big ? HOT : GOLD, 0) }
+    F.W = F.W.filter(q => { q.t += dt; if (q.t > q.life) return false; const d = q.b.clone().sub(q.a), l = d.length(), L = Math.min(l, q.big ? 10 : 5); d.divideScalar(l || 1); w(K.spark, q.b.clone().addScaledVector(d, -L), d, L, 5, (q.big ? .16 : .06) * (1 - q.t / q.life), 1, 0, (1 - q.t / q.life) * far * (q.big ? 1.2 : .9), q.big ? HOT : GOLD, 0); return true });
   }
   /* dir = 탄이 날아가는 방향. 불꽃은 뚫린 구멍에서 탄이 온 쪽으로 되뿜고, 일부는 몸 뒤로 빠져나감 */
   function pierce(p, dir, k = 1, core = 1) {
@@ -182,16 +230,22 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
       if (e < last || q.t < .55 && q.hit == null) { const i = Math.min(last, Math.floor(e)), a = q.P[Math.max(0, i - 2)], b = q.P[i]; _c.copy(b).sub(a); if (_c.lengthSq() < 1e-6) _c.set(0, 1, 0); _c.normalize(); const k = Math.max(0, 1 - q.t / .55); w(K.spark, b.clone().addScaledVector(_c, -.15 * q.r), _c.clone(), .6 * q.r, q.seed, .20 * q.r, 1, 0, 1.5 * k, HOT, 0) }
       else if (q.hit != null && !q.sp) { q.sp = 1; const b = q.P[last]; put(K.splash, V(b.x, .03, b.z), .34, { s0: 1.0 * q.r, s1: 1.7 * q.r, asp: .5, a: .95, hold: .7 }); put(K.ripple, V(b.x, .05, b.z), .7, { s0: 1.1 * q.r, s1: 2 * q.r, col: [.8, .7, .6], a: .7 }); glow(b, HOT, .6, .7, .3) }
       return true });
+    F.D = F.D.filter(q => {
+      q.t += dt; if (q.t < 0) return true; if (q.t > q.life) return false; const f = q.t / q.life; q.v.multiplyScalar(Math.exp(-dt * q.drag)); q.v.y += q.up * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < q.z * .4) q.p.y = q.z * .4; if (m >= CFG.puffs * 2 - 1) return true;
+      const z = q.z * (.55 + q.grow * (1 - Math.pow(1 - f, 2))), hot = q.hot * Math.max(0, 1 - q.t / .3); for (let j = 0; j < 2; j++) { const o = m++ * 4; sp[o] = q.p.x; sp[o + 1] = q.p.y; sp[o + 2] = q.p.z; sp[o + 3] = z; ss[o] = j; ss[o + 1] = q.seed; ss[o + 2] = Math.max(0, (f - .35) / .65); ss[o + 3] = hot - 2 }   // 음수 = 흙먼지 색(연기보다 어두운 콘크리트 회갈색)
+      return true });
     F.sm.geometry.instanceCount = m; F.sm.visible = m > 0; if (m) { SP.iP.needsUpdate = SP.iS.needsUpdate = true }
     for (const q of F.B) for (let i = 1; i < q.length; i++) { _c.copy(q[i]).sub(q[i - 1]); const l = _c.length() || .01, x = Math.min(.05, q.w * .22) / l; const a = q[i - 1].clone().addScaledVector(_c, -x); w(K.bolt, a, _c, 1 + 2 * x, 0, (q.w || .06) * 2.6 * (1 - .5 * i / q.length), 1, 0, 1, BLUE, 0) } F.B = [];
+    tracers(w, dt);
     F.L = F.L.filter(q => {
       q.t += dt; if (q.t < 0) return true; if (q.t >= q.life) return false; const f = q.t / q.life, z = q.s0 + (q.s1 - q.s0) * (1 - Math.pow(1 - f, q.ease)), a = q.a * (f < q.hold ? 1 : 1 - (f - q.hold) / (1 - q.hold));
       if (q.v) { if (q.drag) q.v.multiplyScalar(Math.exp(-dt * q.drag)); q.v.y += q.g * dt; q.p.addScaledVector(q.v, dt) }
       if (q.k === K.spark) { if (q.p.y < .04) { q.p.y = .05; q.v.y = Math.abs(q.v.y) * .35; if (!q.b) { q.b = 1; if (R() < .4) glow(q.p, q.col, .35, .28, .2) } } const l = q.v.length(); w(q.k, _c.copy(q.p).addScaledVector(q.v, -q.len).clone(), q.v, q.len * Math.min(1, .25 + q.t * 14), q.seed, q.s0 * (.4 + .6 * (1 - f)) * Math.min(1.4, .5 + l * .08), 1, f, a, q.col, 0) }
+      else if (q.k === K.rock) { if (q.p.y < q.s0 * .4) { q.p.y = q.s0 * .4; q.v.y = Math.abs(q.v.y) * .3; q.v.x *= .5; q.v.z *= .5; q.roll *= .4 } q.rot += q.roll * dt; w(q.k, q.p, null, 1, q.seed, q.s0, q.s0 * q.asp, f, Math.min(1, a), q.col, q.rot) }
       else w(q.k, q.p, q.ax, q.len || 1, q.seed, z, z * q.asp, f, a, q.col, q.rot);
       return true });
     F.fx.geometry.instanceCount = n; F.fx.visible = n > 0; if (n) for (const k of ['iP', 'iV', 'iS', 'iC']) A[k].needsUpdate = true; F.n = n; F.m = m;
   }
-  window.BLAST3 = { CFG, init(k) { kit = k }, boom, pierce, shock, muzzle, glow: (...a) => on() && glow(...a), sparks: (...a) => on() && sparks(...a), zig: (a, b, w) => on() ? zig(a, b, w) : [], bolts: L => { if (on()) F.B.push(...L) }, tick,
-    stats: () => F && kit.B === F.b ? { fx: F.n || 0, puffs: F.m || 0, trails: F.T.length } : null };
+  window.BLAST3 = { CFG, init(k) { kit = k }, boom, blast, smash, landed, pierce, shock, muzzle, glow: (...a) => on() && glow(...a), sparks: (...a) => on() && sparks(...a), zig: (a, b, w) => on() ? zig(a, b, w) : [], bolts: L => { if (on()) F.B.push(...L) }, tick,
+    stats: () => F && kit.B === F.b ? { fx: F.n || 0, puffs: F.m || 0, trails: F.T.length, area: F.wr || 0 } : null };
 })();

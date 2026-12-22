@@ -60,7 +60,7 @@
     const t = document.createElement('div'); t.className = 'tx' + (cls || ''); t.innerHTML = `<b>${big}</b><small>${small || ''}</small>`;
     L.appendChild(t); setTimeout(() => t.remove(), 1400);
   }
-  const BROKE = { legs: ['다리 파괴!', '상대 이동이 크게 느려짐'], head: ['머리 파괴!', '상대 명중·회피 떨어짐'], shield: ['방패 파괴!', '막아 줄 것이 없음'] };
+  const BROKE = { legs: ['다리 파괴!', '상대 이동이 크게 느려짐'], head: ['관제 모듈 파손!', '상대 명중·회피 떨어짐'], shield: ['방패 파괴!', '막아 줄 것이 없음'] };
 
   window.RING3 = {
     tick(b) {

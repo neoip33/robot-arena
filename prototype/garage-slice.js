@@ -19,11 +19,11 @@ body.slice .g-stats div{min-width:104px;height:68px;box-sizing:border-box;paddin
 body.slice .g-stats b{font-size:17px;font-weight:400}body.slice .g-stats b span{font-size:13px;color:var(--mu)}
 body.slice .g-stats .load{width:236px}.g-stats .load p{position:relative;height:6px;margin:5px 0 3px;border-radius:3px;background:#1c2c3c;overflow:hidden}.g-stats .load p i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:linear-gradient(90deg,#7fe8ff,#9ff0ff)}.g-stats .load.bad p i{background:#ff5a4a}
 body.slice .g-side{position:absolute;right:16px;top:14px;bottom:14px;width:440px;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:6px;background:var(--pn);overflow:hidden}
-body.slice .g-ptabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:14px;font-weight:600;color:var(--mu)}body.slice .g-ptabs button.on{color:#e3ecf4}
+body.slice .g-ptabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 4px;flex:1 1 auto;white-space:nowrap;font-size:14px;font-weight:600;color:var(--mu)}body.slice .g-ptabs button.on{color:#e3ecf4}
 .g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
 #gHint{padding:9px 14px;font-size:12px;color:#8aa0b4;border-bottom:1px solid rgba(44,74,99,.5)}#gHint b{color:#e3ecf4;font-weight:600}
 body.slice .g-equip{min-height:0;padding:7px 14px}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
-body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2 .ty{display:none}#gList.t2 .g-pc .r{line-height:1.3}
+body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2:not(.hd) .ty{display:none}#gList.t2 .g-pc .r{line-height:1.3}
 .g-pc{position:relative;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;text-align:left}
 .g-pc:hover{border-color:#5f87a5}.g-pc:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
 .g-pc .im{height:118px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 70%,rgba(127,232,255,.16),transparent 70%)}#gList.wp .im{height:86px}#gList.wp .im img{height:84px}.g-pc .im img{height:114px;width:114px;object-fit:contain;pointer-events:none}.g-pc img.wait{animation:gwait 1.1s ease-in-out infinite alternate}
@@ -91,9 +91,9 @@ export function sliceGarage(X) {
   let anchors = [];
   function onRobot(R) {   // 새 기체를 만들 때마다: 빈 자리 고리와 지시선이 닿을 점을 한 번만 계산
     ring.removeFromParent(); anchors = []; const r = rec(), root = R.mirror; root.updateMatrixWorld(true);
-    const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>${star}성</em></b>`, ...extra }); };
+    const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>${star}성</em></b>`, ...extra }); };
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
-    pt('head', R.glb[3], `머리 · ${H.type} 성향`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
+    pt('head', R.glb[3], `관제 모듈 · ${H.type} 성향`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
     r.weps.forEach((w, i) => pt('w' + i, R.glb[i ? 4 + i : 2], `${SLOT_KO[i]} 무기 · ${w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
     const e = r.weps.length < 2 && (R.slotAt || [])[r.weps.length]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${SLOT_KO[r.weps.length]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
@@ -102,6 +102,7 @@ export function sliceGarage(X) {
   const v = new T.Vector3(); let lineKey = '';
   function frame(R, tt, yaw, busy) {   // 그리기 직전마다
     const t = titleOn(), w = cv.clientWidth, h = cv.clientHeight, side = wide() ? $('gSideBox').offsetWidth + 16 : 0;
+    if (R && R.radar) R.radar.rotation.y = tt * .9;
     hang.visible = !t; sc.fog = t ? null : fog; back.rotation.y = yaw;
     if (!t && side) cam.setViewOffset(w, h, side / 2, 0, w, h); else if (cam.view) cam.clearViewOffset();
     ring.arrow.position.z = .46 + Math.sin(tt * 4) * .05; ring.scale.setScalar(drag && drag.on && drag.part === 'weapon' ? 1.25 + Math.sin(tt * 10) * .12 : 1); ring.visible = !busy && !t;
@@ -138,9 +139,9 @@ export function sliceGarage(X) {
   const ROWS = {
     legs: p => [['속도', p.stats.속도], ['적재', p.stats.적재], ['내구도', p.stats.내구도]],
     body: p => [['정면 장갑', p.stats.정면_유효_mm, 'mm'], ['옆 장갑', p.stats.측면_mm, 'mm'], ['내구도', p.stats.내구도]],
-    head: p => [['명중', Math.round(p.stats.명중 * 100), '%'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]],
+    head: p => [['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]],
     weapon: p => [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
-  const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? `${p.type} · 무게 ${p.stats.무게}` : `${p.type} 성향 · ${p.stats.단계}`;
+  const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
       b.innerHTML = `<span class="n">${i + 1}호</span><span class="m"><b>${L.type} · ${SHORT[w.family] || w.family}</b>${L.type === '캐터필러' && w.family === '대구경' ? '포격형' : ROLE[BY[r.head].type]}</span><span class="s">${X.starsOf(r).toFixed(1)}</span>`;
@@ -155,13 +156,13 @@ export function sliceGarage(X) {
     if (r.weps.length < 4 && !over()) return; return r.weps.map((w, i) => i).slice(0, 2).find(i => r.weps[i].name !== p.name && !over(i));
   }
   function list(ptab) {
-    const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon');
+    const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon' || ptab === 'head'); el.classList.toggle('hd', ptab === 'head');
     if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const fits = p => { if (ptab === 'weapon' && r.weps.length > 3) return false; const n = clone(r); put(n, p); return !load(n).over; }, nw = ps.filter(p => !has(p)), o = nw.find(fits) || (ptab === 'weapon' && ps.find(fits)) || nw[0]; sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }   // 처음 골라 두는 카드는 적재량 안에 드는 것부터(진 이유에서 넘어왔을 때 그대로 달아도 느려지지 않게)
     const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
     for (const p of ps) {
       const on = has(p), s = sel === p.name, c = document.createElement('div'); c.className = 'g-pc' + (on ? ' on' : '') + (s ? ' sel' : ''); c.tabIndex = 0; c.dataset.part = p.name;
       const at = r.weps.map((w, i) => w.name === p.name ? SLOT_KO[i] : '').filter(Boolean), base = p === cur ? null : ROWS[ptab](cur);
-      let rows = ROWS[ptab](p).map(([k, val, u = ''], i) => { const d = base ? f1(val - base[i][1]) : 0; return `<div class="r">${k}<b>${val}${u}${d ? ` <span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
+      let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const d = base ? f1(val - base[i][1]) : 0; return `<div class="r">${k}<b>${val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (s && (!on || ptab === 'weapon')) { const n = clone(r), at1 = bestAt(r, p); put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 == null ? '붙이면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${l.tot} / ${l.load}</b></div>`; }
       c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>${p.star}성</em></h4><div class="ty">${typeOf(p)}</div>${rows}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
@@ -187,7 +188,7 @@ export function sliceGarage(X) {
   }
   function bottom(ENEMIES, BONUS) {
     const ks = Object.keys(ENEMIES), clr = S.cleared || 0; $('gEn').innerHTML = '';
-    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); }; $('gEn').appendChild(b); });
+    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; if (i > clr) b.dataset.why = `판 ${i}을 이기면 열려요`; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); }; $('gEn').appendChild(b); });
     $('gScout').innerHTML = `<b>정찰</b>${ENEMIES[S.enemy].sub}${S.bonus && BONUS[S.bonus] ? ` · 보급: ${BONUS[S.bonus].t}` : ''}`; $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
