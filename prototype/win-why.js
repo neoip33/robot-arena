@@ -23,5 +23,8 @@ const WHY = [
   ['회피', w => w.eShots >= 20 && w.dodge / w.eShots >= .15, w => `상대 탄의 ${pc(w.dodge, w.eShots)}%를 횡이동으로 피했어요.`],
   ['궁극기 결정타', w => w.fin >= 1, w => `궁극기로 ${w.fin}대를 마무리했어요.`],
   ['하중 여유 2문', w => w.twin >= 2 && !w.over, () => '하중을 넘기지 않고 무기 2문을 달아 제 속도로 화력을 몰았어요.'],
-  ['기본', w => w.hits > 0, w => `관통 ${pc(w.pens, w.hits)}%, 받은 관통 ${pc(w.ePens, w.eHits)}%로 화력 싸움에서 앞섰어요.`]];
+  // 마지막 줄들: 숫자가 정말 앞섰을 때만 '앞섰다'고 말함
+  ['기본', w => w.hits > 0 && pc(w.pens, w.hits) > pc(w.ePens, w.eHits), w => `관통 ${pc(w.pens, w.hits)}%, 받은 관통 ${pc(w.ePens, w.eHits)}%로 화력 싸움에서 앞섰어요.`],
+  ['관통탄 수', w => w.pens > w.ePens, w => `관통탄 ${w.pens}발을 넣어, 받은 ${w.ePens}발보다 더 많이 뚫었어요.`],
+  ['먼저 멈춤', w => w.pens > 0, w => `관통탄 ${w.pens}발로 상대를 먼저 멈춰 세웠어요.`]];
 export function pickWhy(W, m) { const r = WHY.find(x => x[1](W)); return r ? r[2](W, m) : ''; }

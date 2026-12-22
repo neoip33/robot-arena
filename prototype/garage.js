@@ -447,16 +447,17 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
     // 진 이유 카드(TRIAL-v0 7-1): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
     const num = t => (t.match(/[\d.]+/) || [''])[0];
+    // 고칠 수 있는 원인이 먼저, '무기·머리가 부서짐' 같은 결과는 뒤(거의 모든 패배에 나와 늘 같은 카드가 되므로)
     const FIX = [
-      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
-      [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.', '장갑형 머리'],
-      [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '장갑형 머리'],
       [/과적/, 'legs', t => t, null, '캐터필러'],
       [/튕겼/, 'weapon', t => t, '상대 정면 장갑이 92mm라 다총열(관통 73)로는 안 뚫려요. 대구경 포(관통 167)를 달거나 옆(27mm)·뒤(18mm)로 돌아가세요.', '대구경 포'],
-      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫어요. 상대 "과열 김" 예고 때 전진 압박으로 끊어 보세요.', '돌격 파쇄'],
       [/옆·뒤를/, 'legs', t => t, '옆은 27mm, 뒤는 18mm예요. 빠른 이족이 돌아 들어왔어요. 내 쪽도 이족으로 맞추거나, 기동 봉쇄로 상대 다리를 먼저 끊으세요.', '이족'],
+      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫어요. 상대 "과열 김" 예고 때 전진 압박으로 끊어 보세요.', '돌격 파쇄'],
       [/예고를 .*놓쳤/, 'order', t => t, '예고 창의 고리가 줄어드는 끝에 추천 버튼을 누르면 반격하고 궁극기가 25% 차요.', '판단이 높은 머리'],
+      [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '장갑형 머리'],
       [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.', '하나 더'],
+      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
+      [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.', '장갑형 머리'],
       [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.', '이족']];
     // 추천할 부품을 이미 달고 있으면 다른 칸을 추천
     const two = t => t.weps.length > 1, big2 = t => t.weps.some(w => w.name === SC), HAS = { '장갑형 머리': t => t.head === HA, 캐터필러: t => t.legs === LT, 이족: t => t.legs === LB, '대구경 포': big2, '양쪽에 하나씩': two, '하나 더': two };
@@ -470,7 +471,10 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '성향은 이미 그렇게 맞춰져 있어요. 무기를 먼저 노리는 성향으로 바꿔 상대 화력부터 줄여 보세요.', '무기 먼저'];
       return y; };
     const li = Math.max(0, r.last), rs = [], used = new Set();
-    for (const [re, slot, ttl, tip, hint] of FIX) { if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint]); if (used.has(y[0])) continue; used.add(y[0]); rs.push({ ...x, slot: y[0], ia, title: ttl(x.title), tip: y[1], hint: y[2] }); }
+    // 바로 앞 패배에서 보여 준 이유는 뒤로 미뤄 다른 이유부터 보여 줌. 과적만은 고칠 때까지 맨 앞
+    const seen = S.seenWhy || [], late = f => f !== FIX[0] && seen.includes(String(f[0])) ? 1 : 0, shown = [];
+    for (const f of [...FIX].sort((a, b) => late(a) - late(b))) { const [re, slot, ttl, tip, hint] = f; if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint]); if (used.has(y[0])) continue; used.add(y[0]); shown.push(String(re)); rs.push({ ...x, slot: y[0], ia, title: ttl(x.title), tip: y[1], hint: y[2] }); }
+    S.seenWhy = shown; save();
     const PART = (k, T0) => k === 'legs' ? T0.legs : k === 'weapon' ? T0.weps[0].name : T0.head, GO = { legs: '하체 바꾸기', head: '머리 바꾸기', order: '성향 칩 바꾸기', weapon: '무기 바꾸기' };
     const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `성향 칩 · ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지 카이팅'])[1]}` : PART(k, T0);
     if (!rs.length) rs.push({ slot: 'order', ia: li, title: `${li + 1}호가 ${r.round}라운드에 먼저 쓰러졌어요`, tip: '예고가 뜨면 테두리가 겹치는 순간 추천 버튼을 눌러 끊으세요. 성향을 바꾸면 싸우는 거리가 달라져요.', hint: '성향 바꾸기' });   // 너무 빨리 져서 기록이 모자라도 한 장은 보여 줌

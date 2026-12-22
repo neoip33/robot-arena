@@ -172,6 +172,8 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3spd,#b3set{display:none}   /* 체험판: 배속 하나와 설정 하나로 묶음. 대사·소리·나가기는 설정을 눌러야 펼쳐짐 */
 #b3d.slice [data-s3]{display:none}#b3d.slice #b3spd,#b3d.slice #b3set{display:block}#b3d.slice #b3spd{color:#f2b134;font-family:'Orbit',sans-serif}
 #b3d.slice #b3set{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe4f2' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:20px}
+#b3quit{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(5,8,13,.72);color:#e3ecf4;font-family:'IBM Plex Sans KR',sans-serif}#b3quit>div{max-width:380px;padding:22px;border:1px solid #2c4a63;border-radius:8px;background:#0c131d}#b3quit b{font-size:18px}#b3quit p{margin:8px 0 18px;font-size:14px;line-height:1.6;color:#a9bccd;word-break:keep-all}
+#b3quit button{min-height:46px;padding:0 18px;margin-right:8px;border:1px solid #2c4a63;border-radius:6px;background:transparent;color:#e3ecf4;font:600 15px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#b3quit [data-q=stay]{border-color:#f2b134;background:#f2b134;color:#14100a}
 #b3d.slice #b3bark,#b3d.slice #b3snd,#b3d.slice #b3close{display:none}
 #b3d.slice .top.menu #b3bark,#b3d.slice .top.menu #b3snd,#b3d.slice .top.menu #b3close{display:block;position:absolute;right:16px;top:60px;width:170px;height:42px;padding:0 14px 0 42px;font-size:13px;text-align:left;background-position:12px center;background-color:rgba(12,19,29,.97)}
 #b3d.slice .top.menu #b3snd{top:106px}#b3d.slice .top.menu #b3close{top:152px}
@@ -1718,7 +1720,12 @@ function resize3D(){if(!B3)return;const w=b3cv.clientWidth,h=b3cv.clientHeight;B
  const uS=h*B3.ren.getPixelRatio()/(2*Math.tan(B3.cam.fov*Math.PI/360));P3A.material.uniforms.uS.value=uS;P3S.material.uniforms.uS.value=uS;P3A.material.uniforms.uMax.value=P3S.material.uniforms.uMax.value=h*B3.ren.getPixelRatio()*.2}   // 불꽃 한 점은 화면 높이의 20%까지만(가까운 연출 카메라에서 하얗게 덮이는 것 방지)
 addEventListener('resize',()=>resize3D());
 document.getElementById('go3d').onclick=()=>open3D();
-document.getElementById('b3close').onclick=()=>close3D();
+// 전투 중 나가기: 이 판이 처음부터가 되므로 한 번 물어봄(묻는 동안 전투는 멈춤). 결과가 나온 뒤에는 바로 닫힘
+function askQuit3(){const d=document.getElementById('b3d'),old=document.getElementById('b3quit'),back=()=>{const q=document.getElementById('b3quit');if(q)q.remove();if(B3)B3.speed=B3speed};
+ if(old)return back();if(!B3||B3.result||document.getElementById('b3end').classList.contains('open'))return close3D();
+ B3.speed=0;const q=document.createElement('div');q.id='b3quit';q.setAttribute('role','alertdialog');q.setAttribute('aria-label','전투 나가기');q.innerHTML='<div><b>전투를 그만두고 나갈까요?</b><p>이 판은 처음부터 다시 싸워야 해요. 조립은 그대로 남아요.</p><button data-q="stay">계속 싸우기</button><button data-q="out">나가기</button></div>';
+ d.append(q);q.querySelector('[data-q=stay]').onclick=back;q.querySelector('[data-q=out]').onclick=()=>{q.remove();close3D()};q.querySelector('[data-q=stay]').focus()}
+document.getElementById('b3close').onclick=askQuit3;
 document.getElementById('b3ult').onclick=()=>useUlt3();
 {const sb=document.getElementById('b3snd'),sv=document.getElementById('b3vol');const upd=()=>{sb.textContent=SND.on?'소리 켬':'소리 끔';sb.classList.toggle('on',SND.on);sv.value=Math.round(SND.vol*100)};upd();
  sb.onclick=()=>{SND.init();SND.setOn(!SND.on);upd()};sv.oninput=()=>{SND.init();SND.setVol(sv.value/100);if(!SND.on){SND.setOn(true)}upd()}}
@@ -2068,7 +2075,7 @@ function ult3Hit(e){const b=B3;b.S.ultFlag=false;const tw=e.who==='A'?'B':'A',RA
  if(e.kind==='근접'){const[x0,z0]=w3(e.ax0,e.ay0),[x1,z1]=w3(e.ax,e.ay);RA.dx=x0-x1;RA.dz=z0-z1}
  if(e.push){const[x0,z0]=w3(e.bx0,e.by0),[x1,z1]=w3(e.bx,e.by);RT.dx=x0-x1;RT.dz=z0-z1}
  const c=b.cine;if(c&&c.k==='ult'&&c.w===e.who&&!c.hit&&!c.charge){c.hit=e;c.dur=ultDur3(c);return}
- const n={k:'ult',w:e.who,kind:e.kind,hit:e,noCut:true,nm:ultName3(e.who,e.kind)};b.Q.unshift(n);if(!b.cine)nextCine3()}
+ const n={k:'ult',w:e.who,kind:e.kind,hit:e,noCut:true,nm:e.name?{name:e.name,sub:ultName3(e.who,e.kind).name}:ultName3(e.who,e.kind)};b.Q.unshift(n);if(!b.cine)nextCine3()}
 function ultEnd3(c){const b=B3;SND.duck(1);b3cv.style.filter='';b.slow=1;if(c.hit&&!c.fired.boom)ultBoom3(c);for(const w of['A','B']){const R=b.R[w];if(R){R.kb.x+=R.dx;R.kb.z+=R.dz||0;R.dx=0;R.dz=0}}}
 // 무기별 폭발: 근접=베기 호, 소구경=쏟아지는 예광탄, 대구경=관통 광선과 충격파, 화학=속성 구름, 미사일=연속 폭발
 function ultBoom3(c){const b=B3,e=c.hit,tw=c.w==='A'?'B':'A',RA=b.R[c.w],RT=b.R[tw];c.fired.boom=1;b3cv.style.filter='';
@@ -2304,7 +2311,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  for(const w of['A','B']){const B=b.S[w],R=b.R[w];if(B.dead||R.dead3||b.cine||b.result)continue;const[x,y]=scr(R.mirror.position.clone().setY(3.7));
   if(B.reloadT>0){g.fillStyle='#05090f';g.fillRect(x-22,y,44,5);g.fillStyle='#ff9a1f';g.fillRect(x-22,y,44*(1-B.reloadT/B.w.reload),5)}
   if(B.t.head>0){g.font='13px sans-serif';g.lineWidth=3;g.strokeStyle='#05090f';g.strokeText('⚡ 머리 고장',x,y+20);g.fillStyle='#ffd21f';g.fillText('⚡ 머리 고장',x,y+20)}
-  if(B.ultCharge>0){g.font='600 15px "Orbit","IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeStyle='#05090f';const s2='조준 포격 '+B.ultCharge.toFixed(1);g.strokeText(s2,x,y-22);g.fillStyle='#f2b134';g.fillText(s2,x,y-22)}}
+  if(B.ultCharge>0){g.font='600 15px "Orbit","IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeStyle='#05090f';const s2='조준 '+B.ultCharge.toFixed(1);g.strokeText(s2,x,y-22);g.fillStyle='#f2b134';g.fillText(s2,x,y-22)}}
  const bigTxt=(s,col,sub,yy=H/2)=>{g.font='600 '+Math.min(44,W/12)+'px "Orbit","IBM Plex Sans KR",sans-serif';g.lineWidth=6;g.strokeStyle='#05090f';g.strokeText(s,W/2,yy);g.fillStyle=col;g.fillText(s,W/2,yy);
   if(sub){g.font='15px "IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeText(sub,W/2,yy+28);g.fillStyle='#eef6fc';g.fillText(sub,W/2,yy+28)}};
  const bars=a=>{g.fillStyle='#05090f';const h=Math.min(1,a)*Math.min(46,H*.09);g.fillRect(0,0,W,h);g.fillRect(0,H-h,W,h)};
