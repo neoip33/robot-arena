@@ -671,8 +671,10 @@ function setAmmo(k){AMMO=k;if(typeof EQUIP!=='undefined'&&EQUIP[0])EQUIP[0].ammo
 const SHIELDS=[];   // 방패는 개수 제한 없음(하중·별만 늘어남)
 function makeShield(h,d){const g=new T.Group();piece(cbox(.1,h,d,.04),'blue',g,0,0,0);piece(cbox(.12,h*.82,d*.18,.02),'yellow',g,-.01,0,d*.3);
  detail(cbox(.04,h*.6,.05,.01),'dark',g,-.06,0,-d*.15);tag(g,4);g.userData.equip=true;return g}
-function addShield(k){let g;if(k==='weapon'){g=makeShield(.95,.62);body.J.elR.add(g);g.position.set(-.24,-.42,.12);g.rotation.set(-.2,-.2,0)}
- else if(k==='head'){g=makeShield(.62,.72);body.g.add(g);g.position.set(-.5,1.32,.18);g.rotation.y=-.35}else g=makeShield(.7,.7);SHIELDS.push(g);return g}
+// 방패 크기 한 곳(높이 h, 폭 d, 붙는 자리): 조립 화면과 전투 화면이 같이 씀. 자유 배치(free)는 끌어 놓은 자리에 붙음
+const SHIELD_SZ={weapon:{h:1.6,d:1,par:'elR',pos:[-.42,-.3,.14],rot:[-.2,-.2,0]},head:{h:.95,d:.95,par:'body',pos:[-.52,1.42,.18],rot:[0,-.35,0]},free:{h:1.5,d:.95}};
+function mountShield(k,J,bodyG){const z=SHIELD_SZ[k]||SHIELD_SZ.free,g=makeShield(z.h,z.d);if(z.pos){(z.par==='elR'?J.elR:bodyG).add(g);g.position.fromArray(z.pos);g.rotation.set(...z.rot)}return g}
+function addShield(k){const g=mountShield(k,body.J,body.g);SHIELDS.push(g);return g}
 function syncShield(){SHIELD=SHIELDS.length?'free':null;WT.방패=SIM.C.shield.wt*SHIELDS.length;const el=document.getElementById('shieldInfo');
  if(el)el.textContent=SHIELDS.length?`방패 ${SHIELDS.length}개 · 하나당 무게 10 · 별 1 · 정면 공격 70% 막음`:'방패 없음'}
 function setShield(k){if(!k){for(const g of SHIELDS)g.parent&&g.parent.remove(g);SHIELDS.length=0}else addShield(k);syncShield();
@@ -767,7 +769,7 @@ const THUMBS={};
 function makeThumbs(){const sc=new T.Scene();sc.add(new T.AmbientLight(0xffffff,1.1));const kl=new T.DirectionalLight(0xffffff,2.4);kl.position.set(-4,5,3);sc.add(kl);
  const W=128,H=88,rt=new T.WebGLRenderTarget(W,H),buf=new Uint8Array(W*H*4),c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d');
  const camT=new T.PerspectiveCamera(28,W/H,.1,50);camT.layers.enable(1);
- for(const k of[...Object.keys(WKEYS),'방패']){const g=k==='방패'?makeShield(.8,.8):WKEYS[k].make();sc.add(g);
+ for(const k of[...Object.keys(WKEYS),'방패']){const g=k==='방패'?mountShield('free'):WKEYS[k].make();sc.add(g);
   const box=new T.Box3().setFromObject(g),ctr=box.getCenter(new T.Vector3()),sz=box.getSize(new T.Vector3()).length();
   camT.position.set(ctr.x-sz*1.3,ctr.y+sz*.45,ctr.z-sz*.55);camT.lookAt(ctr);
   R3.setRenderTarget(rt);R3.setClearColor(0,0);R3.clear();R3.render(sc,camT);R3.readRenderTargetPixels(rt,0,0,W,H,buf);R3.setRenderTarget(null);
@@ -782,7 +784,11 @@ function surfaceAt(cx,cy,skip){const r=cv.getBoundingClientRect();if(cx<r.left||
  return pray.intersectObject(robot,true).find(h=>h.face&&h.object.visible&&h.object.userData.mat!==undefined&&!movable.some(m=>isIn(h.object,m)))||null}
 function attach(g,hit,isShield){const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
  const par=isIn(hit.object,legs.g)?legs.g:body.g,wp=hit.point.clone().addScaledVector(n,isShield?.07:.1);
- par.add(g);par.updateMatrixWorld();g.position.copy(par.worldToLocal(wp));g.rotation.set(0,isShield?-.35:0,0)}
+ par.add(g);par.updateMatrixWorld();g.position.copy(par.worldToLocal(wp.clone()));g.rotation.set(0,isShield?-.35:0,0);
+ if(isShield){g.updateMatrixWorld(true);const z=SHIELD_SZ.free,mv=[...EQUIP.map(e=>e.g),...SHIELDS,g],sd=n.x>0?1:-1,nx=new T.Vector3(sd,0,0).transformDirection(g.matrixWorld),back=nx.clone().negate();let out=0;   // 큰 방패가 팔·어깨를 파고들지 않게: 판 밑에서 가장 튀어나온 곳만큼 바깥으로
+  for(const y of[-.48,-.24,0,.24,.48])for(const d of[-.48,-.24,0,.24,.48]){const o=g.localToWorld(new T.Vector3(0,z.h*y,z.d*d)).addScaledVector(nx,1.1);pray.set(o,back);pray.far=1.1;
+   const h=pray.intersectObject(robot,true).find(h=>h.object.visible&&h.object.userData.mat!==undefined&&!mv.some(m=>isIn(h.object,m)));if(h)out=Math.max(out,1.1-h.distance)}
+  pray.far=Infinity;if(out>0)g.position.copy(par.worldToLocal(wp.addScaledVector(nx,out+.08)))}}
 let DRAG=null,ghost=null;
 function startDrag(e,d){e.preventDefault();DRAG=d;if(d.label){ghost=document.createElement('div');ghost.className='ghost';ghost.textContent=d.label;document.body.appendChild(ghost);ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}}
 addEventListener('pointermove',e=>{if(!DRAG)return;if(ghost){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}
@@ -1247,9 +1253,9 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   if(BS&&!(P3.by[P.body].std&&P3.by[P.head].std)){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
    ring(R.hd,new T.Vector3(0,-ov*.5,0),new T.Vector3(0,1,0),r,Math.max(.07,ov*2.6),null,'head')}}
  // ④ 무기: 바디 소켓(오른팔·왼팔·등 오른쪽·등 왼쪽)에, 무기의 바디 쪽 끝면을 맞붙임. 무기 그룹 원점 = 결합점(반동·재장전 회전의 축)
- const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:1.5,화학:1.35};
+ const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:2.2,화학:1.35},CAP={근접:1.85};   // LEN=길이, CAP=단면(폭·높이) 상한. 근접은 날이 넓어 상한 .75에 먼저 걸리므로 따로 둠
  (R.spec.equip||[]).forEach((e,i)=>{const gn=R.guns[i];if(!gn||!P3.src[e.key])return;const q=i?4+i:2,p=P3.by[e.key],G=glbClone3(R,e.key,q),S=G.S,sz=S.box.getSize(new T.Vector3());
-  const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,.75/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
+  const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
   let sp,sn;const slot=SK.WEAPON_SLOTS[i%4];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
   else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(i>=4)sp.y+=sz.y*k*1.05*Math.floor(i/4)}
@@ -1262,7 +1268,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   for(const o of slotPieces(R,q))o.visible=false;gn.g.traverse(o=>{if(isGlow(o))o.visible=false});
   if(e.at&&e.at.rot)gn.g.rotation.y=e.at.rot;
   // 무기는 마운트 암 기둥 길이 Lp만큼 바깥에 붙음(기둥·힌지가 보이게)
-  const Lp=std?0:Math.max(.14,Math.min(.32,Math.min(sz.x,sz.y)*k*.42));   // 기준 부품은 플랜지끼리 직결(마운트 암 없음)
+  const Lp=std?0:Math.max(.14,Math.min(.32,Math.min(sz.x,sz.y)*k*.42))+(p.family==='근접'?.12:0);   // 근접은 날이 커서 조금 더 바깥에. 기준 부품은 플랜지끼리 직결(마운트 암 없음)
   G.g.scale.setScalar(k);if(mir)G.g.scale.x=-k;SK.mate(G.g,mt,{p:sn.clone().multiplyScalar(Lp),n:sn},true);keep(G,gn.g);R.glb[q]=G;gn.bar=G.g.getObjectByName('barrel')||null;R.asmW.push({G,sn:sn.clone(),i});
   pair('무기'+(i+1),R.bd.g,sp.toArray(),gn.g,[0,0,0]);
   // 받침(브래킷): 소켓 축을 따라 바디 안쪽에서 무기 안쪽까지
@@ -1355,9 +1361,8 @@ function makeRobot3D(spec){
   if(e.key==='검')g.visible=false;
   put(g,e.t||(i===0?{par:'hand',pos:[0,-.02,.04],rot:[1.6,0,0]}:SIDE_SPOTS[(i-1)%3]));tag(g,i?4+i:2);R.guns.push({g,br:m.br})});
  const sh=[];
- if(spec.shields)for(const t of spec.shields){const g=makeShield(.7,.7);put(g,t);sh.push(g)}
- else if(spec.shield==='weapon'){const g=makeShield(.95,.62);bd.J.elR.add(g);g.position.set(-.24,-.42,.12);g.rotation.set(-.2,-.2,0)}
- else if(spec.shield==='head'){const g=makeShield(.62,.72);bd.g.add(g);g.position.set(-.5,1.32,.18);g.rotation.y=-.35}
+ if(spec.shields)for(const t of spec.shields){const g=mountShield('free');put(g,t);sh.push(g)}
+ else if(spec.shield)sh.push(mountShield(spec.shield,bd.J,bd.g));
  for(const f of bd.J.flames){f.layers.set(L3);f.userData.flame=true}
  Object.assign(R,{mirror,root,bd,hd,lg,toonV:new T.MeshToonMaterial({vertexColors:true,gradientMap:grad}),visorM:toon.visor.clone(),hullM:spec.team?hullTeam(spec.team):null,xrayM:spec.team?xrayTeam(spec.team):null});
  R.toonV.emissive=new T.Color(0);
