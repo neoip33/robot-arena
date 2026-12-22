@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "rule": {
   "frame": "앞 +x, 위 +y, 왼쪽 +z. 단위 = 바디 폭 1 (body-2의 z 폭 1.0). 게임 좌표(앞 +z)로 쓸 때는 조립 전체를 y축 -90° 돌림: x'=-z, z'=x",
   "origin": "부품 원점 = 주 결합 자리. 하체: 위 링 윗면 중심(바디 아래 허리 링과 맞닿음), 머리: 목 링 아랫면 중심, 무기: 결합 원판 면 중심(바디 쪽 -z, 두께는 +z)",
@@ -23,8 +23,8 @@
    },
    "neck": {
     "pos": [
-     -0.15,
-     0.815,
+     -0.06,
+     0.79,
      0
     ],
     "dir": [
@@ -32,7 +32,8 @@
      1,
      0
     ],
-    "radius": 0.19
+    "radius": 0.25,
+    "note": "v2: 실제 링 중심을 원 맞춤으로 다시 잼(옛 값 x -0.15는 링 뒤쪽 손잡이까지 잡은 값)"
    },
    "side_a": {
     "pos": [
@@ -73,14 +74,14 @@
    "attach": "body.waist",
    "bounds": [
     [
-     -0.36,
-     -1.7,
-     -0.43
+     -0.413,
+     -1.66,
+     -0.586
     ],
     [
-     0.48,
-     0.01,
-     0.43
+     0.401,
+     0,
+     0.586
     ]
    ],
    "sockets": {
@@ -98,48 +99,50 @@
      "radius": 0.335
     }
    },
-   "ground_y": -1.7,
+   "ground_y": -1.66,
    "joints": {
     "hip_L": [
      0,
-     -0.33,
-     0.27
+     -0.36,
+     0.41
     ],
     "knee_L": [
-     0.14,
-     -0.88,
-     0.27
+     0.26,
+     -0.79,
+     0.41
     ],
     "ankle_L": [
-     0.02,
-     -1.5,
-     0.27
+     -0.03,
+     -1.42,
+     0.41
     ],
     "hip_R": [
      0,
-     -0.33,
-     -0.27
+     -0.36,
+     -0.41
     ],
     "knee_R": [
-     0.14,
-     -0.88,
-     -0.27
+     0.26,
+     -0.79,
+     -0.41
     ],
     "ankle_R": [
-     0.02,
-     -1.5,
-     -0.27
+     -0.03,
+     -1.42,
+     -0.41
     ]
    },
    "joint_axis": "모두 z축(앞뒤로 굽힘)",
-   "hierarchy": "pelvis / hip_L > thigh_L, knee_L > shin_L, ankle_L > foot_L (R 같음). 노드를 돌리면 아래가 따라감",
+   "hierarchy": "pelvis / hip_L > knee_L > ankle_L (R 같음, rest=pelvis 밑 잔여). 노드 rotation.z로 앞뒤 굽힘, 양쪽 같은 부호. 걷기 범위 약 ±20°(더 크면 자른 단면 틈이 보임)",
    "ratio": {
     "다리 뼈대 지름": 0.17,
     "장갑 폭": 0.25,
     "무릎 원판": 0.22,
     "발 길이": 0.65,
     "엉덩이 간격": 0.54
-   }
+   },
+   "toon": "legs-biped-toon.glb",
+   "paint_mask": "masks/legs-biped-paint.png"
   },
   "legs-tracked": {
    "file": "legs-tracked.glb",
@@ -149,14 +152,14 @@
    "attach": "body.waist",
    "bounds": [
     [
-     -1.17,
-     -0.785,
-     -0.88
+     -1.025,
+     -0.704,
+     -0.744
     ],
     [
-     1.4,
-     0.01,
-     0.88
+     1.12,
+     0,
+     0.746
     ]
    ],
    "sockets": {
@@ -174,12 +177,14 @@
      "radius": 0.335
     }
    },
-   "ground_y": -0.78,
-   "track_width": 0.33,
+   "ground_y": -0.704,
+   "track_width": 0.3,
    "track_centers_z": [
-    0.7,
-    -0.7
-   ]
+    0.56,
+    -0.56
+   ],
+   "toon": "legs-tracked-toon.glb",
+   "paint_mask": "masks/legs-tracked-paint.png"
   },
   "head-lens": {
    "file": "head-lens.glb",
@@ -187,14 +192,14 @@
    "attach": "body.neck",
    "bounds": [
     [
-     -0.25,
+     -0.564,
      0,
-     -0.34
+     -0.333
     ],
     [
-     0.32,
-     0.79,
-     0.34
+     0.366,
+     0.801,
+     0.326
     ]
    ],
    "sockets": {
@@ -209,21 +214,24 @@
       -1,
       0
      ],
-     "radius": 0.19
+     "radius": 0.25
     }
    },
    "eye": {
     "pos": [
-     0.29,
-     0.36,
-     0.04
+     0.323,
+     0.446,
+     0
     ],
     "dir": [
      1,
      0,
      0
     ]
-   }
+   },
+   "toon": "head-lens-toon.glb",
+   "paint_mask": "masks/head-lens-paint.png",
+   "emissive": "렌즈 호박색 발광 맵 들어 있음"
   },
   "head-armored": {
    "file": "head-armored.glb",
@@ -231,14 +239,14 @@
    "attach": "body.neck",
    "bounds": [
     [
-     -0.25,
+     -0.325,
      0,
-     -0.35
+     -0.335
     ],
     [
-     0.32,
-     0.63,
-     0.35
+     0.334,
+     0.695,
+     0.337
     ]
    ],
    "sockets": {
@@ -253,13 +261,13 @@
       -1,
       0
      ],
-     "radius": 0.19
+     "radius": 0.25
     }
    },
    "eye": {
     "pos": [
-     0.275,
-     0.33,
+     0.29,
+     0.31,
      0
     ],
     "dir": [
@@ -268,18 +276,8 @@
      0
     ]
    },
-   "smoke_launchers": {
-    "L": [
-     0.08,
-     0.27,
-     0.27
-    ],
-    "R": [
-     0.08,
-     0.27,
-     -0.27
-    ]
-   }
+   "toon": "head-armored-toon.glb",
+   "paint_mask": "masks/head-armored-paint.png"
   },
   "weapon-minigun": {
    "file": "weapon-minigun.glb",
@@ -289,14 +287,14 @@
    "attach": "body.side_a 또는 side_b(이때 z 배율 -1)",
    "bounds": [
     [
-     -0.32,
-     -0.22,
+     -0.407,
+     -0.148,
      0
     ],
     [
-     0.83,
-     0.36,
-     0.37
+     0.693,
+     0.318,
+     0.392
     ]
    ],
    "sockets": {
@@ -311,7 +309,22 @@
       0,
       -1
      ],
-     "radius": 0.175
+     "radius": 0.13,
+     "note": "자체 결합 원판이 작음(지름 약 0.26) → 바디 쪽 0.35 어댑터 원판을 코드로 끼움"
+    },
+    "muzzle": {
+     "pos": [
+      0.693,
+      0.188,
+      0.197
+     ],
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "radius": 0.065,
+     "note": "총열 6개 묶음 중심. 회전 총열은 한 덩어리(돌리려면 자르기 필요)"
     }
    },
    "muzzle": {
@@ -326,7 +339,10 @@
      0
     ]
    },
-   "spin_axis": "x (포신 6개 묶음 중심 y0.2 z0.18)"
+   "spin_axis": "x (포신 6개 묶음 중심 y0.2 z0.18)",
+   "toon": "weapon-minigun-toon.glb",
+   "paint_mask": "masks/weapon-minigun-paint.png",
+   "length": 1.1
   },
   "weapon-cannon": {
    "file": "../cannon-1.glb",
@@ -377,5 +393,6 @@
    "side_a": "weapon-minigun",
    "side_b": "weapon-cannon"
   }
- }
+ },
+ "source": "2026-12-22 Tripo 실제 모델(기준 그림 → image_to_model, 45크레딧×5). 코드 임시 부품은 code-old/"
 }
