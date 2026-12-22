@@ -183,3 +183,34 @@ export function sliceGarage(X) {
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
   return { onRobot, frame, tabs, list, stats, bottom };
 }
+
+// ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──
+export const RESULT_CSS = `
+#b3d.slice:has(#b3end.open) .bot,#b3d.slice:has(#b3end.open) .ords,#b3d.slice:has(#b3end.open) .ult,#b3d.slice:has(#b3end.open) #b3tell,#b3d.slice:has(#b3end.open) #b3rnd{visibility:hidden}
+#b3d.slice #b3end{background:radial-gradient(ellipse at 50% 40%,rgba(10,17,26,.8),rgba(5,9,14,.96));align-items:safe center;overflow:auto;color:#e3ecf4}
+#b3end .rs{width:min(1034px,100%);text-align:center}#b3end .rs h3{font:400 54px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:10px;margin-right:-10px}#b3end .rs h3.lose{text-shadow:0 0 24px rgba(255,90,74,.45)}#b3end .rs h3.win{text-shadow:0 0 24px rgba(242,177,52,.4)}
+#b3end .rs .esub{margin:8px 0 0;font-size:14px;color:#8aa0b4}
+.rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px 'Orbit',sans-serif;color:#e3ecf4}
+#b3end .rs .cards{grid-template-columns:repeat(var(--n,3),minmax(0,330px));justify-content:center;gap:18px;margin:20px 0 0}
+#b3end .rs .card{position:relative;padding:0;border:1px solid #2c4a63;border-radius:8px;background:#0f1a27;overflow:hidden;display:flex;flex-direction:column;animation:rsIn .32s ease-out backwards;animation-delay:calc(.12s + var(--i)*.14s)}
+@keyframes rsIn{from{opacity:0;transform:translateY(18px)}}#b3end .rs .card:hover{border-color:#7fe8ff}#b3end .rs .card:focus-visible{outline:2px solid #7fe8ff;outline-offset:2px}
+.rs .im{height:126px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,90,74,.12),rgba(255,90,74,0));border-bottom:1px solid #2c4a63}.rs .im img{height:122px;width:auto;border:0;background:none}.rs .no{position:absolute;left:12px;top:10px;font:13px 'Orbit',sans-serif;color:#ff6a5a}
+.rs .bd{flex:1;display:flex;flex-direction:column;padding:12px 16px 14px}.rs h4{margin:0;font-size:17px;font-weight:600;line-height:1.35;word-break:keep-all}.rs .bd p{flex:1;margin:6px 0 10px;font-size:13px;line-height:1.5;color:#b9cad8;word-break:keep-all}.rs .ev{margin-bottom:10px;font-size:12px;color:#f2b134}
+.rs .fx{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid #2c4a63;border-radius:6px;font-size:13px;font-weight:600}.rs .fx span{font-size:11.5px;font-weight:400;color:#8aa0b4}
+.rs.sup .card{--g:#7fe8ff;border-width:2px;border-color:color-mix(in srgb,var(--g) 60%,#0f1a27);transition:transform .15s,box-shadow .15s}.rs.sup .im{height:138px;border:0;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--g) 30%,transparent),transparent 70%)}
+.rs .ty{position:absolute;right:12px;top:12px;padding:1px 8px;border-radius:3px;background:var(--g);color:#06121a;font-size:11px;font-weight:700}.rs .op{margin:3px 0 10px;font-size:12px;color:var(--g)}
+.rs .st{border:0!important;background:none!important;padding:0!important;display:flex;justify-content:space-between;font-size:13px!important;line-height:23px;color:#b9cad8!important}.rs .st b{font:400 13px/23px 'Orbit','IBM Plex Sans KR',sans-serif;color:#8aa0b4}.rs .st b em{font:inherit;color:#5fd39a}
+.rs .pk{margin-top:auto;min-height:40px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--g);border-radius:6px;font-weight:700;color:var(--g)}.rs kbd{font:400 11px 'Orbit',sans-serif;opacity:.75}.rs .sts{padding-bottom:12px}
+#b3end .rs.sup .card.pick{border-color:var(--g);box-shadow:0 0 0 1px var(--g),0 0 34px color-mix(in srgb,var(--g) 45%,transparent);transform:translateY(-6px)}.rs .card.pick .pk{background:var(--g);color:#06121a}
+#b3end .rs .row{align-items:center;gap:12px;margin-top:20px}#b3end .rs .row button{min-height:50px;margin:0;padding:0 28px;border-radius:6px;font:600 16px 'IBM Plex Sans KR',sans-serif}#b3end .rs .row kbd{margin-left:10px}
+@media (max-width:760px){#b3d.slice #b3end{align-items:flex-start;padding:14px 12px 20px}#b3end .rs h3{font-size:38px}.rs .rsRec{gap:18px}.rs .rsRec b{font-size:18px}#b3end .rs .cards{grid-template-columns:1fr;gap:10px}#b3end .rs .card{flex-direction:row}.rs .im,.rs.sup .im{width:92px;height:auto;flex:none;border:0}.rs .im img{width:88px;height:88px;object-fit:contain}.rs .no{left:8px;top:6px;font-size:11px}.rs .bd{padding:10px 12px}.rs h4{font-size:15px}.rs.sup h4{padding-right:44px}.rs .sts{padding-bottom:8px}#b3end .rs .row button{flex:1;padding:0 10px}.rs kbd{display:none}}
+@media (prefers-reduced-motion:reduce){#b3end .rs .card{animation:none}}`;
+
+export const recHTML = c => `<div class="rsRec"><div><b>${Math.round(c.dealt)}</b>준 피해</div><div><b>${Math.round(c.taken)}</b>받은 피해</div><div><b>${c.cnt} / ${Math.max(c.cnt, c.fore)}</b>카운터 성공</div><div><b>${c.weak}</b>약점 적중</div></div>`;
+export const loseHTML = (sub, rec, cards) => `<div class="rs"><h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
+<div class="cards" style="--n:${cards.length || 1}">${cards.map((c, i) => `<button class="card" data-i="${i}" style="--i:${i}"><div class="no">진 이유 ${i + 1}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.title}</h4><p>${c.tip}</p><div class="ev">${c.ev}</div><div class="fx">${c.go}<span>${c.hint}</span></div></div></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
+<div class="row"><button class="go" data-a="retry">같은 판 다시<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 고치기<kbd>G</kbd></button></div></div>`;
+export const supplyHTML = (sub, next, cards) => `<div class="rs sup"><h3 class="win">보급</h3><div class="esub">${sub}</div>
+<div class="cards">${cards.map((c, i) => `<button class="card" data-b="${c.k}" style="--i:${i};--g:${c.col}"><div class="ty">${c.ty}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.t}</h4><div class="op">${c.d}</div><div class="sts">${c.rows.map(([k, a, b]) => `<div class="st">${k}<b>${a} → <em>${b}</em></b></div>`).join('')}</div><div class="pk">고르기<kbd>${i + 1}</kbd></div></div></button>`).join('')}</div>
+<div class="esub" style="margin-top:16px">지금 우리 팀과 비교한 값이에요 · 보급은 다음 판에만 쓰여요</div>
+<div class="row"><button class="go" data-a="next">${next} 출격<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 손보기<kbd>G</kbd></button></div></div>`;
