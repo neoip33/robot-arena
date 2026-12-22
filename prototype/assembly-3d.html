@@ -2100,7 +2100,7 @@ const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판
 const last3=(L,r)=>L.every(x=>x===r||x.dead);   // 그 편의 마지막 기체인지(상대는 마지막 기체일 때만 자폭 돌진)
 function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
- const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice'),last:window.S2?{A:last3(M.my,a),B:last3(M.en,e)}:undefined});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
+ const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice'),last:window.S2?{A:last3(M.my,a),B:last3(M.en,e)}:undefined});applyHp(S.A,a.hp);applyHp(S.B,e.hp);if(e.melt){Object.assign(S.B.armor,e.melt.armor);S.B.corr=e.melt.corr}b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
  b.evIdx=0;b.acc=0;b.FX=[];STK=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
@@ -2140,7 +2140,7 @@ function pitBest3(cur,dead,swaps){const left=r=>{const mx=maxOf3(r),hp=r.hp||mx,
  return{k:'keep',t:'그대로 계속',why:`${cur.name} 상태가 좋아요. 고칠 곳이 거의 없어요`}}
 function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M.my[M.ia],dead=cur.dead;const easy=!!window.S2,first=easy&&!localStorage.getItem(PIT_SEEN);b.pit={t:first?Infinity:PIT_T};   // 처음 한 번은 시간 제한 없이
  // 상대 AI 정비: 쓰러졌으면 다음 기체, 바디 35% 아래면 더 성한 기체로 교체, 아니면 가장 많이 잃은 부위 수리
- const e=M.en[M.ib];let enTxt='';if(e.dead){M.ib=M.en.findIndex(r=>!r.dead);enTxt=`상대: ${M.en[M.ib].name} 출격`}else{const mx=maxOf3(e),hp=e.hp||mx,ratio=hp.body/mx.body;const alt=M.en.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ib).sort((x,y)=>{const a=(x[0].hp||maxOf3(x[0])),c=(y[0].hp||maxOf3(y[0]));return c.body/maxOf3(y[0]).body-a.body/maxOf3(x[0]).body})[0];
+ const e=M.en[M.ib];let enTxt='';if(e.dead){M.ib=M.en.findIndex(r=>!r.dead);enTxt=`상대: ${M.en[M.ib].name} 출격`}else if(e.boss)enTxt=`상대: ${e.name} · 수리하지 않음`;else{const mx=maxOf3(e),hp=e.hp||mx,ratio=hp.body/mx.body;const alt=M.en.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ib).sort((x,y)=>{const a=(x[0].hp||maxOf3(x[0])),c=(y[0].hp||maxOf3(y[0]));return c.body/maxOf3(y[0]).body-a.body/maxOf3(x[0]).body})[0];
   if(ratio<.35&&alt){M.ib=alt[1];enTxt=`상대: ${jo3(alt[0].name,'으로로')} 교체`}else{let bk=null,bl=0;for(const[k]of PIT_PARTS){if(mx[k]==null||!mx[k])continue;const l=(mx[k]-(hp[k]??mx[k]))/mx[k];if(l>bl){bl=l;bk=k}}if(bk){const a=repair3(e,bk);enTxt=`상대: ${e.name} ${PIT_PARTS.find(p=>p[0]===bk)[1]} 수리 +${Math.round(a)}`}else enTxt='상대: 그대로 계속'}}
  const pc=(r,k)=>{const mx=maxOf3(r),hp=r.hp||mx;return Math.round(100*Math.max(0,hp[k]??mx[k])/mx[k])};
  const swaps=M.my.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ia);
@@ -2167,7 +2167,7 @@ function pitPick3(v){const b=B3;if(!b||!b.pit||b.pit.wipe)return;let how='그대
 function pitTick3(dt){const b=B3;if(!b.pit||b.pit.wipe||b.pit.t===Infinity)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
 function nextRound3(){const M=B3.M;if(M.my[M.ia].dead)M.ia=M.my.findIndex(r=>!r.dead);if(M.en[M.ib].dead)M.ib=M.en.findIndex(r=>!r.dead);startRound3()}
 // 라운드가 끝나면: 쓰러진 쪽을 파괴(또는 전멸) 연출에 넣고, 끝나면 자동 정비 후 다음 라운드
-function roundOver3(){const b=B3,M=b.M,S=b.S;tell3(null);for(const c of S.covers)M.coverHp[c.id]=c.hp;const a=M.my[M.ia],e=M.en[M.ib];a.hp={...S.A.hp};e.hp={...S.B.hp};if(S.A.dead)a.dead=true;if(S.B.dead)e.dead=true;
+function roundOver3(){const b=B3,M=b.M,S=b.S;tell3(null);for(const c of S.covers)M.coverHp[c.id]=c.hp;const a=M.my[M.ia],e=M.en[M.ib];a.hp={...S.A.hp};e.hp={...S.B.hp};if(e.boss)e.melt={armor:{...S.B.armor},corr:S.B.corr};/* 보스는 녹은 장갑과 부식 누적이 다음 라운드에도 남음 */if(S.A.dead)a.dead=true;if(S.B.dead)e.dead=true;
  M.log.push(`${M.round}R ${a.name} 대 ${e.name}: `+(S.A.dead&&S.B.dead?'둘 다 파괴':S.A.dead?a.name+' 파괴':S.B.dead?e.name+' 파괴':'시간 끝(파손은 남음)'));
  const myLeft=M.my.filter(r=>!r.dead).length,enLeft=M.en.filter(r=>!r.dead).length;const kills=['A','B'].filter(w=>S[w].dead);
  const killer=w=>{const o=S[w==='A'?'B':'A'];return(o.w&&o.w.kind)||'소구경'};
