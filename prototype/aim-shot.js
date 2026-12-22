@@ -9,7 +9,7 @@
   const AMMO = {   // 화면 이름·한 일 요약·색. 순서 = 숫자 키 1~5
     ap: ['철갑·경심', '뚫기', '#ffd27a'], he: ['고폭', '부수기', '#ff9a4a'], emp: ['전격', '마비', '#7fc8ff'], acid: ['부식', '녹이기', '#9be36a'], fire: ['화염', '과열', '#ff6a4a'] };
   const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
-  const PART = p => /^weapon/.test(p) ? '무기' : { body: '바디', legs: '하체', head: '센서', shield: '방패' }[p] || p;
+  const PART = p => /^weapon/.test(p) ? '무기' : { body: '바디', legs: '하체', head: '관제 모듈', shield: '방패' }[p] || p;
   const css = `
 #aim3{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
 #b3d.cinema #aim3,#b3d:has(#b3end.open) #aim3,#b3d:has(#b3pit.open) #aim3{display:none}
