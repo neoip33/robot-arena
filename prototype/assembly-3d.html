@@ -2086,7 +2086,7 @@ function rate3(c){if(c.skip)return 10;if(c.k==='ult')return 1;   // 궁극기 �
 /* ── 정비(라운드 사이): 교체나 수리 중 하나를 직접 고름(기획 확정). 수리는 부위 1곳, 잃은 내구도의 40%(완전히 부서진 부위는 20%).
  15초 안에 안 고르면 그대로 계속(쓰러졌으면 다음 기체). 상대는 AI가 같은 규칙으로 고름 ── */
 const PIT_T=15,PIT_PARTS=[['body','바디'],['legs','하체'],['weapon','무기'],['weapon2','무기 2'],['weapon3','무기 3'],['weapon4','무기 4'],['head','관제 모듈'],['shield','방패']];
-function maxOf3(r){return SIM.create(r.build,r.build).A.max}
+function maxOf3(r){const C=SIM.C,f=[C.arena,C.depth],m=SIM.create(r.build,r.build).A.max;[C.arena,C.depth]=f;return m}   // create가 바꾼 전장 크기를 되돌림
 function repair3(r,k){const mx=maxOf3(r);if(!r.hp)r.hp={...mx};const cur=r.hp[k]??mx[k],lost=mx[k]-cur;if(!(lost>0))return 0;const add=lost*(cur<=0?SIM.C.repair.broken:SIM.C.repair.ratio);r.hp[k]=cur+add;return add}
 // 받침에 맞는 조사: jo3('순찰 2','이가') → '순찰 2가', jo3('종지기 포병','으로로') → '종지기 포병으로'
 function jo3(s,p){const c=s.charCodeAt(s.length-1),j=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:({0:21,1:8,3:16,6:1,7:8,8:8})[s.slice(-1)]||0;return s+(p==='이가'?(j?'이':'가'):j&&j!==8?'으로':'로')}
