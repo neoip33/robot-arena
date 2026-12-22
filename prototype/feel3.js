@@ -17,7 +17,7 @@ const CFG={
  rim:{col:0xd8ecff,k:.8,pow:2.2},              // 기체 윤곽 빛(림 라이트): 해질녘 배경에서 기체가 어두운 덩어리로 묻히지 않게. 편 색 없이 흰빛만
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
  chance:{per:.4,edge:0xffe08a,glow:0xffb040,em:.55,out:.03,max:24}, // 약점 찬스(TRIAL-v0 7-2, UI-SPEC 3장): 0.4초 주기 호박색 깜빡임. 테두리 두께 .03(부위 크기 대비), 빛 세기 .55
- pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.22,look:.45,cool:3,coolLight:6}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격 때 맞은 쪽으로 22% 다가가며 시선을 45% 돌렸다 돌아옴(3초에 한 번까지)
+ pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.22,look:.45,cool:5}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격·약점·부위 파괴 때 맞은 쪽으로 22% 다가가며 시선을 45% 돌렸다 돌아옴(5초에 한 번까지. 그동안 반대쪽 기체가 화면 끝에서 잘리므로 자주 쓰지 않음)
  puffMax:900};
 const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0-1). 빛 번짐 문턱 아래로 약간 낮춤
  [0xdfe5ec,0xa9b4c3,0x5f6b7c,.62],   // 0 연기
@@ -82,7 +82,8 @@ function tickScorch(dt){for(const c of F.sc){if(!c.m.visible)continue;c.t+=dt;co
 /* ── 카메라 흔들림·줌 ── */
 function kick(dur,amp){F.K.push({t:0,dur,amp,s:Math.random()<.5?-1:1})}
 function zoomTo(p){F.Z={p:p.clone(),t:0}}
-function pullTo(p,cool){const b=F.b;if(!F.far||b.t-F.plT<(cool??CFG.pull.cool)||b.cine)return;F.plT=b.t;F.Pl={p:p.clone(),t:0}}
+/* 반격 원이 떠 있는 동안은 화면을 당기지 않음(누를 때를 방해하지 않게) */
+function pullTo(p){const b=F.b;if(!F.far||b.t-F.plT<CFG.pull.cool||b.cine||window.RING3&&RING3.state())return;F.plT=b.t;F.Pl={p:p.clone(),t:0}}
 function pullK(){const z=F.Pl,c=CFG.pull;if(!z)return 0;const t=z.t;if(t<c.in)return 1-Math.pow(1-t/c.in,2);if(t<c.in+c.hold)return 1;const u=(t-c.in-c.hold)/c.out;if(u>=1){F.Pl=null;return 0}return 1-u*u*(3-2*u)}
 /* 약점 찬스: 그 부위 조각마다 같은 모양의 호박색 덧칠(앞면, 더하기)과 조금 큰 뒷면 테두리를 붙여 0.4초 주기로 깜빡임 */
 const SLOTQ=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'];
@@ -133,7 +134,7 @@ function lightFire(R,mz,rot){const p=mz.p;R.fh=(R.fh||0)+.22;R.fLast=F.b.t;R.fMz
 
 /* 맞음: 대구경 명중(관통·튕김)은 흔들림, 맞은 곳 옅은 회색 연기 */
 function onHit(f){const e=f.e;if(e.res==='miss'||e.res==='dodge')return;const big=e.kind==='대구경'||e.kind==='미사일';
- if(e.kind==='대구경'&&e.res!=='cover'||e.counter&&e.grade==='perfect')pullTo(f.to);else if(e.res==='pen')pullTo(f.to,CFG.pull.coolLight);   // 연사 무기는 6초에 한 번만   // 멀리 떨어져 있으면 맞는 순간 맞은 쪽으로 짧게 당겨 찍기
+ if(e.kind==='대구경'&&e.res==='pen'||e.counter&&e.grade==='perfect')pullTo(f.to);   // 멀리 떨어져 있으면 맞는 순간 맞은 쪽으로 짧게 당겨 찍기
  if(big&&(e.res==='pen'||e.res==='bounce'||e.res==='block'))kick(...CFG.shake.hit);if(e.kind==='대구경'&&e.res==='pen'&&e.dmg>=15)snd('hitstop.heavy',{pan:pan(f.tw),vol:.8});   // 대구경 직격의 묵직한 쿵(음향 PR 95)
  if(big&&e.res==='pen'){const p=f.to,d=f.to.clone().sub(f.from).normalize();for(let i=0;i<3;i++)puff(p.clone(),d.clone().multiplyScalar(-1.5-R01()).add(V((R01()-.5),1.4+R01(),(R01()-.5))),.1+R01()*.06,.7,{pal:3,op:.7,grow:2.4,drag:3,rise:.4,er0:.14,er1:.44})}}
 
@@ -182,7 +183,7 @@ window.FEEL3={CFG,
   for(;F.ev<S.events.length;F.ev++){const e=S.events[F.ev];
    if(e.type==='weakChance'){chanceOn(e.who,e.part,e.dur||1.5);snd('weak.chance',{pan:pan(e.who)});continue}
    if(e.type==='weak'&&e.chance){if(F.hl)F.hl.dur=Math.min(F.hl.dur,F.hl.t+.6);snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk)}
-   if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop;snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);if(F.far){F.Z=null;pullTo(p,0)}}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
+   if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop;snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);pullTo(p);if(F.Pl)F.Z=null}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}
    else if(e.type==='counter'){const pf=e.grade==='perfect';snd(e.who!=='A'?'counter':pf?'counter.perfect':'counter.good',{pan:pan(e.who)});if(!b.cine){snd('hitstop.heavy',{pan:pan(e.who),vol:pf?1:.7});if(pf){b.stop=Math.max(b.stop||0,.05);kick(...CFG.shake.hit)}}}}   // PERFECT: 0.05초 멈춤 + 흔들림, 반격 탄은 shot()에서 화염을 키움

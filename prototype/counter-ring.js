@@ -6,6 +6,7 @@
   const CFG = { from: 2.4, sndPeak: 1.0, hintMax: 3 };   // 시작 배율 · 소리 파일의 PERFECT 지점(초) · 도움말 보여 줄 횟수
   const css = `
 #ring3{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
+#b3d:has(#b3end.open) #ring3{display:none}
 #ring3 .rg{position:absolute;box-sizing:border-box;border:3px solid #ffd27a;border-radius:8px;display:none}
 #ring3 .rg.hit{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.55)}
 #ring3 .rg.late{border-color:#5fe0d0;opacity:.7!important}
