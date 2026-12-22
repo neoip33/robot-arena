@@ -97,6 +97,7 @@ const C = {
   engageLong: true,
   engage: { 소구경: .5, 대구경: .65, 화학: .6, 미사일: .6 },
   boom: { aiDelay: 1, v: 13, legless: .35, reach: .8, r: 4, maxT: 12, dmgK: 1, min: 80, shock: .3 },
+  corner: { minSize: 4, gap: .6, pref: .8, reachWide: 30 },   // 건물 모서리 숨기: 긴 변 4m 이상 건물만, 모서리에서 .6m 바깥, 거리 점수 .8배(가운데 뒤보다 모서리를 먼저), 넓은 맵(폭 100m 이상)은 30m 안 모서리까지
   move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, hide: .9, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: 0 },
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
@@ -230,7 +231,13 @@ function hideSpot(S, a, b) {   // 상대(b)에게서 엄폐물 반대편 바로 
     const x = Math.max(1, Math.min(C.arena - 1, c.x + ux * (rr + rb + .4))), y = Math.max(1, Math.min(C.depth - 1, c.y + uy * (rr + rb + .4)));
     if (coverBetween(S, b, { x, y }) !== c) continue;
     const sc = Math.hypot(x - a.x, y - a.y) * (c.block >= 1 ? 1 : 1.6); if (sc < bs) { bs = sc; best = [x, y]; } }
-  return best && bs < 18 ? best : null;
+  // 건물 모서리(긴 변 4m 이상, 완전히 막는 엄폐물): 상대에게서 가려지는 모서리 바깥 자리. 나와 쏠 때는 모서리 바깥쪽으로 나감(peek 방향 = 3번째 값)
+  const K = C.corner;
+  for (const c of S.covers) { if (c.hp <= 0 || !c.w || c.block < 1 || Math.max(c.w, c.d) < K.minSize || c.hp < c.max * .33) continue;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = c.x + sx * (c.w / 2 + rb + K.gap), y = c.y + sy * (c.d / 2 + rb + K.gap);
+      if (x < 1 || x > C.arena - 1 || y < 1 || y > C.depth - 1 || coverBetween(S, b, { x, y }) !== c) continue;
+      const sc = Math.hypot(x - a.x, y - a.y) * K.pref; if (sc < bs) { const ta = Math.atan2(b.y - y, b.x - x) + Math.PI / 2; bs = sc; best = [x, y, Math.sign(Math.cos(ta) * (x - c.x) + Math.sin(ta) * (y - c.y)) || 1]; } } }
+  return best && bs < (C.arena >= 100 ? K.reachWide : 18) ? best : null;
 }
 function order(S, who, kind) {        // 전술 명령: 무기 노려! / 다리 끊어! / 붙어라 / 피해라 (예전 벌려라·돌아라도 계산은 됨)
   const bot = S[who]; if (bot.ordersLeft <= 0 || bot.dead) return false;
@@ -460,7 +467,7 @@ function boomHit(S, a, b, aw, bw) { const B = C.boom, d = dist(a, b), reach = mi
   if (d <= reach && !b.dead) { const k = d <= minGap(a, b) + B.reach ? 1 : 1 - (d - minGap(a, b) - B.reach) / Math.max(.1, B.r - B.reach);
     damagePart(S, b, 'body', dm * k, bw, 1.5, 1); for (const p in b.hp) if (p !== 'body' && b.hp[p] > 0) damagePart(S, b, p, dm * k * B.shock, bw, 1);
     ev.dmg = Math.round(dm * k); ev.hit.push(bw); a.st.dealt += dm * k; stagger(S, b, bw, '자폭 충격'); }
-  for (const p in a.hp) a.hp[p] = 0; a.dead = true; a.boom = null; S.events.push(ev); }
+  for (const p in a.hp) a.hp[p] = 0; a.dead = true; a.boom = null; if (b.dead) { S.boomWin = aw; ev.mutual = true; } S.events.push(ev); }   // 함께 부서지면 자폭한 쪽 승리(2026-12-22 개발 1·4팀 질문, 기획 1팀 결정)
 // 선호 거리: 무기 사거리 × 계열별 비율(원거리 무기는 멀리서). 무기를 여럿 달면 가장 먼 무기를 따름(감사 2번, 2026-12-22. 예전엔 가장 짧은 쪽)
 function prefOf(w) { const k = C.engage[w.kind]; return k == null ? w.pref : w.range * k; }
 function stepBot(S, a, b, aw, bw, dt) {
@@ -520,13 +527,13 @@ function stepBot(S, a, b, aw, bw, dt) {
         gx = cs.x + ux * (rr + 1.2); gy = cs.y + uy * (rr + 1.2); mode = '엄폐'; }
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
   // 서울 도심: 긴급 회피 명령·재장전·내 재장전 틈·밀릴 때는 가까운 엄폐물 뒤(상대 쪽에서 선이 막히는 자리)로 들어감
-  if ((S.map === 'city' || S.map === 'seoul') && !meleeMe && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; } }
+  if ((S.map === 'city' || S.map === 'seoul' || (S.hasBlock ??= S.covers.some(c => c.w && c.block >= 1))) && !meleeMe && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; a.corner = hp[2] || 0; if (a.corner) a.zdir = a.corner; } }   // 넓은 맵도 건물(완전히 막는 엄폐물)이 있으면 숨음
   // 엄폐 되풀이: 숨기 → 옆으로 나와 쏘기 → 다시 숨기. 한자리에 오래 서 있지 않음(감사 지시 1번)
   if (mode === '엄폐') { const M = C.move;
     if (a.peekT > 0) { a.peekT -= dt; const pa = toE + Math.PI / 2 * a.zdir; gx += Math.cos(pa) * M.peekOut; gy += Math.sin(pa) * M.peekOut; mode = '엄폐 사격';
       if (Math.hypot(gx - a.x, gy - a.y) < .8) a.peekT = Math.min(a.peekT, M.peekStay); }
     else { const pa = toE + Math.PI / 2; const sw = Math.sin(S.time * M.swayW + (a.dir > 0 ? 0 : 1.7)) * M.sway; gx += Math.cos(pa) * sw; gy += Math.sin(pa) * sw; }   // 숨은 동안에도 엄폐물 뒤에서 좌우로 자리를 바꿈
-    if (!(a.peekT > 0) && Math.hypot(gx - a.x, gy - a.y) < 1.2 + M.sway) { a.hideT = (a.hideT || 0) + dt; if (a.hideT > M.hide) { a.hideT = 0; a.peekT = M.peek; if (S.R() < .5) a.zdir *= -1; } } }
+    if (!(a.peekT > 0) && Math.hypot(gx - a.x, gy - a.y) < 1.2 + M.sway) { a.hideT = (a.hideT || 0) + dt; if (a.hideT > M.hide) { a.hideT = 0; a.peekT = M.peek; if (!a.corner && S.R() < .5) a.zdir *= -1; } } }
   else { a.hideT = 0; a.peekT = 0; }
   a.mode = mode;
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
@@ -643,6 +650,7 @@ function step(S) {
   if (S.A.dead || S.B.dead || S.time >= C.maxT) {
     S.over = true;
     if (S.A.dead && !S.B.dead) S.winner = 'B'; else if (S.B.dead && !S.A.dead) S.winner = 'A';
+    else if (S.boomWin) S.winner = S.boomWin;
     else S.winner = S.A.hp.body / S.A.max.body >= S.B.hp.body / S.B.max.body ? 'A' : 'B';
     S.events.push({ t: S.time, type: 'end', winner: S.winner });
   }
