@@ -25,7 +25,7 @@ def load(path):
         import importlib.util
         f, fn = path.rsplit(':', 1); sys.path.insert(0, os.path.dirname(f))
         sp = importlib.util.spec_from_file_location('design_src', f); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
-        getattr(m, fn)().build()
+        (m.PARTS[fn] if fn in getattr(m, 'PARTS', {}) else getattr(m, fn))().build()
         return [o for o in bpy.context.scene.objects if o.type == 'MESH']
     if path.endswith('.blend'):
         bpy.ops.wm.open_mainfile(filepath=path)
@@ -62,6 +62,9 @@ def bake_groups(meshes, spec, M):
         n = bpy.data.objects.new('src_' + g, me)
         for i, s in enumerate(o.material_slots):
             if i < len(me.materials) and s.material: me.materials[i] = s.material
+        glass = {i for i, m in enumerate(me.materials) if m and m.name in spec.get('drop', ['clear'])}
+        if glass:                              # 투명 유리는 그림 한 장 재질로 못 만드니 빼고, 안의 약액이 바로 보이게 한다
+            bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in glass], context='FACES'); bm.to_mesh(me); bm.free()
         # 결합이 되도록 UV 이름을 통일
         if me.uv_layers: me.uv_layers[0].name = 'src'
         else: me.uv_layers.new(name='src')
@@ -69,7 +72,7 @@ def bake_groups(meshes, spec, M):
         bpy.context.scene.collection.objects.link(n)
         e = groups.setdefault(g, {'objs': [], 'pivot': None})
         e['objs'].append(n)
-        if owner is not None and e['pivot'] is None: e['pivot'] = M @ owner.matrix_world.translation
+        if owner is not None and e['pivot'] is None: e['pivot'] = M @ owner.matrix_world.translation; PARENT[g] = group_of(owner.parent, names)[0]
     for o in list(bpy.context.scene.objects):
         if not o.name.startswith('src_'): bpy.data.objects.remove(o, do_unlink=True)
     out = {}
@@ -173,6 +176,7 @@ def shade(o, deg):
         select([o]); bpy.ops.mesh.customdata_custom_splitnormals_clear()
     o.data.set_sharp_from_angle(angle=math.radians(deg))
 
+PARENT = {}      # 노드의 부모(예: 정강이 장갑판 → 무릎). base 바로 밑이면 최상위
 CH = ['base', 'rough', 'metal', 'emit', 'mask']
 def prep_material(m, spec, target):
     """재질마다 채널별로 갈아 끼울 Emission을 만들어 둔다."""
@@ -209,7 +213,7 @@ def set_channel(mats, ch, target):
     for m in mats:
         N, L = m.node_tree.nodes, m.node_tree.links
         out = next(n for n in N if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
-        L.new(N['K_' + ch].outputs[0] if ch in CH else N[m['_surf']].outputs[0], out.inputs[0])
+        L.new(N['K_' + ch].outputs[0] if ch in CH else N['K_mask'].outputs[0] if ch == 'ao' else N[m['_surf']].outputs[0], out.inputs[0])
         N['K_target'].image = target; N.active = N['K_target']
 
 def bake(hi, low, dec, spec, size, tmp):
@@ -229,11 +233,13 @@ def bake(hi, low, dec, spec, size, tmp):
     diag = max(max(o.dimensions) for o in hi.values()); ext = spec.get('cage', 0.006 * diag)
     b = sc.render.bake; b.margin = 6; b.margin_type = 'EXTEND'; b.use_clear = False
     res = {}
+    import time
     for ch in CH + ['normal', 'ao']:
+        t0 = time.time()
         img = bpy.data.images.new(ch, size, size, float_buffer=False, alpha=True); img.colorspace_settings.name = 'sRGB' if ch in ('base', 'emit') else 'Non-Color'
         img.generated_color = (0.5, 0.5, 1, 1) if ch == 'normal' else (1, 1, 1, 1) if ch == 'ao' else (0, 0, 0, 1)
         set_channel(mats, ch, img); tt.image = img
-        sc.cycles.samples = {'ao': 24, 'normal': 4}.get(ch, 4)
+        sc.cycles.samples = {'ao': 16, 'base': 4, 'normal': 3, 'emit': 2, 'mask': 2}.get(ch, 2)
         typ = {'normal': 'NORMAL', 'ao': 'AO'}.get(ch, 'EMIT')
         for g in low:                       # 그늘은 다른 조각까지 함께 계산(떼어지는 장갑판은 자기 그늘만 남기지 않도록 약하게 섞음)
             for q in hi: hi[q].hide_render = not dec or (typ != 'AO' and q != g) or (typ == 'AO' and q.startswith('armor_') and q != g)
@@ -244,6 +250,7 @@ def bake(hi, low, dec, spec, size, tmp):
                 bpy.ops.object.bake(type=typ, use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.5, margin=6, use_clear=False)
             else:
                 select([o]); bpy.ops.object.bake(type=typ, margin=6, use_clear=False)
+        print('굽기', ch, round(time.time() - t0, 1), '초')
         f = f'{tmp}/{ch}.png'; img.filepath_raw = f; img.file_format = 'PNG'; img.save()
         res[ch] = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
     for o in low.values(): o.data.materials.clear(); o.data.materials.append(tm)
@@ -276,6 +283,10 @@ def set_pivots(low, piv):
         for d in (bpy.data.objects, bpy.data.meshes):
             if g in d and d[g] not in (o, o.data): d[g].name = 'old_' + g
         o.name = o.data.name = g
+    for g, o in low.items():
+        q = PARENT.get(g, 'base')
+        if q != 'base' and q in low: o.parent = low[q]; o.location = (piv.get(g) or Vector()) - (piv.get(q) or Vector())
+    bpy.context.view_layer.update()
 
 def make_debris(low, piv, spec):
     """몸체는 조각 몇 개로 쪼개고(단면을 막음), 장갑판·움직이는 부분은 통째로 떨어진다."""
@@ -386,8 +397,8 @@ def main():
     meta.update(files={'real': name + '.glb', 'toon': name + '-toon.glb', 'debris': name + '-debris.glb', 'mask': f'masks/{name}-paint.png', 'card': f'cards/{name}.png'},
         frame='앞 +x, 위 +y, 바깥 +z, 단위 바디 폭 1, 원점 = 주 결합 자리', bounds=[[round(float(v), 3) for v in allv.min(0)], [round(float(v), 3) for v in allv.max(0)]],
         sockets=sock, sockets_game={k: {'p': game(v['pos']), 'n': game(v['dir'])} for k, v in sock.items() if 'dir' in v},
-        nodes={g: {**spec.get('nodes', {}).get(g, {}), 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g]} for g in low if not g.startswith('armor_') and g != 'base'},
-        armor=[{'name': g, 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g]} for g in low if g.startswith('armor_')],
+        nodes={g: {**spec.get('nodes', {}).get(g, {}), 'parent': PARENT.get(g, 'base'), 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g]} for g in low if not g.startswith('armor_') and g != 'base'},
+        armor=[{'name': g, 'parent': PARENT.get(g, 'base'), 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g]} for g in low if g.startswith('armor_')],
         debris=dn, tris=sum(lowt.values()), source_tris=src_tris, **info)
     # 자동 점검
     w = []; mn, mx = allv.min(0), allv.max(0)
