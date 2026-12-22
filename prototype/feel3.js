@@ -11,7 +11,7 @@
 const T=window.THREE;if(!T)return;
 const CFG={
  hitstop:.06,                                   // 부위 파괴·약점 히트스톱(초)
- zoom:{in:.06,hold:.22,out:.4,dolly:.12,look:.18},// 살짝 줌인: 카메라가 맞은 곳 쪽으로 거리의 12% 다가가고 시선을 18% 옮김(쏜 쪽이 화면 밖으로 나가지 않게)
+ zoom:{in:.06,hold:.22,out:.4,dolly:.12,look:.1},// 살짝 줌인: 카메라가 맞은 곳 쪽으로 거리의 12% 다가가고 시선을 10% 옮김(쏜 쪽이 화면 밖으로 나가지 않게)
  shake:{fire:[.08,.07],hit:[.08,.1],brk:[.1,.13]},// [길이(초), 세기(3D 칸, 로봇 키 약 3.3칸)]
  cam:{margin:3.4,min:5.2},                       // PC 추적 카메라: 반폭 = 두 기체 거리/2 + margin, 최소 min
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
@@ -20,7 +20,7 @@ const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0
  [0xdfe5ec,0xa9b4c3,0x5f6b7c,.62],   // 0 연기
  [0xcfc7b6,0xaaa191,0x8c8476,.85],   // 1 먼지
  [0xffd99a,0xf2a55a,0x9a5a3a,.62],   // 2 불빛 받은 연기
- [0x6a7280,0x454b56,0x262a31,.7]];   // 3 검은 파손 연기
+ [0xc3cad3,0x98a2af,0x6c7685,.7]];  // 3 파손 연기: 검정 대신 옅은 회색(기체를 가리지 않게, 윤호 지적)
 let F=null;   // 이 경기의 상태(B3가 바뀌면 새로 만듦)
 
 /* ── 만화풍 연기 재질: 인스턴스마다 (찢김, 불투명, 씨앗, 색표) ── */
@@ -85,18 +85,18 @@ function heavyFire(R,mz){const p=mz.p,d=mz.d.clone();d.y*=.3;d.normalize();const
  // ② 포구 뒤 불빛 받은 연기 5덩이
  for(let i=0;i<5;i++)puff(p.clone().addScaledVector(d,.15+R01()*.4).addScaledVector(sd,(R01()-.5)*.3),d.clone().multiplyScalar(2+R01()*2).add(V(0,.4,0)),(.18+R01()*.1)*K,.55,{pal:2,grow:2,er0:.1,er1:.3,drag:5});
  // 제퇴기 양옆 분출 연기
- for(const s of[-1,1])for(let i=0;i<4;i++)puff(p.clone().addScaledVector(d,-.05),sd.clone().multiplyScalar(s*(4+R01()*3)).addScaledVector(d,.8).add(V(0,.5,0)),(.14+R01()*.08)*K,.7+R01()*.3,{grow:2.4,drag:6,er1:.45});
- // ③⑤ 앞으로 긴 포연 기둥(FX-SPEC 34덩이·길이 4.2를 전투 화면에 맞춰 28덩이·길이 3.2로 줄임: 두 기체 사이를 덜 가리게)
- for(let i=0;i<28;i++){const t=(i+R01()*.6)/28,rad=(.14+.42*t)*K,v=d.clone().multiplyScalar(3.2*t*6*.7).add(V(0,.9*t*t*3,0)).addScaledVector(sd,(R01()-.5)*rad*3).add(V(0,(R01()-.3)*rad*2,0));
-  puff(p.clone().addScaledVector(d,.3+3.2*t*.3),v,rad*(.55+R01()*.5),1.1+t*.9+R01()*.3,{delay:t*.12,drag:6,rise:.25,er0:.12+.06*t,er1:.42+.04*t,op:.95*(1-t*.35),grow:1.6,pal:t<.08?2:0})}
+ for(const s of[-1,1])for(let i=0;i<2;i++)puff(p.clone().addScaledVector(d,-.05),sd.clone().multiplyScalar(s*(4+R01()*3)).addScaledVector(d,.8).add(V(0,.5,0)),(.14+R01()*.08)*K,.7+R01()*.3,{grow:2.4,drag:6,er1:.45});
+ // ③⑤ 포연 기둥: FX-SPEC(34덩이·길이 4.2)를 전투 화면에선 12덩이·길이 1.6으로. 포구 앞에서 위로 빠르게 흩어져 기체 실루엣을 가리지 않게(윤호: 연기가 로봇을 가리면 안 됨)
+ for(let i=0;i<12;i++){const t=(i+R01()*.6)/12,rad=(.12+.22*t)*K,v=d.clone().multiplyScalar(1.6*t*6*.7).add(V(0,1.2+1.6*t,0)).addScaledVector(sd,(R01()-.5)*rad*3).add(V(0,(R01()-.3)*rad*2,0));
+  puff(p.clone().addScaledVector(d,.3+1.6*t*.3),v,rad*(.55+R01()*.5),.45+t*.35+R01()*.15,{delay:t*.08,drag:5,rise:.6,er0:.16+.06*t,er1:.5,op:.9,grow:1.7,pal:t<.1?2:0})}
  // 포구에서 말려 오르는 잔연 10덩이(1.1 위로)
- for(let i=0;i<10;i++)puff(p.clone().addScaledVector(d,.2+R01()*.3),V((R01()-.5)*.3,1.2+R01()*.8,(R01()-.5)*.3),(.12+R01()*.08)*K,1.6,{delay:.2+i*.04,grow:2.6,drag:1.4,rise:.15,er0:.16,er1:.5});
- // 바닥 먼지: 포구 아래 앞쪽 부채꼴(225°) 20덩이(FX-SPEC 26) + 발밑 뒤로 밀린 14덩이
+ for(let i=0;i<5;i++)puff(p.clone().addScaledVector(d,.2+R01()*.3),V((R01()-.5)*.3,1.6+R01()*.8,(R01()-.5)*.3),(.09+R01()*.06)*K,1.1,{delay:.2+i*.04,grow:2.6,drag:1.4,rise:.15,er0:.16,er1:.5});
+ // 바닥 먼지: 포구 아래 앞쪽 부채꼴(225°) 12덩이(FX-SPEC 26), 무릎 아래 높이에서 0.9초 안에 사라짐 + 발밑 뒤로 밀린 14덩이
  const g0=V(p.x,0,p.z).addScaledVector(d,1),a0=Math.atan2(d.z,d.x);
- for(let i=0;i<20;i++){const a=a0+(i/20-.5)*3.93,dir=V(Math.cos(a),0,Math.sin(a)),rr=.4+R01()*.8,s=.18*(.6+R01()*.7)*K;
-  puff(g0.clone().addScaledVector(dir,rr).setY(s*.5),dir.multiplyScalar(2.2+R01()*2.6),s,.9+R01()*.5,{pal:1,flat:.85,wide:1.25,drag:2.6,rise:.1,er0:.16,er1:.4,op:.8,grow:2.2,delay:.03+R01()*.05})}
- for(let i=0;i<14;i++){const a=R01()*6.28,dir=V(Math.cos(a),0,Math.sin(a)),s=.16*(.6+R01()*.7)*K;
-  puff(V(base.x,s*.5,base.z).addScaledVector(dir,.3+R01()*.5),dir.multiplyScalar(1.2+R01()).addScaledVector(d,-2.2),s,.8+R01()*.4,{pal:1,flat:.85,wide:1.25,drag:3,rise:.05,er0:.16,er1:.4,op:.8,delay:.05})}
+ for(let i=0;i<12;i++){const a=a0+(i/12-.5)*3.93,dir=V(Math.cos(a),0,Math.sin(a)),rr=.4+R01()*.8,s=.14*(.6+R01()*.7)*K;
+  puff(g0.clone().addScaledVector(dir,rr).setY(s*.5),dir.multiplyScalar(2.2+R01()*2.6),s,.55+R01()*.3,{pal:1,flat:.85,wide:1.25,drag:2.6,rise:.1,er0:.16,er1:.4,op:.8,grow:2.2,delay:.03+R01()*.05})}
+ for(let i=0;i<8;i++){const a=R01()*6.28,dir=V(Math.cos(a),0,Math.sin(a)),s=.13*(.6+R01()*.7)*K;
+  puff(V(base.x,s*.5,base.z).addScaledVector(dir,.3+R01()*.5),dir.multiplyScalar(1.2+R01()).addScaledVector(d,-2.2),s,.5+R01()*.3,{pal:1,flat:.85,wide:1.25,drag:3,rise:.05,er0:.16,er1:.4,op:.8,delay:.05})}
  scorch(g0.clone().addScaledVector(d,.3),d,.9*K);
  // 몸 반동 시작(pose에서 씀)
  R.fk={t:0};kick(...CFG.shake.fire)}
@@ -104,17 +104,18 @@ function lightFire(R,mz,rot){const p=mz.p;R.fh=(R.fh||0)+.22;R.fLast=F.b.t;R.fMz
  // 총구 옅은 연기(세 발에 한 번), 연사 중에는 덩이가 이어져 꼬리가 됨
  if((R.fN=(R.fN||0)+1)%3===0)puff(p.clone().addScaledVector(mz.d,.15),mz.d.clone().multiplyScalar(1.4).add(V(0,.3,0)),.06+R01()*.04,.5,{op:.6,grow:2.2,drag:4,er0:.18,er1:.46});
  // 배출구 쪽 연기(회전식만): 탄피와 같이 옆으로
- if(rot&&R.fN%5===0){const sd=V(-mz.d.z,0,mz.d.x);puff(p.clone().addScaledVector(mz.d,-.6),sd.multiplyScalar(R01()<.5?1:-1).add(V(0,.4,0)),.05,.45,{op:.6,grow:2,drag:4})}}
+ if(rot&&R.fN%5===0){const sd=V(-mz.d.z,0,mz.d.x);puff(p.clone().addScaledVector(mz.d,-.6),sd.multiplyScalar(R01()<.5?1:-1).add(V(0,.4,0)),.05,.45,{op:.6,grow:2,drag:4})}
+ // 과열(약 4초 넘게 연사): 총열 위로 달아오른 주황 김(FX-SPEC 2장 ④). 빛은 더하지 않음
+ if(R.fh>4&&R.fN%4===0)puff(p.clone().addScaledVector(mz.d,-.25).add(V(0,.06,0)),V((R01()-.5)*.2,.9+R01()*.5,(R01()-.5)*.2),.04+R01()*.03,.6,{pal:2,op:.8,grow:2.4,drag:1.5,rise:.3,er0:.18,er1:.5})}
 
-/* 맞음: 대구경 명중(관통·튕김)은 흔들림, 맞은 곳 검은 연기 */
+/* 맞음: 대구경 명중(관통·튕김)은 흔들림, 맞은 곳 옅은 회색 연기 */
 function onHit(f){const e=f.e;if(e.res==='miss'||e.res==='dodge')return;const big=e.kind==='대구경'||e.kind==='미사일';
  if(big&&(e.res==='pen'||e.res==='bounce'||e.res==='block'))kick(...CFG.shake.hit);
- if(big&&e.res==='pen'){const p=f.to,d=f.to.clone().sub(f.from).normalize();for(let i=0;i<5;i++)puff(p.clone(),d.clone().multiplyScalar(-1.5-R01()).add(V((R01()-.5),1+R01(),(R01()-.5))),.12+R01()*.08,1.1,{pal:3,grow:2.4,drag:3,rise:.4,er0:.14,er1:.44})}}
+ if(big&&e.res==='pen'){const p=f.to,d=f.to.clone().sub(f.from).normalize();for(let i=0;i<3;i++)puff(p.clone(),d.clone().multiplyScalar(-1.5-R01()).add(V((R01()-.5),1.4+R01(),(R01()-.5))),.1+R01()*.06,.7,{pal:3,op:.7,grow:2.4,drag:3,rise:.4,er0:.14,er1:.44})}}
 
 /* 부위 파괴·약점: 히트스톱 + 줌인 + 파편·연기 분출 */
 function burstAt(p,big){for(let i=0;i<(big?22:12);i++){const a=R01()*6.28,u=R01();shard(p,V(Math.cos(a)*(2+u*4),2.5+R01()*4.5,Math.sin(a)*(2+u*4)),.05+R01()*(big?.1:.06))}
- for(let i=0;i<(big?12:7);i++){const a=R01()*6.28;puff(p.clone(),V(Math.cos(a)*(1.5+R01()*2),.8+R01()*1.6,Math.sin(a)*(1.5+R01()*2)),.16+R01()*.12,1.2+R01()*.5,{pal:i<2?2:3,grow:2.6,drag:3.5,rise:.45,er0:.12,er1:.44})}}
-const PARTS=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'];
+ for(let i=0;i<(big?7:4);i++){const a=R01()*6.28;puff(p.clone(),V(Math.cos(a)*(1.5+R01()*2),1.4+R01()*1.6,Math.sin(a)*(1.5+R01()*2)),.12+R01()*.08,.7+R01()*.3,{pal:i<2?2:3,op:.75,grow:2.6,drag:3.5,rise:.45,er0:.12,er1:.44})}}
 function hitPoint(w,part){const R=F.b.R[w];if(!R)return null;const y={legs:.8,head:2.9,body:2.1}[part]??1.9;return R.mirror.position.clone().add(V(0,y,0))}
 
 /* ── 회전식 다총열 소리(sound-map에 키가 있을 때만): 회전 시작 → 반복 → 멈춤, 오래 쏘면 과열, 멈추면 식음 ── */
