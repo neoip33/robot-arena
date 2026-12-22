@@ -180,7 +180,7 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3d.slice .bot{position:absolute;left:16px;right:16px;bottom:16px;z-index:5;display:flex;justify-content:space-between;border:0;padding:0;pointer-events:none}
 #b3d.slice .bot .side{width:262px;padding:8px 12px 10px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:6px}#b3d.slice .bot .side.en{border-left-color:#ff5a4a}
 #b3d.slice .bot h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;font-size:15px}#b3d.slice .bot h3 b{color:#7fe8ff}#b3d.slice .bot .en h3 b{color:#ff5a4a}#b3d.slice .bot h3 small{font-size:11px;color:#8aa0b4;overflow:hidden;text-overflow:ellipsis}
-#b3d.slice .bot .st{margin:0 0 3px;font-size:11px;color:#f2b134}
+#b3d.slice .bot .st{margin:0 0 3px;padding:0;border:0;background:none;font-size:11px;color:#f2b134}
 #b3d.slice .sb{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px;font-size:12px;color:#b8c8d8;margin:2px 0}#b3d.slice .sb i{height:6px;background:#1c2b3a;border-radius:3px;overflow:hidden}#b3d.slice .sb i b{display:block;height:100%;transition:width .2s}
 @media (max-width:1100px) and (min-width:761px){#b3d.slice .bot .side{width:200px}#b3d.slice .ords [data-o3]{width:96px}}
 @media (max-width:760px){#b3d.slice .top{padding:8px}#b3d.slice .top h2{display:none}#b3d.slice #b3rnd{top:58px;gap:8px}#b3rnd b{min-width:56px;font-size:18px}
@@ -1744,9 +1744,9 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
  else if(e.type==='ultStart'){ult3Start(e)}
  else if(e.type==='backblast'){float3(e.who,'후폭풍 막힘! -'+e.dmg,'#ff9a1f',1);SND.play('hit.cover',{pan:pan3(e.who),vol:.5});if(e.who==='A')B3.shake=Math.max(B3.shake,.18)}
  else if(e.type==='tell'){B3.R[e.who].tellK=1}   // 예비 동작은 자세·불꽃으로만(글자 없음). 내 쪽 예고는 위 예고 창
- else if(e.type==='patAct'){if(e.kind==='rush'&&!e.countered)B3.shake=Math.max(B3.shake,.15)}
+ else if(e.type==='patAct'){if(e.who==='B'&&B3.M){if(B3.M.fore&&!e.countered)B3.M.miss=(B3.M.miss||0)+1;B3.M.fore=0}if(e.kind==='rush'&&!e.countered)B3.shake=Math.max(B3.shake,.15)}
  else if(e.type==='patEnd'){B3.R[e.who].tellK=0;if(e.who==='B')tell3(null)}
- else if(e.type==='forecast'){if(e.who==='A')tell3(e)}
+ else if(e.type==='forecast'){if(e.who==='A'){tell3(e);if(B3.M)B3.M.fore=1}}
  else if(e.type==='counter'){stop3(.08);B3.shake=Math.max(B3.shake,.25);SND.play('weak',{pan:pan3(e.who)});
   if(e.who==='A')tell3(e,true);else tell3(e,'bad')}
  else if(e.type==='stagger'){stop3(.06);B3.shake=Math.max(B3.shake,.3);B3.R[e.who].stagT=SIM.C.v03.stag}   // 경직은 뒤로 젖혀짐·멈춤·흔들림으로만
@@ -1869,7 +1869,7 @@ function mapCovers3(){const b=B3;for(const c of b.S.covers){const mc=b.map.cover
  if(mc.stage!==st0){mergeGroup3(mc.group);mc.group.traverse(o=>o.layers.set(L3));if(st0>=0&&b.S.time>0){if(mc.stage===3){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}else SND.play('cover.stage'+Math.min(2,mc.stage),{all:mc.stage===2});const p=mc.group.getWorldPosition(new T.Vector3());burst3(p.x,.8,p.z,mc.stage===3?40:16,'debris');coverFx3(mc,st0,p);phyCover3(c.id,mc);rubble3(mc,mc.stage===3?12:5);for(let i=0;i<(mc.stage===3?14:6);i++)smoke3(p.x+(Math.random()-.5)*2.4,.4+Math.random(),p.z+(Math.random()-.5)*.8,0,.7,1.8);b.shake=Math.max(b.shake,mc.stage===3?.4:.2);if(mc.stage===3)float3('A','건물 붕괴','#ff9a1f',1,p.clone().setY(2.6))}}}}
 // 진 이유: 라운드마다 모아 두고 끝에 겹치지 않게 최대 3개(같은 원인은 더 큰 쪽만)
 function rsOf3(S){const w0=S.winner;S.winner='B';const r=SIM.reasons(S,'A');S.winner=w0;return r.filter(x=>x.bad)}
-function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S):[])].sort((x,y)=>y.s-x.s),seen=new Set(),out=[];for(const x of all){const k=x.slot+'|'+x.title.replace(/[\d.%]+/g,'');if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=3)break}return out}
+function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S):[])].sort((x,y)=>y.s-x.s),seen=new Set(),out=[];for(const x of all){const k=x.slot+'|'+x.title.replace(/[\d.%]+/g,'');if(seen.has(k))continue;seen.add(k);out.push(x);}if((b.M.miss||0)>2)out.push({s:.4,bad:true,slot:'order',title:`상대 예고를 ${b.M.miss}번 놓쳤어요`});return out}
 function startRound3(){const b=B3,M=b.M;if(b.S&&M.round)(M.rs=M.rs||[]).push(...rsOf3(b.S));M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
  const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
