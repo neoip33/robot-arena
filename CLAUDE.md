@@ -149,5 +149,5 @@
 - PC 가로 화면과 폰 세로(가로 390)를 둘 다 확인
 - 시작할 때 폴더에 git을 만들고, 단계가 끝날 때마다 저장(commit)해서 언제든 되돌릴 수 있게 할 것
 - 작업을 끝낼 때 잘된 방법이나 되풀이한 실수가 있으면 `docs/lessons/`에 항목 하나당 파일 하나로 추가(`docs/LESSONS.md`에 바로 덧붙이지 않음, 합치기 충돌 방지). 형식과 기준은 `docs/LESSONS.md` 0장
-- PR은 자동 검사(GitHub Actions, docs/AUTOMATION.md)가 초록으로 통과한 뒤에만 합칠 것. 올리기 전에 `node tools/check/checks.js`, 화면을 바꿨으면 `node tools/site/build.js --skip-check && node tools/check/smoke.js --root=dist`
-- [확정 2026-12-22 윤호] GitHub 검사가 무료 한도로 멈춘 동안("The job was not started because… spending limit")은 직접 돌린 같은 검사 `node tools/check/local.js --pr=번호` 통과로 대신하고 PR 댓글에 기록할 것. 검사가 실제로 돌아서 난 실패(빨간 X)는 이걸로 대신할 수 없음
+- [확정 2026-12-22 윤호] PR은 직접 검사 `node tools/check/local.js --pr=번호`(최신 main을 합치고 push한 뒤, docs/AUTOMATION.md)가 통과한 커밋만 합칠 것. 결과는 PR 댓글에 남음.
+- [확정 2026-12-22 윤호] GitHub 자동 검사는 하루 한 번 main만(무료 시간 아끼기). [제안] 아침 검사가 실제로 돌아서 빨간색이면 새 PR보다 그것부터 고칠 것
