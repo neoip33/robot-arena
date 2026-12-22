@@ -150,7 +150,8 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   /* 반경 폭발(고폭·미사일): RR = 피해가 닿는 바깥 거리(3D 칸). 공중 고리·바닥 충격파·먼지 벽이 같은 거리에서 멈춰 눈으로 반경을 읽을 수 있다 */
   function blast(p, RR, o = {}) {
     if (!on() || !(RR > 0)) return; RR = Math.min(12, RR); const r = RR / 2.55, g = V(p.x, .06, p.z), back = V(-F.f.x, 0, -F.f.z).normalize();
-    if (F.lt != null && F.b.t - F.lt < .12 && F.lp.distanceTo(p) < RR) { F.L = F.L.filter(q => q.tag !== TAG); F.T = F.T.filter(q => q.tag !== TAG); F.bt = null }   // 바로 앞에 그린 작은 폭발을 대신함
+    if (F.wt != null && F.b.t - F.wt < .5 && F.wp.distanceTo(p) < RR * .6) { boom(p, .85, { wide: 1 }); rocks(g, 6, RR * 1.4, .10 * Math.sqrt(RR)); return }   // 미사일 연달아 터질 때: 먼지·고리는 첫 발만, 뒤는 작은 폭발
+    if (F.lt != null && F.b.t - F.lt < .3 && F.lp.distanceTo(p) < RR) { F.L = F.L.filter(q => q.tag !== TAG); F.T = F.T.filter(q => q.tag !== TAG); F.bt = null }   // 바로 앞에 그린 작은 폭발을 대신함
     F.wt = F.b.t; F.wp = p.clone(); F.wr = RR;
     boom(p, r, { wide: 1 });
     put(K.ring, p.clone().addScaledVector(F.f, .3), .42, { s0: RR * .5, s1: RR * 2 / .93, a: .9, col: [.95, .93, .88], hold: .4, ease: 3 });
