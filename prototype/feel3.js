@@ -28,7 +28,7 @@ const NOISE=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){return vn(p)*.55+vn(p*2.03)*.28+vn(p*4.1)*.17;}`;
+float fbm(vec3 p){return vn(p)*.62+vn(p*2.03)*.38;}`;   // 잡음 2겹(느린 컴퓨터에서 화면 한 장 그리는 시간을 줄임)
 function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
  return new T.ShaderMaterial({transparent:true,depthWrite:true,
   uniforms:{cL:{value:c(0)},cM:{value:c(1)},cD:{value:c(2)},rim:{value:PAL.map(p=>p[3])},Ld:{value:new T.Vector3(.45,.8,.4).normalize()}},
@@ -38,7 +38,7 @@ function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
     mat4 mm=modelMatrix*instanceMatrix;vec4 w=mm*vec4(position,1.);vW=w.xyz;vL=position+iA.z*vec3(3.1,7.7,5.3);vN=normalize(mat3(mm)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`${NOISE}uniform vec3 Ld;varying vec3 vW,vN,vL,qL,qM,qD;varying float vEr,vOp,vRim;
    void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
-    float n=fbm(vL*1.7)*.85+vn(vL*5.3)*.15;float fr=1.-abs(dot(N,V));
+    float n=fbm(vL*1.7);float fr=1.-abs(dot(N,V));
     float th=vEr*.7+pow(fr,2.2)*.8;if(n<th+.012)discard;              // 가장자리일수록 많이 찢김(만화풍이라 반투명 대신 딱 끊음)
     float l=dot(N,Ld)*.5+.5+(n-.5)*.28;vec3 col=l>.64?qL:(l>.4?qM:qD);
     col=mix(col*vRim,col,smoothstep(th+.035,th+.09,n));gl_FragColor=vec4(col,vOp);}`})}
@@ -57,7 +57,7 @@ function ready(b){if(!b||!b.scene)return false;if(!F||F.b!==b)setup(b,{L3:window
 
 /* 덩이 하나: pos, 속도, 크기 s→s*grow, 수명, 찢김 er0→er1(끝에서 완전히 찢겨 사라짐), 색표 pal, 납작 flat */
 /* 화질에 따라 덩이 수를 줄임(높음 100%·보통 60%·낮음 25%): 느린 컴퓨터·자동 검사에서 전투가 끊기지 않게 */
-const QK={높음:1,보통:.6,낮음:.25};function qk(){const b=window.__b3;return QK[b&&b.Q]??1}
+const QK={높음:1,보통:.6,낮음:.25};function qk(){const b=window.__b3;return(QK[b&&b.Q]??1)*(F&&F.slowK||1)}
 function puff(p,v,s,life,o={}){const k=qk();if(k<1&&Math.random()>k)return;if(F.P.length>=CFG.puffMax)F.P.shift();
  F.P.push({p:p.clone(),v:v.clone(),s,grow:o.grow??1.8,life,t:-(o.delay||0),er0:o.er0??.12,er1:o.er1??.42,op:o.op??.95,pal:o.pal||0,flat:o.flat||1,wide:o.wide||1,drag:o.drag??3,rise:o.rise??.25,seed:Math.random()*20,ry:Math.random()*6.28,rx:(Math.random()-.5)*.6})}
 function tickPuffs(dt){const L=F.P,M=F._M,q=F._q,s=F._s,e=F._e,A=F.iA.array;let n=0;
@@ -144,7 +144,8 @@ window.FEEL3={CFG,
  quietShot(R,e){return e.kind==='소구경'&&rotary(R)&&sndOK('rot.fire.loop')},
  hit(f){if(F)onHit(f)},
  /* 매 프레임(events3 다음): 이벤트 훑기, 히트스톱, 덩이 움직임 */
- tick(b,dt){if(!ready(b))return;if(F.S!==b.S){F.S=b.S;F.ev=0;F.ultF=false}const S=b.S;
+ tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.4:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
+ if(F.S!==b.S){F.S=b.S;F.ev=0;F.ultF=false}const S=b.S;
   for(;F.ev<S.events.length;F.ev++){const e=S.events[F.ev];
    if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop}const p=hitPoint(e.who,e.part);if(p){if(!b.cine)zoomTo(p);burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
