@@ -337,7 +337,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
     if (a.counterAim && b.chance && b.t.chance > 0 && !b.chance.used && R() < C.v03.aimOrder) { part = b.chance.part; ev.aimed = 1; } }
   if (!b.b.area && part === 'weapon' && b.guns.length > 1 && !ev.aimed) part = b.guns[Math.floor(R() * b.guns.length)].part;
   if (GUN_PARTS.includes(part) && b.hp[part] == null) part = 'body';
-  if (part === 'shield' && !(b.b.shield && b.hp.shield > 0)) part = b.b.shield || 'body';
+  if (part === 'shield' && !(b.b.shield && b.hp.shield > 0)) part = b.zone[b.b.shield] ? b.b.shield : 'body';   // 방패가 부서진 뒤: 가리던 부위(자유 배치 'free'는 바디)에 맞음
   if (b.b.body == null && part === 'body') part = 'head';
   let cell = Math.floor(R() * C.zones);
   if (smart && part !== 'shield') { const Z = b.zone[part]; cell = Z.indexOf(Z.reduce((m, z) => z.c > m.c ? z : m, Z[cell])); }
