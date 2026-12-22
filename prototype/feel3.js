@@ -17,7 +17,7 @@ const CFG={
  rim:{col:0xd8ecff,k:.8,pow:2.2},              // 기체 윤곽 빛(림 라이트): 해질녘 배경에서 기체가 어두운 덩어리로 묻히지 않게. 편 색 없이 흰빛만
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
  chance:{per:.4,edge:0xffe08a,glow:0xffb040,em:.55,out:.03,max:24}, // 약점 찬스(TRIAL-v0 7-2, UI-SPEC 3장): 0.4초 주기 호박색 깜빡임. 테두리 두께 .03(부위 크기 대비), 빛 세기 .55
- pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.22,look:.45,cool:5}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격·약점·부위 파괴 때 맞은 쪽으로 22% 다가가며 시선을 45% 돌렸다 돌아옴(5초에 한 번까지. 그동안 반대쪽 기체가 화면 끝에서 잘리므로 자주 쓰지 않음)
+ pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.22,look:.45,cool:5,keep:.8}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격·약점·부위 파괴 때 맞은 쪽으로 22% 다가가며 시선을 45% 돌렸다 돌아옴(5초에 한 번까지. 그동안 반대쪽 기체가 화면 끝에서 잘리므로 자주 쓰지 않음)
  counter:{stop:.09,shake:[.12,.13]},           // 완벽 반격 탄이 맞는 순간: 멈칫 + 흔들림 + 파편
  tempo:1.15,                                    // 체험판 ×1 기본 빠르기. 예고 원이 떠 있는 동안은 1로 돌아와 누를 시간을 줄이지 않음
  puffMax:320,puffQ:{높음:320,보통:160,낮음:60}};   // 연기 덩이 상한(화질별). 겹쳐 칠하는 양이 느린 컴퓨터에서 무거움
@@ -204,7 +204,9 @@ window.FEEL3={CFG,
  /* camera3 끝: 줌인과 미세 흔들림(위치만 옮겨 방향은 그대로) */
  cam(c,b,dt,cine,look){if(!F||F.b!==b)return;const z=cine?0:zoomK();
   if(z>0&&look){const Z=CFG.zoom,tp=F.Z.p;const L=look.clone().lerp(tp,Z.look*z);c.position.lerp(tp,Z.dolly*z);c.lookAt(L)}
-  const pz=cine?0:pullK();if(pz>0&&look&&!(z>0)){const P=CFG.pull,tp=F.Pl.p;const L=look.clone().lerp(tp,P.look*pz);c.position.lerp(tp,P.dolly*pz);c.lookAt(L)}
+  const pz=cine?0:pullK();if(pz>0&&look&&!(z>0)){const P=CFG.pull,tp=F.Pl.p,p0=c.position.clone(),go=k=>{c.position.copy(p0).lerp(tp,P.dolly*k);c.lookAt(look.clone().lerp(tp,P.look*k))};go(pz);
+   // 넓은 전장(2탄): 당기다가 반대쪽 기체(와 그 위의 약점 원)가 화면 밖으로 나가면, 나가지 않는 만큼만 당김
+   if(window.S2){const R=['A','B'].map(w=>b.R[w].mirror.position),ok=()=>{c.updateMatrixWorld();return R.every(q=>Math.abs(V(q.x,q.y+1.5,q.z).project(c).x)<P.keep)};if(!ok()){let lo=0,hi=pz;for(let i=0;i<7;i++){const m=(lo+hi)/2;go(m);if(ok())lo=m;else hi=m}go(lo)}}}
   let ox=0,oy=0;for(const k of F.K){const d=Math.pow(1-k.t/k.dur,2)*k.amp;k.s=-k.s;ox+=k.s*d*.6;oy+=(k.s>0?1:-.7)*d}
   if(ox||oy){c.position.x+=ox;c.position.y+=oy}},
  /* 전투 빠르기: 체험판만, 예고 원이 떠 있으면 원래 빠르기 */
