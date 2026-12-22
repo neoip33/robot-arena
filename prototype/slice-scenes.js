@@ -15,6 +15,7 @@ export const SCENE_CSS = `
 #b3end .sc button.go{background:#f2b134;border:1px solid #f2b134;color:#14100a;font-size:17px;padding:0 14px}.sc .credit{position:absolute;right:16px;bottom:5px;font-size:11px;color:#8aa0b4}
 .sc.end .dim{position:absolute;inset:0;background:#05080d;opacity:0}.sc.end .tt{position:absolute;left:0;right:0;top:0;padding:64px 16px 90px;text-align:center;background:linear-gradient(180deg,rgba(6,10,18,.6) 40%,rgba(6,10,18,0))}
 .sc.end .tt h2{margin:0;font:400 84px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff;text-shadow:0 2px 24px rgba(5,10,18,.9);white-space:nowrap}.sc.end .tt p{margin:12px 0 0;font-size:18px;color:#ffe2ae;text-shadow:0 1px 10px #05080d,0 0 3px #05080d;word-break:keep-all}
+.sc.end .tt .why{margin:16px 0 0;animation:none}
 .sc.end .ft{min-height:176px;grid-template-columns:1fr 1fr 300px;padding:24px 56px 26px}.sc.end .m{font:400 17px/1.75 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;padding-right:32px}.sc.end .m span{display:block;min-height:30px}
 .sc.end .n{border-left:1px solid #2c4a63;padding:0 32px}.sc.end .n b{display:block;font:400 26px/1.2 'Orbit','IBM Plex Sans KR',sans-serif;color:#7fe8ff}.sc.end .n p{margin:10px 0 0;font-size:15px;line-height:1.6;word-break:keep-all}.sc.end .b{display:flex;flex-direction:column;gap:8px}
 .sc.scout .hd{position:absolute;left:0;right:0;top:0;padding:26px 40px 70px;background:linear-gradient(180deg,rgba(8,13,21,.95) 30%,rgba(8,13,21,0))}.sc.scout .hd small{font-size:14px;color:#8aa0b4}.sc.scout .hd h2{margin:2px 0 0;font:400 44px/1.15 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff}.sc.scout .hd p{margin:6px 0 0;font-size:16px;word-break:keep-all}
@@ -64,20 +65,20 @@ export async function scoutScene(be, RA, specs) {
 }
 
 const LINES = ['서울 구역에 이상 발생.', '원인: 사람.', '대응 기체를 학습합니다.'];
-export const endHTML = () => `<div class="sc end"><div class="bg"><canvas width="${W}" height="${H}"></canvas><canvas width="${W}" height="${H}"></canvas></div><div class="dim"></div>
-<div class="tt"><h2>서울 탈환</h2><p>어둑시니 기함이 멈췄어요. 상가 간판에 다시 불이 들어옵니다.</p></div>
+export const endHTML = why => `<div class="sc end"><div class="bg"><canvas width="${W}" height="${H}"></canvas><canvas width="${W}" height="${H}"></canvas></div><div class="dim"></div>
+<div class="tt"><h2>서울 탈환</h2><p>어둑시니 기함이 멈췄어요. 상가 간판에 다시 불이 들어옵니다.</p>${why}</div>
 <div class="ft"><div class="m">${LINES.map(() => '<span></span>').join('')}</div><div class="n"><b>다음 작전 부산</b><p>보수는 아직 다른 도시들을 정돈하고 있어요. 정식판에서는 부산부터 이어지는 도시들과 결승전이 기다려요.</p></div>
 <div class="b"><button class="go" data-a="again">서울 다시 작전하기</button><button data-a="garage">격납고로</button></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 /* 7.2초: 점령된 거리 → 정전 → 길 안쪽부터 불이 돌아옴 → 제목 → 보수의 글자 세 줄 → 다음 작전. 아무 곳이나 누르면 끝으로 */
 export async function endScene(be, RA, specs) {
   const root = be.querySelector('.sc'), $ = q => root.querySelector(q), seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), eo = k => 1 - (1 - k) ** 3;
-  const [ca, cb] = root.querySelectorAll('.bg canvas'), ga = ca.getContext('2d'), gb = cb.getContext('2d'), sp = [...root.querySelectorAll('.m span')], ft = $('.ft'), hd = $('.tt');
+  const [ca, cb] = root.querySelectorAll('.bg canvas'), ga = ca.getContext('2d'), gb = cb.getContext('2d'), sp = [...root.querySelectorAll('.m span')], ft = $('.ft'), hd = $('.tt'), wy = $('.why');
   let B = null; const CW = 32, CH = 18, mk = document.createElement('canvas'); mk.width = CW; mk.height = CH; const mg = mk.getContext('2d'), D = []; let s = 7; const rn = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) D.push(Math.hypot((x - 15.5) / 16, (y - 10) / 12) * .95 + rn() * .28);
   let lp = -1; const mask = p => { if (!B || p === lp) return; lp = p; gb.globalCompositeOperation = 'source-over'; gb.clearRect(0, 0, W, H); if (p >= 1) return gb.drawImage(B, 0, 0); if (p <= 0) return;
     const d = mg.createImageData(CW, CH); D.forEach((v, i) => { d.data[i * 4 + 3] = 255 * seg(p * 1.5 - v, 0, .14); }); mg.putImageData(d, 0, 0); gb.imageSmoothingQuality = 'high'; gb.drawImage(mk, 0, 0, W, H); gb.globalCompositeOperation = 'source-in'; gb.drawImage(B, 0, 0); };
   const draw = t => { mask(seg(t, 1.2, 2.9)); $('.dim').style.opacity = t < .7 ? 0 : t < 1.2 ? .62 * seg(t, .7, .8) : .62 * (1 - seg(t, 1.2, 2.2)); $('.bg').style.transform = `scale(${1.05 - .05 * eo(seg(t, 0, 6))})`;
-    hd.style.opacity = seg(t, 2.6, 3); $('.tt h2').style.letterSpacing = (1 - eo(seg(t, 2.6, 3.5))) * 14 - 1 + 'px'; $('.tt p').style.opacity = seg(t, 3.1, 3.5);
+    hd.style.opacity = seg(t, 2.6, 3); $('.tt h2').style.letterSpacing = (1 - eo(seg(t, 2.6, 3.5))) * 14 - 1 + 'px'; $('.tt p').style.opacity = seg(t, 3.1, 3.5); if (wy) wy.style.opacity = seg(t, 3.6, 4);
     const f = eo(seg(t, 4.4, 4.8)); ft.style.transform = `translateY(${(1 - f) * 102}%)`; ft.style.visibility = f ? '' : 'hidden'; LINES.forEach((x, i) => { sp[i].textContent = x.slice(0, Math.round(x.length * seg(t, 4.8 + i * .55, 5.2 + i * .55))); });
     $('.n').style.opacity = $('.b').style.opacity = seg(t, 6.4, 6.8); $('.b').style.visibility = t < 6.4 ? 'hidden' : ''; };
   draw(0); const [A0, B0] = await Promise.all([load('end-before'), load('end-after')]).catch(() => []); if (!root.isConnected) return;
