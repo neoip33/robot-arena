@@ -1,0 +1,80 @@
+/* 타이밍 반격 링 (docs/TRIAL-v0.md 7-2, 디자인 slice-ui/UI-SPEC.md 3장)
+   예고(forecast)가 뜨면 추천 버튼과 같은 모양의 테두리가 2.4배에서 좁혀 오고, 버튼과 겹치는 순간이 PERFECT.
+   판정은 battle-sim.js가 하고 여기서는 이벤트와 S.time만 읽어 그린다(배속·히트스톱에도 판정과 어긋나지 않게).
+   assembly-3d.html의 tick3D에서 RING3.tick(b)를 매 프레임 부른다 */
+(function () {
+  const CFG = { from: 2.4, sndPeak: 1.0, hintMax: 3 };   // 시작 배율 · 소리 파일의 PERFECT 지점(초) · 도움말 보여 줄 횟수
+  const css = `
+#ring3{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
+#ring3 .rg{position:absolute;box-sizing:border-box;border:3px solid #ffd27a;border-radius:8px;display:none}
+#ring3 .rg.hit{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.55)}
+#ring3 .rg.late{border-color:#5fe0d0;opacity:.7!important}
+#ring3 .ringTip{position:absolute;display:none;transform:translate(-50%,-100%);padding:3px 9px;border-radius:4px;background:rgba(12,19,29,.92);border:1px solid #f2b134;color:#ffd27a;font:600 12px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}
+#ring3 .rp{position:absolute;box-sizing:border-box;border:2px solid #ffd24a;border-radius:8px;animation:ringOut .35s ease-out forwards}
+#ring3 .rp.good{border-color:#5fe0d0}
+#ring3 .tx{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);text-align:center;white-space:nowrap;animation:ringTx 1.33s linear forwards}
+#ring3 .tx b{display:block;font:400 54px/1.1 'Orbit',sans-serif;color:#ffd24a;-webkit-text-stroke:7px #2a1800;paint-order:stroke fill}
+#ring3 .tx.good b{font-size:42px;color:#5fe0d0;-webkit-text-stroke-color:#04211f}
+#ring3 .tx small{display:block;margin-top:4px;font:600 15px 'IBM Plex Sans KR',sans-serif;color:#eef6fc;-webkit-text-stroke:4px #0c131d;paint-order:stroke fill}
+#b3d [data-o3].ringPress{transform:scale(.94)}
+@keyframes ringOut{to{transform:scale(1.8);opacity:0}}
+@keyframes ringTx{0%{transform:translateX(-50%) scale(1.4);opacity:0}13.5%{transform:translateX(-50%) scale(1);opacity:1}81%{transform:translateX(-50%) scale(1);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:0}}
+@media (max-width:760px){#ring3 .tx{bottom:215px}#ring3 .tx b{font-size:32px;-webkit-text-stroke-width:5px}#ring3 .tx.good b{font-size:28px}#ring3 .tx small{font-size:12px}}`;
+  let L = null, ring, hint, cur = null, S0 = null, ev = 0, hints = 0;
+
+  function setup() {
+    if (L) return true; const d = document.getElementById('b3d'); if (!d) return false;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    L = document.createElement('div'); L.id = 'ring3'; L.setAttribute('aria-live', 'polite');
+    ring = Object.assign(document.createElement('div'), { className: 'rg' });
+    hint = Object.assign(document.createElement('div'), { className: 'ringTip', textContent: '테두리가 겹칠 때 누르세요' });
+    L.append(ring, hint); d.appendChild(L); return true;
+  }
+  const btnOf = k => document.querySelector(`#b3d [data-o3="${k}"]`);
+  function boxOf(btn) { const r = btn.getBoundingClientRect(), o = L.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; }
+  function place(el, b, w, h) { el.style.left = b.x + b.w / 2 - w / 2 + 'px'; el.style.top = b.y + b.h / 2 - h / 2 + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
+  function hide() { ring.style.display = hint.style.display = 'none'; }
+  function stop() { if (cur && cur.src) { try { cur.src.stop(); } catch (x) {} } cur = null; hide(); }
+
+  /* 소리 파일의 1.0초 지점이 PERFECT 순간. 예고가 1초보다 짧으면 앞부분을 건너뛰고 시작 */
+  function sound(rem, speed) {
+    const left = rem / speed; if (cur.snd || left > CFG.sndPeak) return; cur.snd = true;
+    if (window.SND && SND.play) cur.src = SND.play('counter.ring', { offset: Math.max(0, CFG.sndPeak - left) });
+  }
+  function judge(e) {
+    const btn = btnOf(e.order), pf = e.grade === 'perfect', c = window.BattleSim.C.v03;
+    if (btn) {
+      const b = boxOf(btn), r = document.createElement('div'); r.className = 'rp' + (pf ? '' : ' good'); place(r, b, b.w, b.h); L.appendChild(r); setTimeout(() => r.remove(), 400);
+      btn.classList.add('ringPress'); setTimeout(() => btn.classList.remove('ringPress'), 120);
+    }
+    L.querySelectorAll('.tx').forEach(x => x.remove());
+    const t = document.createElement('div'); t.className = 'tx' + (pf ? '' : ' good');
+    const when = pf ? '' : e.off < 0 ? '조금 빨랐어요 · ' : '조금 늦었어요 · ';
+    t.innerHTML = `<b>${pf ? 'PERFECT COUNTER' : 'GOOD'}</b><small>${when}반격 사격 · 궁극기 +${pf ? c.ultCounter : c.ultGood}%${pf ? ' · 약점 노출' : ''}</small>`;
+    L.appendChild(t); setTimeout(() => t.remove(), 1400);
+  }
+
+  window.RING3 = {
+    tick(b) {
+      if (!b || !b.S || !setup()) return; const S = b.S;
+      if (S !== S0) { S0 = S; ev = 0; stop(); }
+      for (; ev < S.events.length; ev++) {
+        const e = S.events[ev];
+        if (e.type === 'forecast' && e.who === 'A') { stop(); if (S.A.ordersLeft > 0) { cur = { act: e.act, until: e.until, win: e.win, lead: Math.max(.1, e.lead), key: e.counter[0], hint: hints++ < CFG.hintMax }; } }
+        else if (e.type === 'counter' && e.who === 'A') { stop(); judge(e); }
+        else if (e.type === 'patEnd' && e.who === 'B') stop();
+      }
+      if (!cur) return;
+      if (S.over || S.A.dead || S.B.dead || S.time > cur.until || S.A.ordersLeft <= 0) return stop();
+      const btn = btnOf(cur.key); if (b.cine || !btn || !btn.offsetWidth) return hide();
+      const rem = cur.act - S.time, k = Math.max(0, Math.min(1, 1 - rem / cur.lead)), s = 1 + (CFG.from - 1) * (1 - k * k), bx = boxOf(btn);
+      sound(rem, b.speed || 1);
+      ring.className = 'rg' + (Math.abs(rem) <= cur.win ? ' hit' : rem < 0 ? ' late' : '');
+      ring.style.display = 'block'; ring.style.opacity = .55 + .4 * k; place(ring, bx, bx.w * s + 4, bx.h * s + 4);
+      hint.style.display = cur.hint && rem > -cur.win ? 'block' : 'none';
+      if (cur.hint) { const half = hint.offsetWidth / 2 + 6; hint.style.left = Math.max(half, Math.min(L.clientWidth - half, bx.x + bx.w / 2)) + 'px'; hint.style.top = bx.y - 26 + 'px'; }
+    },
+    /* 시험용 */
+    state() { return cur ? { rem: +(cur.act - S0.time).toFixed(3), win: cur.win, key: cur.key } : null; }
+  };
+})();

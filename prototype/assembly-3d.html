@@ -294,6 +294,7 @@ import {RoomEnvironment} from './vendor/three/examples/jsm/environments/RoomEnvi
 import * as CANNON from './vendor/cannon-es/cannon-es.js';window.CANNON=CANNON;
 window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,GLTFLoader,MeshoptDecoder,RoomEnvironment};
 </script>
+<script src="counter-ring.js"></script><!-- 타이밍 반격 링과 판정 글자 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
 <script type="module">
 'use strict';
@@ -1667,7 +1668,7 @@ const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','�
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
  if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- if(ok){el.className='on ok';{const pf=e.grade==='perfect';el.innerHTML=`${pf?'PERFECT COUNTER':'COUNTER'}<small>반격 사격 · 궁극기 +${pf?SIM.C.v03.ultCounter:SIM.C.v03.ultGood}%${pf?' · 약점 노출':''}</small>`};tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ if(ok){el.className='';return}   // 내 반격 판정 글자(PERFECT COUNTER / GOOD)는 counter-ring.js
  const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>추천: ${e.counter.map(c=>ORD_KO[c]||c).join(' / ')}</small>`;
  document.querySelectorAll('[data-o3]').forEach(b=>{if(e.counter.includes(b.dataset.o3))b.classList.add('cue3')});
  tell3.tm=setTimeout(()=>tell3(null),Math.max(800,(e.until-B3.S.time)*1000/(B3.speed||1)))}
@@ -2156,7 +2157,7 @@ function tick3D(now){if(!B3)return;if(b3cv.clientWidth!==B3.cw||b3cv.clientHeigh
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
  else if(!b.S.over){b.acc+=dt*b.speed;while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
- const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
+ const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*(b.slow||1);
  for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);

@@ -185,7 +185,7 @@ window.FEEL3={CFG,
    if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop;snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);if(F.far){F.Z=null;pullTo(p,0)}}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}
-   else if(e.type==='counter'){const pf=e.grade==='perfect';snd(pf?'counter.perfect':e.grade?'counter.good':'counter',{pan:pan(e.who)});if(!b.cine){snd('hitstop.heavy',{pan:pan(e.who),vol:pf?1:.7});if(pf){b.stop=Math.max(b.stop||0,.05);kick(...CFG.shake.hit)}}}}   // PERFECT: 0.05초 멈춤 + 흔들림, 반격 탄은 shot()에서 화염을 키움
+   else if(e.type==='counter'){const pf=e.grade==='perfect';snd(e.who!=='A'?'counter':pf?'counter.perfect':'counter.good',{pan:pan(e.who)});if(!b.cine){snd('hitstop.heavy',{pan:pan(e.who),vol:pf?1:.7});if(pf){b.stop=Math.max(b.stop||0,.05);kick(...CFG.shake.hit)}}}}   // PERFECT: 0.05초 멈춤 + 흔들림, 반격 탄은 shot()에서 화염을 키움
   if(S.A&&!F.ultF&&SIMok()&&window.SIM.ultReady(S,'A')){F.ultF=true;snd('ult.full',{vol:.8})}
   if(!F.rhT||b.t-F.rhT>1){F.rhT=b.t;const hs=['A','B'].map(w=>b.R[w]&&!b.R[w].dead3?new T.Box3().setFromObject(b.R[w].root).getSize(V(0,0,0)).y:0).filter(h=>h>.5&&h<12);if(hs.length)F.rh=Math.max(...hs);for(const w of['A','B'])if(b.R[w])rimOn(b.R[w])}   // 파손으로 다시 합친 재질도 1초 안에 윤곽 빛을 받게
   const fdt=dt*(b.slow||1);for(const w of['A','B']){const R=b.R[w];if(!R)continue;coolTick(R,fdt);if(rotary(R))rotTick(w,R)}
