@@ -1,7 +1,8 @@
 /* 데모 조립 공방 (assembly-3d.html?demo=1 일 때만 켜짐)
    Tripo 3D 모델이 있는 0.5~2성 부품 46개(models/parts.json)로 로봇 3대를 조립하고, 상대 팀·경기장을 골라 3D 전멸전으로 보냄.
    전투·연출은 assembly-3d.html의 3D 전투(window.RA)를 그대로 씀. 부품 수치는 robot-parts.json 값을 전투 계산(battle-sim.js) 단위로 옮김 */
-const DEMO = new URLSearchParams(location.search).has('demo');
+const QS = new URLSearchParams(location.search), SLICE = QS.has('slice'), DEMO = QS.has('demo') || SLICE;
+// ?slice=1: 체험판 틀(2026-12-22 단기 목표). 부품 목록을 기준(스탠다드) 부품(models/std/std.json)만으로 바꿈. 예전 46개는 숨김만(지우지 않음)
 if (DEMO) start();
 
 async function start() {
@@ -22,7 +23,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
 .g-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,1fr);min-height:0}
 .g-view{position:relative;min-height:0;border-right:1px solid #22384f}
 .g-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
-.g-name{position:absolute;left:18px;top:14px;font:400 15px 'Orbit',sans-serif;color:#5fe0d0;letter-spacing:1px;pointer-events:none}
+.g-name{position:absolute;left:18px;right:120px;top:14px;font:400 15px 'Orbit',sans-serif;color:#5fe0d0;letter-spacing:1px;pointer-events:none}
 .g-stats{position:absolute;left:14px;right:14px;bottom:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;pointer-events:none}
 .g-stats div{background:rgba(10,20,34,.86);border:1px solid #22384f;border-radius:4px;padding:6px 8px}
 .g-stats b{display:block;font:500 16px 'Orbit','IBM Plex Sans KR',sans-serif;color:#eef6fc}.g-stats small{color:#8ea6ba;font-size:11px}
@@ -60,6 +61,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   // 지연 로딩: 부품 목록만 받고, 지금 보이는 1호 기체의 부품 GLB만 먼저(약 1MB). 나머지는 화면이 뜬 뒤 뒤에서 받음
   await RA.loadParts3D([]);
   const P3 = RA.P3, BY = P3.by;
+  if (SLICE) await P3.loadStd(true);
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
   // ── 부품 수치 → 전투 계산 단위 ──
@@ -90,22 +92,27 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   }
   const specOf = r => ({ legs: codeLegs(BY[r.legs].type), body: BY[r.body].type, head: 1, equip: r.weps.map(w => ({ key: w.name, at: w.at || null })), parts: { legs: r.legs, body: r.body, head: r.head }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
   const R_ = (legs, body, head, ...weps) => ({ legs, body, head, weps: weps.map(n => ({ name: n, ammo: '철갑탄' })) });
-  const DEF = [R_('랩터', '두정갑', '도깨비', '석궁'), R_('눈사태', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷')];
-  const ENEMIES = {
+  const DEF0 = [R_('랩터', '두정갑', '도깨비', '석궁'), R_('눈사태', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷')];
+  const ENEMIES0 = {
     철벽: { name: '철벽 팀', sub: '캐터필러 · 중장갑 · 대구경', team: [R_('드라카르', '용광로', '파수꾼', '불랑기포'), R_('만리', '벙커', '코요테', '컬버린'), R_('토크', '토치카', '스캐빈저', '클러스터')] },
     돌격: { name: '돌격 팀', sub: '이족 · 경량 · 근접과 소구경', team: [R_('치타', '에어포일', '투견', '케페시', '머스킷'), R_('사마귀', '케찰', '바바야가', '케페시'), R_('피스톤', '칼새', '자이로', '석궁')] },
     속성: { name: '속성 팀', sub: '4족 · 표준 · 화염·빙결·전기', team: [R_('스카라브', '툰드라', '포수', '불화살'), R_('멧돼지', '허니콤', '콰우틀리', '얼음송곳'), R_('하이에나', '모노코크', '사냥개', '쿨롱')] } };
-  const KEY = 'robotArena.demoTeam.v1';
+  // 체험판: 기준 바디 B2 + 대구경 포 C1(한쪽 또는 양쪽). 하체·머리는 3D가 나오기 전까지 임시(코드 받침)
+  const SB = '기준 바디 B2', SC = '대구경 포 C1', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
+  const DEF = SLICE ? [R_(LT, SB, HA, SC, SC), R_(LB, SB, HL, SC), R_(LT, SB, HL, SC)] : DEF0;
+  const ENEMIES = SLICE ? { 기준: { name: '시험 팀', sub: '같은 기준 부품 · 빨간 팀', team: [R_(LB, SB, HA, SC), R_(LT, SB, HL, SC, SC), R_(LT, SB, HA, SC)] } } : ENEMIES0;
+  const KEY = SLICE ? 'robotArena.sliceTeam.v1' : 'robotArena.demoTeam.v1';
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
-  if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: '철벽', map: 'dome' };
+  if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '기준' : '철벽', map: SLICE ? 'city' : 'dome' };
+  if (!ENEMIES[S.enemy]) S.enemy = Object.keys(ENEMIES)[0];
   if (!RA.MAPS3[S.map]) S.map = 'dome';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   ld.textContent = '기체 불러오는 중…'; await P3.need(partsOf(S.team[S.cur]));
 
   // ── 화면 ──
   const G = document.createElement('div'); G.id = 'garage';
-  G.innerHTML = `<div class="g-top"><h1>조립 <b>공방</b></h1><div class="tabs" id="gTabs"></div><button class="home" id="gHome">첫 화면</button></div>
+  G.innerHTML = `<div class="g-top"><h1>${SLICE ? '체험판 <b>조립</b>' : '조립 <b>공방</b>'}</h1><div class="tabs" id="gTabs"></div><button class="home" id="gHome">첫 화면</button></div>
 <div class="g-body"><div class="g-view"><canvas id="gcv"></canvas><div class="g-name" id="gName"></div><div class="g-stats" id="gStats"></div></div>
 <div class="g-side"><div class="g-ptabs" id="gPT"></div><div class="g-equip" id="gEq"></div><div class="g-list" id="gList"></div></div></div>
 <div class="g-bot"><div class="grp"><span class="lab">상대</span><span id="gEn" class="grp"></span></div><div class="grp"><span class="lab">경기장</span><span id="gMap" class="grp"></span></div><span class="msg" id="gMsg"></span><div class="grp"><button id="gAsm" title="하체부터 소켓 축을 따라 결합하는 조립 연출(약 5초)">조립 완료</button><button id="gSave" title="지금 기체를 설계도 파일(JSON)로 저장">설계도 저장</button><button id="gLoad" title="설계도 파일 불러오기">불러오기</button><input type="file" id="gFile" accept=".json,application/json" hidden></div><button class="go" id="gGo">출전!</button></div><button id="gSkip" style="position:fixed;right:18px;top:64px;display:none;min-height:40px;padding:0 16px;border:1px solid #f2b134;border-radius:4px;background:#0a1422d0;color:#f2b134;z-index:4">건너뛰기 ▶</button>`;
@@ -286,7 +293,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     for (const p of list) {
       const on = ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name;
       const b = document.createElement('button'); b.className = 'g-card' + (on ? ' on' : '');
-      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${cardSub(p)}</small>`;
+      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] || !p.file ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${p.std && !p.file ? '3D 모델 준비 중 · 지금은 임시 받침<br>' : ''}${cardSub(p)}</small>`;
       b.title = `${p.name} · ${p.origin}`;
       // 카드를 누르면 바로 장착: 무기는 비어 있는 다음 추천 자리(오른팔→왼팔→등 오른쪽→등 왼쪽)에. 붙은 뒤 끌어서 위치 미세 조정
       b.onclick = async () => {
@@ -314,7 +321,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   }
   let shown = null;
   function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom();
-    const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n]); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
+    const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && BY[n] && BY[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
     const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } if (ARM) renderArmor(); }
   $('gGo').onclick = async () => {
     const b = $('gGo'); b.disabled = true; const t0 = b.textContent; b.textContent = '경기장 준비 중…';
