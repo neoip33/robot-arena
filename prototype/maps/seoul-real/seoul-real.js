@@ -206,6 +206,14 @@ export async function buildSeoulReal(THREE, opt = {}) {
     for (let s = -190; s <= 470; s += 2.2) for (const t0 of [-4.2, 4.2]) { if (inField(s, t0, 0) && FY !== 0) { if ((s + t0) % 3 < 1.5) continue; }   // 물길 전장 안은 듬성듬성
       const q = (Math.sin(s * 12.9 + t0) + 1) / 2; box(bedG, 2, .25, .5, s, 0, t0 + Math.sign(t0) * .1, edgeM); if (q > .35) cyl(bedG, .2, .55, .7 + q * .6, s + .4, .2, t0 + Math.sign(t0) * .9, q > .7 ? reedM2 : reedM, 5); } }
 
+  // 물길 전장: 카메라가 앞쪽 돌벽·도로 판을 비우면 그 아래 빈 땅이 화면 아래에 넓게 보임 → 산책로 돌바닥을 남쪽으로 이어 깔고 배수로 줄과 빛웅덩이를 놓음(평소엔 도로 판에 가려 안 보임)
+  // 비우기 셰이더를 받지 않게 거리 묶음(SG) 밖, 거리 좌표 묶음(shift)에 바로 두고, 줄눈·배수로·빛웅덩이는 무늬 한 장(14m)에 그려 그리기 한 번으로 끝냄
+  if (FY !== 0) { const px = 256, tex = K.canvasTex(px, px, g => { const q = rnd(45), n = 14, c = px / n; g.fillStyle = night ? '#3a4152' : '#8a8478'; g.fillRect(0, 0, px, px);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.fillStyle = `rgba(${night ? '120,140,190' : '255,250,235'},${.03 + q() * .09})`; g.fillRect(x * c + 1, y * c + 1, c - 2, c - 2); }
+      g.fillStyle = night ? '#262c3a' : '#5a564e'; g.fillRect(0, px * .06, px, 7);
+      if (night) { const gr = g.createRadialGradient(px / 2, px * .55, 4, px / 2, px * .55, px * .4); gr.addColorStop(0, `rgba(255,192,112,${occN ? .2 : .16})`); gr.addColorStop(1, 'rgba(255,192,112,0)'); g.fillStyle = gr; g.fillRect(0, 0, px, px); } }, { linear: true, repeat: true });
+    const m = new THREE.Mesh(flatGeo([[[FS - 130, 10.8], [FS + 130, 10.8], [FS + 130, 130], [FS - 130, 130]]], -DEPTH + .27, 14), texMat(tex)); m.name = 'southBed'; shift.add(m); }
+
   // ── 점령·해방 꾸밈(거리 좌표). 남쪽(카메라 기본 맞은편) 건물 앞에 경고 화면, 하천 양 끝 바리케이드 ──
   const poleScreen = (s, y, t, w, h, k, ry) => { box(SG, .3, y - h / 2, .3, s, 0, t, iron); return [s, y, t, w, h, k, ry]; };
   const bedY = FY === 0 ? 0 : 0;
@@ -254,13 +262,55 @@ export async function buildSeoulReal(THREE, opt = {}) {
     slab(g, c, st, rr) { const [w, h, d] = c.size; K.blob(g, 0, 0, w + 1, d + 1, .45); if (st === 3) { K.rubble(g, { w, d, h: .7, n: 14, mats: rub, rr, size: .7 }); return; }
       const hh = st === 2 ? h * .6 : h; const m = box(g, w, .6, hh * 1.25, 0, hh * .45, 0, toon(0x9a968c)); m.rotation.x = -1.05; box(g, w * .9, .5, .5, 0, 0, d * .35, toon(0x7a7468));
       for (let k = 0; k < 5; k++) cyl(g, .04, .04, 1.4, -w / 2 + .6 + k * (w - 1.2) / 4, hh * .9, -.3, toon(0x6a4a3a), 4, { rx: .6 }); if (st >= 1) K.cracks(g, 0, hh * .5, .5, w * .6, hh * .5); },
+    // 버려진 승용차: 점령 때 두고 간 차. 반파면 지붕이 주저앉고, 잔해는 그을린 차체
+    car(g, c, st, rr) { const col = c.id === 'carL' ? 0x9a3a34 : 0xb8bcc0, k = occ ? .8 : 1, body = toon(K.shade(col, k).getHex()), dark = toon(0x1a1c20), win = basic(night ? 0x2a3440 : 0x5a7488);
+      K.blob(g, 0, 0, 5, 2.4, .5);
+      if (st === 3) { box(g, 4, .55, 1.7, 0, .1, 0, toon(0x2a2a2e), { rz: .05 }); box(g, 2, .2, 1.5, -.2, .65, 0, dark); K.decal(g, 'scorch', 0, 0, 5.4, 3.4); return; }
+      box(g, 4.3, .62, 1.84, 0, .34, 0, body); box(g, 4.1, .1, 1.7, 0, .96, 0, toon(K.shade(col, k * 1.2).getHex())); for (const x of [-2.16, 2.16]) box(g, .12, .22, 1.7, x, .34, 0, dark);
+      const cabH = st === 2 ? .3 : .6; box(g, 2.2, cabH, 1.56, -.25, 1.04, 0, win); box(g, 1.95, .08, 1.5, -.25, 1.04 + cabH, 0, body); for (const x of [-1.3, -.25, .82]) for (const z of [-.79, .79]) box(g, .1, cabH, .04, x, 1.04, z, body);
+      for (const x of [-1.35, 1.35]) for (const z of [-.86, .86]) { const flat = st === 2 && x > 0 ? .08 : 0; cyl(g, .36, .36, .24, x, .36 - flat, z, dark, 12, { rx: Math.PI / 2 }); cyl(g, .18, .18, .26, x, .36 - flat, z, toon(0x8a9098), 8, { rx: Math.PI / 2 }); }
+      for (const z of [-.62, .62]) { box(g, .05, .16, .4, 2.16, .7, z, basic(st ? 0x4a4a48 : 0xfff2d0)); box(g, .05, .14, .4, -2.16, .7, z, basic(st > 1 ? 0x4a1a18 : 0xff3a2a)); }
+      if (st >= 1) for (const z of [-.94, .94]) K.cracks(g, .2, .7, z, 1.8, .6); },
+    // 점령군 바리케이드: 콘크리트 받침 셋 + 강철판 + 주황 경고띠·경고등
+    barrier(g, c, st, rr) { const [w, h, d] = c.size, n = 3, sw = w / n, conc = toon(0x7a7e86), steel = toon(0x4a525e), warn = basic(occ ? MEND.orange : 0xf2b134), blk = toon(0x1a1c20); K.blob(g, 0, 0, w + .8, d + .8, .45);
+      if (st === 3) { K.rubble(g, { w, d: d + .8, h: .5, n: 14, mats: [conc, steel, blk], rr, size: .6 }); return; }
+      for (let i = 0; i < n; i++) { const x = -w / 2 + sw * (i + .5), broken = st === 2 && i === 1, hh = broken ? h * .4 : h;
+        box(g, sw - .08, .5, d, x, 0, 0, conc); box(g, sw - .08, .28, d * .7, x, .5, 0, conc); if (broken) { box(g, sw * .8, .12, h * .6, x, .12, d * .9, steel, { ry: .3 }); continue; }
+        box(g, sw - .14, hh - .78, .16, x, .78, 0, steel, { rx: st === 2 ? (i ? .14 : -.1) : 0 }); for (const z of [-.1, .1]) { box(g, sw - .14, .16, .03, x, hh - .3, z, warn); for (let k = 0; k < 4; k++) box(g, .1, .16, .036, x - sw * .36 + k * sw * .24, hh - .3, z, blk); }
+        if (st === 0 || i === 0) { box(g, .16, .14, .16, x, hh, 0, basic(0xff5a2a)); K.glow(g, x, hh + .1, 0, .9, .9, 0xff5a2a, .4); } }
+      if (st >= 1) for (const z of [-.12, .12]) K.cracks(g, -w * .3, h * .55, z, 1.4, .8); },
+    // 연료 드럼통 더미: 아래 넷 + 위 하나. 빨간 통이 섞여 있어 다 부서지면 터짐
+    drums(g, c, st, rr) { const cols = [0xa8302a, 0x2e5288, 0xa8302a, 0x5a6470, 0xd08a2a], rim = toon(0x2a2e34); K.blob(g, 0, 0, 2.8, 3.2, .45);
+      if (st === 3) { K.decal(g, 'scorch', 0, 0, 4.4, 4.4); for (const [x, z, r] of [[-.8, .9, .4], [.9, -.7, 1.7]]) cyl(g, .33, .33, 1, x, .33, z, toon(0x26262a), 10, { rz: Math.PI / 2, ry: r }); return; }
+      const P = [[-.45, -.75, 0], [.45, -.7, 0], [-.4, .1, 0], [.5, .15, 0], [-.1, .95, 0]]; P.forEach(([x, z], i) => { if (st === 2 && i > 2) { cyl(g, .33, .33, 1, x * 1.5, .33, z, toon(K.shade(cols[i], .6).getHex()), 10, { rz: Math.PI / 2, ry: i }); return; }
+        cyl(g, .36, .36, 1.1, x, 0, z, toon(st ? K.shade(cols[i], .75).getHex() : cols[i]), 12); for (const y of [.34, .72, 1.08]) cyl(g, .385, .385, .05, x, y, z, rim, 12); });
+      if (st < 2) cyl(g, .34, .34, 1, .02, 1.46, -.3, toon(cols[4]), 12, { rz: Math.PI / 2, ry: .3 }); },
+    // 점령군 감시 초소: 네 다리 위 상자 초소 + 탐조등. 반파면 기울고 불이 꺼짐
+    sentry(g, c, st, rr) { const [w, h, d] = c.size, leg = toon(0x3a424e), hull = toon(0x5a626e), blk = toon(0x1a1c20), warn = basic(MEND.orange); K.blob(g, 0, 0, w + 1, d + 1, .45);
+      if (st === 3) { K.rubble(g, { w: w + .6, d: d + .6, h: .7, n: 14, mats: [hull, leg, blk], rr, size: .7 }); K.decal(g, 'scorch', 0, 0, 4, 4); return; }
+      const base = st === 2 ? .5 : h * .42, hh = st === 2 ? h * .5 : h * .5; for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, .22, base + .1, .22, x * w * .42, 0, z * d * .42, leg);
+      box(g, w, .22, d, 0, base * .45, 0, leg); box(g, w + .3, .16, d + .3, 0, base, 0, blk);
+      const b = box(g, w, hh, d, 0, base + .16, 0, hull); if (st === 2) b.rotation.z = .1;
+      if (st < 2) { for (const s of [-1, 1]) { box(g, w * .78, .42, .05, 0, base + .95, s * (d / 2 + .01), basic(st ? 0x3a3230 : 0xffc070)); box(g, .05, .42, d * .78, s * (w / 2 + .01), base + .95, 0, basic(st ? 0x3a3230 : 0xffc070)); box(g, w, .16, .05, 0, base + .4, s * (d / 2 + .015), warn); }
+        box(g, w + .35, .16, d + .35, 0, base + .16 + hh, 0, blk); if (st === 0) { K.glow(g, 0, base + 1.1, d / 2 + .3, 3, 1.6, 0xffb060, .4); K.sign(g, '감시 초소', '#ff8a1a', '#15181e', 1.5, .34, 0, base + 1.75, d / 2 + .03, { w: 96, h: 24, glow: 0 }); } }
+      if (st >= 1) K.cracks(g, 0, base + .8, d / 2 + .06, 1.6, 1.2); },
     planters(g, c, st, rr) { const [w] = c.size; for (let k = 0; k < 4; k++) { if (st >= 2 && k % 2) continue; const x = -w / 2 + .75 + k * (w - 1.5) / 3; cyl(g, .55, .45, .9, x, 0, 0, toon(0x8a8478), 10); if (st < 3) cyl(g, .5, .6, .5, x, .9, 0, toon(occ ? 0x4a5040 : 0x4a8a3a), 8); } if (st === 3) K.rubble(g, { w, d: 1.2, h: .4, n: 10, mats: rub, rr, size: .4 }); }
   };
   const covDefs = layout.covers.filter(c => c.fields.includes(FK));
   const covLayout = { ...layout, covers: covDefs };
   const covers = K.makeCovers(groups.covers, covLayout, builders, opt.seed ?? 31);
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
+  // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
+  const ownMat = new Map(), own = g => g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || o.material.userData.own) return; let m = ownMat.get(o.material.uuid);
+    if (!m) { m = o.material.clone(); m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => ''; m.userData = { own: 1 }; ownMat.set(o.material.uuid, m); } o.material = m; });
+  for (const id in covers) { const c = covers[id], set = c.setStage; own(c.group); c.setStage = st => { if (st !== c.stage) { set(st); own(c.group); } }; }
   for (const [id, st] of Object.entries(opt.stages || {})) covers[id]?.setStage(st);
+  // 전투에서 넘어질 수 있는 소품: 산책로 가로등(밑동이 원점, 합치지 않음)과 흩어진 드럼통 자리(전장 좌표 [x, z, 빨강])
+  const props = { lamps: [], drums: (layout.props && layout.props.drums && layout.props.drums[FK]) || [] };
+  for (const [x, z] of (layout.props && layout.props.lamps && layout.props.lamps[FK]) || []) { const g = new THREE.Group(); g.position.set(x, 0, z); groups.covers.add(g); const s = -Math.sign(z), pole = toon(0x2c3440);
+    box(g, .4, .3, .4, 0, 0, 0, pole); cyl(g, .07, .1, 4.4, 0, .3, 0, pole, 8); box(g, .1, .1, .9, 0, 4.6, s * .4, pole); box(g, .3, .14, .5, 0, 4.5, s * .75, basic(LAMP)); K.mergeStatic(g);
+    const gl = K.glow(g, 0, 4.4, s * .75, 2, 1.6, LAMP, night ? .7 : .2); props.lamps.push({ group: g, x, z, h: 4.7, glow: gl }); }
+
   // 전장 안 가로수(줄기만 충돌, 부서지면 쓰러짐)
   const trees = []; for (const [x, z] of layout.trees.pos[FK] || []) { const g = new THREE.Group(); g.position.set(x, 0, z); groups.covers.add(g); ginkgo(g, 0, 0, 1, 5); K.blob(g, 0, 0, 3, 3, .35);
     trees.push({ x, z, group: g, hp: layout.trees.hp, fall(dir = 1) { g.rotation.z = dir * 1.35; g.position.y = .3; } }); }
@@ -330,9 +380,9 @@ export async function buildSeoulReal(THREE, opt = {}) {
     trees: trees.map(t => ({ pos: [t.x, t.z], r: layout.trees.trunkRadius, hp: layout.trees.hp })),
     drop: FY === 0 ? chanF.filter(r => r.some(v => near(v, 20))) : [],
     shallow: FY === 0 ? [] : [[-hw, -3.6, hw, 3.6]],
-    edgeWalls: FY === 0 ? [] : [{ from: [-hw - 20, -hh], to: [hw + 20, -hh], h: DEPTH }, { from: [-hw - 20, hh], to: [hw + 20, hh], h: DEPTH }],
+    edgeWalls: FY === 0 ? [] : [-12, 12].map(z => ({ from: [-hw - 20, z], to: [hw + 20, z], h: DEPTH }))   /* 실제 돌벽 자리(싸우는 구역은 이보다 안쪽) */,
     bridges: FY === 0 ? data.bridges.filter(b => b.w >= 4).map(b => ({ name: b.n || '수표교', w: b.w, line: b.l.map(toField) })).filter(b => b.line.some(v => near(v, 5))) : [],
     walls: FY === 0 ? data.near.map(b => ({ poly: b.p.map(toField), h: b.h })).filter(b => b.poly.some(v => near(v, 1))) : [] };
-  return { root, groups, covers, trees, env, layout, data, field: FK, option: OPT, state: ST, collision, tick, setQuality, setViewCut,
+  return { root, groups, covers, trees, props, env, layout, data, field: FK, option: OPT, state: ST, collision, tick, setQuality, setViewCut,
     applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: data.license };
 }
