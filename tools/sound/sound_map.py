@@ -374,7 +374,7 @@ RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
 def main():
     names = sorted({f for e in EV.values() for f in e['files']})
     for n in names: assert os.path.exists(R + f'sfx/ogg/{n}.ogg'), n
-    out = {'version': 1, 'note': '데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준', 'rules': RULES, 'music': MUSIC, 'events': EV}
+    out = {'version': 1, 'generated': '이 파일은 tools/sound/sound_map.py가 만든다. 직접 고치지 말고 sound_map.py의 EV·MUSIC을 고친 뒤 다시 실행할 것', 'note': '데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준', 'rules': RULES, 'music': MUSIC, 'events': EV}
     json.dump(out, open(R + 'sound-map.json', 'w'), ensure_ascii=False, indent=1)
     D = R + 'demo/'; shutil.rmtree(D, ignore_errors=True)
     for sub in ('sfx/ogg', 'sfx/mp3', 'music/ogg', 'music/mp3'): os.makedirs(D + sub)

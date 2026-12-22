@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "generated": "이 파일은 tools/sound/sound_map.py가 만든다. 직접 고치지 말고 sound_map.py의 EV·MUSIC을 고친 뒤 다시 실행할 것",
  "note": "데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준",
  "rules": {
   "maxVoices": 16,
