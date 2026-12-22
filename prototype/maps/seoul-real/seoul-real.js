@@ -321,7 +321,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   // ── 먼 배경: 실제 고도(남산·북한산·인왕산), 600m 밖은 거리를 줄여 당김 + 먼 건물(실제 자리, 상자) ──
   let demInfo = null; const BD = groups.backdrop;
   if (opt.backdrop !== false && (opt.demUrl || opt.dem)) { const dem = opt.dem || await J(opt.demUrl);
-    const bd = layout.backdrop, base = bd.groundAsl_m, flatR = bd.flatRadius_m, blend = bd.blend_m, ex = bd.verticalExaggeration, step = 1;
+    const bd = layout.backdrop, base = bd.groundAsl_m, flatR = bd.flatRadius_m, blend = bd.blend_m, ex = bd.verticalExaggeration, step = 2;
     const w = dem.w, h = dem.h, pos = [], col = [], idx = []; const cLo = new THREE.Color(0x5e7a48), cHi = new THREE.Color(0x8a8a78), cCity = new THREE.Color(0x7a7470), tmp = new THREE.Color();
     for (let j = 0; j < h; j += step) for (let i = 0; i < w; i += step) { const x = (i - (w - 1) / 2) * dem.cx, z = (j - (h - 1) / 2) * dem.cz, d = Math.hypot(x, z); let e = dem.d[j * w + i] - base;
       const t = Math.min(1, Math.max(0, (d - flatR) / blend)); e = Math.max(-2, e) * t * ex * cmpF(x, z) - 1.2 * t - 7 * (1 - t);   /* 도심 안쪽은 하천 바닥(-4.3)보다 낮게 묻음 */ const [px, pz] = cmp(x, z); pos.push(px, e, pz);
