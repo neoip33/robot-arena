@@ -123,7 +123,7 @@ void main() {`;
 
   /* 반경 폭발: 탄이 화면에서 닿는 순간 계산이 준 반경(shot 이벤트의 blast {x,y,r,covers})만큼 터뜨림.
      feel3.js의 hit(탄이 닿는 순간)이 arrive를 부름. 이벤트에 blast가 없으면 아무 일도 하지 않음 */
-  const world = (x, y) => [(x - SIM.C.arena / 2) * SC, (y - SIM.C.depth / 2) * SC], SC = .41, flying = [];
+  const world = (x, y) => { const C = (window.BattleSim || window.SIM).C; return [(x - C.arena / 2) * SC, (y - C.depth / 2) * SC] }, SC = .41, flying = [];
   function area(p, rm, covers) {
     const M = kit.B.map && kit.B.map.covers || {}, at = (covers || []).map(id => M[id] && M[id].group).filter(Boolean).map(g => g.getWorldPosition(V(0, 0, 0)).setY(.9)), RR = rm * SC;
     window.BLAST3 && BLAST3.blast(p, RR, { at }); kit.phyBlast3(p.x, Math.max(.1, p.y - .5), p.z, RR * .9, 13); kit.scorch3(p.x, p.z, Math.min(2.4, RR * .38)); kit.light3(p, 0xff9a40, 60, .4); kit.B.shake = Math.max(kit.B.shake, .4); kit.B.bloomDip = .35;
