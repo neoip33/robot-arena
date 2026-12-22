@@ -44,7 +44,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
 .g-card.on{border-color:#f2b134;background:rgba(242,177,52,.07)}
 .g-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(circle at 50% 60%,#1a2d44,#0d1828 70%);border-radius:3px;margin-bottom:5px}
 .g-card img.wait{animation:gwait 1.1s ease-in-out infinite alternate}@keyframes gwait{from{opacity:.35}to{opacity:.8}}
-.g-card b{font-weight:600;font-size:14px}.g-card .st{color:#f2b134;font-size:12px;margin-left:4px}
+.g-card b{font-weight:600;font-size:14px}.g-card .st{color:#f2b134;font-size:12px;margin-left:4px;border:0;padding:0;background:none}
 .g-card small{display:block;color:#8ea6ba;font-size:11.5px;line-height:1.35}
 .g-bot{display:flex;align-items:center;gap:14px;padding:10px 18px;border-top:1px solid #22384f;flex-wrap:wrap}
 .g-bot .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.g-bot .lab{color:#8ea6ba;font-size:12px;margin-right:2px}
