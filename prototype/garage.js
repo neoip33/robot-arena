@@ -169,7 +169,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const close = () => { t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; bgm('slice_hangar'); firstHelp(); };
     const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
     addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
-    $('gStart').onclick = () => { if (all) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } close(); };
+    $('gStart').onclick = () => { try { window.SND && (SND.init(), SND.play('ui.start')); } catch (e) {} if (all) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } close(); };
     $('gPick').onclick = () => $('gPicks').classList.toggle('on');
     t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.enemy = b.dataset.k; save(); renderAll(); close(); });
     $('gSet').onclick = () => { if (window.SND) { const on = SND.on === false; if (SND.master) SND.setOn(on); else { SND.on = on; try { localStorage.setItem('ra_snd', JSON.stringify({ on, vol: SND.vol })); } catch (e) {} } } $('gSet').firstChild.textContent = '소리 ' + (window.SND && SND.on === false ? '끔' : '켬'); };
@@ -417,7 +417,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 다음 상대 정찰(보급 뒤): 상대 셋의 모습과 무장, 내 무기가 뚫는 곳만 보여 줌. 정답 조립은 알려 주지 않음
   const FOE = { 판1: ['셋 다 이족입니다. 빠르지만 머리가 둔합니다.', ['빠르게 다가와 쏩니다', '빠르게 다가와 쏩니다', '하중을 넘겨 느립니다']], 판2: ['셋 다 캐터필러입니다. 느리고, 정면만 두껍습니다.', ['과열 김이 오르면 포가 멈춥니다', '무기가 둘이라 한쪽을 부숴도 계속 쏩니다', '하중을 넘겨 더 느리고, 머리 판단이 1단계입니다']], 판3: ['기함은 내 카운터를 읽습니다.', ['느리지만 붙으면 탄을 쏟아냅니다', '빠르게 돌아 옆을 노립니다', '머리 판단이 5단계입니다']] };
   function showScout() {
-    const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[SB].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => r.weps.map(w => w.name)))];
+    bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[SB].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => r.weps.map(w => w.name)))];
     const arm = r => { const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '다총열'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
     const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 특수탄 보급을 골랐으면 그 값으로
     const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n, pen(n) >= b.정면_유효_mm, pen(n) >= b.측면_mm, pen(n) >= b.후면_mm])));
