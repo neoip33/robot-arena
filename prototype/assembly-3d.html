@@ -145,6 +145,16 @@ input[type=range]{accent-color:var(--am);height:28px}
 #b3ov{pointer-events:none}
 #b3pit{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:rgba(12,19,29,.96);border:1px solid #2c4a63;border-radius:6px;padding:14px 16px;color:#eef6fc;font:14px 'IBM Plex Sans KR',sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #b3tell{display:none;position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:4;pointer-events:none;background:rgba(12,19,29,.9);border:1px solid #f2b134;border-radius:5px;padding:6px 14px;font:600 15px 'IBM Plex Sans KR',sans-serif;color:#f2b134;white-space:nowrap;box-shadow:0 0 18px rgba(242,177,52,.35)}
+/* 판 결과(체험판 흐름): 승리 → 다음 판, 패배 → 진 이유 카드 → 다시 조립 */
+#b3end{display:none;position:absolute;inset:0;z-index:6;align-items:center;justify-content:center;background:rgba(5,9,15,.72);padding:12px}
+#b3end.open{display:flex}#b3end .box{width:min(560px,100%);max-height:100%;overflow:auto;background:rgba(12,19,29,.96);border:1px solid #2f4b66;border-radius:8px;padding:18px 18px 14px;text-align:center}
+#b3end h3{margin:0;font:600 30px 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:2px}#b3end .win{color:#f2b134}#b3end .lose{color:#ff5a4a}#b3end .esub{color:#9fb6c8;font-size:13px;margin:6px 0 12px}
+#b3end .cards{display:grid;gap:8px;margin:10px 0}#b3end .card{width:100%;text-align:left;border:1px solid #2f4b66;border-radius:6px;padding:10px 12px;background:#0e1b2c;color:#eef6fc;font-size:14px;cursor:pointer;min-height:44px}
+#b3end .card small{display:block;color:#9fb6c8;font-size:12px;margin-top:3px}#b3end .card:hover{border-color:#7fe8ff}#b3end .card.pick{border-color:#f2b134}
+#b3end .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}#b3end button.go{background:#f2b134;color:#10161f;border:0;border-radius:5px;padding:0 22px;min-height:44px;font-weight:600}
+#b3end button.alt{background:transparent;border:1px solid #2f4b66;color:#eef6fc;border-radius:5px;padding:0 16px;min-height:44px}
+/* 체험판: 개발용 표시(fps·그리기 횟수·화질 버튼) 숨김 */
+#b3d.slice .fps,#b3d.slice .qlab,#b3d.slice [data-q3]{display:none}
 @media (max-width:760px){#b3tell{top:auto;bottom:52px;font-size:14px;padding:5px 10px;max-width:calc(100% - 16px);white-space:normal;text-align:center}}
 #b3tell.on{display:block;animation:tellIn .18s ease-out}#b3tell small{display:block;font-weight:400;font-size:12px;color:#eef6fc}#b3tell.bad{border-color:#ff5a4a;color:#ff5a4a;box-shadow:0 0 22px rgba(255,90,74,.45)}#b3tell.ok{border-color:#5fe0d0;color:#5fe0d0;box-shadow:0 0 22px rgba(95,224,208,.5)}
 @keyframes tellIn{from{transform:translateX(-50%) scale(1.25);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
@@ -179,9 +189,9 @@ input[type=range]{accent-color:var(--am);height:28px}
   <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div><div class="btns" style="margin-top:6px"><button id="torsoBtn">몸통 돌려 보기</button></div></div>
   <div class="slot" id="slotHead" style="grid-column:span 2"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small><div class="btns" id="chipBtns" style="margin-top:6px"></div><small id="chipInfo"></small></div>
   <div class="slot" id="slotWeapon" style="grid-column:1/-1"><b>④ 붙인 무기·방패 · 등급과 탄 고르기 (무기 최대 4개, 방패는 제한 없음)</b><div id="equipList"></div><small id="shieldInfo" style="display:block;margin:2px 0 4px;color:var(--mu)"></small><small id="dragInfo">3D 화면 밑의 카드를 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small></div>
-  <div class="slot" id="slotFactory" style="grid-column:1/-1"><b>조립 완료 · 다 골랐으면 확정해요</b><div class="btns" style="align-items:center"><button class="go" id="facGo">조립 완료</button><button id="sndBtn">소리 켜짐</button></div><small style="display:block;margin-top:4px;color:var(--mu)">부품을 바꾸는 동안에는 짧게 철컥 하고 물려요. 조립 완료를 누르면 공장에서 하체부터 하나씩 조립해요(약 5초). 건너뛰기를 누르면 바로 끝나요.</small></div>
-  <div class="slot" id="slotArmor" style="grid-column:1/-1"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 보기 켜기</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
-  <div class="slot" id="slotGo" style="grid-column:1/-1"><b>⑤ 출전 · 상대 팀 선봉 고르기 (나머지 둘이 뒤따라요)</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button> <button class="go" id="go3d" title="새 3D 전투 화면 시험판: 3대 전멸전">3D 전투 보기 (시험)</button><div class="mapPick"><span>3D 경기장</span><span class="btns" id="mapBtns"></span></div><div id="goWhy" role="alert"></div></div>
+  <div class="slot" id="slotFactory" style="grid-column:1/-1"><b>조립 완료 · 다 골랐으면 확정해요</b><div class="btns" style="align-items:center"><button class="go" id="facGo">기체 확정</button><button id="sndBtn">소리 켜짐</button></div><small style="display:block;margin-top:4px;color:var(--mu)">부품을 바꾸는 동안에는 짧게 철컥 하고 물려요. 조립 완료를 누르면 공장에서 하체부터 하나씩 조립해요(약 5초). 건너뛰기를 누르면 바로 끝나요.</small></div>
+  <div class="slot" id="slotArmor" style="grid-column:1/-1"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 분석</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
+  <div class="slot" id="slotGo" style="grid-column:1/-1"><b>⑤ 출전 · 상대 팀 선봉 고르기 (나머지 둘이 뒤따라요)</b><div class="stars" id="starInfo"></div><div class="btns" id="enemyBtns"></div><button class="go" id="goBtn">출전!</button> <button class="go" id="go3d" title="새 3D 전투 화면 시험판: 3대 전멸전">모의전 출격</button><div class="mapPick"><span>3D 경기장</span><span class="btns" id="mapBtns"></span></div><div id="goWhy" role="alert"></div></div>
   <div class="rec" id="rec"></div>
   <details class="dev"><summary>개발용 도구 (플레이어에게는 안 보여요)</summary><div class="devg">
   <div class="slot" style="grid-column:span 2"><b>하중 시험 · 짐을 더 실어 보기</b><input type="range" id="extra" min="0" max="80" step="5" value="0" aria-label="추가 짐" style="width:100%"><small id="extraTxt">추가 짐 0</small></div>
@@ -197,8 +207,8 @@ input[type=range]{accent-color:var(--am);height:28px}
 <div id="b3d" role="dialog" aria-label="3D 전투">
  <div class="top"><h2>3D 전투 · 시험</h2><span id="b3title" style="color:var(--tx);font-size:13px"></span>
   <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3bark" title="대사 컷인: 켜기 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3again">다시</button><button id="b3close">닫기</button></div>
- <div id="b3stage"><canvas id="b3cv"></canvas><canvas id="b3ov"></canvas><div id="b3tell" aria-live="polite"></div><div id="b3pit" role="dialog" aria-label="정비"></div></div>
- <div class="ords"><span style="white-space:nowrap">전술 명령</span> <button data-o3="무기 노려" title="4초 동안 상대 주포를 우선 조준">무기 노려!</button><button data-o3="다리 끊어" title="4초 동안 상대 하체를 우선 조준">다리 끊어!</button><button data-o3="붙어라">붙어라</button><button data-o3="피해라" title="옆걸음·회피 2배">피해라</button><span id="b3ord"></span><button id="b3ult" class="ult" disabled title="궁극기: 라운드마다 1번, 시작 5초 뒤부터 (단축키 스페이스)">궁극기</button></div>
+ <div id="b3stage"><canvas id="b3cv"></canvas><canvas id="b3ov"></canvas><div id="b3tell" aria-live="polite"></div><div id="b3pit" role="dialog" aria-label="정비"></div><div id="b3end" role="dialog" aria-label="판 결과"></div></div>
+ <div class="ords"><span style="white-space:nowrap">전술 명령</span> <button data-o3="무기 노려" title="4초 동안 상대 주포를 우선 조준">무장 제압</button><button data-o3="다리 끊어" title="4초 동안 상대 하체를 우선 조준">기동 봉쇄</button><button data-o3="붙어라" title="상대에게 바짝 붙음">전진 압박</button><button data-o3="피해라" title="옆걸음·회피 2배, 서울에서는 엄폐물 뒤로">긴급 회피</button><span id="b3ord"></span><button id="b3ult" class="ult" disabled title="궁극기: 라운드마다 1번, 시작 5초 뒤부터 (단축키 스페이스)">궁극기</button></div>
  <div class="bot"><div class="side" id="b3hudA"></div><div class="side en" id="b3hudB"></div></div>
 </div>
 <div id="battle" role="dialog" aria-label="전투">
@@ -1045,7 +1055,7 @@ function armorSwap(on){robot.traverse(o=>{if(!o.isMesh)return;if(o.userData.mat=
  if(on){o.userData.orig=o.material;o.material=armorMat(partArmor(o.userData.slot||0))}else if(o.userData.orig){o.material=o.userData.orig}})}
 {const tb=document.getElementById('threatBtns');THREATS.forEach((t,i)=>{const b=document.createElement('button');b.textContent=`${t[0]} ${t[1]}mm`;b.dataset.t=i;if(!i)b.classList.add('on');
  b.onclick=()=>{THREAT=i;tb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));armorSummary()};tb.appendChild(b)})}
-document.getElementById('armorBtn').onclick=e=>{ARMOR=!ARMOR;e.target.classList.toggle('on',ARMOR);e.target.textContent=ARMOR?'장갑 보기 끄기':'장갑 보기 켜기';armorSummary()};
+document.getElementById('armorBtn').onclick=e=>{ARMOR=!ARMOR;e.target.classList.toggle('on',ARMOR);e.target.textContent=ARMOR?'장갑 분석 끄기':'장갑 분석';armorSummary()};
 function armorSummary(){if(!ARMOR)return;const t=THREATS[THREAT];const parts=[0,1,2,3].concat(SHIELD?[4]:[]).map(q=>{const a=partArmor(q);return`${SLOT_KO[q]} ${a}mm ${t[1]>=a*1.3?'뚫림':t[1]>=a?'정면만 뚫림':'못 뚫음'}`});
  document.getElementById('armorInfo').textContent=`${t[0]} 관통력 ${t[1]}mm → `+parts.join(' · ')+(t[2]?'':' (각도 영향 없음)')}
 const ray=new T.Raycaster();ray.layers.enable(1);
@@ -1568,7 +1578,7 @@ function mergeGroup3(G,skip){if(!G)return[0,0];G.updateMatrixWorld(true);const i
  for(const o of drop)if(o.parent)o.parent.remove(o);return[before,after]}
 let OPENING3=false,MAPFAIL3=false;
 let LASTPRE=null;
-async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
+async function open3D(pre){if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
  if(pre&&pre.map)MAP3=pre.map;
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
@@ -1595,8 +1605,8 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
   cine:null,Q:[],dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
  PROPS3=[];SCORCH3=null;if(map&&MAP3==='city'){scorchInit3(scene);props3Init(map,scene)}
  AUTOQ3=true;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music('battle');document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();requestAnimationFrame(tick3D)}
-window.RA={P3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
-function close3D(){if(!B3)return;const b=B3;B3=null;document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');
+window.RA={P3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
+function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
  if(b.comp)b.comp.dispose();for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}
 let REN3=null;
@@ -1617,11 +1627,12 @@ document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.data
 document.querySelectorAll('[data-o3]').forEach(b=>b.onclick=()=>{if(B3&&!B3.S.over&&!B3.cine&&SIM.order(B3.S,'A',b.dataset.o3)){SND.play('order');ord3()}});
 function ord3(){const n=B3?B3.S.A.ordersLeft:3;document.getElementById('b3ord').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o3]').forEach(b=>b.disabled=!B3||B3.S.over||n<=0)}
 /* v0.3 패턴 분석 예고: 내 머리가 상대 예비 동작을 읽으면 위에 문구 + 추천 카운터 버튼 깜빡임. 카운터 성공이면 초록으로 바뀌었다 사라짐 */
+const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','붙어라':'전진 압박','피해라':'긴급 회피'};   // 전술 명령 화면 이름(계산 안 이름은 그대로)
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
- if(ok==='bad'){el.className='on bad';el.innerHTML='상대 카운터!';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- if(ok){el.className='on ok';el.innerHTML=`카운터 성공!<small>궁극기 +25%</small>`;tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`⚠ ${e.txt}<small>추천: ${e.counter.map(c=>c+(/노려|끊어/.test(c)?'!':'')).join(' / ')}</small>`;
+ if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ if(ok){el.className='on ok';el.innerHTML=`COUNTER<small>반격 사격 · 궁극기 +25%</small>`;tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>추천: ${e.counter.map(c=>ORD_KO[c]||c).join(' / ')}</small>`;
  document.querySelectorAll('[data-o3]').forEach(b=>{if(e.counter.includes(b.dataset.o3))b.classList.add('cue3')});
  tell3.tm=setTimeout(()=>tell3(null),Math.max(800,(e.until-B3.S.time)*1000/(B3.speed||1)))}
 b3cv.addEventListener('pointerdown',()=>{if(!B3||!B3.cine)return;B3.cine.skip=true});
@@ -1690,7 +1701,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
  else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
  else if(e.type==='broken'){stop3(.12);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
- else if(e.type==='order'&&e.who==='B'){float3('B',e.kind+'!','#fff',1);SND.play('order',{vol:.6})}
+ else if(e.type==='order'&&e.who==='B'){float3('B',ORD_KO[e.kind]||e.kind,'#fff',1);SND.play('order',{vol:.6})}
  else if(e.type==='coverBroken'&&!B3.map){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}
  else if(e.type==='ultStart'){ult3Start(e)}
  else if(e.type==='backblast'){float3(e.who,'후폭풍 막힘! -'+e.dmg,'#ff9a1f',1);SND.play('hit.cover',{pan:pan3(e.who),vol:.5});if(e.who==='A')B3.shake=Math.max(B3.shake,.18)}
@@ -1830,7 +1841,7 @@ function startRound3(){const b=B3,M=b.M;M.round++;const a=M.my[M.ia],e=M.en[M.ib
 const CDUR={pit:0,round:1.3,entry:1.4,kill:2.8,final:5.5,next:0,end:0,ult:0};
 function nextCine3(){const b=B3;const c=b.Q.shift()||null;b.cine=c;if(!c)return;c.t=0;c.dur=c.k==='ult'?ultDur3(c):c.k==='final'&&!c.won?3.6:CDUR[c.k];c.fired={};
  if(c.k==='entry'){const R=b.R[c.w];R.mirror.visible=R.shadow.visible=true;R.eyeK=0}
- if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0};document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(c.won?'win':'lose')}}
+ if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0,panel:!!(LASTPRE&&LASTPRE.onEnd)};if(b.result.panel)setTimeout(()=>{if(B3===b)LASTPRE.onEnd({won:c.won,reasons:SIM.reasons(b.S,'A'),my:b.M.my,en:b.M.en})},1100);document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(c.won?'win':'lose')}}
 function endCine3(c){const b=B3;if(c.k==='entry'){const R=b.R[c.w];R.dx=0;R.dropY=0;R.rolling=false;R.eyeK=1;if(b.beam)b.beam.visible=false}
  if(c.k==='ult')ultEnd3(c);
  if(c.k==='kill'||c.k==='final'){if(!c.fired.big)bigBoom3(b.R[c.w],c.kind,c.k==='final');b.slow=1;b.R[c.w==='A'?'B':'A'].pose=null}}
@@ -2135,7 +2146,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
  if(b.map&&b.map.layout.backdrop&&b.map.layout.backdrop.credit&&(b.result||!c)){g.textAlign='left';g.font='10px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText('먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}
- if(b.result){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
+ if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}
  if(b.toast){const T2=b.toast;T2.t+=dt;if(T2.t>3.5)b.toast=null;else{g.globalAlpha=Math.min(1,(3.5-T2.t)*2);g.font='13px "IBM Plex Sans KR",sans-serif';const tw=g.measureText(T2.s).width+24;g.fillStyle='rgba(12,19,29,.94)';g.fillRect((W-tw)/2,H-64,tw,28);g.strokeStyle='#f2b134';g.strokeRect((W-tw)/2+.5,H-63.5,tw-1,27);g.fillStyle='#f2b134';g.fillText(T2.s,W/2,H-45);g.globalAlpha=1}}}
