@@ -40,3 +40,13 @@ Original concept art of a single mech torso core module, standalone assembly par
 - 만화풍(전투용): 저장소 assembly-3d.html 방식 그대로. MeshToonMaterial(map, 3단 칠 [90,170,255], color 1.45) + 뒤집은 외곽선(색 #111722, 굵기 = 모델 대각선 × 0.006). 이 모델만 볼 때는 반구광 2.4를 더해야 너무 어둡지 않음
 - 비교: body2-compare.png, 결합 자리: sockets-body-2.json
 - 만화풍 색 맞춤(통과본): 만화풍 전용 색 텍스처는 남색을 회색 쪽으로 40% 빼고(채도↓), 호박색은 (1.5, 1.25, 0.8)배로 살림 → body-2-toon.glb. 재질 color 1.6, 반구광 2.6, 청록 발광 2.2배. 사실풍과 밝기가 비슷해짐 (body2-toon-color.png)
+
+## 7. 무기 1호: 대구경 포 (cannon-1, 2026-12-22)
+- 그림: Figma 그림 생성(gemini-3.1-flash-image, Figma AI 크레딧) → design-cannon-1.png. SpriteCook 잔액 0이라 대신 씀. 원본 크기 받기는 www.figma.com 허용 필요(환경에 추가함)
+- 그림 묘사 핵심: 남색 포미(약실) + 건메탈 포신·포구 제동기 + 탄피 배출구 + 옆면 볼트 원판 플랜지 1개, body-2와 같은 재질·색, 흰 배경, 3/4 앞 위 시점
+- Tripo image_to_model(hd v3.5, 2K PBR, delight, face_limit 15000), 45크레딧
+- 주의: Tripo는 옆 원판을 좌우 대칭으로 2개 만듦(야포 바퀴처럼 보임) → 바깥쪽 원판을 지우고(삼각형 2,106개) 구멍을 평판으로 막은 뒤 안쪽 허브를 거울 복사해 축 덮개로. 다음 무기 그림에는 "flange on ONE side only, the other side flat armor" 를 넣고 negative에 "wheels, symmetric discs"
+- 크기: 플랜지 반지름을 바디 옆 플랜지(0.175)와 같게 1.2398배 → 길이 1.24 (바디 0.98). 원점 = 플랜지 면 중심, 포신 +x
+- 결합 좌표·포구 위치: sockets-cannon-1.json (body-2 원본 좌표와 게임 좌표 둘 다). 오른쪽에 달 때는 z 배율 -1
+- 색: 텍스처 평균을 body-2 다듬은 값(남색 0.146,0.182,0.259 / 건메탈 0.265,0.278,0.294)에 맞춤 (tex-cannon.py), 기하 손질은 fix-cannon.mjs
+- 파일: cannon-1.glb(사실풍, 압축 없음), cannon-1-toon.glb(만화풍 색), cannon-on-body2.png(바디에 단 캡처)
