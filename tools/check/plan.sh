@@ -17,7 +17,7 @@ if [ "$EVENT" = "push" ] && prev=$(git rev-parse -q --verify 'HEAD^1') && [ -n "
       fi
     done
   fi
-  files=$(git diff --name-only --no-renames "$prev" HEAD)
+  files=$(git -c core.quotepath=off diff --name-only --no-renames "$prev" HEAD)
 fi
 
 if [ "$EVENT" = "pull_request" ]; then
