@@ -74,13 +74,16 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; }
     SIM.C.weapons[p.name] = w;
   }
+  // v0.3 머리 성향 칩(docs/COMBAT-ACTION.md 8-1): 기본값은 머리 성향에서
+  const CHIPS = [['무기', '무기 먼저 노림'], ['하체', '하체 먼저 봉쇄'], ['카이팅', '거리 유지 카이팅'], ['돌격', '돌격 파쇄']];
+  const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' };
   const CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
   const codeLegs = t => t === '캐터필러' ? '캐터필러' : '이족';
   const starsOf = r => [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].reduce((s, n) => s + (BY[n] ? BY[n].star : 0), 0);
   function buildOf(r) {
     const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type];
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: r.weps.map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
-      shield: null, shields: 0, extra: 0, headGrade: H.star >= 2.5 ? 3 : 1, stars: starsOf(r), area: tl.area,
+      shield: null, shields: 0, extra: 0, headGrade: H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1, chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area,
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]) },
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
@@ -262,6 +265,13 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   }
   function renderEquip() {
     const r = S.team[S.cur], el = $('gEq'); el.innerHTML = '';
+    if (ptab === 'head') {   // 머리 탭: 전술 성향 칩 1개 + 머리 등급이 정하는 명령 횟수·예고 시간
+      const H = BY[r.head], g = H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1, cur = r.chip || CHIP_DEF[H.type] || '카이팅', V = SIM.C.v03;
+      const d = document.createElement('span'); d.className = 'cur'; d.id = 'gChip'; d.innerHTML = '<b>성향 칩</b>';
+      for (const [k, n] of CHIPS) { const b = document.createElement('button'); b.textContent = n; b.dataset.chip = k; b.className = cur === k ? 'on' : ''; b.onclick = () => { r.chip = k; save(); renderEquip(); }; d.appendChild(b); }
+      el.appendChild(d);
+      const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = `머리 ${H.star}성 → 판단 ${g}성: 명령 ${V.uses[g]}회 · 상대 패턴 예고 ${V.lead[g]}초 전 · 알아챔 ${Math.round(V.detect[g] * 100)}%`; el.appendChild(h);
+      return; }
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
       for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); }; d.appendChild(b); }

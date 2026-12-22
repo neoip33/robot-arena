@@ -85,12 +85,18 @@ async function battle3d(page, errs, tag) {
     // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
     const pit = page.locator('#b3pit.open button');
     if (await pit.count().catch(() => 0)) { await pit.first().click().catch(() => {}); pits++; }
-    await layoutCheck(page, errs, ['#b3hudA', '#b3hudB', '#b3ult', '#b3ord'], '3D 전투');
+    // v0.3: 패턴 예고가 뜨고 추천 버튼이 깜빡이면 눌러 본다 (카운터)
+    const hint = page.locator('#b3d .ords button.cue3:not([disabled])');
+    if (await hint.count().catch(() => 0)) await hint.first().click().catch(() => {});
+    await layoutCheck(page, errs, ['#b3hudA', '#b3hudB', '#b3ult', '#b3ord', '#b3tell'], '3D 전투');
     result = await page.locator('#b3d').getAttribute('data-result').catch(() => '');
     if (result || errs.length) break;
   }
   await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
   if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
+  const V = await page.evaluate(() => window.__v03 || {}).catch(() => ({}));
+  if (result && !((V.tellA || 0) + (V.tellB || 0))) errs.push('v0.3 패턴 예비 동작(tell)이 한 번도 안 나옴');
+  if (result) console.log(`      v0.3: 예비동작 ${(V.tellA || 0) + (V.tellB || 0)} · 내 예고 ${V.forecastA || 0} · 카운터 ${(V.counterA || 0)}/${(V.counterB || 0)} · 경직 ${(V.staggerA || 0) + (V.staggerB || 0)}`);
   else if (result) console.log(`      3D 전투 끝: ${result === 'win' ? '내 팀 승리' : '내 팀 패배'}, ${Math.round((Date.now() - t0) / 1000)}초, 정비 ${pits}번`);
 }
 
