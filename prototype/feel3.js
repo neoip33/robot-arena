@@ -155,13 +155,13 @@ function sndOK(k){const S=window.SND;return!!(S&&S.map&&S.map.events&&S.map.even
 function snd(k,o){if(window.SND&&sndOK(k))SND.play(k,o)}
 function rotTick(w,R){const S=window.SND,b=F.b,on=R.fLast!=null&&b.t-R.fLast<.35&&!b.S.over&&!R.dead3;const st=F.rot[w]||(F.rot[w]={on:false,heatT:0,hot:false});
  if(on&&!st.on){st.on=true;snd('rot.spinUp',{pan:pan(w)})}
- if(S&&S.loop&&sndOK('rot.fire.loop'))S.loop('feelRot'+w,'rot.fire.loop',on,{});
- if(S&&S.loop&&sndOK('casing.rotary.loop'))S.loop('feelCas'+w,'casing.rotary.loop',on,{});
+ if(S&&S.loop&&sndOK('rot.fire.loop'))S.loop('feelRot'+w,'rot.fire.loop',on,{pan:pan(w)});
+ if(S&&S.loop&&sndOK('casing.rotary.loop'))S.loop('feelCas'+w,'casing.rotary.loop',on,{pan:pan(w)});
  if(!on&&st.on){st.on=false;snd('rot.spinDown',{pan:pan(w)});snd('casing.rotary.end',{pan:pan(w),vol:.7});if(st.hot)snd('rot.cool',{pan:pan(w)});st.hot=false}}
 function pan(w){const R=F.b.R[w];return R?Math.max(-1,Math.min(1,R.mirror.position.x/10)):0}
 
 /* 식으며 나는 연기(소구경 연사가 길었으면): 총구에서 가는 연기가 구불구불 올라감 */
-function coolTick(R,dt){if(R.fLast==null)return;const idle=F.b.t-R.fLast;if(idle<.35){if(R.fh>6&&!R.fHotSaid){R.fHotSaid=1;snd('rot.overheat',{vol:.8})}return}
+function coolTick(R,dt){if(R.fLast==null)return;const idle=F.b.t-R.fLast;if(idle<.35){if(R.fh>6&&!R.fHotSaid){R.fHotSaid=1;for(const w of['A','B'])if(F.b.R[w]===R&&F.rot[w])F.rot[w].hot=true;snd('rot.overheat',{vol:.8})}return}
  if(R.fh>0){R.fCool=Math.min(2.2,R.fh*.35);R.fh=0;R.fHotSaid=0}
  if(R.fCool>0&&R.fMz&&!R.dead3){R.fCool-=dt;if(Math.random()<dt*14){const p=R.mirror.position.clone().add(R.fMz.off);puff(p.add(V((R01()-.5)*.08,0,(R01()-.5)*.08)),V((R01()-.5)*.25,.7+R01()*.4,(R01()-.5)*.25),.035+R01()*.03,1.1,{grow:2.6,drag:.8,rise:.2,op:.75,er0:.2,er1:.5})}}}
 
@@ -182,7 +182,7 @@ window.FEEL3={CFG,
  hit(f){if(F)onHit(f)},
  /* 매 프레임(events3 다음): 이벤트 훑기, 히트스톱, 덩이 움직임 */
  tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.3:F.ms>45?.6:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
- if(F.S!==b.S){F.S=b.S;F.ev=0;F.ultF=false}const S=b.S;
+ if(F.S!==b.S){F.S=b.S;F.ev=0}const S=b.S;
   for(;F.ev<S.events.length;F.ev++){const e=S.events[F.ev];
    if(e.type==='forecast'&&e.who==='A'&&e.part){chanceOn(e.foe,e.part,Math.max(.3,e.act-S.time)+.1,.5);continue}   // 예고와 함께 노릴 부위가 옅게 반짝임. 완벽 반격이면 진하게 바뀜
    if(e.type==='patEnd'&&e.who==='B'&&F.hl&&F.hl.k<1)chanceOff();
@@ -192,7 +192,6 @@ window.FEEL3={CFG,
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}
    else if(e.type==='counter'){const pf=e.grade==='perfect';snd(e.who!=='A'?'counter':pf?'counter.perfect':'counter.good',{pan:pan(e.who)});if(!b.cine){snd('hitstop.heavy',{pan:pan(e.who),vol:pf?1:.7});if(pf){b.stop=Math.max(b.stop||0,.05);kick(...CFG.shake.hit)}}}}   // PERFECT: 0.05초 멈춤 + 흔들림, 반격 탄은 shot()에서 화염을 키움
-  if(S.A&&!F.ultF&&SIMok()&&window.SIM.ultReady(S,'A')){F.ultF=true;snd('ult.full',{vol:.8})}
   if(!F.rhT||b.t-F.rhT>1){F.rhT=b.t;const hs=['A','B'].map(w=>b.R[w]&&!b.R[w].dead3?new T.Box3().setFromObject(b.R[w].root).getSize(V(0,0,0)).y:0).filter(h=>h>.5&&h<12);if(hs.length)F.rh=Math.max(...hs);for(const w of['A','B'])if(b.R[w])rimOn(b.R[w])}   // 파손으로 다시 합친 재질도 1초 안에 윤곽 빛을 받게
   const fdt=dt*(b.slow||1);for(const w of['A','B']){const R=b.R[w];if(!R)continue;coolTick(R,fdt);if(rotary(R))rotTick(w,R)}
   tickPuffs(fdt);tickShards(fdt);tickScorch(fdt);chanceTick(fdt);F.K=F.K.filter(k=>(k.t+=dt)<k.dur);if(F.Z)F.Z.t+=dt;if(F.Pl)F.Pl.t+=dt;if(F.hl&&b.S.over)chanceOff()},
@@ -214,5 +213,4 @@ window.FEEL3={CFG,
  ult(p){if(!F)return;burstAt(p,true);burstAt(p.clone().add(V(0,.5,0)),false);kick(...CFG.shake.brk)},
  /* 시험용 */
  stats(){return F?{puffs:F.P.length,shards:F.D.length,kicks:F.K.length,zoom:!!F.Z,pull:!!F.Pl,far:!!F.far,chance:F.HL.length}:null}};
-function SIMok(){return window.SIM&&window.SIM.ultReady}
 })();

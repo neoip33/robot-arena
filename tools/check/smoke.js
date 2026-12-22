@@ -222,6 +222,19 @@ async function sliceFlow(page, errs) {
     if (!errs.length) errs.push(`${name}: 전투 시간이 흐르지 않음`);
     return false;
   };
+  // 화질 셋 모두에서 도시 배경이 보이는지: 화질을 바꾼 뒤 게임이 스스로 잰 새까만 점 비율(B3.dark)이 절반보다 작아야 하고, 안전장치(noBake)가 켜지지 않아야 함
+  const quals = async name => {
+    const got = [];
+    for (const q of ['높음', '보통', '낮음']) {
+      await page.evaluate(q => { RA.B3.dark = null; document.querySelector(`[data-q3="${q}"]`).click(); }, q);
+      let d = null;
+      for (const t = Date.now(); Date.now() - t < 60000 && d === null && !errs.length;) { await drawRatio(page, .12); if (await page.evaluate(() => !!RA.B3.cine)) await skip(); await page.waitForTimeout(500); d = await page.evaluate(() => RA.B3.dark ?? null); }
+      got.push(`${q} ${d === null ? '못 잼' : Math.round(d * 100) + '%'}`);
+      if (d === null || d >= .5) errs.push(`${name}: ${q} 화질에서 배경이 검게 보임(새까만 점 ${d === null ? '못 잼' : Math.round(d * 100) + '%'})`);
+    }
+    if (await page.evaluate(() => !!RA.B3.noBake)) errs.push(`${name}: 배경이 검어 안전장치가 켜짐`);
+    console.log(`        화질별 새까만 점: ${got.join(' · ')}`);
+  };
   // 승패가 나고 결과 창이 뜰 때까지. 멈춤 판정은 battle3d와 같음(45초 동안 아무것도 안 바뀜)
   const finish = async name => {
     let sig = '', at = Date.now();
@@ -259,6 +272,7 @@ async function sliceFlow(page, errs) {
   // 4) 판1: 손대지 않고 끝까지
   await page.click('#gGo');
   if (!(await opened('체험판 판1'))) return;
+  await quals('체험판 판1'); if (errs.length) return;
   if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
   if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
   await battleShot(page, 'slice-battle-1280.png'); mark('판1 시작');
