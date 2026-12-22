@@ -537,6 +537,219 @@
    "pitch": 0,
    "max": 1,
    "note": "전기 궁극기"
+  },
+  "rot.spinUp": {
+   "files": [
+    "rot_spin_up"
+   ],
+   "vol": 0.8,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "방아쇠 직후 0.9초. 끝나면 rot.fire.loop"
+  },
+  "rot.fire.loop": {
+   "files": [
+    "rot_fire_loop",
+    "rot_fire_loop_2"
+   ],
+   "vol": 0.75,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "연사 중 SND.loop로. 연사 가속(패턴 예고 mag)에는 rate 1.15"
+  },
+  "rot.burst": {
+   "files": [
+    "rot_burst"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "반복 대신 짧게 한 번 쏠 때"
+  },
+  "rot.spinDown": {
+   "files": [
+    "rot_spin_down"
+   ],
+   "vol": 0.7,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "연사 멈춤·탄창 바닥"
+  },
+  "casing.rotary.loop": {
+   "files": [
+    "casing_shower_loop"
+   ],
+   "vol": 0.45,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "연사 중 탄피가 쏟아짐"
+  },
+  "casing.rotary.end": {
+   "files": [
+    "casing_shower_end"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 1,
+   "note": "멈춘 뒤 마지막 탄피"
+  },
+  "rot.overheat": {
+   "files": [
+    "rot_overheat"
+   ],
+   "vol": 0.8,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "과열(연사 속도 떨어짐)"
+  },
+  "rot.cool": {
+   "files": [
+    "rot_overheat_tick"
+   ],
+   "vol": 0.5,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "과열이 풀리며 식는 소리"
+  },
+  "recoil.대구경": {
+   "files": [
+    "hc_recoil_return"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "발사 0.35초 뒤, 포신이 유압으로 돌아오며 철컥"
+  },
+  "backblast": {
+   "files": [
+    "backblast"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "battle-sim backblast 이벤트(후폭풍)"
+  },
+  "tell": {
+   "files": [
+    "sig_tell"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "상대 패턴 예고(tell)"
+  },
+  "forecast": {
+   "files": [
+    "sig_forecast"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1,
+   "note": "우리 머리가 패턴을 읽음(forecast), UI 버스 권장"
+  },
+  "counter": {
+   "files": [
+    "sig_counter"
+   ],
+   "vol": 1.0,
+   "pitch": 0.02,
+   "max": 1,
+   "note": "카운터 성공"
+  },
+  "stagger": {
+   "files": [
+    "sig_stagger"
+   ],
+   "vol": 0.9,
+   "pitch": 0.03,
+   "max": 2,
+   "note": "경직"
+  },
+  "ult.full": {
+   "files": [
+    "ult_full"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1,
+   "note": "궁극기 게이지 100%. ult.ready(버튼 켜짐)보다 화려"
+  },
+  "coverBroken.car": {
+   "files": [
+    "prop_car_crash"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "승용차 파괴. 뒤에 prop.carAlarm 반복을 몇 초 걸어도 됨"
+  },
+  "prop.carAlarm": {
+   "files": [
+    "prop_car_alarm_loop"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "부서진 차 경보, 4~6초 뒤 끄기"
+  },
+  "coverBroken.busStop": {
+   "files": [
+    "prop_bus_stop"
+   ],
+   "vol": 0.9,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "버스 정류장 유리벽"
+  },
+  "coverBroken.barrier": {
+   "files": [
+    "prop_barrier_1",
+    "prop_barrier_2"
+   ],
+   "vol": 1.0,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "콘크리트 방벽"
+  },
+  "coverBroken.crate": {
+   "files": [
+    "prop_crate_1",
+    "prop_crate_2"
+   ],
+   "vol": 0.9,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "나무 상자"
+  },
+  "coverBroken.drums": {
+   "files": [
+    "prop_drum_burst"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "드럼통이 터짐"
+  },
+  "hit.cover.drums": {
+   "files": [
+    "prop_drum_hit"
+   ],
+   "vol": 0.7,
+   "pitch": 0.06,
+   "max": 3,
+   "note": "드럼통에 맞음(텅)"
+  },
+  "hit.cover.car": {
+   "files": [
+    "prop_drum_hit"
+   ],
+   "vol": 0.6,
+   "pitch": 0.1,
+   "max": 3,
+   "note": "차에 맞음(금속)"
   }
  }
 }

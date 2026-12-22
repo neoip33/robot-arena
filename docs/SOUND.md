@@ -487,3 +487,28 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 - [윤호 2026-12-21] 부품을 바꾸는 동안에는 짧은 손맛만, "조립 완료"를 누르면(확정) 하체부터 하나씩 올리는 공장 조립 연출(약 5초, 장면을 끊어 클로즈업)을 매번 보여 준다. 반복은 건너뛰기 버튼으로 보완.
 - 다음 후보: 등급별(4.5~5성) 조립 마무리 소리, 나라 세트별 완성 소리(나라 악기 겹치기).
 
+
+## 13. 5단계: 체험판(2026-12-27)용 소리 (2026-12-22)
+
+체험판 범위(기준 바디 + 대구경 포 + 회전식 다총열 소구경, 이족·캐터필러, 서울 도심, 전투 v0.3)에 필요한 소리 가운데 빠진 25개를 만들어 `sound-map.json`에 키로 연결했다. 이미 있던 소리(대구경 발사 shot.대구경·재장전 reload.대구경·큰 탄피 casing.대구경, 이족 걸음 step.이족, 캐터필러 track, 조립 철컥 asm.clamp)는 그대로 쓴다. 조리법 `tools/sound/build_kit4.py`.
+
+| 필요 | sound-map 키 | 파일 |
+|---|---|---|
+| 회전식 소구경 총열 회전 시작 | rot.spinUp | rot_spin_up (녹음 + 모터 회전음 합성) |
+| 연사(반복) | rot.fire.loop | rot_fire_loop, rot_fire_loop_2 |
+| 짧은 연사 | rot.burst | rot_burst |
+| 멈춤 | rot.spinDown | rot_spin_down |
+| 탄피 쏟아짐 | casing.rotary.loop / casing.rotary.end | casing_shower_loop, casing_shower_end |
+| 과열 / 식음 | rot.overheat / rot.cool | rot_overheat, rot_overheat_tick |
+| 대구경 주퇴 복귀 | recoil.대구경 | hc_recoil_return |
+| 후폭풍 | backblast | backblast |
+| 패턴 예고 | tell | sig_tell |
+| 머리가 패턴을 읽음 | forecast | sig_forecast (코드로 합성) |
+| 카운터 성공 | counter | sig_counter |
+| 경직 | stagger | sig_stagger |
+| 궁극기 게이지 가득 | ult.full | ult_full |
+| 서울 소품 파괴 | coverBroken.car / busStop / barrier / crate / drums | prop_car_crash, prop_bus_stop, prop_barrier_1/2, prop_crate_1/2, prop_drum_burst |
+| 소품 맞음 | hit.cover.drums / hit.cover.car | prop_drum_hit |
+| 부서진 차 경보 | prop.carAlarm (반복) | prop_car_alarm_loop |
+
+v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js 이벤트 type과 이름이 같다.

@@ -177,6 +177,36 @@ MUSIC['nation_norway'] = {'file': 'no_viking_march', 'loop': True, 'alt': ['no_v
 MUSIC['nation_egypt'] = {'file': 'eg_hidden_temple', 'loop': True, 'alt': ['eg_arab_synthwave']}
 MUSIC['nation_greece'] = {'file': 'gr_greek_city', 'loop': True, 'alt': ['gr_greek_boss']}
 MUSIC['nation_usa'] = {'file': 'us_spaghetti_western', 'loop': True, 'alt': ['us_western_rock_metal', 'us_old_west']}
+# ---- 5단계(2026-12-22): 체험판(12-27)용. 회전식 다총열 소구경, 대구경 주퇴 복귀, v0.3 신호, 서울 도심 소품 ----
+EV.update({
+  # 회전식 다총열 소구경: 시작 → 연사 반복(loop) → 멈춤. 탄피는 연사 동안 반복, 멈출 때 end 한 번
+  'rot.spinUp':        v(['rot_spin_up'], .8, .03, 1, note='방아쇠 직후 0.9초. 끝나면 rot.fire.loop'),
+  'rot.fire.loop':     v(['rot_fire_loop','rot_fire_loop_2'], .75, 0, 1, loop=True, note='연사 중 SND.loop로. 연사 가속(패턴 예고 mag)에는 rate 1.15'),
+  'rot.burst':         v(['rot_burst'], .8, .04, 2, note='반복 대신 짧게 한 번 쏠 때'),
+  'rot.spinDown':      v(['rot_spin_down'], .7, .03, 1, note='연사 멈춤·탄창 바닥'),
+  'casing.rotary.loop': v(['casing_shower_loop'], .45, 0, 1, loop=True, note='연사 중 탄피가 쏟아짐'),
+  'casing.rotary.end': v(['casing_shower_end'], .5, .05, 1, note='멈춘 뒤 마지막 탄피'),
+  'rot.overheat':      v(['rot_overheat'], .8, .03, 1, note='과열(연사 속도 떨어짐)'),
+  'rot.cool':          v(['rot_overheat_tick'], .5, .03, 1, note='과열이 풀리며 식는 소리'),
+  # 대구경 포
+  'recoil.대구경':     v(['hc_recoil_return'], .8, .04, 2, note='발사 0.35초 뒤, 포신이 유압으로 돌아오며 철컥'),
+  'backblast':         v(['backblast'], .8, .04, 2, note='battle-sim backblast 이벤트(후폭풍)'),
+  # v0.3 신호. 키 이름 = battle-sim 이벤트 type
+  'tell':              v(['sig_tell'], .7, 0, 1, note='상대 패턴 예고(tell)'),
+  'forecast':          v(['sig_forecast'], .6, 0, 1, note='우리 머리가 패턴을 읽음(forecast), UI 버스 권장'),
+  'counter':           v(['sig_counter'], 1.0, .02, 1, note='카운터 성공'),
+  'stagger':           v(['sig_stagger'], .9, .03, 2, note='경직'),
+  'ult.full':          v(['ult_full'], .8, 0, 1, note='궁극기 게이지 100%. ult.ready(버튼 켜짐)보다 화려'),
+  # 서울 도심 소품. coverBroken.<type>, hit.cover.<type>
+  'coverBroken.car':     v(['prop_car_crash'], 1.0, .04, 2, note='승용차 파괴. 뒤에 prop.carAlarm 반복을 몇 초 걸어도 됨'),
+  'prop.carAlarm':       v(['prop_car_alarm_loop'], .3, 0, 1, loop=True, note='부서진 차 경보, 4~6초 뒤 끄기'),
+  'coverBroken.busStop': v(['prop_bus_stop'], .9, .04, 2, note='버스 정류장 유리벽'),
+  'coverBroken.barrier': v(['prop_barrier_1','prop_barrier_2'], 1.0, .05, 2, note='콘크리트 방벽'),
+  'coverBroken.crate':   v(['prop_crate_1','prop_crate_2'], .9, .06, 2, note='나무 상자'),
+  'coverBroken.drums':   v(['prop_drum_burst'], 1.0, .04, 2, note='드럼통이 터짐'),
+  'hit.cover.drums':     v(['prop_drum_hit'], .7, .06, 3, note='드럼통에 맞음(텅)'),
+  'hit.cover.car':       v(['prop_drum_hit'], .6, .1, 3, note='차에 맞음(금속)'),
+})
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
