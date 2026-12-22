@@ -13,7 +13,8 @@ const CFG={
  hitstop:.06,                                   // 부위 파괴·약점 히트스톱(초)
  zoom:{in:.06,hold:.22,out:.4,dolly:.12,look:.1},// 살짝 줌인: 카메라가 맞은 곳 쪽으로 거리의 12% 다가가고 시선을 10% 옮김(쏜 쪽이 화면 밖으로 나가지 않게)
  shake:{fire:[.08,.07],hit:[.08,.1],brk:[.1,.13]},// [길이(초), 세기(3D 칸, 로봇 키 약 3.3칸)]
- cam:{margin:2.4,robotH:3.4,frac:.45},           // PC 추적 카메라: 가까우면 기체 키가 화면 높이의 45%(디자인 전투화면 시안), 멀어지면 두 기체 + 여백 2.4칸이 들어오게 당겨 빠짐
+ cam:{margin:2.4,robotH:3.4,frac:.5},            // PC 추적 카메라: 가까우면 기체 키가 화면 높이의 50%(디자인 전투화면 시안, 총괄 1/3~1/2), 멀어지면 두 기체 + 여백 2.4칸이 들어오게 당겨 빠짐. 기체 키는 실제 모델에서 잼
+ rim:{col:0xd8ecff,k:.8,pow:2.2},              // 기체 윤곽 빛(림 라이트): 해질녘 배경에서 기체가 어두운 덩어리로 묻히지 않게. 편 색 없이 흰빛만
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
  puffMax:900};
 const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0-1). 빛 번짐 문턱 아래로 약간 낮춤
@@ -112,7 +113,7 @@ function lightFire(R,mz,rot){const p=mz.p;R.fh=(R.fh||0)+.22;R.fLast=F.b.t;R.fMz
 
 /* 맞음: 대구경 명중(관통·튕김)은 흔들림, 맞은 곳 옅은 회색 연기 */
 function onHit(f){const e=f.e;if(e.res==='miss'||e.res==='dodge')return;const big=e.kind==='대구경'||e.kind==='미사일';
- if(big&&(e.res==='pen'||e.res==='bounce'||e.res==='block'))kick(...CFG.shake.hit);
+ if(big&&(e.res==='pen'||e.res==='bounce'||e.res==='block'))kick(...CFG.shake.hit);if(e.kind==='대구경'&&e.res==='pen'&&e.dmg>=15)snd('hitstop.heavy',{pan:pan(f.tw),vol:.8});   // 대구경 직격의 묵직한 쿵(음향 PR 95)
  if(big&&e.res==='pen'){const p=f.to,d=f.to.clone().sub(f.from).normalize();for(let i=0;i<3;i++)puff(p.clone(),d.clone().multiplyScalar(-1.5-R01()).add(V((R01()-.5),1.4+R01(),(R01()-.5))),.1+R01()*.06,.7,{pal:3,op:.7,grow:2.4,drag:3,rise:.4,er0:.14,er1:.44})}}
 
 /* 부위 파괴·약점: 히트스톱 + 줌인 + 파편·연기 분출 */
@@ -136,6 +137,14 @@ function coolTick(R,dt){if(R.fLast==null)return;const idle=F.b.t-R.fLast;if(idle
  if(R.fh>0){R.fCool=Math.min(2.2,R.fh*.35);R.fh=0;R.fHotSaid=0}
  if(R.fCool>0&&R.fMz&&!R.dead3){R.fCool-=dt;if(Math.random()<dt*14){const p=R.mirror.position.clone().add(R.fMz.off);puff(p.add(V((R01()-.5)*.08,0,(R01()-.5)*.08)),V((R01()-.5)*.25,.7+R01()*.4,(R01()-.5)*.25),.035+R01()*.03,1.1,{grow:2.6,drag:.8,rise:.2,op:.75,er0:.2,er1:.5})}}}
 
+/* 기체 윤곽 빛: 기체 재질에만 시선과 면이 비스듬할수록 밝아지는 흰 테두리를 더함(조명을 늘리지 않으므로 건물은 그대로) */
+const RIMU={rimC:{value:new T.Color(CFG.rim.col).multiplyScalar(CFG.rim.k)},rimP:{value:CFG.rim.pow}};
+function rimMat(m){if(!m||m.userData.fRim||!(m.isMeshToonMaterial||m.isMeshStandardMaterial||m.isMeshLambertMaterial))return;m.userData.fRim=1;const prev=m.onBeforeCompile;
+ m.onBeforeCompile=(sh,r)=>{prev&&prev.call(m,sh,r);sh.uniforms.rimC=RIMU.rimC;sh.uniforms.rimP=RIMU.rimP;
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;uniform float rimP;\nvoid main() {').replace('#include <dithering_fragment>','{float rf=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);gl_FragColor.rgb+=rimC*pow(rf,rimP)*(.55+.45*clamp(normal.y+.3,0.,1.));}\n#include <dithering_fragment>')};
+ const k=m.customProgramCacheKey;m.customProgramCacheKey=()=>(k?k.call(m):'')+'|rim';m.needsUpdate=true}
+function rimOn(R){R.fRim=1;R.mirror.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(rimMat)})}
+
 /* ═════ 공개 함수 ═════ */
 window.FEEL3={CFG,
  /* 발사(muzzleFx 맨 앞에서): 연기·먼지·반동 */
@@ -147,11 +156,12 @@ window.FEEL3={CFG,
  tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.4:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
  if(F.S!==b.S){F.S=b.S;F.ev=0;F.ultF=false}const S=b.S;
   for(;F.ev<S.events.length;F.ev++){const e=S.events[F.ev];
-   if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop}const p=hitPoint(e.who,e.part);if(p){if(!b.cine)zoomTo(p);burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
+   if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop;snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine)zoomTo(p);burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}
-   else if(e.type==='counter'){snd('counter',{pan:pan(e.who)})}}
+   else if(e.type==='counter'){snd('counter',{pan:pan(e.who)});if(!b.cine)snd('hitstop.heavy',{pan:pan(e.who),vol:.7})}}
   if(S.A&&!F.ultF&&SIMok()&&window.SIM.ultReady(S,'A')){F.ultF=true;snd('ult.full',{vol:.8})}
+  if(!F.rhT||b.t-F.rhT>1){F.rhT=b.t;const hs=['A','B'].map(w=>b.R[w]&&!b.R[w].dead3?new T.Box3().setFromObject(b.R[w].root).getSize(V(0,0,0)).y:0).filter(h=>h>.5&&h<12);if(hs.length)F.rh=Math.max(...hs);for(const w of['A','B'])if(b.R[w])rimOn(b.R[w])}   // 파손으로 다시 합친 재질도 1초 안에 윤곽 빛을 받게
   const fdt=dt*(b.slow||1);for(const w of['A','B']){const R=b.R[w];if(!R)continue;coolTick(R,fdt);if(rotary(R))rotTick(w,R)}
   tickPuffs(fdt);tickShards(fdt);tickScorch(fdt);F.K=F.K.filter(k=>(k.t+=dt)<k.dur);if(F.Z)F.Z.t+=dt},
  /* pose3 다음: 대구경 몸 반동(허리 내려앉음·뒤로 젖혀짐) */
@@ -159,7 +169,7 @@ window.FEEL3={CFG,
   if(t<.05)e=.25*t/.05;else if(t<c.back)e=.25+.75*(t-.05)/(c.back-.05);else{const u=(t-c.back)/c.ret;if(u>=1){R.fk=null;return}e=1-u*u*(3-2*u)}
   R.bd.g.position.y-=c.sink*e;R.bd.g.rotation.x-=c.lean*e},
  /* PC 추적 카메라 숫자(stdCam3에서 씀): 두 기체 x 거리·화면 비율 → 반폭(화면 가로의 절반이 3D 몇 칸인지) */
- follow(dx,full,asp){const c=CFG.cam,close=c.robotH/c.frac*(asp||1.78)/2;return Math.min(full,Math.max(close,dx/2+c.margin))},
+ follow(dx,full,asp){const c=CFG.cam,close=((F&&F.rh)||c.robotH)/c.frac*(asp||1.78)/2;return Math.min(full,Math.max(close,dx/2+c.margin))},
  /* camera3 끝: 줌인과 미세 흔들림(위치만 옮겨 방향은 그대로) */
  cam(c,b,dt,cine,look){if(!F||F.b!==b)return;const z=cine?0:zoomK();
   if(z>0&&look){const Z=CFG.zoom,tp=F.Z.p;const L=look.clone().lerp(tp,Z.look*z);c.position.lerp(tp,Z.dolly*z);c.lookAt(L)}
