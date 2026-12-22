@@ -125,7 +125,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
   const DEF = SLICE ? [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)] : DEF0;
   const ENEMIES = SLICE ? {
-    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC))] },
+    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC))].map(r => Object.assign(r, { worn: .6 })) },   // TRIAL-v0 14장: 손을 안 대도(궁극기 안 누름) 판1은 대체로 이김 63→89%
     판2: { name: '판2 종지기', sub: '중간보스 · 캐터필러 셋 · 옆과 뒤가 얇음', names: ['종지기 경비', '종지기 포병', '종지기'], team: [R_(LT, SB, HA, SC), R_(LT, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SC))] },   // TRIAL-v0 7-4 가: 하중을 넘긴 종지기는 머리도 낡음(판2 추천 31→47%)
     판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
   const KEY = SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
@@ -450,18 +450,20 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); };
       return; }
     // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
-    // 진 이유 카드(TRIAL-v0 7-1): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
+    // 진 이유 카드(TRIAL-v0 7-1, 14장): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
     const num = t => (t.match(/[\d.]+/) || [''])[0];
+    // 고칠 수 있는 원인이 먼저, '무기·머리가 부서짐' 같은 결과는 뒤(거의 모든 패배에 나와 늘 같은 카드가 되므로)
     const FIX = [
+      [/과적/, 'legs', t => t, null, '캐터필러'],
+      [/궁극기를 한 번도/, 'ult', t => t, '전투 중 궁극기 버튼이 빛나면 누르세요. 한 번만 써도 이길 확률이 크게 올라요.', '빛날 때 누르기'],
+      [/튕겼/, 'weapon', t => t, '상대 정면 장갑이 92mm라 다총열(관통 73)로는 안 뚫려요. 대구경 포(관통 167)를 달거나 옆(27mm)·뒤(18mm)로 돌아가세요.', '대구경 포'],
+      [/옆·뒤를/, 'legs', t => t, '옆은 27mm, 뒤는 18mm예요. 빠른 이족이 돌아 들어왔어요. 내 쪽도 이족으로 맞추거나, 기동 봉쇄로 상대 다리를 먼저 끊으세요.', '이족'],
+      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫어요. 상대 "과열 김" 예고 때 전진 압박으로 끊어 보세요.', '돌격 파쇄'],
+      [/예고를 .*놓쳤/, 'order', t => t, '예고 창의 고리가 줄어드는 끝에 추천 버튼을 누르면 반격하고 궁극기가 25% 차요.', '판단이 높은 머리'],
+      [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '장갑형 머리'],
+      [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.', '하나 더'],
       [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
       [/머리\(통제 장치\)가 부서/, 'head', () => '머리(통제 장치)가 부서졌어요', '머리가 없으면 예고도, 명령도 못 써요. 장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.', '장갑형 머리'],
-      [/머리가 고장/, 'head', t => `머리가 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 장갑형 머리로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '장갑형 머리'],
-      [/과적/, 'legs', t => t, null, '캐터필러'],
-      [/튕겼/, 'weapon', t => t, '상대 정면 장갑이 92mm라 다총열(관통 73)로는 안 뚫려요. 대구경 포(관통 167)를 달거나 옆(27mm)·뒤(18mm)로 돌아가세요.', '대구경 포'],
-      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫어요. 상대 "과열 김" 예고 때 전진 압박으로 끊어 보세요.', '돌격 파쇄'],
-      [/옆·뒤를/, 'legs', t => t, '옆은 27mm, 뒤는 18mm예요. 빠른 이족이 돌아 들어왔어요. 내 쪽도 이족으로 맞추거나, 기동 봉쇄로 상대 다리를 먼저 끊으세요.', '이족'],
-      [/예고를 .*놓쳤/, 'order', t => t, '예고 창의 고리가 줄어드는 끝에 추천 버튼을 누르면 반격하고 궁극기가 25% 차요.', '판단이 높은 머리'],
-      [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.', '하나 더'],
       [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.', '이족']];
     // 추천할 부품을 이미 달고 있으면 다른 칸을 추천
     const two = t => t.weps.length > 1, big2 = t => t.weps.some(w => w.name === SC), HAS = { '장갑형 머리': t => t.head === HA, 캐터필러: t => t.legs === LT, 이족: t => t.legs === LB, '대구경 포': big2, '양쪽에 하나씩': two, '하나 더': two };
@@ -470,18 +472,26 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const WANT = { '거리 두기': '카이팅', '돌격 파쇄': '돌격', '붙어 싸우기': '돌격' };
     const better = (t, y) => {
       const chip = t.chip || CHIP_DEF[BY[t.head].type], heavy = n => SIM.loadOf(buildOf(n)).over > 0;
+      // 무기 둘이 다 부서졌을 때: 탄이 튕겨서 졌으면 포부터, 아니면 캐터필러. 이족과 캐터필러를 번갈아 권하지 않음
+      if (y[2] === '다른 하체') {
+        if (!big2(t) && (r.reasons || []).some(q => /튕겼/.test(q.title))) y = ['weapon', '무기는 이미 둘인데 탄이 정면 장갑(92mm)에 튕겨 오래 맞았어요. 한쪽을 대구경 포(관통 167)로 바꿔 먼저 쓰러뜨리세요.', '대구경 포'];
+        else if (t.legs === LT) y = ['order', '무기는 이미 둘이고 하체도 튼튼한 쪽이에요. 거리를 벌리는 성향으로 바꿔 덜 맞아 보세요.', '거리 두기'];
+        else y = ['legs', '무기는 이미 둘이에요. 더 오래 버티는 캐터필러로 바꿔 보세요.', '캐터필러']; }
       if (y[2] === '이족' && heavy({ ...t, legs: LB })) y = ['order', '이 무장은 이족에 실으면 하중을 넘겨 더 느려져요. 하체는 두고, 거리를 벌리는 성향과 긴급 회피로 덜 맞아 보세요.', '거리 두기'];
       if (y[2] === '대구경 포' && t.legs === LB) y = [y[0], y[1] + ' 이족에는 무거우니 캐터필러와 함께 달아요.', y[2]];
       if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '성향은 이미 그렇게 맞춰져 있어요. 무기를 먼저 노리는 성향으로 바꿔 상대 화력부터 줄여 보세요.', '무기 먼저'];
       return y; };
     const li = Math.max(0, r.last), rs = [], used = new Set();
-    for (const [re, slot, ttl, tip, hint] of FIX) { if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint]); if (used.has(y[0])) continue; used.add(y[0]); rs.push({ ...x, slot: y[0], ia, title: ttl(x.title), tip: y[1], hint: y[2] }); }
-    const PART = (k, T0) => k === 'legs' ? T0.legs : k === 'weapon' ? T0.weps[0].name : T0.head, GO = { legs: '하체 바꾸기', head: '머리 바꾸기', order: '성향 칩 바꾸기', weapon: '무기 바꾸기' };
+    // 바로 앞 패배에서 보여 준 이유는 뒤로 미뤄 다른 이유부터 보여 줌. 과적만은 고칠 때까지 맨 앞
+    const seen = S.seenWhy || [], late = f => f !== FIX[0] && f[1] !== 'ult' && seen.includes(String(f[0])) ? 1 : 0, shown = [];
+    for (const f of [...FIX].sort((a, b) => late(a) - late(b))) { const [re, slot, ttl, tip, hint] = f; if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title)); if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint]); if (used.has(y[0])) continue; used.add(y[0]); shown.push(String(re)); rs.push({ ...x, slot: y[0], ia, title: ttl(x.title), tip: y[1], hint: y[2] }); }
+    S.seenWhy = shown; save();
+    const PART = (k, T0) => k === 'legs' ? T0.legs : k === 'weapon' ? T0.weps[0].name : T0.head, GO = { legs: '하체 바꾸기', head: '머리 바꾸기', order: '성향 칩 바꾸기', weapon: '무기 바꾸기', ult: '다시 싸우기' };
     const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `성향 칩 · ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지 카이팅'])[1]}` : PART(k, T0);
     if (!rs.length) rs.push({ slot: 'order', ia: li, title: `${li + 1}호가 ${r.round}라운드에 먼저 쓰러졌어요`, tip: '예고가 뜨면 테두리가 겹치는 순간 추천 버튼을 눌러 끊으세요. 성향을 바꾸면 싸우는 거리가 달라져요.', hint: '성향 바꾸기' });   // 너무 빨리 져서 기록이 모자라도 한 장은 보여 줌
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
-    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(PART(x.slot, S.team[x.ia])), ev: `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
-    be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
+    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(PART(x.slot, S.team[x.ia])), ev: x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
+    be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (x.slot === 'ult') return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=retry]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
   }
@@ -495,7 +505,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     WHY = newWhy(); S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     const make = () => ({
       my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: (i + 1) + '호', spec: specOf(r), build: b, hp: null, dead: false }; }),
-      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
+      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: r.worn ? { body: Math.round(buildOf(r).bodyStat.hp * r.worn) } : null, dead: false })) });   // worn = 낡은 기체(바디를 깎인 채 출격)
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, make, slice: true, title: `서울 · ${E.name}`, onRound: st => tally(WHY, st), onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
