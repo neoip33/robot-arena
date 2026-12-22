@@ -44,7 +44,11 @@ function shoot(RA, shot, specs, team, looks) {
   const env0 = RA.P3.env, toon0 = RA.P3.toon; RA.P3.env = null; RA.P3.toon = true;
   const bots = specs.map((s, i) => { const R = RA.makeRobot3D({ ...s, team }), [x, z, ry] = Q.pos[i]; R.mirror.position.set(x * SC3, 0, z * SC3); R.root.rotation.y = ry;
     const m = new T.Mesh(new T.PlaneGeometry(3.6, 3), sh); m.rotation.x = -Math.PI / 2; m.position.set(x * SC3, .02, z * SC3); m.renderOrder = -1; sc.add(R.mirror, m);
-    R.mirror.traverse(o => { if (o.userData && o.userData.xray) o.visible = false; }); return R; });
+    R.mirror.traverse(o => { if (o.userData && o.userData.xray) o.visible = false; });
+    // 정찰: 키 큰 이족은 머리가 화면 위로 잘리므로, 머리가 보일 때까지 카메라에서 뒤로 물림
+    if (shot === 'scout') { cam.updateMatrixWorld(); const back = new T.Vector3(x * SC3 - cam.position.x, 0, z * SC3 - cam.position.z).normalize().multiplyScalar(.4);
+      for (let k = 0; k < 20; k++) { R.mirror.updateMatrixWorld(true); const b = new T.Box3().setFromObject(R.mirror), top = b.getCenter(new T.Vector3()); top.y = b.max.y; if (top.project(cam).y < .62) break; R.mirror.position.add(back); m.position.add(back); } }
+    return R; });
   RA.P3.env = env0; RA.P3.toon = toon0;
   const out = looks.map(L => { key.color.set(L.key[0]); key.intensity = L.key[1]; rim.intensity = L.rim; amb.color.set(L.amb[0]); amb.intensity = L.amb[1]; ren.render(sc, cam);
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(ren.domElement, 0, 0); return c; });

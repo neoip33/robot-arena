@@ -2076,7 +2076,7 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
   g.save();g.globalAlpha=k*.1;g.fillStyle=col;g.font=`600 ${Math.round(bh*.86)}px "Orbit",sans-serif`;g.textAlign=left?'right':'left';g.fillText('ULTIMATE',left?W-18:18,y+bh*.8);g.restore();g.restore();
   g.fillStyle='#f2b134';g.fillRect(-sk,y,W+2*sk,2);g.fillRect(-sk,y+bh-2,W+2*sk,2);g.fillStyle=col;g.fillRect(left?0:W-6,y+2,6,bh-4);
   const fs=bh-30,fx=left?24:W-24-fs;if(c.who)face3(g,fx,y+15,fs,c.who);
-  const tx=left?fx+fs+20:fx-20;g.textAlign=left?'left':'right';g.font='600 12px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle=col;g.fillText((left?'궁극기 · ':'상대 궁극기 · ')+c.nm.sub,tx,y+26);
+  const tx=left?fx+fs+20:fx-20;g.textAlign=left?'left':'right';g.font='600 12px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle=col;{const s1=(left?'궁극기 · ':'상대 궁극기 · ')+c.nm.sub,sw=g.measureText(s1).width,rm=W-fs-60;if(sw>rm)g.font=g.font.replace(/[\d.]+px/,Math.max(9,12*rm/sw)+'px');g.fillText(s1,tx,y+26)}
   let big=Math.min(54,bh*.38,W/9);const bf=()=>{g.font=`600 ${big}px "Orbit","IBM Plex Sans KR",sans-serif`};bf();const bw=g.measureText(c.nm.name).width,room=W-fs-60;if(bw>room){big*=room/bw;bf()}   /* 폰: 이름이 화면 밖으로 잘리지 않게 */g.lineWidth=5;g.strokeStyle='#05090f';g.strokeText(c.nm.name,tx,y+26+big);g.fillStyle='#f2b134';g.fillText(c.nm.name,tx,y+26+big);
   if(c.line){g.font=`600 ${W<500?13:16}px "IBM Plex Sans KR",sans-serif`;g.fillStyle='#eef6fc';const n=Math.floor(t*48);let s2='“'+c.line.slice(0,n)+(n<c.line.length?'':'”');const maxw=W-fs-90;while(g.measureText(s2).width>maxw&&s2.length>4)s2=s2.slice(0,-2)+'…';g.fillText(s2,tx,y+bh-16)}
   g.restore();g.textAlign='center';return}
