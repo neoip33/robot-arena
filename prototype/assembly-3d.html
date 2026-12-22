@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','ammo-fx.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-armored.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload','scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -312,6 +312,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 </script>
 <script src="battle-cut.js"></script><!-- 출격 문·등장 컷·ROUND·격파·승패 글자 -->
 <script src="counter-ring.js"></script><!-- 타이밍 반격 링과 판정 글자 -->
+<script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
 <script type="module">
 'use strict';
@@ -1644,6 +1645,7 @@ document.querySelectorAll('[data-q3]').forEach(b=>b.onclick=()=>{AUTOQ3=false;co
 function stop3(t){if(B3&&!B3.cine)B3.stop=Math.max(B3.stop||0,t)}
 /* ── 장면 상태 ── */
 let B3=null,FLASH3=0;window.__B3=()=>B3;if(window.FEEL3)FEEL3.L3=L3;
+if(window.AMMO3)AMMO3.init({L3,get B(){return B3},get Q(){return QUAL3},get A(){return P3A},get S(){return P3S},part3,partPoint,slotMeshes,listPlates,nodeOff3,boom3,chips3,scorch3,phyBlast3,light3,stop3,snd:(k,w)=>SND.play(k,{pan:pan3(w)})});
 const b3cv=document.getElementById('b3cv'),b3ov=document.getElementById('b3ov'),b3g=b3ov.getContext('2d');
 function b3Spec(t,paint){return{legs:t.legs,body:t.body,head:t.head||3,equip:t.equip||[{key:t.weapon||'말벌'}],shields:t.shields,shield:t.shields?null:t.shield,paint}}
 /* ── 경기장: 강철 돔(기본) / 서울 도심 / 부산 항구. 도시 맵은 맵 묶음(prototype/maps)을 불러와 SC3 배율로 줄여 씀 ── */
@@ -1850,6 +1852,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover')f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일')f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));
    if(e.kind==='근접')f.t1=e.t+.18;B3.FX.push(f)}
+ else if(e.type==='ammoFx'){window.AMMO3&&AMMO3.hit(e)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
  else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});if(!window.FEEL3)SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');if(!(e.chance&&e.who==='B'&&S.quick))float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
@@ -2343,9 +2346,9 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&CUT3.tick(b);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*(b.slow||1);
- for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
+ for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
- shots3(fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
+ shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.3:b.map?.5:.85}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
  if(window.CUT3)ov=CUT3.hold(b,ov);camera3(dt,ov);batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
