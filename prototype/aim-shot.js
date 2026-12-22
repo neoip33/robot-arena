@@ -159,6 +159,7 @@
   window.AIM3 = {
     get slow() { return !!sel; },
     bind(h) { H = h; },   // assembly-3d.html의 도구: { partPoint }
+    partAt(R, q) { return H ? H.partPoint(R, q) : null; },   // 부위 자리(0 바디, 1 하체, 2 무기, 3 관제 모듈). rush-fx.js도 씀
     /* 배속 v를 슬로우만큼 눌러 돌려줌. ×2로 보던 중이라도 원이 뜨면 0.5배속, 고르는 동안 0.08배속(처음 두 번은 멈춤) */
     time(v) { const u = v + (Math.min(v, CFG.see) - v) * hk * hk * (3 - 2 * hk); return u + (rate - u) * k; },
     tick(b) {

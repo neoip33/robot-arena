@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','ammo-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','rush-fx.js','ammo-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload','scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -327,6 +327,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
+<script type="module" src="rush-fx.js"></script><!-- 자폭 돌진: 비틀거리는 돌진 자세, 붉은 점멸, 검은 스파크, 경보 -->
 <script type="module" src="move-fx.js"></script><!-- 하체별 움직임: 부스터 대시·도약 불꽃, 다리 끌기, 궤도 차체 출렁임 -->
 <script type="module">
 'use strict';
@@ -1902,7 +1903,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
   if(e.who==='A')tell3(e,true);else tell3(e,'bad')}
  else if(e.type==='stagger'){stop3(.06);B3.shake=Math.max(B3.shake,.3);B3.R[e.who].stagT=SIM.C.v03.stag}   // 경직은 뒤로 젖혀짐·멈춤·흔들림으로만
  else if(e.type==='ultHit'){ult3Hit(e)}
- else if(e.type==='boomStart'){float3(e.who,'자폭 돌진!','#ff5a4a',1);SND.play('ult.charge',{pan:pan3(e.who)});if(!B3.cine)B3.shake=Math.max(B3.shake,.2)}
+ else if(e.type==='boomStart'){if(e.who==='A'||!window.RUSH3)float3(e.who,'자폭 돌진!','#ff5a4a',1);SND.play('ult.charge',{pan:pan3(e.who)});if(!B3.cine)B3.shake=Math.max(B3.shake,.2)}
  else if(e.type==='boom'){const p=B3.R[e.who].mirror.position,q=new T.Vector3(p.x,1,p.z);if(window.BLAST3)BLAST3.blast(q,e.r*SC3,{});phyBlast3(p.x,.4,p.z,e.r*SC3,16);SND.play('ult.boom',{pan:pan3(e.who)});stop3(.12);B3.shake=Math.max(B3.shake,.6);if(e.hit.length)float3(e.hit[0],'자폭 충격 -'+e.dmg,'#ff9a1f',1)}
  else if(e.type==='drown'){SND.play('drown',{pan:pan3(e.who)});const R=B3.R[e.who],p=R.mirror.position;float3(e.who,'침수!','#7fe8ff',1);for(let i=0;i<60;i++){const a=Math.random()*6.28;part3(P3A,{x:p.x+(Math.random()-.5),y:.2,z:p.z+.3,vx:Math.cos(a)*1.5,vy:3+Math.random()*5,vz:Math.sin(a)*1.2,g:9,t:0,life:1.2,size:.25,col:COLS.blue})}B3.shake=.5}}}
 
