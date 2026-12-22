@@ -1,9 +1,9 @@
 /* 타이밍 반격 링 (docs/TRIAL-v0.md 7-2, 디자인 slice-ui/UI-SPEC.md 3장)
-   예고(forecast)가 뜨면 추천 버튼과 같은 모양의 테두리가 2.4배에서 좁혀 오고, 버튼과 겹치는 순간이 PERFECT.
+   예고(forecast)가 뜨면 추천 버튼과 같은 모양의 테두리가 1.5배에서 좁혀 오고, 버튼과 겹치는 순간이 PERFECT.
    판정은 battle-sim.js가 하고 여기서는 이벤트와 S.time만 읽어 그린다(배속·히트스톱에도 판정과 어긋나지 않게).
    assembly-3d.html의 tick3D에서 RING3.tick(b)를 매 프레임 부른다 */
 (function () {
-  const CFG = { from: 2.4, sndPeak: 1.0, hintMax: 3 };   // 시작 배율 · 소리 파일의 PERFECT 지점(초) · 도움말 보여 줄 횟수
+  const CFG = { from: 1.5, sndPeak: 1.0, hintMax: 3 };   // 시작 배율 · 소리 파일의 PERFECT 지점(초) · 도움말 보여 줄 횟수
   const css = `
 #ring3{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
 #b3d:has(#b3end.open) #ring3{display:none}

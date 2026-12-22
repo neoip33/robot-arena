@@ -140,6 +140,14 @@
       const q = Math.min(1, c.t / Math.max(.6, c.dur)), e = 1 - Math.pow(1 - q, 3), d = std.pos.clone().sub(std.look);
       return { pos: std.look.clone().addScaledVector(d, .86 + .14 * e), look: std.look.clone() };
     },
+    /* 머리 위 이름과 바디 내구도(1호 청록, 상대 빨강). 판정 글자가 이 자리를 피하도록 boxes에 자리를 적어 둠 */
+    plates(g, b, scr, boxes) {
+      if (b.cine || b.result || !b.M || !document.getElementById('b3d').classList.contains('slice')) return;
+      for (const w of ['A', 'B']) { const B = b.S[w], R = b.R[w]; if (B.dead || R.dead3 || !B.max) continue;
+        const p = R.mirror.position.clone(); p.y = 3.7; const [x, y, ok] = scr(p); if (!ok) continue; const col = w === 'A' ? '#7fe8ff' : RED, nm = (w === 'A' ? b.M.my[b.M.ia] : b.M.en[b.M.ib]).name, k = Math.max(0, Math.min(1, B.hp.body / B.max.body));
+        g.font = '600 12px "IBM Plex Sans KR",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#05090f'; g.strokeText(nm, x, y - 9); g.fillStyle = col; g.fillText(nm, x, y - 9);
+        g.fillStyle = '#05090f'; g.fillRect(x - 27, y - 6, 54, 5); g.fillStyle = col; g.fillRect(x - 26, y - 5, 52 * k, 3); boxes.push({ x0: x - 40, x1: x + 40, y0: y - 22, y1: y + 4 }); }
+    },
     slow(c) { const s = CFG.slow[c.k]; return s && !c.skip && c.t >= s[0] && c.t < s[1] ? s[2] : 1; },
     /* 승패가 난 뒤 결과 창이 열릴 때까지 마지막 장면의 카메라를 그대로 둠(넓은 화면으로 튀지 않게) */
     hold(b, ov) { const c = b.cine;

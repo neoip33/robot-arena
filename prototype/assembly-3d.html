@@ -1609,7 +1609,7 @@ function setQual3(q){QUAL3=q;edgeMat.visible=q!=='낮음';if(B3&&B3.map)B3.map.g
 function setupFx3(){const b=B3,Q=Q3[QUAL3];for(const l of b.lp||[])b.scene.remove(l);b.lp=[];
  for(let i=0;i<Q.lights;i++){const l=new T.PointLight(0xffb060,0,7,2);l.layers.enable(L3);b.scene.add(l);b.lp.push(l)}
  b.lights[2].intensity=Q.lights?.62:.85;   // 빛이 보이게 바탕 조명을 조금 낮춤
- if(Q.bloom&&!b.comp){const C=new T.EffectComposer(b.ren);C.addPass(new T.RenderPass(b.scene,b.cam));b.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),.85,.45,.82);C.addPass(b.bloom);C.addPass(new T.OutputPass());b.comp=C;resize3D()}
+ if(Q.bloom&&!b.comp){const C=new T.EffectComposer(b.ren);C.renderTarget1.samples=C.renderTarget2.samples=4;/* 빛 번짐을 켜면 기본 가장자리 다듬기가 꺼져 외곽선이 계단처럼 깨지던 것 */C.addPass(new T.RenderPass(b.scene,b.cam));b.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),.85,.45,.82);C.addPass(b.bloom);C.addPass(new T.OutputPass());b.comp=C;resize3D()}
  b.useComp=!!Q.bloom}
 document.querySelectorAll('[data-q3]').forEach(b=>b.onclick=()=>{AUTOQ3=false;setQual3(b.dataset.q3)});
 
@@ -2229,6 +2229,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  g.textAlign='center';b.FL=b.FL.filter(f=>(f.t+=dt)<=.9);
  // 글자 상자를 화면 좌표로 놓고, 먼저 뜬 글자와 겹치면 위로 한 줄씩 올림(머리 위 고장 표시 자리도 피함). 화면 밖으로 나가면 안쪽으로
  const boxes=[];for(const w of['A','B']){const B=b.S[w],R=b.R[w];if(B&&R&&!B.dead&&!R.dead3&&!b.cine&&!b.result&&(B.t.head>0||B.ultCharge>0||B.reloadT>0)){const[x,y]=scr(R.mirror.position.clone().setY(3.7));boxes.push({x0:x-50,x1:x+50,y0:y-34,y1:y+26})}}
+ window.CUT3&&CUT3.plates(g,b,scr,boxes);
  b.FL.FLlay=[];for(const f of b.FL.slice().sort((p,q)=>q.t-p.t)){if(f.sm){const m=b.R[f.w].mirror.position;f.p.set(m.x,3.3,m.z)}const[x,y,ok]=scr(f.p);if(!ok)continue;
   g.font=(f.big?'600 18px':'600 13px')+' "Orbit","IBM Plex Sans KR",sans-serif';const tw=g.measureText(f.txt).width,h=f.big?22:16;
   let cx=Math.max(tw/2+6,Math.min(W-tw/2-6,x)),yy=y-(f.sm?0:f.t*30);
