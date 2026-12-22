@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # glTF(앞 +x, 위 +y, 바깥 +z) <-> Blender(위 +z)
 def g2b(v): return Vector((v[0], -v[2], v[1]))
 def b2g(v): return [round(float(v[0]), 4), round(float(v[2]), 4), round(float(-v[1]), 4)]
-NODE_RE = re.compile(r'^(armor_|barrel|recoil|blade|spin|missile|shield|turret|arm_|cap_|hip_|knee_|ankle_|track_)')
+NODE_RE = re.compile(r'^(armor_|barrel|recoil|blade|spin|missile|shield|turret|arm_|cap_|yaw_|hip_|knee_|ankle_|track_|thruster)')
 base_name = lambda n: re.sub(r'\.\d{3}$', '', n)
 
 def reset():
@@ -92,7 +92,7 @@ def bake_groups(meshes, spec, M):
 
 def split_tracks(hi, piv, par):
     """궤도 띠(track_L, track_R)를 앞·가운데·뒤 track_L_0/1/2로 나눈다. 완파 때 한쪽 띠가 끊겨 흩어지게 하려는 것."""
-    for g in [g for g in hi if re.fullmatch(r'track_[LR]', g)]:
+    for g in [g for g in hi if re.fullmatch(r'track_[FBMR]?[LR]', g)]:
         o = hi.pop(g); P = np.array([v.co for v in o.data.vertices]); a, b = P[:, 0].min(), P[:, 0].max()
         bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); lab = [0] * len(bm.faces); seen = set()
         for f in bm.faces:                       # 마디(이어진 조각)를 자르지 않고 통째로 한쪽에 넣는다
@@ -155,6 +155,10 @@ def cull(o, spec):
         if f.calc_area() > 1e-4:                 # 큰 면은 가운데가 해치·겹판에 가려도 가장자리가 보일 수 있어 여러 곳을 잰다
             V_ = [v.co + n * 2e-4 for v in f.verts]; E_ = [(V_[i] + V_[i - 1]) / 2 for i in range(len(V_))]
             pts += [c.lerp(q, k) for k in ((.85, .97, .6, .3) if f.calc_area() > 8e-4 else (.85,)) for q in V_ + E_]
+            if f.calc_area() > .002:             # 타일 틈으로만 보이는 넓은 바탕판: 넓이에 맞춰 아무 데나 많이 찍어 본다
+                T_ = [(V_[0], V_[i], V_[i + 1]) for i in range(1, len(V_) - 1)]; w_ = [((b - a).cross(c_ - a)).length for a, b, c_ in T_]; rq = random.Random(7)
+                for a, b, c_ in rq.choices(T_, w_, k=min(400, 30 + int(f.calc_area() * 4000))):
+                    u, v_ = rq.random() ** .5, rq.random(); pts.append(a * (1 - u) + b * (u * (1 - v_)) + c_ * (u * v_))
         for p in pts:
             for d in D:
                 if d.dot(n) > .05 and bvh.ray_cast(p, d)[0] is None: vis = True; break
@@ -187,11 +191,12 @@ def fix_flipped(o):
     if bad: bmesh.ops.reverse_faces(bm, faces=bad); bm.to_mesh(o.data); o.data.update()
     bm.free(); return len(bad)
 
-def missing(hi, low, tol=.022, n=9000):
+def missing(hi, low, tol=.022, n=9000, thr=.02):
     """원본에서 밖으로 보이는 겉면 가운데 게임용 형태에 없는 비율(노드별). 판이나 칼날이 통째로 빠지면 여기서 걸린다."""
     from mathutils.bvhtree import BVHTree
     out = {}; rnd = random.Random(1)
     for g, o in hi.items():
+        if not o.data.polygons: continue
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.faces.ensure_lookup_table()
         t = BVHTree.FromBMesh(bm); A = [f.calc_area() for f in bm.faces]; l = bmesh.new(); l.from_mesh(low[g].data); tl = BVHTree.FromBMesh(l); vis = mis = 0
         for f in rnd.choices(bm.faces[:], A, k=n):
@@ -200,26 +205,40 @@ def missing(hi, low, tol=.022, n=9000):
             if t.ray_cast(p + d * 3e-4, d)[0] is not None: continue
             vis += 1; h = tl.find_nearest(p); mis += h[0] is None or h[3] > tol
         bm.free(); l.free()
-        if vis > 50 and mis / vis > .02: out[g] = round(mis / vis, 3)
+        if vis > 50 and mis / vis > thr: out[g] = round(mis / vis, 3)
     return out
 
+m_ratio_full = lambda want, full: want >= full
+
 def make_low(hi, budget, spec):
-    total = sum(tris(o) for o in hi.values()); low = {}; dec = total > budget * 1.02
+    keep = re.compile(spec.get('keep', r'^$'))   # keep: 면을 줄이면 망가지는 노드(고리 그물 등)는 그대로 둔다
+    fixed = sum(tris(o) for g, o in hi.items() if keep.match(g)); budget = max(budget - fixed, budget * .4)
+    total = sum(tris(o) for g, o in hi.items() if not keep.match(g)); low = {}; dec = total > budget * 1.02
     for g, o in hi.items():
         l = o.copy(); l.data = o.data.copy(); l.name = 'lo_' + g; bpy.context.scene.collection.objects.link(l); low[g] = l
-        if dec and spec.get('cull', total > budget * 1.6): cull(l, spec)
-    total = sum(tris(o) for o in low.values()); print('속면 뺀 뒤', total)
+        if dec and not keep.match(g) and spec.get('cull', total > budget * 1.6): cull(l, spec)
+    total = sum(tris(o) for g, o in low.items() if not keep.match(g)); print('속면 뺀 뒤', total)
+    flat = set(low) - {g for g in low if keep.match(g)}
     for g, l in low.items():
         bm = bmesh.new(); bm.from_mesh(l.data)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
+        if dec and g in flat and spec.get('flatten', True):   # 같은 평면의 면부터 합친다: 각진 판은 모양이 그대로이고, 뒤의 줄이기가 판을 덜 누른다
+            bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4), verts=bm.verts, edges=bm.edges, use_dissolve_boundaries=False)
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
         bm.to_mesh(l.data); bm.free()
-        if total > budget:
-            select([l])
-            # 작은 조각(장갑판)은 덜 줄인다
-            want = max(min(tris(l), 300), tris(l) * budget / total)
-            m = l.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, want / max(1, tris(l))); m.use_collapse_triangulate = True
-            bpy.ops.object.modifier_apply(modifier='d')
+    total = sum(tris(o) for g, o in low.items() if g in flat); print('평면 합친 뒤', total)
+    # 궤도 마디는 작고 많아 면을 많이 먹지만 눈에 덜 띈다: 덜 배정하고, 남는 몫을 장갑판과 몸체에 준다
+    W_ = {g: tris(low[g]) * (spec.get('track_weight', .6) if g.startswith('track_') else 1) for g in flat}; ws = sum(W_.values()) or 1
+    for g, l in low.items():
+        if total > budget and not keep.match(g) and g in flat:
+            full = tris(l); want = max(min(full, 300), W_[g] * budget / ws); src = l.data.copy()     # 작은 조각(장갑판)은 덜 줄인다
+            for k in range(4):                   # 줄인 뒤 겉면이 눌린 판은 면을 돌려준다(최대 3번, 1.6배씩)
+                select([l]); m = l.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, want / max(1, full)); m.use_collapse_triangulate = True
+                bpy.ops.object.modifier_apply(modifier='d')
+                if g.startswith('track_') or m_ratio_full(want, full) or k == 3 or not missing({g: hi[g]}, {g: l}, .006, 2500, .035): break
+                want *= 1.6; old = l.data; l.data = src.copy(); bpy.data.meshes.remove(old)
+            bpy.data.meshes.remove(src)
     return low, dec
 
 def unwrap(low):
@@ -228,10 +247,11 @@ def unwrap(low):
         uv = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = uv; uv.active_render = True
     select(objs)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin=0.0025)
+    # 여백은 '그림 한 변의 비율'로 고정한다. 기본(SCALED)은 조각이 수천 개면 여백이 그림의 90% 넘게 차지해 판이 흐려지고 이웃 색이 번졌다.
+    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=0.0016, shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
     # 오른쪽 위 구석은 파손 단면용 어두운 쇠 자리로 비워 둔다
     for o in objs:
@@ -243,6 +263,8 @@ def shade(o, deg):
     if 'custom_normal' in o.data.attributes:
         select([o]); bpy.ops.mesh.customdata_custom_splitnormals_clear()
     o.data.set_sharp_from_angle(angle=math.radians(deg))
+    if len(o.data.polygons):                     # 게임의 만화풍 재질은 노멀맵을 안 쓴다: 넓은 면 쪽으로 법선을 맞춰 모서리 음영이 판 위로 번지지 않게
+        select([o]); m = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); m.mode = 'FACE_AREA'; m.weight = 100; m.keep_sharp = True; bpy.ops.object.modifier_apply(modifier='wn')
 
 CH = ['base', 'rough', 'metal', 'emit', 'mask']
 def prep_material(m, spec, target):
@@ -346,6 +368,10 @@ def textures(r, tmp, out, name, spec, size):
     mask = r['mask'][..., :1] * np.clip((0.75 - metal) / 0.25, 0, 1)
     base = r['base']
     t = base.copy(); l = t.mean(-1, keepdims=True); t = lerp(t, l, 0.4 * mask)         # 만화풍: 남색 채도 40% 낮춤(STANDARD 6장)
+    # 만화풍은 3단 명암이라 닳음·때 무늬가 검은 얼룩, 회색 얼룩으로 튄다. 칠한 판은 대표 칠 색 쪽으로 눌러 깨끗하게(사실풍은 그대로).
+    raw = r['mask'][..., :1]; on = mask[..., 0] > .9
+    if on.any():                                 # 색은 기준 남색(팀 색 셰이더가 알아보는 색), 밝기는 이 부품 칠의 가운데값
+        navy = np.array([.19, .24, .345]); w3 = np.array([.3, .59, .11]); t = lerp(t, navy * float(np.median(t[on] @ w3)) / float(navy @ w3), spec.get('toon_clean', .65) * raw)
     mx, mn = base.max(-1), base.min(-1)
     amber = (base[..., 0] > base[..., 2] * 1.8) & (base[..., 0] > 0.3) & (mx - mn > 0.15)
     t[amber] = np.clip(t[amber] * [1.5, 1.25, 0.8], 0, 1)
@@ -514,11 +540,12 @@ def main():
         meta['ground_y'] = round(float(mn[1]), 3)
         ring = allv[np.hypot(allv[:, 0], allv[:, 2]) < .36][:, 1].max()     # 4족은 무릎이 링보다 높을 수 있어 가운데만 잰다
         if abs(ring) > .03: w.append(f'허리 링 윗면이 0이 아님: y {ring:.3f}')
-        if not any(re.match('hip_|track_', g) for g in low): w.append('관절(hip_/knee_/ankle_)도 궤도(track_)도 없음: 걷기·완파 연출을 못 씀')
+        if not any(re.match('yaw_|hip_|track_', g) for g in low): w.append('관절(hip_/knee_/ankle_)도 궤도(track_)도 없음: 걷기·완파 연출을 못 씀')
     if spec['kind'] == 'body':
         if abs(mn[1]) > .03: w.append(f'허리 링 아랫면이 0이 아님: y {mn[1]:.3f}')
         for k in ('neck', 'side_a', 'side_b'):
             if k not in sock: w.append(f'결합 자리 {k}가 규격에 없음')
+    lost = {g: v for g, v in lost.items() if not g.startswith('track_') or v > .25}      # 궤도 마디는 일부러 많이 줄인다
     if lost: w.append(f'원본 겉면이 빠진 곳이 있음: {lost}')
     if info['paint'] < .02: w.append('칠 영역이 거의 없음: 재질 이름(paint) 확인')
     r = subprocess.run(['node', f'{HERE}/finish.mjs', tmp, out, name], capture_output=True, text=True)
