@@ -71,7 +71,7 @@ body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
   const P3 = RA.P3, BY = P3.by;
   const TITLE_CSS = `#gTitle{position:fixed;inset:0;z-index:50;display:none;pointer-events:none;color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif;background:linear-gradient(90deg,rgba(6,10,18,.92) 0%,rgba(6,10,18,.7) 30%,rgba(6,10,18,0) 55%),linear-gradient(0deg,rgba(6,10,18,.85),rgba(6,10,18,0) 18%)}
 #gTitle.on{display:block;animation:tIn .6s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}#gTitle .tbox,#gTitle .tag{pointer-events:auto}
-body.titleOn .g-view{position:fixed;inset:0;z-index:40;border:0;background:url(scenes/title.jpg)}
+body.titleOn .g-view{position:fixed;inset:0;z-index:40;border:0;background:url(scenes/${window.S2 ? 'v2/' : ''}title.jpg)}
 body.titleOn .g-view{background-size:cover;background-position:center bottom}body.titleOn .g-view canvas{left:24%;width:76%;cursor:default}
 body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gArmC{visibility:hidden}
 #gTitle .tbox{position:absolute;left:72px;top:50%;transform:translateY(-50%);width:min(440px,calc(100% - 48px))}
@@ -92,15 +92,17 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
   // ── 부품 수치 → 전투 계산 단위 ──
+  const isSh = n => !!BY[n] && BY[n].family === '방패', gunsOf = r => r.weps.filter(w => !isSh(w.name)), shLast = r => { r.weps.sort((a, b) => isSh(a.name) - isSh(b.name)); };   // 방패는 무기 자리를 하나 쓰지만 쏘지 않으므로 목록 맨 뒤에 둠(무기 번호와 전투 계산의 총 번호를 맞춤)
+  const qOf = (r, i) => r.weps[i] && isSh(r.weps[i].name) ? 4 : i ? 4 + i : 2;   // 무기 번호 → 부위 번호(assembly-3d.html DSLOT)
   const TPL = { 소구경: '말벌', 대구경: '대포', 근접: '검', 화학: '부식포' };
-  for (const p of P3.list) if (p.part === 'weapon') {
+  for (const p of P3.list) if (p.part === 'weapon' && p.family !== '방패') {
     const st = p.stats, fam = p.family;
     const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...SIM.C.weapons[TPL[fam]] };
     const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
     if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; }
     else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; }
     else w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
-    if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; }
+    if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; if (p.std) Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
     SIM.C.weapons[p.name] = w;
   }
   // v0.3 머리 성향 칩(docs/COMBAT-ACTION.md 8-1): 기본값은 머리 성향에서
@@ -110,9 +112,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const codeLegs = t => t === '캐터필러' ? '캐터필러' : '이족';
   const starsOf = r => [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].reduce((s, n) => s + (BY[n] ? BY[n].star : 0), 0);
   function buildOf(r) {
-    const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type];
-    return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: r.weps.map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
-      shield: null, shields: 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: tl.area,
+    const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type], sh = r.weps.find(w => isSh(w.name)), ss = sh && BY[sh.name].stats;   // 방패: 맞는 면적의 44%를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
+    return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
+      shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - ss.맞는면적_몫)), ss.맞는면적_몫] : tl.area,
       headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
@@ -218,13 +220,13 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   function wMove(e) {
     const gn = robot && robot.guns[wdrag.i], r = S.team[S.cur], w = r.weps[wdrag.i]; if (!gn || !w) return;
     if (!wdrag.on) { if (Math.hypot(e.clientX - wdrag.x, e.clientY - wdrag.y) < 8) return; wdrag.on = true; wdrag.z = gn.g.getWorldPosition(new T.Vector3()).project(cam).z; offTag.firstChild.src = thumbOf(w.name); }
-    const over = document.elementFromPoint(e.clientX, e.clientY) === cv, own = o => { const q = slotOf(o); return q != null && q !== (wdrag.i ? 4 + wdrag.i : 2); };
+    const over = document.elementFromPoint(e.clientX, e.clientY) === cv, own = o => { const q = slotOf(o); return q != null && q !== qOf(r, wdrag.i); };
     const h = over && hitOf(e, o => slotOf(o) === 0), par = gn.g.parent; par.updateMatrixWorld(true);
     if (h) { const p = par.worldToLocal(h.point.clone()), n = h.face.normal.clone().transformDirection(h.object.matrixWorld).transformDirection(new T.Matrix4().copy(par.matrixWorld).invert()).normalize();
       wdrag.at = { p: p.toArray().map(x => +x.toFixed(4)), n: n.toArray().map(x => +x.toFixed(4)), rot: 0 }; gn.g.position.copy(p).addScaledVector(n, .15); }
     else { const q = ndc(e); wdrag.at = null; gn.g.position.copy(par.worldToLocal(new T.Vector3(q.x, q.y, wdrag.z).unproject(cam))); }
     wdrag.off = !h && !(over && hitOf(e, own));   // 머리·하체 위는 '밖'이 아님: 놓으면 제자리로
-    const last = r.weps.length < 2, z = UZ();
+    const last = !isSh(w.name) && gunsOf(r).length < 2, z = UZ();
     offTag.className = 'on' + (wdrag.off ? last ? ' no' : ' off' : '') + (over ? '' : ' far'); document.body.classList.toggle('gOffOn', wdrag.off && !last);
     offTag.lastChild.textContent = h ? '여기로 옮겨 달기' : !wdrag.off ? '놓으면 제자리로' : last ? '마지막 무기라 뗄 수 없어요' : '여기 놓으면 떼어 냄';
     offTag.style.transform = `translate(${Math.min(innerWidth / z - offTag.offsetWidth - 8, Math.max(8, e.clientX / z - offTag.offsetWidth / 2))}px,${Math.max(8, e.clientY / z - offTag.offsetHeight - 26)}px)`;
@@ -232,9 +234,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   cv.addEventListener('pointerdown', e => {
     if (wdrag) return;
     cv.setPointerCapture(e.pointerId); auto = false;
-    const gunHit = (dx, dy) => hitOf({ clientX: e.clientX + dx, clientY: e.clientY + dy }, o => { const q = slotOf(o); return q === 2 || q >= 5; });
+    const gunHit = (dx, dy) => hitOf({ clientX: e.clientX + dx, clientY: e.clientY + dy }, o => { const q = slotOf(o); return q === 2 || q >= 4; });
     let h = gunHit(0, 0); if (!h && e.pointerType === 'touch') for (const [x, y] of [[-14, 0], [14, 0], [0, -14], [0, 14]]) if (h = gunHit(x, y)) break;   // 손가락은 굵어서 조금 빗나가도 잡힘
-    if (h) { const q = slotOf(h.object); wdrag = { i: q === 2 ? 0 : q - 4, at: null, id: e.pointerId, x: e.clientX, y: e.clientY }; cv.style.cursor = 'grabbing'; return; }
+    if (h) { const q = slotOf(h.object); wdrag = { i: q === 2 ? 0 : q === 4 ? S.team[S.cur].weps.findIndex(w => isSh(w.name)) : q - 4, at: null, id: e.pointerId, x: e.clientX, y: e.clientY }; cv.style.cursor = 'grabbing'; return; }
     pts.set(e.pointerId, [e.clientX, e.clientY]);
   });
   cv.addEventListener('touchstart', e => { if (wdrag) e.preventDefault(); }, { passive: false });   // 무기를 잡았을 때만 화면 밀기를 막음(다른 곳은 그대로 스크롤)
@@ -244,7 +246,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   const up = e => {
     pts.delete(e.pointerId); if (!wdrag || e.pointerId !== wdrag.id) return;
     const d = wdrag, r = S.team[S.cur], w = r.weps[d.i]; wEnd(); if (!d.on) return;
-    if (e.type === 'pointerup' && w) { if (d.at) { w.at = d.at; save(); SND3('asm.clamp'); } else if (d.off && r.weps.length > 1) { r.weps.splice(d.i, 1); save(); SND3('asm.bolt'); } }
+    if (e.type === 'pointerup' && w) { if (d.at) { w.at = d.at; save(); SND3('asm.clamp'); } else if (d.off && (isSh(w.name) || gunsOf(r).length > 1)) { r.weps.splice(d.i, 1); save(); SND3('asm.bolt'); } }
     shown = null; renderAll();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -569,7 +571,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
