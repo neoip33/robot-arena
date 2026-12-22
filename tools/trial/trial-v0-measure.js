@@ -15,21 +15,22 @@ const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이�
 function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = C.legs[L.type];
   return { legs: L.type, body: B.type, weapon: r.weps[0], weapons: r.weps.map(n => ({ key: n, grade: 3, ammo: '철갑탄' })), ammo: '철갑탄', shield: null, shields: 0, extra: 0,
     headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, area: tl.area, headHitMul: .49,   // garage.js HEAD_AREA(체험판 머리 70% 크기)   // garage.js HEAD_AREA(체험판 머리 70% 크기)
-    legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },
+    legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },
     bodyStat: { wt: B.stats.무게, hp: +process.env.BODY_HP || B.stats.내구도, armor: B.stats.정면_유효_mm }, headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } }; }
 // 부품 이름이 바뀌어도 돌도록 std.json에서 종류로 찾음(이름은 garage.js와 같음)
 const pick = (part, type) => (std.find(p => p.part === part && (!type || p.type === type)) || {}).name;
 const SB = pick('body'), SC = pick('weapon', '대구경포'), SM = pick('weapon', '소구경포'), LB = pick('legs', '이족'), LT = pick('legs', '캐터필러'), HL = pick('head', '저격수'), HA = pick('head', '돌격대장');
 const R_ = (legs, head, ...weps) => ({ legs, body: SB, head, weps }), G_ = (g, r) => Object.assign(r, { grade: g });
 const W_ = r => Object.assign(r, { worn: .6 });   // garage.js 판1 순찰조: 낡아서 바디 60%로 출격
-const ENEMY = { 판1: [W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LB, HL, SC)))], 판2: [R_(LT, HA, SC), R_(LT, HL, SC, SM), G_(1, R_(LT, HA, SC, SC))],
+const ENEMY = { 판1: [W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LB, HL, SC, SC)))], 판2: [R_(LT, HA, SC), R_(LT, HL, SC, SM), G_(1, R_(LT, HA, SC, SC))],
   판3: [R_(LT, HA, SM, SM), R_(LB, HA, SM, SM), G_(5, R_(LT, HL, SC, SM))] };
-const TEAM = { '추천 첫 조립(말벌·토치카·파수꾼)': [R_(LB, HA, SM), R_(LT, HA, SC), R_(LB, HL, SM)], '빠른 셋(이족 다총열 2·장갑)': [0, 0, 0].map(() => R_(LB, HA, SM, SM)),
+const TEAM = { '추천 첫 조립(말벌·토치카·파수꾼)': [R_(LB, HA, SM, SM), R_(LT, HA, SC, SM), R_(LB, HL, SC, SM)], '예전 추천(무기 1개씩)': [R_(LB, HA, SM), R_(LT, HA, SC), R_(LB, HL, SM)], '빠른 셋(이족 다총열 2·장갑)': [0, 0, 0].map(() => R_(LB, HA, SM, SM)),
   '캐터 포+다총열 앞장 + 이족 다총열 2 둘': [R_(LT, HA, SC, SM), R_(LB, HA, SM, SM), R_(LB, HA, SM, SM)], '중포대(캐터 포 2 ×3)': [0, 0, 0].map(() => R_(LT, HA, SC, SC)),
-  '하중 실수(이족 포 ×3)': [0, 0, 0].map(() => R_(LB, HL, SC)),
+  '이족 포 1문 ×3': [0, 0, 0].map(() => R_(LB, HL, SC)),
   // 처음 하는 사람이 고를 법한 조립: 좋아 보이는 1대를 셋 복사 / 다 달기 욕심(과적) / 무기 하나씩 섞기
   '첫인상: 말벌 셋 복사(이족 다총열 장갑)': [0, 0, 0].map(() => R_(LB, HA, SM)),
-  '첫인상: 욕심(이족 포+다총열 렌즈 ×3, 과적)': [0, 0, 0].map(() => R_(LB, HL, SC, SM)),
+  '첫인상: 이족 포+다총열 렌즈 ×3': [0, 0, 0].map(() => R_(LB, HL, SC, SM)),
+  '하중 실수(이족 포 2문 ×3)': [0, 0, 0].map(() => R_(LB, HL, SC, SC)),
   '첫인상: 섞기(캐터 포+다총열 장갑 ×3)': [0, 0, 0].map(() => R_(LT, HA, SC, SM)) };
 const BONUS = { 없음: () => {}, 특수탄: b => { for (const w of b.weapons) { const k = C.weapons[w.key].kind; w.ammo = k === '대구경' ? '지연작약탄' : '초경심탄'; } b.ammo = b.weapons[0].ammo; },
   제압칩: b => { b.chip = '무기'; }, 지휘모듈: (b, i) => { if (i === 0) b.headGrade = 5; } };
