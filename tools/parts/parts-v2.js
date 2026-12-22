@@ -8,7 +8,7 @@ const readJson = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
 function rulesV2() { // 지금 규칙 위에 공학 표를 얹은 설정
   const R = E.loadRules(), C = readJson('config/parts-v2.json');
-  for (const [k, v] of Object.entries(C.덮어쓰기.하체_적재_등급)) R.밸런스.하체[k].적재_등급 = v;
+  for (const [p, v] of Object.entries(C.덮어쓰기)) { const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], R)[last] = v; }
   R.공학 = C.공학; return R;
 }
 const lineOf = p => (/^화학/.test(p.type) ? '화학' : p.type.replace('포', ''));
@@ -34,6 +34,12 @@ function boneDia(type, load) { // 누르는 힘과 휘는 힘을 함께 버티�
 const trackWidth = (load, own, len) => (load + own) * 500 * G / 90e3 / 2 / (len * 0.85 * WB) / WB; // 접지압 90kPa
 
 const r = (x, n = 2) => +x.toFixed(n);
+// 버티는 정도 = 넘어지는 데 필요한 에너지 ÷ 한 발이 주는 흔들림 에너지. 1보다 작으면 가만히 서서 쏠 때 넘어짐
+function recoilMargin(C, legType, massT, lin, kNs) {
+  const h = C.반동.무게중심_높이_m[legType] * lin, a = C.반동.받침_반길이_m[legType] * lin, m = massT * 1000;
+  const tip = m * G * (Math.hypot(h, a) - h), spin = (kNs * 1000 * 1.22 * h) ** 2 / (2 * 1.22 * m * h * h); // 무기 높이·회전 관성 = 무게중심 높이의 1.22배로 어림
+  return tip / spin;
+}
 const LOW = '판 1겹, 용접·볼트 자국, 배관 노출, 표시등 1~2개', MID = '판 2겹, 배관은 덮개 안, 가는 청록 발광 줄 1~2개', HIGH = '판 3겹(계단식 끝), 틈으로 뼈대와 굵은 청록 발광 홈';
 const tierText = s => (s <= 1.5 ? LOW : s <= 3.5 ? MID : HIGH);
 
@@ -51,7 +57,7 @@ function loadLooks() {
 }
 
 function build() {
-  const R = rulesV2(), M = readJson('config/parts-v2.json').모양, V = R.공학, look = loadLooks(), rows = [];
+  const R = rulesV2(), C = readJson('config/parts-v2.json'), M = C.모양, V = R.공학, look = loadLooks(), rows = [];
   const parts = readJson('robot-parts.json').parts, U = M.단위_m;
   const base = { legs: { type: '이족', star: 2.5 }, body: { type: '표준', star: 2.5 }, head: { style: '유격대', star: 2.5 }, weapons: [{ line: '소구경', star: 2.5 }] };
   const dims = (d, w, h, l) => ({ 폭: r(d[0] * w), 높이: r(d[1] * h), 길이: r(d[2] * l) });
@@ -81,7 +87,7 @@ function build() {
       o.유형 = p.style; o.무게 = r(b.weight, 1); o.길이배율 = r(e.lin); o.면적배율 = r(e.lin ** 2);
       o.크기 = dims(M.무기_폭높이길이[w.line + (w.kind ? '_' + w.kind : '')], e.lin * y[0], e.lin * y[0], e.lin * y[1]); o.피탄면적 = area(o.크기, 0.7);
       o.장갑_mm = b.armMM; if (w.kind) { o.손 = w.kind; o.무장팔 = w.kind === '양손' ? 2 : 1; }
-      o.피해 = r(b.dmg, 1); o.발사간격 = r(b.cd); o.관통_mm = b.penMM ? r(b.penMM, 0) : null; o.사거리 = r(b.range, 0); o.탄수 = b.mag || null; o.재장전초 = r(b.reload, 1); o.내구도 = r(b.max, 0);
+      o.피해 = r(b.dmg, 1); o.발사간격 = r(b.cd); o.관통_mm = b.penMM ? r(b.penMM, 0) : null; o.사거리 = r(b.range, 0); o.탄수 = b.mag || null; o.재장전초 = r(b.reload, 1); o.반동_kNs = r(C.반동.한발_kNs[w.line + (w.kind ? '_' + w.kind : '')] * e.weight / E.engWeapon(R, V, { ...w, star: 2.5 }).weight * R.무기유형[p.style][0], 2); o.내구도 = r(b.max, 0);
     }
     Object.assign(o, lk, { 등급표현: tierText(p.star) }); rows.push(o);
   }
@@ -106,10 +112,23 @@ function designDoc(rows, title, stars) {
     '## 무기', '', '근접 무기의 크기와 무게는 무장 팔 모듈까지 포함합니다(한손 = 팔 1개, 양손 = 팔 2개).', '', T(['등급', '이름', '계열·유형', '크기', '피탄 면적', '무게', '장갑 mm', '생김새 요청'], P('무기').map(o => [o.등급, o.이름, `${o.종류}${o.손 ? '·' + o.손 : ''}·${o.유형}`, dim(o), ar(o), o.무게, o.장갑_mm, lk(o)])), '',
     '## 방패 (옆 결합 자리)', '', T(['등급', '크기(폭×높이×두께)', '정면 면적', '무게', '두께 mm', '생김새 요청'], P('방패').map(o => [o.등급, dim(o), ar(o), o.무게, o.장갑_mm, o.생김새])), ''].join('\n');
 }
+function combatDoc(rows) {
+  const C = readJson('config/parts-v2.json'), S = x => rows.filter(o => o.부위 === x).sort((a, b) => a.등급 - b.등급 || a.종류.localeCompare(b.종류)), n = x => x ?? '-';
+  const two = [0.5, 2.5, 5].map(s => E.lerpStar(C.공학.무기_무게배율, s, 0, E.loadRules()));
+  const rec = ['이족', '4족', '캐터필러'].map(t => { const V = C.공학.하체, L = C.덮어쓰기['밸런스.하체.' + t + '.적재_등급']; return [t, ...[0.5, 2.5, 5].map((s, i) => { const load = E.lerpStar(L, s, 0, E.loadRules()), k = load / V.기준_적재[t]; return r(recoilMargin(C, t, (load + C.모양.하체_자체무게[t] * k) * 0.5, Math.cbrt(k), C.반동.한발_kNs.대구경 * two[i] / two[1]), 1); })]; });
+  return ['# 전투 수치 전체표 (정식판 제안)', '', '자동 생성 파일입니다. 숫자는 `config/parts-v2.json`에서 고칩니다. 모두 무작위 옵션이 없는 중간값입니다.', '',
+    '## 하체', '', T(['등급', '이름', '종류·형상', '허용 하중', '속도', '횡이동', '밀림 저항', '내구도', '장갑 mm', '면적 배율'], S('하체').map(o => [o.등급, o.이름, `${o.종류}·${o.형상}`, o.허용하중, o.속도, o.횡이동, o.밀림저항, o.내구도, o.장갑_mm, o.면적배율])), '',
+    '## 바디', '', T(['등급', '이름', '종류·배치', '무게', '내구도', '장갑 앞/옆/뒤 mm', '경사 넣은 정면 mm', '면적 배율'], S('바디').map(o => [o.등급, o.이름, `${o.종류}·${o.장갑배치}`, o.무게, o.내구도, `${o.장갑_mm.정면}/${o.장갑_mm.측면}/${o.장갑_mm.후면}`, o.정면유효_mm, o.면적배율])), '',
+    '## 머리', '', T(['등급', '이름', '성향', '무게', '내구도', '장갑 mm', '레이더', '명중', '면적 배율'], S('머리').map(o => [o.등급, o.이름, o.종류, o.무게, o.내구도, o.장갑_mm, o.레이더, o.명중, o.면적배율])), '',
+    '## 무기', '', '미사일의 탄 수는 한 번에 쏘는 발 수입니다. 화학무기는 장갑을 무시해서 관통 칸이 비어 있습니다.', '', T(['등급', '이름', '계열·유형', '피해', '발사 간격', '관통 mm', '사거리', '탄 수', '재장전 초', '반동 kN·s', '무게', '내구도'], S('무기').map(o => [o.등급, o.이름, `${o.종류}${o.손 ? '·' + o.손 : ''}·${o.유형}`, o.피해, o.발사간격, n(o.관통_mm), o.사거리, n(o.탄수), o.재장전초 || '-', o.반동_kNs, o.무게, o.내구도])), '',
+    '## 방패', '', T(['등급', '무게', '내구도(표준 바디)', '두께 mm', '면적 배율'], S('방패').map(o => [o.등급, o.무게, o.내구도, o.장갑_mm, o.면적배율])), '',
+    '## 대구경 한 발을 서서 쏠 때 버티는 정도', '', '허용 하중을 가득 채운 기체 기준입니다. 1보다 작으면 넘어집니다.', '', T(['하체', '0.5성', '2.5성', '5성'], rec), ''].join('\n');
+}
 module.exports = { rulesV2, build, legSpec, bodySpec, headSpec, weaponSpec, boneDia };
 if (require.main === module) {
   const rows = build(), dir = path.join(ROOT, 'docs', 'parts-v2'); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'parts-v2.json'), '[\n' + rows.map(x => JSON.stringify(x)).join(',\n') + '\n]\n');
   for (const [f, t, s] of [['design-0.5-1.5', '0.5~1.5성', [0.5, 1, 1.5]], ['design-2-3', '2~3성', [2, 2.5, 3]], ['design-3.5-5', '3.5~5성', [3.5, 4, 4.5, 5]]]) fs.writeFileSync(path.join(dir, f + '.md'), designDoc(rows, t, s));
+  fs.writeFileSync(path.join(dir, 'combat.md'), combatDoc(rows));
   console.log('부품', rows.length, '개 →', path.relative(ROOT, dir));
 }
