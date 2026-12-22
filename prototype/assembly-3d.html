@@ -298,7 +298,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module">
 'use strict';
 import * as SK from './sockets.js';
-import {patchMaterial as teamPaint3} from './team-paint.js';   // 편 구분 도색(모델링 스레드, 셰이더로 남색 칠 영역만 상대 검붉은색)
+import {patchMaterial as teamPaint3} from './team-paint.js';import {listPlates,popPlate,restorePlate} from './armor-break.js';   // 편 구분 도색(모델링 스레드, 셰이더로 남색 칠 영역만 상대 검붉은색)
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
 const SIZE={head:1.32,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
@@ -1274,12 +1274,24 @@ function glbOff3(R,G,vScale=1){if(!G||G.chunk||!G.g.parent)return;const g=G.g;g.
  g.parent.remove(g);g.position.set(0,0,0);g.quaternion.identity();g.scale.set(1,1,1);ch.add(g);ch.traverse(o=>o.layers.set(L3));B3.scene.add(ch);
  const C=hitKick3(R,G,ch,vScale);chunkAdd3(C);G.chunk=C}
 function glbBack3(R,G){if(!G||!G.chunk)return;chunkDel3(G.chunk);const ch=G.chunk.m;B3.scene.remove(ch);B3.chunks=B3.chunks.filter(c=>c!==G.chunk);ch.remove(G.g);G.g.position.copy(G.pos);G.g.quaternion.copy(G.quat);G.g.scale.copy(G.scl);G.g.traverse(o=>o.layers.enableAll());G.host.add(G.g);G.chunk=null}
+// 장갑판 떼기(기준 부품만: GLB에 armor_ 노드가 있음): 파손 1단계에 절반, 완파에 나머지가 물리로 튕겨 나감. 수리하면 다시 붙음
+function platesOff3(R,G,all){const L=listPlates(G.g);G.plateN=G.plateN||L.length;const n=all?L.length:Math.max(0,L.length-Math.floor(G.plateN/2));G.g.updateMatrixWorld(true);
+ L.sort((a,b)=>b.getWorldPosition(new T.Vector3()).z-a.getWorldPosition(new T.Vector3()).z);   // 카메라 쪽 판부터(보이는 쪽이 떨어져야 파손이 읽힘)
+ for(const p of L.slice(0,n))(G.off=G.off||[]).push(nodeOff3(R,G,p,5,1.7,14))}
+// 모델 속 노드 하나를 통째로 떼어 물리 조각으로 날림 / 되돌림
+function nodeOff3(R,G,p,mass,kick,spin){const ch=new T.Group();new T.Box3().setFromObject(p).getCenter(ch.position);B3.scene.add(ch);popPlate(p,B3.scene);ch.attach(p);ch.traverse(o=>o.layers.set(L3));
+ const C=hitKick3(R,G,ch,1.3);C.v.multiplyScalar(kick);C.r.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(spin);C.mass=mass;chunkAdd3(C);return[p,C]}
+function nodeBack3([p,C]){chunkDel3(C);restorePlate(p);p.traverse(o=>o.layers.enableAll());B3.scene.remove(C.m);B3.chunks=B3.chunks.filter(c=>c!==C)}
+function platesBack3(G){(G.off||[]).forEach(nodeBack3);G.off=null}
+// 기준 하체 완파: 이족은 카메라 쪽 무릎 아래가 통째로 떨어져 한 다리로 버팀, 캐터필러는 남은 장갑판이 모두 떨어짐(차체는 그대로)
+function stdLegBreak3(R,G){const K=['knee_L','knee_R'].map(n=>G.g.getObjectByName(n)).filter(Boolean),z=o=>o.getWorldPosition(new T.Vector3()).z;if(K.length)G.legOff=nodeOff3(R,G,K.sort((a,b)=>z(b)-z(a))[0],14,3.2,9)}
 function glbDamage3(R,q,l,was){const G=R.glb&&R.glb[q];if(!G)return;
+ if(l>was)platesOff3(R,G,l===2);else if(l===0)platesBack3(G);
  if(l>=1&&!G.dark){G.dark=1;for(const[m]of G.cols){m.color.multiplyScalar(.5);m.roughness=Math.min(1,m.roughness+.3)}}
  if(l===0&&G.dark){G.dark=0;for(const[m,c,r]of G.cols){m.color.copy(c);m.roughness=r}}
  // 완파: 머리·무기는 모델이 떨어져 나감. 하체는 떼면 몸이 뜨므로 모델을 남기고 더 시커멓게 + 금속 파편만 튐. 옛 코드 도형은 다시 보이지 않게 함
- if(l===2&&was<2){if(q===1){G.wreck=1;legBreak3(R,G);shards3(R,G,6)}else glbOff3(R,G)}
- if(l<2&&was===2){if(q===1){if(G.wreck){G.wreck=0;legFix3(G)}}else glbBack3(R,G)}}
+ if(l===2&&was<2){if(q===1){G.wreck=1;P3.by[G.name]&&P3.by[G.name].std?stdLegBreak3(R,G):legBreak3(R,G);shards3(R,G,6)}else glbOff3(R,G)}
+ if(l<2&&was===2){if(q===1){if(G.wreck){G.wreck=0;if(G.legOff){nodeBack3(G.legOff);G.legOff=null}legFix3(G)}}else glbBack3(R,G)}}
 // 하체 완파: Tripo 하체 모델을 카메라 쪽 절반(앞다리·한쪽 궤도)과 나머지로 갈라, 그 절반만 Tripo 조각 그대로 떨어져 나감(어제 기체 시안의 '조각 떨어짐'과 같은 방식)
 function legBreak3(R,G){G.g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(G.g),cz=bx.getCenter(new T.Vector3()).z,v=new T.Vector3(),sub=(g,idx)=>{const n=new T.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(idx);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return n};
  const meshes=[];G.g.traverse(o=>{if(o.isMesh&&!o.userData.outline&&o.geometry.index)meshes.push(o)});const off=[];G.split=[];
