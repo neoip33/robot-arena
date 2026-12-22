@@ -1,5 +1,5 @@
 // 체험판(?slice=1) 실제 값으로 서울 3판을 다시 잼: prototype/garage.js 의 무기 변환·buildOf·ENEMIES·BONUS 를 그대로 옮김, 서울 도심 엄폐물(city-korea-layout.json) 사용.
-// node tools/trial/trial-v0-measure.js [판 수=150] [조작 ai|none|hands|perfect] [bonus]   환경 변수: MAP=seoul(청계천 80×24), BODY_HP=280(바디 내구 시험), QUICK=0(예전 느린 첫 패턴)
+// node tools/trial/trial-v0-measure.js [판 수=150] [조작 ai|none|hands|perfect|good(AIM=1일 때)] [bonus]   환경 변수: MAP=seoul(청계천 80×24), BODY_HP=280(바디 내구 시험), QUICK=0(예전 느린 첫 패턴)
 // 3대 전멸전: 진 기체는 교체, 이긴 기체는 남은 내구도로 계속. 정비(수리)는 하지 않음 → 사람이 수리를 잘 쓰면 조금 더 높게 나옴.
 const path = require('path'), fs = require('fs'), R = p => path.join(__dirname, '..', '..', p);
 const SIM = require(R('prototype/battle-sim.js')), C = SIM.C;
@@ -36,12 +36,14 @@ const BONUS = { 없음: () => {}, 특수탄: b => { for (const w of b.weapons) {
   제압칩: b => { b.chip = '무기'; }, 지휘모듈: (b, i) => { if (i === 0) b.headGrade = 5; } };
 // 우리 쪽 조작: ai = 머리 AI가 명령(기본), none = 명령을 전혀 안 씀(궁극기만 AI), hands = 손 놓기(명령도 궁극기도 안 누름, 실제 게임에서 아무것도 안 누른 것과 같음), perfect = 예고가 뜨면 원이 다 줄어드는 순간(PERFECT)에만 맞는 버튼
 let MODE = 'ai';
+const AIM = process.env.AIM === '1', KIT = process.env.KIT ? process.env.KIT.split(',') : null;   // AIM=1: 새 조작(부위·탄종 골라 쏘기, 궁극기·명령 없음). KIT=ap,he,emp: 내가 가진 탄종
 function myOrders(s) { const a = s.A, b = s.B, f = a.fore;
+  if (AIM) { s.aimMode = { A: MODE === 'hands' || MODE === 'none' ? 'off' : MODE === 'perfect' ? 'perfect' : MODE === 'good' ? 'good' : null }; return SIM.aiOrders(s, 'A'); }
   if (MODE === 'ai') return SIM.aiOrders(s, 'A');
   if (MODE === 'hands') return;   // 게임은 내 궁극기를 직접 눌러야 발동(assembly-3d.html은 B만 aiOrders)
   const keep = a.ordersLeft; a.ordersLeft = 0; SIM.aiOrders(s, 'A'); a.ordersLeft = keep;   // 궁극기만 AI에게 맡김
   if (MODE === 'perfect' && f && f.shown && f.ok && b.pat.ph && !b.pat.countered && Math.abs(s.time - f.act) <= f.win * .5) SIM.order(s, 'A', f.counter[0]); }
-function duel(a, b, ha, hb, seed) { const s = SIM.create(a, b, seed, { map: MAPK, ult: true, quick: process.env.QUICK !== '0' });
+function duel(a, b, ha, hb, seed) { const s = SIM.create(a, b, seed, { map: MAPK, ult: !AIM, quick: process.env.QUICK !== '0', aim: AIM, aimKit: KIT, aimKitB: process.env.KITB ? process.env.KITB.split(',') : null });
   if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
   while (!s.over) { myOrders(s); SIM.aiOrders(s, 'B'); SIM.step(s); } return s; }
 function match(TA, TB, seed) { let i = 0, j = 0, ha = null, hb = TB[0] && TB[0].worn ? { body: TB[0].bodyStat.hp * TB[0].worn } : null, t = 0, r = 0;

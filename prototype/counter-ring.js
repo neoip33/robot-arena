@@ -70,6 +70,7 @@
       else if (pend) { const p = pend; pend = null; if (!S.over) say(...p); }
       for (; ev < S.events.length; ev++) {
         const e = S.events[ev];
+        if (window.AIM) continue;   // 새 조작에서는 예고 고리와 반격 판정이 없음
         if (e.type === 'forecast' && e.who === 'A') { stop(); if (S.A.ordersLeft > 0) { cur = { act: e.act, until: e.until, win: e.win, lead: Math.max(.1, e.lead), key: e.counter[0], hint: hints++ < CFG.hintMax }; } }
         else if (e.type === 'counter' && e.who === 'A') { stop(); judge(e); }
         else if (e.type === 'patEnd' && e.who === 'B') stop();
