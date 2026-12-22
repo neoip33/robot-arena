@@ -94,7 +94,7 @@ export function sliceGarage(X) {
     const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>${star}성</em></b>`, ...extra }); };
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
     pt('head', R.glb[3], `관제 모듈 · ${H.type} 성향`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
-    r.weps.forEach((w, i) => pt('w' + i, R.glb[i ? 4 + i : 2], `${SLOT_KO[i]} 무기 · ${w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
+    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${SLOT_KO[i]} · 방패` : `${SLOT_KO[i]} 무기 · ${w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
     const e = r.weps.length < 2 && (R.slotAt || [])[r.weps.length]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${SLOT_KO[r.weps.length]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
     $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
@@ -120,8 +120,10 @@ export function sliceGarage(X) {
   const clone = r => ({ ...r, weps: r.weps.map(w => ({ ...w })) });
   function put(r, p, at) {   // at: 바꿀 무기 번호(없으면 빈 자리에 추가, 자리가 없으면 첫 무기와 교체). 돌려주는 값 = 손맛 연출
     if (p.part !== 'weapon') { r[p.part] = p.name; return { kind: p.part }; }
-    if (at == null && r.weps.length < 4) { r.weps.push({ name: p.name, ammo: '철갑탄' }); return { kind: 'w', i: r.weps.length - 1 }; }
-    r.weps[at || 0] = { name: p.name, ammo: '철갑탄' }; return { kind: 'w', i: at || 0 };
+    const sh = X.isSh(p.name), N = { name: p.name, ammo: '철갑탄' };
+    if (sh) { const o = r.weps.findIndex(w => X.isSh(w.name)); if (o >= 0) return { kind: 'w', i: o }; if (at != null && X.gunsOf(r).length < 2) at = null; }   // 방패는 하나, 쏠 무기는 하나 남김
+    if (at == null && r.weps.length < 4) r.weps.push(N); else r.weps[at || 0] = N;
+    X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N) };
   }
   async function equip(p, at) {
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
@@ -140,7 +142,7 @@ export function sliceGarage(X) {
     legs: p => [['속도', p.stats.속도], ['적재', p.stats.적재], ['내구도', p.stats.내구도]],
     body: p => [['정면 장갑', p.stats.정면_유효_mm, 'mm'], ['옆 장갑', p.stats.측면_mm, 'mm'], ['내구도', p.stats.내구도]],
     head: p => [['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]],
-    weapon: p => [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
+    weapon: p => X.isSh(p.name) ? [['막는 피해', p.stats.막는_비율 * 100, '%'], ['막는 각도', p.stats.정면각_도 * 2, '°'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]] : [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
   const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
@@ -161,12 +163,12 @@ export function sliceGarage(X) {
     const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
     for (const p of ps) {
       const on = has(p), s = sel === p.name, c = document.createElement('div'); c.className = 'g-pc' + (on ? ' on' : '') + (s ? ' sel' : ''); c.tabIndex = 0; c.dataset.part = p.name;
-      const at = r.weps.map((w, i) => w.name === p.name ? SLOT_KO[i] : '').filter(Boolean), base = p === cur ? null : ROWS[ptab](cur);
+      const at = r.weps.map((w, i) => w.name === p.name ? SLOT_KO[i] : '').filter(Boolean), base = p === cur || X.isSh(p.name) ? null : ROWS[ptab](cur);
       let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const d = base ? f1(val - base[i][1]) : 0; return `<div class="r">${k}<b>${val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (s && (!on || ptab === 'weapon')) { const n = clone(r), at1 = bestAt(r, p); put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 == null ? '붙이면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${l.tot} / ${l.load}</b></div>`; }
       c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>${p.star}성</em></h4><div class="ty">${typeOf(p)}</div>${rows}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
-      if (s && ptab === 'weapon') { const b1 = bestAt(r, p), add = () => { if (r.weps.length < 4) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
+      if (s && ptab === 'weapon' && !(on && X.isSh(p.name))) { const b1 = bestAt(r, p), add = () => { if (r.weps.length < 4) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
       else if (s && !on) btn('장착', 'eq', () => equip(p));
       const pick = () => { if (performance.now() - noClick < 60) return; if (sel !== p.name) { sel = p.name; X.snd('supply.hover'); list(ptab); } };
       c.onclick = pick; c.onkeydown = e => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pick(); } };
