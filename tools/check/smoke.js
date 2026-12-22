@@ -345,6 +345,13 @@ async function aimFlow(page, errs, tag) {
   a = await press(); if (!a || a.bad || !a.slow) { if (!errs.length) errs.push('약점 타격: 두 번째 원을 못 누름'); return; }
   const r = await page.evaluate(() => { const S = RA.B3.S, n = S.events.length; dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true })); return { slow: AIM3.slow, now: S.events.slice(n).map(e => e.type) }; });
   if (r.slow) errs.push('약점 타격: 탄을 골라도 슬로우가 안 풀림');
+  // 고폭이 장갑판을 떼어 낸 뒤에도 부위 위치에 떨어진 조각이 섞이지 않아야 함(섞이면 조준 원이 로봇 밖으로 밀려남)
+  const stray = await page.evaluate(async () => {
+    const b = RA.B3, R = b.R.B; for (const part of ['body', 'head', 'legs']) b.S.events.push({ type: 'ammoFx', t: b.S.time, who: 'B', part, ammo: 'he', fx: 'blast', dur: 0 });
+    await new Promise(r => setTimeout(r, 2500)); const on = o => { for (; o; o = o.parent) if (o === R.root) return true; return false; };
+    return Object.entries(R.slotCache).filter(([, a]) => a.some(o => !on(o))).map(x => x[0]);
+  });
+  if (stray.length) errs.push('약점 타격: 떨어진 조각이 부위 위치 계산에 남음(부위 ' + stray.join(',') + ')');
   if (!(await page.waitForFunction(() => RA.B3.S.events.some(e => e.type === 'shot' && e.aim && e.who === 'A'), null, { timeout: 20000 }).then(() => true, () => false))) errs.push('약점 타격: 1번 탄을 골라도 발사가 안 됨');
 }
 

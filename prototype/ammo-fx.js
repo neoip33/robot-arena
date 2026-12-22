@@ -119,7 +119,7 @@ void main() {`;
   function plates(R, p, n) {
     const L = []; for (const q in R.glb || {}) { const G = R.glb[q]; if (!G || G.chunk) continue; const all = kit.listPlates(G.g); if (all.length) G.plateN = G.plateN || all.length; for (const o of all) L.push({ G, o, d: o.getWorldPosition(V(0, 0, 0)).distanceTo(p) - (o.getWorldPosition(V(0, 0, 0)).z > R.mirror.position.z ? .5 : 0) }) }
     L.sort((a, b) => a.d - b.d); for (const { G, o } of L.slice(0, n)) {
-      const at = new T.Box3().setFromObject(o).getCenter(V(0, 0, 0)), off = kit.nodeOff3(R, G, o, 5, 1.2, 16); (G.off = G.off || []).push(off);
+      const at = new T.Box3().setFromObject(o).getCenter(V(0, 0, 0)), off = kit.nodeOff3(R, G, o, 5, 1.2, 16); (G.off = G.off || []).push(off); R.slotCache = {};   // 떼어 낸 판이 부위 위치 계산(partPoint)에 남으면 조준 원과 탄이 날아가는 조각을 따라감
       const b = off[1].body, d = at.sub(R.mirror.position.clone().setY(at.y - .5)).normalize(); if (b) b.velocity.set(d.x * 5 + rnd() * 2, 5 + Math.random() * 2.5, Math.max(1, d.z * 4) + Math.random())
     }
   }
