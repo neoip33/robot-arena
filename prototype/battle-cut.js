@@ -6,6 +6,7 @@
     gate: { close: 320, open: 420, giveUp: 45000 },          // 출격 문 닫힘·열림(ms), 이만큼 지나도 전투가 안 열리면 문을 치움
     entry: { front: 5.3, y: .85, z: 3.2, push: .12, tilt: .1 }, // 등장 카메라: 기체 앞쪽 옆·무릎 높이에서 올려다봄(3D 칸). 등 뒤에는 두지 않음(윤호 지적)
     slow: { kill: [1.3, 1.85, .35], final: [2, 2.8, .3] },    // 큰 폭발 직후 느린 화면 [시작, 끝, 배율]
+    again: { entry: 1.15, round: [.95, .5], kill: [.5, 2.25], final: 4.8 }, // 같은 경기 두 번째부터 짧게(감사 지시문 2번): 등장 끝 · ROUND 끝과 글자 바뀌는 때 · 파괴 시작과 끝(폭발은 1.3 그대로). 처음 한 번은 원래 길이. final = 승리 장면 전체(글자 뒤 1.3초 + 결과 창까지 1.1초)
     text: { round: .7, kill: 1.45, final: 3.5, lose: 2.5 } };
   const css = `
 #b3d.slice .ords,#b3d.slice .bot,#b3d.slice #b3rnd{transition:opacity .22s}
@@ -167,15 +168,18 @@
       if (c && c.k === 'final' && ov) { last = ov; lastB = b; } return ov || (b.result && lastB === b ? last : null); },
     tick(b) {
       const el = document.getElementById('b3d'), c = b.cine, M = b.M;
+      if (c && M && !c.fired.cutLen) { c.fired.cutLen = 1; const G = CFG.again, n = b.cutN || (b.cutN = {}), k = c.k; n[k] = (n[k] || 0) + 1;
+        if (c.k === 'final' && c.won) c.dur = G.final;
+        if (n[k] > 1) { if (c.k === 'entry') c.dur = G.entry; else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
       if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
       if (b !== b0) { b0 = b; clear(); el.classList.remove('cutLose'); requestAnimationFrame(() => requestAnimationFrame(gateOpen)); }
       if (c && (c.k === 'kill' || c.k === 'final') && !c.fired.cutClean) { c.fired.cutClean = 1; b.FX = []; b.hc = null; }   // 계산이 멈춘 동안 탄 줄기와 약점 확대창이 허공에 굳어 있던 것 치움
       // 탐조등 빛기둥은 가까이서 보면 주황 판이 기체를 덮으므로 컷 동안 숨김(map-kit.js beamMat의 값으로 찾음, 맵이 도형을 합쳐서 이름이 없음)
       if (b.map && !b.mapBeams) { b.mapBeams = []; b.scene.traverse(o => { if (o.isMesh && o.material.transparent && o.material.opacity === .16 && o.material.side === window.THREE.DoubleSide && o.material.blending === window.THREE.AdditiveBlending) b.mapBeams.push(o); }); }
       if (b.mapBeams) { const hide = !!(c && /^(entry|kill|final|ult)$/.test(c.k)); if (hide !== b.beamHid) { b.beamHid = hide; for (const o of b.mapBeams) o.visible = !hide; } }
-      el.classList.toggle('cutting', !!(c && !(c.k === 'round' && c.t > CFG.text.round) || b.result));
+      el.classList.toggle('cutting', !!(c && !(c.k === 'round' && c.t > (c.go || CFG.text.round)) || b.result));
       if (c && c.k === 'round') {
-        if (c.t < CFG.text.round) { const last = left(M.my) === 1 && left(M.en) === 1; show('r' + M.round, 'ROUND ' + M.round, WHITE, (last ? '마지막 대결 · ' : '') + `${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`, 'cutUp'); }
+        if (c.t < (c.go || CFG.text.round)) { const last = left(M.my) === 1 && left(M.en) === 1; show('r' + M.round, 'ROUND ' + M.round, WHITE, (last ? '마지막 대결 · ' : '') + `${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`, 'cutUp'); }
         else show('go' + M.round, '전투 개시', GOLD, '', 'cutUp');
       } else if (c && c.k === 'kill' && c.t >= CFG.text.kill) {
         killText(b, c);

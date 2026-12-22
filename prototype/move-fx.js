@@ -12,7 +12,7 @@ const CFG={
  dash:{lean:.34,sink:.16,len:1.15,streak:70},          // 기울기(라디안), 내려앉음, 불꽃 길이, 초당 빛줄기 수
  hop:{lean:.16,tuck:.55,len:1.35},                     // 도약: 다리 접는 양, 불꽃 길이
  land:{sink:.34,t:.42,sparks:34,shake:[.1,.1]},        // 착지: 주저앉는 깊이·시간, 스파크 수, 흔들림
- drag:{sink:.42,lean:.2,per:1.15,push:.1,sparks:26},   // 다리 끌기: 한 번 미는 주기(초)
+ drag:{sink:.42,lean:.32,per:1.15,push:.1,stump:.62,foot:.14,sparks:26},   // 다리 끌기: 한 번 미는 주기(초)
  track:{k:70,c:9,acc:.02,fire:1.5,max:.13},            // 차체 출렁임: 용수철·감쇠·가속 반응·포 반동
  quad:{lean:.13,sink:.1},
  max:260};                                             // 빛줄기·스파크 상한
@@ -66,11 +66,18 @@ function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=B.boost;
 function drag(R,B,m,dt,lean){const C=CFG.drag,g=R.mirror.position,v=Math.hypot(B.vx||0,B.vy||0),go=B.moving&&!B.dead&&!F.b.S.over;
  m.dg=Math.min(1,m.dg+dt*2.5);const f=(m.ph=(m.ph+(go?dt/C.per:0))%1),e=f<.35?Math.sin(f/.35*Math.PI/2):Math.cos((f-.35)/.65*Math.PI/2);   // 0~.35 밀기, 나머지 끌려가며 늘어짐
  const d=v>.05?V(B.vx/v,0,B.vy/v):V(Math.cos(B.hL),0,Math.sin(B.hL)),sd=Math.cos(B.hT)<0?-1:1;
- g.y-=(C.sink-(go?.1*e:0))*m.dg;lean.addScaledVector(d,(C.lean+(go?.1*e:0))*m.dg);R.mirror.rotation.y=sd*.12*m.dg;   // 부러진 쪽으로 틀어짐
+ if(!R.legJ)g.y-=(C.sink-(go?.1*e:0))*m.dg;m.go=go;lean.addScaledVector(d,(C.lean+(go?.1*e:0))*m.dg);R.mirror.rotation.y=sd*.12*m.dg;   // 부러진 쪽으로 틀어짐
  if(go){g.addScaledVector(d,C.push*(e-.5));lean.x-=d.z*.09*e;lean.z+=d.x*.09*e;   // 밀 때마다 옆으로 기우뚱(허리 rotation.z는 매 화면 0으로 돌아오지 않아 더하면 쌓임)
-  if(R.legJ)for(const s of['L','R']){R.legJ['hip_'+s].o.rotation.z+=(e-.4)*.5;if(R.legJ['knee_'+s])R.legJ['knee_'+s].o.rotation.z-=e*.35}
   if(Math.random()<dt*C.sparks*(.35+e))line(V(g.x-d.x*.35+rnd(-.15,.15),.06,g.z-d.z*.35+rnd(-.15,.15)),V(-d.x*rnd(1.5,4.5)+rnd(-1,1),rnd(.6,2.4),-d.z*rnd(1.5,4.5)+rnd(-1,1)),{life:rnd(.18,.4),w:.024,len:.06,g:12,col:OR});
   if(Math.random()<dt*7)puff(V(g.x-d.x*.5,.12,g.z-d.z*.5),V(-d.x*.8,.3,-d.z*.8),rnd(.1,.16),.7,{pal:1,flat:.7,wide:1.3,drag:2.5,er0:.18,er1:.45,op:.6,grow:2})}}
+
+/* 끌 때 다리: 남은 다리는 굽혀 앞을 짚고 밀고, 잘린 다리는 뒤로 끌림. 그 다음 가장 낮은 곳이 땅에 닿게 몸 전체를 내림 */
+function dragLegs(R,m,go){const J=R.legJ;if(!J)return;const f=m.ph,e=f<.35?f/.35:1-(f-.35)/.65,k=m.dg;let low=9;
+ const cut=s=>{let o=J['knee_'+s]&&J['knee_'+s].o;for(;o;o=o.parent)if(o===R.mirror)return false;return true};
+ for(const s of['L','R']){const h=J['hip_'+s].o,c=cut(s);if(c)h.rotation.z-=.38*k;else{h.rotation.z+=(.8-(go?.6*e:0))*k;J['knee_'+s].o.rotation.z-=(1.25-(go?.6*e:0))*k;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z+=.45*k}}
+ R.mirror.updateMatrixWorld(true);const v=V(0,0,0);
+ for(const s of['L','R']){if(cut(s))low=Math.min(low,J['hip_'+s].o.getWorldPosition(v).y-CFG.drag.stump);else if(J['ankle_'+s])low=Math.min(low,J['ankle_'+s].o.getWorldPosition(v).y-CFG.drag.foot)}
+ if(low<9)R.mirror.position.y-=Math.max(-.3,Math.min(1.2,low))*k}
 
 function track(R,B,m,dt,lean){const C=CFG.track,vx=B.vx||0,vz=B.vy||0,ax=(vx-m.vx)/Math.max(dt,.008),az=(vz-m.vz)/Math.max(dt,.008);m.vx=vx;m.vz=vz;
  const cl=a=>Math.max(-14,Math.min(14,a));if(dt>0&&dt<.12){const n=Math.ceil(dt/.012),h=dt/n;   // 잘게 나눠 풀어 느린 화면에서도 튀지 않게
@@ -88,14 +95,16 @@ window.MOVE3={CFG,
   if(k==='이족'){if(B.drag||B.hp.legs<=0)drag(R,B,m,dt,lean);else biped(R,B,m,dt,lean)}
   else if(k==='캐터필러')track(R,B,m,dt,lean);
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
-  R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;
+  R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
+  if(R.teamRing){const g=R.teamRing,q=R.mirror;q.updateMatrix();g.matrixAutoUpdate=false;g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
   if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2;
-   for(const q of[-1,1]){flame(V(p.x-d.x*.36,p.y+hip+.35,p.z-d.z*.36).addScaledVector(s,.34*q),ex,C.len,.2);flame(V(p.x-d.x*.12,p.y+.42,p.z-d.z*.12).addScaledVector(s,.3*q),ex,C.len*.6,.12)}
+   R.mirror.updateMatrixWorld(true);const J=R.legJ;   // 노즐은 등 뒤 좌우와 두 발목: 몸이 돌거나 기울어도 붙어 있게 관절 자리에서 바로 읽음
+   for(const q of[-1,1]){flame(R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len,.2);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6,.12)}
    if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03),len:rnd(.9,2.1),dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
  /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
  tick(b,dt){if(!ready(b))return;let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
    else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
   up(F.ln,n)},
- stats(){return F?{lines:F.L.length,flames:F.fl.count}:null}};
+ stats(){return F?{lines:F.L.length,flames:F.fl.userData.a.array.filter((v,i)=>i%4===3&&v>0).length}:null}};
 })();
