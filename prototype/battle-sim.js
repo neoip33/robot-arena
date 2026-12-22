@@ -81,6 +81,9 @@ const C = {
   corrode: { pct: [.10, .13, .16, .19, .22, .26, .30, .35, .40, .50], cells: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], hold: 6, regen: .05 },   // 화학 등급별 약화%·칸 수, 6초 뒤 초당 5%p 회복
   orders: { uses: 3, dur: 4 },
   // v0.3 (docs/COMBAT-ACTION.md 8장): 머리 성향 칩·패턴 분석 카운터·경직·궁극기 게이지와 조합 궁극기. 숫자는 제안
+  // 감사 지시 1번(2026-12-22): 목표 거리에서도 계속 돎. orbit=최고 속도의 몇 배로 채울지, flip=초당 도는 방향 바꿀 확률(캐터필러 flipT),
+  // reverse=캐터필러 후진 속도 배율, block·blockR=막혀서 기대한 걸음의 blockR 배도 못 간 시간이 block초 넘으면 방향 바꿈, patSlow=빈틈·재장전 예고 때 속도(예전 .5), 엄폐: hide초 숨었다가 peekOut m 옆으로 나와 쏘고(최대 peek초, 나온 자리에선 peekStay초) 다시 숨음
+  move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, hide: .9, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: 0 },
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
     pat: { every: [7, 9], first: [3.5, 5.5], tell: 2, gap: 2.5, mag: 2, rush: 1, rushV: 13, rushDmg: 2, burst: 1.5, retreat: 2 },
@@ -446,8 +449,8 @@ function stepBot(S, a, b, aw, bw, dt) {
       else { const dm = (w.kind === '근접' ? w.dmg : C.weapons.박치기.dmg * 2) * C.v03.pat.rushDmg; ev.res = 'pen'; ev.part = damagePart(S, b, 'body', dm, bw, 1.5, 1); ev.dmg = dm; a.st.dealt += dm; stagger(S, b, bw, '돌진 충돌'); } }
     return; }
   if (a.ultCharge > 0) { a.ultCharge -= dt; a.vx = a.vy = 0; a.moving = false; a.hT = turnTo(a.hT, angTo(a, b), Math.PI * dt); if (a.ultCharge <= 0) ultHit(S, aw); return; }   // 조준 포격: 1.5초 동안 서서 조준
-  const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? 0 : C.v03.legBroken) : 1, stop = a.t.leg > 0 ? 0 : 1;
-  const bm = C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (pk === 'gap' || pk === 'mag' ? .5 : 1);
+  const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? C.move.bipedDrag : C.v03.legBroken) : 1, stop = a.t.leg > 0 ? 0 : 1;   // 이족 완파 = 다리를 끌며 느리게(윤호 2026-12-22 결정, 예전 0)
+  const bm = C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (pk === 'gap' || pk === 'mag' ? C.move.patSlow : 1);
   const toE = angTo(a, b), away = toE + Math.PI;
   // 어디로 갈지(목표 지점) 고르기
   let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
@@ -470,26 +473,68 @@ function stepBot(S, a, b, aw, bw, dt) {
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
   // 서울 도심: 긴급 회피 명령·재장전·내 재장전 틈·밀릴 때는 가까운 엄폐물 뒤(상대 쪽에서 선이 막히는 자리)로 들어감
   if ((S.map === 'city' || S.map === 'seoul') && !meleeMe && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; } }
+  // 엄폐 되풀이: 숨기 → 옆으로 나와 쏘기 → 다시 숨기. 한자리에 오래 서 있지 않음(감사 지시 1번)
+  if (mode === '엄폐') { const M = C.move;
+    if (a.peekT > 0) { a.peekT -= dt; const pa = toE + Math.PI / 2 * a.zdir; gx += Math.cos(pa) * M.peekOut; gy += Math.sin(pa) * M.peekOut; mode = '엄폐 사격';
+      if (Math.hypot(gx - a.x, gy - a.y) < .8) a.peekT = Math.min(a.peekT, M.peekStay); }
+    else { const pa = toE + Math.PI / 2; const sw = Math.sin(S.time * M.swayW + (a.dir > 0 ? 0 : 1.7)) * M.sway; gx += Math.cos(pa) * sw; gy += Math.sin(pa) * sw; }   // 숨은 동안에도 엄폐물 뒤에서 좌우로 자리를 바꿈
+    if (!(a.peekT > 0) && Math.hypot(gx - a.x, gy - a.y) < 1.2 + M.sway) { a.hideT = (a.hideT || 0) + dt; if (a.hideT > M.hide) { a.hideT = 0; a.peekT = M.peek; if (S.R() < .5) a.zdir *= -1; } } }
+  else { a.hideT = 0; a.peekT = 0; }
   a.mode = mode;
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
   // 속도 = 목표 쪽 + 옆걸음(회피)
-  let vx = 0, vy = 0; const gd = Math.hypot(gx - a.x, gy - a.y);
-  if (gd > .6) { vx = (gx - a.x) / gd * spd; vy = (gy - a.y) / gd * spd; }
+  let vx = 0, vy = 0; const gd = Math.hypot(gx - a.x, gy - a.y), tracked = a.b.legs === '캐터필러';
+  if (gd > .6) { const sl = mode === '거리' ? Math.min(1, gd / C.move.ease) : 1; vx = (gx - a.x) / gd * spd * sl; vy = (gy - a.y) / gd * spd * sl; }   // 목표 거리 근처에선 앞뒤로 덜컥거리지 않게 부드럽게 줄임
   if (mode === '거리' || mode === '돌기' || a.order === '피해라') {
     const st = a.L.strafe * bm * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
-    vx += Math.cos(pa) * st; vy += Math.sin(pa) * st;
-    if ((a.y < 1.6 && Math.sin(pa) < 0) || (a.y > C.depth - 1.6 && Math.sin(pa) > 0) || S.R() < dt * .25) a.zdir *= -1; }
+    vx += Math.cos(pa) * st; vy += Math.sin(pa) * st; }
+  // 목표 거리에 닿아도 서지 않음: 모자란 속도만큼 상대 둘레를 도는 방향(원)으로 채움. 숨은 동안·붙기·돌진은 빼고
+  // 상대 몸에 닿아 있으면 안쪽으로 미는 힘은 버림(맞닿아 밀기만 하면 제자리). 남은 속도는 아래에서 옆으로 도는 데 씀
+  const touch = d < minGap(a, b) + .6;
+  if (touch) { const ux = Math.cos(toE), uy = Math.sin(toE), dot = vx * ux + vy * uy; if (dot > 0) { vx -= dot * ux; vy -= dot * uy; } }
+  if (mode !== '엄폐' && (mode !== '붙기' || touch) && spd > 0) { const M = C.move, want = spd * (tracked ? M.orbitT : M.orbit), cur = Math.hypot(vx, vy);
+    if (cur < want) { const pa = toE + Math.PI / 2 * a.zdir, add = Math.sqrt(Math.max(0, want * want - cur * cur));
+      // 도는 원을 그리면서 거리도 바로잡음: 멀면 안쪽, 가까우면 바깥쪽으로 살짝 기울임
+      const rk = touch ? -.3 : Math.max(-.5, Math.min(.5, (d - pref) / 4));
+      vx += (Math.cos(pa) * Math.sqrt(1 - rk * rk) + Math.cos(toE) * rk) * add; vy += (Math.sin(pa) * Math.sqrt(1 - rk * rk) + Math.sin(toE) * rk) * add; } }
+  { const pa = toE + Math.PI / 2 * a.zdir, ex = a.x + Math.cos(pa) * 2.5, ey = a.y + Math.sin(pa) * 2.5;   // 벽·끝에 닿을 쪽이면, 그리고 가끔 도는 방향을 바꿈(캐터필러는 덜 자주)
+    if (a.flipCD > 0) a.flipCD -= dt;   // 바로 다시 뒤집어 제자리에서 떨지 않게 잠깐 기다림
+    else if (ey < 1.2 || ey > C.depth - 1.2 || ex < 1.2 || ex > C.arena - 1.2 || a.blockT > C.move.block || S.R() < dt * (tracked ? C.move.flipT : C.move.flip)) { a.zdir *= -1; a.flipCD = C.move.flipCD; a.blockT = 0; } }
+  // 엄폐물 모서리에 끼었으면(막힌 시간이 쌓이면) 잠깐 옆으로 비켜 돌아감
+  if (a.blockT >= C.move.blockWin && !(a.detourT > 0)) { a.detourT = C.move.detour; a.detourS = S.R() < .5 ? 1 : -1; a.blockT = 0; }
+  if (a.detourT > 0) { a.detourT -= dt; const r = C.move.detourA * a.detourS, c = Math.cos(r), sn = Math.sin(r), m = Math.max(Math.hypot(vx, vy), spd * .8), n = Math.hypot(vx, vy) || 1;
+    const ux = vx / n, uy = vy / n; vx = (ux * c - uy * sn) * m; vy = (ux * sn + uy * c) * m; }
   // 하체는 움직이는 방향으로 돌고(하체 회전 속도), 캐터필러는 돌아가는 동안 느림
   const vm = Math.hypot(vx, vy);
-  if (vm > .2) { a.hL = turnTo(a.hL, Math.atan2(vy, vx), a.L.turn * Math.PI / 180 * dt);
-    const off = Math.abs(wrap(Math.atan2(vy, vx) - a.hL)); const k = a.b.legs === '캐터필러' ? Math.max(.15, Math.cos(off)) : Math.max(.6, Math.cos(off / 2));
-    vx *= k; vy *= k; }
+  if (vm > .2) { const va = Math.atan2(vy, vx);
+    // 캐터필러는 옆걸음 대신 차체를 가는 방향으로 돌려 호를 그림. 뒤쪽이 더 가까우면 후진(조금 느림). 포탑(몸통)은 따로 상대를 겨눔
+    const ao = Math.abs(wrap(va - a.hL)), want = tracked && (a.rev ? ao > Math.PI * .4 : ao > Math.PI * .6);
+    if (want !== !!a.rev) { a.revT = (a.revT || 0) + dt; if (a.revT > C.move.revHold) { a.rev = want; a.revT = 0; } } else a.revT = 0;   // 전진·후진은 잠깐 이어질 때만 바꿈(앞뒤로 떨지 않게)
+    const rev = tracked && !!a.rev; const hd = rev ? va + Math.PI : va;
+    a.hL = turnTo(a.hL, hd, a.L.turn * Math.PI / 180 * dt);
+    const off = Math.abs(wrap(hd - a.hL));
+    if (tracked) { // 캐터필러: 차체가 향한 쪽(후진이면 뒤쪽)으로만 달리며 도는 동안 호를 그림. 많이 틀어져 있으면 그만큼 느림
+      const k = Math.max(C.move.arcMin, Math.cos(off)) * (rev ? C.move.reverse : 1), m = Math.hypot(vx, vy) * k, ha = a.hL + (rev ? Math.PI : 0);
+      vx = Math.cos(ha) * m; vy = Math.sin(ha) * m; }
+    else { const k = Math.max(.6, Math.cos(off / 2)); vx *= k; vy *= k; } }
+  // 경기장 끝 벽을 향하는 성분은 버리고 같은 빠르기로 벽을 따라 미끄러짐(벽에 대고 밀며 서 있지 않게)
+  { const m0 = Math.hypot(vx, vy); if (m0 > .2) { if ((a.x < 1.6 && vx < 0) || (a.x > C.arena - 1.6 && vx > 0)) vx = 0; if ((a.y < 1.6 && vy < 0) || (a.y > C.depth - 1.6 && vy > 0)) vy = 0;
+    const m1 = Math.hypot(vx, vy); if (m1 > .05 && m1 < m0) { vx *= m0 / m1; vy *= m0 / m1; } } }
   // 몸통은 하체와 따로 상대를 향해 돔(바디 무게·머리 통제에 따라). 도망치면서 뒤로 쏠 수 있음
   a.hT = turnTo(a.hT, toE, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
-  a.vx = vx; a.vy = vy;
+  a.vx = vx; a.vy = vy; const ox0 = a.x, oy0 = a.y;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
   const md = minGap(a, b), nd = dist(a, b); if (nd < md) { a.x = Math.max(1, Math.min(C.arena - 1, a.x - Math.cos(toE) * (md - nd))); a.y = Math.max(1, Math.min(C.depth - 1, a.y - Math.sin(toE) * (md - nd))); }
-  solveCovers(S, a);   // 상대와 떨어지기 뒤에 엄폐물 밀어내기(순서가 반대면 상대에게 밀려 차·건물 안으로 다시 들어갔음)
+    solveCovers(S, a);   // 상대와 떨어지기 뒤에 엄폐물 밀어내기(순서가 반대면 상대에게 밀려 차·건물 안으로 다시 들어갔음)
+  { const qx = a.x, qy = a.y; // 엄폐물 면에 막혔으면 밀려난 방향(면의 법선)과 직각으로, 못 간 만큼 면을 따라 미끄러짐
+    const nx = qx - (ox0 + vx * dt), ny = qy - (oy0 + vy * dt), nn = Math.hypot(nx, ny);
+    if (nn > 1e-3 && vm > .2) { let tx = -ny / nn, ty = nx / nn; if (tx * vx + ty * vy < 0) { tx = -tx; ty = -ty; } const left = Math.min(nn, vm * dt);
+      a.x = Math.max(1, Math.min(C.arena - 1, a.x + tx * left)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + ty * left)); solveCovers(S, a); } }
+  // 엄폐물·상대에 막혀 제자리 걸음이면 막힌 시간을 셈 → 다음 걸음에 도는 방향을 바꿈
+  // (한 걸음씩 보면 모서리에서 앞뒤로 떨며 움직인 것처럼 보이므로 0.5초 동안 실제로 옮겨 간 거리로 봄)
+  const an = a.anc || (a.anc = { x: a.x, y: a.y, t: 0, e: 0 }); an.t += dt; an.e += vm * dt;
+  if (an.t >= C.move.blockWin) { const moved = Math.hypot(a.x - an.x, a.y - an.y);
+    a.blockT = an.e > .4 && moved < an.e * C.move.blockR ? (a.blockT || 0) + an.t : 0; a.anc = { x: a.x, y: a.y, t: 0, e: 0 }; }
   a.moving = vm > .3;
   const strafe = vm;
   if (a.ld.self > 0 && (a.moving || strafe > 0) && a.hp.legs > 0) { const sd = a.max.legs * a.ld.self * dt * (a.moving ? 1 : .5); a.hp.legs = Math.max(0, a.hp.legs - sd); a.st.selfDmg += sd; }
