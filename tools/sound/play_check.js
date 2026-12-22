@@ -1,5 +1,5 @@
 /* 체험판 소리 점검: 사람 귀 대신, 한 판을 자동으로 돌리며 "언제 무슨 소리가 실제로 울렸는지" 적고 같은 소리를 파일로 다시 만듦
- 쓰기: node tools/sound/play_check.js [나올 폴더] [--fast] [--part=1|2]
+ 쓰기: node tools/sound/play_check.js [나올 폴더] [--fast] [--part=1|2|3]  (3 = 판3 보스 승리와 엔딩만)
    (판1 쪽과 판2 쪽을 따로 동시에 돌리면 빠름. --part 없이 부르면 둘을 동시에 돌려 하나로 이어 붙임)
    → log.json(재생 기록표) · mix.wav(게임과 같은 음량·겹침으로 만든 소리) · 요약은 화면에 출력
  방법: 화면 시계를 가짜 시계로 바꿔 1/60초씩 넘기고(기계가 느려도 실제 빠르기와 같은 소리), 3D 그리기는 끔.
@@ -74,7 +74,7 @@ function inject() {
   const br = await require('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await (await br.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); pg.setDefaultTimeout(120000);
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('response', r => { if (r.status() >= 400 && /sounds/.test(r.url())) errs.push('파일 없음 ' + r.url()); });
   await pg.addInitScript(inject); await pg.clock.install({ time: 0 });
-  await pg.goto(url); if (PART === 2) { await pg.waitForFunction(() => window.__garageReady); await pg.evaluate(() => document.querySelector('#gStart').click()); await pg.evaluate(() => { const k = 'robotArena.sliceTeam.v2', s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, cleared: 1, enemy: '판2' })); }); await pg.reload(); } await pg.waitForFunction(() => window.__garageReady && !document.querySelector('#gGo').disabled);
+  await pg.goto(url); if (PART > 1) { await pg.waitForFunction(() => window.__garageReady); await pg.evaluate(() => document.querySelector('#gStart').click()); await pg.evaluate(PART => { const k = 'robotArena.sliceTeam.v2', s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, cleared: PART - 1, enemy: '판' + PART })); }, PART); await pg.reload(); } await pg.waitForFunction(() => window.__garageReady && !document.querySelector('#gGo').disabled);
   await pg.evaluate(() => { window.__nodraw = true; }); await pg.clock.pauseAt(await pg.evaluate(() => Date.now() + 1500));
   const mark = k => { console.log(k); return pg.evaluate(k => __snd.mark(k), k); }, ev = f => pg.evaluate(f);
   // 초 단위로 시계를 넘김. 파일 받기는 진짜 시간이 걸리므로 넘길 때마다 조금 쉼
@@ -87,7 +87,7 @@ function inject() {
     for (let i = 0; i < 4; i++) { await mark('부품 칸 ' + (i + 1)); await click(`#gPT button:nth-child(${i + 1})`); await run(1); if (await pg.locator('#gList .g-pc:not(.on)').count()) { await click('#gList .g-pc:not(.on) h4'); await run(1); if (await pg.locator('#gList .eq').count()) await click('#gList .eq'); await run(1.5); } }
     await pg.evaluate(() => { for (const b of document.querySelectorAll('#gTabs button')) if (/1호/.test(b.textContent)) b.dataset.t = 1; });
     await pg.evaluate(b => __blueprint.set(b), bp0);
-  } else { await click('#gPick'); await run(.3); await click('#gPicks button:nth-child(2)'); await run(3); }
+  } else { await click('#gPick'); await run(.3); await click('#gPicks button:nth-child(' + PART + ')'); await run(3); }
   const battle = async (name, auto, weak) => {
     await mark(name + ' 전투'); await ev(auto === 'win' ? () => { window.__auto = 'win'; } : () => { window.__auto = 'lose'; }); let ok = false;
     for (let i = 0; i < 600 && !ok; i++) { await run(.25); ok = await ev(() => !!(RA.B3 && RA.B3.S)); if (!ok && await pg.locator('#gOver button').count()) await pg.evaluate(() => document.querySelector('#gOver button').click()); await new Promise(r => setTimeout(r, 200)); }
@@ -102,6 +102,7 @@ function inject() {
     if (PART === 1) { await click('#gGo'); await battle('판1', 'win', FAST ? 8 : 25); await run(14);
       await pg.mouse.move(...await at('#b3end [data-b]')); await run(.5); await click('#b3end [data-b]'); await run(1.5);
       await mark('정찰'); await click('#b3end [data-a=next]'); await run(5); }
+    else if (PART === 3) { await click('#gGo'); await battle('판3', 'win', FAST ? 8 : 20); await run(20); }
     else { await click('#gGo'); await battle('판2', 'lose', FAST ? 8 : 20); await run(6); await mark('격납고로'); await click('#b3end [data-a=garage]'); await run(5); }
   } catch (e) { fail = e; console.log('중단:', e.message); await pg.screenshot({ path: path.join(OUT, 'fail.png') }).catch(() => {}); }
   const t1 = await ev(() => performance.now() / 1000), log = (await ev(() => __snd.ev)).map(e => ({ ...e, t: +(e.t - t0).toFixed(2) }));
