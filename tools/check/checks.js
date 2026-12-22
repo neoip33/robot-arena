@@ -121,6 +121,30 @@ check('3D 데모 전투 계산(battle-sim.js)', () => {
   return `${n}판`;
 });
 
+// 5b. 전투 v0.3: 머리 등급별 명령 횟수·패턴 예고/카운터·머리 성향 칩·편중 장착 반동·대구경 후폭풍
+check('3D 데모 전투 v0.3 — 명령 횟수·예고/카운터·성향 칩·반동/후폭풍', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js'));
+  const a = { legs: '이족', body: '경량', weapon: '말벌', ammo: '철갑탄', shield: null };
+  const b = { legs: '캐터필러', body: '중장갑', weapon: '대포', ammo: '철갑탄', shield: null };
+  for (const [g, n] of [[1, 2], [3, 3], [5, 4]]) { const c = S.create({ ...a, headGrade: g }, { ...b, headGrade: 3 }, 1, { ult: true }); must(c.A.ordersLeft === n, `머리 ${g}성 명령 횟수 ${c.A.ordersLeft}(기대 ${n})`); }
+  // 예고·카운터: 3판 돌려서 tell·counter 이벤트가 나오는지
+  let tells = 0, couters = 0;
+  for (const s of [3, 17, 29]) { const r = S.run({ ...a, headGrade: 5 }, { ...b, headGrade: 5 }, s * 7919, { ult: true });
+    must(['A', 'B'].includes(r.winner), `v0.3 경기 승자 이상: ${r.winner}`); tells += r.events.filter(e => e.type === 'tell').length; couters += r.events.filter(e => e.type === 'counter').length; }
+  must(tells > 0, 'v0.3 예고(tell) 이벤트가 한 번도 안 나옴'); must(couters > 0, 'v0.3 카운터(counter) 이벤트가 한 번도 안 나옴');
+  // 성향 칩: 돌격은 가깝게, 카이팅은 멀게 서는지(선호 거리 계산 확인 — 전투가 끝까지 도는지만 검사)
+  for (const chip of ['무기', '하체', '카이팅', '돌격']) { const r = S.run({ ...a, chip }, { ...b, chip: '카이팅' }, 5, { ult: true }); must(['A', 'B'].includes(r.winner), `칩 ${chip} 경기 승자 이상`); }
+  // 편중 장착 연사 반동 열기
+  const cr = S.create({ ...a, body: '표준', mountOff: 1 }, { ...a, body: '표준' }, 5, { ult: false }); let maxHeat = 0;
+  for (let i = 0; i < 600 && !cr.over; i++) { S.aiOrders(cr, 'B'); S.step(cr); maxHeat = Math.max(maxHeat, cr.A.recoilHeat || 0); }
+  must(maxHeat > .5, `편중 장착 연사 반동 열기가 안 오름: ${maxHeat}`);
+  // 대구경 후폭풍: 벽을 등지고 쏘면 자체 피해 이벤트
+  const cb = S.create({ legs: '4족', body: '표준', weapon: '대포', weapons: [{ key: '대포', grade: 3, ammo: '철갑탄' }], ammo: '철갑탄', headGrade: 3 }, { ...b, body: '표준' }, 5, { ult: false });
+  for (let i = 0; i < 600 && !cb.over; i++) { S.aiOrders(cb, 'B'); S.step(cb); }
+  const bb = cb.events.filter(e => e.type === 'backblast' && e.who === 'A').length; must(bb > 0, '벽을 등진 대구경 후폭풍 이벤트가 없음');
+  return `예고 ${tells}회 · 카운터 ${couters}회 · 반동 열기 최대 ${maxHeat.toFixed(2)} · 후폭풍 ${bb}회`;
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));

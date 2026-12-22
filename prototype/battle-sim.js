@@ -68,6 +68,8 @@ const C = {
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
     pat: { every: [7, 9], first: [3.5, 5.5], tell: 2, gap: 2.5, mag: 2, rush: 1, rushV: 13, rushDmg: 2, burst: 1.5, retreat: 2 },
     ultFill: 12, ultCounter: 25, wall: 2, wallPush: 3, blind: 1.5, blindAcc: .3, over: 3, overRof: 3, sigMul: 1.4, flankMul: 1.3 },
+  // 반동·후폭풍(v0.3 후속): 한쪽 편중 장착(연사 무기)은 연사할수록 명중이 떨어지고(×장착 편차·열기), 대구경·미사일은 뒤 4.5m 안이 막히면 자체 피해
+  mount: { recoilAcc: .16, heatUp: .1, heatDown: .45, backRange: 4.5, backSelf: .015, backHeavy: .5 },
   headGrade: { 1: { name: '프로그램', smart: 0, auto: false, dodge: .8, acc: -.05, guns: 1, turn: .7 }, 3: { name: '보조 판단', smart: .3, auto: true, dodge: 1, acc: .05, guns: 2, turn: 1 }, 5: { name: 'AI', smart: .7, auto: true, timing: true, dodge: 1.25, acc: .12, guns: 4, turn: 1.2 } },   // guns = 한꺼번에 쏠 수 있는 무기 수(사격 통제)
 };
 const PARTS = ['body', 'legs', 'weapon', 'head'];
@@ -114,7 +116,7 @@ function makeBot(b, x, dir, y) {
     gauge: Object.fromEntries(parts.map(k => [k, 0])), guns,
     zone: Object.fromEntries(parts.map(k => [k, Array.from({ length: C.zones }, () => ({ c: 0, t: 0, hit: 0 }))])), weakUsed: {}, ammo: w.mag, reloadT: 0, cd: 0.5,
     t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0, burn: 0, ice: 0, stag: 0, wall: 0, blind: 0, over: 0 }, order: null, orderT: 0, ordersLeft: C.v03.uses[b.headGrade || 3] || C.orders.uses, ultUsed: false, ultCharge: 0, ultG: 0, dead: false, moving: false, st,
-    chip: b.chip || null, pat: { ph: null, t: 0, next: 0 }, fore: null };
+    chip: b.chip || null, pat: { ph: null, t: 0, next: 0 }, fore: null, recoilHeat: 0, noFireT: 0, backBlast: false };
 }
 
 function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
@@ -250,7 +252,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
   S.events.push(ev);
-  if (forceMiss || R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r) * (1 - d / 100) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1)) { a.st.miss++; ev.res = 'miss'; return; }
+  const heatPen = (w.rof >= 1.5 ? (a.recoilHeat || 0) * C.mount.recoilAcc * (a.b.mountOff || 0) : 0);   // 편중 장착 반동: 연사할수록 명중 ↓
+  if (forceMiss || R() > (w.acc + brain(a).acc - C.overload.acc * a.ld.r - heatPen) * (1 - d / 100) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1)) { a.st.miss++; ev.res = 'miss'; return; }
   if (ranged) {
     // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
     const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
@@ -416,7 +419,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   // 무기마다 자기 탄창·재장전으로 따로 쏨. 무기가 다 부서지면 박치기
   const list = alive.length ? alive : [a.punch || (a.punch = { w: C.weapons.박치기, part: 'weapon', ammo: 0, reloadT: 0, cd: .5, jam: 0 })];
   // 머리 등급 = 사격 통제: 한꺼번에 쏠 수 있는 무기 수(1성 1개, 3성 2개, 5성 4개). 나머지는 앞 무기가 재장전할 때 번갈아 쏨
-  let slots = brain(a).guns;
+  let slots = brain(a).guns, firedNow = false;
   for (const g of list) {
     const gw = g.w; if (g.jam > 0) g.jam -= dt;
     if (a.t.over > 0 && g.reloadT > 0) { g.reloadT = 0; g.ammo = gw.mag; }   // 과부하 일제 사격: 재장전 무시
@@ -428,11 +431,22 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (Math.abs(wrap(toE - a.hT)) * 180 / Math.PI > (gw.kind === '근접' ? 75 : C.fireArc)) continue;   // 몸통이 아직 안 돌았으면 못 쏨
     if (d > gw.range && gw.kind === '근접') continue;
     if (d > gw.range * 2.2) continue;       // 너무 멀면 안 쏨
-    const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;   // 어느 무기가 쐈는지(그림용)
+    const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); firedNow = true; if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;   // 어느 무기가 쐈는지(그림용)
     g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1) * (a.t.burn > 0 ? .8 : 1)
       * (pk === 'burst' && !retreat ? 2 : 1) * (a.pat.ph === 'tell' && a.pat.kind === 'mag' ? 1.5 : 1) * (a.t.over > 0 ? C.v03.overRof : 1));
     if (gw.mag && a.t.over <= 0) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
   }
+  // 반동 열기: 연사 무기(rof≥1.5)가 쏘면 차오르고 쉬면 식는다
+  if (firedNow && w.rof >= 1.5) { a.recoilHeat = Math.min(1, (a.recoilHeat || 0) + C.mount.heatUp); a.noFireT = 0; }
+  else { a.noFireT = (a.noFireT || 0) + dt; if (a.noFireT > .35) a.recoilHeat = Math.max(0, (a.recoilHeat || 0) - dt * C.mount.heatDown); }
+  // 후폭풍 배기: 대구경·미사일 뒤 4.5m 안이 벽·엄개물로 막혀 있으면 자체 피해 + 경고
+  if (firedNow && (w.kind === '대구경' || w.kind === '미사일')) {
+    const bx = a.x - Math.cos(toE) * C.mount.backRange, by = a.y - Math.sin(toE) * C.mount.backRange;
+    let blocked = bx < 1 || bx > C.arena - 1 || by < 1 || by > (S.water || C.depth) - 1;
+    if (!blocked) for (const c of S.covers) { if (c.hp <= 0) continue; const ex = Math.max(0, Math.abs(bx - c.x) - (c.w || c.r * 2) / 2), ey = Math.max(0, Math.abs(by - c.y) - (c.d || c.r * 2) / 2); if (Math.hypot(ex, ey) < 1.2) { blocked = true; break; } }
+    a.backBlast = blocked;
+    if (blocked) { const sd = a.max.body * C.mount.backSelf * (w.kind === '대구경' ? C.mount.backHeavy : .25); a.hp.body = Math.max(1, a.hp.body - sd); a.st.selfDmg += sd; S.events.push({ t: S.time, type: 'backblast', who: aw, dmg: Math.max(1, Math.round(sd)) }); }
+  } else if (!firedNow) a.backBlast = false;
   const m = a.guns[0]; a.ammo = m.ammo; a.reloadT = m.reloadT;
 }
 

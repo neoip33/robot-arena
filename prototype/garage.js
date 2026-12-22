@@ -84,11 +84,11 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type];
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: r.weps.map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
       shield: null, shields: 0, extra: 0, headGrade: H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1, chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area,
-      legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]) },
+      legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
   }
-  const specOf = r => ({ legs: codeLegs(BY[r.legs].type), body: BY[r.body].type, head: 1, equip: r.weps.map(w => ({ key: w.name, at: w.at || null })), parts: { legs: r.legs, body: r.body, head: r.head } });
+  const specOf = r => ({ legs: codeLegs(BY[r.legs].type), body: BY[r.body].type, head: 1, equip: r.weps.map(w => ({ key: w.name, at: w.at || null })), parts: { legs: r.legs, body: r.body, head: r.head }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
   const R_ = (legs, body, head, ...weps) => ({ legs, body, head, weps: weps.map(n => ({ name: n, ammo: '철갑탄' })) });
   const DEF = [R_('랩터', '두정갑', '도깨비', '석궁'), R_('눈사태', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷')];
   const ENEMIES = {
