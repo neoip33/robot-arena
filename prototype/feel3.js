@@ -17,7 +17,7 @@ const CFG={
  rim:{col:0xd8ecff,k:.8,pow:2.2},              // 기체 윤곽 빛(림 라이트): 해질녘 배경에서 기체가 어두운 덩어리로 묻히지 않게. 편 색 없이 흰빛만
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
  chance:{per:.4,edge:0xffe08a,glow:0xffb040,em:.55,out:.03,max:24}, // 약점 찬스(TRIAL-v0 7-2, UI-SPEC 3장): 0.4초 주기 호박색 깜빡임. 테두리 두께 .03(부위 크기 대비), 빛 세기 .55
- pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.3,look:.22,cool:3,coolLight:6}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격 때 맞은 쪽으로 30% 다가갔다 돌아옴(3초에 한 번까지)
+ pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.22,look:.45,cool:3,coolLight:6}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격 때 맞은 쪽으로 22% 다가가며 시선을 45% 돌렸다 돌아옴(3초에 한 번까지)
  puffMax:900};
 const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0-1). 빛 번짐 문턱 아래로 약간 낮춤
  [0xdfe5ec,0xa9b4c3,0x5f6b7c,.62],   // 0 연기
@@ -181,7 +181,7 @@ window.FEEL3={CFG,
  if(F.S!==b.S){F.S=b.S;F.ev=0;F.ultF=false}const S=b.S;
   for(;F.ev<S.events.length;F.ev++){const e=S.events[F.ev];
    if(e.type==='weakChance'){chanceOn(e.who,e.part,e.dur||1.5);snd('weak.chance',{pan:pan(e.who)});continue}
-   if(e.type==='weak'&&e.chance){chanceOff();snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk)}
+   if(e.type==='weak'&&e.chance){if(F.hl)F.hl.dur=Math.min(F.hl.dur,F.hl.t+.6);snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk)}
    if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop;snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);if(F.far){F.Z=null;pullTo(p,0)}}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}

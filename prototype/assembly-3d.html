@@ -1667,7 +1667,7 @@ const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','�
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
  if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- if(ok){el.className='on ok';el.innerHTML=`COUNTER<small>반격 사격 · 궁극기 +25%</small>`;tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ if(ok){el.className='on ok';{const pf=e.grade==='perfect';el.innerHTML=`${pf?'PERFECT COUNTER':'COUNTER'}<small>반격 사격 · 궁극기 +${pf?SIM.C.v03.ultCounter:SIM.C.v03.ultGood}%${pf?' · 약점 노출':''}</small>`};tell3.tm=setTimeout(()=>{el.className=''},1600);return}
  const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>추천: ${e.counter.map(c=>ORD_KO[c]||c).join(' / ')}</small>`;
  document.querySelectorAll('[data-o3]').forEach(b=>{if(e.counter.includes(b.dataset.o3))b.classList.add('cue3')});
  tell3.tm=setTimeout(()=>tell3(null),Math.max(800,(e.until-B3.S.time)*1000/(B3.speed||1)))}
