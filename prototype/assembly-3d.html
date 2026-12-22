@@ -2055,7 +2055,7 @@ function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w
  g.font='600 19px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle='#eef6fc';g.fillText(r.name,tx,y+22);g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='#f2b134';g.fillText(`${'★'.repeat(Math.min(5,Math.round(st/3)||0))}  ${st}성 · ${R.spec.legs}·${R.spec.body}`,tx,y+40);g.textAlign='center';g.globalAlpha=1;window.__plateBox={x0:x,x1:x+pw,y0:y,y1:y+48}}
 function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/360),full=(SIM.C.arena/2+4.5)*SC3;let hw=full,cx=0;const ty=asp>1.6?2.2:1.7;
  {const [xa]=w3(S.A.x,S.A.y),[xb]=w3(S.B.x,S.B.y),dx=Math.abs(xa-xb);   // 두 기체 거리에 따라 당기고 밂(폰 세로는 원래 숫자, PC는 feel3.js 숫자)
-  hw=asp<1.1?Math.min(full,Math.max(3.4,dx/2+2.2)):window.FEEL3?FEEL3.follow(dx,full):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2))}
+  hw=asp<1.1?Math.min(full,Math.max(3.4,dx/2+2.2)):window.FEEL3?FEEL3.follow(dx,full,asp):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2))}
  const d=hw/(tv*asp)+.8,el=15*Math.PI/180;return{hw,cx,ty,tv,asp,pos:new T.Vector3(cx,ty+Math.sin(el)*d,Math.cos(el)*d),look:new T.Vector3(cx,ty,0)}}
 // 연출 카메라가 건물·엄폐물 속으로 들어가지 않게: 보는 곳→카메라 사이를 막는 상자가 있으면 그 앞으로 당기고, 너무 가까우면 상자 위로 올림
 function camBoxes3(){const b=B3;if(b.camBox&&b.t-b.camBoxT<.5)return b.camBox;const out=[];

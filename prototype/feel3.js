@@ -13,7 +13,7 @@ const CFG={
  hitstop:.06,                                   // 부위 파괴·약점 히트스톱(초)
  zoom:{in:.06,hold:.22,out:.4,dolly:.12,look:.1},// 살짝 줌인: 카메라가 맞은 곳 쪽으로 거리의 12% 다가가고 시선을 10% 옮김(쏜 쪽이 화면 밖으로 나가지 않게)
  shake:{fire:[.08,.07],hit:[.08,.1],brk:[.1,.13]},// [길이(초), 세기(3D 칸, 로봇 키 약 3.3칸)]
- cam:{margin:3.4,min:5.2},                       // PC 추적 카메라: 반폭 = 두 기체 거리/2 + margin, 최소 min
+ cam:{margin:2.4,robotH:3.4,frac:.45},           // PC 추적 카메라: 가까우면 기체 키가 화면 높이의 45%(디자인 전투화면 시안), 멀어지면 두 기체 + 여백 2.4칸이 들어오게 당겨 빠짐
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
  puffMax:900};
 const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0-1). 빛 번짐 문턱 아래로 약간 낮춤
@@ -158,8 +158,8 @@ window.FEEL3={CFG,
  pose(R,dt){const k=R.fk;if(!k)return;k.t+=dt;const c=CFG.recoil,t=k.t;let e;
   if(t<.05)e=.25*t/.05;else if(t<c.back)e=.25+.75*(t-.05)/(c.back-.05);else{const u=(t-c.back)/c.ret;if(u>=1){R.fk=null;return}e=1-u*u*(3-2*u)}
   R.bd.g.position.y-=c.sink*e;R.bd.g.rotation.x-=c.lean*e},
- /* PC 추적 카메라 숫자(stdCam3에서 씀): 두 기체 x 거리 → 반폭 */
- follow(dx,full){return Math.min(full,Math.max(CFG.cam.min,dx/2+CFG.cam.margin))},
+ /* PC 추적 카메라 숫자(stdCam3에서 씀): 두 기체 x 거리·화면 비율 → 반폭(화면 가로의 절반이 3D 몇 칸인지) */
+ follow(dx,full,asp){const c=CFG.cam,close=c.robotH/c.frac*(asp||1.78)/2;return Math.min(full,Math.max(close,dx/2+c.margin))},
  /* camera3 끝: 줌인과 미세 흔들림(위치만 옮겨 방향은 그대로) */
  cam(c,b,dt,cine,look){if(!F||F.b!==b)return;const z=cine?0:zoomK();
   if(z>0&&look){const Z=CFG.zoom,tp=F.Z.p;const L=look.clone().lerp(tp,Z.look*z);c.position.lerp(tp,Z.dolly*z);c.lookAt(L)}
