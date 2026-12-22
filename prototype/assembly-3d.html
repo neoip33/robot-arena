@@ -261,6 +261,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module">
 'use strict';
 import * as SK from './sockets.js';
+import {patchMaterial as teamPaint3} from './team-paint.js';   // 편 구분 도색(모델링 스레드, 셰이더로 남색 칠 영역만 상대 검붉은색)
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
 const SIZE={head:1.32,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
@@ -1109,18 +1110,18 @@ function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userD
 function slotBox3(R,q){const b=new T.Box3();for(const o of slotPieces(R,q))b.expandByObject(o);return b}
 const TINT3={A:[.86,.97,1.1],B:[1.12,.88,.84]};
 function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
- g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
+ g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team)teamPaint3(m,R.spec.team==='B'?'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
  for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
 // 다리 걷기: 모델이 한 덩어리라 꼭짓점을 허리 축으로 흔들어 걸음처럼 보이게 함(왼쪽·오른쪽 반대, 4족은 대각선 짝)
 function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==='4족'?.28:.42;
  G.g.traverse(o=>{if(!o.isMesh)return;const bb=o.geometry.boundingBox,fa=G.S.p.fwd,la=fa==='x'?'z':'x';const H=bb.max.y.toFixed(4),lh=Math.max(Math.abs(bb.min[la]),Math.abs(bb.max[la]));
-  const m=o.material;m.onBeforeCompile=sh=>{sh.uniforms.uSw=U;sh.vertexShader='uniform float uSw;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  const m=o.material,prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):()=>'';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.uniforms.uSw=U;sh.vertexShader='uniform float uSw;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   { float H=${H}; float f=transformed.${fa}, l=transformed.${la}, y=transformed.y;
     float w=clamp((H-y)/(H*.8),0.,1.)*smoothstep(${(lh*.05).toFixed(4)},${(lh*.3).toFixed(4)},abs(l));
     float a=uSw*${amp.toFixed(2)}*sign(l)${type==='4족'?'*sign(f)':''}*w; float dy=y-H;
-    transformed.${fa}=f*cos(a)-dy*sin(a); transformed.y=H+f*sin(a)+dy*cos(a); }`)};m.customProgramCacheKey=()=>'legsw'+G.S.p.name})}
+    transformed.${fa}=f*cos(a)-dy*sin(a); transformed.y=H+f*sin(a)+dy*cos(a); }`)};m.customProgramCacheKey=()=>pk()+'legsw'+G.S.p.name})}
 /* 소켓 조립(CAD 구속 방식, prototype/sockets.js): 하체 waist_socket ↔ 바디 waist_mount, 바디 neck_socket ↔ 머리 neck_mount,
    바디 arm_R·arm_L·back_R·back_L ↔ 무기 mount_point. 두 점을 정확히 맞추고(오차 0), 소켓이 표면보다 살짝 안쪽이라 부품끼리 겹쳐 맞물림.
    결합 지점마다 어두운 금속 연결 고리. 계층: 하체(lg.g) · 허리 피벗(bd.g 원점) → 바디 → 목 피벗(J.neck → hd) · 무기 피벗(guns[i].g) */
