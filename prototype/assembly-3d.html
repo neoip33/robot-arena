@@ -2056,6 +2056,7 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
 function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t)=>{if(c.t>=t&&!c.fired[k]){c.fired[k]=1;return true}return false};const std=stdCam3();
  if(c.k==='round'&&once('snd',0))SND.play('round',{all:true,gap:.9});
  if(c.k==='entry'&&once('snd',0))SND.play('intro',{pan:pan3(c.w)});
+ if(c.k==='round'&&window.CUT3)return CUT3.round(c,std);
  if(c.k==='round'){const hi={pos:new T.Vector3(0,12,14),look:new T.Vector3(0,.6,0)};if(c.t<.7)return hi;const e=ease((c.t-.7)/.6);return{pos:hi.pos.lerp(std.pos,e),look:hi.look.lerp(std.look,e)}}
  if(c.k==='entry'){const R=b.R[c.w],B=S[c.w],side=SIDE3(c.w),[x,z]=w3(B.x,B.y),cat=R.spec.legs==='캐터필러',quad=R.spec.legs==='4족';
   if(cat){const e=ease(Math.min(1,c.t/.8));R.dx=-side*(1-e)*8;R.dropY=0;R.rolling=c.t<.8;if(c.t<.8&&Math.random()<.5)smoke3(x+R.dx-side*1.1,.25,z,0,.4,.8);if(once('land',.8)){SND.play('land',{pan:pan3(c.w)});b.shake=.25;for(let i=0;i<10;i++)smoke3(x+(Math.random()-.5)*1.4,.2,z+(Math.random()-.5)*.5,0,.45,.9)}}
@@ -2138,7 +2139,7 @@ function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan(c.fov*Math.PI/
  {const [xa,za]=w3(S.A.x,S.A.y),[xb,zb]=w3(S.B.x,S.B.y),dx=Math.abs(xa-xb);   // 두 기체 거리에 따라 당기고 밂(폰 세로는 원래 숫자, PC는 feel3.js 숫자)
   hw=asp<1.1?Math.min(full,Math.max(3.4,dx/2+2.2)):window.FEEL3?FEEL3.follow(dx,full,asp):full;cx=Math.max(-(full-hw),Math.min(full-hw,(xa+xb)/2));
   if(big){const hz=SIM.C.depth/2*SC3;cz=Math.max(-hz*.8,Math.min(hz*.8,(za+zb)/2*.35+Math.max(za,zb)*.65));hw=Math.min(full,Math.max(hw,dx/2+2.4+Math.abs(za-zb)*.6))}}   // 넓은 전장(실제 지도 80×24): 앞뒤로도 따라가고, 앞쪽 기체에 더 맞춰 발이 아래 명령 버튼에 가리지 않게, 깊이가 벌어지면 물러남
- const d=hw/(tv*asp)+.8,el=15*Math.PI/180;return{hw,cx,cz,ty,tv,asp,pos:new T.Vector3(cx,ty+Math.sin(el)*d,cz+Math.cos(el)*d),look:new T.Vector3(cx,ty,cz)}}
+ const d=hw/(tv*asp)+.8,el=15*Math.PI/180,up=big&&asp>=1.1?.12*tv*d*Math.max(0,Math.min(1,(hw-6.5)/3.5)):0;return{hw,cx,cz,ty:ty+up,tv,asp,pos:new T.Vector3(cx,ty+up+Math.sin(el)*d,cz+Math.cos(el)*d),look:new T.Vector3(cx,ty+up,cz)}}   // up: 넓은 전장 PC에서 앞쪽 빈 바닥 대신 거리와 하늘이 더 보이게 화면의 6%만 올려다봄
 // 연출 카메라가 건물·엄폐물 속으로 들어가지 않게: 보는 곳→카메라 사이를 막는 상자가 있으면 그 앞으로 당기고, 너무 가까우면 상자 위로 올림
 function camBoxes3(){const b=B3;if(b.camBox&&b.t-b.camBoxT<.5)return b.camBox;const out=[];
  const add=g=>{if(!g||!g.visible)return;const bx=new T.Box3().setFromObject(g);if(!bx.isEmpty())out.push(bx.expandByScalar(.2))};
