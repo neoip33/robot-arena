@@ -8,7 +8,7 @@ function split(total, count) { // 별 합계를 0.5 단위로 고르게 나눔(�
   const each = Math.floor(total / count * 2) / 2, rest = Math.round((total - each * count) * 2);
   return Array.from({ length: count }, (_, i) => each + (i < rest ? 0.5 : 0));
 }
-function league(R, grade, n) {
+function candidates(R, grade) {
   const C = [], total = /^합/.test(grade) ? +grade.slice(1) : 0;
   for (const leg of ['이족', '4족', '캐터필러']) for (const body of ['경량', '표준', '중장갑']) for (const set of SETS) for (const shield of set === '근접' || set === '소구경' ? [null, 1] : [null]) {
     const sets = set.split('+'), st = total ? split(total, 3 + sets.length + (shield ? 1 : 0)) : Array(9).fill(+grade);
@@ -16,11 +16,15 @@ function league(R, grade, n) {
     const b = { name: `${leg}·${body}·${set}${shield ? '+방패' : ''}`, legs: { type: leg, star: st[0] }, body: { type: body, star: st[1] }, head: { style: '유격대', star: st[2] }, weapons, shield: shield && { star: st[3 + sets.length] } };
     const m = E.makeRobot(R, b); if (m.weight - m.load <= 10) C.push({ b, leg, body, set, over: m.weight - m.load, s: 0 });
   }
+  return C;
+}
+function league(R, grade, n) {
+  const C = candidates(R, grade);
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const r = E.duel(R, C[i].b, C[j].b, n, 11).win; C[i].s += r; C[j].s += 1 - r; }
   C.forEach(c => { c.s /= C.length - 1; }); return C.sort((a, b) => b.s - a.s);
 }
 const avgBy = (C, k) => { const g = {}; for (const c of C) (g[c[k]] = g[c[k]] || []).push(c.s); return Object.fromEntries(Object.entries(g).map(([x, v]) => [x, Math.round(v.reduce((a, b) => a + b) / v.length * 100)])); };
-module.exports = { league, avgBy };
+module.exports = { candidates, league, avgBy };
 if (require.main === module) {
   const [mode, star, n, ...sets] = process.argv.slice(2), R = mode === '새표' ? rulesV2() : E.loadRules();
   for (const x of sets) { const [p, v] = x.split('='), k = p.split('.'), last = k.pop(); k.reduce((o, y) => o[y], R)[last] = JSON.parse(v); }
