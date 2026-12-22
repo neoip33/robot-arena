@@ -207,6 +207,166 @@ EV.update({
   'hit.cover.drums':     v(['prop_drum_hit'], .7, .06, 3, note='드럼통에 맞음(텅)'),
   'hit.cover.car':       v(['prop_drum_hit'], .6, .1, 3, note='차에 맞음(금속)'),
 })
+# ---- 조립 손맛(다른 스레드가 json에 직접 넣었던 키를 여기로 옮김, 지우지 말 것) ----
+EV.update({
+ "asm.drop": {
+  "files": [
+   "asm_drop_heavy"
+  ],
+  "vol": 0.9,
+  "pitch": 0.05,
+  "max": 2,
+  "note": "하체·바디가 내려와 닿는 순간. 무거울수록 높이 낮춤"
+ },
+ "asm.clamp": {
+  "files": [
+   "asm_clamp"
+  ],
+  "vol": 0.8,
+  "pitch": 0.06,
+  "max": 3,
+  "note": "무기·방패·머리가 닿는 순간"
+ },
+ "asm.bolt": {
+  "files": [
+   "asm_bolt",
+   "asm_bolt_long"
+  ],
+  "vol": 0.55,
+  "pitch": 0.06,
+  "max": 2,
+  "note": "닿은 뒤 0.12초, 볼트 조이기"
+ },
+ "asm.ratchet": {
+  "files": [
+   "asm_ratchet"
+  ],
+  "vol": 0.5,
+  "pitch": 0.08,
+  "max": 2
+ },
+ "asm.twist": {
+  "files": [
+   "asm_twist"
+  ],
+  "vol": 0.7,
+  "pitch": 0.05,
+  "max": 1,
+  "note": "머리 돌려 잠그기"
+ },
+ "asm.hiss": {
+  "files": [
+   "asm_hiss"
+  ],
+  "vol": 0.45,
+  "pitch": 0.08,
+  "max": 2,
+  "note": "조립 끝에 압축 공기"
+ },
+ "asm.weld": {
+  "files": [
+   "asm_weld"
+  ],
+  "vol": 0.55,
+  "pitch": 0.05,
+  "max": 2,
+  "note": "용접 불꽃"
+ },
+ "asm.arm": {
+  "files": [
+   "asm_arm",
+   "servo_4",
+   "servo_5"
+  ],
+  "vol": 0.45,
+  "pitch": 0.08,
+  "max": 2,
+  "note": "로봇팔이 부품을 들고 올 때"
+ },
+ "asm.crane": {
+  "files": [
+   "asm_crane"
+  ],
+  "vol": 0.5,
+  "pitch": 0.04,
+  "max": 1,
+  "note": "공장 조립: 큰 부품이 위에서 내려올 때"
+ },
+ "asm.power": {
+  "files": [
+   "asm_power"
+  ],
+  "vol": 0.8,
+  "pitch": 0,
+  "max": 1,
+  "note": "공장 조립 마지막: 동력이 차오르고 눈이 켜짐"
+ },
+ "asm.wake": {
+  "files": [
+   "ai_wake"
+  ],
+  "vol": 0.6,
+  "pitch": 0,
+  "max": 1,
+  "note": "눈 불빛 켜짐"
+ },
+ "asm.buzzer": {
+  "files": [
+   "asm_buzzer"
+  ],
+  "vol": 0.45,
+  "pitch": 0,
+  "max": 1,
+  "note": "공장 조립 시작"
+ },
+ "asm.lever": {
+  "files": [
+   "asm_lever"
+  ],
+  "vol": 0.55,
+  "pitch": 0.06,
+  "max": 2,
+  "note": "등급·탄 바꿀 때"
+ },
+ "asm.stomp": {
+  "files": [
+   "land",
+   "step_mech_1"
+  ],
+  "vol": 0.9,
+  "pitch": 0.03,
+  "max": 1,
+  "note": "완성 후 한 발 구르기"
+ },
+ "asm.cut": {
+  "files": [
+   "cutin_whoosh"
+  ],
+  "vol": 0.35,
+  "pitch": 0.1,
+  "max": 2,
+  "note": "공장 조립 장면 전환"
+ },
+ "asm.factory": {
+  "files": [
+   "asm_factory_loop"
+  ],
+  "vol": 0.3,
+  "pitch": 0,
+  "max": 1,
+  "loop": True,
+  "note": "공장 조립 중 배경"
+ },
+ "asm.detach": {
+  "files": [
+   "part_detach"
+  ],
+  "vol": 0.7,
+  "pitch": 0.06,
+  "max": 2,
+  "note": "부품 떼기"
+ }
+})
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
