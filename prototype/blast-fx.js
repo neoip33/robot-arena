@@ -14,6 +14,7 @@
     trails: { 높음: 9, 보통: 8, 낮음: 5 },           // 연기 꼬리 줄 수
     flash: .11,                                     // 섬광 구체가 하얗게 꽉 찬 시간(초)
     trailLife: 1.25,
+    bot: 3.3,                                       // 로봇 키(3D 칸): 이 크기 안쪽 연기는 기체 뒤로 물러남
     thin: .0042,                                    // 스파크·번개·예광탄의 최소 굵기(화면 높이 기준, 1080 화면에서 약 2.3점): 카메라가 멀어져도 실처럼 사라지지 않게
     dust: { 높음: 64, 보통: 46, 낮음: 26 }, rocks: { 높음: 30, 보통: 20, 낮음: 12 },
   };
@@ -88,8 +89,12 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
  #include <colorspace_fragment>
 }`;
   /* 연기: 덩이마다 납작한 판 2장(뒤에 어두운 테두리, 앞에 흰 덩이). 겹치면 뭉게구름처럼 테두리가 하나로 이어짐 */
-  const PV = `attribute vec4 iP,iS;varying vec2 u;varying vec4 vS;varying vec3 vW;void main(){u=position.xy*2.;vS=iS;
- vec4 mv=viewMatrix*vec4(iP.xyz,1.);float ol=step(.5,iS.x);float s=iP.w;mv.xy+=position.xy*2.*(s+ol*(.022+s*.05))*1.12;mv.z-=ol*(.05+s*.9);gl_Position=projectionMatrix*mv;}`;
+  const PV = `attribute vec4 iP,iS;varying vec2 u;varying vec4 vS;varying vec3 vW;uniform vec4 bA,bB;
+ /* 기체(발 자리 xyz, 키 w)와 화면에서 겹치는 덩이는 보이는 크기 그대로 기체 뒤로 물림: 폭발이 아무리 커도 기체 윤곽은 연기 앞에 남음 */
+ void clr(vec4 b,inout vec4 m,inout float s){if(b.w<=0.)return;vec3 c=(viewMatrix*vec4(b.xyz+vec3(0.,b.w*.5,0.),1.)).xyz;float z=c.z-b.w*.55;if(m.z<=z||m.z>-.5)return;
+  vec2 q=m.xy*(c.z/m.z)-c.xy;float r=s*c.z/m.z;if(length(q/vec2(b.w*.42+r,b.w*.58+r))<1.){float k=z/m.z;m.xyz*=k;s*=k;}}
+ void main(){u=position.xy*2.;vS=iS;
+ vec4 mv=viewMatrix*vec4(iP.xyz,1.);float ol=step(.5,iS.x);float s=iP.w;clr(bA,mv,s);clr(bB,mv,s);mv.xy+=position.xy*2.*(s+ol*(.022+s*.05))*1.12;mv.z-=ol*(.05+s*.9);gl_Position=projectionMatrix*mv;}`;
   const PF = `${NOISE}varying vec2 u;varying vec4 vS;uniform vec3 cW,cM,cD,cO;void main(){float r=length(u),a=atan(u.y,u.x);
  float e=.86+.10*sin(a*3.+vS.y*9.)*sin(a*2.+vS.y*5.);if(vS.w<-.5)e+=.055*sin(a*7.+vS.y*13.);if(r>e)discard;float er=vS.z;if(er>0.&&n2(u*2.6+vS.y*31.)<er*1.1-.05+(r-.6)*.25*er)discard;
  if(vS.x>.5){gl_FragColor=vec4(vS.w<-.5?vec3(.115,.112,.115):cO,1.);}else{vec3 N=vec3(u/e,sqrt(max(0.,1.-r*r/(e*e))));float l=dot(N,normalize(vec3(-.5,.78,.42)))+(n2(u*2.2+vS.y*17.)-.5)*.3;
@@ -104,7 +109,7 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   }
   function setup(b) {
     const fx = batch(CFG.max, ['iP', 'iV', 'iS', 'iC'], new T.ShaderMaterial({ vertexShader: VERT.replace('THIN', CFG.thin.toFixed(5)), fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), 9);
-    const c = h => ({ value: new T.Color(h) }), sm = batch(CFG.puffs * 2, ['iP', 'iS'], new T.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: { cW: c(0xe9e6e0), cM: c(0xc6c6c8), cD: c(0x8e93a0), cO: c(0x363c48) } }), 2);
+    const c = h => ({ value: new T.Color(h) }), sm = batch(CFG.puffs * 2, ['iP', 'iS'], new T.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: { cW: c(0xe9e6e0), cM: c(0xc6c6c8), cD: c(0x8e93a0), cO: c(0x363c48), bA: { value: new T.Vector4() }, bB: { value: new T.Vector4() } } }), 2);
     b.scene.add(sm, fx); F = { b, fx, sm, L: [], T: [], B: [], D: [], W: [], seen: new Set(), later: [], r: V(1, 0, 0), u: V(0, 1, 0), f: V(0, 0, 1) };
   }
   function on() { const b = kit && kit.B; if (!b) return false; if (!F || F.b !== b) setup(b); F.r.setFromMatrixColumn(b.cam.matrixWorld, 0); F.u.setFromMatrixColumn(b.cam.matrixWorld, 1); F.f.setFromMatrixColumn(b.cam.matrixWorld, 2); return true }
@@ -222,6 +227,7 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
     const w = (k, p, ax, l, seed, sx, sy, t, a, c, rot) => { if (n >= CFG.max) return; const i = n++ * 4; P[i] = p.x; P[i + 1] = p.y; P[i + 2] = p.z; P[i + 3] = k; if (ax) { W[i] = ax.x * l; W[i + 1] = ax.y * l; W[i + 2] = ax.z * l } else W[i] = W[i + 1] = W[i + 2] = 0; W[i + 3] = seed; Z[i] = sx; Z[i + 1] = sy; Z[i + 2] = t; Z[i + 3] = a; C[i] = c[0]; C[i + 1] = c[1]; C[i + 2] = c[2]; C[i + 3] = rot };
     // 전기: 0.5초 동안 바깥으로 길게 뻗는 줄기
     if (F.Z) { const z = F.Z; z.t += dt; z.re -= dt; if (z.t > z.life) F.Z = null; else { if (z.re <= 0) { z.re = .06; z.B = []; const m = kit.Q === '낮음' ? 5 : 9, a0 = R() * 6.28; for (let i = 0; i < m; i++) { const a = a0 + i / m * 6.283 + S() * .4, l = (1.7 + R() * 2.2) * (1 - z.t / z.life * .45); zig(z.p, z.p.clone().add(plane(a).multiplyScalar(l)), .15 * (1 - z.t / z.life * .5), z.B) } } F.B.push(...z.B) } }
+    for (const [k, r] of [['bA', F.b.R && F.b.R.A], ['bB', F.b.R && F.b.R.B]]) { const m = r && r.mirror; F.sm.material.uniforms[k].value.set(m ? m.position.x : 0, m ? m.position.y : 0, m ? m.position.z : 0, m ? CFG.bot : 0) }
     // 연기 꼬리
     const SP = F.sm.geometry.attributes, sp = SP.iP.array, ss = SP.iS.array; let m = 0;
     F.T = F.T.filter(q => {

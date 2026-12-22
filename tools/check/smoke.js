@@ -348,6 +348,7 @@ async function aimFlow(page, errs, tag) {
   };
   const old = await page.evaluate(() => ['.ords', '#b3ult', '#b3tell', '#ring3 .rg'].filter(q => [...document.querySelectorAll('#b3d ' + q)].some(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')));
   if (old.length) errs.push('약점 타격: 옛 명령 버튼·배너·궁극기가 남아 보임: ' + old.join(', '));
+  const field = await page.evaluate(() => [RA.SIM.C.arena, RA.SIM.C.depth]); if (field[0] < 60 || field[1] < 18) errs.push(`약점 타격: 싸우는 중 전장 크기가 줄어듦(${field.join('×')}). 서울 전장은 80×21 이상`);
   let a = await press(); if (!a) { if (!errs.length) errs.push('약점 타격: 2분 동안 원이 안 뜸'); return; }
   if (a.bad) { errs.push('약점 타격: 원을 다른 것이 가림(' + a.bad + ')'); return; }
   if (!a.slow || a.n < 1) { errs.push(`약점 타격: 눌러도 슬로우·탄종 선택이 안 뜸(탄종 ${a.n}칸)`); return; }
