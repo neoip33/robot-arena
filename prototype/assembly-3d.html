@@ -1085,16 +1085,22 @@ function loadParts3D(names){const base=P3.base||(P3.base=(async()=>{const d=awai
   try{P3.sockJSON=(await(await fetch('models/sockets.json')).json()).parts||{}}catch(e){P3.sockJSON={}}   // 찍어 둔 소켓(없으면 자동 계산)
   P3.loader=new T.GLTFLoader();P3.loader.setMeshoptDecoder(T.MeshoptDecoder)})());
  const r=base.then(()=>P3.need(names===undefined?P3.list.map(p=>p.name):names));if(names===undefined)P3.ready=r;else if(!P3.ready)P3.ready=base;return r}
-P3.need=names=>Promise.all((names||[]).filter(n=>n&&P3.by[n]).map(n=>P3.loading[n]||(P3.loading[n]=(async()=>{const p=P3.by[n];
-  const g=(await P3.loader.loadAsync('models/parts/'+p.file)).scene;const w=new T.Group();g.rotation.y=p.fwd==='x'?-Math.PI/2:0;w.add(g);w.updateMatrixWorld(true);   // 앞쪽을 +z로
-  g.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.castShadow=false}});P3.src[p.name]={g:w,box:new T.Box3().setFromObject(w),p};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
+P3.need=names=>Promise.all((names||[]).filter(n=>n&&P3.by[n]&&P3.by[n].file).map(n=>P3.loading[n]||(P3.loading[n]=(async()=>{const p=P3.by[n];
+  const load=async f=>{const g=(await P3.loader.loadAsync(f)).scene;const w=new T.Group();g.rotation.y=p.fwd==='x'?-Math.PI/2:0;w.add(g);w.updateMatrixWorld(true);   // 앞쪽을 +z로
+   g.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.castShadow=false}});return w};
+  const dir=p.std?'models/std/':'models/parts/',w=await load(dir+p.file),gt=p.std&&p.toon?await load(dir+p.toon):null;   // 기준 부품은 만화풍 색 모델(전투용)을 따로 받음
+  P3.src[p.name]={g:w,gt,box:new T.Box3().setFromObject(w),p};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
+/* 체험판 기준(스탠다드) 부품: models/std/std.json. file이 없는 부품은 임시(코드로 그린 받침). slice=true면 부품 목록을 기준 부품만으로 바꿈(예전 46개는 숨김, 지우지 않음) */
+P3.loadStd=async slice=>{if(!P3.std){const d=await(await fetch('models/std/std.json')).json();P3.std=d.parts;
+  for(const p of d.parts){p.std=true;P3.by[p.name]=p;if(p.file&&p.sockets)P3.sockJSON[p.file]=p.sockets}}
+ if(slice)P3.list=P3.std;return P3.std};
 P3.loadAll=async(first=[])=>{const q=[...new Set([...first,...P3.list.map(p=>p.name)])].filter(n=>!P3.loading[n]);const run=async()=>{while(q.length){const n=q.shift();if(!P3.loading[n])await P3.need([n]).catch(()=>{})}};await Promise.all([run(),run(),run()])};
 function envFor3(ren){if(!P3.envs.has(ren)){const pm=new T.PMREMGenerator(ren);P3.envs.set(ren,pm.fromScene(new T.RoomEnvironment(),.04).texture);pm.dispose()}return P3.envs.get(ren)}
 function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userData.slot===q)out.push(o)});return out}
 function slotBox3(R,q){const b=new T.Box3();for(const o of slotPieces(R,q))b.expandByObject(o);return b}
 const TINT3={A:[.86,.97,1.1],B:[1.12,.88,.84]};
-function glbClone3(R,name,q){const S=P3.src[name];const g=S.g.clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
- g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:new T.Color(1.45,1.45,1.5)});ol.push(o)}else o.material=o.material.clone();const m=o.material;m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
+function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
+ g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5):src.color.clone().multiplyScalar(1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
  for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
@@ -1123,19 +1129,26 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
  const pair=(name,a,ap,b,bp)=>R.sock.push({name,a,ap:V3(ap),b,bp:V3(bp)});   // 검사용: a 좌표의 ap와 b 좌표의 bp가 같은 점이어야 함
  const bodyH=(()=>{const cb=slotBox3(R,0);return cb.isEmpty()?1.4:cb.max.y-cb.min.y})();
  let legW=.6,waistY=R.lg.hip;
+ // 기준 부품(std)끼리는 같은 단위(바디 폭 약 1)라 바디 배율 하나로 모두 키움(하중 계산 비율 유지, STANDARD.md 9장)
+ const isStd=n=>n&&P3.by[n]&&P3.by[n].std&&P3.src[n],stdBody=isStd(P.body),Kstd=1;   // 바디 폭 1 = 2.4m(STANDARD.md 9장) = 게임 1칸 → 이족 기체 키 약 3.3(로봇 8m)
  // ① 하체: 땅에 세우고 허리 소켓이 하체 그룹 원점 바로 위(x=z=0)에 오게
- if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
+ if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.legs)?Kstd:Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
   R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,-S.box.min.y*k,-ws.p[2]*k);keep(G,R.lg.g);
   waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;
-  for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;if(ty!=='캐터필러')legSwing3(R,G,ty)}
+  for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
+  // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
+  const J={};G.g.traverse(o=>{if(/^(hip|knee|ankle)_[LR]$/.test(o.name))J[o.name]={o,z:o.rotation.z}});
+  if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0}}else if(ty!=='캐터필러')legSwing3(R,G,ty)}
  R.bd.g.position.set(0,waistY,0);
  // ② 바디: 허리 마운트를 몸통 그룹 원점(= 허리 피벗)에
  let BS=null,kb=1,bpos=new T.Vector3();
- if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));BS=sock3(P.body);
+ if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=stdBody?Kstd:Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));BS=sock3(P.body);
   R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
   if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
   for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
   const bw=(BS.waist_mount.w||sz.x*.4)*kb,r=Math.max(.2,Math.min(.55,Math.max(Math.min(bw,legW)*.6,Math.min(sz.x*kb,legW*2.2)*.2))),ov=SK.INSET*(sz.y*kb),rh=Math.max(.16,Math.min(.3,bodyH*.16));
+  // 기준 부품(std)은 허리 톱니 링·목 링·옆 플랜지가 모델 안에 있어 코드로 만든 링·덧붙임을 붙이지 않음
+  if(!P3.by[P.body].std){
   // 허리 회전 터렛 링(두꺼운 링 + 볼트 요철 + 양옆 유압 피스톤). 아래 절반이 하체 위로 드러남
   sub(R.bd.g,SK.turretRing(new T.Vector3(0,-ov*.3-rh*.15,0),r,rh,rh*.3,CM,AM,Math.max(r*.95,Math.min(r*1.75,legW*.5))),'body');
   // 등급·장갑별 덧붙임 파츠: 장갑 종류는 어깨 모양(중장갑=반응장갑 블록, 표준=덧댐 판), 등급은 안테나·방열 덕트·배기관 수
@@ -1148,42 +1161,42 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
      if(st>=4){const ex=new T.Mesh(new T.CylinderGeometry(dw*.12,dw*.14,bodyH*.4,10),CM);ex.position.set(0,bodyH*.25,-dw*.3);ex.userData.collar=1;d.add(ex);ex.layers.enableAll()}}}}
   // 몸통-어깨 틈: 가로 연결 핀
   for(const gp of BS._gaps||[]){const a=new T.Vector3(gp.x0,gp.y,gp.z).multiplyScalar(kb).add(bpos),b=new T.Vector3(gp.x1,gp.y,gp.z).multiplyScalar(kb).add(bpos);
-   ring(R.bd.g,a.clone().add(b).multiplyScalar(.5),b.clone().sub(a),Math.max(.035,Math.min(.11,bodyH*.045)),a.distanceTo(b),{pin:1},'body')}
+   ring(R.bd.g,a.clone().add(b).multiplyScalar(.5),b.clone().sub(a),Math.max(.035,Math.min(.11,bodyH*.045)),a.distanceTo(b),{pin:1},'body')}}
   // 목 피벗을 목 소켓으로
   const nk=R.bd.J.neck;nk.position.copy(V3(BS.neck_socket.p).multiplyScalar(kb).add(bpos));nk.rotation.set(0,0,0);nk.scale.set(1,1,1)}
  R.root.updateMatrixWorld(true);
  // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
- if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
+ if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.head)?Kstd:Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
   if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);
   if(BS)pair('목',R.bd.g,R.bd.J.neck.position.toArray(),R.hd,[0,0,0]);
   for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G;
-  if(BS){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
+  if(BS&&!(P3.by[P.body].std&&P3.by[P.head].std)){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
    ring(R.hd,new T.Vector3(0,-ov*.5,0),new T.Vector3(0,1,0),r,Math.max(.07,ov*2.6),null,'head')}}
  // ④ 무기: 바디 소켓(오른팔·왼팔·등 오른쪽·등 왼쪽)에, 무기의 바디 쪽 끝면을 맞붙임. 무기 그룹 원점 = 결합점(반동·재장전 회전의 축)
  const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:1.5,화학:1.35};
  (R.spec.equip||[]).forEach((e,i)=>{const gn=R.guns[i];if(!gn||!P3.src[e.key])return;const q=i?4+i:2,p=P3.by[e.key],G=glbClone3(R,e.key,q),S=G.S,sz=S.box.getSize(new T.Vector3());
-  const k=Math.min((LEN[p.family]||1.3)/sz.z,.75/Math.max(sz.x,sz.y));
+  const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,.75/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
   let sp,sn;const slot=SK.WEAPON_SLOTS[i%4];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
   else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(i>=4)sp.y+=sz.y*k*1.05*Math.floor(i/4)}
   else{const bb=slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2;sp=R.bd.g.worldToLocal([new T.Vector3(bc.x-hw,bc.y,bc.z),new T.Vector3(bc.x+hw,bc.y,bc.z),new T.Vector3(bc.x-hw*.45,bb.max.y,bc.z),new T.Vector3(bc.x+hw*.45,bb.max.y,bc.z)][i%4]);sn=[new T.Vector3(-1,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,1,0)][i%4]}
   const saved=sock3(e.key);let mt=saved._src==='찍음'&&saved.mount_point?{...saved.mount_point}:null;
-  if(mt&&new T.Vector3().fromArray(mt.n).dot(sn)>0)mt={p:[-mt.p[0],mt.p[1],mt.p[2]],n:[-mt.n[0],mt.n[1],mt.n[2]]};   // 반대쪽에 붙이면 좌우 뒤집기
+  let mir=false;if(mt&&new T.Vector3().fromArray(mt.n).dot(sn)>0){if(std)mir=true;else mt={p:[-mt.p[0],mt.p[1],mt.p[2]],n:[-mt.n[0],mt.n[1],mt.n[2]]}}   // 반대쪽에 붙이면 좌우 뒤집기(기준 부품은 모델 자체를 거울로)
   if(!mt){S.V=S.V||SK.verts(S.g);mt=SK.contactSocket(S.V,[-sn.x,-sn.y,-sn.z])}
   // 무기 피벗을 소켓 자리로
   gn.g.parent&&gn.g.parent.remove(gn.g);R.bd.g.add(gn.g);gn.g.scale.setScalar(1);gn.g.rotation.set(0,0,0);gn.g.position.copy(sp);
   for(const o of slotPieces(R,q))o.visible=false;gn.g.traverse(o=>{if(isGlow(o))o.visible=false});
   if(e.at&&e.at.rot)gn.g.rotation.y=e.at.rot;
   // 무기는 마운트 암 기둥 길이 Lp만큼 바깥에 붙음(기둥·힌지가 보이게)
-  const Lp=Math.max(.14,Math.min(.32,Math.min(sz.x,sz.y)*k*.42));
-  G.g.scale.setScalar(k);SK.mate(G.g,mt,{p:sn.clone().multiplyScalar(Lp),n:sn},true);keep(G,gn.g);R.glb[q]=G;R.asmW.push({G,sn:sn.clone(),i});
+  const Lp=std?0:Math.max(.14,Math.min(.32,Math.min(sz.x,sz.y)*k*.42));   // 기준 부품은 플랜지끼리 직결(마운트 암 없음)
+  G.g.scale.setScalar(k);if(mir)G.g.scale.x=-k;SK.mate(G.g,mt,{p:sn.clone().multiplyScalar(Lp),n:sn},true);keep(G,gn.g);R.glb[q]=G;R.asmW.push({G,sn:sn.clone(),i});
   pair('무기'+(i+1),R.bd.g,sp.toArray(),gn.g,[0,0,0]);
   // 받침(브래킷): 소켓 축을 따라 바디 안쪽에서 무기 안쪽까지
   // 마운트 암: 받침판 → 기둥 → 힌지 관절 + 작은 탄약 상자(바디 뒤쪽 편). 무기 그룹 안이라 무기와 같이 움직임
-  {const r=Math.max(.035,Math.min(.075,Math.min(sz.x,sz.y)*k*.13)),iq=gn.g.quaternion.clone().invert(),nl=sn.clone().applyQuaternion(iq);
+  if(!std){const r=Math.max(.035,Math.min(.075,Math.min(sz.x,sz.y)*k*.13)),iq=gn.g.quaternion.clone().invert(),nl=sn.clone().applyQuaternion(iq);
    let sd=new T.Vector3(0,0,-1).addScaledVector(sn,-sn.z);if(sd.lengthSq()<.04)sd=new T.Vector3(0,-1,0).addScaledVector(sn,-sn.y);sd.normalize().applyQuaternion(iq);
    const ma=SK.mountArm(nl,Lp+.03,r,sd,CM,AM);ma.position.copy(nl).multiplyScalar(-.03);sub(gn.g,ma,'w'+i)}
-  const tip=gn.g.worldToLocal(new T.Vector3(0,0,0).copy(G.g.localToWorld(new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z))));gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0});
+  G.g.updateMatrixWorld(true);const mz=saved.muzzle,tip=gn.g.worldToLocal(G.g.localToWorld(mz?V3(mz.p):new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z)));/* 포구: 찍어 둔 좌표가 있으면 그대로 */gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0});
  R.root.updateMatrixWorld(true);R.slotCache={}}
 /* 분해도 결합 연출: 하체가 내려앉고 → 바디가 허리 소켓 축(위→아래)을 따라 → 머리가 목 소켓 축으로 → 무기가 각자 붙는 면의 축(바깥→안)으로 밀려 들어와 '철컥'.
    결합 순간 연결 고리가 나타나고 소리. t초 시점의 모습을 그림(되감기·건너뛰기 가능). 끝 = ASM_T3 */
@@ -1351,7 +1364,7 @@ function part3(sys,o){if(sys.userData.list.length<PMAX)sys.userData.list.push(o)
 const COLS={spark:[[1,.95,.7],[1,.6,.12]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.97,.85],[1,.5,.15]],chem:[[.85,1,.8],[.25,.75,.3]],blue:[[.8,.9,1],[.35,.6,1]],white:[[1,1,1],[.6,.65,.7]]};
 function burst3(x,y,z,n,kind){for(let i=0;i<n;i++){const a=Math.random()*6.28,u=Math.random()*2-1,s=(kind==='debris'?2:3)+Math.random()*4;
  part3(P3A,{x,y,z,vx:Math.cos(a)*Math.sqrt(1-u*u)*s,vy:Math.abs(u)*s+1,vz:Math.sin(a)*Math.sqrt(1-u*u)*s,g:-9,t:0,life:.25+Math.random()*.35,size:.07+Math.random()*.05,col:COLS[kind==='debris'?'spark':kind]||COLS.spark})}}
-function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:1.6,col:dark?[[.12,.14,.17],[.06,.07,.09]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.55:.35})}
+function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:1.6,col:dark?[[.34,.35,.38],[.2,.21,.23]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.32:.3})}   // 2026-12-22 윤호 '검정 그림자' 지적: 검은 연기가 로봇을 덮지 않게 짙은 회색·옅게
 function boom3(x,y,z,r,kind){phyBlast3(x,y,z,r*2.4,r*5);if(r>=.8&&B3)B3.bloomDip=.45;const c=kind==='화학'?COLS.chem:COLS.boom;light3({x,y:y+.3,z},kind==='화학'?0x8dff7a:0xff9a40,r*32,.4);
  for(let i=0;i<14;i++)part3(P3A,{x:x+(Math.random()-.5)*r*.6,y:y+(Math.random()-.5)*r*.6,z:z+(Math.random()-.5)*r*.4,vx:(Math.random()-.5)*r,vy:(Math.random())*r,vz:(Math.random()-.5)*r,g:0,t:0,life:.35+Math.random()*.2,size:r*(.6+Math.random()*.6),grow:.8,col:c});
  for(let i=0;i<6;i++)smoke3(x+(Math.random()-.5)*r,y+(Math.random()-.5)*r*.5,z,1,r*.7,1.4);burst3(x,y,z,Math.round(10+r*14),kind==='화학'?'chem':'spark');FLASH3=Math.max(FLASH3,Math.min(1,r*.5))}
@@ -1597,14 +1610,14 @@ addEventListener('keydown',e=>{if(B3&&(e.code==='Space'||e.key==='u'||e.key==='U
 document.getElementById('b3bark').onclick=e=>{const L=['켜기','중요한 것만','끄기'];BK_MODE=L[(L.indexOf(BK_MODE)+1)%3];e.target.textContent='대사 '+BK_MODE;if(BK_MODE==='끄기'&&B3)B3.bk.cur=[]};
 document.getElementById('b3again').onclick=()=>open3D();
 document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.dataset.s3;SND.speed=B3speed;if(B3)B3.speed=B3speed;document.querySelectorAll('[data-s3]').forEach(x=>x.classList.toggle('on',x===b))});
-document.querySelectorAll('[data-o3]').forEach(b=>b.onclick=()=>{if(B3&&!B3.S.over&&!B3.cine&&SIM.order(B3.S,'A',b.dataset.o3)){SND.play('order');float3('A',b.dataset.o3+'!','#fff',1);ord3()}});
+document.querySelectorAll('[data-o3]').forEach(b=>b.onclick=()=>{if(B3&&!B3.S.over&&!B3.cine&&SIM.order(B3.S,'A',b.dataset.o3)){SND.play('order');ord3()}});
 function ord3(){const n=B3?B3.S.A.ordersLeft:3;document.getElementById('b3ord').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o3]').forEach(b=>b.disabled=!B3||B3.S.over||n<=0)}
 /* v0.3 패턴 분석 예고: 내 머리가 상대 예비 동작을 읽으면 위에 문구 + 추천 카운터 버튼 깜빡임. 카운터 성공이면 초록으로 바뀌었다 사라짐 */
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
- if(ok==='bad'){el.className='on bad';el.innerHTML=`상대 카운터!<small>내 패턴(${e.txt})을 읽혔어요 · 상대 반격 사격</small>`;tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- if(ok){el.className='on ok';el.innerHTML=`카운터 성공!<small>${e.txt} → ${e.order}! · 반격 사격 · 궁극기 +25%</small>`;tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`⚠ ${e.txt}<small>머리 분석(${hd}성) · 추천: ${e.counter.map(c=>c+(/노려|끊어/.test(c)?'!':'')).join(' / ')}</small>`;
+ if(ok==='bad'){el.className='on bad';el.innerHTML='상대 카운터!';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ if(ok){el.className='on ok';el.innerHTML=`카운터 성공!<small>궁극기 +25%</small>`;tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`⚠ ${e.txt}<small>추천: ${e.counter.map(c=>c+(/노려|끊어/.test(c)?'!':'')).join(' / ')}</small>`;
  document.querySelectorAll('[data-o3]').forEach(b=>{if(e.counter.includes(b.dataset.o3))b.classList.add('cue3')});
  tell3.tm=setTimeout(()=>tell3(null),Math.max(800,(e.until-B3.S.time)*1000/(B3.speed||1)))}
 b3cv.addEventListener('pointerdown',()=>{if(!B3||!B3.cine)return;B3.cine.skip=true});
@@ -1629,6 +1642,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  R.flash=Math.max(0,R.flash-dt);R.toonV.emissive.setScalar(R.flash>0?.55*R.flash/.08:0);
  if(R.glbMats){const e=R.flash>0?.45*R.flash/.08:0;if(e!==R.glbE){R.glbE=e;for(const m of R.glbMats)m.emissive.setScalar(e)}}
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
+ if(R.legJ){const u=R.legU.value,J=R.legJ;for(const s of['L','R']){const v=s==='L'?u:-u,b=Math.max(0,-v);J['hip_'+s].o.rotation.z=J['hip_'+s].z+v*.42;if(J['knee_'+s])J['knee_'+s].o.rotation.z=J['knee_'+s].z-b*.75;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z=J['ankle_'+s].z+b*.3}}
  const eyesOff=(b.t.head>0&&Math.sin(t*40)>0)||R.lv[3]>=2;const ek=R.eyeK??1;R.visorM.emissiveIntensity=eyesOff?0:.6*ek;R.visorM.color.set(eyesOff||ek<.5?RAMP.black[1]:RAMP.visor[1]);
  if(R.pose==='win'){if(R.spec.legs==='캐터필러')R.bd.g.rotation.y=B3.t*2.2;else{R.wp=Math.min(1,(R.wp||0)+dt*3);R.bd.J.armR.rotation.x=-.35-2.3*R.wp;R.bd.J.elR.rotation.x=-1.25+1*R.wp;R.bd.J.armL.rotation.x=-.4*R.wp}}else R.wp=0}
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */
@@ -1637,7 +1651,7 @@ function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
   if(l===2&&was<2){const p=partPoint(R,q);boom3(p.x,p.y,p.z,.6,'소구경');burst3(p.x,p.y,p.z,30,'debris');B3.shake=Math.max(B3.shake,.3)}});
  if(ch)bake3(R);
  // 망가진 부위에서 연기·불꽃
- if(!b.dead)lv.forEach((l,q)=>{if(!l)return;if(Math.random()<(l===2?.5:.1)){const p=partPoint(R,q);smoke3(p.x,p.y,p.z,l===2,l===2?.42:.3,l===2?1.6:1)}if(l===2&&Math.random()<.25){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}if(l===2&&(q===0||q===1)&&Math.random()<.35){const p=partPoint(R,q);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.3,vy:1+Math.random(),vz:0,g:0,t:0,life:.45,size:.3,grow:-.5,col:COLS.fire});light3(p,0xff7a30,6,.12)}})}
+ if(!b.dead)lv.forEach((l,q)=>{if(!l)return;if(Math.random()<(l===2?.22:.06)){const p=partPoint(R,q);smoke3(p.x,p.y+.3,p.z,l===2,l===2?.32:.24,l===2?1.1:.8)}if(l===2&&Math.random()<.25){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}if(l===2&&(q===0||q===1)&&Math.random()<.35){const p=partPoint(R,q);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.3,vy:1+Math.random(),vz:0,g:0,t:0,life:.45,size:.3,grow:-.5,col:COLS.fire});light3(p,0xff7a30,6,.12)}})}
 function float3(w,txt,col,big,pos){const R=B3.R[w];const p=pos||R.mirror.getWorldPosition(new T.Vector3()).add(new T.Vector3((Math.random()-.5)*.3,3.4,0));
  // 같은 자리 글자는 겹치지 않게 한 줄씩 위로 쌓음
  // 같은 기체에 0.3초 안에 큰 글자가 또 오면 한 줄로 합침(예: "약점! 시야 상실 · 머리 파괴"). 화면에서의 겹침은 overlay3에서 줄을 나눠 피함
@@ -1671,18 +1685,18 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
  else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
- else if(e.type==='broken'){stop3(.12);if(/^weapon/.test(e.part))float3(e.who,'사격 중단','#ff9a1f',0);if(e.part==='legs')float3(e.who,B3.S[e.who].b.legs==='이족'?'이동 불가':'이동 급감','#ff9a1f',0);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
+ else if(e.type==='broken'){stop3(.12);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
  else if(e.type==='order'&&e.who==='B'){float3('B',e.kind+'!','#fff',1);SND.play('order',{vol:.6})}
  else if(e.type==='coverBroken'&&!B3.map){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}
  else if(e.type==='ultStart'){ult3Start(e)}
  else if(e.type==='backblast'){float3(e.who,'후폭풍 막힘! -'+e.dmg,'#ff9a1f',1);SND.play('hit.cover',{pan:pan3(e.who),vol:.5});if(e.who==='A')B3.shake=Math.max(B3.shake,.18)}
- else if(e.type==='tell'){B3.R[e.who].tellK=1;float3(e.who,e.txt,'#ff9a1f',0)}
- else if(e.type==='patAct'){const T={gap:'과열 정지',mag:'재장전 멈춤',rush:'돌진!',burst:'몰아 쏘기',salvo:'일제 사격!'}[e.kind];if(T)float3(e.who,T,e.countered?'#9fb6c8':'#ff6a4a',e.kind==='rush'||e.kind==='salvo'?1:0);if(e.kind==='rush')B3.shake=Math.max(B3.shake,.15)}
+ else if(e.type==='tell'){B3.R[e.who].tellK=1}   // 예비 동작은 자세·불꽃으로만(글자 없음). 내 쪽 예고는 위 예고 창
+ else if(e.type==='patAct'){if(e.kind==='rush'&&!e.countered)B3.shake=Math.max(B3.shake,.15)}
  else if(e.type==='patEnd'){B3.R[e.who].tellK=0;if(e.who==='B')tell3(null)}
  else if(e.type==='forecast'){if(e.who==='A')tell3(e)}
- else if(e.type==='counter'){stop3(.08);B3.shake=Math.max(B3.shake,.25);float3(e.who,'카운터!','#5fe0d0',1);SND.play('weak',{pan:pan3(e.who)});
+ else if(e.type==='counter'){stop3(.08);B3.shake=Math.max(B3.shake,.25);SND.play('weak',{pan:pan3(e.who)});
   if(e.who==='A')tell3(e,true);else tell3(e,'bad')}
- else if(e.type==='stagger'){stop3(.06);B3.shake=Math.max(B3.shake,.3);B3.R[e.who].stagT=SIM.C.v03.stag;float3(e.who,'경직 · '+e.why,'#ffd21f',0)}
+ else if(e.type==='stagger'){stop3(.06);B3.shake=Math.max(B3.shake,.3);B3.R[e.who].stagT=SIM.C.v03.stag}   // 경직은 뒤로 젖혀짐·멈춤·흔들림으로만
  else if(e.type==='ultHit'){ult3Hit(e)}
  else if(e.type==='drown'){SND.play('drown',{pan:pan3(e.who)});const R=B3.R[e.who],p=R.mirror.position;float3(e.who,'침수!','#7fe8ff',1);for(let i=0;i<60;i++){const a=Math.random()*6.28;part3(P3A,{x:p.x+(Math.random()-.5),y:.2,z:p.z+.3,vx:Math.cos(a)*1.5,vy:3+Math.random()*5,vz:Math.sin(a)*1.2,g:9,t:0,life:1.2,size:.25,col:COLS.blue})}B3.shake=.5}}}
 
@@ -1967,7 +1981,7 @@ function chunksTick3(dt){const w=B3.phy;if(w){w.step(PHY3.step,Math.min(dt,.1),4
   if(b.position.y<-6){chunkDel3(ch);ch.m.visible=false}}}
  for(const ch of B3.chunks||[]){if(ch.rest||ch.body)continue;const m=ch.m;ch.v.y-=14*dt;m.position.addScaledVector(ch.v,dt);m.rotation.x+=ch.r.x*dt;m.rotation.y+=ch.r.y*dt;m.rotation.z+=ch.r.z*dt;
  if(m.position.y<.05){m.position.y=.05;if(Math.abs(ch.v.y)<1.5){ch.rest=1}else{ch.v.y*=-.3;ch.v.x*=.5;ch.v.z*=.5;ch.r.multiplyScalar(.5)}}}
- if(Math.random()<.3)for(const ch of B3.chunks||[])if(!ch.rubble&&Math.random()<.08)smoke3(ch.m.position.x,ch.m.position.y+.2,ch.m.position.z,1,.35,1.4)}
+ if(Math.random()<.3)for(const ch of B3.chunks||[])if(!ch.rubble&&Math.random()<.05)smoke3(ch.m.position.x,ch.m.position.y+.2,ch.m.position.z,1,.28,1)}
 function plate3(g,W,H,w,t){const M=B3.M,r=w==='A'?M.my[M.ia]:M.en[M.ib],R=B3.R[w],p=ease(t/.2),left=w==='A',pw=Math.min(280,W-28),y=H*.64,x=left?14-(1-p)*16:W-pw-14+(1-p)*16;g.globalAlpha=p;   /* 화면 밖에서 밀려 들어오지 않고 제자리에서 나타남(잘림 방지) */
  let st='?';try{st=SIM.starsOf(r.build)}catch(e){}
  g.fillStyle='rgba(12,19,29,.92)';g.fillRect(x,y,pw,48);g.strokeStyle='#2c4a63';g.lineWidth=1;g.strokeRect(x+.5,y+.5,pw-1,47);g.fillStyle=left?'#7fe8ff':'#ff5a4a';g.fillRect(left?x:x+pw-3,y,3,48);g.textAlign=left?'left':'right';const tx=left?x+12:x+pw-12;
@@ -2038,6 +2052,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
   let cx=Math.max(tw/2+6,Math.min(W-tw/2-6,x)),yy=y-f.t*30;
   for(let k=0;k<12;k++){const hit=boxes.find(o=>cx+tw/2+4>o.x0&&cx-tw/2-4<o.x1&&yy+4>o.y0&&yy-h<o.y1);if(!hit)break;yy=hit.y0-5}
   if(yy<h+4){yy=h+4;for(let k=0;k<12;k++){const hit=boxes.find(o=>cx+tw/2+4>o.x0&&cx-tw/2-4<o.x1&&yy+4>o.y0&&yy-h<o.y1);if(!hit)break;yy=hit.y1+h+1}}   /* 위가 막히면 아래로 */
+  if(boxes.some(o=>cx+tw/2+4>o.x0&&cx-tw/2-4<o.x1&&yy+4>o.y0&&yy-h<o.y1))continue;   /* 그래도 자리가 없으면 이번 화면에선 안 그림(겹쳐 읽히지 않는 것보다 나음) */
   boxes.push({x0:cx-tw/2-4,x1:cx+tw/2+4,y0:yy-h,y1:yy+4});b.FL.FLlay.push({f,x:cx,y:yy,tw,h});
   g.globalAlpha=1-Math.max(0,f.t-.5)/.4;g.lineWidth=4;g.strokeStyle='#05090f';g.strokeText(f.txt,cx,yy);g.fillStyle=f.col;g.fillText(f.txt,cx,yy);g.globalAlpha=1}
  window.__floatBoxes=b.FL.FLlay.map(o=>({txt:o.f.txt,x0:o.x-o.tw/2,x1:o.x+o.tw/2,y0:o.y-o.h,y1:o.y}));

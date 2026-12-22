@@ -33,6 +33,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html', name: '3D 조립 화면', wait: 6000, extra: battle3d },
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
+  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -101,6 +102,28 @@ async function battle3d(page, errs, tag) {
 }
 
 const RA_ALL = 46;   // Tripo 부품 모델 수
+async function sliceCheck(page, errs) {
+  // 체험판 틀: 기준 부품만 목록에 있고, 바디 B2 + 포 C1 양쪽 직결이 오차 0으로 맞물리는지, 3D 전투가 열리는지
+  const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.std && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
+  if (!ok) { errs.push('체험판 조립 화면이 열리지 않음'); return; }
+  const r = await page.evaluate(() => { const P3 = RA.P3, R = RA.makeRobot3D({ legs: '캐터필러', body: '표준', head: 1, equip: [{ key: '대구경 포 C1' }, { key: '대구경 포 C1' }], parts: { legs: '캐터필러 하체', body: '기준 바디 B2', head: '장갑형 머리' } });
+    const g = R.guns.map(gn => gn.g.getWorldPosition(new THREE.Vector3()).x);
+    return { list: P3.list.length, std: P3.list.every(p => p.std), sock: RA.sockReport3(R), gx: g }; }).catch(e => ({ err: String(e) }));
+  if (r.err) { errs.push('체험판 검사 오류: ' + r.err); return; }
+  if (!r.std) errs.push('체험판 부품 목록에 예전 부품이 섞임');
+  const bad = r.sock.filter(s => s.d > .001); if (bad.length || r.sock.length < 2) errs.push('체험판 결합 오차: ' + JSON.stringify(r.sock));
+  if (!(r.gx[0] * r.gx[1] < 0)) errs.push('체험판 포 2문이 양쪽에 붙지 않음: ' + JSON.stringify(r.gx));
+  // 출전 → 3D 전투가 열리고 몇 초 돌아가는지(끝까지는 3D 조립 화면 검사가 봄)
+  await page.click('#gGo');
+  if (!(await page.locator('#b3d').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push('체험판 출전 뒤 3D 전투가 열리지 않음'); return; }
+  // 등장 연출 뒤 전투 시간이 1초 넘게 흐를 때까지(느린 검사 기계는 오래 걸려 최대 45초)
+  // 느린 검사 기계(소프트웨어 그리기)는 한 화면이 오래 걸려 등장 연출이 길어짐 → 화면을 눌러 연출을 건너뛰며 최대 약 2분
+  let ran = false;
+  for (let i = 0; i < 40 && !ran; i++) { ran = await page.evaluate(() => !!(RA.B3 && RA.B3.S && RA.B3.S.time > 1)); if (!ran) { await page.mouse.click(page.viewportSize().width / 2, page.viewportSize().height * .35).catch(() => {}); await page.waitForTimeout(3000); } }
+  await page.screenshot({ path: path.join(OUT, `slice-battle-${page.viewportSize().width}.png`) });
+  if (!ran) errs.push('체험판 전투 시간이 흐르지 않음');
+  console.log(`      체험판: 부품 ${r.list}종(기준만), 결합 ${r.sock.map(s => s.name + ' ' + s.d).join(' / ')}`);
+}
 async function garageSockets(page, errs) {
   // 부품 소켓 검사: 하체·바디·머리·무기를 바꿔 끼워도 맞물린 두 점 사이 거리가 0이어야 함(떠 있는 부품 없음)
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.list.length, null, { timeout: 90000 }).then(() => true, () => false);
