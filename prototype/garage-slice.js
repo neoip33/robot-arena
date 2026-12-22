@@ -23,7 +23,7 @@ body.slice .g-ptabs button{display:flex;align-items:center;justify-content:cente
 .g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
 #gHint{padding:9px 14px;font-size:12px;color:#8aa0b4;border-bottom:1px solid rgba(44,74,99,.5)}#gHint b{color:#e3ecf4;font-weight:600}
 body.slice .g-equip{min-height:0;padding:7px 14px}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
-body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2 .ty{display:none}#gList.t2 .g-pc .r{line-height:1.3}
+body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2:not(.hd) .ty{display:none}#gList.t2 .g-pc .r{line-height:1.3}
 .g-pc{position:relative;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;text-align:left}
 .g-pc:hover{border-color:#5f87a5}.g-pc:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
 .g-pc .im{height:118px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 70%,rgba(127,232,255,.16),transparent 70%)}#gList.wp .im{height:86px}#gList.wp .im img{height:84px}.g-pc .im img{height:114px;width:114px;object-fit:contain;pointer-events:none}.g-pc img.wait{animation:gwait 1.1s ease-in-out infinite alternate}
@@ -156,7 +156,7 @@ export function sliceGarage(X) {
     if (r.weps.length < 4 && !over()) return; return r.weps.map((w, i) => i).slice(0, 2).find(i => r.weps[i].name !== p.name && !over(i));
   }
   function list(ptab) {
-    const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon');
+    const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon' || ptab === 'head'); el.classList.toggle('hd', ptab === 'head');
     if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const fits = p => { if (ptab === 'weapon' && r.weps.length > 3) return false; const n = clone(r); put(n, p); return !load(n).over; }, nw = ps.filter(p => !has(p)), o = nw.find(fits) || (ptab === 'weapon' && ps.find(fits)) || nw[0]; sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }   // 처음 골라 두는 카드는 적재량 안에 드는 것부터(진 이유에서 넘어왔을 때 그대로 달아도 느려지지 않게)
     const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
     for (const p of ps) {

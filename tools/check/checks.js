@@ -153,6 +153,14 @@ check('3D 데모 전투 v0.3 — 명령 횟수·예고/카운터·성향 칩·�
   return `예고 ${tells}회 · 카운터 ${couters}회 · 반동 열기 최대 ${maxHeat.toFixed(2)} · 후폭풍 ${bb}회`;
 });
 
+// 5c. 체험판 관제 모듈 3형태: 모델 파일이 있고, 형태별 값이 전투 계산에서 실제로 차이를 내는지
+check('관제 모듈 3형태(정찰·중장갑·내장형)', () => {
+  const STD = path.join(ROOT, 'prototype', 'models', 'std'), H = JSON.parse(fs.readFileSync(path.join(STD, 'std.json'), 'utf8')).parts.filter(p => p.part === 'head'), by = f => H.find(p => p.form === f);
+  for (const f of ['정찰', '중장갑', '내장형']) { const p = by(f); must(p, `${f} 형태가 std.json에 없음`); for (const g of [p.file, p.toon]) must(fs.existsSync(path.join(STD, g)), `${p.name} 모델 파일 없음: ${g}`); num(p.stats.피탄_계수, p.name + ' 피탄_계수'); must(p.stats.피탄_계수 > 0 && p.stats.피탄_계수 <= 1, `${p.name} 피탄_계수 범위 밖`); }
+  must(by('내장형').stats.피탄_계수 < by('중장갑').stats.피탄_계수 / 2, '내장형이 덜 맞지 않음'); must(by('중장갑').stats.장갑_mm > by('정찰').stats.장갑_mm, '중장갑 헤드 장갑이 더 두껍지 않음');
+  return H.map(p => `${p.name} ${Math.round(p.stats.피탄_계수 * 100)}%`).join(' · ');
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));

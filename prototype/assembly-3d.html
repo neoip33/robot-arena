@@ -654,7 +654,9 @@ addEventListener('resize',()=>{resize3();sizePix()});
 
 /* ════════ 데모 1단계: 조립한 로봇이 그대로 전투에 나감 ════════
    전투 규칙은 battle-sim.js(화면과 분리). 여기서는 조립 상태를 넘기고, 도트 그림과 표시만 담당 */
-const SIM=window.BattleSim;let BATTLE=false;
+const SIM=window.BattleSim;SIM.PART_KO.head='관제 모듈';   // 부품 칸 이름(윤호 2026-12-22 22:36)
+const wkTxt=t=>String(t).replace(/^머리/,'관제 모듈');   // 전투 계산이 아직 '머리 고장'으로 내보내는 글자
+let BATTLE=false;
 const BODY_T={경량:{k:1},표준:{k:1.06},중장갑:{k:1.13}};let BODY='경량',AMMO='철갑탄',SHIELD=null,HEADG=3;
 const HEAD_TXT={1:'정해진 순서로만 움직여요. 보이는 곳 아무 데나 쏘고 회피 반응이 느려요.',3:'가끔(30%) 약해진 곳을 골라 노리고, 재장전 때 거리를 벌려요.',5:'자주(70%) 부식된 칸·고장 직전 부위·방패 없는 곳을 노리고, 상대 장전 타이밍에 맞춰 피해요.'};
 /* v0.3 머리 성향 칩(전술 성향): 전투 계산의 b.chip으로 들어간다 */
@@ -942,7 +944,7 @@ const RES_TXT={cover:['엄폐','#c8c8d0'],bounce:['튕김','#c8c8d0'],block:['�
 function handleEvents(){
  for(;evIdx<S.events.length;evIdx++){const e=S.events[evIdx];
   if(e.type==='shot'){const tgt=e.who==='A'?'B':'A';FX.push({...e,tgt,born:S.time});}
-  else if(e.type==='weak'){float(e.who,'약점! '+e.txt,'#ffd21f',1);shake=.25}
+  else if(e.type==='weak'){float(e.who,'약점! '+wkTxt(e.txt),'#ffd21f',1);shake=.25}
   else if(e.type==='broken'){float(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);shake=.3}
   else if(e.type==='reload'){float(e.who,'재장전','#ff9a1f',1)}
   else if(e.type==='counter'){float(e.who,e.txt||'카운터!','#5fe0d0',1);shake=.15}
@@ -1871,7 +1873,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
  else if(e.type==='ammoFx'){window.AMMO3&&AMMO3.hit(e)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
- else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});if(!window.FEEL3)SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');if(!(e.chance&&e.who==='B'&&S.quick))float3(e.who,'약점! '+e.txt,'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+e.txt,'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
+ else if(e.type==='weak'){stop3(.1);SND.play('weak',{pan:pan3(e.who)});if(!window.FEEL3)SND.play('hitstop');if(e.part==='head')SND.play('broken.head',{pan:pan3(e.who)});bark3(e.who==='A'?'B':'A','weak_hit');if(!(e.chance&&e.who==='B'&&S.quick))float3(e.who,'약점! '+wkTxt(e.txt),'#ffd21f',1);{const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+'약점 · '+wkTxt(e.txt),'#ffd21f',true)}B3.shake=Math.max(B3.shake,.25)}
  else if(e.type==='broken'){stop3(.12);SND.play(e.part==='head'?'broken.head':'broken',{pan:pan3(e.who)});if(e.part!=='body')bark3(e.who==='A'?'B':'A','part_break');if(!(e.who==='B'&&window.RING3&&RING3.broke(e.part)))float3(e.who,SIM.PART_KO[e.part]+' 파괴','#ff5a4a',1);const q=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'].indexOf(e.part);B3.hc=null;hitcam3(e.who,partPoint(B3.R[e.who],q<0?0:q),nm3(e.who)+' '+SIM.PART_KO[e.part]+' 파괴','#ff5a4a',true)}
  else if(e.type==='order'&&e.who==='B'){float3('B',ORD_KO[e.kind]||e.kind,'#fff',1);SND.play('order',{vol:.6})}
  else if(e.type==='coverBroken'&&!B3.map){SND.play('coverBroken');SND.play('cover.dust',{delay:2})}
