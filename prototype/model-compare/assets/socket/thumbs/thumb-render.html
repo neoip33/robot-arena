@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent"><canvas id="c" width="512" height="512"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';import {applyTeamPaint} from './team-paint.js';
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true,alpha:true});r.toneMapping=T.ACESFilmicToneMapping;r.setClearColor(0,0);
+const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;const L=new GLTFLoader();
+const GRAD=(()=>{const t=new T.DataTexture(new Uint8Array([120,200,255]),3,1,T.RedFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t})();
+// 모든 썸네일 같은 규칙: 부품 앞(+x)을 왼쪽 앞에서 3/4로 봄, 위에서 25°, 빛은 왼쪽 위
+window.shot=async(file,{toon=false,team='ally',mirror=false,hide=null,view=null}={})=>{const s=new T.Scene();s.environment=toon?null:env;
+ const dl=new T.DirectionalLight(0xffffff,2.4);dl.position.set(-2,5,4);s.add(dl);s.add(new T.HemisphereLight(0xdfe8ff,0x2a3040,toon?3.4:0.6));
+ const g=(await L.loadAsync(file)).scene;const w=new T.Group();g.rotation.y=-Math.PI/2;w.add(g);if(mirror)w.scale.x=-1;
+ if(toon){const ms=[];g.traverse(o=>{if(o.isMesh)ms.push(o)});ms.forEach(o=>{{const m=o.material,n=new T.MeshToonMaterial({map:m.map,color:m.map?0xffffff:m.color,gradientMap:GRAD,emissiveMap:m.emissiveMap,emissive:m.emissiveMap?0xffffff:0});n.color.multiplyScalar(2.2);o.material=n;
+   const e=new T.Mesh(o.geometry,new T.MeshBasicMaterial({color:0x05070c,side:T.BackSide}));e.userData.outline=1;e.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*0.006;')};o.add(e)}})}
+ if(hide){const re=new RegExp(hide);const hs=[];g.traverse(o=>{if(re.test(o.name)&&!/_part$/.test(o.name))hs.push(o)});hs.forEach(o=>o.visible=false)}
+ applyTeamPaint(w,team,{toon});s.add(w);w.updateMatrixWorld(true);
+ const b=new T.Box3().setFromObject(w),ce=b.getCenter(new T.Vector3()),sp=b.getBoundingSphere(new T.Sphere());
+ const cam=new T.PerspectiveCamera(26,1,.01,50);const dir=new T.Vector3(...(view||[0.75,0.5,1])).normalize();cam.position.copy(ce).addScaledVector(dir,sp.radius/Math.sin(13*Math.PI/180)*0.98);cam.lookAt(ce);
+ r.render(s,cam);return c.toDataURL('image/png')};
+window.__ready=true;
+</script></body></html>
