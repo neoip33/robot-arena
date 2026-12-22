@@ -62,7 +62,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -393,6 +393,19 @@ async function aimFlow(page, errs, tag) {
     if (!on) return '대시 불꽃이 안 나옴'; return await wait(() => S !== RA.B3.S || !!RA.B3.cine || !MOVE3.stats().flames) ? '' : '대시가 끝나도 불꽃이 안 꺼짐';
   });
   if (mv) errs.push('움직임 연출: ' + mv);
+  // 자폭 돌진 연출(rush-fx.js): 상대가 돌진하면 경고 글자와 붉은 빛이 켜지고, 다리가 끊기면 넘어지고, 끝나면 모두 꺼져야 함
+  const ru = await page.evaluate(async () => {
+    const S = RA.B3.S, a = S.B; if (!window.RUSH3) return '파일을 못 불러옴'; if (a.dead || a.hp.legs <= 0 || S.over) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 20000) { clearInterval(h); r(f()); } }, 60); });
+    const gone = () => S !== RA.B3.S || a.dead || S.over || !!RA.B3.cine, legs = a.hp.legs;
+    // 계산은 그대로 두고 화면에만 돌진 상태를 보여 줌
+    const pose = RUSH3.pose, tick = RUSH3.tick, show = f => { const v = a.boom; a.boom = { t: 1 }; try { f(); } finally { a.boom = v; } };
+    RUSH3.pose = (...x) => x[2] === 'B' ? show(() => pose(...x)) : pose(...x); RUSH3.tick = (...x) => show(() => tick(...x)); const mp = MOVE3.pose; MOVE3.pose = (R, dt) => R === RA.B3.R.B ? show(() => mp(R, dt)) : mp(R, dt);
+    const on = await wait(() => gone() || RUSH3.state().banner && RUSH3.state().glow); let fell = true; if (on && !gone()) { a.hp.legs = 0; fell = await wait(() => gone() || RUSH3.state().trip); a.hp.legs = legs; }
+    RUSH3.pose = pose; RUSH3.tick = tick; MOVE3.pose = mp;
+    if (!on) return '경고 글자나 붉은 빛이 안 나옴'; if (!fell) return '다리가 끊겨도 안 넘어짐'; return await wait(() => gone() || !RUSH3.state().banner && !RUSH3.state().glow) ? '' : '돌진이 끝나도 경고가 안 꺼짐';
+  });
+  if (ru) errs.push('자폭 돌진 연출: ' + ru);
 }
 
 async function garageSockets(page, errs) {
