@@ -1847,7 +1847,10 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
  if(c.t<h0){const t=c.t,inn=Math.min(1,t/.14),out=Math.min(1,(h0-t)/.12),k=ease(Math.min(inn,out)),bh=Math.min(150,Math.max(104,H*.24)),y=H*.36-bh/2,sk=bh*.35;
   g.globalAlpha=.35*k;g.fillStyle='#05090f';g.fillRect(0,0,W,H);g.globalAlpha=1;
   const off=(1-k)*(W+sk)*(left?-1:1);g.save();g.translate(off,0);g.beginPath();g.moveTo(-sk,y);g.lineTo(W+sk,y);g.lineTo(W,y+bh);g.lineTo(0-sk*2,y+bh);g.closePath();g.fillStyle='rgba(12,19,29,.96)';g.fill();
-  g.save();g.clip();g.strokeStyle='rgba(127,232,255,.18)';g.lineWidth=1;for(let i=0;i<18;i++){const yy=y+((i*37)%bh),xx=((i*173+t*(left?1:-1)*2200)%(W+400)+W+400)%(W+400)-200;g.beginPath();g.moveTo(xx,yy);g.lineTo(xx+120+(i%4)*40,yy);g.stroke()}g.restore();
+  g.save();g.clip();g.strokeStyle='rgba(127,232,255,.18)';g.lineWidth=1;for(let i=0;i<18;i++){const yy=y+((i*37)%bh),xx=((i*173+t*(left?1:-1)*2200)%(W+400)+W+400)%(W+400)-200;g.beginPath();g.moveTo(xx,yy);g.lineTo(xx+120+(i%4)*40,yy);g.stroke()}
+  // 컷인 띠가 비어 보이지 않게: 반대편으로 흐르는 사선 줄무늬 + 큰 궁극기 표시(팀 색, 은은하게)
+  g.save();g.globalAlpha=k*.14;g.fillStyle=col;for(let i=0;i<9;i++){const xx=((i*W/7+t*(left?-1:1)*260)*(left?-1:1)+W)%(W+bh*2)-bh;g.beginPath();g.moveTo(xx,y+bh);g.lineTo(xx+bh*.42,y+bh);g.lineTo(xx+bh*.42+bh,y);g.lineTo(xx+bh,y);g.closePath();g.fill()}g.restore();
+  g.save();g.globalAlpha=k*.1;g.fillStyle=col;g.font=`600 ${Math.round(bh*.86)}px "Orbit",sans-serif`;g.textAlign=left?'right':'left';g.fillText('ULTIMATE',left?W-18:18,y+bh*.8);g.restore();g.restore();
   g.fillStyle='#f2b134';g.fillRect(-sk,y,W+2*sk,2);g.fillRect(-sk,y+bh-2,W+2*sk,2);g.fillStyle=col;g.fillRect(left?0:W-6,y+2,6,bh-4);
   const fs=bh-30,fx=left?24:W-24-fs;if(c.who)face3(g,fx,y+15,fs,c.who);
   const tx=left?fx+fs+20:fx-20;g.textAlign=left?'left':'right';g.font='600 12px "Orbit","IBM Plex Sans KR",sans-serif';g.fillStyle=col;g.fillText((left?'궁극기 · ':'상대 궁극기 · ')+c.nm.sub,tx,y+26);
@@ -2031,7 +2034,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  // 상대 패턴 예고 배너: 무슨 수를 쓰려는지와 받아칠 지시를 화면 아래에 띄우고, 맞는 버튼을 깜빡임
  const tl=b.S.B&&b.S.B.tell;
  if(tl&&!tl.used&&!b.cine&&!b.result&&!b.S.over&&!b.S.B.dead){const pu=.7+.3*Math.sin(b.t*14),txt='⚠ '+tl.txt+'  →  추천: '+tl.counter;g.font='600 '+(W<500?13:16)+'px "IBM Plex Sans KR",sans-serif';const tw2=g.measureText(txt).width+28,bx0=(W-tw2)/2,by0=H-40;
-  g.globalAlpha=Math.min(1,tl.t*8)*pu;g.fillStyle='rgba(12,19,29,.92)';g.fillRect(bx0,by0,tw2,28);g.strokeStyle='#ffd21f';g.lineWidth=2;g.strokeRect(bx0+1,by0+1,tw2-2,26);g.fillStyle='#ffd21f';g.textAlign='center';g.fillText(txt,W/2,by0+19);g.globalAlpha=1}
+  g.globalAlpha=pu*Math.min(1,.45+tl.t*14);g.fillStyle='rgba(12,19,29,.92)';g.fillRect(bx0,by0,tw2,28);g.strokeStyle='#ffd21f';g.lineWidth=2;g.strokeRect(bx0+1,by0+1,tw2-2,26);g.fillStyle='#ffd21f';g.textAlign='center';g.fillText(txt,W/2,by0+19);g.globalAlpha=1}
  drawBarks3(g,W,H);
  if(b.map&&b.map.layout.backdrop&&b.map.layout.backdrop.credit&&(b.result||!c)){g.textAlign='left';g.font='10px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText('먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}
  if(b.result){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
@@ -2039,7 +2042,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}
  if(b.toast){const T2=b.toast;T2.t+=dt;if(T2.t>3.5)b.toast=null;else{g.globalAlpha=Math.min(1,(3.5-T2.t)*2);g.font='13px "IBM Plex Sans KR",sans-serif';const tw=g.measureText(T2.s).width+24;g.fillStyle='rgba(12,19,29,.94)';g.fillRect((W-tw)/2,H-64,tw,28);g.strokeStyle='#f2b134';g.strokeRect((W-tw)/2+.5,H-63.5,tw-1,27);g.fillStyle='#f2b134';g.fillText(T2.s,W/2,H-45);g.globalAlpha=1}}}
 function hud3(){const b=B3;ultBtn3();ord3();if(ultHold3())return;for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);
- el.innerHTML=`<h3>${w==='A'?'내 '+nm3('A'):'상대 · '+nm3('B')} <small>${b.M?(w==='A'?b.M.my:b.M.en).map(x=>x.dead?'✕':'●').join('')+' · ':''}${B.guns.map(g=>g.w.name).join(' + ')}${B.reloadT>0?' · 재장전':''}${B.t.head>0?' · 머리 고장':''}</small></h3>`+partRow('바디',B.hp.body,B.max.body,B.armor.body)+partRow('하체',B.hp.legs,B.max.legs,B.armor.legs)+partRow('무기',B.hp.weapon,B.max.weapon,B.armor.weapon)+B.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],B.hp[g.part],B.max[g.part],B.armor[g.part])).join('')+partRow('머리',B.hp.head,B.max.head,B.armor.head)}
+ el.innerHTML=`<h3>${w==='A'?'내 '+nm3('A'):'상대 · '+nm3('B')} <small>${b.M?(w==='A'?b.M.my:b.M.en).map(x=>x.dead?'✕':'●').join('')+' · ':''}${B.guns.map(g=>g.w.name).join(' + ')}${B.reloadT>0?' · 재장전':''}${B.t.head>0?' · 머리 고장':''}${B.hp.legs<=0?' · '+(B.b.legs==='이족'?'하체 파괴(이동 불가)':'하체 파괴(절룩임)'):''}${B.guns.every(g=>B.hp[g.part]<=0)?' · 무기 파괴':''}</small></h3>`+partRow('바디',B.hp.body,B.max.body,B.armor.body)+partRow('하체',B.hp.legs,B.max.legs,B.armor.legs)+partRow('무기',B.hp.weapon,B.max.weapon,B.armor.weapon)+B.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],B.hp[g.part],B.max[g.part],B.armor[g.part])).join('')+partRow('머리',B.hp.head,B.max.head,B.armor.head)}
  document.getElementById('b3fps').textContent=b.fps.txt}
 window.__b3={open:open3D,close:close3D,get B(){return B3},get Q(){return QUAL3},setBark(m){BK_MODE=m}};
 /* ════════ 조립 손맛 + 공장 조립 연출 ════════
