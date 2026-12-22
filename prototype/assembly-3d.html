@@ -1198,7 +1198,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   if(e.at&&e.at.rot)gn.g.rotation.y=e.at.rot;
   // 무기는 마운트 암 기둥 길이 Lp만큼 바깥에 붙음(기둥·힌지가 보이게)
   const Lp=std?0:Math.max(.14,Math.min(.32,Math.min(sz.x,sz.y)*k*.42));   // 기준 부품은 플랜지끼리 직결(마운트 암 없음)
-  G.g.scale.setScalar(k);if(mir)G.g.scale.x=-k;SK.mate(G.g,mt,{p:sn.clone().multiplyScalar(Lp),n:sn},true);keep(G,gn.g);R.glb[q]=G;R.asmW.push({G,sn:sn.clone(),i});
+  G.g.scale.setScalar(k);if(mir)G.g.scale.x=-k;SK.mate(G.g,mt,{p:sn.clone().multiplyScalar(Lp),n:sn},true);keep(G,gn.g);R.glb[q]=G;gn.bar=G.g.getObjectByName('barrel')||null;R.asmW.push({G,sn:sn.clone(),i});
   pair('무기'+(i+1),R.bd.g,sp.toArray(),gn.g,[0,0,0]);
   // 받침(브래킷): 소켓 축을 따라 바디 안쪽에서 무기 안쪽까지
   // 마운트 암: 받침판 → 기둥 → 힌지 관절 + 작은 탄약 상자(바디 뒤쪽 편). 무기 그룹 안이라 무기와 같이 움직임
@@ -1650,7 +1650,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  const tk=b.pat&&b.pat.ph==='tell'?1:0;R.tellA=(R.tellA||0)+(tk-(R.tellA||0))*Math.min(1,dt*8);if(R.tellA>.02){R.bd.g.position.y-=.22*R.tellA;R.bd.g.rotation.x+=.18*R.tellA;R.bd.g.position.x=Math.sin(t*60)*.012*R.tellA;
   if(Math.random()<dt*14*R.tellA){const p=R.mirror.position,k=b.pat.kind;if(k==='rush'||k==='salvo')burst3(p.x+(Math.random()-.5)*.8,2.2+Math.random(),p.z-.4,3,'spark');else smoke3(p.x+(Math.random()-.5)*.6,3+Math.random()*.6,p.z,0,.6,.5)}}
  if(R.stagT>0){R.stagT=Math.max(0,R.stagT-dt);const k=Math.sin(Math.PI*R.stagT/SIM.C.v03.stag);R.bd.g.rotation.x-=.32*k;R.bd.g.position.y-=.12*k}
- R.spin=Math.max(0,R.spin-dt);for(const g of R.guns)g.br.rotation.z+=R.spin>0?dt*28:0;
+ R.spin=Math.max(0,R.spin-dt);for(const g of R.guns){g.br.rotation.z+=R.spin>0?dt*28:0;if(g.bar)g.bar.rotation.x+=R.spin>0?dt*30:0}
  for(const g of R.guns)if(g.kick>0&&g.base){g.kick=Math.max(0,g.kick-dt*3.2);const k=g.kick,off=k>.85?(1-k)/.15:Math.pow(k/.85,2);g.g.position.copy(g.base).addScaledVector(g.kdir,off*.32)}
  R.reel=Math.max(0,(R.reel||0)-dt*2.2);if(R.reel>0){R.bd.g.rotation.x+=-Math.sin(R.reel*Math.PI)*.28;R.bd.g.rotation.z=Math.sin(R.reel*9)*.06*R.reel}
  for(const f of R.bd.J.flames){const k=.75+Math.random()*.35+(mv?.4:0);f.scale.set(1,k,1);f.position.y=.39-.25*k}
