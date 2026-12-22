@@ -460,7 +460,7 @@ float hideA(vec3 b) { vec3 ab = b - cameraPosition; float L2 = max(dot(ab, ab), 
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
   // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
   const ownMat = new Map(), own = g => g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || o.material.userData.own) return; let m = ownMat.get(o.material.uuid);
-    if (!m) { m = o.material.clone(); m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => ''; m.userData = { own: 1, wet: o.material.userData.wet }; ownMat.set(o.material.uuid, m); } o.material = m; });
+    if (!m) { m = o.material.clone(); m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => ''; m.userData = { own: 1, wet: o.material.userData.wet }; ownMat.set(o.material.uuid, m); if (o.material.userData.hide) addHide(m); } o.material = m; });
   for (const id in covers) { const c = covers[id], set = c.setStage; own(c.group); c.setStage = st => { if (st !== c.stage) { set(st); own(c.group); } }; }
   for (const [id, st] of Object.entries(opt.stages || {})) covers[id]?.setStage(st);
   // 전투에서 넘어질 수 있는 소품: 산책로 가로등(밑동이 원점, 합치지 않음)과 흩어진 드럼통 자리(전장 좌표 [x, z, 빨강])
