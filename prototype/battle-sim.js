@@ -68,7 +68,7 @@ const C = {
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
     pat: { every: [7, 9], first: [3.5, 5.5], tell: 2, gap: 2.5, mag: 2, rush: 1, rushV: 13, rushDmg: 2, burst: 1.5, retreat: 2 },
-    ultFill: 12, ultCounter: 25, wall: 2, wallPush: 3, blind: 1.5, blindAcc: .3, over: 3, overRof: 3, sigMul: 1.4, flankMul: 1.3 },
+    ultFill: 12, ultCounter: 25, ultGood: 10, perfect: { 1: .12, 3: .18, 5: .25 }, chance: { dur: 1.5, dmg: 1.5, gauge: 2, stag: .3 }, wall: 2, wallPush: 3, blind: 1.5, blindAcc: .3, over: 3, overRof: 3, sigMul: 1.4, flankMul: 1.3 },
   // 반동·후폭풍(v0.3 후속): 한쪽 편중 장착(연사 무기)은 연사할수록 명중이 떨어지고(×장착 편차·열기), 대구경·미사일은 뒤 4.5m 안이 막히면 자체 피해
   mount: { recoilAcc: .16, heatUp: .1, heatDown: .45, backRange: 4.5, backSelf: .015, backHeavy: .5 },
   headGrade: { 1: { name: '프로그램', smart: 0, auto: false, dodge: .8, acc: -.05, guns: 1, turn: .7 }, 3: { name: '보조 판단', smart: .3, auto: true, dodge: 1, acc: .05, guns: 2, turn: 1 }, 5: { name: 'AI', smart: .7, auto: true, timing: true, dodge: 1.25, acc: .12, guns: 4, turn: 1.2 } },   // guns = 한꺼번에 쏠 수 있는 무기 수(사격 통제)
@@ -116,8 +116,8 @@ function makeBot(b, x, dir, y) {
   return { b, L, B, w, ld: loadOf(b), baseArmor: { ...armor }, x, y: y == null ? C.depth / 2 : y, hL: dir > 0 ? 0 : Math.PI, hT: dir > 0 ? 0 : Math.PI, vx: 0, vy: 0, z: 0, zdir: 1, dir, hp, max: { ...hp }, armor: { ...armor },
     gauge: Object.fromEntries(parts.map(k => [k, 0])), guns,
     zone: Object.fromEntries(parts.map(k => [k, Array.from({ length: C.zones }, () => ({ c: 0, t: 0, hit: 0 }))])), weakUsed: {}, ammo: w.mag, reloadT: 0, cd: 0.5,
-    t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0, burn: 0, ice: 0, stag: 0, wall: 0, blind: 0, over: 0 }, order: null, orderT: 0, ordersLeft: C.v03.uses[b.headGrade || 3] || C.orders.uses, ultUsed: false, ultCharge: 0, ultG: 0, dead: false, moving: false, st,
-    chip: b.chip || null, pat: { ph: null, t: 0, next: 0 }, fore: null, recoilHeat: 0, noFireT: 0, backBlast: false };
+    t: { head: 0, jam: 0, leg: 0, bodyDown: 0, slowAtk: 0, burn: 0, ice: 0, stag: 0, wall: 0, blind: 0, over: 0, chance: 0 }, order: null, orderT: 0, ordersLeft: C.v03.uses[b.headGrade || 3] || C.orders.uses, ultUsed: false, ultCharge: 0, ultG: 0, dead: false, moving: false, st,
+    chip: b.chip || null, pat: { ph: null, t: 0, next: 0 }, fore: null, chance: null, recoilHeat: 0, noFireT: 0, backBlast: false };
 }
 
 function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
@@ -214,7 +214,7 @@ function patStep(S, a, b, aw, bw, dt) {
     const pp = patOf(a); pt.ph = 'tell'; pt.t = P.tell; pt.kind = pp.kind; pt.pp = pp; pt.countered = false; pt.hit = false;
     S.events.push({ t: S.time, type: 'tell', who: aw, kind: pp.kind, txt: pp.tellTxt, dur: P.tell });
     const g = gradeOf(b), lead = C.v03.lead[g] || 1;   // 상대(b) 머리가 알아채는 때와 확률
-    b.fore = { foe: aw, kind: pp.kind, txt: pp.txt, counter: pp.counter, at: S.time + Math.max(0, P.tell - lead), until: S.time + P.tell + actDur(pp.kind), ok: S.R() < (C.v03.detect[g] || 1), shown: false };
+    b.fore = { foe: aw, kind: pp.kind, txt: pp.txt, counter: pp.counter, at: S.time + Math.max(0, P.tell - lead), act: S.time + P.tell, win: C.v03.perfect[g] || .18, until: S.time + P.tell + actDur(pp.kind), ok: S.R() < (C.v03.detect[g] || 1), shown: false };
     return; }
   pt.t -= dt;
   if (pt.ph === 'tell' && pt.t <= 0) { pt.ph = 'act'; pt.t = actDur(pt.kind); S.events.push({ t: S.time, type: 'patAct', who: aw, kind: pt.kind, countered: pt.countered });
@@ -229,10 +229,22 @@ function counterCheck(S, who, kind) {
   const me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], f = me.fore, pt = op.pat;
   if (!f || f.foe !== fw || !pt.ph || pt.countered || S.time < f.at || S.time > f.until) return false;
   if (!f.counter.some(c => kind.startsWith(c))) return false;
-  pt.countered = true; me.ultG = Math.min(100, (me.ultG || 0) + C.v03.ultCounter); me.st.counters = (me.st.counters || 0) + 1;
-  S.events.push({ t: S.time, type: 'counter', who, foe: fw, kind: pt.kind, order: kind, txt: f.txt });
-  for (const g of me.guns) if (me.hp[g.part] > 0 && !me.dead && !op.dead) { const n0 = S.events.length; shoot(S, me, op, who, fw, g.w); if (S.events[n0] && S.events[n0].type === 'shot') { S.events[n0].gun = g.part; S.events[n0].counter = 1; } }
+  // 7-2 판정: 본 동작 시작(f.act) ± 머리 판단별 폭이면 PERFECT, 창 안 나머지는 GOOD. 예고를 못 본 머리는 늘 GOOD
+  const perfect = f.ok && Math.abs(S.time - f.act) <= f.win, grade = perfect ? 'perfect' : 'good';
+  pt.countered = true; me.ultG = Math.min(100, (me.ultG || 0) + (perfect ? C.v03.ultCounter : C.v03.ultGood)); me.st.counters = (me.st.counters || 0) + 1;
+  if (perfect) me.st.perfect = (me.st.perfect || 0) + 1;
+  S.events.push({ t: S.time, type: 'counter', who, foe: fw, kind: pt.kind, order: kind, txt: f.txt, grade, off: +(S.time - f.act).toFixed(3) });
+  if (perfect) { const part = chancePart(op, pt.kind);   // 약점 찬스: 그 부위가 1.5초 노출, 첫 명중은 피해 ×1.5·게이지 ×2·경직 +0.3초
+    if (part) { op.chance = { part, used: false }; op.t.chance = C.v03.chance.dur; S.events.push({ t: S.time, type: 'weakChance', who: fw, by: who, part, dur: C.v03.chance.dur }); } }
+  me.counterAim = true;
+  for (const g of me.guns) if (me.hp[g.part] > 0 && !me.dead && !op.dead) { const n0 = S.events.length; shoot(S, me, op, who, fw, g.w); if (S.events[n0] && S.events[n0].type === 'shot') { S.events[n0].gun = g.part; S.events[n0].counter = 1; S.events[n0].grade = grade; } }
+  me.counterAim = false;
   return true;
+}
+function chancePart(bot, kind) {   // 7-2: 과열→대구경 포, 탄창→다총열(소구경), 돌진→하체, 이탈→바디, 일제 사격→미사일
+  const gun = k => (bot.guns.find(g => g.w.kind === k && bot.hp[g.part] > 0) || {}).part;
+  const p = kind === 'gap' ? gun('대구경') : kind === 'mag' ? gun('소구경') : kind === 'rush' ? 'legs' : kind === 'burst' ? 'body' : kind === 'salvo' ? gun('미사일') : null;
+  return p && (p === 'body' || bot.hp[p] > 0) ? p : (bot.guns.find(g => bot.hp[g.part] > 0) || {}).part || 'body';
 }
 function stagger(S, bot, who, why) { if (bot.dead || bot.t.stag > 0) return; bot.t.stag = C.v03.stag; S.events.push({ t: S.time, type: 'stagger', who, why }); }
 
@@ -248,7 +260,7 @@ function triggerWeak(S, bot, part, who) {
     else if (k === '근접') { bot.t.slowAtk = 3; txt = '공격 속도 절반'; }
     else { g.jam = 2; if (part === 'weapon') bot.t.jam = 2; txt = '탄 걸림'; }
   }
-  S.events.push({ t: S.time, type: 'weak', who, part, txt });
+  S.events.push({ t: S.time, type: 'weak', who, part, txt, ...(S._chanceHit ? { chance: true } : {}) });
 }
 
 function damagePart(S, bot, part, dmg, who, gaugeMul, cell) {
@@ -313,7 +325,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   { const gp = (b.guns.find(g => b.hp[g.part] > 0) || {}).part, legsOK = b.hp.legs > 0;
     const want = a.order === '무기 노려' && R() < C.v03.aimOrder ? gp : a.order === '다리 끊어' && R() < C.v03.aimOrder ? (legsOK ? 'legs' : null)
       : a.chip === '무기' && R() < C.v03.chip.aim ? gp : a.chip === '하체' && R() < C.v03.chip.aim ? (legsOK ? 'legs' : null) : null;
-    if (want) { part = want; ev.aimed = 1; } }
+    if (want) { part = want; ev.aimed = 1; }
+    if (a.counterAim && b.chance && b.t.chance > 0 && !b.chance.used && R() < C.v03.aimOrder) { part = b.chance.part; ev.aimed = 1; } }
   if (!b.b.area && part === 'weapon' && b.guns.length > 1 && !ev.aimed) part = b.guns[Math.floor(R() * b.guns.length)].part;
   if (GUN_PARTS.includes(part) && b.hp[part] == null) part = 'body';
   if (part === 'shield' && !(b.b.shield && b.hp.shield > 0)) part = b.b.shield || 'body';
@@ -363,7 +376,13 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
     else { const base = w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail, part = Math.pow(Math.min(1, pen / eff), C.partialPen); dmg *= Math.max(base, part); a.st.bounces++; ev.res = 'bounce'; }
     if (w.kind !== '근접' && (part === 'legs' || part === 'weapon')) dmg *= ammo.breaker;
   }
+  const CH = b.chance && b.t.chance > 0 && !b.chance.used && b.chance.part === part ? C.v03.chance : null;
+  if (CH) { b.chance.used = true; dmg *= CH.dmg; gaugeMul *= CH.gauge; ev.chance = 1; S._chanceHit = true; }
+  const nW = S.events.length;
   ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
+  if (CH) { S._chanceHit = false; a.st.chanceHits = (a.st.chanceHits || 0) + 1;
+    if (!S.events.slice(nW).some(e => e.type === 'weak' && e.chance)) S.events.push({ t: S.time, type: 'weak', who: bw, part, txt: '약점 명중', chance: true, dmg });
+    if (!b.dead) { const was = b.t.stag > 0; b.t.stag = Math.max(b.t.stag, C.v03.stag + CH.stag); if (!was) S.events.push({ t: S.time, type: 'stagger', who: bw, why: '약점 명중' }); } }
   if (w.kind === '대구경' && ev.res === 'pen') stagger(S, b, bw, '대구경 직격');
   if (w.kind === '대구경') {   // 넉백: 무거울수록 덜 밀림. 벽(돔 가장자리)에 막힘
     const mass = b.ld.tot + C.knock.legMass[b.b.legs], push = C.knock.k * dmg / mass, ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1);
@@ -380,8 +399,9 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.orderT > 0) { a.orderT -= dt; if (a.orderT <= 0) a.order = null; }
   // v0.3: 궁극기 게이지, 상대 패턴 예고(내 머리가 알아챈 때), 내 패턴 진행
   if (S.ultOn && !a.ultUsed) a.ultG = Math.min(100, (a.ultG || 0) + C.v03.ultFill * dt);
-  if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until }); }
+  if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until, act: a.fore.act, lead: +Math.max(0, a.fore.act - S.time).toFixed(3), win: a.fore.win }); }
   if (a.fore && S.time > a.fore.until) a.fore = null;
+  if (a.chance && a.t.chance <= 0) a.chance = null;
   patStep(S, a, b, aw, bw, dt);
   if (a.t.stag > 0) { a.vx = a.vy = 0; a.moving = false; return; }   // 경직: 못 움직이고 못 쏨
   const d = dist(a, b), alive = a.guns.filter(g => a.hp[g.part] > 0), w = alive.length ? alive[0].w : C.weapons.박치기, br = brain(a);
@@ -573,7 +593,7 @@ function aiOrders(S, who) {
   if (a.ordersLeft <= 0 || a.order) return;
   const br = brain(a); if (!br.auto) return;
   const d = dist(a, b);
-  if (a.fore && a.fore.shown && a.fore.ok && b.pat.ph && !b.pat.countered && order(S, who, a.fore.counter[0])) return;   // 머리가 읽은 패턴에 카운터
+  if (a.fore && a.fore.shown && a.fore.ok && b.pat.ph && !b.pat.countered && (!br.timing || S.time >= a.fore.act - a.fore.win * .6) && order(S, who, a.fore.counter[0])) return;   // 판단 5단계 머리는 PERFECT 때까지 기다림   // 머리가 읽은 패턴에 카운터
   if (a.w.kind === '근접' && d > 10 && b.reloadT > 0) order(S, who, '붙어라');
   else if (a.reloadT > 0 && d < 10 && a.w.kind !== '근접') order(S, who, '벌려라');
   else if (br.timing && b.w.kind === '대구경' && b.reloadT <= 0 && b.cd < .4 && d > 15 && a.w.kind !== '대구경') order(S, who, '피해라');
