@@ -1,4 +1,4 @@
-// 서울 청계천 80×24 전장의 판별 변형. 판마다 청계천의 다른 구간(실제 자리) + 날씨·불빛 2가지 + 소품 배치 3가지.
+// 서울 청계천 80×24 전장의 판별 변형. 판마다 청계천 북쪽 도로의 다른 구간(실제 자리, 도로 높이에서 싸움) + 날씨·불빛 2가지 + 소품 배치 3가지.
 // 사용: const v = pickVariant('판1', { last });  buildSeoulReal(THREE, { ..., field: '80x24', variant: v });
 //   v.id 를 저장해 두었다가 다음에 last 로 넘기면 같은 배치·날씨가 바로 되풀이되지 않음. 시험할 때는 pickVariant('판1', { layout: 'b', weather: '물안개' })
 // 충돌 자료(m.collision)와 출발 자리(m.layout.fields['80x24'].spawn)는 변형에 맞게 나오므로 전투 계산 쪽 연결은 그대로.
@@ -8,14 +8,14 @@
 const T = {
   car: ['버려진 승용차', [4.4, 1.6, 2], 80, .45], truck: ['정비 트럭', [5.2, 2.3, 1.9], 200, .8], barrier: ['점령군 바리케이드', [6, 1.8, .9], 70, .45],
   drums: ['연료 드럼통', [2.2, 1.4, 2.6], 50, .45], sentry: ['감시 초소', [2.4, 4.2, 2.4], 100, .6], booth: ['관리 초소', [2.6, 2.8, 2.2], 150, 1],
-  slab: ['무너진 보행판', [6.5, 2.6, 2.6], 300, 1], reedBed: ['갈대 화단', [8, 1.8, 2.2], 80, .3], stoneSteps: ['화강암 계단석', [9, 1.2, 2.4], 9999, .35, false],
-  tentStall: ['포장마차', [4, 2.4, 2.2], 80, .45], planters: ['화분 볼라드 줄', [6, 1.4, 1], 70, .45], kiosk: ['가판대', [2.4, 2.6, 1.8], 150, 1],
-  lantern: ['등불 조형물', [2.6, 4.2, 2.6], 100, .6], lanternS: ['작은 등불', [2, 1.8, 2.2], 50, .45], fallenSign: ['떨어진 간판', [6, 1.8, 1], 70, .45],
+  container: ['정비 컨테이너', [6.5, 2.6, 2.6], 300, 1], jersey: ['콘크리트 방호벽', [8, 1.8, 2.2], 80, .3], blocks: ['콘크리트 블록', [9, 1.2, 2.4], 9999, .35, false],
+  van: ['버려진 승합차', [4, 2.4, 2.2], 80, .45], stripe: ['줄무늬 방호벽', [6, 1.4, 1], 70, .45], kiosk: ['가판대', [2.4, 2.6, 1.8], 150, 1],
+  guard: ['경비 초소', [2.6, 4.2, 2.6], 100, .6], wcrates: ['나무 상자 더미', [2, 1.8, 2.2], 50, .45], fallenSign: ['떨어진 간판', [6, 1.8, 1], 70, .45],
   floodlight: ['점령군 작업등', [2.4, 4.2, 2], 100, .6], crates: ['점령군 물자 상자', [4, 1.8, 2], 80, .45], relay: ['감시 중계기', [2, 1.8, 2], 50, .45],
 };
 let n = 0;
 const one = (type, x, z, ry = 0) => { const [name, size, hp, block, d = true] = T[type]; return { id: type + (++n), type, name, pos: [x, 0, z], rotY: +ry.toFixed(4), size, hp, block, destructible: d }; };
-const pair = (type, x, z, ry = 0) => [one(type, x, z, ry), one(type, -x, -z, type === 'stoneSteps' ? ry : ry + Math.PI)];
+const pair = (type, x, z, ry = 0) => [one(type, x, z, ry), one(type, -x, -z, type === 'blocks' ? ry : ry + Math.PI)];
 const Q = Math.PI / 2;
 // [x, z] 가로등, [x, z, 빨강] 굴러다니는 드럼통: 반대쪽도 짝으로
 const mir = a => a.flatMap(([x, z, r]) => r == null ? [[x, z], [-x, -z]] : [[x, z, r], [-x, -z, r]]);
@@ -33,18 +33,18 @@ const W = {
 };
 
 export const VARIANTS = {
-  판1: { name: '수표교 다리 앞', st: [-32, -.9], state: 'occupied', theme: 'lantern', weather: ['해진직후', '물안개'], layouts: {
-    a: { name: '등불 자리', covers: () => [one('lantern', 0, 0), ...pair('tentStall', -12, 1.8, .2), ...pair('planters', -6.5, -5.8, Q), ...pair('lanternS', -18, -5), ...pair('stoneSteps', -25, -9.2), ...pair('reedBed', 9, -8.6), one('booth', -31, 7.8), one('truck', 31, -7.8)], lamps: [[-20, 9.2], [-3, -9.6], [-34, -9]], drums: [[-14.5, 6, 0]] },
-    b: { name: '버드나무 산책로', covers: () => [one('lantern', 0, -.6), ...pair('lanternS', -7, 1.6), ...pair('tentStall', -14.5, 6.6), ...pair('planters', -10.5, -2.6, .9), ...pair('reedBed', -23, -8.6), ...pair('stoneSteps', 4, -9.2), one('kiosk', -32, 5), one('slab', 32, -5, .4)], lamps: [[-10, 9.6], [-27, 9.2], [-15, -9.6]], drums: [[-18.5, -3.4, 0]] },
-    c: { name: '물 위의 등불', covers: () => [...pair('lanternS', -3.2, -2.4), one('lantern', 0, 6.4), ...pair('tentStall', -11, -.6, Q), ...pair('planters', -19, 2, Q), ...pair('reedBed', -6, 8.8), ...pair('stoneSteps', -27, 9.2), one('truck', -30, -6, .3), one('booth', 29, 6.5)], lamps: [[-13, 9.4], [-22, -9.4], [-35, 8.6]], drums: [[-8, -7.6, 0]] } } },
-  판2: { name: '간판 상가 앞', st: [75, .3], state: 'occupied', theme: 'market', weather: ['비', '갠밤'], layouts: {
-    a: { name: '버려진 찻길', covers: () => [one('sentry', 0, 0), ...pair('car', -13, 2.2, .35), ...pair('barrier', -7, -5.6, Q), ...pair('drums', -18, -5.4), ...pair('stoneSteps', -24, -9.2), ...pair('reedBed', -6, 7.8), one('truck', -30, 7.6), one('booth', 32, -8)], lamps: [[-20, 9.2], [-4, -9.4], [-32, -9.2]], drums: [[-15.2, -7.4, 1], [-20, -3, 0]] },
-    b: { name: '무너진 간판', covers: () => [one('sentry', 0, 5.2), ...pair('fallenSign', -5.4, -2.2, 1.2), ...pair('car', -13, 7.6, -.2), ...pair('drums', -9.5, 1.8), ...pair('reedBed', -24, -8.6), ...pair('stoneSteps', 5, -9.2), one('slab', -31, 3, .3), one('kiosk', 31, -4)], lamps: [[-10.4, 9.6], [-29, 9.2], [-15, -9.6]], drums: [[-18.6, 1.4, 1], [-19.4, 2.2, 0]] },
-    c: { name: '막힌 물길', covers: () => [one('sentry', 0, 0), ...pair('car', -5.2, -5.4, 1.2), ...pair('fallenSign', -11.5, 1, Q), ...pair('drums', -19, 2.4), ...pair('stoneSteps', -8, 9.2), ...pair('reedBed', -26, 8.6), one('kiosk', -32, -3), one('truck', 30, 2, Q)], lamps: [[-17, 9.4], [-1.5, -9.4], [-34, 8.8]], drums: [[-22, -7.8, 1], [-22.9, -7.2, 0]] } } },
-  판3: { name: '관수교 앞 빈터', st: [164, -.1], state: 'boss', theme: 'relay', clear: [165, -66, 204, -30], weather: ['붉은안개', '정전'], layouts: {
-    a: { name: '감시 광장', covers: () => [one('floodlight', 0, 0), ...pair('crates', -12, 2.6, .15), ...pair('barrier', -6, 6.2, Q), ...pair('relay', -18.5, -4.6), ...pair('slab', -28, 7.6, .2), ...pair('stoneSteps', -26, -9.2)], lamps: [[-36, 9], [-10, -9.6]], drums: [[-20, 7.6, 1]] },
-    b: { name: '이중 방벽', covers: () => [...pair('barrier', -4.6, -1.6, Q), one('floodlight', 0, 7), ...pair('crates', -13.5, 5.4, Q), ...pair('relay', -9.6, -6.6), ...pair('slab', -30, -5, 1.2), ...pair('stoneSteps', -25, 9.2)], lamps: [[-20, 9.4], [-34, 9]], drums: [[-20.5, .6, 1]] },
-    c: { name: '물자 집결지', covers: () => [one('floodlight', 0, -.4), ...pair('crates', -6.4, 3, .5), ...pair('relay', -11, -1.4), ...pair('barrier', -18.5, 3.6, Q), ...pair('slab', -30, 0, Q), ...pair('stoneSteps', 4, 9.2)], lamps: [[-14, 9.6], [-24, -9.4]], drums: [[-23, 6.4, 1], [-23.8, 5.6, 1]] } } },
+  판1: { name: '수표교 다리 앞', st: [-32, -15.5], cross: [-20, 8], state: 'occupied', theme: 'bridge', weather: ['해진직후', '물안개'], layouts: {
+    a: { name: '초소 앞 건널목', covers: () => [one('guard', 0, 0), ...pair('van', -12, 1.8, .2), ...pair('stripe', -6.5, -5.8, Q), ...pair('wcrates', -18, -5), ...pair('blocks', -25, -9.2), ...pair('jersey', 9, -8.6), one('booth', -31, 7.8), one('truck', 31, -7.8)], lamps: [[-20, 9.2], [-3, -9.6], [-34, -9]], drums: [] },
+    b: { name: '엇갈린 방호벽', covers: () => [one('guard', 0, -.6), ...pair('wcrates', -7, 1.6), ...pair('van', -14.5, 6.6), ...pair('stripe', -10.5, -2.6, .9), ...pair('jersey', -23, -8.6), ...pair('blocks', 4, -9.2), one('kiosk', -32, 5), one('container', 32, -5, .4)], lamps: [[-10, 9.6], [-27, 9.2], [-15, -9.6]], drums: [] },
+    c: { name: '빈 사거리', covers: () => [...pair('wcrates', -3.2, -2.4), one('guard', 0, 6.4), ...pair('van', -11, -.6, Q), ...pair('stripe', -19, 2, Q), ...pair('jersey', -6, 8.8), ...pair('blocks', -27, 9.2), one('truck', -30, -6, .3), one('booth', 29, 6.5)], lamps: [[-13, 9.4], [-22, -9.4], [-35, 8.6]], drums: [] } } },
+  판2: { name: '간판 상가 앞', st: [75, -15.5], cross: [-9, 9], state: 'occupied', theme: 'market', weather: ['비', '갠밤'], layouts: {
+    a: { name: '버려진 찻길', covers: () => [one('sentry', 0, 0), ...pair('car', -13, 2.2, .35), ...pair('barrier', -7, -5.6, Q), ...pair('drums', -18, -5.4), ...pair('blocks', -24, -9.2), ...pair('jersey', -6, 7.8), one('truck', -30, 7.6), one('booth', 32, -8)], lamps: [[-20, 9.2], [-4, -9.4], [-32, -9.2]], drums: [] },
+    b: { name: '무너진 간판', covers: () => [one('sentry', 0, 5.2), ...pair('fallenSign', -5.4, -2.2, 1.2), ...pair('car', -13, 7.6, -.2), ...pair('drums', -9.5, 1.8), ...pair('jersey', -24, -8.6), ...pair('blocks', 5, -9.2), one('container', -31, 3, .3), one('kiosk', 31, -4)], lamps: [[-10.4, 9.6], [-29, 9.2], [-15, -9.6]], drums: [] },
+    c: { name: '막힌 도로', covers: () => [one('sentry', 0, 0), ...pair('car', -5.2, -5.4, 1.2), ...pair('fallenSign', -11.5, 1, Q), ...pair('drums', -19, 2.4), ...pair('blocks', -8, 9.2), ...pair('jersey', -26, 8.6), one('kiosk', -32, -3), one('truck', 30, 2, Q)], lamps: [[-17, 9.4], [-1.5, -9.4], [-34, 8.8]], drums: [] } } },
+  판3: { name: '관수교 앞 빈터', st: [164, -15.5], cross: [-24, 24], state: 'boss', theme: 'relay', clear: [165, -66, 204, -30], weather: ['붉은안개', '정전'], layouts: {
+    a: { name: '감시 광장', covers: () => [one('floodlight', 0, 0), ...pair('crates', -12, 2.6, .15), ...pair('barrier', -6, 6.2, Q), ...pair('relay', -18.5, -4.6), ...pair('container', -28, 7.6, .2), ...pair('blocks', -26, -9.2)], lamps: [[-36, 9], [-10, -9.6]], drums: [] },
+    b: { name: '이중 방벽', covers: () => [...pair('barrier', -4.6, -1.6, Q), one('floodlight', 0, 7), ...pair('crates', -13.5, 5.4, Q), ...pair('relay', -9.6, -6.6), ...pair('container', -30, -5, 1.2), ...pair('blocks', -25, 9.2)], lamps: [[-20, 9.4], [-34, 9]], drums: [] },
+    c: { name: '물자 집결지', covers: () => [one('floodlight', 0, -.4), ...pair('crates', -6.4, 3, .5), ...pair('relay', -11, -1.4), ...pair('barrier', -18.5, 3.6, Q), ...pair('container', -30, 0, Q), ...pair('blocks', 4, 9.2)], lamps: [[-14, 9.6], [-24, -9.4]], drums: [] } } },
 };
 
 // 판 이름이 표에 없으면 null(원래 모습). last = 지난번 v.id
@@ -52,6 +52,6 @@ export function pickVariant(key, o = {}) {
   const V = VARIANTS[key]; if (!V) return null; const rand = o.rand || Math.random, [, lastL, lastW] = (o.last || '').split('/');
   const pick = (list, avoid) => { const l = list.length > 1 ? list.filter(x => x !== avoid) : list; return l[Math.floor(rand() * l.length) % l.length]; };
   const lk = o.layout || pick(Object.keys(V.layouts), o.last && o.last.startsWith(key + '/') ? lastL : null), wk = o.weather || pick(V.weather, o.last && o.last.startsWith(key + '/') ? lastW : null), L = V.layouts[lk]; n = 0;
-  return { id: `${key}/${lk}/${wk}`, key, name: V.name, layoutName: L.name, st: V.st, state: V.state, theme: V.theme, clear: V.clear, weather: { id: wk, ...W[wk] }, covers: L.covers(), props: { lamps: mir(L.lamps), drums: mir(L.drums) } };
+  return { id: `${key}/${lk}/${wk}`, key, name: V.name, layoutName: L.name, st: V.st, state: V.state, theme: V.theme, clear: V.clear, cross: V.cross, weather: { id: wk, ...W[wk] }, covers: L.covers(), props: { lamps: mir(L.lamps), drums: mir(L.drums) } };
 }
 export const variantIds = () => Object.keys(VARIANTS).flatMap(k => Object.keys(VARIANTS[k].layouts).flatMap(l => VARIANTS[k].weather.map(w => `${k}/${l}/${w}`)));
