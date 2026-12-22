@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','feel3.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-armored.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload','scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -1932,7 +1932,7 @@ function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S,b.M.lastA):[])].
 // 판 기록: 라운드마다 새로 시작하는 전투 통계를 경기 전체로 더함(결과 화면용)
 function rec3(b){const a=b.M.rec||{dealt:0,taken:0,cnt:0,weak:0},s=b.S;if(!s)return a;return{dealt:a.dealt+s.A.st.dealt,taken:a.taken+s.A.st.takenAll,cnt:a.cnt+(s.A.st.counters||0),weak:a.weak+Object.values(s.B.st.weak).reduce((x,y)=>x+y,0),fore:b.M.foreN||0}}
 const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판마다 다른 음악
-function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
+function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
  const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:true,quick:b3dEl.classList.contains('slice')});applyHp(S.A,a.hp);applyHp(S.B,e.hp);b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
@@ -1949,7 +1949,7 @@ function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(..
 const CDUR={pit:0,round:1.5,entry:1.6,kill:2.8,final:5.5,next:0,end:0,ult:0};
 function nextCine3(){const b=B3;const c=b.Q.shift()||null;b.cine=c;if(!c)return;c.t=0;c.dur=c.k==='ult'?ultDur3(c):c.k==='final'&&!c.won?3.6:CDUR[c.k];c.fired={};
  if(c.k==='entry'){const R=b.R[c.w];R.mirror.visible=R.shadow.visible=true;R.eyeK=0}
- if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0,panel:!!(LASTPRE&&LASTPRE.onEnd)};if(b.result.panel)setTimeout(()=>{if(B3===b)LASTPRE.onEnd({won:c.won,reasons:allRs3(b),my:b.M.my,en:b.M.en,rec:rec3(b),round:b.M.round,last:b.M.ia})},1100);document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(mus3(c.won?'win':'lose'))}}
+ if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0,panel:!!(LASTPRE&&LASTPRE.onEnd)};if(b.result.panel)setTimeout(()=>{if(B3!==b)return;if(LASTPRE.onRound)LASTPRE.onRound(b.S,b.M.lastA);LASTPRE.onEnd({won:c.won,reasons:allRs3(b),my:b.M.my,en:b.M.en,rec:rec3(b),round:b.M.round,last:b.M.ia})},1100);document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(mus3(c.won?'win':'lose'))}}
 function endCine3(c){const b=B3;if(c.k==='entry'){const R=b.R[c.w];R.dx=0;R.dropY=0;R.rolling=false;R.eyeK=1;if(b.beam)b.beam.visible=false}
  if(c.k==='ult')ultEnd3(c);
  if(c.k==='kill'||c.k==='final'){if(!c.fired.big)bigBoom3(b.R[c.w],c.kind,c.k==='final');b.slow=1;b.R[c.w==='A'?'B':'A'].pose=null}}
@@ -1981,10 +1981,11 @@ function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M
  h+=`<div class="en">${enTxt}</div>`;el.innerHTML=h;el.classList.add('open');SND.play('ui.open');
  el.querySelectorAll('[data-tac]').forEach(x=>x.onclick=()=>{const[k,v]=x.dataset.tac.split(':');T[k]=k==='dist'?+v:v||null;SND.play('ui.click');x.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))});
  el.querySelectorAll('[data-pit]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.pit));const f=el.querySelector('button');if(f)f.focus({preventScroll:true})}
-function pitPick3(v){const b=B3;if(!b||!b.pit)return;const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');b.pit=null;SND.play('ui.click');
- if(v&&v[0]==='s'){M.ia=+v.slice(1)}else if(v&&v[0]==='r'){const k=v.slice(1),a=repair3(M.my[M.ia],k);toast3(`${M.my[M.ia].name} ${PIT_PARTS.find(p=>p[0]===k)[1]} 수리 +${Math.round(a)}`)}
- nextRound3()}
-function pitTick3(dt){const b=B3;if(!b.pit)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
+function pitPick3(v){const b=B3;if(!b||!b.pit||b.pit.wipe)return;let how='그대로 계속';const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');SND.play('ui.click');
+ if(v&&v[0]==='s'){M.ia=+v.slice(1);how='교체 완료'}else if(v&&v[0]==='r'){const k=v.slice(1),a=repair3(M.my[M.ia],k);toast3(`${M.my[M.ia].name} ${PIT_PARTS.find(p=>p[0]===k)[1]} 수리 +${Math.round(a)}`);how='수리 완료'}
+ const go=()=>{if(B3!==b)return;b.pit=null;nextRound3()};
+ if(LASTPRE&&LASTPRE.slice&&window.CUT3&&CUT3.wipe){b.pit={t:9,wipe:true};CUT3.wipe(how,`${M.my[M.ia].name} 출격 · 상대 ${M.en[M.ib].name}`,go)}else go()}   // 문이 닫힌 사이에 바꿔 뚝 끊겨 보이지 않게
+function pitTick3(dt){const b=B3;if(!b.pit||b.pit.wipe)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
 function nextRound3(){const M=B3.M;if(M.my[M.ia].dead)M.ia=M.my.findIndex(r=>!r.dead);if(M.en[M.ib].dead)M.ib=M.en.findIndex(r=>!r.dead);startRound3()}
 // 라운드가 끝나면: 쓰러진 쪽을 파괴(또는 전멸) 연출에 넣고, 끝나면 자동 정비 후 다음 라운드
 function roundOver3(){const b=B3,M=b.M,S=b.S;tell3(null);for(const c of S.covers)M.coverHp[c.id]=c.hp;const a=M.my[M.ia],e=M.en[M.ib];a.hp={...S.A.hp};e.hp={...S.B.hp};if(S.A.dead)a.dead=true;if(S.B.dead)e.dead=true;
@@ -2213,7 +2214,9 @@ function autoQual3(dt){const b=B3;if(!AUTOQ3)return;const a=b.aq||(b.aq={n:0,t:0
  else if(b.ren.getPixelRatio()>1){b.ren.setPixelRatio(1);resize3D();toast3('화면이 끊겨서 해상도를 낮췄어요',1)}}
 function toast3(s,small){B3.toast={s,t:0,small:!!small}}   // small: 화질 자동 조절 알림은 구석에 작은 글씨로 2초(가운데 띠는 전투를 가림)
 
-function tick3D(now){if(!B3)return;if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=window.__b3hold?0:Math.min(.1,(now-b.last)/1000);b.last=now;b.t+=dt;
+const b3endEl=document.getElementById('b3end');let endT3=0;
+function tick3D(now){if(!B3)return;if(b3endEl.classList.contains('open')){endT3=endT3||now;if(now-endT3>700){B3.last=now;return}}else endT3=0;   // 결과 화면이 뜨면 뒤 전투는 그리지 않음(가려져 안 보이는데 계속 그리던 것)
+ if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,dt=window.__b3hold?0:Math.min(.1,(now-b.last)/1000);b.last=now;b.t+=dt;
  let ov=null,c=b.cine;
  if(c){const pt=c.t;const im=c.imp>0?.06:1;if(c.imp>0)c.imp-=dt;/* 궁극기 적중 순간 멈칫 */c.t=Math.min(c.dur,c.t+dt*rate3(c)*im);const sa=window.__b3stopAt;if(sa&&c.k===sa[0]&&c.t>=sa[1]){c.t=sa[1];window.__b3hold=true;window.__b3stopAt=null}ov=cineTick3(c,c.t-pt);if(c.t>=c.dur){endCine3(c);nextCine3()}}
  else if(b.result){b.result.t+=dt}

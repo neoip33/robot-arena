@@ -9,7 +9,7 @@ def make(name, part, star):
     def f():
         kit._M = None
         P = kit.Part(name); P.sty = A.STY[star]
-        s = next(x for x in TABLE if x['이름'] == name and x['부위'] == part)
+        s = next(x for x in TABLE if x['부위'] == part and (x['등급'] == star if part == '방패' else x['이름'] == name))   # 방패는 규격표에 이름이 모두 '방패'
         (C.PARTS.get(name) or A.PARTS[name])(P, s); return P
     return f
 PARTS = {x['이름']: make(x['이름'], x['부위'], x['등급']) for x in LIST}
