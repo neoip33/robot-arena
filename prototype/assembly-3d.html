@@ -544,7 +544,9 @@ function setPaint(p){for(const k in p){const m=PAINT_SLOTS[k];if(!m)continue;RAM
 window.setPaint=setPaint;
 /* ── 부위별 보이는 면적 = 맞는 확률. 전투 도트에서 직접 셈 ── */
 const SLOTS=['바디','하체','무기','머리'],TARGETS={이족:[.45,.20,.22,.13],캐터필러:[.35,.38,.17,.10]};let AREA=[0,0,0,0];
-function applySize(){if(!legs||!head)return;body.g.scale.setScalar(SIZE.body);head.scale.setScalar(SIZE.head/SIZE.body);gun.g.scale.setScalar(SIZE.gun/SIZE.body);const w=SIZE.legW[legKey];legs.g.scale.set(w,1,w)}
+/* 하체 크기 = 적재량 비례(2026-12-22 윤호: "하체는 등급이 올라가면 크기가 커져야지 더 큰 하중을 받게 설계"): 가벼운 하체는 슬림하게, 큰 하중은 더 크고 넓은 자세로. 허리 접합부 높이도 같이 올려 몸통이 뜨지 않게 한다 */
+function legBulkOf(load){return Math.max(.85,Math.min(1.15,.65+.4*((load||80)/100)))}
+function applySize(){if(!legs||!head)return;body.g.scale.setScalar(SIZE.body);head.scale.setScalar(SIZE.head/SIZE.body);gun.g.scale.setScalar(SIZE.gun/SIZE.body);const w=SIZE.legW[legKey],lb=legBulkOf(LEGS[legKey].load);legs.g.scale.set(w*lb,lb,w*lb)}
 window.SIZE=SIZE;window.applySize=applySize;
 function tag(g,q){g.traverse(o=>{if(o.isMesh&&o.userData.mat!==undefined)o.userData.slot=q})}
 function showArea(){const el=document.getElementById('area');if(!el)return;const A8=AREA,AREA5=[A8[0],A8[1],A8[2]+(A8[5]||0)+(A8[6]||0)+(A8[7]||0),A8[3],A8[4]||0],tot=A8.reduce((a,b)=>a+b,0)||1,TARGET=TARGETS[legKey];{const AREA=AREA5;
@@ -1239,7 +1241,7 @@ function makeRobot3D(spec){
  const bd=makeBody(),hd=makeHead();bd.J.neck.add(hd);const lg=LEGS[spec.legs].make();
  root.add(lg.g);root.add(bd.g);tag(bd.g,0);tag(lg.g,1);tag(hd,3);
  const k=BODY_T[spec.body]?BODY_T[spec.body].k:1;bd.g.scale.set(SIZE.body*k,SIZE.body,SIZE.body*k);hd.scale.setScalar(SIZE.head/SIZE.body);
- const lw=SIZE.legW[spec.legs]||.85;lg.g.scale.set(lw,1,lw);
+ const lw=SIZE.legW[spec.legs]||.85,lb=spec.legBulk||legBulkOf((LEGS[spec.legs]||{}).load);lg.g.scale.set(lw*lb,lb,lw*lb);if(lb!==1)lg.hip*=lb;   // 하체 크기 = 적재량 비례(허리 높이도 같이 올려 몸통이 뜨지 않게)
  const par=n=>n==='hand'?bd.J.handR:n==='elR'?bd.J.elR:n==='legs'?lg.g:bd.g;
  const put=(g,t)=>{par(t.par).add(g);g.position.fromArray(t.pos);g.rotation.set(...t.rot)};
  R.guns=[];
@@ -2321,7 +2323,7 @@ function frame(now){if(document.body.classList.contains("demo")){requestAnimatio
  legs.update(t,walking,dt);
  const drop=legs.sag?legs.sag(LOAD_R):LOAD_R*.06;legs.g.position.y=-drop;   // 과적: 다리가 눌림
  const shake=LOAD_R?Math.sin(t*45)*.012*Math.min(1,LOAD_R*2):0;
- body.g.position.y=legs.hip+legs.bob(t,walking)-drop+shake;
+ body.g.position.y=legs.hip*legBulkOf(LEGS[legKey].load)+legs.bob(t,walking)*legBulkOf(LEGS[legKey].load)-drop+shake;
  if(MOUNT==='팔'){body.J.armR.rotation.x=-.35;body.J.elR.rotation.x=-1.25}else{body.J.armR.rotation.x=.05;body.J.elR.rotation.x=-.35}body.g.rotation.x=.06;
  body.J.armL.rotation.x=walking?Math.sin(t*7)*.4:.05+Math.sin(t*1.5)*.03;body.J.elL.rotation.x=-.35;
  head.rotation.y=walking?0:Math.sin(t*.7)*.12;
