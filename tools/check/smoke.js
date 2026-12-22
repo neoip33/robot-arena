@@ -287,9 +287,11 @@ async function sliceFlow(page, errs) {
   if (!(await opened('체험판 판1'))) return;
   await quals('체험판 판1'); if (errs.length) return;
   // 탄종별 착탄 연출(ammo-fx.js)과 폭발(blast-fx.js): 다섯 탄종 이벤트를 넣어 자국·열·전기·불꽃·연기 꼬리가 실제로 생기는지. 보이는 것만 바뀌고 승패 계산은 그대로
-  await page.evaluate(() => { window.__afx = { n: 0, heat: 0, shock: 0 }; const S = RA.B3.S; for (const [ammo, fx, part] of [['ap', 'pierce', 'body'], ['he', 'blast', 'legs'], ['emp', 'shock', 'head'], ['acid', 'melt', 'body'], ['fire', 'heat', 'legs']]) S.events.push({ type: 'ammoFx', t: S.time, who: 'B', part, ammo, fx, dur: 4 }); }).catch(() => {});
+  //   화질을 재는 동안 상대가 부서지면 넣은 이벤트가 사라지므로(다음 기체는 깨끗함), 살아 있고 연출 중이 아닐 때 넣고 기체가 바뀌면 다시 넣음
+  await page.evaluate(() => { window.__afx = { n: 0, heat: 0, shock: 0 }; });
+  const put = () => page.evaluate(() => { const b = RA.B3, S = b.S; if (b.cine || b.pit || S.over || S.B.dead || window.__afxR === b.R.B) return; window.__afxR = b.R.B; for (const [ammo, fx, part] of [['ap', 'pierce', 'body'], ['he', 'blast', 'legs'], ['emp', 'shock', 'head'], ['acid', 'melt', 'body'], ['fire', 'heat', 'legs']]) S.events.push({ type: 'ammoFx', t: S.time, who: 'B', part, ammo, fx, dur: 4 }); }).catch(() => {});
   const afx = () => page.evaluate(() => { const x = window.AMMO3 && AMMO3.state('B'), g = window.__afx; if (x) { g.n = Math.max(g.n, x.spots.length); g.heat = Math.max(g.heat, x.heat); g.shock = Math.max(g.shock, x.shock); } const y = window.BLAST3 && BLAST3.stats(); if (y) { g.fx = Math.max(g.fx || 0, y.fx); g.puffs = Math.max(g.puffs || 0, y.puffs); } return g.n >= 4 && g.heat > 0 && g.shock > 0 && g.fx > 10 && g.puffs > 50; }).catch(() => false);
-  let fxOk = false; for (const t = Date.now(); Date.now() - t < 30000 && !fxOk && !errs.length;) { fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
+  let fxOk = false; for (const t = Date.now(); Date.now() - t < 45000 && !fxOk && !errs.length;) { await put(); fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
   if (!fxOk) errs.push(`탄종별 착탄 연출이 나오지 않음 ${JSON.stringify(await page.evaluate(() => window.__afx).catch(() => null))}`);
   // 반경 폭발: 탄이 닿을 때 이벤트의 blast.r(m)만큼(×0.41칸) 터지는지
   await page.evaluate(() => { const b = RA.B3, to = b.R.B.mirror.position.clone(); to.y = 1.5; AMMO3.arrive({ e: { kind: '대구경', blast: { r: 11, covers: Object.keys(b.map && b.map.covers || {}).slice(0, 1) } }, from: b.R.A.mirror.position.clone(), to }); }).catch(e => errs.push('반경 폭발 오류 ' + e.message));
