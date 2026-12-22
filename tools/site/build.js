@@ -26,7 +26,7 @@ try { msg = execFileSync('git', ['log', '-1', '--format=%s'], { cwd: ROOT }).toS
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const PLAYS = [
-  ['prototype/assembly-3d.html?slice=1', '체험판 조립 · 전투', '이번 주 체험판 틀: 기준 바디 + 대구경 포(한쪽·양쪽)로 3대를 꾸려 서울 도심에서 3D 전멸전. 하체·머리는 3D 준비 중(임시 받침)', true],
+  ['prototype/assembly-3d.html?slice=1', '체험판 · 서울 탈환', '기체 3대를 조립해 서울 도심 3판(순찰조 → 종지기 → 어둑시니)을 3D 전멸전으로 돌파해요. 지면 진 이유, 이기면 보급 하나를 골라요.', true],
   ['prototype/mecha-one.html', '로봇 한 대 데모', '기체 A 한 대: 무기 끌어 붙이기 → 조립 연출 → 넓은 경기장 1대1 (부스터 대시·회피·넘어짐)', true],
   ['prototype/assembly-3d.html', '3D 조립 · 전투', '지금 만들고 있는 본편 시험판. 부품을 바꿔 끼우고 3대 전멸전을 3D로 봐요.'],
   ['v1.html', '2D 전투 v1.1', '처음 만든 2D 자동전투 판'],

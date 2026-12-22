@@ -3,7 +3,7 @@
  "parts": [
   {
    "id": "std-body-2",
-   "name": "기준 바디 B2",
+   "name": "로리카 바디",
    "part": "body",
    "type": "표준",
    "star": 2.5,
@@ -86,7 +86,7 @@
   },
   {
    "id": "std-cannon-1",
-   "name": "대구경 포 C1",
+   "name": "컬버린 대구경 포",
    "part": "weapon",
    "type": "대구경포",
    "family": "대구경",
