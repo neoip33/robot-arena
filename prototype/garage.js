@@ -101,6 +101,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   }
   // v0.3 머리 성향 칩(docs/COMBAT-ACTION.md 8-1): 기본값은 머리 성향에서
   const CHIPS = [['무기', '무기 먼저 노림'], ['하체', '하체 먼저 봉쇄'], ['카이팅', '거리 유지 카이팅'], ['돌격', '돌격 파쇄']];
+  const HEAD_AREA = .7 * .7;   // 체험판 기준 머리: 길이 70% → 면적 49%(TRIAL-v0 15장, battle-sim headHitMul)
   const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' };
   const CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
   const codeLegs = t => t === '캐터필러' ? '캐터필러' : '이족';
@@ -108,7 +109,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   function buildOf(r) {
     const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type];
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: r.weps.map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
-      shield: null, shields: 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area,
+      shield: null, shields: 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area, headHitMul: SLICE ? HEAD_AREA : 1,   // 체험판 머리는 70% 크기(assembly-3d STD_HEAD) → 맞는 면적 49%
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
