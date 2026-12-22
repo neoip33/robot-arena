@@ -27,34 +27,36 @@ export const AIM_CSS = `
 #b3d.aim .ords,#b3d.aim #b3tell,#b3d.aim #b3ult{display:none!important}
 #aimTip{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:6;padding:9px 18px;border:1px solid #f2b134;border-radius:6px;background:rgba(12,19,29,.92);color:#e3ecf4;font:600 16px/1.45 'IBM Plex Sans KR',sans-serif;text-align:center;word-break:keep-all;pointer-events:none;animation:aimTip .3s ease-out}#aimTip b{color:#f2b134}@keyframes aimTip{from{opacity:0}}
 #b3d.cinema #aimTip,#b3d:has(#b3pit.open) #aimTip,#b3d:has(#b3end.open) #aimTip{visibility:hidden}
-#gAmmo{position:absolute;right:16px;top:14px;z-index:3;width:210px;padding:10px 12px;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,19,29,.88);color:#e3ecf4;font:13px/1.4 'IBM Plex Sans KR',sans-serif;pointer-events:none}#gAmmo h5{margin:0 0 6px;font:600 13px 'IBM Plex Sans KR',sans-serif;color:#7fe8ff}#gAmmo div{display:grid;grid-template-columns:18px 1fr auto;gap:6px;padding:2px 0}#gAmmo kbd{font:400 12px 'Orbit',sans-serif;color:#8aa0b4}#gAmmo em{font:400 13px 'Orbit',sans-serif;color:#f2b134}
-@media (max-width:760px){#aimTip{top:62px;width:max-content;max-width:calc(100% - 40px);font-size:14px;padding:7px 12px}#gAmmo{right:8px;top:8px;width:auto;padding:6px 8px;font-size:11.5px}#gAmmo h5{font-size:11.5px;margin:0 0 2px}#gAmmo kbd{display:none}#gAmmo div{grid-template-columns:1fr auto;padding:0}}`;
+body.slice .g-stats #gAmmo{flex:0 1 auto;min-width:0;max-width:226px;padding:8px 10px}#gAmmo span{font-size:12px;line-height:1.45;color:#e3ecf4;word-break:keep-all}#gAmmo span i{font:normal 12px 'Orbit',sans-serif;color:#f2b134;margin:0 7px 0 3px}#gAmmo small{display:block}
+@media (max-width:760px){#aimTip{top:62px;width:max-content;max-width:calc(100% - 40px);font-size:14px;padding:7px 12px}body.slice .g-stats #gAmmo{grid-column:1/-1;max-width:none}}`;
 
-/* 라운드 기록 모으기. 상대 AI도 조준 사격을 하므로 내 것만: shot.who='A'(쏜 쪽), ammoFx.who='B'(맞은 쪽) */
-export const newAim = () => ({ n: 0, bounce: 0, byB: {}, combo: 0, blast: 0, shock: 0, heat: 0, left: 0, most: 0 });
+/* 라운드 기록 모으기. 상대 AI도 조준 사격을 하므로 내 것만(ammoFx.who='B'는 맞은 쪽).
+   다총열은 한 번 누르면 6발이 나가 사건도 여러 번 → 누른 번호(aim)로 묶어 '한 번 쏜 것'으로 셈 */
+export const newAim = () => ({ n: 0, ok: 0, bounce: 0, byB: {}, combo: 0, blast: 0, shock: 0, heat: 0, left: 0, most: 0 });
+export const brokeBy = (E, e) => E.some(x => x.type === 'broken' && x.who === e.who && x.part === e.part && Math.abs(x.t - e.t) < .02);   // 고폭이 '뚫음'과 '떼어 냄'은 다름
 export function tallyAim(W, S) {
-  const melted = {};
+  const st = S.A.st.aim, melted = {}, P = new Map(); let hot = 0; W.n += st ? st.n : 0;
   for (const e of S.events) {
-    if (e.type === 'shot' && e.aim && e.who === 'A') W.n++;
     if (e.type !== 'ammoFx' || e.who !== 'B') continue;
-    if (e.fx === 'bounce') { W.bounce++; W.byB[e.ammo] = (W.byB[e.ammo] || 0) + 1; }
-    else if (e.fx === 'melt') melted[e.part] = 1;
-    else if (e.fx === 'pierce') { if (melted[e.part]) W.combo++; }
-    else if (e.fx === 'heat') W.heat += e.dur || 0;
-    else W[e.fx] = (W[e.fx] || 0) + 1;
+    const p = P.get(e.aim) || P.set(e.aim, { ammo: e.ammo, fx: new Set() }).get(e.aim); p.fx.add(e.fx);
+    if (e.fx === 'melt') melted[e.part] = 1;
+    else if (e.fx === 'pierce' && melted[e.part]) p.combo = 1;
+    else if (e.fx === 'blast' && brokeBy(S.events, e)) W.blast++;
+    else if (e.fx === 'heat') { const end = e.t + (e.dur || 0); W.heat += Math.max(0, end - Math.max(hot, e.t)); hot = Math.max(hot, end); }
   }
+  for (const p of P.values()) { if (p.combo) W.combo++; if (p.fx.has('shock')) W.shock++; if (p.fx.size === 1 && p.fx.has('bounce')) { W.bounce++; W.byB[p.ammo] = (W.byB[p.ammo] || 0) + 1; } else W.ok++; }
   if (S.aim && S.A.dead && RA.SIM.aimAmmo) for (const a of RA.SIM.aimAmmo(S, 'A')) { W.left += a.left; W.most += a.max; }
   return W;
 }
 const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
 /* 이긴 이유 한 줄: 위에서부터 조건이 맞는 첫 줄. 없으면 '' (옛 표가 대신 고름) */
 export function aimWin(W) {
-  const w = TXT.win, ok = W.n - W.bounce;
+  const w = TXT.win;
   if (W.combo >= 2) return fill(w.combo, { n: W.combo });
   if (W.blast >= 2) return fill(w.blast, { n: W.blast });
   if (W.shock >= 2) return fill(w.shock, { n: W.shock });
   if (W.heat >= 6) return fill(w.heat, { n: Math.round(W.heat) });
-  return W.n >= 4 && ok / W.n >= .7 ? fill(w.all, { n: W.n, m: ok }) : '';
+  return W.n >= 4 && W.ok / W.n >= .5 ? fill(w.all, { n: W.n, m: W.ok }) : '';
 }
 /* 진 이유 카드 한 장(없으면 null): 안 누름 → 튕김 → 탄을 반 넘게 남김 */
 export function aimLose(W) {
@@ -71,9 +73,9 @@ export const plain = t => SWAP.reduce((s, [a, b]) => s.replace(a, b), t);
 /* 조립 화면: 내가 가진 조준 탄종과 발수 */
 export function ammoBox(build, kit) {
   const SIM = RA.SIM; if (!SIM.C.aim) return; let d = document.getElementById('gAmmo');
-  if (!d) { d = document.createElement('div'); d.id = 'gAmmo'; document.querySelector('.g-view').appendChild(d); }
+  if (!d) { d = document.createElement('div'); d.id = 'gAmmo'; } document.getElementById('gStats').appendChild(d);
   const L = SIM.aimAmmo(SIM.create(build, build, 1, { aim: true, ult: false, aimKit: kit }), 'A').filter(a => kit.includes(a.k));
-  d.innerHTML = '<h5>조준 탄종</h5>' + L.map((a, i) => `<div><kbd>${i + 1}</kbd>${a.name}<em>${a.max}발</em></div>`).join('');
+  d.innerHTML = `<span>${L.map(a => `${a.name.split('·')[0]}<i>${a.max}</i>`).join(' ')}</span><small>골라 쏠 탄 · 발</small>`;
 }
 
 /* 전투 중 첫 안내: 그 일이 처음 일어날 때 한 번씩만, 전투는 멈추지 않음 */
@@ -87,7 +89,7 @@ function tipTick() {
   const st = window.__aimStage; if (st !== '판1') say(st, 3500);
   if (!now && !told.slow && S.time > 1) say('ring', 12000);
   if (window.AIM3 && AIM3.slow) { if (now && now[0] === 'ring') now = null; say('slow', 4000); }
-  for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'ammoFx' && e.who === 'B') say(e.fx === 'bounce' ? 'bounce' : e.ammo, 2600); }
+  for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'ammoFx' && e.who === 'B') { if (e.fx === 'bounce') say('bounce', 2600); else if (e.ammo !== 'he' || brokeBy(S.events, e)) say(e.ammo, 2600); } }
   if (now && performance.now() > now[1]) now = null;
   if (!now) { if (el) el.remove(); return; }
   if (el && el.dataset.k === now[0]) return;
