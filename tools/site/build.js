@@ -60,7 +60,13 @@ ${PLAYS.map(([href, t, d, main]) => `<a class="card${main ? ' main' : ''}" href=
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 // 검색 엔진이 시험판을 모으지 않게
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
-fs.writeFileSync(path.join(DIST, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n');
+fs.writeFileSync(path.join(DIST, '_headers'), `/*
+  X-Robots-Tag: noindex, nofollow
+/prototype/vendor/fonts/files/*
+  Cache-Control: public, max-age=31536000, immutable
+`);
+// 글꼴 조각(50개 넘음)은 바뀌지 않으므로 다시 방문할 때 묻지 않고 바로 씀.
+// 코드·모델은 같은 이름으로 내용이 바뀌므로 길게 저장하면 새 코드와 옛 모델이 섞임 → 기본값(매번 바뀌었는지 확인) 그대로 둠
 
 let files = 0, big = [];
 const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else { files++; if (fs.statSync(p).size > 25 * 1024 * 1024) big.push(path.relative(DIST, p)); } } };
