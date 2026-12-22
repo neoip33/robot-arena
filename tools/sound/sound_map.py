@@ -177,6 +177,222 @@ MUSIC['nation_norway'] = {'file': 'no_viking_march', 'loop': True, 'alt': ['no_v
 MUSIC['nation_egypt'] = {'file': 'eg_hidden_temple', 'loop': True, 'alt': ['eg_arab_synthwave']}
 MUSIC['nation_greece'] = {'file': 'gr_greek_city', 'loop': True, 'alt': ['gr_greek_boss']}
 MUSIC['nation_usa'] = {'file': 'us_spaghetti_western', 'loop': True, 'alt': ['us_western_rock_metal', 'us_old_west']}
+# ---- 5단계(2026-12-22): 체험판(12-27)용. 회전식 다총열 소구경, 대구경 주퇴 복귀, v0.3 신호, 서울 도심 소품 ----
+EV.update({
+  # 회전식 다총열 소구경: 시작 → 연사 반복(loop) → 멈춤. 탄피는 연사 동안 반복, 멈출 때 end 한 번
+  'rot.spinUp':        v(['rot_spin_up'], .8, .03, 1, note='방아쇠 직후 0.9초. 끝나면 rot.fire.loop'),
+  'rot.fire.loop':     v(['rot_fire_loop','rot_fire_loop_2'], .75, 0, 1, loop=True, note='연사 중 SND.loop로. 연사 가속(패턴 예고 mag)에는 rate 1.15'),
+  'rot.burst':         v(['rot_burst'], .8, .04, 2, note='반복 대신 짧게 한 번 쏠 때'),
+  'rot.spinDown':      v(['rot_spin_down'], .7, .03, 1, note='연사 멈춤·탄창 바닥'),
+  'casing.rotary.loop': v(['casing_shower_loop'], .45, 0, 1, loop=True, note='연사 중 탄피가 쏟아짐'),
+  'casing.rotary.end': v(['casing_shower_end'], .5, .05, 1, note='멈춘 뒤 마지막 탄피'),
+  'rot.overheat':      v(['rot_overheat'], .8, .03, 1, note='과열(연사 속도 떨어짐)'),
+  'rot.cool':          v(['rot_overheat_tick'], .5, .03, 1, note='과열이 풀리며 식는 소리'),
+  # 대구경 포
+  'recoil.대구경':     v(['hc_recoil_return'], .8, .04, 2, note='발사 0.35초 뒤, 포신이 유압으로 돌아오며 철컥'),
+  'backblast':         v(['backblast'], .8, .04, 2, note='battle-sim backblast 이벤트(후폭풍)'),
+  # v0.3 신호. 키 이름 = battle-sim 이벤트 type
+  'tell':              v(['sig_tell'], .7, 0, 1, note='상대 패턴 예고(tell)'),
+  'forecast':          v(['sig_forecast'], .6, 0, 1, note='우리 머리가 패턴을 읽음(forecast), UI 버스 권장'),
+  'counter':           v(['sig_counter'], 1.0, .02, 1, note='카운터 성공'),
+  'stagger':           v(['sig_stagger'], .9, .03, 2, note='경직'),
+  'ult.full':          v(['ult_full'], .8, 0, 1, note='궁극기 게이지 100%. ult.ready(버튼 켜짐)보다 화려'),
+  # 서울 도심 소품. coverBroken.<type>, hit.cover.<type>
+  'coverBroken.car':     v(['prop_car_crash'], 1.0, .04, 2, note='승용차 파괴. 뒤에 prop.carAlarm 반복을 몇 초 걸어도 됨'),
+  'prop.carAlarm':       v(['prop_car_alarm_loop'], .3, 0, 1, loop=True, note='부서진 차 경보, 4~6초 뒤 끄기'),
+  'coverBroken.busStop': v(['prop_bus_stop'], .9, .04, 2, note='버스 정류장 유리벽'),
+  'coverBroken.barrier': v(['prop_barrier_1','prop_barrier_2'], 1.0, .05, 2, note='콘크리트 방벽'),
+  'coverBroken.crate':   v(['prop_crate_1','prop_crate_2'], .9, .06, 2, note='나무 상자'),
+  'coverBroken.drums':   v(['prop_drum_burst'], 1.0, .04, 2, note='드럼통이 터짐'),
+  'hit.cover.drums':     v(['prop_drum_hit'], .7, .06, 3, note='드럼통에 맞음(텅)'),
+  'hit.cover.car':       v(['prop_drum_hit'], .6, .1, 3, note='차에 맞음(금속)'),
+})
+# ---- 조립 손맛(다른 스레드가 json에 직접 넣었던 키를 여기로 옮김, 지우지 말 것) ----
+EV.update({
+ "asm.drop": {
+  "files": [
+   "asm_drop_heavy"
+  ],
+  "vol": 0.9,
+  "pitch": 0.05,
+  "max": 2,
+  "note": "하체·바디가 내려와 닿는 순간. 무거울수록 높이 낮춤"
+ },
+ "asm.clamp": {
+  "files": [
+   "asm_clamp"
+  ],
+  "vol": 0.8,
+  "pitch": 0.06,
+  "max": 3,
+  "note": "무기·방패·머리가 닿는 순간"
+ },
+ "asm.bolt": {
+  "files": [
+   "asm_bolt",
+   "asm_bolt_long"
+  ],
+  "vol": 0.55,
+  "pitch": 0.06,
+  "max": 2,
+  "note": "닿은 뒤 0.12초, 볼트 조이기"
+ },
+ "asm.ratchet": {
+  "files": [
+   "asm_ratchet"
+  ],
+  "vol": 0.5,
+  "pitch": 0.08,
+  "max": 2
+ },
+ "asm.twist": {
+  "files": [
+   "asm_twist"
+  ],
+  "vol": 0.7,
+  "pitch": 0.05,
+  "max": 1,
+  "note": "머리 돌려 잠그기"
+ },
+ "asm.hiss": {
+  "files": [
+   "asm_hiss"
+  ],
+  "vol": 0.45,
+  "pitch": 0.08,
+  "max": 2,
+  "note": "조립 끝에 압축 공기"
+ },
+ "asm.weld": {
+  "files": [
+   "asm_weld"
+  ],
+  "vol": 0.55,
+  "pitch": 0.05,
+  "max": 2,
+  "note": "용접 불꽃"
+ },
+ "asm.arm": {
+  "files": [
+   "asm_arm",
+   "servo_4",
+   "servo_5"
+  ],
+  "vol": 0.45,
+  "pitch": 0.08,
+  "max": 2,
+  "note": "로봇팔이 부품을 들고 올 때"
+ },
+ "asm.crane": {
+  "files": [
+   "asm_crane"
+  ],
+  "vol": 0.5,
+  "pitch": 0.04,
+  "max": 1,
+  "note": "공장 조립: 큰 부품이 위에서 내려올 때"
+ },
+ "asm.power": {
+  "files": [
+   "asm_power"
+  ],
+  "vol": 0.8,
+  "pitch": 0,
+  "max": 1,
+  "note": "공장 조립 마지막: 동력이 차오르고 눈이 켜짐"
+ },
+ "asm.wake": {
+  "files": [
+   "ai_wake"
+  ],
+  "vol": 0.6,
+  "pitch": 0,
+  "max": 1,
+  "note": "눈 불빛 켜짐"
+ },
+ "asm.buzzer": {
+  "files": [
+   "asm_buzzer"
+  ],
+  "vol": 0.45,
+  "pitch": 0,
+  "max": 1,
+  "note": "공장 조립 시작"
+ },
+ "asm.lever": {
+  "files": [
+   "asm_lever"
+  ],
+  "vol": 0.55,
+  "pitch": 0.06,
+  "max": 2,
+  "note": "등급·탄 바꿀 때"
+ },
+ "asm.stomp": {
+  "files": [
+   "land",
+   "step_mech_1"
+  ],
+  "vol": 0.9,
+  "pitch": 0.03,
+  "max": 1,
+  "note": "완성 후 한 발 구르기"
+ },
+ "asm.cut": {
+  "files": [
+   "cutin_whoosh"
+  ],
+  "vol": 0.35,
+  "pitch": 0.1,
+  "max": 2,
+  "note": "공장 조립 장면 전환"
+ },
+ "asm.factory": {
+  "files": [
+   "asm_factory_loop"
+  ],
+  "vol": 0.3,
+  "pitch": 0,
+  "max": 1,
+  "loop": True,
+  "note": "공장 조립 중 배경"
+ },
+ "asm.detach": {
+  "files": [
+   "part_detach"
+  ],
+  "vol": 0.7,
+  "pitch": 0.06,
+  "max": 2,
+  "note": "부품 떼기"
+ }
+})
+# ---- 6단계(2026-12-22): 체험판 첫인상과 새 화면(타이밍 카운터·약점 찬스·결과·보급) ----
+EV.update({
+  'ui.start':        v(['ui_start'], .9, 0, 1, note='제목 화면 "출격 준비" 버튼'),
+  'counter.ring':    v(['counter_ring'], .7, 0, 1, note='링이 좁혀 오기 시작할 때(예고 0.6초) 재생. 파일 1.0초 지점 = PERFECT 순간(예고 1.6초)'),
+  'counter.perfect': v(['counter_perfect'], 1.0, .02, 1, note='PERFECT COUNTER'),
+  'counter.good':    v(['counter_good'], .8, .03, 1, note='GOOD'),
+  'weak.chance':     v(['weak_chance'], .7, 0, 1, note='약점 찬스 열림(0.4초 박동 3번)'),
+  'weak.hit':        v(['weak_hit'], 1.0, .03, 1, note='WEAKPOINT HIT'),
+  'hitstop.heavy':   v(['hitstop_heavy'], 1.0, .03, 2, note='히트스톱 순간 묵직한 한 방(카운터·약점·대구경 직격)'),
+  'supply.in':       v(['supply_cards_in'], .7, 0, 1, note='보급 카드 3장 등장'),
+  'supply.hover':    v(['supply_hover'], .5, .05, 2, note='카드 위에 올림'),
+  'supply.pick':     v(['supply_pick'], .9, 0, 1, note='카드 고름'),
+  'supply.reroll':   v(['supply_reroll'], .7, .03, 1, note='다시 뽑기'),
+  'reason.flip':     v(['reason_flip'], .7, .05, 3, note='진 이유 카드 한 장마다, 0.15초 간격'),
+  'defeat.hit':      v(['defeat_hit'], .9, 0, 1, note='패배 글자가 뜰 때, 음악 slice_lose 전에'),
+})
+# 체험판 음악: 서울 3판이 점점 긴장되게(순찰조 → 중간보스 → 보스)
+MUSIC['slice_title'] = {'file': 'title_epic_main_menu', 'loop': True, 'alt': ['title_play_now'], 'note': '제목 화면'}
+MUSIC['slice_hangar'] = {'file': 'assembly_hero_preparing', 'loop': True, 'alt': ['base_factory'], 'note': '격납고 조립. 낮게 amb.base를 겹쳐도 좋음'}
+MUSIC['slice_map'] = {'file': 'city_bleak_terminal', 'loop': True, 'note': '작전 지도(서울 3판 고르기)'}
+MUSIC['seoul_1'] = {'file': 'ai_open_warfare', 'loop': True, 'note': '서울 1판 순찰조: 긴장 낮음'}
+MUSIC['seoul_2'] = {'file': 'ai_savage_ambush', 'loop': True, 'note': '서울 2판 중간보스: 더 빠르게'}
+MUSIC['seoul_3'] = {'intro': 'boss_metal9_opening', 'file': 'boss_metal9_loop', 'loop': True, 'note': '서울 3판 보스: 가장 세게'}
+MUSIC['slice_win'] = {'file': 'win_brass_fanfare', 'loop': False, 'note': '승리 12초, 끝나면 slice_supply'}
+MUSIC['slice_supply'] = {'file': 'result_hero_joyful', 'loop': True, 'note': '보급 고르기 화면'}
+MUSIC['slice_lose'] = {'file': 'base_cold_silence', 'loop': True, 'note': '패배·진 이유 화면(조용히 다시 고치러 가는 느낌)'}
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
@@ -184,7 +400,7 @@ RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
 def main():
     names = sorted({f for e in EV.values() for f in e['files']})
     for n in names: assert os.path.exists(R + f'sfx/ogg/{n}.ogg'), n
-    out = {'version': 1, 'note': '데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준', 'rules': RULES, 'music': MUSIC, 'events': EV}
+    out = {'version': 1, 'generated': '이 파일은 tools/sound/sound_map.py가 만든다. 직접 고치지 말고 sound_map.py의 EV·MUSIC을 고친 뒤 다시 실행할 것', 'note': '데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준', 'rules': RULES, 'music': MUSIC, 'events': EV}
     json.dump(out, open(R + 'sound-map.json', 'w'), ensure_ascii=False, indent=1)
     D = R + 'demo/'; shutil.rmtree(D, ignore_errors=True)
     for sub in ('sfx/ogg', 'sfx/mp3', 'music/ogg', 'music/mp3'): os.makedirs(D + sub)
@@ -193,8 +409,8 @@ def main():
     mus = sorted({m[k] for m in MUSIC.values() for k in ('file', 'intro') if k in m})
     for n in mus:
         src = R + f'music/{n}.ogg'
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-c:a', 'libvorbis', '-q:a', '1', D + f'music/ogg/{n}.ogg'], check=True)
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', D + f'music/ogg/{n}.ogg'], check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True)
     shutil.copy(R + 'sound-map.json', D + 'sound-map.json')
     print(len(names), 'sfx,', len(mus), 'music')
 main()

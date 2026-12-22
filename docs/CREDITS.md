@@ -282,11 +282,53 @@
 | 음악: Spaghetti Western — Spring Spring (https://opengameart.org/content/spaghetti-western) | us_spaghetti_western | CC0 |
 | 음악: Western rock-metal song — ShggothSlave (https://opengameart.org/content/western-rock-metal-song) | us_western_rock_metal | CC0 |
 | 음악: Old West Style — Tozan (https://opengameart.org/content/old-west-style) | us_old_west | CC0 |
+| 효과음: minigun.mp3 — scorepion (Freesound https://freesound.org/people/scorepion/sounds/424917/) | rot_spin_up, rot_spin_down | CC0 |
+| 효과음: MiniGun Shooting (Awesome Sound) — Steelskull (Freesound https://freesound.org/people/Steelskull/sounds/153492/) | rot_fire_loop | CC0 |
+| 효과음: Minigun — Breviceps (Freesound https://freesound.org/people/Breviceps/sounds/557595/) | rot_fire_loop_2 | CC0 |
+| 효과음: Gatling Gun Close.wav — mikewest (Freesound https://freesound.org/people/mikewest/sounds/239596/) | rot_burst | CC0 |
+| 효과음: Wind-down 1.aif — timgormly (Freesound https://freesound.org/people/timgormly/sounds/151288/) | rot_spin_down | CC0 |
+| 효과음: Brass bullet shell casing drop onto concrete, multiple takes — GrayJoy (Freesound https://freesound.org/people/GrayJoy/sounds/210102/) | casing_shower_loop | CC0 |
+| 효과음: Bullet casings falling — barryshamir (Freesound https://freesound.org/people/barryshamir/sounds/834236/) | casing_shower_loop, casing_shower_end | CC0 |
+| 효과음: minigun_Overheat.wav — Marregheriti (Freesound https://freesound.org/people/Marregheriti/sounds/266102/) | rot_overheat | CC0 |
+| 효과음: Weapon Overheat Vent — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/881270/) | rot_overheat, rot_overheat_tick | CC0 |
+| 효과음: Pressure Hiss — unfa (Freesound https://freesound.org/people/unfa/sounds/211096/) | rot_overheat | CC0 |
+| 효과음: Sci-Fi Mechanical Door — CheatinSloth (Freesound https://freesound.org/people/CheatinSloth/sounds/739197/) | hc_recoil_return | CC0 |
+| 효과음: Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty (Freesound https://freesound.org/people/rtyrtyrtyrtyrtyrtyrtyrty/sounds/795432/) | hc_recoil_return, prop_drum_hit, prop_drum_burst | CC0 |
+| 효과음: Rocket Blast — magnuswaker (Freesound https://freesound.org/people/magnuswaker/sounds/540091/) | backblast | CC0 |
+| 효과음: WaHi Airbrakes blast.mp3 — chripei (Freesound https://freesound.org/people/chripei/sounds/393663/) | backblast | CC0 |
+| 효과음: missile lock on sound — Alxy (Freesound https://freesound.org/people/Alxy/sounds/189327/) | sig_tell | CC0 |
+| 효과음: Anime_drama_shing_sword_2.wav — Euphrosyyn (Freesound https://freesound.org/people/Euphrosyyn/sounds/529019/) | sig_counter, ult_full | CC0 |
+| 효과음: Sword Clash.wav — Bird_man (Freesound https://freesound.org/people/Bird_man/sounds/275159/) | sig_counter | CC0 |
+| 효과음: Metal Impact — Rickplayer (Freesound https://freesound.org/people/Rickplayer/sounds/530486/) | sig_counter, sig_stagger | CC0 |
+| 효과음: Huge Power Down — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/886836/) | sig_stagger | CC0 |
+| 효과음: Robot Malfunction.wav — Glitchedtones (Freesound https://freesound.org/people/Glitchedtones/sounds/330367/) | sig_stagger | CC0 |
+| 효과음: Power Charge — crashoverride6 (Freesound https://freesound.org/people/crashoverride6/sounds/193610/) | ult_full | CC0 |
+| 효과음: Car Crash (with Glass) — magnuswaker (Freesound https://freesound.org/people/magnuswaker/sounds/592388/) | prop_car_crash | CC0 |
+| 효과음: Clank Car Crash Collision — qubodup (Freesound https://freesound.org/people/qubodup/sounds/151624/) | prop_car_crash | CC0 |
+| 효과음: caralarm.wav — soundingoffagain (Freesound https://freesound.org/people/soundingoffagain/sounds/150981/) | prop_car_alarm_loop | CC0 |
+| 효과음: Slow Motion Glass Shatter — bevibeldesign (Freesound https://freesound.org/people/bevibeldesign/sounds/349905/) | prop_bus_stop | CC0 |
+| 효과음: Metal Hit 2  — dslrguide (Freesound https://freesound.org/people/dslrguide/sounds/321482/) | prop_bus_stop | CC0 |
+| 효과음: Concrete Breaks Several Denoised — loganzsound (Freesound https://freesound.org/people/loganzsound/sounds/843339/) | prop_barrier_1, prop_barrier_2 | CC0 |
+| 효과음: Crate Break 4.wav — kevinkace (Freesound https://freesound.org/people/kevinkace/sounds/66780/) | prop_crate_1 | CC0 |
+| 효과음: Wood Crate Destory 1 — Bertsz (Freesound https://freesound.org/people/Bertsz/sounds/500902/) | prop_crate_2 | CC0 |
+| 효과음: UI Button Press Deep — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878235/) | ui_start | CC0 |
+| 효과음: Shine Chime — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/879797/) | ui_start, counter_perfect, supply_pick | CC0 |
+| 효과음: Bass Impact - Ki_01.mp3 — Kievinay (Freesound https://freesound.org/people/Kievinay/sounds/512389/) | counter_perfect, weak_hit | CC0 |
+| 효과음: Hologram Panel Open - Optical Phase — oddwaveaudio (Freesound https://freesound.org/people/oddwaveaudio/sounds/886117/) | weak_chance, supply_cards_in, reason_flip | CC0 |
+| 효과음: snd_fragment_retrieve.wav — gristi (Freesound https://freesound.org/people/gristi/sounds/562196/) | weak_hit | CC0 |
+| 효과음: Hard_Subby_Kick.mp3 — NoirPantalon (Freesound https://freesound.org/people/NoirPantalon/sounds/102130/) | hitstop_heavy | CC0 |
+| 효과음: Playing Card Slide Right — el_boss (Freesound https://freesound.org/people/el_boss/sounds/571581/) | supply_cards_in | CC0 |
+| 효과음: UI Hover Micro Swish — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878248/) | supply_hover | CC0 |
+| 효과음: Select, Granted 06.wav — LilMati (Freesound https://freesound.org/people/LilMati/sounds/523763/) | supply_pick | CC0 |
+| 효과음: Cards.Shuffling.Rapid.Riffling — DavidvanHeerde1 (Freesound https://freesound.org/people/DavidvanHeerde1/sounds/765097/) | supply_reroll | CC0 |
+| 효과음: UI Hover Digital Blip — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878246/) | supply_reroll | CC0 |
+| 효과음: flipCard.wav — Splashdust (Freesound https://freesound.org/people/Splashdust/sounds/84322/) | reason_flip | CC0 |
+| 효과음: Subterranean Deep Sub-Bass Rumble Drop — brktkrgll (Freesound https://freesound.org/people/brktkrgll/sounds/856174/) | defeat_hit | CC0 |
 
 ## 소리에 대해 (2026-12-20 음향팀)
 
-- 소리 파일은 `assets/sounds/`에 있다. 효과음 235개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
-- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
-- `hitstop_thump`, `ult_freeze`는 원본 없이 코드로 직접 만든 소리다.
+- 소리 파일은 `assets/sounds/`에 있다. 효과음 287개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
+- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, `build_kit4.py`, `build_kit5.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
+- `hitstop_thump`, `ult_freeze`, `sig_forecast`는 원본 없이 코드로 직접 만든 소리다.
 - 실제 총기 녹음은 녹음한 총의 이름이 원본 파일 이름에 있을 뿐, 게임 안 무기 이름에는 쓰지 않는다.
 - 유료 효과음 묶음을 사게 되면 이 표에 한 줄씩 더하고, 원본 파일은 공개 저장소나 배포물에 따로 넣지 않는다(게임 안에 섞여 들어가는 것만 허용).

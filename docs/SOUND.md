@@ -487,3 +487,60 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 - [윤호 2026-12-21] 부품을 바꾸는 동안에는 짧은 손맛만, "조립 완료"를 누르면(확정) 하체부터 하나씩 올리는 공장 조립 연출(약 5초, 장면을 끊어 클로즈업)을 매번 보여 준다. 반복은 건너뛰기 버튼으로 보완.
 - 다음 후보: 등급별(4.5~5성) 조립 마무리 소리, 나라 세트별 완성 소리(나라 악기 겹치기).
 
+
+## 13. 5단계: 체험판(2026-12-27)용 소리 (2026-12-22)
+
+체험판 범위(기준 바디 + 대구경 포 + 회전식 다총열 소구경, 이족·캐터필러, 서울 도심, 전투 v0.3)에 필요한 소리 가운데 빠진 25개를 만들어 `sound-map.json`에 키로 연결했다. 이미 있던 소리(대구경 발사 shot.대구경·재장전 reload.대구경·큰 탄피 casing.대구경, 이족 걸음 step.이족, 캐터필러 track, 조립 철컥 asm.clamp)는 그대로 쓴다. 조리법 `tools/sound/build_kit4.py`.
+
+| 필요 | sound-map 키 | 파일 |
+|---|---|---|
+| 회전식 소구경 총열 회전 시작 | rot.spinUp | rot_spin_up (녹음 + 모터 회전음 합성) |
+| 연사(반복) | rot.fire.loop | rot_fire_loop, rot_fire_loop_2 |
+| 짧은 연사 | rot.burst | rot_burst |
+| 멈춤 | rot.spinDown | rot_spin_down |
+| 탄피 쏟아짐 | casing.rotary.loop / casing.rotary.end | casing_shower_loop, casing_shower_end |
+| 과열 / 식음 | rot.overheat / rot.cool | rot_overheat, rot_overheat_tick |
+| 대구경 주퇴 복귀 | recoil.대구경 | hc_recoil_return |
+| 후폭풍 | backblast | backblast |
+| 패턴 예고 | tell | sig_tell |
+| 머리가 패턴을 읽음 | forecast | sig_forecast (코드로 합성) |
+| 카운터 성공 | counter | sig_counter |
+| 경직 | stagger | sig_stagger |
+| 궁극기 게이지 가득 | ult.full | ult_full |
+| 서울 소품 파괴 | coverBroken.car / busStop / barrier / crate / drums | prop_car_crash, prop_bus_stop, prop_barrier_1/2, prop_crate_1/2, prop_drum_burst |
+| 소품 맞음 | hit.cover.drums / hit.cover.car | prop_drum_hit |
+| 부서진 차 경보 | prop.carAlarm (반복) | prop_car_alarm_loop |
+
+v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js 이벤트 type과 이름이 같다.
+
+## 14. 6단계: 체험판 첫인상과 새 화면 소리 (2026-12-22)
+
+윤호 "첫인상이 구매로 이어진다". 화면 시안(`/mnt/project-files/design/slice-ui/UI-SPEC.md`)의 제목·타이밍 카운터·결과·보급 화면에 맞춰 소리 13개를 만들고, 체험판 음악 역할을 정했다. 조리법 `tools/sound/build_kit5.py`.
+
+### 14-1. 음악 (SND.music 역할 → 파일)
+| 역할 | 곡 | 쓰는 곳 |
+|---|---|---|
+| slice_title | title_epic_main_menu (후보 title_play_now) | 제목 화면 |
+| slice_hangar | assembly_hero_preparing (후보 base_factory) | 격납고 조립 |
+| slice_map | city_bleak_terminal | 작전 지도 |
+| seoul_1 | ai_open_warfare | 서울 1판 순찰조(긴장 낮음) |
+| seoul_2 | ai_savage_ambush | 서울 2판 중간보스(더 빠름) |
+| seoul_3 | boss_metal9_opening → boss_metal9_loop | 서울 3판 보스(가장 셈) |
+| slice_win | win_brass_fanfare (12초, 한 번) | 승리 |
+| slice_supply | result_hero_joyful | 보급 고르기 |
+| slice_lose | base_cold_silence | 패배·진 이유 |
+
+데모 묶음의 음악은 이제 소리 크기를 맞춰(EBU R128, -16 LUFS) 만든다. 곡마다 크기가 많이 달라(-24~-6 dB) 화면이 바뀔 때 갑자기 커지거나 작아지던 것을 막는다.
+
+### 14-2. 효과음
+| 화면 | 키 | 파일 | 언제 |
+|---|---|---|---|
+| 제목 | ui.start | ui_start | 출격 준비 버튼 |
+| 타이밍 카운터 | counter.ring | counter_ring | 링이 좁혀 오기 시작(예고 0.6초). 파일 1.0초 지점이 PERFECT 순간 |
+| | counter.perfect / counter.good | counter_perfect, counter_good | 판정 |
+| | weak.chance | weak_chance | 약점 찬스 열림(0.4초 박동) |
+| | weak.hit | weak_hit | WEAKPOINT HIT |
+| | hitstop.heavy | hitstop_heavy | 히트스톱 순간의 쿵 |
+| 보급 | supply.in / supply.hover / supply.pick / supply.reroll | supply_cards_in, supply_hover, supply_pick, supply_reroll | 카드 등장·올림·고름·다시 뽑기 |
+| 패배 | defeat.hit | defeat_hit | 패배 글자가 뜰 때 |
+| | reason.flip | reason_flip | 진 이유 카드 한 장마다 |

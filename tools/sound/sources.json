@@ -1731,7 +1731,9 @@
    "license": "CC0",
    "url": "https://freesound.org/people/qubodup/sounds/222517/",
    "used_in": [
-    "ult_impact_1"
+    "ult_impact_1",
+    "ui_start",
+    "defeat_hit"
    ]
   },
   {
@@ -2056,7 +2058,8 @@
    "license": "CC0",
    "url": "https://freesound.org/people/LilMati/sounds/657945/",
    "used_in": [
-    "ui_notify"
+    "ui_notify",
+    "counter_good"
    ]
   },
   {
@@ -2086,7 +2089,8 @@
    "license": "CC0",
    "url": "https://freesound.org/people/syntheffects/sounds/685256/",
    "used_in": [
-    "ult_riser"
+    "ult_riser",
+    "counter_ring"
    ]
   },
   {
@@ -2106,7 +2110,8 @@
    "license": "CC0",
    "url": "https://freesound.org/people/xkeril/sounds/703247/",
    "used_in": [
-    "building_collapse_3"
+    "building_collapse_3",
+    "prop_barrier_1"
    ]
   },
   {
@@ -2116,7 +2121,8 @@
    "license": "CC0",
    "url": "https://freesound.org/people/xkeril/sounds/703248/",
    "used_in": [
-    "building_half_2"
+    "building_half_2",
+    "prop_barrier_2"
    ]
   },
   {
@@ -3089,6 +3095,443 @@
    "url": "https://freesound.org/people/IanStarGem/sounds/271096/",
    "used_in": [
     "asm_factory_loop"
+   ]
+  },
+  {
+   "id": "424917",
+   "title": "minigun.mp3",
+   "author": "scorepion",
+   "license": "CC0",
+   "url": "https://freesound.org/people/scorepion/sounds/424917/",
+   "used_in": [
+    "rot_spin_up",
+    "rot_spin_down"
+   ]
+  },
+  {
+   "id": "153492",
+   "title": "MiniGun Shooting (Awesome Sound)",
+   "author": "Steelskull",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Steelskull/sounds/153492/",
+   "used_in": [
+    "rot_fire_loop"
+   ]
+  },
+  {
+   "id": "557595",
+   "title": "Minigun",
+   "author": "Breviceps",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Breviceps/sounds/557595/",
+   "used_in": [
+    "rot_fire_loop_2"
+   ]
+  },
+  {
+   "id": "239596",
+   "title": "Gatling Gun Close.wav",
+   "author": "mikewest",
+   "license": "CC0",
+   "url": "https://freesound.org/people/mikewest/sounds/239596/",
+   "used_in": [
+    "rot_burst"
+   ]
+  },
+  {
+   "id": "151288",
+   "title": "Wind-down 1.aif",
+   "author": "timgormly",
+   "license": "CC0",
+   "url": "https://freesound.org/people/timgormly/sounds/151288/",
+   "used_in": [
+    "rot_spin_down"
+   ]
+  },
+  {
+   "id": "210102",
+   "title": "Brass bullet shell casing drop onto concrete, multiple takes",
+   "author": "GrayJoy",
+   "license": "CC0",
+   "url": "https://freesound.org/people/GrayJoy/sounds/210102/",
+   "used_in": [
+    "casing_shower_loop"
+   ]
+  },
+  {
+   "id": "834236",
+   "title": "Bullet casings falling",
+   "author": "barryshamir",
+   "license": "CC0",
+   "url": "https://freesound.org/people/barryshamir/sounds/834236/",
+   "used_in": [
+    "casing_shower_loop",
+    "casing_shower_end"
+   ]
+  },
+  {
+   "id": "266102",
+   "title": "minigun_Overheat.wav",
+   "author": "Marregheriti",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Marregheriti/sounds/266102/",
+   "used_in": [
+    "rot_overheat"
+   ]
+  },
+  {
+   "id": "881270",
+   "title": "Weapon Overheat Vent",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/881270/",
+   "used_in": [
+    "rot_overheat",
+    "rot_overheat_tick"
+   ]
+  },
+  {
+   "id": "211096",
+   "title": "Pressure Hiss",
+   "author": "unfa",
+   "license": "CC0",
+   "url": "https://freesound.org/people/unfa/sounds/211096/",
+   "used_in": [
+    "rot_overheat"
+   ]
+  },
+  {
+   "id": "739197",
+   "title": "Sci-Fi Mechanical Door",
+   "author": "CheatinSloth",
+   "license": "CC0",
+   "url": "https://freesound.org/people/CheatinSloth/sounds/739197/",
+   "used_in": [
+    "hc_recoil_return"
+   ]
+  },
+  {
+   "id": "795432",
+   "title": "Metal Barrel Hit",
+   "author": "rtyrtyrtyrtyrtyrtyrtyrty",
+   "license": "CC0",
+   "url": "https://freesound.org/people/rtyrtyrtyrtyrtyrtyrtyrty/sounds/795432/",
+   "used_in": [
+    "hc_recoil_return",
+    "prop_drum_hit",
+    "prop_drum_burst"
+   ]
+  },
+  {
+   "id": "540091",
+   "title": "Rocket Blast",
+   "author": "magnuswaker",
+   "license": "CC0",
+   "url": "https://freesound.org/people/magnuswaker/sounds/540091/",
+   "used_in": [
+    "backblast"
+   ]
+  },
+  {
+   "id": "393663",
+   "title": "WaHi Airbrakes blast.mp3",
+   "author": "chripei",
+   "license": "CC0",
+   "url": "https://freesound.org/people/chripei/sounds/393663/",
+   "used_in": [
+    "backblast"
+   ]
+  },
+  {
+   "id": "189327",
+   "title": "missile lock on sound",
+   "author": "Alxy",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Alxy/sounds/189327/",
+   "used_in": [
+    "sig_tell"
+   ]
+  },
+  {
+   "id": "529019",
+   "title": "Anime_drama_shing_sword_2.wav",
+   "author": "Euphrosyyn",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Euphrosyyn/sounds/529019/",
+   "used_in": [
+    "sig_counter",
+    "ult_full",
+    "counter_perfect",
+    "counter_good",
+    "weak_hit"
+   ]
+  },
+  {
+   "id": "275159",
+   "title": "Sword Clash.wav",
+   "author": "Bird_man",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Bird_man/sounds/275159/",
+   "used_in": [
+    "sig_counter"
+   ]
+  },
+  {
+   "id": "530486",
+   "title": "Metal Impact",
+   "author": "Rickplayer",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Rickplayer/sounds/530486/",
+   "used_in": [
+    "sig_counter",
+    "sig_stagger",
+    "hitstop_heavy"
+   ]
+  },
+  {
+   "id": "886836",
+   "title": "Huge Power Down",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/886836/",
+   "used_in": [
+    "sig_stagger"
+   ]
+  },
+  {
+   "id": "330367",
+   "title": "Robot Malfunction.wav",
+   "author": "Glitchedtones",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Glitchedtones/sounds/330367/",
+   "used_in": [
+    "sig_stagger"
+   ]
+  },
+  {
+   "id": "193610",
+   "title": "Power Charge",
+   "author": "crashoverride6",
+   "license": "CC0",
+   "url": "https://freesound.org/people/crashoverride6/sounds/193610/",
+   "used_in": [
+    "ult_full"
+   ]
+  },
+  {
+   "id": "592388",
+   "title": "Car Crash (with Glass)",
+   "author": "magnuswaker",
+   "license": "CC0",
+   "url": "https://freesound.org/people/magnuswaker/sounds/592388/",
+   "used_in": [
+    "prop_car_crash"
+   ]
+  },
+  {
+   "id": "151624",
+   "title": "Clank Car Crash Collision",
+   "author": "qubodup",
+   "license": "CC0",
+   "url": "https://freesound.org/people/qubodup/sounds/151624/",
+   "used_in": [
+    "prop_car_crash"
+   ]
+  },
+  {
+   "id": "150981",
+   "title": "caralarm.wav",
+   "author": "soundingoffagain",
+   "license": "CC0",
+   "url": "https://freesound.org/people/soundingoffagain/sounds/150981/",
+   "used_in": [
+    "prop_car_alarm_loop"
+   ]
+  },
+  {
+   "id": "349905",
+   "title": "Slow Motion Glass Shatter",
+   "author": "bevibeldesign",
+   "license": "CC0",
+   "url": "https://freesound.org/people/bevibeldesign/sounds/349905/",
+   "used_in": [
+    "prop_bus_stop"
+   ]
+  },
+  {
+   "id": "321482",
+   "title": "Metal Hit 2 ",
+   "author": "dslrguide",
+   "license": "CC0",
+   "url": "https://freesound.org/people/dslrguide/sounds/321482/",
+   "used_in": [
+    "prop_bus_stop"
+   ]
+  },
+  {
+   "id": "843339",
+   "title": "Concrete Breaks Several Denoised",
+   "author": "loganzsound",
+   "license": "CC0",
+   "url": "https://freesound.org/people/loganzsound/sounds/843339/",
+   "used_in": [
+    "prop_barrier_1",
+    "prop_barrier_2"
+   ]
+  },
+  {
+   "id": "66780",
+   "title": "Crate Break 4.wav",
+   "author": "kevinkace",
+   "license": "CC0",
+   "url": "https://freesound.org/people/kevinkace/sounds/66780/",
+   "used_in": [
+    "prop_crate_1"
+   ]
+  },
+  {
+   "id": "500902",
+   "title": "Wood Crate Destory 1",
+   "author": "Bertsz",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Bertsz/sounds/500902/",
+   "used_in": [
+    "prop_crate_2"
+   ]
+  },
+  {
+   "id": "878235",
+   "title": "UI Button Press Deep",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/878235/",
+   "used_in": [
+    "ui_start"
+   ]
+  },
+  {
+   "id": "879797",
+   "title": "Shine Chime",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/879797/",
+   "used_in": [
+    "ui_start",
+    "counter_perfect",
+    "supply_pick"
+   ]
+  },
+  {
+   "id": "512389",
+   "title": "Bass Impact - Ki_01.mp3",
+   "author": "Kievinay",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Kievinay/sounds/512389/",
+   "used_in": [
+    "counter_perfect",
+    "weak_hit"
+   ]
+  },
+  {
+   "id": "886117",
+   "title": "Hologram Panel Open - Optical Phase",
+   "author": "oddwaveaudio",
+   "license": "CC0",
+   "url": "https://freesound.org/people/oddwaveaudio/sounds/886117/",
+   "used_in": [
+    "weak_chance",
+    "supply_cards_in",
+    "reason_flip"
+   ]
+  },
+  {
+   "id": "562196",
+   "title": "snd_fragment_retrieve.wav",
+   "author": "gristi",
+   "license": "CC0",
+   "url": "https://freesound.org/people/gristi/sounds/562196/",
+   "used_in": [
+    "weak_hit"
+   ]
+  },
+  {
+   "id": "102130",
+   "title": "Hard_Subby_Kick.mp3",
+   "author": "NoirPantalon",
+   "license": "CC0",
+   "url": "https://freesound.org/people/NoirPantalon/sounds/102130/",
+   "used_in": [
+    "hitstop_heavy"
+   ]
+  },
+  {
+   "id": "571581",
+   "title": "Playing Card Slide Right",
+   "author": "el_boss",
+   "license": "CC0",
+   "url": "https://freesound.org/people/el_boss/sounds/571581/",
+   "used_in": [
+    "supply_cards_in"
+   ]
+  },
+  {
+   "id": "878248",
+   "title": "UI Hover Micro Swish",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/878248/",
+   "used_in": [
+    "supply_hover"
+   ]
+  },
+  {
+   "id": "523763",
+   "title": "Select, Granted 06.wav",
+   "author": "LilMati",
+   "license": "CC0",
+   "url": "https://freesound.org/people/LilMati/sounds/523763/",
+   "used_in": [
+    "supply_pick"
+   ]
+  },
+  {
+   "id": "765097",
+   "title": "Cards.Shuffling.Rapid.Riffling",
+   "author": "DavidvanHeerde1",
+   "license": "CC0",
+   "url": "https://freesound.org/people/DavidvanHeerde1/sounds/765097/",
+   "used_in": [
+    "supply_reroll"
+   ]
+  },
+  {
+   "id": "878246",
+   "title": "UI Hover Digital Blip",
+   "author": "Qvantor",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Qvantor/sounds/878246/",
+   "used_in": [
+    "supply_reroll"
+   ]
+  },
+  {
+   "id": "84322",
+   "title": "flipCard.wav",
+   "author": "Splashdust",
+   "license": "CC0",
+   "url": "https://freesound.org/people/Splashdust/sounds/84322/",
+   "used_in": [
+    "reason_flip"
+   ]
+  },
+  {
+   "id": "856174",
+   "title": "Subterranean Deep Sub-Bass Rumble Drop",
+   "author": "brktkrgll",
+   "license": "CC0",
+   "url": "https://freesound.org/people/brktkrgll/sounds/856174/",
+   "used_in": [
+    "defeat_hit"
    ]
   }
  ]
