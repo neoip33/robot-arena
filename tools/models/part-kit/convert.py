@@ -2,7 +2,7 @@
 #   python convert.py 규격.json [결과 폴더]        (규격 쓰는 법: README.md)
 # 하는 일: 좌표 맞춤 -> 움직이는 부분·장갑판별 노드 -> 면 수 줄이기 -> 그림 한 장으로 굽기 -> 파손 조각 -> 카드 그림
 # 이어서 finish.mjs가 사실풍/만화풍 GLB를 만들고 압축한다(convert.py가 끝에 직접 부름).
-import bpy, bmesh, sys, os, json, math, re, subprocess, shutil, tempfile, random
+import bpy, bmesh, time, sys, os, json, math, re, subprocess, shutil, tempfile, random
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageFilter
@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # glTF(앞 +x, 위 +y, 바깥 +z) <-> Blender(위 +z)
 def g2b(v): return Vector((v[0], -v[2], v[1]))
 def b2g(v): return [round(float(v[0]), 4), round(float(v[2]), 4), round(float(-v[1]), 4)]
-NODE_RE = re.compile(r'^(armor_|barrel|recoil|blade|spin|missile|shield|turret|arm_|cap_)')
+NODE_RE = re.compile(r'^(armor_|barrel|recoil|blade|spin|missile|shield|turret|arm_|cap_|hip_|knee_|ankle_|track_)')
 base_name = lambda n: re.sub(r'\.\d{3}$', '', n)
 
 def reset():
@@ -51,9 +51,12 @@ def bake_groups(meshes, spec, M):
     """메시를 노드(그룹)별로 하나로 합친다. 모디파이어·변환 적용, 원점은 축(pivot)."""
     names = set(spec.get('nodes', {}))
     dg = bpy.context.evaluated_depsgraph_get()
-    groups = {}
+    groups = {}; up = {}
     for o in meshes:
-        g, owner = group_of(o, names)
+        g, owner = group_of(o, names); q = owner
+        while q is not None:                     # 관절 부모: hip_L > knee_L > ankle_L, 장갑판은 붙은 관절의 자식. 메시가 없는 관절도 축을 남긴다
+            c = base_name(q.name); pg, po = group_of(q.parent, names) if q.parent else ('base', None)
+            up[c] = {'parent': pg, 'pivot': M @ q.matrix_world.translation}; q = po
         # 자른 뒤에 넣는 조각(segs)이 있으면 base만 자른다
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
         mw = M @ o.matrix_world
@@ -72,7 +75,7 @@ def bake_groups(meshes, spec, M):
         bpy.context.scene.collection.objects.link(n)
         e = groups.setdefault(g, {'objs': [], 'pivot': None})
         e['objs'].append(n)
-        if owner is not None and e['pivot'] is None: e['pivot'] = M @ owner.matrix_world.translation; PARENT[g] = group_of(owner.parent, names)[0]
+        if owner is not None and e['pivot'] is None: e['pivot'] = M @ owner.matrix_world.translation
     for o in list(bpy.context.scene.objects):
         if not o.name.startswith('src_'): bpy.data.objects.remove(o, do_unlink=True)
     out = {}
@@ -84,7 +87,28 @@ def bake_groups(meshes, spec, M):
         out[g] = o
         e['pivot'] = e['pivot'] or Vector((0, 0, 0))
     piv = {g: groups[g]['pivot'] for g in groups}
-    return out, piv
+    for g, u in up.items(): piv.setdefault(g, u['pivot'])
+    return out, piv, {g: u['parent'] for g, u in up.items()}
+
+def split_tracks(hi, piv, par):
+    """궤도 띠(track_L, track_R)를 앞·가운데·뒤 track_L_0/1/2로 나눈다. 완파 때 한쪽 띠가 끊겨 흩어지게 하려는 것."""
+    for g in [g for g in hi if re.fullmatch(r'track_[LR]', g)]:
+        o = hi.pop(g); P = np.array([v.co for v in o.data.vertices]); a, b = P[:, 0].min(), P[:, 0].max()
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); lab = [0] * len(bm.faces); seen = set()
+        for f in bm.faces:                       # 마디(이어진 조각)를 자르지 않고 통째로 한쪽에 넣는다
+            if f.index in seen: continue
+            isl = [f]; seen.add(f.index)
+            for q in isl:
+                for e in q.edges:
+                    for l in e.link_faces:
+                        if l.index not in seen: seen.add(l.index); isl.append(l)
+            x = np.mean([v.co[0] for q in isl for v in q.verts]); k = 2 - min(2, int((x - a) / (b - a) * 3))
+            for q in isl: lab[q.index] = k
+        for k in range(3):
+            c = bm.copy(); c.faces.ensure_lookup_table(); bmesh.ops.delete(c, geom=[f for f in c.faces if lab[f.index] != k], context='FACES')
+            me = o.data.copy(); c.to_mesh(me); n = f'{g}_{k}'; ob = bpy.data.objects.new('hi_' + n, me); bpy.context.scene.collection.objects.link(ob)
+            Q = np.array([v.co for v in c.verts]); c.free(); hi[n] = ob; piv[n] = Vector(((Q.min(0) + Q.max(0)) / 2).tolist()); par[n] = par.get(g, 'base')
+        bm.free(); par.pop(g, None); piv.pop(g, None); bpy.data.objects.remove(o, do_unlink=True)
 
 def cut_segments(hi, piv, segs):
     """한 덩어리 모델에서 상자 범위(glTF 좌표)로 움직이는 부분을 떼어 낸다."""
@@ -127,13 +151,57 @@ def cull(o, spec):
     hid = []
     for f in bm.faces:
         n = f.normal; c = f.calc_center_median() + n * 2e-4; vis = False
-        pts = [c] + [c.lerp(v.co + n * 2e-4, .85) for v in f.verts] if f.calc_area() > 1e-4 else [c]
+        pts = [c]
+        if f.calc_area() > 1e-4:                 # 큰 면은 가운데가 해치·겹판에 가려도 가장자리가 보일 수 있어 여러 곳을 잰다
+            V_ = [v.co + n * 2e-4 for v in f.verts]; E_ = [(V_[i] + V_[i - 1]) / 2 for i in range(len(V_))]
+            pts += [c.lerp(q, k) for k in ((.85, .97, .6, .3) if f.calc_area() > 8e-4 else (.85,)) for q in V_ + E_]
         for p in pts:
             for d in D:
                 if d.dot(n) > .05 and bvh.ray_cast(p, d)[0] is None: vis = True; break
             if vis: break
         if not vis: hid.append(f)
-    bmesh.ops.delete(bm, geom=hid, context='FACES'); bm.to_mesh(o.data); bm.free()
+    if len(hid) < len(bm.faces): bmesh.ops.delete(bm, geom=hid, context='FACES')
+    bm.to_mesh(o.data); bm.free()
+
+def islands(bm):
+    seen = set()
+    for f in bm.faces:
+        if f.index in seen: continue
+        isl = [f]; seen.add(f.index)
+        for q in isl:
+            for e in q.edges:
+                for l in e.link_faces:
+                    if l.index not in seen: seen.add(l.index); isl.append(l)
+        yield isl
+
+def fix_flipped(o):
+    """안팎이 뒤집힌 닫힌 조각(칼날 등)을 바로잡는다. 뒤집힌 채로 두면 속면 빼기에서 지워지고 게임에서도 안 보인다."""
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bad = []
+    for isl in islands(bm):
+        if len(isl) < 4 or any(len(e.link_faces) != 2 for q in isl for e in q.edges): continue
+        c = isl[0].verts[0].co; vol = 0.0
+        for q in isl:
+            v = [x.co - c for x in q.verts]
+            for i in range(1, len(v) - 1): vol += v[0].dot(v[i].cross(v[i + 1]))
+        if vol < -1e-12: bad += isl
+    if bad: bmesh.ops.reverse_faces(bm, faces=bad); bm.to_mesh(o.data); o.data.update()
+    bm.free(); return len(bad)
+
+def missing(hi, low, tol=.022, n=9000):
+    """원본에서 밖으로 보이는 겉면 가운데 게임용 형태에 없는 비율(노드별). 판이나 칼날이 통째로 빠지면 여기서 걸린다."""
+    from mathutils.bvhtree import BVHTree
+    out = {}; rnd = random.Random(1)
+    for g, o in hi.items():
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.faces.ensure_lookup_table()
+        t = BVHTree.FromBMesh(bm); A = [f.calc_area() for f in bm.faces]; l = bmesh.new(); l.from_mesh(low[g].data); tl = BVHTree.FromBMesh(l); vis = mis = 0
+        for f in rnd.choices(bm.faces[:], A, k=n):
+            a, b = rnd.random() ** .5, rnd.random(); v = [x.co for x in f.verts]; p = v[0] * (1 - a) + v[1] * (a * (1 - b)) + v[2] * (a * b)
+            d = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized()
+            if t.ray_cast(p + d * 3e-4, d)[0] is not None: continue
+            vis += 1; h = tl.find_nearest(p); mis += h[0] is None or h[3] > tol
+        bm.free(); l.free()
+        if vis > 50 and mis / vis > .02: out[g] = round(mis / vis, 3)
+    return out
 
 def make_low(hi, budget, spec):
     total = sum(tris(o) for o in hi.values()); low = {}; dec = total > budget * 1.02
@@ -176,7 +244,6 @@ def shade(o, deg):
         select([o]); bpy.ops.mesh.customdata_custom_splitnormals_clear()
     o.data.set_sharp_from_angle(angle=math.radians(deg))
 
-PARENT = {}      # 노드의 부모(예: 정강이 장갑판 → 무릎). base 바로 밑이면 최상위
 CH = ['base', 'rough', 'metal', 'emit', 'mask']
 def prep_material(m, spec, target):
     """재질마다 채널별로 갈아 끼울 Emission을 만들어 둔다."""
@@ -233,25 +300,39 @@ def bake(hi, low, dec, spec, size, tmp):
     diag = max(max(o.dimensions) for o in hi.values()); ext = spec.get('cage', 0.006 * diag)
     b = sc.render.bake; b.margin = 6; b.margin_type = 'EXTEND'; b.use_clear = False
     res = {}
-    import time
+    # 조각끼리 서로 비치지 않게 멀리 떼어 놓고 채널마다 한 번에 굽는다(노드 수만큼 굽지 않음). 그늘은 두 번:
+    # 몸체·관절은 제자리에서 함께(이웃 그늘 포함), 떼어지는 판은 떨어뜨려서(떨어진 뒤 어색하지 않게 자기 그늘만).
+    names = list(low); arm = [g for g in names if g.startswith('armor_')]; rest = [g for g in names if g not in arm]
+    def joined(src, gs, spread, tag):
+        cp = []
+        for g in gs:
+            c = src[g].copy(); c.data = src[g].data.copy(); sc.collection.objects.link(c); c.location = c.location + Vector((0, 0, 4.0 * names.index(g) if spread else 0)); cp.append(c)
+        select(cp)
+        if len(cp) > 1: bpy.ops.object.join()
+        o = bpy.context.view_layer.objects.active; o.name = tag; return o
+    for o in list(hi.values()) + list(low.values()): o.hide_render = True
+    sets = {'far': (names, True), 'near': (rest, False), 'arm': (arm, True)}
+    def run(ch, img, key):
+        gs, spread = sets[key]
+        l = joined(low, gs, spread, 'bake_lo'); h = joined(hi, gs, spread, 'bake_hi') if dec else None
+        typ = {'normal': 'NORMAL', 'ao': 'AO'}.get(ch, 'EMIT')
+        for o in (l, h):
+            if o: o.hide_render = False
+        l.hide_render = False
+        if dec:
+            select([h, l], l); bpy.ops.object.bake(type=typ, use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.5, margin=6, use_clear=False)
+        else:
+            select([l]); bpy.ops.object.bake(type=typ, margin=6, use_clear=False)
+        for o in (l, h):
+            if o: bpy.data.objects.remove(o, do_unlink=True)
     for ch in CH + ['normal', 'ao']:
         t0 = time.time()
         img = bpy.data.images.new(ch, size, size, float_buffer=False, alpha=True); img.colorspace_settings.name = 'sRGB' if ch in ('base', 'emit') else 'Non-Color'
         img.generated_color = (0.5, 0.5, 1, 1) if ch == 'normal' else (1, 1, 1, 1) if ch == 'ao' else (0, 0, 0, 1)
-        set_channel(mats, ch, img); tt.image = img
+        set_channel(mats, 'mask' if ch == 'ao' else ch, img); tt.image = img   # 그늘은 재질이 필요 없으므로 가벼운 재질로(결과 같음, 훨씬 빠름)
         sc.cycles.samples = {'ao': 16, 'base': 4, 'normal': 3, 'emit': 2, 'mask': 2}.get(ch, 2)
-        typ = {'normal': 'NORMAL', 'ao': 'AO'}.get(ch, 'EMIT')
-        for g in low:                       # 그늘은 다른 조각까지 함께 계산(떼어지는 장갑판은 자기 그늘만 남기지 않도록 약하게 섞음)
-            for q in hi: hi[q].hide_render = not dec or (typ != 'AO' and q != g) or (typ == 'AO' and q.startswith('armor_') and q != g)
-            for q in low: low[q].hide_render = (dec and q != g) or (typ != 'AO' and q != g) or (q.startswith('armor_') and q != g)
-            o = low[g]
-            if dec:
-                select([hi[g], o], o)
-                bpy.ops.object.bake(type=typ, use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.5, margin=6, use_clear=False)
-            else:
-                select([o]); bpy.ops.object.bake(type=typ, margin=6, use_clear=False)
-        print('굽기', ch, round(time.time() - t0, 1), '초')
-        f = f'{tmp}/{ch}.png'; img.filepath_raw = f; img.file_format = 'PNG'; img.save()
+        for key in (['near'] + (['arm'] if arm else []) if ch == 'ao' else ['far']): run(ch, img, key)
+        print('채널', ch, time.strftime('%X'), flush=True); f = f'{tmp}/{ch}.png'; img.filepath_raw = f; img.file_format = 'PNG'; img.save()
         res[ch] = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
     for o in low.values(): o.data.materials.clear(); o.data.materials.append(tm)
     for o in low.values():
@@ -277,21 +358,33 @@ def textures(r, tmp, out, name, spec, size):
     os.makedirs(f'{out}/masks', exist_ok=True); S(mask[..., 0], f'{out}/masks/{name}-paint.png', 'L')
     return {'paint': round(float(mask.mean()), 3), 'emit': round(float((r['emit'].max(-1) > .05).mean()), 4)}
 
+def set_parents(low, piv, par):
+    """관절 계층을 만든다. 게임은 hip/knee/ankle 노드를 돌리면 아래쪽과 장갑판이 따라온다."""
+    need = set(low) | {p for g in low for p in chain(g, par)}
+    for g in need - set(low):
+        if g == 'base': continue
+        o = bpy.data.objects.new(g, None); bpy.context.scene.collection.objects.link(o); o.location = piv[g]; low[g] = o
+    bpy.context.view_layer.update()
+    for g, o in low.items():
+        p = par.get(g, 'base')
+        if g != 'base' and p != 'base' and p in low: o.parent = low[p]; o.location = piv[g] - piv[p]
+
+def chain(g, par):
+    out = []
+    while g in par and par[g] not in out and par[g] != 'base': g = par[g]; out.append(g)
+    return out
+
 def set_pivots(low, piv):
     for g, o in low.items():
         p = piv.get(g) or Vector((0, 0, 0)); o.data.transform(Matrix.Translation(-p)); o.matrix_world = Matrix.Translation(p); 
         for d in (bpy.data.objects, bpy.data.meshes):
             if g in d and d[g] not in (o, o.data): d[g].name = 'old_' + g
         o.name = o.data.name = g
-    for g, o in low.items():
-        q = PARENT.get(g, 'base')
-        if q != 'base' and q in low: o.parent = low[q]; o.location = (piv.get(g) or Vector()) - (piv.get(q) or Vector())
-    bpy.context.view_layer.update()
 
-def make_debris(low, piv, spec):
+def make_debris(low, piv, spec, body):
     """몸체는 조각 몇 개로 쪼개고(단면을 막음), 장갑판·움직이는 부분은 통째로 떨어진다."""
     rnd = random.Random(spec['name']); res = []
-    o = low['base'].copy(); o.data = low['base'].data.copy(); bpy.context.scene.collection.objects.link(o)   # 조각은 잠깐 보이므로 면 수를 절반으로
+    o = low[body].copy(); o.data = low[body].data.copy(); bpy.context.scene.collection.objects.link(o)   # 조각은 잠깐 보이므로 면 수를 절반으로
     select([o]); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = .5; bpy.ops.object.modifier_apply(modifier='d'); n = spec.get('chunks', 5)
     P = np.array([v.co for v in o.data.vertices]); lo, hi_ = P.min(0), P.max(0)
     # 멀리 떨어진 씨앗 고르기
@@ -322,7 +415,7 @@ def make_debris(low, piv, spec):
     return res
 
 def export(objs, f):
-    for o in objs:
+    for o in [o for o in objs if o.type == 'MESH']:
         for u in [u for u in o.data.uv_layers if u.name != 'atlas']: o.data.uv_layers.remove(u)
     select(objs)
     bpy.ops.export_scene.gltf(filepath=f, use_selection=True, export_format='GLB', export_yup=True, export_apply=True, export_normals=True, export_tangents=False, export_materials='EXPORT', export_animations=False)
@@ -360,6 +453,7 @@ def table_row(spec):
     return next((p for p in json.load(open(f)) if p.get('이름') == spec.get('title') and (part is None or p.get('부위') == part)), None)
 
 def main():
+    T0 = time.time(); lap = lambda n: print(f'[{time.time() - T0:.0f}s] {n}', flush=True)
     specf = os.path.abspath(sys.argv[1]); spec = json.load(open(specf)); out = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else 'out')
     rel = lambda p: p if os.path.isabs(p) else os.path.join(os.path.dirname(specf), p)
     name = spec['name']; os.makedirs(out, exist_ok=True); tmp = tempfile.mkdtemp(prefix='part-')
@@ -369,36 +463,41 @@ def main():
     tf = spec.get('transform', {}); s = tf.get('scale', 1); ry = math.radians(tf.get('rotY', 0)); mv = g2b(tf.get('move', [0, 0, 0]))
     M = Matrix.Translation(mv) @ Matrix.Rotation(ry, 4, 'Z') @ Matrix.Scale(s, 4)
     bpy.context.view_layer.update()
-    hi, piv = bake_groups(meshes, spec, M)
+    hi, piv, par = bake_groups(meshes, spec, M); par.update(spec.get('parents', {}))
+    if spec['kind'] == 'legs' and spec.get('split_tracks', True): split_tracks(hi, piv, par)
     cut_segments(hi, piv, spec.get('segs', []))
-    if 'base' not in hi: raise SystemExit('몸체(base)가 없음: 모든 메시가 장갑판/움직이는 노드로 잡힘')
+    flipped = sum(fix_flipped(o) for o in hi.values()) if spec.get('fix_flipped', True) else 0
+    if flipped: print('뒤집힌 면 바로잡음', flipped)
+    body = 'base' if 'base' in hi else max((g for g in hi if not g.startswith('armor_')), key=lambda g: tris(hi[g]))   # 방패처럼 몸체가 통째로 움직이는 부품
     for g, n in spec.get('nodes', {}).items():
         if n.get('pivot'): piv[g] = g2b(n['pivot'])
     src_tris = sum(tris(o) for o in hi.values())
     low, dec = make_low(hi, spec.get('tris', 14000), spec); size = spec.get('tex', 1024)
+    lap('면 줄이기')
     for o in low.values(): shade(o, spec.get('crease', 40))
-    unwrap(low); info = textures(bake(hi, low, dec, spec, size, tmp), tmp, out, name, spec, size)
+    lost = missing(hi, low); unwrap(low); lap('펼치기'); info = textures(bake(hi, low, dec, spec, size, tmp), tmp, out, name, spec, size)
+    lap('굽기')
     for o in hi.values(): bpy.data.objects.remove(o, do_unlink=True)
-    allv = np.concatenate([np.array([b2g(v.co) for v in o.data.vertices]) for o in low.values()])
+    allv = np.concatenate([np.array([b2g(v.co) for v in o.data.vertices]) for o in low.values() if len(o.data.vertices)])
     lowt = {g: tris(o) for g, o in low.items()}
     # 총구: 적어 준 값이 없으면 가장 앞쪽 끝의 가운데
     sock = dict(spec.get('sockets', {}))
     if spec['kind'] == 'weapon' and 'muzzle' not in sock and spec.get('auto_muzzle', True):
-        src = low.get('barrel') or low.get('recoil') or low['base']; q = np.array([b2g(v.co) for v in src.data.vertices]); q = q[q[:, 0] > q[:, 0].max() - .02]
+        src = low.get('barrel') or low.get('recoil') or low[body]; q = np.array([b2g(v.co) for v in src.data.vertices]); q = q[q[:, 0] > q[:, 0].max() - .02]
         sock['muzzle'] = {'pos': [round(float(q[:, 0].max()), 3)] + [round(float(v), 3) for v in ((q.min(0) + q.max(0)) / 2)[1:]], 'dir': [1, 0, 0]}
-    debris = make_debris(low, piv, spec); export(debris, f'{tmp}/debris.glb')
+    debris = make_debris(low, piv, spec, body); export(debris, f'{tmp}/debris.glb')
     dn = [{'name': d.name, 'pos': b2g(d.location)} for d in debris]
     for d in debris: bpy.data.objects.remove(d, do_unlink=True)
-    set_pivots(low, piv); export(list(low.values()), f'{tmp}/geo.glb')
-    main_sock = 'neck' if spec['kind'] == 'head' else 'mount'
-    sock.setdefault(main_sock, {'pos': [0, 0, 0], 'dir': [0, -1, 0] if spec['kind'] == 'head' else [0, 0, -1]})
+    set_pivots(low, piv); set_parents(low, piv, par); export(list(low.values()), f'{tmp}/geo.glb')
+    main_sock = {'head': 'neck', 'legs': 'waist', 'body': 'waist'}.get(spec['kind'], 'mount')
+    sock.setdefault(main_sock, {'pos': [0, 0, 0], 'dir': {'head': [0, -1, 0], 'body': [0, -1, 0], 'legs': [0, 1, 0]}.get(spec['kind'], [0, 0, -1])})
     game = lambda v: [round(-v[2], 4) + 0.0, v[1], v[0]]
     meta = {k: spec[k] for k in ('name', 'title', 'kind', 'class', 'star', 'design') if k in spec}
     meta.update(files={'real': name + '.glb', 'toon': name + '-toon.glb', 'debris': name + '-debris.glb', 'mask': f'masks/{name}-paint.png', 'card': f'cards/{name}.png'},
         frame='앞 +x, 위 +y, 바깥 +z, 단위 바디 폭 1, 원점 = 주 결합 자리', bounds=[[round(float(v), 3) for v in allv.min(0)], [round(float(v), 3) for v in allv.max(0)]],
         sockets=sock, sockets_game={k: {'p': game(v['pos']), 'n': game(v['dir'])} for k, v in sock.items() if 'dir' in v},
-        nodes={g: {**spec.get('nodes', {}).get(g, {}), 'parent': PARENT.get(g, 'base'), 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g]} for g in low if not g.startswith('armor_') and g != 'base'},
-        armor=[{'name': g, 'parent': PARENT.get(g, 'base'), 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g]} for g in low if g.startswith('armor_')],
+        nodes={g: {**spec.get('nodes', {}).get(g, {}), 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt.get(g, 0), 'parent': par.get(g, 'base')} for g in low if not g.startswith('armor_') and g != 'base'},
+        armor=[{'name': g, 'pivot': b2g(piv.get(g) or (0, 0, 0)), 'tris': lowt[g], 'parent': par.get(g, 'base')} for g in low if g.startswith('armor_')],
         debris=dn, tris=sum(lowt.values()), source_tris=src_tris, **info)
     # 자동 점검
     w = []; mn, mx = allv.min(0), allv.max(0)
@@ -411,13 +510,23 @@ def main():
     if spec['kind'] == 'head' and abs(mn[1]) > .03: w.append(f'목 링 아랫면이 0이 아님: y {mn[1]:.3f}')
     if spec['kind'] == 'weapon' and mn[2] < -.03: w.append(f'결합면보다 안쪽으로 튀어나옴: z {mn[2]:.3f} (바디와 겹칠 수 있음)')
     if spec['kind'] == 'weapon' and spec.get('class') != '근접' and mx[0] - mn[0] > 1.35: w.append(f'길이 {mx[0]-mn[0]:.2f}: 이족 무기 최대 길이 1.3을 넘음(STANDARD 9장)')
+    if spec['kind'] == 'legs':
+        meta['ground_y'] = round(float(mn[1]), 3)
+        ring = allv[np.hypot(allv[:, 0], allv[:, 2]) < .36][:, 1].max()     # 4족은 무릎이 링보다 높을 수 있어 가운데만 잰다
+        if abs(ring) > .03: w.append(f'허리 링 윗면이 0이 아님: y {ring:.3f}')
+        if not any(re.match('hip_|track_', g) for g in low): w.append('관절(hip_/knee_/ankle_)도 궤도(track_)도 없음: 걷기·완파 연출을 못 씀')
+    if spec['kind'] == 'body':
+        if abs(mn[1]) > .03: w.append(f'허리 링 아랫면이 0이 아님: y {mn[1]:.3f}')
+        for k in ('neck', 'side_a', 'side_b'):
+            if k not in sock: w.append(f'결합 자리 {k}가 규격에 없음')
+    if lost: w.append(f'원본 겉면이 빠진 곳이 있음: {lost}')
     if info['paint'] < .02: w.append('칠 영역이 거의 없음: 재질 이름(paint) 확인')
     r = subprocess.run(['node', f'{HERE}/finish.mjs', tmp, out, name], capture_output=True, text=True)
     if r.returncode: raise SystemExit(r.stderr)
     meta['bytes'] = json.loads(r.stdout.strip().splitlines()[-1])
     if meta['bytes']['real'] > 1e6: w.append('게임용 파일이 1MB를 넘음')
     meta['warnings'] = w
-    os.makedirs(f'{out}/cards', exist_ok=True)
+    lap('압축'); os.makedirs(f'{out}/cards', exist_ok=True)
     card([(f'{tmp}/full.glb', None)], f'{out}/cards/{name}.png', cam=spec.get('card_cam', (1.0, .55, 1.15)))
     json.dump(meta, open(f'{out}/{name}.json', 'w'), ensure_ascii=False, indent=1)
     shutil.copy(f'{tmp}/full.glb', f'{out}/master/{name}.glb') if os.path.isdir(f'{out}/master') else None
