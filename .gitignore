@@ -4,3 +4,4 @@ node_modules/
 client/game/
 client/out/
 client/webview/game/
+__pycache__/
