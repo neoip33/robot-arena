@@ -121,6 +121,32 @@ check('3D 데모 전투 계산(battle-sim.js)', () => {
   return `${n}판`;
 });
 
+// 5b. 전투 v0.3: 머리 등급별 지시 횟수(2/3/4), 패턴 예고(tell), 카운터 보상, 즉시 반격 사격
+check('3D 데모 전투 v0.3 — 지시 횟수·예고·카운터', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js'));
+  const a = { legs: '이족', body: '경량', weapon: '말벌', ammo: '철갑탄', shield: null, headAI: '무기 먼저 노림' };
+  const b = { legs: '캐터필러', body: '중장갑', weapon: '대포', ammo: '철갑탄', shield: null, headAI: '거리 유지 카이팅' };
+  for (const [g, n] of [[1, 2], [3, 3], [5, 4]]) {
+    const c = S.create({ ...a, headGrade: g }, b, 1, { ult: true }); must(c.A.ordersLeft === n, `머리 ${g}성 지시 횟수 ${c.A.ordersLeft}(기대 ${n})`);
+  }
+  // 대구경 상대에게 피해라를 언제 누르든 예고(tell)가 최소 한 번 뜬다 → 그 순간 지시하면 카운터 성공·즉시 반격·궁극기 +25%
+  const c = S.create(a, b, 7919, { ult: true }); let told = null, ok = null;
+  for (let i = 0; i < 4000 && !c.over; i++) { S.aiOrders(c, 'B'); S.step(c);
+    if (!told && c.B.tell && !c.B.tell.used) { told = { t: c.time, kind: c.B.tell.kind, counter: c.B.tell.counter }; const g0 = c.A.ultGauge, n0 = c.A.st.counter || 0; S.order(c, 'A', c.B.tell.counter); ok = { ev: c.events.some(e => e.type === 'counter'), g: +(c.A.ultGauge - g0).toFixed(2), st: (c.A.st.counter || 0) - n0, cd0: c.A.guns.every(g => g.cd === 0) }; } }
+  must(told, '대구경 상대가 4000스텝 안에 과열 예고를 한 번도 안 띄움');
+  must(ok && ok.ev && ok.g === 0.25 && ok.st === 1, `카운터 보상이 이상함: ${JSON.stringify(ok)} / tell ${JSON.stringify(told)}`);
+  must(ok.cd0, '카운터 성공 후 즉시 반격 사격 쿨타임이 0이 아님');
+  // 4종 성향 모두 전투가 끝까지 돌고 예고 이벤트가 나오는지
+  let tells = 0, counters = 0;
+  for (const ai of S.C.headAI) for (const s of [3, 17, 29]) {
+    const r = S.run({ ...a, headAI: ai, headGrade: 5 }, { ...b, headAI: ai, headGrade: 5 }, s * 7919);
+    must(['A', 'B'].includes(r.winner), `${ai} 경기 승자가 이상함: ${r.winner}`);
+    tells += r.events.filter(e => e.type === 'tell').length; counters += r.events.filter(e => e.type === 'counter').length;
+  }
+  must(tells > 0, '성향별 12판에서 예고 이벤트가 하나도 안 나옴'); must(counters > 0, '성향별 12판에서 카운터가 하나도 안 나옴');
+  return `예고 ${tells}회 · 카운터 ${counters}회`;
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));
