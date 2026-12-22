@@ -1,7 +1,7 @@
 /* 데모 조립 공방 (assembly-3d.html?demo=1 일 때만 켜짐)
    Tripo 3D 모델이 있는 0.5~2성 부품 46개(models/parts.json)로 로봇 3대를 조립하고, 상대 팀·경기장을 골라 3D 전멸전으로 보냄.
    전투·연출은 assembly-3d.html의 3D 전투(window.RA)를 그대로 씀. 부품 수치는 robot-parts.json 값을 전투 계산(battle-sim.js) 단위로 옮김 */
-const QS = new URLSearchParams(location.search), SLICE = QS.has('slice'), DEMO = QS.has('demo') || SLICE;
+const QS = new URLSearchParams(location.search), SLICE = QS.has('slice'), SLICE_MAP = QS.get('map') === 'city' ? 'city' : 'seoul', DEMO = QS.has('demo') || SLICE;
 // ?slice=1: 체험판 틀(2026-12-22 단기 목표). 부품 목록을 기준(스탠다드) 부품(models/std/std.json)만으로 바꿈. 예전 46개는 숨김만(지우지 않음)
 if (DEMO) start();
 
@@ -109,6 +109,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   const KEY = SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
+  // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
   if (!ENEMIES[S.enemy]) S.enemy = Object.keys(ENEMIES)[0];
   if (!RA.MAPS3[S.map]) S.map = 'dome';
@@ -375,7 +376,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
       my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: (i + 1) + '호', spec: specOf(r), build: b, hp: null, dead: false }; }),
       en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
     await P3.need([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
-    try { await RA.open3D(SLICE ? { map: 'city', make, slice: true, title: `서울 · ${E.name}`, onEnd: sliceEnd } : { map: S.map, make }); } finally { b.textContent = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: SLICE_MAP, make, slice: true, title: `서울 · ${E.name}`, onEnd: sliceEnd } : { map: S.map, make }); } finally { b.textContent = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;

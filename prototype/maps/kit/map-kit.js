@@ -108,17 +108,18 @@ export function makeKit(THREE, opt = {}) {
       g.fillStyle = fg; g.font = `bold ${Math.round(H * .62)}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = fg; g.shadowBlur = o.glow ?? 6; g.fillText(txt, W / 2, H * .55); }, { linear: true }) }); });
 
   // ── 간판 한 장 그림(atlas): 간판이 수십 개여도 재질 1개 → 합치면 그리기 1번 ──
-  const atlas = (() => { const N = 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
+  const atlas = (() => { const N = opt.atlasSize ?? 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
-    const mat = new THREE.MeshBasicMaterial({ map: tex }); let x = 0, y = 0, rowH = 0; const slots = new Map();
-    const slot = (txt, bg, fg, o) => { const k = txt + bg + fg + JSON.stringify(o); if (slots.has(k)) return slots.get(k); const W = o.w ?? 128, H = o.h ?? 32;
-      if (x + W > N) { x = 0; y += rowH + 2; rowH = 0; } if (y + H > N) { console.warn('sign atlas full'); return slots.get(slots.keys().next().value); }
+    const mat = new THREE.MeshBasicMaterial({ map: tex }); let x = 0, y = 0, top = 0; const slots = new Map(), shelves = new Map();
+    const slot = (txt, bg, fg, o) => { const { ry, rx, rz, ...look } = o, k = txt + bg + fg + JSON.stringify(look); if (slots.has(k)) return slots.get(k); const W = o.w ?? 128, H = o.h ?? 32;
+      let sh = shelves.get(H); if (!sh || sh.x + W > N) { sh = { x: 0, y: top }; top += H + 2; shelves.set(H, sh); } x = sh.x; y = sh.y; sh.x += W + 2;   // 높이별 선반: 세로 간판이 섞여도 칸 낭비 없음
+      if (y + H > N) { if (!slot.full) console.warn('sign atlas full', slots.size); slot.full = (slot.full || 0) + 1; return slots.get(slots.keys().next().value); }
       g.save(); g.translate(x, y); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (o.border !== false) { g.strokeStyle = o.border || fg; g.globalAlpha = .55; g.lineWidth = 2; g.strokeRect(2, 2, W - 4, H - 4); g.globalAlpha = 1; }
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = fg; g.shadowBlur = o.glow ?? 6;
       if (o.vertical) { const ch = [...txt], fs = Math.min(W * .7, H / ch.length * .86); g.font = `bold ${Math.round(fs)}px ${font}`; ch.forEach((c, i) => g.fillText(c, W / 2, (i + .55) * H / ch.length)); }
       else { let fs = H * .62; g.font = `bold ${Math.round(fs)}px ${font}`; const tw = g.measureText(txt).width; if (tw > W * .9) { fs *= W * .9 / tw; g.font = `bold ${Math.round(fs)}px ${font}`; } g.fillText(txt, W / 2, H * .55); }
-      g.restore(); const r = { u0: x / N, v0: 1 - (y + H) / N, u1: (x + W) / N, v1: 1 - y / N }; x += W + 2; rowH = Math.max(rowH, H); slots.set(k, r); tex.needsUpdate = true; return r; };
-    return { mat, slot }; })();
+      g.restore(); const r = { u0: x / N, v0: 1 - (y + H) / N, u1: (x + W) / N, v1: 1 - y / N }; slots.set(k, r); tex.needsUpdate = true; return r; };
+    return { mat, slot, slots }; })();
   // 카메라 쪽(+z)을 보는 간판 판. ry 로 돌릴 수 있음
   const sign = (parent, txt, bg, fg, w, h, x, y, z, o = {}) => { const r = atlas.slot(txt, bg, fg, o), geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? r.u1 : r.u0, uv.getY(i) ? r.v1 : r.v0);

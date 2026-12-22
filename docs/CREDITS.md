@@ -6,6 +6,7 @@
 | cannon-es 0.20.0 (prototype/vendor/cannon-es, 저장소에 포함) | 3D 전투의 부품·잔해 물리 연출 | MIT |
 | 글꼴 Orbit, IBM Plex Sans KR (prototype/vendor/fonts, @fontsource 5.3.1의 woff2) | 화면 글자 | SIL OFL 1.1 |
 | 먼 배경 지형 고도 자료 Copernicus DEM GLO-30 (prototype/maps/*/…-dem.json) | 서울 도심·부산 항구 먼 배경 | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
+| 서울 청계천 전장의 실제 건물·도로·하천 자료 (prototype/maps/seoul-real/seoul-real-data.json) | 서울 청계천 전장 | © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). Overture Maps Foundation 배포본(2026-12-16). 게임 화면은 만든 작품이라 표기만 하면 되지만, 자료 파일을 따로 배포하면 그 파일도 ODbL로 공개해야 함(출시 전 확인) |
 | Black Han Sans, Do Hyeon 글꼴 (Google Fonts) | 화면 글자 | SIL Open Font License |
 | 효과음: 100 CC0 metal and wood SFX — rubberduck (https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | casing_heavy, hc_fire_1, hc_fire_2, hc_ready, hc_reload, land 외 | CC0 |
 | 효과음: 100 CC0 SFX — rubberduck (https://opengameart.org/content/100-cc0-sfx) | round_start_bell | CC0 |
