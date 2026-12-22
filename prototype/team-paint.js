@@ -12,12 +12,13 @@ export const TEAM={
 };
 const NAVY_LUM=0.146*0.3+0.182*0.59+0.259*0.11;
 const HSV=`vec3 tp_hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
-uniform vec3 tpPaint;uniform vec3 tpAccent;uniform float tpOn;`;
+uniform vec3 tpPaint;uniform vec3 tpBase;uniform vec3 tpAccent;uniform float tpOn;`;
 const MAPF=`#include <map_fragment>
-  {vec3 c=diffuseColor.rgb;vec3 cs=pow(max(c,vec3(0.)),vec3(1./2.2));vec3 hs=tp_hsv(cs);float hue=hs.x*360.;
+  {vec3 dk=min(diffuse/max(tpBase,vec3(1e-3)),vec3(1.));   // 파손 그을림(재질 색을 어둡게 한 만큼)은 칠을 바꾼 뒤에 곱함: 밝기 상한에 묻히지 않게
+   vec3 c=diffuseColor.rgb/max(dk,vec3(1e-3));vec3 cs=pow(max(c,vec3(0.)),vec3(1./2.2));vec3 hs=tp_hsv(cs);float hue=hs.x*360.;
    float w=smoothstep(0.14,0.24,hs.y)*smoothstep(185.,200.,hue)*(1.-smoothstep(255.,270.,hue));
    float lum=dot(cs,vec3(0.3,0.59,0.11));vec3 nc=pow(clamp(tpPaint*clamp(lum/${NAVY_LUM.toFixed(4)},0.,2.4),0.,1.),vec3(2.2));
-   diffuseColor.rgb=mix(c,nc,w*tpOn);}`;
+   diffuseColor.rgb=mix(c,nc,w*tpOn)*dk;}`;
 const EMF=`#include <emissivemap_fragment>
   {vec3 e=totalEmissiveRadiance;float mx=max(e.r,max(e.g,e.b));if(mx>0.02){vec3 hs=tp_hsv(pow(e/mx,vec3(1./2.2)));float hue=hs.x*360.;
    float w=smoothstep(0.25,0.4,hs.y)*smoothstep(160.,175.,hue)*(1.-smoothstep(215.,230.,hue));
@@ -26,9 +27,9 @@ const isNavy=col=>{const c=col.clone().convertLinearToSRGB(),hsl={};c.getHSL(hsl
 export function patchMaterial(mat,team,{clone=true}={}){
  const t=typeof team==='string'?TEAM[team]:team;const m=clone?mat.clone():mat;m.userData.team=t;
  if(!m.map){if(m.color&&isNavy(m.color)){const c=m.color.clone().convertLinearToSRGB();const k=Math.min(2.4,(c.r*0.3+c.g*0.59+c.b*0.11)/NAVY_LUM);m.color.setRGB(...t.paint.map(v=>Math.min(1,v*k)),T.SRGBColorSpace)}return m}
- const prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):()=>'';
+ const base=new T.Vector3(m.color.r,m.color.g,m.color.b),prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):()=>'';
  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
-  sh.uniforms.tpPaint={value:new T.Vector3(...t.paint)};sh.uniforms.tpAccent={value:new T.Vector3(...t.accent)};sh.uniforms.tpOn={value:1};
+  sh.uniforms.tpBase={value:base};sh.uniforms.tpPaint={value:new T.Vector3(...t.paint)};sh.uniforms.tpAccent={value:new T.Vector3(...t.accent)};sh.uniforms.tpOn={value:1};
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+HSV).replace('#include <map_fragment>',MAPF).replace('#include <emissivemap_fragment>',EMF)};
  m.customProgramCacheKey=()=>prevKey()+'|tp_'+t.paint.join()+t.accent.join();m.needsUpdate=true;
  return m}
