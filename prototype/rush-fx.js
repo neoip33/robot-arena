@@ -39,7 +39,7 @@ function banner(S){
  const cut=S.B.hp.legs<=0,t=`<em>${Math.round(gap(S))}m</em> · `+(cut?'다리가 끊겨 느려짐! 바디를 부수세요':'하체를 쏘면 느려지고, 바디를 부수면 멈춥니다'),sp=ui.querySelector('span');if(sp.innerHTML!==t)sp.innerHTML=t}
 
 function trip(R,B,cut,dur){const m=R.ru;if(!m)return;m.tr={t:0,dur:dur||(cut?CFG.trip.cut:CFG.trip.slow),cut};const p=R.mirror.position;
- if(window.FEEL3&&FEEL3.kick)FEEL3.kick(...(cut?[.22,.3]:[.1,.15]));snd('land',{pan:pan(R),vol:cut?1:.6});if(cut)snd('ai.glitch',{pan:pan(R)});
+ if(window.FEEL3&&FEEL3.kick)FEEL3.kick(...(cut?[.25,.16]:[.12,.1]));snd('land',{pan:pan(R),vol:cut?1:.6});if(cut)snd('ai.glitch',{pan:pan(R)});
  for(let i=0;i<(cut?16:7);i++){const a=rnd(0,6.28);puff(V(p.x,.14,p.z),V(Math.cos(a)*rnd(1.5,3.4),rnd(.1,.6),Math.sin(a)*rnd(1.5,3.4)),rnd(.13,.22),rnd(.5,.9),{pal:1,flat:.7,wide:1.3,drag:3,er0:.16,er1:.42,op:.75,grow:2.2})}}
 
 window.RUSH3={CFG,
@@ -75,7 +75,7 @@ window.RUSH3={CFG,
    F.gl[w].forEach((o,i)=>{const p=i?null:R.bd.g.localToWorld(V(0,.55,.2)),q=p||window.AIM3&&AIM3.partAt(R,3)||R.bd.g.localToWorld(V(0,1.35,.1));o.visible=i===0||B.hp.head>0;o.position.copy(q).addScaledVector(V().subVectors(cp,q).normalize(),.3);const s=o.userData.s*(.8+.75*r);o.scale.set(s,s,1);o.material.opacity=(.3+.6*r)*k});}
   if(S!==S0){S0=S;ev=0;snd('overload.alarm',{vol:0});snd('base.klaxon',{vol:0})}   // 처음 부르면 파일을 미리 받아 둠
   for(;ev<S.events.length;ev++){const e=S.events[ev];
-   if(e.type==='boomStart'){F.al=0;if(e.who==='B')snd('base.klaxon',{vol:.9});if(window.FEEL3&&FEEL3.kick)FEEL3.kick(.12,.2)}
+   if(e.type==='boomStart'){F.al=0;if(e.who==='B')snd('base.klaxon',{vol:.9});if(window.FEEL3&&FEEL3.kick)FEEL3.kick(.15,.1)}
    else if(e.type==='boomTrip'&&b.R[e.who]&&b.R[e.who].ru){const m=b.R[e.who].ru;if(!(m.tr&&m.tr.cut)){trip(b.R[e.who],S[e.who],!!e.cut,e.dur);if(e.cut)m.legs=0;if(e.who==='B')say(...(e.cut?['다리 절단!','돌진이 크게 느려짐 · 이제 바디를 노리세요',' good']:['돌진 저지!','휘청이며 느려짐 · 한 발 더',' good']))}}
    else if(e.type==='boom'&&b.R[e.who])b.R[e.who].blown=1}
   const B=S.B,on=!!B.boom&&!B.dead&&!S.over;banner(b.cine||b.pit||b.result?null:S);
