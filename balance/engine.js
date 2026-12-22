@@ -38,6 +38,20 @@ function weaponStars(R, ws) {
 function buildStars(R, b) { return b.legs.star + (b.body.type === '없음' ? 0 : b.body.star) + b.head.star + weaponStars(R, b.weapons) + (b.shield ? b.shield.star * shieldCost(R) : 0); }
 function shieldCost(R) { const m = R.밸런스.방패_별_계산; return typeof m === 'number' ? m : m === '없음' ? 0 : m === '절반' ? 0.5 : 1; }
 
+// ---------- 공학 표 (R.공학, 정식판용 config/parts-v2.json). 없으면 아래 값들은 예전과 똑같음 ----------
+// 무게 → 크기: 같은 밀도면 길이 = 무게^(1/3), 면적 = 무게^(2/3). 장갑판은 속이 찬 강철이라 부피를 덜 차지함(판_부피비)
+function engBody(V, type, faces, slope) { // 바디 = 뼈대 + 장갑판. 기운 판은 같은 높이를 덮으려면 1/cos만큼 길어서 그만큼 무거움
+  const B = V.바디, sum = (faces.정면 / Math.cos(slope * Math.PI / 180) + 2 * faces.측면 + faces.후면) / 1000;
+  const plate = B.한면_넓이_m2 * B.덮는_비율 * sum * B.강철_밀도 / V.하중1점_톤, frame = B.뼈대[type];
+  return { frame, plate, weight: frame + plate, lin: Math.cbrt((frame + plate * B.판_부피비) / B.기준_부피) };
+}
+function engWeapon(R, V, w) { // 근접은 무장 팔 모듈 무게까지 포함
+  const W = R.밸런스.무기[w.line], M = V.근접_모듈, base = w.line === '근접' ? (w.kind === '양손' ? M.양손_무기 + 2 * M.팔 : M.한손_무기 + M.팔) : W.무게;
+  const k = lerpStar(V.무기_무게배율, w.star, w.roll, R); return { weight: base * k, lin: Math.cbrt(k) };
+}
+function engHead(R, V, star, roll) { const mm = lerpStar(V.머리.장갑_mm, star, roll, R), weight = V.머리.속 + V.머리.판_mm당 * mm; return { mm, weight, lin: Math.cbrt(weight / V.머리.기준_무게) }; }
+function engLegs(R, V, type, load, star, roll) { const G = V.하체, k = load / G.기준_적재[type]; return { mm: lerpStar(G.장갑_mm[type], star, roll, R), lin: Math.cbrt(k), area: Math.pow(k, 2 / 3) }; }
+
 function makeRobot(R, b) {
   const B = R.밸런스, L = B.하체[b.legs.type], BD = B.바디[b.body.type];
   const lq = q(R, b.legs.star, b.legs.roll), bq = q(R, b.body.star, b.body.roll), hq = q(R, b.head.star, b.head.roll);
@@ -70,12 +84,18 @@ function makeRobot(R, b) {
   const faces = { 정면: Math.min(PM, plate * LY.정면), 측면: Math.min(PM, plate * LY.측면), 후면: Math.min(PM, plate * LY.후면) };
   const loadMul = (form === '차체형' && b.legs.type !== '이족' && FD.캐터_4족_적재) ? FD.캐터_4족_적재 : 1;
   if (form === '차체형' && FD.앞장갑) faces.정면 = Math.min(PM, faces.정면 * FD.앞장갑);
-  const weight = BD.무게 * lyW + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? SP.무게 : 0);
+  const V = R.공학, eB = V && b.body.type !== '없음' ? engBody(V, b.body.type, faces, slope) : null, eH = V ? engHead(R, V, b.head.star, b.head.roll) : null;
+  const eW = V ? b.weapons.map((w, i) => { const e = engWeapon(R, V, w); weapons[i].weight = e.weight * (weapons[i].weight / B.무기[w.line].무게); return e; }) : null; // 뒤 배율 = 경량형·포탑형 할인
+  const weight = (eB ? eB.weight : BD.무게 * lyW) + weapons.reduce((t, w) => t + w.weight, 0) + (shield ? (V ? lerpStar(V.방패_무게, b.shield.star, b.shield.roll, R) : SP.무게) : 0) + (eH ? eH.weight : 0);
   const SH = b.legs.shape || {}; // 하체 형상(생김새)이 정하는 배율: 굵고 넓으면 적재↑, 가늘고 길면 속도↑ (robot-parts.json 하체 stats.형상)
   const baseLoad = Array.isArray(L.적재_등급) ? lerpStar(L.적재_등급, b.legs.star, b.legs.roll, R) : L.적재; // 하체 등급이 오르면 적재가 늚
   const load = baseLoad * loadMul * (SH.적재 || 1), over = weight - load, r = Math.max(0, over) / load;
   const H = R.하중;
   const speedOver = over > 0 ? 1 - Math.min(H.속도_감소_최대, H.속도_감소_5당 * Math.floor(over / 5)) : 1;
+  const eL = V ? engLegs(R, V, b.legs.type, load, b.legs.star, b.legs.roll) : null;
+  const size = V ? { body: eB ? eB.lin ** 2 : 1, legs: eL.area, head: eH.lin ** 2, wep: eW.reduce((t, e) => t + e.lin ** 2, 0) / (eW.length || 1) } : null; // 부위별 보이는 면적 배율(= 맞는 비율)
+  const A0 = V ? (b.legs.type === '4족' ? B.면적['4족'] : R.전투.목표_면적_비율[b.legs.type]) : null;
+  const sizeLin = V ? Math.sqrt(A0.바디 * size.body + A0.하체 * size.legs + A0.무기 * size.wep + A0.머리 * size.head) : 1; // 몸 전체 길이 배율: 클수록 옆으로 비켜 피하기 어려움
   const T = b.trait || {};
   const bodyMax = BD.내구도 * bq * (b.body.type === '중장갑' ? bsp : 1) * (T.내구도 || 1);
   const legMax = L.내구도 * lq * (b.legs.type === '캐터필러' ? lsp : 1);
@@ -89,7 +109,7 @@ function makeRobot(R, b) {
     rofBonus: BD.공속_보너스 || 0, repairBonus: (BD.수리_보너스 || 0) * (b.body.type === '표준' ? bsp : 1),
     radar: B.머리.레이더_기본 + B.머리.레이더_별당 * b.head.star, sensor: B.머리.명중_기본 * hq,
     control: hq, judge: headStage(R, b.head.star).회피, hspec: hsp, aimP: headStage(R, b.head.star).약점식별,
-    weight, load, overR: r, form, torso: typeof FD.몸통회전 === 'number' ? FD.몸통회전 : 1, big: (form === '차체형' && b.legs.type === '캐터필러') ? (FM.캐터_차체형_보이는_크기 || 1) : 1, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
+    weight, load, overR: r, form, torso: typeof FD.몸통회전 === 'number' ? FD.몸통회전 : 1, big: (form === '차체형' && b.legs.type === '캐터필러') ? (FM.캐터_차체형_보이는_크기 || 1) * sizeLin : sizeLin, size, partMM: V ? { legs: eL.mm, head: eH.mm } : null, gaugeMul: 1 + H.약점게이지_배율_계수 * r, selfDmg: H.자체파손_하체_초당_계수 * r,
     hp: { body: bodyMax, legs: legMax, head: headMax }, max: { body: bodyMax, legs: legMax, head: headMax },
     gauge: { body: 0, legs: 0, head: 0 }, trig: { body: 0, legs: 0, head: 0 }, headPerma: false,
     weapons, shield, trait: b.trait || null, dead: false, drowned: false,
@@ -101,6 +121,7 @@ function areaWeights(R, rb, attacker) {
   const B = R.밸런스, T = R.전투.목표_면적_비율;
   const base = rb.legType === '4족' ? B.면적['4족'] : T[rb.legType];
   let a = { body: base.바디, legs: base.하체, wep: base.무기 * (1 + B.면적.무기_추가당 * (rb.weapons.length - 1)), head: base.머리 };
+  if (rb.size) { a.body *= rb.size.body; a.legs *= rb.size.legs; a.head *= rb.size.head; a.wep *= rb.size.wep; }
   if (rb.bodyType === '없음') { a.body *= B.면적.바디없음.바디; a.head *= B.면적.바디없음.머리; }
   if (attacker.style === '사냥꾼') a.legs *= 1.6 * attacker.hspec / 1.2;
   if (attacker.style === '해체자') a.wep *= 1.6 * attacker.hspec / 1.2;
@@ -339,6 +360,10 @@ function hit(R, F, i, w, d, rnd, mult, forcedPart) {
     if (w.el === '부식') dmg *= 1 + ob.acidWeak;
   }
   if (pn === 'wep' && pw && w.line !== '화학') { const pe = w.penMM || B.관통_보조.박치기_mm; if (pe < pw.armMM) dmg *= Math.max(R.관통.못뚫을때_피해, Math.pow(pe / pw.armMM, B.관통_보조.부분관통_지수)); }
+  if (ob.partMM && ob.partMM[pn] && w.line !== '화학') { // 하체·머리 장갑(공학 표가 있을 때만). 바디와 같은 관통 계산, 경사 없음
+    let pe = w.penMM || B.관통_보조.박치기_mm; if (w.line === '소구경') pe *= 1 - Math.min(1, Math.max(0, (d - w.range * 0.25) / (w.range * 0.75))) * (1 - R.관통.관통력_mm.소구경_먼거리_배율);
+    if (pe < ob.partMM[pn]) dmg *= Math.max(R.관통.못뚫을때_피해, Math.pow(pe / ob.partMM[pn], B.관통_보조.부분관통_지수));
+  }
   if (pn !== 'body' && w.line === '소구경') dmg *= R.밸런스.무기.소구경.약점_피해배율 || 1;
   if (pn === 'wep' && w.line === '근접') dmg *= 1 + R.무기_파손.근접_무기에_주는_추가피해;
   // 화학 효과
@@ -610,4 +635,4 @@ function matches(R, tA, tB, aiA, aiB, n, seed, map) {
   return w / n;
 }
 
-module.exports = { makeBuildings, shieldCost, loadRules, rng32, makeRobot, buildStars, duel, match, matches, fightRound, repair, LINES };
+module.exports = { lerpStar, engBody, engWeapon, engHead, engLegs, makeBuildings, shieldCost, loadRules, rng32, makeRobot, buildStars, duel, match, matches, fightRound, repair, LINES };

@@ -37,7 +37,7 @@ body.slice .g-bot{height:70px;box-sizing:border-box;flex-wrap:nowrap;gap:10px;pa
 body.slice .g-bot #gEn{flex-wrap:nowrap;gap:8px}body.slice .g-bot #gEn button{min-height:44px;padding:0 14px;border-radius:6px;border-color:var(--ln);text-align:left;font-size:11px;line-height:1.4;color:var(--mu);white-space:nowrap}
 .g-bot #gEn b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}body.slice .g-bot #gEn button.on{border-color:var(--cy);box-shadow:inset 0 -2px 0 var(--cy)}body.slice .g-bot #gEn button:disabled{opacity:.45;cursor:not-allowed}
 #gScout{min-width:0;padding:6px 12px;border:1px solid rgba(255,90,74,.4);border-radius:6px;background:rgba(255,90,74,.08);font-size:12px;line-height:1.4;color:#ffc2bb}#gScout b{margin-right:6px;color:#ff6a5a}
-body.slice #gAsm{display:none}.g-bot .lab{white-space:nowrap}body.slice .g-bot .grp{flex-wrap:nowrap}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{min-height:36px;border-radius:6px;background:none;font-size:12px;white-space:nowrap}
+body.slice #gAsm{display:none}body.slice .g-bot .msg:not(:empty){flex:0 1 auto}body.slice .g-bot .msg.ok{color:#ffd27a}@media (min-width:901px) and (max-width:1220px){body.slice #gTabs .s{display:none}}.g-bot .lab{white-space:nowrap}body.slice .g-bot .grp{flex-wrap:nowrap}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{min-height:36px;border-radius:6px;background:none;font-size:12px;white-space:nowrap}
 body.slice .g-bot .go{flex:none;width:200px;height:52px;padding:0;border:0;border-radius:6px;font:700 17px 'IBM Plex Sans KR',sans-serif;box-shadow:0 0 26px rgba(242,177,52,.35)}.g-bot .go small{margin-left:10px;font:400 11px 'Orbit',sans-serif;color:#5a3e08}
 #gLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#gCo{position:absolute;inset:0;pointer-events:none}body.titleOn #gLines,body.titleOn #gCo{display:none}
 #gCo div{position:absolute;left:0;top:0;padding:5px 10px 6px;border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:4px;background:rgba(10,18,28,.88);font-size:10.5px;line-height:1.45;color:#8aa0b4;white-space:nowrap}
@@ -147,7 +147,7 @@ export function sliceGarage(X) {
   }
   function list(ptab) {
     const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon');
-    if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const o = ps.find(p => !has(p)); sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }
+    if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const fits = p => { if (ptab === 'weapon' && r.weps.length > 3) return false; const n = clone(r); put(n, p); return !load(n).over; }, nw = ps.filter(p => !has(p)), o = nw.find(fits) || (ptab === 'weapon' && ps.find(fits)) || nw[0]; sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }   // 처음 골라 두는 카드는 적재량 안에 드는 것부터(진 이유에서 넘어왔을 때 그대로 달아도 느려지지 않게)
     const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
     for (const p of ps) {
       const on = has(p), s = sel === p.name, c = document.createElement('div'); c.className = 'g-pc' + (on ? ' on' : '') + (s ? ' sel' : ''); c.tabIndex = 0; c.dataset.part = p.name;
