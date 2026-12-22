@@ -98,8 +98,12 @@ export async function buildCityKorea(THREE, opt = {}) {
   K.sign(E, '101동', '#505862', '#c8c8c0', 4.4, 1.8, 24.5, 19.5, 5.02, { w: 128, h: 48, glow: 0, border: false });   // 아파트 동 번호(한국 도시의 표지)
   box(E, 3, .15, 4.5, 20.3, 3.3, 2.2, toon(0x3a4a5a)); box(E, .1, 3.3, .1, 19, 0, 4.2, toon(0x5a6470)); box(E, .1, 3.3, .1, 19, 0, .2, toon(0x5a6470)); // 출구 지붕
   // 가로등(8m, 로봇 키) + 바닥 빛 웅덩이
-  for (const x of [-30, -15, 15, 30]) { box(D, .18, 8, .18, x, 0, -5.6, toon(0x5a6470)); box(D, .12, .12, 1.8, x, 7.9, -4.8, toon(0x5a6470)); box(D, .5, .18, .8, x, 7.75, -4.0, toon(0x2a2e34)); box(D, .4, .04, .6, x, 7.72, -4.0, basic(LAMP));
-    K.glow(D, x, 7.6, -3.7, 2.4, 1.6, LAMP, night ? .7 : .2); if (night) { K.pool(D, x, -3.4, 9, 6, LAMP, .28); K.beam(D, x, 7.6, -4.0, .3, 3.2, 7.6, LAMP); } }
+  // 가로등은 하나씩 따로 둔 묶음(밑동이 원점)이라 전투에서 로봇·포탄에 맞으면 넘어질 수 있음(props.lamps). 합치기(mergeStatic)에서 빠짐
+  const props = { lamps: [] };
+  for (const x of [-30, -15, 15, 30]) { const g = new THREE.Group(); g.name = 'lamp'; g.position.set(x, 0, -5.6); E.add(g);
+    box(g, .18, 8, .18, 0, 0, 0, toon(0x5a6470)); box(g, .12, .12, 1.8, 0, 7.9, .8, toon(0x5a6470)); box(g, .5, .18, .8, 0, 7.75, 1.6, toon(0x2a2e34)); box(g, .4, .04, .6, 0, 7.72, 1.6, basic(LAMP));
+    const gl = K.glow(g, 0, 7.6, 1.9, 2.4, 1.6, LAMP, night ? .7 : .2); props.lamps.push({ group: g, x, z: -5.6, h: 8, glow: gl });
+    if (night) { K.pool(D, x, -3.4, 9, 6, LAMP, .28); K.beam(D, x, 7.6, -4.0, .3, 3.2, 7.6, LAMP); } }
   // 전봇대 + 늘어진 전깃줄(구도심 느낌). 줄은 가는 상자를 이어 붙임
   const poles = [-36, -12, 12, 36].map(x => [x, -8.2]);
   for (const [x, z] of poles) { cyl(D, .16, .2, 11, x, 0, z, toon(0x8a8a84), 8); box(D, 1.8, .12, .12, x, 9.8, z, toon(0x5a5a56)); box(D, 1.4, .1, .1, x, 9.0, z, toon(0x5a5a56)); cyl(D, .25, .25, .7, x + .35, 7.6, z + .25, toon(0x6a7078), 8); }
@@ -193,10 +197,12 @@ export async function buildCityKorea(THREE, opt = {}) {
     const dem = opt.dem || await (await fetch(opt.demUrl)).json();
     backdropInfo = K.backdrop(groups.backdrop, dem, { ...layout.backdrop, cityTint: occ ? 0x34323a : night ? 0x6a7088 : 0x5e5866 }, { cityCount: opt.cityCount });
   }
+  for (const l of props.lamps) E.remove(l.group);
   K.mergeStatic(G); K.mergeStatic(E); K.mergeStatic(D);
+  for (const l of props.lamps) E.add(l.group);
   const env = night
     ? { background: 0x0d1a30, fog: { color: 0x101c30, near: 70, far: 260, backdropFar: 9000 }, lighting: { key: { c: 0xa8c0ff, i: 1.6, dir: [-4, 12, 8] }, fill: { c: 0xffa040, i: 1.1, dir: [4, 6, -8] }, amb: { c: 0x2e3e60, i: .85 } } }
     : occ ? { background: 0x545066, fog: { color: 0x6a6472, near: 70, far: 260, backdropFar: 9000 }, lighting: { key: { c: 0xe0c8b8, i: 2.1, dir: [-10, 6, 6] }, fill: { c: 0xff9a50, i: .9, dir: [6, 5, -8] }, amb: { c: 0x5a6078, i: .8 } } }
     : { background: 0x6a5a8a, fog: { color: 0x8a7088, near: 70, far: 260, backdropFar: 9000 }, lighting: { key: { c: 0xffb878, i: 2.3, dir: [-10, 6, 6] }, fill: { c: 0x8a8aff, i: 1.0, dir: [6, 5, -8] }, amb: { c: 0x6a6a90, i: .8 } } };
-  return { root, groups, covers, env, layout, option: OPT, state: ST, backdropInfo, tick: dt => sky.tick(dt), setQuality: q => { groups.backdrop.visible = q !== '낮음'; groups.detail.visible = q !== '낮음'; }, applyEnv: (scene, lights, S = 1) => K.applyEnv(env, scene, lights, S) };
+  return { root, groups, covers, props, env, layout, option: OPT, state: ST, backdropInfo, tick: dt => sky.tick(dt), setQuality: q => { groups.backdrop.visible = q !== '낮음'; groups.detail.visible = q !== '낮음'; }, applyEnv: (scene, lights, S = 1) => K.applyEnv(env, scene, lights, S) };
 }

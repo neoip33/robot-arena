@@ -85,7 +85,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   function buildOf(r) {
     const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type];
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: r.weps.map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
-      shield: null, shields: 0, extra: 0, headGrade: H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1, chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area,
+      shield: null, shields: 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', prefMul: r.prefMul || 1, stars: starsOf(r), area: tl.area,
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
@@ -97,14 +97,18 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     철벽: { name: '철벽 팀', sub: '캐터필러 · 중장갑 · 대구경', team: [R_('드라카르', '용광로', '파수꾼', '불랑기포'), R_('만리', '벙커', '코요테', '컬버린'), R_('토크', '토치카', '스캐빈저', '클러스터')] },
     돌격: { name: '돌격 팀', sub: '이족 · 경량 · 근접과 소구경', team: [R_('치타', '에어포일', '투견', '케페시', '머스킷'), R_('사마귀', '케찰', '바바야가', '케페시'), R_('피스톤', '칼새', '자이로', '석궁')] },
     속성: { name: '속성 팀', sub: '4족 · 표준 · 화염·빙결·전기', team: [R_('스카라브', '툰드라', '포수', '불화살'), R_('멧돼지', '허니콤', '콰우틀리', '얼음송곳'), R_('하이에나', '모노코크', '사냥개', '쿨롱')] } };
-  // 체험판: 기준 바디 B2 + 대구경 포 C1(한쪽 또는 양쪽). 하체·머리는 3D가 나오기 전까지 임시(코드 받침)
-  const SB = '기준 바디 B2', SC = '대구경 포 C1', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
-  const DEF = SLICE ? [R_(LT, SB, HA, SC, SC), R_(LB, SB, HL, SC), R_(LT, SB, HL, SC)] : DEF0;
-  const ENEMIES = SLICE ? { 기준: { name: '시험 팀', sub: '같은 기준 부품 · 빨간 팀', team: [R_(LB, SB, HA, SC), R_(LT, SB, HL, SC, SC), R_(LT, SB, HA, SC)] } } : ENEMIES0;
-  const KEY = SLICE ? 'robotArena.sliceTeam.v1' : 'robotArena.demoTeam.v1';
+  // 체험판(docs/TRIAL-v0.md 3·4장): 기준 부품 7종. 추천 조립 3대 = 말벌·토치카·파수꾼, 상대 = 서울 3판(순찰조 → 종지기 → 어둑시니)
+  const SB = '기준 바디 B2', SC = '대구경 포 C1', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
+  const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
+  const DEF = SLICE ? [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)] : DEF0;
+  const ENEMIES = SLICE ? {
+    판1: { name: '판1 순찰조', sub: '이족 셋 · 머리 둔함 · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC))] },
+    판2: { name: '판2 종지기', sub: '중간보스 · 캐터필러 셋 · 옆과 뒤가 얇음', names: ['종지기 경비', '종지기 포병', '종지기'], team: [R_(LT, SB, HA, SC), R_(LT, SB, HL, SC, SM), R_(LT, SB, HA, SC, SC)] },
+    판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
+  const KEY = SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
-  if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '기준' : '철벽', map: SLICE ? 'city' : 'dome' };
+  if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
   if (!ENEMIES[S.enemy]) S.enemy = Object.keys(ENEMIES)[0];
   if (!RA.MAPS3[S.map]) S.map = 'dome';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -331,7 +335,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     const E = ENEMIES[S.enemy];
     const make = () => ({
       my: S.team.map((r, i) => ({ name: (i + 1) + '호', spec: specOf(r), build: buildOf(r), hp: null, dead: false })),
-      en: E.team.map((r, i) => ({ key: S.enemy, name: `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
+      en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: specOf(r), build: buildOf(r), hp: null, dead: false })) });
     await P3.need([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     try { await RA.open3D({ map: S.map, make }); } finally { b.textContent = t0; renderStats(); }
   };
