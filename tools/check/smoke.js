@@ -4,6 +4,7 @@
 // 오류가 하나라도 있으면 실패(종료 코드 1). 사진은 tools/check/out/ 에 남는다.
 // node tools/check/smoke.js --root=dist  → 인터넷에 올릴 플레이 판(tools/site/build.js 결과)을 그대로 검사
 // node tools/check/smoke.js assembly-3d  → 이름에 assembly-3d가 들어간 페이지만
+// node tools/check/smoke.js --root=dist --shard=2/4  → 검사 묶음을 4개로 나눈 것 중 2번째만 (GitHub에서 4대가 동시에 돌림)
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -42,6 +43,8 @@ const PAGES = [
   { url: '/reference/ultimate-demo.html', name: '신기전 시안', wait: 3000 },
   { url: '/reference/ultimate-gumiho.html', name: '구미호 시안', wait: 3000 },
 ];
+// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼. 새 페이지는 기본 [20, 20]
+const COST = { '/prototype/assembly-3d.html': [240, 20], '/prototype/assembly-3d.html?slice=1': [100, 50], '/prototype/mecha-one.html': [70, 30], '/prototype/assembly-3d.html?demo=1': [35, 20], '/prototype/toon-compare/index.html': [35, 45], '/v1.html': [8, 20], '/index.html': [3, 3] };
 const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 390, height: 844 }];
 
 // 외부 인터넷 주소(글꼴 등)는 막혀 있어도 게임 오류로 치지 않는다
@@ -61,7 +64,9 @@ async function layoutCheck(page, errs, sels, where) {
     const fb = (window.__floatBoxes || []).concat([...document.querySelectorAll('.flt')].map(e => { const b = e.getBoundingClientRect(); return { txt: e.textContent, x0: b.left, x1: b.right, y0: b.top, y1: b.bottom }; }));
     for (let i = 0; i < fb.length; i++) for (let j = i + 1; j < fb.length; j++) {
       const a = fb[i], c = fb[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0);
-      if (ox > 4 && oy > 4) out.push(`떠오르는 글자 겹침: "${a.txt}" / "${c.txt}"`);
+      // 살짝 스치는 건 읽을 수 있음 → 작은 쪽 글자 넓이의 절반 넘게 덮일 때만 겹침으로 봄 (한 순간 스침으로 검사가 흔들리던 것 막기)
+      const small = Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (c.x1 - c.x0) * (c.y1 - c.y0));
+      if (ox > 4 && oy > 4 && ox * oy > small * .5) out.push(`떠오르는 글자 겹침: "${a.txt}" / "${c.txt}"`);
     }
     const pb = window.__plateBox; if (pb && (pb.x0 < -1 || pb.x1 > W + 1)) out.push('기체 이름 배너 잘림');
     return out;
@@ -70,7 +75,8 @@ async function layoutCheck(page, errs, sels, where) {
 }
 
 async function battle3d(page, errs, tag) {
-  // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지(최대 240초) 보고 끝 화면을 찍는다
+  // "3D 전투 보기" → ×4 배속으로 3대 전멸전이 끝날 때까지 보고 끝 화면을 찍는다.
+  // 검사 기계가 느리면 오래 걸리므로 시간 제한 대신 "멈춤"을 본다: 전투 시간·라운드·연출·정비가 45초 동안 하나도 안 바뀌면 멈춤. 최대 8분
   const btn = page.locator('#go3d');
   if (!(await btn.isVisible().catch(() => false))) { errs.push('3D 전투 버튼이 보이지 않음'); return; }
   await btn.click();
@@ -80,8 +86,8 @@ async function battle3d(page, errs, tag) {
   await page.locator('[data-q3="낮음"]').click().catch(() => {});
   await page.screenshot({ path: path.join(OUT, `3d-battle-start-${tag}.png`) });
   const t0 = Date.now();
-  let result = '', pits = 0;
-  while (Date.now() - t0 < 240000) {
+  let result = '', pits = 0, sig = '', sigAt = Date.now(), stuck = false;
+  while (Date.now() - t0 < 480000) {
     await page.waitForTimeout(2000);
     // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
     const pit = page.locator('#b3pit.open button');
@@ -92,9 +98,11 @@ async function battle3d(page, errs, tag) {
     await layoutCheck(page, errs, ['#b3hudA', '#b3hudB', '#b3ult', '#b3ord', '#b3tell'], '3D 전투');
     result = await page.locator('#b3d').getAttribute('data-result').catch(() => '');
     if (result || errs.length) break;
+    const now = await page.evaluate(() => { const b = window.RA && RA.B3; return b ? [b.M && b.M.round, b.S && b.S.time && b.S.time.toFixed(1), !!b.cine, !!b.pit].join('|') : 'none'; }).catch(() => 'err');
+    if (now !== sig) { sig = now; sigAt = Date.now(); } else if (Date.now() - sigAt > 45000) { stuck = true; break; }
   }
   await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
-  if (!result && !errs.length) errs.push('3D 전투가 240초 안에 끝나지 않음 (멈춤 의심)');
+  if (!result && !errs.length) errs.push(stuck ? `3D 전투가 45초 동안 멈춤 (상태 ${sig})` : '3D 전투가 8분 안에 끝나지 않음');
   const V = await page.evaluate(() => window.__v03 || {}).catch(() => ({}));
   if (result && !((V.tellA || 0) + (V.tellB || 0))) errs.push('v0.3 패턴 예비 동작(tell)이 한 번도 안 나옴');
   if (result) console.log(`      v0.3: 예비동작 ${(V.tellA || 0) + (V.tellB || 0)} · 내 예고 ${V.forecastA || 0} · 카운터 ${(V.counterA || 0)}/${(V.counterB || 0)} · 경직 ${(V.staggerA || 0) + (V.staggerB || 0)}`);
@@ -210,13 +218,26 @@ async function mechaOne(page, errs, tag) {
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
+  // 검사할 (페이지, 화면) 목록. --shard=k/n 이면 대략 시간이 고르게 n묶음으로 나눠 k번째만
+  let units = [];
+  for (const P of PAGES) if (!only.length || only.some(o => P.url.includes(o))) VIEWS.forEach((V, vi) => units.push({ P, V, cost: (COST[P.url] || [20, 20])[vi] }));
+  const sh = (process.argv.find(a => a.startsWith('--shard=')) || '').slice(8).split('/').map(Number);
+  if (sh.length === 2 && sh[1] > 1) {
+    const bins = Array.from({ length: sh[1] }, () => ({ t: 0, u: [] }));
+    for (const u of [...units].sort((a, b) => b.cost - a.cost)) { const b = bins.reduce((x, y) => (y.t < x.t ? y : x)); b.u.push(u); b.t += u.cost; }
+    const mine = new Set(bins[sh[0] - 1].u);
+    units = units.filter(u => mine.has(u));
+    console.log(`묶음 ${sh[0]}/${sh[1]}: ${units.length}개 (예상 ${bins[sh[0] - 1].t}초)`);
+  }
+  if (process.argv.includes('--dry')) { for (const u of units) console.log(`  ${u.P.name} [${u.V.tag}] ~${u.cost}초`); process.exit(0); }
   let fail = 0;
-  for (const P of PAGES) {
-    if (only.length && !only.some(o => P.url.includes(o))) continue;
-    for (const V of VIEWS) {
+  for (const { P, V } of units) {
+    {
       // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
       const ctx = await browser.newContext({ viewport: { width: V.width, height: V.height } });
       const page = await ctx.newPage();
+      // 소프트웨어로 3D를 그리는 검사 기계는 사진 한 장도 오래 걸릴 때가 있음(30초 넘어서 실패한 적 있음)
+      page.setDefaultTimeout(90000);
       const errs = [];
       page.on('pageerror', e => errs.push('오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')));
       page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
@@ -224,7 +245,7 @@ async function mechaOne(page, errs, tag) {
       const opt = u => (P.optional || []).some(r => r.test(u));
       page.on('response', r => { const u = r.url(); if (u.startsWith(base) && r.status() >= 400 && !ignorable(u) && !opt(u)) errs.push(`파일 없음(${r.status()}): ` + u.replace(base, '')); });
       try {
-        await page.goto(base + P.url, { waitUntil: 'load', timeout: 30000 });
+        await page.goto(base + P.url, { waitUntil: 'load', timeout: 60000 });
         await page.waitForTimeout(P.wait);
         // 화면이 비어 있지 않은지: 보이는 글자나 그림(canvas)이 있어야 함
         const shown = await page.evaluate(() => (document.body.innerText || '').trim().length + document.querySelectorAll('canvas').length);
