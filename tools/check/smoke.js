@@ -38,7 +38,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
-  { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -318,10 +318,19 @@ async function sliceFlow(page, errs) {
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
 }
 
-// 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 고르지 않으면 저절로 풀리는지도 봄
+// 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 처음 두 발은 고를 때까지 멈춰 있는지도 봄
 // 체험판 2탄(?slice=2): 약점 타격 흐름에 더해, 따라가는 카메라가 두 기체를 화면 안에 담는지와 버튼 손맛이 켜져 있는지
 async function slice2(page, errs, tag) {
   await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
+  await slice2Cam(page, errs); if (errs.length) return;
+  // 판2로 이어서: 판1을 이긴 저장 상태로 다시 열어 원 → 탄종 → 사격을 한 번 더
+  await page.evaluate(() => { const K = 'robotArena.slice2Team.v1', o = JSON.parse(localStorage.getItem(K) || 'null'); if (o) { o.cleared = 1; o.enemy = '판2'; localStorage.setItem(K, JSON.stringify(o)); } });
+  await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
+  const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+async function slice2Cam(page, errs) {
+  // 타격 순간 확대로 잠깐 잘릴 수 있어, 10초 안에 두 기체가 다시 함께 들어오는지를 봄
+  await page.waitForFunction(() => { const b = RA.B3, c = b.cam; if (AIM3.slow || b.cine) return true; c.updateMatrixWorld(); return ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); }, null, { timeout: 10000, polling: 30 }).catch(() => {});
   const r = await page.evaluate(() => { const b = RA.B3, c = b.cam; c.updateMatrixWorld(); const on = ['A', 'B'].map(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); return { on, cam: window.CAM2 && CAM2.now, hit: !!window.UIHIT, slow: AIM3.slow, cine: !!b.cine, arena: RA.SIM.C.arena }; });
   if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
 }
@@ -338,7 +347,10 @@ async function aimFlow(page, errs, tag) {
       await drawRatio(page, .12); if (await page.evaluate(() => !!(RA.B3 && RA.B3.cine))) await page.mouse.click(W / 2, H * .3).catch(() => {});
       const got = await page.evaluate(() => {
         const b = [...document.querySelectorAll('#aim3 .aimT')].find(x => x.offsetWidth); if (!b) return null;
-        const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, d = b.children[0].getBoundingClientRect().width, hit = document.elementFromPoint(x + d * .6, y);
+        const r = b.getBoundingClientRect(), L = document.getElementById('aim3').getBoundingClientRect(), lb = b.children[2].getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const hud = ['b3hudA', 'b3hudB'].filter(id => { const h = document.getElementById(id).getBoundingClientRect(); return h.width && lb.bottom > h.top && lb.right > h.left && lb.left < h.right; });
+        if (hud.length || r.left < L.left + 27 || r.right > L.right - 27 || r.top < L.top + 63) return { bad: '화면 가장자리·내구도 칸과 겹침 ' + JSON.stringify([hud, r.left | 0, r.top | 0, r.right | 0, L.width | 0, L.height | 0]) };
+        const d = b.children[0].getBoundingClientRect().width, hit = document.elementFromPoint(x + d * .6, y);
         if (!hit || hit.closest('.aimT') !== b) return { bad: hit ? hit.id || hit.className || hit.tagName : '없음' };
         hit.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x + d * .6, clientY: y })); return { part: b.dataset.part, slow: AIM3.slow, n: document.querySelectorAll('#aim3 .aimB').length, time: RA.B3.S.time };
       }).catch(() => null);
@@ -348,15 +360,23 @@ async function aimFlow(page, errs, tag) {
   };
   const old = await page.evaluate(() => ['.ords', '#b3ult', '#b3tell', '#ring3 .rg'].filter(q => [...document.querySelectorAll('#b3d ' + q)].some(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')));
   if (old.length) errs.push('약점 타격: 옛 명령 버튼·배너·궁극기가 남아 보임: ' + old.join(', '));
+  const seen = await page.evaluate(() => ['#b3d>.ords', '#b3ult'].filter(q => { const e = document.querySelector(q); return e && !(e.hidden && getComputedStyle(e).display === 'none'); })); if (seen.length) errs.push('약점 타격: 궁극기·명령 칸이 완전히 숨겨지지 않음: ' + seen.join(', '));
   const field = await page.evaluate(() => [RA.SIM.C.arena, RA.SIM.C.depth]); if (field[0] < 60 || field[1] < 18) errs.push(`약점 타격: 싸우는 중 전장 크기가 줄어듦(${field.join('×')}). 서울 전장은 80×21 이상`);
+  // 불릿 타임: 원이 떠 있고 쏠 수 있으면 누르기 전에도 0.5배속
+  const see = await page.waitForFunction(() => AIM3.state().see === 1 && Math.abs(AIM3.time(1) - .5) < .01, null, { timeout: 100000, polling: 50 }).then(() => true, () => false);
+  if (!see) { errs.push('약점 타격: 원이 떠도 0.5배속으로 안 느려짐'); return; }
   let a = await press(); if (!a) { if (!errs.length) errs.push('약점 타격: 2분 동안 원이 안 뜸'); return; }
   if (a.bad) { errs.push('약점 타격: 원을 다른 것이 가림(' + a.bad + ')'); return; }
   if (!a.slow || a.n < 1) { errs.push(`약점 타격: 눌러도 슬로우·탄종 선택이 안 뜸(탄종 ${a.n}칸)`); return; }
   await page.screenshot({ path: path.join(OUT, `aim-${tag}.png`), timeout: 60000 }).catch(() => {});
-  if (!(await page.waitForFunction(() => !AIM3.slow, null, { timeout: 15000 }).then(() => true, () => false))) { errs.push('약점 타격: 고르지 않아도 슬로우가 안 풀림'); return; }
-  a = await press(); if (!a || a.bad || !a.slow) { if (!errs.length) errs.push('약점 타격: 두 번째 원을 못 누름'); return; }
+  // 탄 카드마다 잘 들음·튕김 표시, 숫자 안내는 가진 탄까지만. 처음 두 발은 시간이 지나도 취소되지 않고 전투가 멈춰 있어야 함
+  const card = await page.evaluate(() => ({ j: [...document.querySelectorAll('#aim3 .aimB')].map(b => (b.querySelector('.aimJ') || {}).textContent || ''), n: document.querySelectorAll('#aim3 .aimB').length, hint: document.querySelector('#aim3 .aimH').textContent }));
+  if (card.j.some(x => !x)) errs.push('약점 타격: 탄 카드에 잘 들음·튕김 표시가 없음'); if (W >= 760 && !card.hint.includes(`1~${card.n} `)) errs.push('약점 타격: 숫자 안내가 탄 수와 다름: ' + card.hint);
+  const w0 = await page.evaluate(() => RA.B3.S.time); await page.waitForTimeout(6000);
+  const w1 = await page.evaluate(() => ({ slow: AIM3.slow, t: RA.B3.S.time })); if (!w1.slow || w1.t - w0 > .3) { errs.push(`약점 타격: 첫 원인데 고를 때까지 멈춰 있지 않음(${JSON.stringify(w1)})`); return; }
   const r = await page.evaluate(() => { const S = RA.B3.S, n = S.events.length; dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true })); return { slow: AIM3.slow, now: S.events.slice(n).map(e => e.type) }; });
   if (r.slow) errs.push('약점 타격: 탄을 골라도 슬로우가 안 풀림');
+  if (!(await page.waitForFunction(() => RA.B3.S.events.some(e => e.type === 'shot' && e.aim && e.who === 'A'), null, { timeout: 40000 }).then(() => true, () => false))) errs.push('약점 타격: 1번 탄을 골라도 발사가 안 됨');
   // 고폭이 장갑판을 떼어 낸 뒤에도 부위 위치에 떨어진 조각이 섞이지 않아야 함(섞이면 조준 원이 로봇 밖으로 밀려남)
   const stray = await page.evaluate(async () => {
     const b = RA.B3, R = b.R.B; for (const part of ['body', 'head', 'legs']) b.S.events.push({ type: 'ammoFx', t: b.S.time, who: 'B', part, ammo: 'he', fx: 'blast', dur: 0 });
@@ -373,7 +393,6 @@ async function aimFlow(page, errs, tag) {
     if (!on) return '대시 불꽃이 안 나옴'; return await wait(() => S !== RA.B3.S || !!RA.B3.cine || !MOVE3.stats().flames) ? '' : '대시가 끝나도 불꽃이 안 꺼짐';
   });
   if (mv) errs.push('움직임 연출: ' + mv);
-  if (!(await page.waitForFunction(() => RA.B3.S.events.some(e => e.type === 'shot' && e.aim && e.who === 'A'), null, { timeout: 20000 }).then(() => true, () => false))) errs.push('약점 타격: 1번 탄을 골라도 발사가 안 됨');
 }
 
 async function garageSockets(page, errs) {
