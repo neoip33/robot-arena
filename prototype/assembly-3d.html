@@ -2132,7 +2132,7 @@ function roundOver3(){const b=B3,M=b.M,S=b.S;tell3(null);for(const c of S.covers
  M.log.push(`${M.round}R ${a.name} 대 ${e.name}: `+(S.A.dead&&S.B.dead?'둘 다 파괴':S.A.dead?a.name+' 파괴':S.B.dead?e.name+' 파괴':'시간 끝(파손은 남음)'));
  const myLeft=M.my.filter(r=>!r.dead).length,enLeft=M.en.filter(r=>!r.dead).length;const kills=['A','B'].filter(w=>S[w].dead);
  const killer=w=>{const o=S[w==='A'?'B':'A'];return(o.w&&o.w.kind)||'소구경'};
- let over=!myLeft||!enLeft||M.round>=12,won=enLeft===0&&(myLeft>0||!!window.S2);   // 2탄: 마지막 기체끼리 자폭으로 함께 부서지면 승리(상대를 다 부쉈으므로)
+ let over=!myLeft||!enLeft||M.round>=12,won=enLeft===0&&(myLeft>0||S.boomWin==='A');if(!won&&S.boomWin==='B')kills.reverse();   // 마지막 기체끼리 자폭으로 함께 부서지면 자폭한 쪽이 승리. 마지막 장면은 진 쪽이 쓰러지는 것
  if(over&&myLeft&&enLeft){const f=l=>l.reduce((s,r)=>s+(r.dead?0:r.hp.body/(r.build.body?SIM.C.bodies[r.build.body].hp:1)),0);won=f(M.my)>=f(M.en)}
  b.Q=[];kills.forEach((w,i)=>{const fin=over&&i===kills.length-1&&(w==='A'?!myLeft:!enLeft);b.Q.push({k:fin?'final':'kill',w,kind:killer(w),won,both:kills.length>1})});
  if(over&&!b.Q.some(q=>q.k==='final'))b.Q.push({k:'end',won});else if(over)b.Q.push({k:'end',won});else b.Q.push({k:'pit'});
