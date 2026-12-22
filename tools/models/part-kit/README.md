@@ -13,7 +13,9 @@ npm install --prefix tools/models/part-kit
 bv/bin/python tools/models/part-kit/convert.py 규격.json 결과폴더
 bv/bin/python tools/models/part-kit/check.py 부품이름 결과폴더 확인.png   # 조각을 벌려서 보기
 ```
-한 개에 20~80초(4코어).
+한 개에 20~50초(4코어).
+
+디자인 코드에 `PARTS` 목록이 있으면 규격 파일을 한꺼번에 만든다: `specs.py 코드폴더 규격폴더 weapons,chem`(환경변수 `KIT` = 공용 `kit.py` 폴더). 카드 모음 그림은 `sheet.py`.
 
 ## 나오는 것
 | 파일 | 쓰임 |
@@ -39,6 +41,8 @@ GLB는 meshopt + webp로 압축돼 있다(게임에서 쓰는 방식 그대로).
 | `sockets` | 결합 자리. 무기 총구를 안 적으면 맨 앞 끝의 가운데로 잡음 |
 | `tris`, `tex`, `chunks` | 면 수 목표(14000), 그림 크기(1024), 파손 조각 수(5) |
 | `paint` / `mask_image` | 칠 재질 이름 규칙 / 이미 있는 마스크 그림 |
+
+노드 부모 관계(정강이 → 무릎 → 엉덩이)는 원본 그대로 이어진다. 이름 붙은 노드의 위치가 곧 회전축이고, 메시는 그 아래 `mesh_이름` 자식에 있다. 투명 유리(`clear`)는 빼고 안의 내용물이 바로 보이게 한다.
 
 좌표: 앞 +x, 위 +y, 바깥 +z, 단위 바디 폭 1, 원점 = 주 결합 자리(STANDARD.md).
 
