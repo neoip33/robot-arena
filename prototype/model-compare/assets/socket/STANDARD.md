@@ -39,3 +39,4 @@ Original concept art of a single mech torso core module, standalone assembly par
 - 그림 → Tripo image_to_model(hd v3.5, 2K PBR, delight, face_limit 40000). 원본 재질은 거칠기 0.44·금속 0.51이라 덜 손봄: 남색 55% 섞기, 건메탈 45%, 거칠기 0.55 중심, 금속 0.75/0.2, 청록 발광, 모서리 법선 35도
 - 만화풍(전투용): 저장소 assembly-3d.html 방식 그대로. MeshToonMaterial(map, 3단 칠 [90,170,255], color 1.45) + 뒤집은 외곽선(색 #111722, 굵기 = 모델 대각선 × 0.006). 이 모델만 볼 때는 반구광 2.4를 더해야 너무 어둡지 않음
 - 비교: body2-compare.png, 결합 자리: sockets-body-2.json
+- 만화풍 색 맞춤(통과본): 만화풍 전용 색 텍스처는 남색을 회색 쪽으로 40% 빼고(채도↓), 호박색은 (1.5, 1.25, 0.8)배로 살림 → body-2-toon.glb. 재질 color 1.6, 반구광 2.6, 청록 발광 2.2배. 사실풍과 밝기가 비슷해짐 (body2-toon-color.png)
