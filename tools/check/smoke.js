@@ -106,7 +106,7 @@ async function sliceCheck(page, errs) {
   // 체험판 틀: 기준 부품만 목록에 있고, 바디 B2 + 포 C1 양쪽 직결이 오차 0으로 맞물리는지, 3D 전투가 열리는지
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.std && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('체험판 조립 화면이 열리지 않음'); return; }
-  const r = await page.evaluate(async () => { const P3 = RA.P3; await P3.need(['캐터필러 하체', '기준 바디 B2', '장갑형 머리', '대구경 포 C1']); const R = RA.makeRobot3D({ legs: '캐터필러', body: '표준', head: 1, equip: [{ key: '대구경 포 C1' }, { key: '대구경 포 C1' }], parts: { legs: '캐터필러 하체', body: '기준 바디 B2', head: '장갑형 머리' } });
+  const r = await page.evaluate(async () => { const P3 = RA.P3; await P3.need(['캐터필러 하체', '로리카 바디', '장갑형 머리', '컬버린 대구경 포']); const R = RA.makeRobot3D({ legs: '캐터필러', body: '표준', head: 1, equip: [{ key: '컬버린 대구경 포' }, { key: '컬버린 대구경 포' }], parts: { legs: '캐터필러 하체', body: '로리카 바디', head: '장갑형 머리' } });
     const g = R.guns.map(gn => gn.g.getWorldPosition(new THREE.Vector3()).x);
     return { list: P3.list.length, std: P3.list.every(p => p.std), sock: RA.sockReport3(R), gx: g }; }).catch(e => ({ err: String(e) }));
   if (r.err) { errs.push('체험판 검사 오류: ' + r.err); return; }

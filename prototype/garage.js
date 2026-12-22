@@ -62,15 +62,16 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   // 지연 로딩: 부품 목록만 받고, 지금 보이는 1호 기체의 부품 GLB만 먼저(약 1MB). 나머지는 화면이 뜬 뒤 뒤에서 받음
   await RA.loadParts3D([]);
   const P3 = RA.P3, BY = P3.by;
-  const TITLE_CSS = `#gTitle{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(10,20,34,.55),rgba(6,12,22,.94) 70%);backdrop-filter:blur(3px);color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif}
-#gTitle.on{display:grid;animation:tIn .35s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}
-#gTitle .tbox{width:min(560px,calc(100% - 32px));padding:34px 36px 28px;border:1px solid #2a4a66;border-radius:8px;background:rgba(10,20,34,.82);box-shadow:0 0 0 1px rgba(95,224,208,.08),0 20px 60px rgba(0,0,0,.5);text-align:center}
-#gTitle .kick{margin:0;color:#5fe0d0;letter-spacing:.2em;font-size:13px}#gTitle h1{margin:6px 0 10px;font-size:46px;letter-spacing:.06em;font-weight:700}#gTitle h1 b{color:#f2b134}
-#gTitle .lore{margin:0 0 18px;color:#b8c8d8}#gTitle .route{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 22px}
-#gTitle .route li{flex:1;padding:8px 4px;border:1px solid #22384f;border-radius:5px;color:#7f93a8;font-size:14px}#gTitle .route li span{display:block;font-size:11px;letter-spacing:.1em}
+  const TITLE_CSS = `#gTitle{position:fixed;inset:0;z-index:50;display:none;grid-template-columns:1fr minmax(320px,520px);align-items:center;background:linear-gradient(90deg,rgba(6,12,22,0) 0%,rgba(6,12,22,.2) 38%,rgba(6,12,22,.92) 62%),radial-gradient(ellipse 38% 60% at 26% 52%,rgba(242,177,52,.10),rgba(6,12,22,0) 70%);color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif}
+body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gArmC{visibility:hidden}
+#gTitle.on{display:grid;animation:tIn .5s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}
+#gTitle .tbox{grid-column:2;margin-right:min(6vw,70px);padding:8px 0;text-align:left}
+#gTitle .kick{margin:0;color:#5fe0d0;letter-spacing:.24em;font-size:13px}#gTitle h1{margin:4px 0 12px;font-size:58px;line-height:1.1;letter-spacing:.04em;font-weight:700;text-shadow:0 4px 30px rgba(0,0,0,.6)}#gTitle h1 b{color:#f2b134;display:block}
+#gTitle .lore{margin:0 0 20px;color:#b8c8d8;max-width:420px}#gTitle .route{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 24px;max-width:440px}
+#gTitle .route li{flex:1;padding:7px 4px;border:1px solid #22384f;border-radius:4px;color:#7f93a8;font-size:13px;text-align:center;background:rgba(10,20,34,.6)}
 #gTitle .route li.now{border-color:#f2b134;color:#f2b134}#gTitle .route li.done{border-color:#2e6b63;color:#5fe0d0}
-#gTitle .start{min-width:220px;height:52px;border:0;border-radius:6px;background:#f2b134;color:#0c131d;font:700 18px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#gTitle .start:hover{filter:brightness(1.08)}
-#gTitle .thint{margin:16px 0 0;color:#7f93a8;font-size:12px}@media (max-width:500px){#gTitle .tbox{padding:26px 18px 22px}#gTitle h1{font-size:36px}}`;
+#gTitle .start{min-width:240px;height:54px;border:0;border-radius:4px;background:#f2b134;color:#0c131d;font:700 19px 'IBM Plex Sans KR',sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 30px rgba(242,177,52,.25)}#gTitle .start:hover{filter:brightness(1.08)}
+@media (max-width:900px){#gTitle{grid-template-columns:1fr;align-items:end;background:linear-gradient(180deg,rgba(6,12,22,0) 30%,rgba(6,12,22,.95) 62%)}#gTitle .tbox{grid-column:1;margin:0;padding:0 22px 34px}#gTitle h1{font-size:40px}#gTitle .start{width:100%}}`;
   if (SLICE) { await P3.loadStd(true); document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [];
 
@@ -108,7 +109,7 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
     돌격: { name: '돌격 팀', sub: '이족 · 경량 · 근접과 소구경', team: [R_('치타', '에어포일', '투견', '케페시', '머스킷'), R_('사마귀', '케찰', '바바야가', '케페시'), R_('피스톤', '칼새', '자이로', '석궁')] },
     속성: { name: '속성 팀', sub: '4족 · 표준 · 화염·빙결·전기', team: [R_('스카라브', '툰드라', '포수', '불화살'), R_('멧돼지', '허니콤', '콰우틀리', '얼음송곳'), R_('하이에나', '모노코크', '사냥개', '쿨롱')] } };
   // 체험판(docs/TRIAL-v0.md 3·4장): 기준 부품 7종. 추천 조립 3대 = 말벌·토치카·파수꾼, 상대 = 서울 3판(순찰조 → 종지기 → 어둑시니)
-  const SB = '기준 바디 B2', SC = '대구경 포 C1', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
+  const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', HL = '렌즈형 머리', HA = '장갑형 머리';
   const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
   const DEF = SLICE ? [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)] : DEF0;
   const ENEMIES = SLICE ? {
@@ -137,12 +138,11 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
   function title() {
     let t = $('gTitle'); if (!t) { t = document.createElement('div'); t.id = 'gTitle'; document.body.appendChild(t); }
     const n = S.cleared || 0, ks = Object.keys(ENEMIES);
-    t.innerHTML = `<div class="tbox"><p class="kick">체험판 · 서울 탈환</p><h1>로봇 <b>투기장</b></h1>
+    t.innerHTML = `<div class="tbox"><p class="kick">체험판 · 서울 탈환</p><h1>로봇<b>투기장</b></h1>
 <p class="lore">AI가 점령한 서울. 기체 세 대를 직접 조립해 도심을 되찾으세요.</p>
 <ol class="route">${ks.map((k, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}">${ENEMIES[k].name}</li>`).join('')}</ol>
-<button class="start" id="gStart">${n ? (n >= ks.length ? '다시 도전' : '이어서 · 판' + (n + 1)) : '시작'}</button>
-<p class="thint">조립 → 출격 → 3대 전멸전. 전투 중엔 전술 명령과 궁극기만 직접 눌러요.</p></div>`;
-    t.classList.add('on'); $('gStart').onclick = () => { t.classList.remove('on'); if (n >= ks.length) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } };
+<button class="start" id="gStart">${n ? (n >= ks.length ? '다시 도전' : '이어서 · 판' + (n + 1)) : '시작'}</button></div>`;
+    t.classList.add('on'); document.body.classList.add('titleOn'); $('gStart').onclick = () => { t.classList.remove('on'); document.body.classList.remove('titleOn'); if (n >= ks.length) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } };
   }
 
   // 3D 미리보기
@@ -380,7 +380,15 @@ body.demo>header,body.demo>main,body.demo #battle{display:none!important}
       const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); };
       return; }
     // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
-    const rs = (r.reasons || []).slice(0, 3).map(x => /방패/.test(x.tip || '') || x.slot === 'shield' ? { ...x, slot: x.slot === 'shield' ? 'weapon' : x.slot, tip: (x.tip || '').replace(/[^.]*방패[^.]*\.?/g, '').trim() || '무기를 바꾸거나 반대쪽에 하나 더 달아 보세요.' } : x);
+    // 원인마다 체험판 부품으로 할 수 있는 조언을 짝지음(방패 없음, 명령 이름은 새 이름)
+    const FIX = [
+      [/머리/, 'head', '장갑이 두꺼운 장갑형 머리로 바꾸거나, 예고가 뜨면 "긴급 회피"로 피해 보세요.'],
+      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', '무기 장갑은 얇아요. 무기를 반대쪽에 하나 더 달면 하나가 부서져도 계속 쏴요.'],
+      [/재장전/, 'order', '재장전이 시작되면 "긴급 회피"로 거리를 벌려 보세요.'],
+      [/못 피했/, 'legs', '이족 하체가 더 잘 피해요. 탄이 빠른 상대는 캐터필러로 버티는 것도 방법이에요.'],
+      [/튕겼/, 'ammo', '무기 칸에서 탄을 철갑으로 바꾸거나, 대구경 포로 두꺼운 장갑을 뚫어 보세요.'],
+      [/방패/, 'weapon', '무기를 바꾸거나 반대쪽에 하나 더 달아 보세요.']];
+    const rs = (r.reasons || []).slice(0, 3).map(x => { const f = FIX.find(([re]) => re.test(x.title)); return f ? { ...x, slot: f[1], tip: f[2] } : { ...x, slot: x.slot === 'shield' ? 'weapon' : x.slot, tip: (x.tip || '').replace(/벌려라|피해라/g, '긴급 회피').replace(/붙어라/g, '전진 압박') }; });
     const be = RA.endPanel(`<div class="box"><h3 class="lose">패배</h3><div class="esub">${E.name} · 카드를 누르면 그 칸을 고치러 가요</div>
       <div class="cards">${rs.map((x, j) => `<button class="card" data-i="${j}">${x.title}<small>${x.tip || ''}</small></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
       <div class="row"><button class="go" data-a="retry">같은 판 다시</button><button class="alt" data-a="garage">격납고로</button></div></div>`);
