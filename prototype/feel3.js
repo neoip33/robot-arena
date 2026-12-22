@@ -179,7 +179,7 @@ window.FEEL3={CFG,
  shot(R,e,mz){const b=window.__B3?window.__B3():null;if(!ready(b))return;if(e.counter&&e.grade==='perfect')perfShot(mz);if(e.kind==='대구경'){heavyFire(R,mz);snd('recoil.대구경',{pan:pan(e.who),delay:.35})}else if(e.kind==='소구경')lightFire(R,mz,rotary(R))},
  /* 회전식이고 반복 소리가 있으면 한 발씩 나는 소리를 끔 */
  quietShot(R,e){return e.kind==='소구경'&&rotary(R)&&sndOK('rot.fire.loop')},
- hit(f){if(F)onHit(f)},
+ hit(f){if(F)onHit(f);window.AMMO3&&AMMO3.arrive(f);window.BLAST3&&BLAST3.landed(f)},   // 반경 폭발(ammo-fx.js)과 예광탄 잔광(blast-fx.js)도 닿는 순간을 여기서 받음
  /* 매 프레임(events3 다음): 이벤트 훑기, 히트스톱, 덩이 움직임 */
  tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.3:F.ms>45?.6:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
  if(F.S!==b.S){F.S=b.S;F.ev=0}const S=b.S;
