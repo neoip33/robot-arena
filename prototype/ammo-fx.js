@@ -121,13 +121,22 @@ void main() {`;
     }
   }
 
+  /* 반경 폭발: 탄이 화면에서 닿는 순간 계산이 준 반경(shot 이벤트의 blast {x,y,r,covers})만큼 터뜨림.
+     feel3.js의 hit(탄이 닿는 순간)이 arrive를 부름. 이벤트에 blast가 없으면 아무 일도 하지 않음 */
+  const world = (x, y) => [(x - SIM.C.arena / 2) * SC, (y - SIM.C.depth / 2) * SC], SC = .41, flying = [];
+  function area(p, rm, covers) {
+    const M = kit.B.map && kit.B.map.covers || {}, at = (covers || []).map(id => M[id] && M[id].group).filter(Boolean).map(g => g.getWorldPosition(V(0, 0, 0)).setY(.9)), RR = rm * SC;
+    window.BLAST3 && BLAST3.blast(p, RR, { at }); kit.phyBlast3(p.x, Math.max(.1, p.y - .5), p.z, RR * .9, 13); kit.scorch3(p.x, p.z, Math.min(2.4, RR * .38)); kit.light3(p, 0xff9a40, 60, .4); kit.B.shake = Math.max(kit.B.shake, .4); kit.B.bloomDip = .35;
+  }
+  function arrive(f) { const L = f.e && f.e.blast; if (!kit || !kit.B || !L || !(L.r > 0)) return; const q = f.to.clone(); if (L.x != null) { const [x, z] = world(L.x, L.y); q.x = x; q.z = z } flying.push([q, L]) }
+
   /* 이벤트 하나를 받아 그림 */
   function draw(e) {
     const b = kit.B; if (!b) return; const R = b.R[e.who], O = b.R[e.who === 'A' ? 'B' : 'A']; if (!R || R.dead3) return;
     const q = Math.max(0, SLOT.indexOf(e.part)), key = e.who + q + e.ammo, rep = b.t - (last[key] ?? -9) < CFG.burst, k = rep ? .4 : 1; last[key] = b.t;
     const p = kit.partPoint(R, q), dir = R.mirror.position.clone().sub(O.mirror.position).setY(0); if (dir.lengthSq() < 1e-4) dir.set(1, 0, 0); dir.normalize();
     const X = robot(R), back = dir.clone().negate(), ok = e.fx && e.fx !== 'bounce';
-    if (e.ammo === 'he') return blast(R, e.who, q, p, dir, e.fx === 'blast', k);
+    if (e.ammo === 'he') { blast(R, e.who, q, p, dir, e.fx === 'blast', k); if (e.r > 0 && !rep) area(p, e.r, e.covers); return }
     if (e.ammo === 'emp') {
       const d = (ok ? e.dur || CFG.emp.dur : .5); X.shD = Math.max(X.sh, d); X.sh = X.shD; X.shT = rep ? X.shT : 0; X.shP = { q, hq: ok ? 3 : q }; X.U.afC.value.copy(p); if (ok) X.frz = Math.max(X.frz, CFG.emp.freeze);
       window.BLAST3 && BLAST3.shock(p, rep ? .45 : ok ? 1 : .6); kit.light3(p, 0x6fb4ff, 22 * k, .25); return kit.snd('elem.elec', e.who)
@@ -148,7 +157,8 @@ void main() {`;
   const _m = new T.Matrix4();
   let bolts = [], boltT = 0;
   function tick(dt) {
-    const b = kit.B; if (!b) return; if (B !== b) { B = b; later = []; last = {}; bolts = [] }
+    const b = kit.B; if (!b) return; if (B !== b) { B = b; flying.length = 0; later = []; last = {}; bolts = [] }
+    for (const [q, L] of flying.splice(0)) area(q, L.r, L.covers);   // 같은 화면에서 먼저 그려진 작은 폭발을 대신함
     if (dt <= 0) return; later = later.filter(l => (l.t -= dt) > 0 || (l.f(), false));
     let shock = false; boltT -= dt; const re = boltT <= 0; if (re) { boltT = .055; bolts = [] }
     for (const w of ['A', 'B']) {
@@ -177,7 +187,7 @@ for (let i = 0; i < n; i++) {   // 몸을 휘감는 번개: 맞은 자리에서 
     }
     if (shock && window.BLAST3) BLAST3.bolts(bolts)
   }
-  window.AMMO3 = { CFG,
+  window.AMMO3 = { CFG, arrive,
     init(k) { kit = k },
     /* 전투 계산의 ammoFx 이벤트를 그대로 넘기면 됨. 화면 속 탄이 닿는 시간(약 0.06초)만큼 늦게 그림 */
     hit(e) { if (kit) later.push({ t: .06, f: () => draw(e) }) },

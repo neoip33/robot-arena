@@ -291,6 +291,9 @@ async function sliceFlow(page, errs) {
   const afx = () => page.evaluate(() => { const x = window.AMMO3 && AMMO3.state('B'), g = window.__afx; if (x) { g.n = Math.max(g.n, x.spots.length); g.heat = Math.max(g.heat, x.heat); g.shock = Math.max(g.shock, x.shock); } const y = window.BLAST3 && BLAST3.stats(); if (y) { g.fx = Math.max(g.fx || 0, y.fx); g.puffs = Math.max(g.puffs || 0, y.puffs); } return g.n >= 4 && g.heat > 0 && g.shock > 0 && g.fx > 10 && g.puffs > 50; }).catch(() => false);
   let fxOk = false; for (const t = Date.now(); Date.now() - t < 30000 && !fxOk && !errs.length;) { fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
   if (!fxOk) errs.push(`탄종별 착탄 연출이 나오지 않음 ${JSON.stringify(await page.evaluate(() => window.__afx).catch(() => null))}`);
+  // 반경 폭발: 탄이 닿을 때 이벤트의 blast.r(m)만큼(×0.41칸) 터지는지
+  await page.evaluate(() => { const b = RA.B3, to = b.R.B.mirror.position.clone(); to.y = 1.5; AMMO3.arrive({ e: { kind: '대구경', blast: { r: 11, covers: Object.keys(b.map && b.map.covers || {}).slice(0, 1) } }, from: b.R.A.mirror.position.clone(), to }); }).catch(e => errs.push('반경 폭발 오류 ' + e.message));
+  if (!(await page.waitForFunction(() => { const y = window.BLAST3 && BLAST3.stats(); return y && Math.abs(y.area - 11 * .41) < .01; }, null, { timeout: 20000 }).catch(() => null))) errs.push('반경 폭발(blast.r)이 그려지지 않음');
   if (!(await page.evaluate(() => !!(window.WET3 && WET3.stats())).catch(() => false))) errs.push('비 오는 밤(wet-night.js)이 켜지지 않음');
   if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
   if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
