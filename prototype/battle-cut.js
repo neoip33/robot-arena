@@ -51,7 +51,7 @@
   let gate = null, gateT = 0, pass = false;
   function gateClose(sub) {
     gateDrop(); gate = document.createElement('div'); gate.id = 'cutGate'; gate.innerHTML = '<i></i><i></i><div><b>출격</b><small></small></div>'; gate.querySelector('small').textContent = sub;
-    document.body.appendChild(gate); gate.offsetHeight; gate.classList.add('on'); gateT = performance.now();
+    document.body.appendChild(gate); gate.offsetHeight; gate.classList.add('on'); gateT = performance.now(); if (window.SND) SND.play('ui.confirm'), SND.play('asm.drop', { delay: CFG.gate.close / 1000 * .75 });   // 문이 맞닿는 순간 쿵
     const g = gate, iv = setInterval(() => {   // 전투가 안 열리고 격납고로 돌아왔거나 너무 오래 걸리면 문을 치움
       if (gate !== g) return clearInterval(iv);
       const go = document.getElementById('gGo'), t = performance.now() - gateT; if (!B() && (t > CFG.gate.giveUp || t > 1500 && go && !go.disabled)) { clearInterval(iv); gateOpen(); } }, 400);

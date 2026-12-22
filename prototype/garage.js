@@ -169,6 +169,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     t.classList.add('on'); document.body.classList.add('titleOn');
     const close = () => { t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; bgm('slice_hangar'); firstHelp(); };
     const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
+    if (window.SND && SND.warm) SND.warm(['ui.start', 'ui.click'], ['slice_title', 'slice_hangar']);
     addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
     $('gStart').onclick = () => { try { window.SND && (SND.init(), SND.play('ui.start')); } catch (e) {} if (all) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } close(); };
     $('gPick').onclick = () => $('gPicks').classList.toggle('on');
@@ -213,6 +214,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const bgm = k => { if (!SLICE || !window.SND) return; try { SND.init(); SND.music(k); } catch (e) {} };   // 체험판 배경 음악(sound-map의 slice_*·seoul_*). 브라우저는 한 번 누른 뒤에만 소리를 냄
   const SND3 = k => { try { window.SND && SND.play(k); } catch (e) {} };
+  // 체험판 버튼 소리: 따로 소리가 없는 버튼만(장착·보급 카드·제목 출격·전투 명령은 자기 소리가 있음)
+  if (SLICE) document.addEventListener('click', e => { const b = e.isTrusted !== false && e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'gStart' || b.matches('.eq,.sw,[data-b],[data-o3],[data-tac],#b3ult') || b.closest('#b3pit')) return;
+    if (window.SND) SND.init(); SND3(b.id === 'gGo' || b.dataset.a === 'sortie' || b.dataset.a === 'retry' ? 'ui.confirm' : b.dataset.a === 'garage' || b.id === 'b3close' ? 'ui.back' : 'ui.click'); }, true);
   cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
   function showRobot() {
     if (typeof ASMG !== "undefined" && ASMG) { ASMG = null; $("gSkip").style.display = "none"; $("gAsm").disabled = false; }
@@ -433,7 +437,8 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   function sliceEnd(r) {
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy];
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; save();
-      if (!last) { bgm('slice_supply'); SND3('supply.in'); preScene('scout'); }
+      if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(12초)이 끝나면 이어서
+      if (!last) { SND3('supply.in'); preScene('scout'); }
       const be = RA.endPanel(last ? endHTML(whyHTML(why))
         : supplyHTML(`${E.name.replace('판', '판 ')} 돌파 · 하나를 고르세요. 다음 판에 쓰입니다`, why, supplyCards()));
       if (last) endScene(be, RA, S.team.map(specOf));
