@@ -325,15 +325,21 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const jerseyG = new Map(), jerseyBlock = (g, L, h, x, z, mat, ry = 0) => { const k = L.toFixed(2) + h.toFixed(2); let q = jerseyG.get(k); if (!q) { const sh = new THREE.Shape(); [[-.52, 0], [.52, 0], [.52, .16 * h], [.24, .42 * h], [.17, h], [-.17, h], [-.24, .42 * h], [-.52, .16 * h]].forEach((v, i) => i ? sh.lineTo(...v) : sh.moveTo(...v)); q = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }); q.translate(0, 0, -L / 2); q.rotateY(Math.PI / 2); jerseyG.set(k, q); }
     const m = new THREE.Mesh(q, mat); m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); return m; };
   // 싸우는 구역 안 건물: 카메라와 기체 사이를 가리면 기체 둘레만 점무늬로 뚫어 보임(골목에 들어가도 안 놓치게). 기체 자리는 city-break.js 가 매 화면 알려 줌
-  const hideU = { uBA: { value: new THREE.Vector3(0, -1e5, 0) }, uBB: { value: new THREE.Vector3(0, -1e5, 0) }, uHR: { value: 0 } };
+  const GN = 8, hideU = { uGB: { value: Array.from({ length: GN }, () => new THREE.Vector4()) }, uGK: { value: new Array(GN).fill(0) }, uGY: { value: 1 }, uBA: { value: new THREE.Vector3(0, -1e5, 0) }, uBB: { value: new THREE.Vector3(0, -1e5, 0) }, uHR: { value: 0 } };
   const addHide = m => { if (m.userData.hide) return; m.userData.hide = m.userData.cut = 1; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, hideU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPh;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPh = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWPh; uniform vec3 uBA, uBB; uniform float uHR;
+varying vec3 vWPh; uniform vec3 uBA, uBB; uniform float uHR; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform float uGY;
 float hideA(vec3 b) { vec3 ab = b - cameraPosition; float L2 = max(dot(ab, ab), 1e-4), t = dot(vWPh - cameraPosition, ab) / L2; if (t < 0.0 || t > 1.0 - uHR * 0.7 / sqrt(L2)) return 0.0; return 1.0 - smoothstep(uHR * 0.8, uHR * 1.25, length(vWPh - cameraPosition - ab * t)); }`)
-        .replace('void main() {', 'void main() {\n  if (uHR > 0.0) { float a = max(hideA(uBA), hideA(uBB)); if (a > fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.75))) * 0.98 + 0.01) discard; }'); };
+        .replace('void main() {', `void main() {\n  if (uHR > 0.0) { float a = max(hideA(uBA), hideA(uBB)); for (int i = 0; i < ${GN}; i++) if (uGK[i] > 0.0 && vWPh.x > uGB[i].x && vWPh.x < uGB[i].z && vWPh.z > uGB[i].y && vWPh.z < uGB[i].w) a = max(a, uGK[i] * smoothstep(uGY * 0.55, uGY, vWPh.y)); if (a > fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.75))) * 0.98 + 0.01) discard; }`); };
     m.customProgramCacheKey = () => 'seoulhide'; m.needsUpdate = true; };
   const hideAll = g => g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(addHide); });
+  // 카메라와 두 기체(점 목록 pts) 사이에 선 건물은 통째로 아래층만 남기고 비움(단면 보기). 갑자기 바뀌지 않게 서서히. 매 화면 부름
+  const ghost = new Map(), setBlock = (cam, pts, dt = 1 / 60) => { if (!WIDE) return; const s = root.getWorldScale(new THREE.Vector3()).x, o = root.getWorldPosition(new THREE.Vector3()), P = 1.7, on = [];
+    for (const c of WIDE.covers) { const [w, h, d] = c.size, x0 = o.x + (c.pos[0] - w / 2 - P) * s, x1 = o.x + (c.pos[0] + w / 2 + P) * s, zc = c.pos[2] + WIDE.field.st[1], z0 = o.z + (zc - d / 2 - P) * s, z1 = o.z + (zc + d / 2 + P) * s, y1 = (h + 2) * s; let hit = false;
+      for (const p of pts) { let t0 = 0, t1 = 1; for (const [a, b, l, r] of [[cam.x, p.x, x0, x1], [cam.z, p.z, z0, z1], [cam.y, p.y, -1, y1]]) { const v = b - a; if (Math.abs(v) < 1e-6) { if (a < l || a > r) { t1 = -1; break; } continue; } const u = (l - a) / v, q = (r - a) / v; t0 = Math.max(t0, Math.min(u, q)); t1 = Math.min(t1, Math.max(u, q)); } if (t0 < t1) { hit = true; break; } }
+      const k0 = ghost.get(c.id) || 0, k = Math.max(0, Math.min(1, k0 + (hit ? dt * 5 : -dt * 2.2))); ghost.set(c.id, k); if (k > 0) on.push([k, x0, z0, x1, z1]); }
+    on.sort((a, b) => b[0] - a[0]); hideU.uGY.value = 4.2 * s; for (let i = 0; i < GN; i++) { const g = on[i]; hideU.uGK.value[i] = g ? g[0] : 0; if (g) hideU.uGB.value[i].set(g[1], g[2], g[3], g[4]); } };
   const setBots = (a, b) => { const s = root.getWorldScale(new THREE.Vector3()).x; hideU.uHR.value = WIDE ? 5.2 * s : 0; hideU.uBA.value.copy(a); hideU.uBB.value.copy(b); hideU.uBA.value.y += 3.6 * s; hideU.uBB.value.y += 3.6 * s; };
 
   const builders = {
@@ -460,7 +466,7 @@ float hideA(vec3 b) { vec3 ab = b - cameraPosition; float L2 = max(dot(ab, ab), 
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
   // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
   const ownMat = new Map(), own = g => g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || o.material.userData.own) return; let m = ownMat.get(o.material.uuid);
-    if (!m) { m = o.material.clone(); m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => ''; m.userData = { own: 1, wet: o.material.userData.wet }; ownMat.set(o.material.uuid, m); } o.material = m; });
+    if (!m) { m = o.material.clone(); m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => ''; m.userData = { own: 1, wet: o.material.userData.wet }; if (o.material.userData.hide) addHide(m); ownMat.set(o.material.uuid, m); } o.material = m; });
   for (const id in covers) { const c = covers[id], set = c.setStage; own(c.group); c.setStage = st => { if (st !== c.stage) { set(st); own(c.group); } }; }
   for (const [id, st] of Object.entries(opt.stages || {})) covers[id]?.setStage(st);
   // 전투에서 넘어질 수 있는 소품: 산책로 가로등(밑동이 원점, 합치지 않음)과 흩어진 드럼통 자리(전장 좌표 [x, z, 빨강])
@@ -544,6 +550,6 @@ float hideA(vec3 b) { vec3 ab = b - cameraPosition; float L2 = max(dot(ab, ab), 
     edgeWalls: !BED ? [] : [-12, 12].map(z => ({ from: [-hw - 20, z], to: [hw + 20, z], h: DEPTH }))   /* 실제 돌벽 자리(싸우는 구역은 이보다 안쪽) */,
     bridges: !BED && !STREET ? data.bridges.filter(b => b.w >= 4).map(b => ({ name: b.n || '수표교', w: b.w, line: b.l.map(toField) })).filter(b => b.line.some(v => near(v, 5))) : [],
     walls: !BED && !STREET ? data.near.map(b => ({ poly: b.p.map(toField), h: b.h })).filter(b => b.poly.some(v => near(v, 1))) : [] };
-  return { blocks: WC ? WC.blocks : null, shops: WIDE ? WIDE.covers.map(c => ({ id: c.id, x: c.pos[0], z: c.pos[2] + WIDE.field.st[1], W: c.size[0], H: c.size[1], D: c.size[2] })) : null, wrecks, wetFloor: STREET ? { w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, setViewCut, setBots,
+  return { blocks: WC ? WC.blocks : null, shops: WIDE ? WIDE.covers.map(c => ({ id: c.id, x: c.pos[0], z: c.pos[2] + WIDE.field.st[1], W: c.size[0], H: c.size[1], D: c.size[2] })) : null, wrecks, wetFloor: STREET ? { w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, setViewCut, setBots, setBlock,
     applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: data.license };
 }

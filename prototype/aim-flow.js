@@ -74,7 +74,8 @@ export const plain = t => SWAP.reduce((s, [a, b]) => s.replace(a, b), t);
 export function ammoBox(build, kit) {
   const SIM = RA.SIM; if (!SIM.C.aim) return; let d = document.getElementById('gAmmo');
   if (!d) { d = document.createElement('div'); d.id = 'gAmmo'; } document.getElementById('gStats').appendChild(d);
-  const L = SIM.aimAmmo(SIM.create(build, build, 1, { aim: true, ult: false, aimKit: kit }), 'A').filter(a => kit.includes(a.k));
+  const C = SIM.C, ar = C.arena, dp = C.depth;   // SIM.create는 경기 구역 크기를 기본(40×8.4m)으로 되돌림 → 싸우는 중에 부르면 전장이 쪼그라들므로 꼭 되돌려 놓음
+  const L = SIM.aimAmmo(SIM.create(build, build, 1, { aim: true, ult: false, aimKit: kit }), 'A').filter(a => kit.includes(a.k)); C.arena = ar; C.depth = dp;
   d.innerHTML = `<span>${L.map(a => `${a.name.split('·')[0]}<i>${a.max}</i>`).join(' ')}</span><small>골라 쏠 탄 · 발</small>`;
 }
 
