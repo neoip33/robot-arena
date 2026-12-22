@@ -2053,6 +2053,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
   let cx=Math.max(tw/2+6,Math.min(W-tw/2-6,x)),yy=y-f.t*30;
   for(let k=0;k<12;k++){const hit=boxes.find(o=>cx+tw/2+4>o.x0&&cx-tw/2-4<o.x1&&yy+4>o.y0&&yy-h<o.y1);if(!hit)break;yy=hit.y0-5}
   if(yy<h+4){yy=h+4;for(let k=0;k<12;k++){const hit=boxes.find(o=>cx+tw/2+4>o.x0&&cx-tw/2-4<o.x1&&yy+4>o.y0&&yy-h<o.y1);if(!hit)break;yy=hit.y1+h+1}}   /* 위가 막히면 아래로 */
+  if(boxes.some(o=>cx+tw/2+4>o.x0&&cx-tw/2-4<o.x1&&yy+4>o.y0&&yy-h<o.y1))continue;   /* 그래도 자리가 없으면 이번 화면에선 안 그림(겹쳐 읽히지 않는 것보다 나음) */
   boxes.push({x0:cx-tw/2-4,x1:cx+tw/2+4,y0:yy-h,y1:yy+4});b.FL.FLlay.push({f,x:cx,y:yy,tw,h});
   g.globalAlpha=1-Math.max(0,f.t-.5)/.4;g.lineWidth=4;g.strokeStyle='#05090f';g.strokeText(f.txt,cx,yy);g.fillStyle=f.col;g.fillText(f.txt,cx,yy);g.globalAlpha=1}
  window.__floatBoxes=b.FL.FLlay.map(o=>({txt:o.f.txt,x0:o.x-o.tw/2,x1:o.x+o.tw/2,y0:o.y-o.h,y1:o.y}));
