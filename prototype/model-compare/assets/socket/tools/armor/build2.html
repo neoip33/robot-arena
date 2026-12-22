@@ -11,6 +11,9 @@ for(const [S,k] of [['L',1],['R',-1]]){const p=makeArmorPlate({name:'armor_shoul
 for(const [S,k] of [['L',1],['R',-1]]){for(let i=0;i<3;i++){const p=makeArmorPlate({name:`armor_skirt_${S}${i}`,w:0.70,h:0.17,t:0.05,vents:i===1?2:0,decal:i===0,cut:0.25,taper:1,layered:false,clips:true,bolts:false,fold:0.9,ribs:0,boltRow:6});
   p.position.set(0.72-i*0.72,-0.24,k*0.77);orient(p,[0,0.2,k],[0,1,0]);p.scale.z=k*(k>0?-1:1)*-1;add('tracked',p,'')}
  const f=makeArmorPlate({name:'armor_glacis_'+S,w:0.52,h:0.38,t:0.06,vents:0,cut:0.2,taper:0.9});f.position.set(1.06,-0.30,k*0.29);orient(f,[0.75,0.66,0]);if(k<0)f.scale.z=-1;add('tracked',f,'')}
+// 대구경 포(cannon-1 좌표: 포구 +x, 위 +y, 바깥면 +z, 원점 = 결합 플랜지): 바깥 옆 판(축 덮개 원판 가림) + 위 경사판
+{const p=makeArmorPlate({name:'armor_cannon_side',w:0.46,h:0.25,t:0.04,vents:2,cut:0.25,taper:0.85,layered:true});p.position.set(-0.04,0.05,0.285);orient(p,[0,0,1],[0,1,0]);add('cannon',p,'');
+ const q=makeArmorPlate({name:'armor_cannon_top',w:0.2,h:0.3,t:0.035,vents:0,cut:0.3,taper:0.8,layered:false,decal:true,fold:0.6});q.position.set(0.0,0.235,0.16);orient(q,[0.25,1,0],[1,0,0]);add('cannon',q,'')}
 window.sets=()=>Object.keys(sets);window.par=k=>sets[k].par;
 window.exportGLB=async k=>{const ab=await new GLTFExporter().parseAsync(sets[k].root,{binary:true});let s='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 window.__ready=true;

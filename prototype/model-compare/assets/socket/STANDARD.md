@@ -150,3 +150,4 @@ Tripo 결과물 크기를 맞추는 기준. 계산식: mock/load-calc.py. 게임
 3. **코드·무료 보강 먼저**: 장갑판·부품 디테일·표면 보정은 three.js 코드(ExtrudeGeometry 등)나 무료 로컬 도구를 먼저 쓴다.
 - 체험판 완성 전까지 Tripo 추가 생성·재시도 0 (윤호 13:20 지시문).
 - [코드 장갑판 2026-12-22] tools/armor/armor-kit.js(ExtrudeGeometry: 45° 베벨, 육각 윤곽, 어두운 테두리 바탕판, 겹친 작은 판, 볼트, 슬릿, 주황 표식, 옆·뒤 클립). build2.html에서 무릎(이족)·어깨(body-2)·캐터필러 스커트 3장+앞 경사판을 만들고 merge.mjs로 GLB에 구움. Tripo 판(허벅지·정강이, placeholder/armor/)과 함께 씀.
+- [2026-12-22 2차 점검] body-2는 기준 자체라 어깨판만 덧댐. 대구경 포 cannon-1에 코드 판 armor_cannon_side(바깥 옆, 둥근 축 덮개 가림)·armor_cannon_top(위 꺾인 판) 추가, 원본 cannon-1-noarmor.glb.
