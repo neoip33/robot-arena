@@ -127,7 +127,8 @@ function headMul(bot, k) { return (bot.hp.head <= 0 ? C.headDead[k] : 1) * (bot.
 // 규칙은 config/rules.json 밸런스.맵.도시·부산 (BALANCE.md 16·22장): 건물 4채 내구 300, 앞줄 낮은 엄폐물은 35%만 가림
 const MAPS = {
   city: { rule: 'city', covers: [
-    { id: 'shopL', type: 'shop2f', x: 11, y: 0.6, w: 7, d: 2.4, hp: 300, block: 1 }, { id: 'shopR', type: 'shop2f', x: 29, y: 0.6, w: 7, d: 2.4, hp: 300, block: 1 },
+    // 2026-12-22: 맵 스레드 배치안(layout.coverPlacementProposal) 적용. 상가를 0.6m 앞으로·깊이 3m로 해 뒷줄을 덮음 → 상가 옆에 숨으면 상대 탄이 실제로 건물을 지남
+    { id: 'shopL', type: 'shop2f', x: 11, y: 1.2, w: 7, d: 3.0, hp: 300, block: 1 }, { id: 'shopR', type: 'shop2f', x: 29, y: 1.2, w: 7, d: 3.0, hp: 300, block: 1 },
     { id: 'busL', type: 'busStop', x: 15, y: 7.5, w: 3.2, d: 1.2, hp: 300, block: .35 }, { id: 'busR', type: 'busStop', x: 25, y: 7.5, w: 3.2, d: 1.2, hp: 300, block: .35 },
     { id: 'carL', type: 'car', x: 3, y: 8.0, w: 4.2, d: 1.8, hp: 200, block: .35 }] },
   busan: { rule: 'city', water: 8.8, covers: [
@@ -147,6 +148,7 @@ function create(buildA, buildB, seed, opt) {
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const minGap = (a, b) => a.rad && b.rad ? ((a.wr || a.rad) + (b.wr || b.rad)) * .95 : 1;   // wr = 무기까지 포함한 몸 반지름   // 두 로봇이 겹치지 않는 거리(3D 하체 크기를 알 때만, 모르면 예전처럼 1m)
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
 function turnTo(h, goal, maxStep) { const d = wrap(goal - h); return h + Math.max(-maxStep, Math.min(maxStep, d)); }
@@ -166,6 +168,24 @@ function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그
     const ex = Math.max(0, Math.abs(b.x - c.x) - c.w / 2), ey = Math.max(0, Math.abs(b.y - c.y) - c.d / 2);
     if (Math.hypot(ex, ey) < 1.5 && (c.x - b.x) * (a.x - b.x) > 0 && Math.abs(c.x - b.x) > c.w / 2 - 1) return c; }
   return null;
+}
+function solveCovers(S, a) {   // 엄폐물과 겹치면 가장 가까운 면 밖으로 밀어냄. 발밑 반지름 = 3D 화면이 하체 크기로 알려 준 값(큰 캐터필러는 차에 겹치지 않게 더 멀리 섬)
+  const rb = a.rad || C.botR;
+  for (const c of S.covers) { if (c.hp <= 0) continue;
+    if (c.w) { const hx = c.w / 2 + rb, hy = c.d / 2 + rb, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) {
+      const ny = c.y + Math.sign(oy || 1) * hy, okY = !a.rad || (ny >= 1 && ny <= C.depth - 1);   // 경기 구역 밖으로는 밀지 않음(그쪽이면 옆으로)
+      if (hx - Math.abs(ox) < hy - Math.abs(oy) || !okY) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = ny; } continue; }
+    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + rb) { a.x = c.x + ox / (od || 1) * (c.r + rb); a.y = c.y + oy / (od || 1) * (c.r + rb); } }
+}
+function hideSpot(S, a, b) {   // 상대(b)에게서 엄폐물 반대편 바로 뒤. 실제로 선이 막히는 자리만, 가까운 곳 먼저
+  const rb = a.rad || C.botR; let best = null, bs = 1e9;
+  for (const c of S.covers) { if (c.hp <= 0 || !c.w || c.hp < c.max * .33) continue;
+    const ca = Math.atan2(c.y - b.y, c.x - b.x), ux = Math.cos(ca), uy = Math.sin(ca);
+    const rr = Math.min(c.w / 2 / Math.max(1e-3, Math.abs(ux)), c.d / 2 / Math.max(1e-3, Math.abs(uy)));
+    const x = Math.max(1, Math.min(C.arena - 1, c.x + ux * (rr + rb + .4))), y = Math.max(1, Math.min(C.depth - 1, c.y + uy * (rr + rb + .4)));
+    if (coverBetween(S, b, { x, y }) !== c) continue;
+    const sc = Math.hypot(x - a.x, y - a.y) * (c.block >= 1 ? 1 : 1.6); if (sc < bs) { bs = sc; best = [x, y]; } }
+  return best && bs < 18 ? best : null;
 }
 function order(S, who, kind) {        // 전술 명령: 무기 노려! / 다리 끊어! / 붙어라 / 피해라 (예전 벌려라·돌아라도 계산은 됨)
   const bot = S[who]; if (bot.ordersLeft <= 0 || bot.dead) return false;
@@ -340,7 +360,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   if (w.kind === '대구경' && ev.res === 'pen') stagger(S, b, bw, '대구경 직격');
   if (w.kind === '대구경') {   // 넉백: 무거울수록 덜 밀림. 벽(돔 가장자리)에 막힘
     const mass = b.ld.tot + C.knock.legMass[b.b.legs], push = C.knock.k * dmg / mass, ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1);
-    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water && b.y > 6 ? uy * push + push * .3 : uy * push))); ev.push = push;
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + (S.water && b.y > 6 ? uy * push + push * .3 : uy * push))); ev.push = push; if (b.rad) solveCovers(S, b);
     if (S.water && b.y > S.water && !b.dead) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.drown = true; S.events.push({ t: S.time, type: 'drown', who: bw }); } }
 }
 
@@ -362,8 +382,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   let pref = (alive.length ? Math.min(...alive.map(g => g.w.pref)) : 1) * (a.chip === '카이팅' ? C.v03.chip.kite : a.chip === '돌격' ? C.v03.chip.rush : 1) * (a.b.prefMul || 1);
   if (pk === 'rush') {   // 근접 돌진: 상대에게 직선으로. 닿으면 근접 피해 2배(카운터당하면 빗나감)
     const toE = angTo(a, b); a.hL = a.hT = toE; a.vx = Math.cos(toE) * C.v03.pat.rushV; a.vy = Math.sin(toE) * C.v03.pat.rushV; a.moving = true;
-    a.x = Math.max(1, Math.min(C.arena - 1, a.x + a.vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + a.vy * dt));
-    if (!a.pat.hit && dist(a, b) < 2.2) { a.pat.hit = true; a.pat.t = Math.min(a.pat.t, .15);
+    a.x = Math.max(1, Math.min(C.arena - 1, a.x + a.vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + a.vy * dt)); if (a.rad) solveCovers(S, a);
+    if (!a.pat.hit && dist(a, b) < Math.max(2.2, minGap(a, b) + .8)) { a.pat.hit = true; a.pat.t = Math.min(a.pat.t, .15);
       const ev = { t: S.time, arrive: S.time, type: 'shot', who: aw, kind: '근접', from: a.x, fromY: a.y, to: b.x, rush: 1 }; S.events.push(ev);
       if (a.pat.countered) { ev.res = 'dodge'; a.st.dodged++; b.st.iDodged++; }
       else { const dm = (w.kind === '근접' ? w.dmg : C.weapons.박치기.dmg * 2) * C.v03.pat.rushDmg; ev.res = 'pen'; ev.part = damagePart(S, b, 'body', dm, bw, 1.5, 1); ev.dmg = dm; a.st.dealt += dm; stagger(S, b, bw, '돌진 충돌'); } }
@@ -391,6 +411,8 @@ function stepBot(S, a, b, aw, bw, dt) {
         const rr = cs.w ? Math.min(cs.w / 2 / Math.max(1e-3, Math.abs(ux)), cs.d / 2 / Math.max(1e-3, Math.abs(uy))) : cs.r;   // 상자는 상대 반대쪽 면 바로 뒤
         gx = cs.x + ux * (rr + 1.2); gy = cs.y + uy * (rr + 1.2); mode = '엄폐'; }
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
+  // 서울 도심: 긴급 회피 명령·재장전·내 재장전 틈·밀릴 때는 가까운 엄폐물 뒤(상대 쪽에서 선이 막히는 자리)로 들어감
+  if (S.map === 'city' && !meleeMe && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; } }
   a.mode = mode;
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
   // 속도 = 목표 쪽 + 옆걸음(회피)
@@ -409,10 +431,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   a.hT = turnTo(a.hT, toE, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
   a.vx = vx; a.vy = vy;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
-  for (const c of S.covers) { if (c.hp <= 0) continue;
-    if (c.w) { const hx = c.w / 2 + C.botR, hy = c.d / 2 + C.botR, ox = a.x - c.x, oy = a.y - c.y; if (Math.abs(ox) < hx && Math.abs(oy) < hy) { if (hx - Math.abs(ox) < hy - Math.abs(oy)) a.x = c.x + Math.sign(ox || 1) * hx; else a.y = c.y + Math.sign(oy || 1) * hy; } continue; }
-    const ox = a.x - c.x, oy = a.y - c.y, od = Math.hypot(ox, oy); if (od < c.r + C.botR) { a.x = c.x + ox / (od || 1) * (c.r + C.botR); a.y = c.y + oy / (od || 1) * (c.r + C.botR); } }
-  const nd = dist(a, b); if (nd < 1) { a.x -= Math.cos(toE) * (1 - nd); a.y -= Math.sin(toE) * (1 - nd); }
+  solveCovers(S, a);
+  const md = minGap(a, b), nd = dist(a, b); if (nd < md) { a.x -= Math.cos(toE) * (md - nd); a.y -= Math.sin(toE) * (md - nd); }
   a.moving = vm > .3;
   const strafe = vm;
   if (a.ld.self > 0 && (a.moving || strafe > 0) && a.hp.legs > 0) { const sd = a.max.legs * a.ld.self * dt * (a.moving ? 1 : .5); a.hp.legs = Math.max(0, a.hp.legs - sd); a.st.selfDmg += sd; }
@@ -517,7 +537,7 @@ function ultHit(S, who) {
   a.st.dealt += dealt; a.st.ult = dealt;
   const ev = { t: S.time, type: 'ultHit', who, kind, combo: cb.key, name: cb.name, dmg: Math.round(dealt), dodge: Math.round(dodge * 100), fin: b.dead, ax0, ay0, ax: a.x, ay: a.y, bx0: b.x, by0: b.y };
   if (push && !b.dead) { const ux = (b.x - a.x) / (dist(a, b) || 1), uy = (b.y - a.y) / (dist(a, b) || 1);
-    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + uy * push + (S.water && b.y > 6 ? push * .3 : 0))); ev.push = push; ev.bx = b.x; ev.by = b.y;
+    b.x = Math.max(1, Math.min(C.arena - 1, b.x + ux * push)); b.y = Math.max(1, Math.min(S.water ? S.water + .5 : C.depth - 1, b.y + uy * push + (S.water && b.y > 6 ? push * .3 : 0))); ev.push = push; if (b.rad) solveCovers(S, b); ev.bx = b.x; ev.by = b.y;
     if (S.water && b.y > S.water) { for (const k in b.hp) b.hp[k] = 0; b.dead = true; ev.fin = true; ev.drown = true; } }
   S.events.push(ev); if (ev.drown) S.events.push({ t: S.time, type: 'drown', who: bw });
 }
