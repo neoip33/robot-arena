@@ -18,7 +18,9 @@ const CFG={
  recoil:{sink:.09,lean:.11,rise:.05,back:.25,ret:.6}, // 대구경 발사 몸 반동: 0.05초에 일부, 0.25초에 최대, 0.6초에 걸쳐 복귀(FX-SPEC 1장 ②③)
  chance:{per:.4,edge:0xffe08a,glow:0xffb040,em:.55,out:.03,max:24}, // 약점 찬스(TRIAL-v0 7-2, UI-SPEC 3장): 0.4초 주기 호박색 깜빡임. 테두리 두께 .03(부위 크기 대비), 빛 세기 .55
  pull:{far:.9,in:.08,hold:.32,out:.5,dolly:.22,look:.45,cool:5}, // 먼 거리 당겨 찍기: 두 기체 사이가 화면 가로의 45%(반폭의 0.9배)를 넘으면 대구경 명중·PERFECT 반격·약점·부위 파괴 때 맞은 쪽으로 22% 다가가며 시선을 45% 돌렸다 돌아옴(5초에 한 번까지. 그동안 반대쪽 기체가 화면 끝에서 잘리므로 자주 쓰지 않음)
- puffMax:900};
+ counter:{stop:.09,shake:[.12,.13]},           // 완벽 반격 탄이 맞는 순간: 멈칫 + 흔들림 + 파편
+ tempo:1.15,                                    // 체험판 ×1 기본 빠르기. 예고 원이 떠 있는 동안은 1로 돌아와 누를 시간을 줄이지 않음
+ puffMax:320,puffQ:{높음:320,보통:160,낮음:60}};   // 연기 덩이 상한(화질별). 겹쳐 칠하는 양이 느린 컴퓨터에서 무거움
 const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0-1). 빛 번짐 문턱 아래로 약간 낮춤
  [0xdfe5ec,0xa9b4c3,0x5f6b7c,.62],   // 0 연기
  [0xcfc7b6,0xaaa191,0x8c8476,.85],   // 1 먼지
@@ -45,7 +47,7 @@ function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
     float th=vEr*.7+pow(fr,2.2)*.8;if(n<th+.012)discard;              // 가장자리일수록 많이 찢김(만화풍이라 반투명 대신 딱 끊음)
     float l=dot(N,Ld)*.5+.5+(n-.5)*.28;vec3 col=l>.64?qL:(l>.4?qM:qD);
     col=mix(col*vRim,col,smoothstep(th+.035,th+.09,n));gl_FragColor=vec4(col,vOp);}`})}
-function puffGeo(){const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,v=new T.Vector3();
+function puffGeo(){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,v=new T.Vector3();
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=1+.16*Math.sin(v.x*2.3+1.1)*Math.sin(v.y*2.1+2.7)+.1*Math.sin(v.z*3.7+.4+v.x*1.3);v.multiplyScalar(k);p.setXYZ(i,v.x,v.y,v.z)}
  g.computeVertexNormals();return g}
 let GEO=null,MAT=null,SHG=null,SHM=null;
@@ -61,7 +63,7 @@ function ready(b){if(!b||!b.scene)return false;if(!F||F.b!==b)setup(b,{L3:window
 /* 덩이 하나: pos, 속도, 크기 s→s*grow, 수명, 찢김 er0→er1(끝에서 완전히 찢겨 사라짐), 색표 pal, 납작 flat */
 /* 화질에 따라 덩이 수를 줄임(높음 100%·보통 60%·낮음 25%): 느린 컴퓨터·자동 검사에서 전투가 끊기지 않게 */
 const QK={높음:1,보통:.6,낮음:.25};function qk(){const b=window.__b3;return(QK[b&&b.Q]??1)*(F&&F.slowK||1)}
-function puff(p,v,s,life,o={}){const k=qk();if(k<1&&Math.random()>k)return;if(F.P.length>=CFG.puffMax)F.P.shift();
+function puff(p,v,s,life,o={}){const k=qk();if(k<1&&Math.random()>k)return;if(F.P.length>=(CFG.puffQ[window.__b3&&window.__b3.Q]||CFG.puffMax))F.P.shift();
  F.P.push({p:p.clone(),v:v.clone(),s,grow:o.grow??1.8,life,t:-(o.delay||0),er0:o.er0??.12,er1:o.er1??.42,op:o.op??.95,pal:o.pal||0,flat:o.flat||1,wide:o.wide||1,drag:o.drag??3,rise:o.rise??.25,seed:Math.random()*20,ry:Math.random()*6.28,rx:(Math.random()-.5)*.6})}
 function tickPuffs(dt){const L=F.P,M=F._M,q=F._q,s=F._s,e=F._e,A=F.iA.array;let n=0;
  F.P=L.filter(c=>{c.t+=dt;if(c.t<0)return true;if(c.t>=c.life)return false;const f=c.t/c.life;
@@ -87,7 +89,7 @@ function pullTo(p){const b=F.b;if(!F.far||b.t-F.plT<CFG.pull.cool||b.cine||windo
 function pullK(){const z=F.Pl,c=CFG.pull;if(!z)return 0;const t=z.t;if(t<c.in)return 1-Math.pow(1-t/c.in,2);if(t<c.in+c.hold)return 1;const u=(t-c.in-c.hold)/c.out;if(u>=1){F.Pl=null;return 0}return 1-u*u*(3-2*u)}
 /* 약점 찬스: 그 부위 조각마다 같은 모양의 호박색 덧칠(앞면, 더하기)과 조금 큰 뒷면 테두리를 붙여 0.4초 주기로 깜빡임 */
 const SLOTQ=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'];
-function chanceOn(w,part,dur){const R=F.b.R[w];if(!R)return;chanceOff();const q=SLOTQ.indexOf(part),C=CFG.chance,L=window.FEEL3.L3??5;let ms=[];
+function chanceOn(w,part,dur,kk){const R=F.b.R[w];if(!R)return;chanceOff();const q=SLOTQ.indexOf(part),C=CFG.chance,L=window.FEEL3.L3??5;let ms=[];
  R.root.traverse(o=>{if(o.isMesh&&!o.userData.baked&&!o.userData.fHL&&(o.userData.slot===q&&o.userData.mat!==undefined&&!o.userData.detail||o.userData.glbSlot===q)&&shown(o,R.root))ms.push(o)});
  if(!ms.length&&q===2)return;ms=ms.sort((a,b)=>bs(b)-bs(a)).slice(0,C.max);
  const fm=new T.MeshBasicMaterial({color:C.glow,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}),
@@ -95,12 +97,12 @@ function chanceOn(w,part,dur){const R=F.b.R[w];if(!R)return;chanceOff();const q=
  for(const o of ms){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bsph=g.boundingSphere,r=Math.max(.05,bsph.radius);
   const a=new T.Mesh(g,fm),e=new T.Mesh(g,em),k=1+Math.min(.15,C.out/Math.max(.05,bs(o)));e.scale.setScalar(k);e.position.copy(bsph.center).multiplyScalar(1-k);
   for(const m of[a,e]){m.userData.fHL=1;m.userData.baked=true;m.layers.set(L);m.renderOrder=3;m.frustumCulled=false;o.add(m)}F.HL.push(a,e)}
- F.hl={fm,em,t:0,dur}}
+ F.hl={fm,em,t:0,dur,k:kk||1}}
 function shown(o,root){for(;o&&o!==root;o=o.parent)if(!o.visible)return false;return true}
 function bs(o){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=o.getWorldScale(new T.Vector3());return g.boundingSphere.radius*Math.max(s.x,s.y,s.z)}
 function chanceOff(){for(const m of F.HL)m.parent&&m.parent.remove(m);F.HL=[];if(F.hl){F.hl.fm.dispose();F.hl.em.dispose();F.hl=null}}
 function chanceTick(dt){const h=F.hl;if(!h)return;h.t+=dt;if(h.t>=h.dur){chanceOff();return}const C=CFG.chance,ph=.5-.5*Math.cos(h.t/C.per*6.2832),fade=Math.min(1,(h.dur-h.t)/.15);
- h.fm.opacity=C.em*(.35+.65*ph)*fade;h.em.opacity=(.55+.45*ph)*fade}
+ h.fm.opacity=C.em*(.35+.65*ph)*fade*h.k;h.em.opacity=(.55+.45*ph)*fade*h.k}
 function zoomK(){const z=F.Z,c=CFG.zoom;if(!z)return 0;const t=z.t;if(t<c.in)return 1-Math.pow(1-t/c.in,2);if(t<c.in+c.hold)return 1;const u=(t-c.in-c.hold)/c.out;if(u>=1){F.Z=null;return 0}return 1-u*u*(3-2*u)}
 
 /* ── 사격: 무기군별 연기·먼지·몸 반동 ── */
@@ -135,6 +137,7 @@ function lightFire(R,mz,rot){const p=mz.p;R.fh=(R.fh||0)+.22;R.fLast=F.b.t;R.fMz
 /* 맞음: 대구경 명중(관통·튕김)은 흔들림, 맞은 곳 옅은 회색 연기 */
 function onHit(f){const e=f.e;if(e.res==='miss'||e.res==='dodge')return;const big=e.kind==='대구경'||e.kind==='미사일';
  if(e.kind==='대구경'&&e.res==='pen'||e.counter&&e.grade==='perfect')pullTo(f.to);   // 멀리 떨어져 있으면 맞는 순간 맞은 쪽으로 짧게 당겨 찍기
+ if(e.counter&&e.grade==='perfect'&&F.b.t-(F.cfT??-9)>.3){F.cfT=F.b.t;const c=CFG.counter;if(!F.b.cine)F.b.stop=Math.max(F.b.stop||0,c.stop);kick(...c.shake);burstAt(f.to,false)}
  if(big&&(e.res==='pen'||e.res==='bounce'||e.res==='block'))kick(...CFG.shake.hit);if(e.kind==='대구경'&&e.res==='pen'&&e.dmg>=15)snd('hitstop.heavy',{pan:pan(f.tw),vol:.8});   // 대구경 직격의 묵직한 쿵(음향 PR 95)
  if(big&&e.res==='pen'){const p=f.to,d=f.to.clone().sub(f.from).normalize();for(let i=0;i<3;i++)puff(p.clone(),d.clone().multiplyScalar(-1.5-R01()).add(V((R01()-.5),1.4+R01(),(R01()-.5))),.1+R01()*.06,.7,{pal:3,op:.7,grow:2.4,drag:3,rise:.4,er0:.14,er1:.44})}}
 
@@ -178,12 +181,14 @@ window.FEEL3={CFG,
  quietShot(R,e){return e.kind==='소구경'&&rotary(R)&&sndOK('rot.fire.loop')},
  hit(f){if(F)onHit(f)},
  /* 매 프레임(events3 다음): 이벤트 훑기, 히트스톱, 덩이 움직임 */
- tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.4:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
+ tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.3:F.ms>45?.6:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
  if(F.S!==b.S){F.S=b.S;F.ev=0;F.ultF=false}const S=b.S;
   for(;F.ev<S.events.length;F.ev++){const e=S.events[F.ev];
+   if(e.type==='forecast'&&e.who==='A'&&e.part){chanceOn(e.foe,e.part,Math.max(.3,e.act-S.time)+.1,.5);continue}   // 예고와 함께 노릴 부위가 옅게 반짝임. 완벽 반격이면 진하게 바뀜
+   if(e.type==='patEnd'&&e.who==='B'&&F.hl&&F.hl.k<1)chanceOff();
    if(e.type==='weakChance'){chanceOn(e.who,e.part,e.dur||1.5);snd('weak.chance',{pan:pan(e.who)});continue}
-   if(e.type==='weak'&&e.chance){if(F.hl)F.hl.dur=Math.min(F.hl.dur,F.hl.t+.6);snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk)}
-   if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=CFG.hitstop;snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);pullTo(p);if(F.Pl)F.Z=null}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
+   if(e.type==='weak'&&e.chance){if(F.hl)F.hl.dur=Math.min(F.hl.dur,F.hl.t+.6);snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk);if(e.who==='B'&&window.RING3)RING3.say('약점 명중!','피해 1.5배 · 상대가 휘청임')}
+   if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=Math.max(b.stop||0,CFG.hitstop);snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);pullTo(p);if(F.Pl)F.Z=null}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}
    else if(e.type==='counter'){const pf=e.grade==='perfect';snd(e.who!=='A'?'counter':pf?'counter.perfect':'counter.good',{pan:pan(e.who)});if(!b.cine){snd('hitstop.heavy',{pan:pan(e.who),vol:pf?1:.7});if(pf){b.stop=Math.max(b.stop||0,.05);kick(...CFG.shake.hit)}}}}   // PERFECT: 0.05초 멈춤 + 흔들림, 반격 탄은 shot()에서 화염을 키움
@@ -203,6 +208,10 @@ window.FEEL3={CFG,
   const pz=cine?0:pullK();if(pz>0&&look&&!(z>0)){const P=CFG.pull,tp=F.Pl.p;const L=look.clone().lerp(tp,P.look*pz);c.position.lerp(tp,P.dolly*pz);c.lookAt(L)}
   let ox=0,oy=0;for(const k of F.K){const d=Math.pow(1-k.t/k.dur,2)*k.amp;k.s=-k.s;ox+=k.s*d*.6;oy+=(k.s>0?1:-.7)*d}
   if(ox||oy){c.position.x+=ox;c.position.y+=oy}},
+ /* 전투 빠르기: 체험판만, 예고 원이 떠 있으면 원래 빠르기 */
+ tempo(b){return b.S&&b.S.quick&&!(window.RING3&&RING3.state())?CFG.tempo:1},
+ /* 궁극기 적중(ultBoom3): 파편 두 번 */
+ ult(p){if(!F)return;burstAt(p,true);burstAt(p.clone().add(V(0,.5,0)),false);kick(...CFG.shake.brk)},
  /* 시험용 */
  stats(){return F?{puffs:F.P.length,shards:F.D.length,kicks:F.K.length,zoom:!!F.Z,pull:!!F.Pl,far:!!F.far,chance:F.HL.length}:null}};
 function SIMok(){return window.SIM&&window.SIM.ultReady}
