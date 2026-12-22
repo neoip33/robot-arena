@@ -1,5 +1,5 @@
 // 체험판(?slice=1) 실제 값으로 서울 3판을 다시 잼: prototype/garage.js 의 무기 변환·buildOf·ENEMIES·BONUS 를 그대로 옮김, 서울 도심 엄폐물(city-korea-layout.json) 사용.
-// node tools/trial/trial-v0-measure.js [판 수=150] [조작 ai|none|perfect] [bonus]   환경 변수: MAP=seoul(청계천 80×24), BODY_HP=280(바디 내구 시험), QUICK=0(예전 느린 첫 패턴)
+// node tools/trial/trial-v0-measure.js [판 수=150] [조작 ai|none|hands|perfect] [bonus]   환경 변수: MAP=seoul(청계천 80×24), BODY_HP=280(바디 내구 시험), QUICK=0(예전 느린 첫 패턴)
 // 3대 전멸전: 진 기체는 교체, 이긴 기체는 남은 내구도로 계속. 정비(수리)는 하지 않음 → 사람이 수리를 잘 쓰면 조금 더 높게 나옴.
 const path = require('path'), fs = require('fs'), R = p => path.join(__dirname, '..', '..', p);
 const SIM = require(R('prototype/battle-sim.js')), C = SIM.C;
@@ -21,7 +21,8 @@ function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl =
 const pick = (part, type) => (std.find(p => p.part === part && (!type || p.type === type)) || {}).name;
 const SB = pick('body'), SC = pick('weapon', '대구경포'), SM = pick('weapon', '소구경포'), LB = pick('legs', '이족'), LT = pick('legs', '캐터필러'), HL = pick('head', '저격수'), HA = pick('head', '돌격대장');
 const R_ = (legs, head, ...weps) => ({ legs, body: SB, head, weps }), G_ = (g, r) => Object.assign(r, { grade: g });
-const ENEMY = { 판1: [G_(1, R_(LB, HL, SM)), G_(1, R_(LB, HL, SM)), G_(1, R_(LB, HL, SC))], 판2: [R_(LT, HA, SC), R_(LT, HL, SC, SM), G_(1, R_(LT, HA, SC, SC))],
+const W_ = r => Object.assign(r, { worn: .6 });   // garage.js 판1 순찰조: 낡아서 바디 60%로 출격
+const ENEMY = { 판1: [W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LB, HL, SM))), W_(G_(1, R_(LB, HL, SC)))], 판2: [R_(LT, HA, SC), R_(LT, HL, SC, SM), G_(1, R_(LT, HA, SC, SC))],
   판3: [R_(LT, HA, SM, SM), R_(LB, HA, SM, SM), G_(5, R_(LT, HL, SC, SM))] };
 const TEAM = { '추천 첫 조립(말벌·토치카·파수꾼)': [R_(LB, HA, SM), R_(LT, HA, SC), R_(LB, HL, SM)], '빠른 셋(이족 다총열 2·장갑)': [0, 0, 0].map(() => R_(LB, HA, SM, SM)),
   '캐터 포+다총열 앞장 + 이족 다총열 2 둘': [R_(LT, HA, SC, SM), R_(LB, HA, SM, SM), R_(LB, HA, SM, SM)], '중포대(캐터 포 2 ×3)': [0, 0, 0].map(() => R_(LT, HA, SC, SC)),
@@ -32,20 +33,21 @@ const TEAM = { '추천 첫 조립(말벌·토치카·파수꾼)': [R_(LB, HA, SM
   '첫인상: 섞기(캐터 포+다총열 장갑 ×3)': [0, 0, 0].map(() => R_(LT, HA, SC, SM)) };
 const BONUS = { 없음: () => {}, 특수탄: b => { for (const w of b.weapons) { const k = C.weapons[w.key].kind; w.ammo = k === '대구경' ? '지연작약탄' : '초경심탄'; } b.ammo = b.weapons[0].ammo; },
   제압칩: b => { b.chip = '무기'; }, 지휘모듈: (b, i) => { if (i === 0) b.headGrade = 5; } };
-// 우리 쪽 조작: ai = 머리 AI가 명령(기본), none = 명령을 전혀 안 씀(궁극기만 AI), perfect = 예고가 뜨면 원이 다 줄어드는 순간(PERFECT)에만 맞는 버튼
+// 우리 쪽 조작: ai = 머리 AI가 명령(기본), none = 명령을 전혀 안 씀(궁극기만 AI), hands = 손 놓기(명령도 궁극기도 안 누름, 실제 게임에서 아무것도 안 누른 것과 같음), perfect = 예고가 뜨면 원이 다 줄어드는 순간(PERFECT)에만 맞는 버튼
 let MODE = 'ai';
 function myOrders(s) { const a = s.A, b = s.B, f = a.fore;
   if (MODE === 'ai') return SIM.aiOrders(s, 'A');
+  if (MODE === 'hands') return;   // 게임은 내 궁극기를 직접 눌러야 발동(assembly-3d.html은 B만 aiOrders)
   const keep = a.ordersLeft; a.ordersLeft = 0; SIM.aiOrders(s, 'A'); a.ordersLeft = keep;   // 궁극기만 AI에게 맡김
   if (MODE === 'perfect' && f && f.shown && f.ok && b.pat.ph && !b.pat.countered && Math.abs(s.time - f.act) <= f.win * .5) SIM.order(s, 'A', f.counter[0]); }
 function duel(a, b, ha, hb, seed) { const s = SIM.create(a, b, seed, { map: MAPK, ult: true, quick: process.env.QUICK !== '0' });
   if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
   while (!s.over) { myOrders(s); SIM.aiOrders(s, 'B'); SIM.step(s); } return s; }
-function match(TA, TB, seed) { let i = 0, j = 0, ha = null, hb = null, t = 0, r = 0;
+function match(TA, TB, seed) { let i = 0, j = 0, ha = null, hb = TB[0] && TB[0].worn ? { body: TB[0].bodyStat.hp * TB[0].worn } : null, t = 0, r = 0;
   while (i < TA.length && j < TB.length && r < 12) { const s = duel(TA[i], TB[j], ha, hb, seed + r * 31); t += s.time; r++;
-    if (s.winner === 'A') { ha = { ...s.A.hp }; hb = null; j++; } else if (s.winner === 'B') { hb = { ...s.B.hp }; ha = null; i++; } else { i++; j++; ha = hb = null; } }
+    if (s.winner === 'A') { ha = { ...s.A.hp }; j++; hb = TB[j] && TB[j].worn ? { body: TB[j].bodyStat.hp * TB[j].worn } : null; } else if (s.winner === 'B') { hb = { ...s.B.hp }; ha = null; i++; } else { i++; j++; ha = null; hb = TB[j] && TB[j].worn ? { body: TB[j].bodyStat.hp * TB[j].worn } : null; } }
   return { win: j >= TB.length && i < TA.length, t, r }; }
-const team = (rs, bon) => rs.map((r, i) => { const b = buildOf(r); (BONUS[bon] || BONUS.없음)(b, i); return b; });
+const team = (rs, bon) => rs.map((r, i) => { const b = buildOf(r); if (r.worn) b.worn = r.worn; (BONUS[bon] || BONUS.없음)(b, i); return b; });
 if (require.main === module) {
   const N = +process.argv[2] || 150, rows = []; MODE = process.argv[3] || 'ai';
   const only = process.argv[4];   // 'bonus'면 보급표만
