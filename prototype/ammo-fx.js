@@ -136,7 +136,7 @@ void main() {`;
     const q = Math.max(0, SLOT.indexOf(e.part)), key = e.who + q + e.ammo, rep = b.t - (last[key] ?? -9) < CFG.burst, k = rep ? .4 : 1; last[key] = b.t;
     const p = kit.partPoint(R, q), dir = R.mirror.position.clone().sub(O.mirror.position).setY(0); if (dir.lengthSq() < 1e-4) dir.set(1, 0, 0); dir.normalize();
     const X = robot(R), back = dir.clone().negate(), ok = e.fx && e.fx !== 'bounce';
-    if (e.ammo === 'he') { blast(R, e.who, q, p, dir, e.fx === 'blast', k); if (e.r > 0 && !rep) area(p, e.r, e.covers); return }
+    if (e.ammo === 'he') { blast(R, e.who, q, p, dir, e.fx === 'blast', k); return }   // 반경 폭발(e.r)은 같은 탄의 shot 이벤트가 닿을 때 한 번만 그림
     if (e.ammo === 'emp') {
       const d = (ok ? e.dur || CFG.emp.dur : .5); X.shD = Math.max(X.sh, d); X.sh = X.shD; X.shT = rep ? X.shT : 0; X.shP = { q, hq: ok ? 3 : q }; X.U.afC.value.copy(p); if (ok) X.frz = Math.max(X.frz, CFG.emp.freeze);
       window.BLAST3 && BLAST3.shock(p, rep ? .45 : ok ? 1 : .6); kit.light3(p, 0x6fb4ff, 22 * k, .25); return kit.snd('elem.elec', e.who)
