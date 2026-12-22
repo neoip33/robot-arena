@@ -4,10 +4,11 @@
 // 오류가 하나라도 있으면 실패(종료 코드 1). 사진은 tools/check/out/ 에 남는다.
 // node tools/check/smoke.js --root=dist  → 인터넷에 올릴 플레이 판(tools/site/build.js 결과)을 그대로 검사
 // node tools/check/smoke.js assembly-3d  → 이름에 assembly-3d가 들어간 페이지만
-// node tools/check/smoke.js --root=dist --shard=2/4  → 검사 묶음을 4개로 나눈 것 중 2번째만 (GitHub에서 4대가 동시에 돌림)
+// GitHub 자동 검사용:
+//   git diff --name-only … | node tools/check/smoke.js --root=dist --plan  → 바뀐 파일과 상관있는 페이지만 골라 묶음으로 나눈 계획(JSON)
+//   node tools/check/smoke.js --root=dist --units=0,3,5                    → 계획에 적힌 번호의 검사만
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
 const REPO = path.join(__dirname, '..', '..');
 const rootArg = process.argv.find(a => a.startsWith('--root='));
 const ROOT = rootArg ? path.resolve(REPO, rootArg.slice(7)) : REPO;
@@ -35,6 +36,7 @@ const PAGES = [
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
+  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -43,8 +45,29 @@ const PAGES = [
   { url: '/reference/ultimate-demo.html', name: '신기전 시안', wait: 3000 },
   { url: '/reference/ultimate-gumiho.html', name: '구미호 시안', wait: 3000 },
 ];
-// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼. 새 페이지는 기본 [20, 20]
-const COST = { '/prototype/assembly-3d.html': [240, 20], '/prototype/assembly-3d.html?slice=1': [100, 50], '/prototype/mecha-one.html': [70, 30], '/prototype/assembly-3d.html?demo=1': [35, 20], '/prototype/toon-compare/index.html': [35, 45], '/v1.html': [8, 20], '/index.html': [3, 3] };
+// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼. 적지 않으면 [20, 20]
+const COST = { '/prototype/assembly-3d.html': [130, 15], '/prototype/assembly-3d.html?slice=1': [20, 12], '/prototype/mecha-one.html': [75, 15], '/prototype/assembly-3d.html?demo=1': [25, 12], '/prototype/socket-tool.html': [10, 10], '/prototype/model-compare/index.html': [12, 12], '/prototype/toon-compare/index.html': [35, 45], '/v1.html': [8, 8], '/index.html': [3, 3] };
+// 묶음 하나의 목표 시간(초). 검사 기계 한 대는 켜는 데만 1분쯤 들고 1분 단위로 무료 시간을 씀 → 너무 잘게 나누지 않음
+const SHARD_SEC = 270, SHARD_MAX = 4;
+
+// 바뀐 파일 → 다시 봐야 할 페이지. 여기 없는 파일은 안전하게 "전부 검사".
+// 지도가 틀리면(페이지가 자기와 상관없다고 적힌 파일을 읽으면) 검사가 실패로 알려 줌: 아래 '검사 지도' 오류
+const NOTHING = /\.md$|^docs\/|^client\/|^balance\/|^sim\.js$|^tools\/(models|sound|trial)\/|^prototype\/battle-test\.js$|^assets\/.*\.(ogg|wav|mp3|txt)$/;   // 플레이 판 화면과 상관없음(계산은 checks.js가 봄)
+const ONLY = [
+  [/^index\.html$/, ['/v1.html', '/index.html']],
+  [/^reference\/([\w-]+)\.html$/, m => ['/reference/' + m[1] + '.html']],
+  [/^prototype\/toon-compare\//, ['toon-compare']],
+  [/^prototype\/model-compare\//, ['model-compare']],
+  [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
+  [/^prototype\/socket-tool\.html$/, ['socket-tool']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|feel3\.js|battle-cut\.js|team-paint\.js|armor-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+];
+// null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
+function pagesOf(file) {
+  if (NOTHING.test(file)) return [];
+  for (const [re, to] of ONLY) { const m = file.match(re); if (m) return typeof to === 'function' ? to(m) : to; }
+  return null;
+}
 const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 390, height: 844 }];
 
 // 외부 인터넷 주소(글꼴 등)는 막혀 있어도 게임 오류로 치지 않는다
@@ -88,6 +111,7 @@ async function battle3d(page, errs, tag) {
   const t0 = Date.now();
   let result = '', pits = 0, sig = '', sigAt = Date.now(), stuck = false;
   while (Date.now() - t0 < 480000) {
+    await drawRatio(page, .12);
     await page.waitForTimeout(2000);
     // 정비 창이 열리면 첫 번째 '출전/결정' 버튼을 누른다 (사람이 고르는 것처럼)
     const pit = page.locator('#b3pit.open button');
@@ -101,7 +125,7 @@ async function battle3d(page, errs, tag) {
     const now = await page.evaluate(() => { const b = window.RA && RA.B3; return b ? [b.M && b.M.round, b.S && b.S.time && b.S.time.toFixed(1), !!b.cine, !!b.pit].join('|') : 'none'; }).catch(() => 'err');
     if (now !== sig) { sig = now; sigAt = Date.now(); } else if (Date.now() - sigAt > 45000) { stuck = true; break; }
   }
-  await page.screenshot({ path: path.join(OUT, `3d-battle-end-${tag}.png`) });
+  await battleShot(page, `3d-battle-end-${tag}.png`);
   if (!result && !errs.length) errs.push(stuck ? `3D 전투가 45초 동안 멈춤 (상태 ${sig})` : '3D 전투가 8분 안에 끝나지 않음');
   const V = await page.evaluate(() => window.__v03 || {}).catch(() => ({}));
   if (result && !((V.tellA || 0) + (V.tellB || 0))) errs.push('v0.3 패턴 예비 동작(tell)이 한 번도 안 나옴');
@@ -111,7 +135,7 @@ async function battle3d(page, errs, tag) {
 
 const RA_ALL = 46;   // Tripo 부품 모델 수
 async function sliceCheck(page, errs) {
-  // 체험판 틀: 기준 부품만 목록에 있고, 바디 B2 + 포 C1 양쪽 직결이 오차 0으로 맞물리는지, 3D 전투가 열리는지
+  // 체험판 틀: 기준 부품만 목록에 있고, 바디 B2 + 포 C1 양쪽 직결이 오차 0으로 맞물리는지 (제목·출격·전투·결과는 아래 '체험판 흐름'이 봄)
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.std && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('체험판 조립 화면이 열리지 않음'); return; }
   const r = await page.evaluate(async () => { const P3 = RA.P3; await P3.need(['캐터필러 하체', '로리카 바디', '장갑형 머리', '컬버린 대구경 포']); const R = RA.makeRobot3D({ legs: '캐터필러', body: '표준', head: 1, equip: [{ key: '컬버린 대구경 포' }, { key: '컬버린 대구경 포' }], parts: { legs: '캐터필러 하체', body: '로리카 바디', head: '장갑형 머리' } });
@@ -121,24 +145,142 @@ async function sliceCheck(page, errs) {
   if (!r.std) errs.push('체험판 부품 목록에 예전 부품이 섞임');
   const bad = r.sock.filter(s => s.d > .001); if (bad.length || r.sock.length < 2) errs.push('체험판 결합 오차: ' + JSON.stringify(r.sock));
   if (!(r.gx[0] * r.gx[1] < 0)) errs.push('체험판 포 2문이 양쪽에 붙지 않음: ' + JSON.stringify(r.gx));
-  // 첫 화면(제목)이 떠 있어야 하고, 시작을 누르면 닫혀야 함
-  if (!(await page.locator('#gTitle.on #gStart').isVisible().catch(() => false))) errs.push('체험판 첫 화면(제목)이 안 뜸');
-  await page.screenshot({ path: path.join(OUT, `slice-title-${page.viewportSize().width}.png`), timeout: 60000 }).catch(() => {});   // 느린 검사 기계에선 사진이 늦을 수 있음(사진은 참고용)
-  await page.click('#gStart').catch(() => {});
-  if (await page.locator('#gTitle.on').isVisible().catch(() => false)) errs.push('체험판 첫 화면 시작 버튼이 안 닫힘');
-  // 출전 → 3D 전투가 열리고 몇 초 돌아가는지(끝까지는 3D 조립 화면 검사가 봄)
-  await page.click('#gGo');
-  if (!(await page.locator('#b3d').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push('체험판 출전 뒤 3D 전투가 열리지 않음'); return; }
-  // 등장 연출 뒤 전투 시간이 1초 넘게 흐를 때까지(느린 검사 기계는 오래 걸려 최대 45초)
-  // 느린 검사 기계(소프트웨어 그리기)는 한 화면이 오래 걸려 등장 연출이 길어짐 → 화면을 눌러 연출을 건너뛰며 최대 약 2분
-  let ran = false;
-  for (let i = 0; i < 40 && !ran; i++) { ran = await page.evaluate(() => !!(RA.B3 && RA.B3.S && RA.B3.S.time > 1)); if (!ran) { await page.mouse.click(page.viewportSize().width / 2, page.viewportSize().height * .35).catch(() => {}); await page.waitForTimeout(3000); } }
-  if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
-  if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
-  await page.screenshot({ path: path.join(OUT, `slice-battle-${page.viewportSize().width}.png`), timeout: 60000 }).catch(() => {});
-  if (!ran) errs.push('체험판 전투 시간이 흐르지 않음');
   console.log(`      체험판: 부품 ${r.list}종(기준만), 결합 ${r.sock.map(s => s.name + ' ' + s.d).join(' / ')}`);
 }
+
+// 검사 기계는 그래픽카드가 없어 그리기가 시간의 대부분임 → 전투 화면을 작게, 네 장에 한 장만 그림.
+// 전투 계산·버튼·글자 배치는 매번 그대로 돌고, 사진을 찍을 때는 원래대로(1, 매번) 되돌림
+const drawRatio = (page, r) => page.evaluate(r => {
+  const ren = window.RA && RA.B3 && RA.B3.ren; if (!ren) return;
+  if (!ren.__every) {
+    let n = 0; const draw = ren.render, tick = () => { n++; requestAnimationFrame(tick); }; tick();
+    ren.render = function (...a) { if (n % ren.__every === 0) return draw.apply(this, a); };
+  }
+  ren.__every = r < 1 ? 4 : 1;
+  if (ren.getPixelRatio() !== r) { ren.setPixelRatio(r); dispatchEvent(new Event('resize')); }
+}, r).catch(() => {});
+async function battleShot(page, name) {
+  await drawRatio(page, 1); await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, name), timeout: 60000 }).catch(() => {});   // 사진은 참고용
+}
+
+// 체험판 흐름: 제목 → 조립(카드 그림, 끌어 붙이기) → 출격 → 판1을 끝까지 → 승리 보급 / 패배 진 이유 카드 → 판2 열림
+async function sliceFlow(page, errs) {
+  const t0 = Date.now(), took = [], mark = k => took.push(`${k} ${Math.round((Date.now() - t0) / 1000)}초`);
+  const W = page.viewportSize().width, H = page.viewportSize().height;
+  const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
+  if (!ok) { errs.push('체험판 흐름: 첫 화면이 준비되지 않음'); return; }
+  // 1) 제목 화면
+  if (!(await page.locator('#gTitle.on #gStart').isVisible().catch(() => false))) errs.push('체험판 첫 화면(제목)이 안 뜸');
+  await page.screenshot({ path: path.join(OUT, 'slice-1-title.png'), timeout: 60000 }).catch(() => {});
+  await page.click('#gStart').catch(() => {});
+  if (await page.locator('#gTitle.on').isVisible().catch(() => false)) { errs.push('체험판 첫 화면 시작 버튼이 안 닫힘'); return; }
+  mark('조립 화면');
+  // 2) 부품 카드 그림: 네 칸 모두 카드가 있고 그림이 실제로 읽혀야 함(깨진 그림은 naturalWidth가 0)
+  const tabs = await page.locator('#gPT button').allTextContents();
+  if (tabs.length < 4) errs.push('체험판 부품 칸이 4개가 아님: ' + tabs.join(','));
+  for (let i = 0; i < tabs.length; i++) {
+    await page.locator('#gPT button').nth(i).click();
+    const good = await page.waitForFunction(() => { const c = [...document.querySelectorAll('#gList .g-pc')]; return c.length && c.every(x => { const m = x.querySelector('img'); return m && m.complete && m.naturalWidth > 0 && !m.classList.contains('wait'); }); }, null, { timeout: 60000 }).then(() => true, () => false);
+    if (!good) errs.push(`체험판 부품 카드 그림이 안 보임(${tabs[i]}): ` + await page.evaluate(() => [...document.querySelectorAll('#gList .g-pc')].filter(x => { const m = x.querySelector('img'); return !m || !m.naturalWidth || m.classList.contains('wait'); }).map(x => x.dataset.part).join(',') || '카드 없음'));
+  }
+  // 3) 끌어 붙이기: 무기 카드를 마우스로 끌어 기체 위에 놓으면 설계도의 무기가 바뀌어야 함
+  const wi = tabs.findIndex(t => t.includes('무기'));
+  if (wi >= 0) {
+    await page.locator('#gPT button').nth(wi).click();
+    const before = await page.evaluate(() => JSON.stringify(__blueprint.get().weapons));
+    const card = await page.locator('#gList .g-pc').first().boundingBox(), cv = await page.locator('#gcv').boundingBox();
+    if (!card || !cv) errs.push('체험판 끌어 붙이기: 카드나 기체 화면을 못 찾음');
+    else {
+      await page.mouse.move(card.x + card.width / 2, card.y + card.height / 3); await page.mouse.down();
+      await page.mouse.move(cv.x + cv.width * .5, cv.y + cv.height * .5, { steps: 6 });
+      if (!(await page.locator('#gGhost').count())) errs.push('체험판 끌어 붙이기: 끄는 동안 부품 그림이 안 따라옴');
+      await page.mouse.up();
+      if (!(await page.waitForFunction(b => JSON.stringify(__blueprint.get().weapons) !== b, before, { timeout: 20000 }).then(() => true, () => false))) errs.push('체험판 끌어 붙이기: 놓아도 무기가 안 붙음');
+      // 싸움은 처음 주는 추천 기체 그대로(방금 붙인 포를 두면 과적 기체로 싸우게 됨)
+      await page.evaluate(w => __blueprint.set({ ...__blueprint.get(), weapons: JSON.parse(w) }), before);
+      if (!(await page.waitForFunction(b => JSON.stringify(__blueprint.get().weapons) === b, before, { timeout: 20000 }).then(() => true, () => false))) errs.push('체험판: 설계도로 무기를 되돌리지 못함');
+    }
+  }
+  await page.screenshot({ path: path.join(OUT, 'slice-2-garage.png'), timeout: 60000 }).catch(() => {});
+  if (errs.length) return;
+  mark('끌어 붙이기');
+
+  // 전투를 열고 시간이 흐를 때까지. 등장 연출은 화면을 눌러 건너뜀
+  const skip = () => page.mouse.click(W / 2, H * .35).catch(() => {});
+  const opened = async name => {
+    // 출격 앞에 나올 수 있는 확인: 과적 확인 줄(#gOver), 다음 판 정찰 화면의 출격 단추
+    const ask = page.locator('#gOver button:visible, #b3end [data-a="sortie"]:visible').first();
+    await page.waitForTimeout(500); if (await ask.count()) await ask.click({ timeout: 10000 }).catch(() => {});
+    if (!(await page.locator('#b3d.open').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push(`${name}: 출격 뒤 3D 전투가 열리지 않음`); return false; }
+    await page.evaluate(() => { for (const q of ['[data-s3="4"]', '[data-q3="낮음"]']) { const b = document.querySelector(q); if (b) b.click(); } });
+    for (const t = Date.now(); Date.now() - t < 120000 && !errs.length;) {
+      await drawRatio(page, .12);
+      if (await page.evaluate(() => !!(RA.B3 && RA.B3.S && RA.B3.S.time > 1 && !document.getElementById('b3d').dataset.result))) return true;
+      await skip(); await page.waitForTimeout(700);
+    }
+    if (!errs.length) errs.push(`${name}: 전투 시간이 흐르지 않음`);
+    return false;
+  };
+  // 승패가 나고 결과 창이 뜰 때까지. 멈춤 판정은 battle3d와 같음(45초 동안 아무것도 안 바뀜)
+  const finish = async name => {
+    let sig = '', at = Date.now();
+    for (const t = Date.now(); Date.now() - t < 480000 && !errs.length;) {
+      const x = await page.evaluate(() => { const b = RA.B3, d = document.getElementById('b3d'), e = document.getElementById('b3end'); return { r: d.dataset.result || '', open: !!(e && e.classList.contains('open')), cine: !!(b && b.cine), sig: b ? [b.M.round, b.S.time.toFixed(1), !!b.cine, !!b.pit, d.dataset.result].join('|') : '' }; });
+      if (x.r && x.open) return x.r;
+      const pit = page.locator('#b3pit.open button');
+      if (await pit.count().catch(() => 0)) await pit.first().click({ timeout: 5000 }).catch(() => {});
+      else if (x.cine) await skip();
+      await drawRatio(page, .12);
+      if (x.sig !== sig) { sig = x.sig; at = Date.now(); } else if (Date.now() - at > 45000) { errs.push(`${name}: 45초 동안 멈춤 (${sig})`); return ''; }
+      await page.waitForTimeout(700);
+    }
+    if (!errs.length) errs.push(`${name}: 8분 안에 끝나지 않음`);
+    return '';
+  };
+  // 반대쪽 결과 화면도 빨리 보려고 한쪽을 "마지막 한 대, 바디 내구도 일부만"으로 만듦. 싸움과 승패 판정은 게임이 그대로 함
+  // 질 때는 3할을 남김: 한 발에 끝나면 진 이유가 쌓일 틈이 없음
+  const weaken = (side, keep) => page.evaluate(([s, keep]) => { const b = RA.B3, M = b.M, now = M[s][s === 'my' ? M.ia : M.ib]; b.S[s === 'my' ? 'A' : 'B'].hp.body *= keep; for (const r of M[s]) if (r !== now) r.dead = true; }, [side, keep]);
+  // 결과 화면 내용
+  const lose = async () => {
+    const n = await page.locator('#b3end.open .card[data-i]').count();
+    if (n < 1 || !(await page.locator('#b3end.open .card[data-i]').first().isVisible())) errs.push('패배 화면에 진 이유 카드가 없음');
+    if (!(await page.locator('#b3end.open [data-a="retry"]').isVisible().catch(() => false))) errs.push('패배 화면에 다시 도전 버튼이 없음');
+    await battleShot(page, 'slice-4-lose.png'); mark(`패배 화면(진 이유 ${n}장)`);
+  };
+  const win = async () => {
+    const n = await page.locator('#b3end.open [data-b]').count();
+    if (n !== 3) errs.push(`승리 화면의 보급 카드가 3장이 아님(${n}장)`);
+    await battleShot(page, 'slice-3-win.png'); mark(`승리 화면(보급 ${n}장)`);
+    if (n) { await page.locator('#b3end.open [data-b]').first().click(); if (!(await page.locator('#b3end.open [data-b].pick').count())) errs.push('보급 카드를 눌러도 골라지지 않음'); }
+    await page.locator('#b3end.open [data-a="next"]').click().catch(() => errs.push('승리 화면에 다음 판 버튼이 없음'));
+  };
+
+  // 4) 판1: 손대지 않고 끝까지
+  await page.click('#gGo');
+  if (!(await opened('체험판 판1'))) return;
+  if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
+  if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
+  await battleShot(page, 'slice-battle-1280.png'); mark('판1 시작');
+  let r = await finish('체험판 판1'); if (!r) return;
+  const natural = r;
+  if (r === 'lose') {   // 졌으면 진 이유를 보고, 다시 도전해서 이긴 화면까지
+    await lose(); await page.locator('#b3end.open [data-a="retry"]').click();
+    if (!(await opened('체험판 판1 다시 도전'))) return;
+    await weaken('en', .01); r = await finish('체험판 판1 다시 도전'); if (!r) return;
+    if (r !== 'win') { errs.push('체험판 판1: 상대를 약하게 해도 이기지 못함'); return; }
+  }
+  // 5) 이긴 화면 → 보급 고르기 → 판2가 열림
+  await win(); if (errs.length) return;
+  if (!(await opened('체험판 판2'))) return;
+  const cleared = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('robotArena.sliceTeam.v2')).cleared; } catch (e) { return -1; } });
+  if (!(cleared >= 1)) errs.push('판1을 이겼는데 판2 잠금이 풀린 것으로 저장되지 않음: ' + cleared);
+  mark('판2 시작');
+  // 6) 판1에서 진 이유 화면을 못 봤으면 판2에서 봄
+  if (natural === 'win') { await weaken('my', .3); r = await finish('체험판 판2'); if (!r) return; if (r === 'lose') await lose(); else errs.push('체험판 판2: 내 기체를 약하게 해도 지지 않아 패배 화면을 못 봄'); }
+  console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
+}
+
 async function garageSockets(page, errs) {
   // 부품 소켓 검사: 하체·바디·머리·무기를 바꿔 끼워도 맞물린 두 점 사이 거리가 0이어야 함(떠 있는 부품 없음)
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.RA && RA.P3.list.length, null, { timeout: 90000 }).then(() => true, () => false);
@@ -216,25 +358,30 @@ async function mechaOne(page, errs, tag) {
 }
 
 (async () => {
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
   // 검사할 (페이지, 화면) 목록. --shard=k/n 이면 대략 시간이 고르게 n묶음으로 나눠 k번째만
   let units = [];
-  for (const P of PAGES) if (!only.length || only.some(o => P.url.includes(o))) VIEWS.forEach((V, vi) => units.push({ P, V, cost: (COST[P.url] || [20, 20])[vi] }));
-  const sh = (process.argv.find(a => a.startsWith('--shard=')) || '').slice(8).split('/').map(Number);
-  if (sh.length === 2 && sh[1] > 1) {
-    const bins = Array.from({ length: sh[1] }, () => ({ t: 0, u: [] }));
-    for (const u of [...units].sort((a, b) => b.cost - a.cost)) { const b = bins.reduce((x, y) => (y.t < x.t ? y : x)); b.u.push(u); b.t += u.cost; }
-    const mine = new Set(bins[sh[0] - 1].u);
-    units = units.filter(u => mine.has(u));
-    console.log(`묶음 ${sh[0]}/${sh[1]}: ${units.length}개 (예상 ${bins[sh[0] - 1].t}초)`);
+  for (const P of PAGES) if (!only.length || only.some(o => P.url.includes(o) || P.name.includes(o))) VIEWS.forEach((V, vi) => { if (!P.views || P.views.includes(V.tag)) units.push({ P, V, cost: (P.cost || COST[P.url] || [20, 20])[vi] }); });
+  if (process.argv.includes('--plan')) {   // 바뀐 파일 목록을 표준 입력으로 받음. 비어 있으면 전부 검사
+    const files = fs.readFileSync(0, 'utf8').split('\n').map(f => f.trim()).filter(Boolean);
+    const maps = files.map(pagesOf), all = !files.length || maps.includes(null), keys = maps.flat();
+    const pick = units.map((u, i) => ({ i, u })).filter(({ u }) => all || keys.some(k => u.P.url.includes(k)));
+    const n = Math.min(SHARD_MAX, Math.ceil(pick.reduce((t, x) => t + x.u.cost, 0) / SHARD_SEC));
+    const bins = Array.from({ length: n }, (_, k) => ({ k: k + 1, sec: 0, ids: [] }));
+    for (const x of pick.sort((a, b) => b.u.cost - a.u.cost)) { const b = bins.reduce((p, q) => (q.sec < p.sec ? q : p)); b.ids.push(x.i); b.sec += x.u.cost; }
+    console.log(JSON.stringify(bins.map(b => ({ k: `${b.k}/${n}`, id: b.k, sec: b.sec, units: b.ids.sort((x, y) => x - y).join(',') }))));
+    process.exit(0);
   }
+  const ids = process.argv.find(a => a.startsWith('--units='));
+  if (ids) { const want = ids.slice(8).split(',').map(Number); units = units.filter((u, i) => want.includes(i)); if (units.length !== want.length || !units.length) throw new Error('--units 번호가 검사 목록과 안 맞음: ' + ids); }
   if (process.argv.includes('--dry')) { for (const u of units) console.log(`  ${u.P.name} [${u.V.tag}] ~${u.cost}초`); process.exit(0); }
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await require('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   let fail = 0;
   for (const { P, V } of units) {
     {
+      const u0 = Date.now();
       // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
       const ctx = await browser.newContext({ viewport: { width: V.width, height: V.height } });
       const page = await ctx.newPage();
@@ -244,6 +391,11 @@ async function mechaOne(page, errs, tag) {
       page.on('pageerror', e => errs.push('오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')));
       page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
       page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u)) errs.push('파일 못 받음: ' + u.replace(base, '')); });
+      page.on('request', q => {   // 검사 지도 확인: 이 페이지가 읽는 파일이 바뀌면 이 페이지도 검사 대상이어야 함
+        const u = new URL(q.url()); if (u.origin !== base) return;
+        const f = decodeURIComponent(u.pathname).slice(1); if (f === 'index.html' || f === 'v1.html') return;
+        const to = pagesOf(f); if (to && !NOTHING.test(f) && !to.some(k => P.url.includes(k))) errs.push(`검사 지도(smoke.js ONLY)가 틀림: ${P.name}가 ${f}를 읽는데 그 파일이 바뀌어도 검사 대상이 아님`);
+      });
       const opt = u => (P.optional || []).some(r => r.test(u));
       page.on('response', r => { const u = r.url(); if (u.startsWith(base) && r.status() >= 400 && !ignorable(u) && !opt(u)) errs.push(`파일 없음(${r.status()}): ` + u.replace(base, '')); });
       try {
@@ -261,7 +413,7 @@ async function mechaOne(page, errs, tag) {
       await ctx.close();
       const ok = !errs.length;
       if (!ok) fail++;
-      console.log(`${ok ? '통과' : '실패'}  ${P.name} [${V.tag}]`);
+      console.log(`${ok ? '통과' : '실패'}  ${P.name} [${V.tag}] ${Math.round((Date.now() - u0) / 1000)}초`);
       for (const e of [...new Set(errs)].slice(0, 10)) console.log('      ' + e);
     }
   }
