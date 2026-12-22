@@ -1,0 +1,216 @@
+/* 체험판(?slice=1) 격납고 조립 화면. 디자인 시안 v2(slice-ui/v2/조립화면.png, UI-SPEC 5장)를 옮긴 것.
+   garage.js가 상태(팀·부품)와 3D 기체를 들고 있고, 여기는 격납고 배경·지시선·부품 카드·막대만 그린다.
+   수치는 모두 전투 계산(SIM.C.weapons, SIM.loadOf)과 부품 데이터에서 읽는다(시안의 예시 숫자는 쓰지 않음) */
+export const SLICE_CSS = `
+body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
+body.slice .g-top{height:58px;box-sizing:border-box;padding:0 16px;background:#0a111b;border-color:var(--ln);z-index:2}
+body.slice .g-top h1{font-size:22px;white-space:nowrap}body.slice .g-top .tabs{gap:8px;margin-left:10px}
+body.slice .g-top .tabs button{display:flex;align-items:center;gap:10px;width:178px;height:42px;padding:0 10px;border:1px solid var(--ln);border-radius:6px;color:#e3ecf4;text-align:left;white-space:nowrap}
+body.slice .g-top .tabs button.on{color:#e3ecf4;border-color:var(--am);box-shadow:inset 0 -3px 0 var(--am),0 0 14px rgba(242,177,52,.25)}
+.g-top .tabs .n{font:15px 'Orbit',sans-serif}.g-top .tabs .m{font-size:11px;color:#8aa0b4;line-height:1.35}.g-top .tabs .m b{display:block;font-size:12px;font-weight:600;color:#e3ecf4}.g-top .tabs .s{margin-left:auto;font:12px 'Orbit',sans-serif;color:#f2b134}
+#gCap{width:230px;margin-left:8px;font-size:11px;color:#8aa0b4}#gCap div{display:flex;justify-content:space-between;align-items:baseline}#gCap b{font:400 13px 'Orbit',sans-serif;color:#e3ecf4}#gCap.over b{color:#ff6a5a}
+#gCap p{display:flex;gap:2px;height:7px;margin:4px 0 0}#gCap i{flex:1;border-radius:1px;background:#1c2c3c}#gCap i.a{background:#f2b134}#gCap i.h{background:linear-gradient(90deg,#f2b134 50%,#1c2c3c 50%)}#gCap.over i{background:#ff5a4a}
+body.slice .g-body{display:block;position:relative;overflow:hidden}
+body.slice:not(.titleOn) .g-view{position:absolute;inset:0;border:0}
+body.slice .g-name{display:none}
+body.slice #gArmBox{right:476px!important;top:14px!important}
+body.slice .g-stats{left:16px;right:auto;bottom:14px;display:flex;gap:8px}
+body.slice .g-stats div{min-width:104px;height:68px;box-sizing:border-box;padding:8px 12px;border-color:var(--ln);border-radius:6px;background:var(--pn)}
+body.slice .g-stats b{font-size:17px;font-weight:400}body.slice .g-stats b span{font-size:13px;color:var(--mu)}
+body.slice .g-stats .load{width:236px}.g-stats .load p{position:relative;height:6px;margin:5px 0 3px;border-radius:3px;background:#1c2c3c;overflow:hidden}.g-stats .load p i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:linear-gradient(90deg,#7fe8ff,#9ff0ff)}.g-stats .load.bad p i{background:#ff5a4a}
+body.slice .g-side{position:absolute;right:16px;top:14px;bottom:14px;width:440px;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:6px;background:var(--pn);overflow:hidden}
+body.slice .g-ptabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:14px;font-weight:600;color:var(--mu)}body.slice .g-ptabs button.on{color:#e3ecf4}
+.g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
+#gHint{padding:9px 14px;font-size:12px;color:#8aa0b4;border-bottom:1px solid rgba(44,74,99,.5)}#gHint b{color:#e3ecf4;font-weight:600}
+body.slice .g-equip{min-height:0;padding:7px 14px}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
+body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0}
+.g-pc{position:relative;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;text-align:left}
+.g-pc:hover{border-color:#5f87a5}.g-pc:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
+.g-pc .im{height:118px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 70%,rgba(127,232,255,.16),transparent 70%)}#gList.wp .im{height:86px}#gList.wp .im img{height:84px}.g-pc .im img{height:114px;width:114px;object-fit:contain;pointer-events:none}.g-pc img.wait{animation:gwait 1.1s ease-in-out infinite alternate}
+.g-pc .bd{padding:6px 11px 10px}.g-pc h4{display:flex;align-items:baseline;gap:6px;margin:0;font-size:14px}.g-pc h4 em{margin-left:auto;font:normal 11px 'Orbit',sans-serif;color:#f2b134;white-space:nowrap}
+.g-pc .ty{margin:1px 0 5px;font-size:11px;color:#8aa0b4}.g-pc .r{display:flex;justify-content:space-between;font-size:12px;line-height:19px;color:#b9cad8}.g-pc .r b{font:400 12px/19px 'Orbit',sans-serif}.g-pc .up{color:#5fd39a}.g-pc .dn{color:#ff6a5a}
+.g-pc .bg{position:absolute;left:8px;top:8px;padding:1px 7px;border-radius:3px;background:#7fe8ff;color:#06121a;font-size:10.5px;font-weight:700}
+.g-pc.on{border-color:#7fe8ff;box-shadow:0 0 0 1px #7fe8ff}.g-pc.sel{border-color:#f2b134;box-shadow:0 0 0 1px #f2b134,0 0 22px rgba(242,177,52,.25)}.g-pc.sel:not(.on) .bg{background:#f2b134;color:#1a1205}
+#garage .g-pc button{display:block;width:100%;min-height:32px;margin-top:8px;border:0;border-radius:5px;background:#f2b134;color:#1a1205;font-size:13px;font-weight:700}#garage .g-pc button.sw{margin-top:6px;background:none;border:1px solid #2c4a63;color:#e3ecf4;font-weight:500;font-size:12px}
+#gDet{margin:0 14px;padding:10px 0 12px;border-top:1px solid rgba(44,74,99,.5);font-size:12px;line-height:1.55;color:#b9cad8}#gDet b{color:#f2b134}
+body.slice .g-bot{height:70px;box-sizing:border-box;flex-wrap:nowrap;gap:10px;padding:0 16px;background:#0a111b;border-color:var(--ln)}
+body.slice .g-bot #gEn{flex-wrap:nowrap;gap:8px}body.slice .g-bot #gEn button{min-height:44px;padding:0 14px;border-radius:6px;border-color:var(--ln);text-align:left;font-size:11px;line-height:1.4;color:var(--mu);white-space:nowrap}
+.g-bot #gEn b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}body.slice .g-bot #gEn button.on{border-color:var(--cy);box-shadow:inset 0 -2px 0 var(--cy)}body.slice .g-bot #gEn button:disabled{opacity:.45;cursor:not-allowed}
+#gScout{min-width:0;padding:6px 12px;border:1px solid rgba(255,90,74,.4);border-radius:6px;background:rgba(255,90,74,.08);font-size:12px;line-height:1.4;color:#ffc2bb}#gScout b{margin-right:6px;color:#ff6a5a}
+body.slice #gAsm{display:none}.g-bot .lab{white-space:nowrap}body.slice .g-bot .grp{flex-wrap:nowrap}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{min-height:36px;border-radius:6px;background:none;font-size:12px;white-space:nowrap}
+body.slice .g-bot .go{flex:none;width:200px;height:52px;padding:0;border:0;border-radius:6px;font:700 17px 'IBM Plex Sans KR',sans-serif;box-shadow:0 0 26px rgba(242,177,52,.35)}.g-bot .go small{margin-left:10px;font:400 11px 'Orbit',sans-serif;color:#5a3e08}
+#gLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#gCo{position:absolute;inset:0;pointer-events:none}body.titleOn #gLines,body.titleOn #gCo{display:none}
+#gCo div{position:absolute;left:0;top:0;padding:5px 10px 6px;border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:4px;background:rgba(10,18,28,.88);font-size:10.5px;line-height:1.45;color:#8aa0b4;white-space:nowrap}
+#gCo b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}#gCo em{margin-left:6px;font:normal 11px 'Orbit',sans-serif;color:#f2b134}#gCo .empty{border:1px dashed #f2b134;border-left:3px solid #f2b134;background:rgba(40,28,6,.8)}#gCo .empty b{color:#f2b134}
+#gGhost{position:fixed;left:0;top:0;z-index:30;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+@media (max-width:1180px) and (min-width:901px){body.slice .g-top .tabs button{width:136px}body.slice .g-side{width:380px}body.slice #gArmBox{right:416px!important}#gScout{display:none}.g-stats .load~div:last-child{display:none}}
+@media (max-width:900px){body.slice .g-top{height:auto;padding:8px 12px}body.slice .g-top .tabs{margin:0;gap:6px}body.slice .g-top .tabs button{width:auto;height:46px;gap:6px;padding:0 7px}.g-top .tabs .n{font-size:13px}.g-top .tabs .m{font-size:10px;overflow:hidden}.g-top .tabs .m b{font-size:10.5px;letter-spacing:-.03em}.g-top .tabs .s{display:none}
+#gCap{order:4;width:100%;margin:0}body.slice:not(.titleOn) .g-view{position:relative}#gLines,#gCo{display:none}body.slice #gArmBox{right:12px!important}
+body.slice .g-stats{position:static;display:grid;grid-template-columns:1fr 1fr 1fr;padding:8px 12px 10px}body.slice .g-stats div{min-width:0;height:auto}body.slice .g-stats .load{grid-column:1/-1;width:auto}
+body.slice .g-side{position:static;width:auto;border-width:1px 0;border-radius:0}body.slice .g-ptabs button{min-height:48px}#garage .g-pc button{min-height:44px}#gHint{display:none}.g-bot .go small{display:none}body.slice .g-equip .cur button{min-height:40px;min-width:40px}
+body.slice .g-bot{height:auto;flex-wrap:wrap;padding:10px 12px 80px}body.slice .g-bot .grp{width:100%}body.slice .g-bot #gEn button{flex:1;padding:0 8px}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{flex:1;min-height:44px}#gScout{width:100%}body.slice .g-bot .go{width:auto}}
+@media (prefers-reduced-motion:reduce){.g-pc img.wait{animation:none}}`;
+
+const ICON = { legs: '<path d="M7 3v8l-2 9h5M17 3v8l2 9h-5"/>', body: '<path d="M5 7l7-4 7 4v8l-7 5-7-5z"/>', head: '<rect x="6" y="6" width="12" height="11" rx="2"/><circle cx="12" cy="11" r="2.4"/>', weapon: '<path d="M3 10h13v4H3zM16 11h5M16 13h5M6 14v4"/>' };
+const SLOT_KO = ['오른쪽', '왼쪽', '등 오른쪽', '등 왼쪽'];
+const ROLE = { 저격수: '저격형', 돌격대장: '돌격형', 사냥꾼: '추적형', 해체자: '해체형', 유격대: '유격형' };
+const SHORT = { 소구경: '다총열', 대구경: '대구경' };
+
+export function sliceGarage(X) {
+  const { T, SIM, S, BY, P3, cv, cam, sc } = X, $ = id => document.getElementById(id), f1 = v => Math.round(v * 10) / 10;
+  const rec = () => S.team[S.cur], titleOn = () => document.body.classList.contains('titleOn'), wide = () => innerWidth > 900;
+  let sel = null, selTab = null;   // 고른 부품(아직 안 붙임)
+
+  // ── 격납고 배경 ── 뒷벽·갠트리는 카메라를 따라 돌아 언제나 기체 뒤에 있음(정비대 위 기체가 도는 느낌)
+  const hang = new T.Group(), back = new T.Group(); hang.add(back); sc.add(hang);
+  const lam = c => new T.MeshLambertMaterial({ color: c }), flat = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: o != null, opacity: o ?? 1, toneMapped: false });
+  const add = (p, g, m, x, y, z, rx) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; p.add(o); return o; };
+  add(hang, new T.CircleGeometry(40, 48), lam(0x121a25), 0, -.17, 0, -Math.PI / 2);
+  add(hang, new T.CylinderGeometry(2.6, 2.75, .16, 64), lam(0x2a394c), 0, -.085, 0);
+  add(hang, new T.TorusGeometry(2.62, .025, 8, 96), flat(0x7fe8ff), 0, .002, 0, Math.PI / 2);
+  { const m = new T.InstancedMesh(new T.BoxGeometry(.18, .01, .04), flat(0x7fe8ff, .5), 24), o = new T.Object3D(); for (let i = 0; i < 24; i++) { const a = i / 12 * Math.PI; o.position.set(Math.cos(a) * 2.35, .004, Math.sin(a) * 2.35); o.rotation.y = -a; o.updateMatrix(); m.setMatrixAt(i, o.matrix); } hang.add(m); }
+  { const n = 72, m = new T.InstancedMesh(new T.BoxGeometry(.26, .01, .12), flat(0xf2b134, .5), n), o = new T.Object3D(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; o.position.set(Math.cos(a) * 3.18, -.16, Math.sin(a) * 3.18); o.rotation.y = -a + .6; o.updateMatrix(); m.setMatrixAt(i, o.matrix); } hang.add(m); }
+  { // 발밑 그늘: 가운데만 어두운 둥근 그림
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, 'rgba(4,8,14,.75)'); r.addColorStop(1, 'rgba(4,8,14,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    add(hang, new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }), 0, .003, 0, -Math.PI / 2); }
+  { const w = new T.BoxGeometry(1.3, 9, .3); for (let i = -14; i <= 14; i++) add(back, w, lam(i % 2 ? 0x18222f : 0x1f2a39), i * 1.36, 4.3, -6); }
+  add(back, new T.BoxGeometry(40, .12, .05), flat(0xb98a2c), 0, 2.2, -5.82); add(back, new T.BoxGeometry(40, .04, .05), flat(0x4fa9bd), 0, 5.4, -5.82);
+  for (const x of [-3.9, 3.9]) { const g = new T.Group(), gm = lam(0x2b3645), gl = lam(0x3a4859); g.position.set(x, 0, -2.6); back.add(g);
+    for (const z of [-.5, .5]) add(g, new T.BoxGeometry(.22, 6.4, .22), gm, 0, 3, z);
+    for (let y = .8; y < 6; y += 1.1) { add(g, new T.BoxGeometry(.12, .12, 1.1), gl, 0, y, 0); add(g, new T.BoxGeometry(.06, 1.3, .06), gl, 0, y + .55, 0, .7); }
+    const s = -Math.sign(x); add(g, new T.BoxGeometry(1.4, .16, .16), gm, s * .7, 4.6, 0); add(g, new T.BoxGeometry(.3, .06, .18), flat(0xfff1dc), s * 1.3, 4.5, 0); }
+  hang.traverse(o => o.layers.enableAll());
+  const fog = new T.Fog(0x070c13, 13, 32);
+
+  // ── 빈 무기 자리: 호박 고리 + 화살표 ──
+  const ring = new T.Group(); { const m = flat(0xf2b134, .95); add(ring, new T.TorusGeometry(.24, .022, 8, 40), m, 0, 0, .03); const d = add(ring, new T.CircleGeometry(.24, 40), flat(0xf2b134, .28), 0, 0, .032); d.material.side = T.DoubleSide; d.material.depthWrite = false; const a = add(ring, new T.ConeGeometry(.08, .18, 4), m, 0, 0, .46, -Math.PI / 2); ring.arrow = a; ring.traverse(o => o.layers.enableAll()); }
+  let anchors = [];
+  function onRobot(R) {   // 새 기체를 만들 때마다: 빈 자리 고리와 지시선이 닿을 점을 한 번만 계산
+    ring.removeFromParent(); anchors = []; const r = rec(), root = R.mirror; root.updateMatrixWorld(true);
+    const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>${star}성</em></b>`, ...extra }); };
+    const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
+    pt('head', R.glb[3], `머리 · ${H.type} 성향`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
+    r.weps.forEach((w, i) => pt('w' + i, R.glb[i ? 4 + i : 2], `${SLOT_KO[i]} 무기 · ${w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
+    const e = r.weps.length < 2 && (R.slotAt || [])[r.weps.length]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
+      anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${SLOT_KO[r.weps.length]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
+    $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
+  }
+  const v = new T.Vector3(); let lineKey = '';
+  function frame(R, tt, yaw, busy) {   // 그리기 직전마다
+    const t = titleOn(), w = cv.clientWidth, h = cv.clientHeight, side = wide() ? $('gSideBox').offsetWidth + 16 : 0;
+    hang.visible = !t; sc.fog = t ? null : fog; back.rotation.y = yaw;
+    if (!t && side) cam.setViewOffset(w, h, side / 2, 0, w, h); else if (cam.view) cam.clearViewOffset();
+    ring.arrow.position.z = .46 + Math.sin(tt * 4) * .05; ring.scale.setScalar(drag && drag.on && drag.part === 'weapon' ? 1.25 + Math.sin(tt * 10) * .12 : 1); ring.visible = !busy && !t;
+    if (t || !side || !R) return; cam.updateMatrixWorld(); const cx = (w - side) / 2, L = [], Q = [];
+    $('gCo').style.visibility = $('gLines').style.visibility = busy || X.armor() ? 'hidden' : '';
+    for (const a of anchors) { if (!a.w) { a.w = a.el.offsetWidth; a.hh = a.el.offsetHeight; } v.copy(a.p); R.mirror.localToWorld(v); v.project(cam); a.x = (v.x + 1) / 2 * w; a.y = (1 - v.y) / 2 * h; (a.side && a.x > cx ? Q : L).push(a); }
+    const place = (A, right) => { A.sort((a, b) => a.y - b.y); let y0 = right ? 62 : 14; for (const a of A) { a.ly = Math.max(y0, a.y - a.hh / 2 - 26); y0 = a.ly + a.hh + 12; } let y1 = h - 96; for (const a of [...A].reverse()) { a.ly = Math.min(a.ly, y1 - a.hh); y1 = a.ly - 12; } for (const a of A) a.lx = right ? Math.min(cx + 185, w - side - a.w - 14) : Math.max(16, cx - 190 - a.w); };
+    place(L, false); place(Q, true); let svg = '';
+    for (const a of anchors) { a.el.style.transform = `translate(${a.lx.toFixed(1)}px,${a.ly.toFixed(1)}px)`; const rt = Q.includes(a), sx = rt ? a.lx : a.lx + a.w, sy = a.ly + a.hh / 2, c = a.empty ? '#f2b134' : '#7fe8ff';
+      svg += `<polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${(sx + (rt ? -22 : 22)).toFixed(1)},${sy.toFixed(1)} ${a.x.toFixed(1)},${a.y.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2" stroke-opacity=".85"${a.empty ? ' stroke-dasharray="4 3"' : ''}/><circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="3.5" fill="${c}"/><circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="8" fill="none" stroke="${c}" stroke-opacity=".5"/>`; }
+    if (svg !== lineKey) { lineKey = svg; $('gLines').innerHTML = svg; }
+  }
+
+  // ── 부품 붙이기 ──
+  const clone = r => ({ ...r, weps: r.weps.map(w => ({ ...w })) });
+  function put(r, p, at) {   // at: 바꿀 무기 번호(없으면 빈 자리에 추가, 자리가 없으면 첫 무기와 교체). 돌려주는 값 = 손맛 연출
+    if (p.part !== 'weapon') { r[p.part] = p.name; return { kind: p.part }; }
+    if (at == null && r.weps.length < 4) { r.weps.push({ name: p.name, ammo: '철갑탄' }); return { kind: 'w', i: r.weps.length - 1 }; }
+    r.weps[at || 0] = { name: p.name, ammo: '철갑탄' }; return { kind: 'w', i: at || 0 };
+  }
+  async function equip(p, at) {
+    if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
+    X.bounce(put(rec(), p, at)); sel = null; X.save(); X.renderAll();
+  }
+  // 카드를 끌어 기체 위에 놓기. 조금(8px) 움직이기 전에는 그냥 누르기
+  let drag = null;
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.on = true; const im = document.createElement('img'); im.id = 'gGhost'; im.alt = ''; im.src = X.thumbOf(drag.p.name); document.body.appendChild(im); drag.im = im; } drag.im.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; });
+  const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return; d.im.remove(); noClick = performance.now(); if (e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY) === cv) equip(d.p); };
+  let noClick = 0; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+
+  // ── 글자·막대 ──
+  const dps = p => { const w = SIM.C.weapons[p.name], m = w.mag || 1; return w.dmg * m / (m / w.rof + w.reload); };   // 재장전까지 넣은 초당 피해
+  const load = r => SIM.loadOf(X.buildOf(r));
+  const ROWS = {
+    legs: p => [['속도', p.stats.속도], ['적재', p.stats.적재], ['내구도', p.stats.내구도]],
+    body: p => [['정면 장갑', p.stats.정면_유효_mm, 'mm'], ['옆 장갑', p.stats.측면_mm, 'mm'], ['내구도', p.stats.내구도]],
+    head: p => [['명중', Math.round(p.stats.명중 * 100), '%'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]],
+    weapon: p => [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
+  const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? `${p.type} · 무게 ${p.stats.무게}` : `${p.type} 성향 · ${p.stats.단계}`;
+  function tabs(PART_T, ptab, setTab) {
+    $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
+      b.innerHTML = `<span class="n">${i + 1}호</span><span class="m"><b>${L.type} · ${SHORT[w.family] || w.family}</b>${L.type === '캐터필러' && w.family === '대구경' ? '포격형' : ROLE[BY[r.head].type]}</span><span class="s">${X.starsOf(r).toFixed(1)}</span>`;
+      b.onclick = () => { S.cur = i; sel = null; X.bounce({ kind: 'legs' }); X.save(); X.renderAll(); }; $('gTabs').appendChild(b); });
+    $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.onclick = () => setTab(k); $('gPT').appendChild(b); }
+    const tot = S.team.reduce((s, r) => s + X.starsOf(r), 0), c = $('gCap'); c.className = tot > 33 ? 'over' : '';
+    c.innerHTML = `<div>팀 별 합계<b>${tot.toFixed(1)} / 33</b></div><p>${Array.from({ length: 33 }, (_, i) => `<i class="${i + 1 <= tot ? 'a' : i < tot ? 'h' : ''}"></i>`).join('')}</p>`;
+  }
+  function list(ptab) {
+    const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon');
+    if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const o = ps.find(p => !has(p)); sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }
+    const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
+    for (const p of ps) {
+      const on = has(p), s = sel === p.name, c = document.createElement('div'); c.className = 'g-pc' + (on ? ' on' : '') + (s ? ' sel' : ''); c.tabIndex = 0; c.dataset.part = p.name;
+      const at = r.weps.map((w, i) => w.name === p.name ? SLOT_KO[i] : '').filter(Boolean), base = p === cur ? null : ROWS[ptab](cur);
+      let rows = ROWS[ptab](p).map(([k, val, u = ''], i) => { const d = base ? f1(val - base[i][1]) : 0; return `<div class="r">${k}<b>${val}${u}${d ? ` <span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
+      if (s && (!on || ptab === 'weapon')) { const n = clone(r); put(n, p); const l = load(n); rows += `<div class="r">붙이면 하중<b class="${l.over ? 'dn' : ''}">${l.tot} / ${l.load}</b></div>`; }
+      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>${p.star}성</em></h4><div class="ty">${typeOf(p)}</div>${rows}</div>`;
+      const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
+      if (s && ptab === 'weapon') { if (r.weps.length < 4) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, 'eq', () => equip(p)); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2) btn(`${SLOT_KO[i]} 무기와 바꾸기`, 'sw', () => equip(p, i)); }); }
+      else if (s && !on) btn('장착', 'eq', () => equip(p));
+      const pick = () => { if (performance.now() - noClick < 60) return; if (sel !== p.name) { sel = p.name; X.snd('supply.hover'); list(ptab); } };
+      c.onclick = pick; c.onkeydown = e => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pick(); } };
+      c.onpointerdown = e => { if (e.target.tagName === 'BUTTON' || (e.pointerType === 'touch')) return; drag = { id: e.pointerId, p, part: p.part, x: e.clientX, y: e.clientY }; };
+      el.appendChild(c); }
+    det(ptab);
+  }
+  function det(ptab) {   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
+    const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < 4 : r[ptab] !== p.name); if (use) put(n, p); const l = load(n), who = use ? `${p.name}${eul(p.name)} 달면 ` : '지금 기체는 ';
+    if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 속도가 그대로예요.`; return; }
+    const alt = P3.list.filter(q => q.part === 'legs' && q.name !== n.legs).find(q => !load({ ...n, legs: q.name }).over);
+    $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어지고, 움직일 때 다리가 상해요. 그래도 장착할 수 있어요.${alt ? ` ${alt.name}(적재 ${alt.stats.적재})와 함께 쓰면 느려지지 않아요.` : ''}`;
+  }
+  const eul = s => (s.charCodeAt(s.length - 1) - 44032) % 28 ? '을' : '를';
+  function stats() {
+    const r = rec(), l = load(r), L = BY[r.legs], B = BY[r.body], sp = L.stats.속도 * (1 - l.spdCut), cell = (b, k) => `<div><b>${b}</b><small>${k}</small></div>`;
+    $('gStats').innerHTML = `<div class="load${l.over ? ' bad' : ''}"><b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · 속도 -${Math.round(l.spdCut * 100)}%` : `${f1(l.load - l.tot)} 남음`}</small></div>` + cell(`${B.stats.정면_유효_mm}<span>mm</span>`, '바디 정면 장갑') + cell(B.stats.내구도, '바디 내구도') + cell(f1(sp), `속도 · ${sp >= 16 ? '빠름' : sp >= 11 ? '보통' : '느림'}`);
+  }
+  function bottom(ENEMIES, BONUS) {
+    const ks = Object.keys(ENEMIES), clr = S.cleared || 0; $('gEn').innerHTML = '';
+    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); }; $('gEn').appendChild(b); });
+    $('gScout').innerHTML = `<b>정찰</b>${ENEMIES[S.enemy].sub}${S.bonus && BONUS[S.bonus] ? ` · 보급: ${BONUS[S.bonus].t}` : ''}`; $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
+  }
+  addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
+  return { onRobot, frame, tabs, list, stats, bottom };
+}
+
+// ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──
+export const RESULT_CSS = `
+#b3d.slice:has(#b3end.open) .bot,#b3d.slice:has(#b3end.open) .ords,#b3d.slice:has(#b3end.open) .ult,#b3d.slice:has(#b3end.open) #b3tell,#b3d.slice:has(#b3end.open) #b3rnd{visibility:hidden}
+#b3d.slice #b3end{background:radial-gradient(ellipse at 50% 40%,rgba(10,17,26,.8),rgba(5,9,14,.96));align-items:safe center;overflow:auto;color:#e3ecf4}
+#b3end .rs{width:min(1034px,100%);text-align:center}#b3end .rs h3{font:400 54px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:10px;margin-right:-10px}#b3end .rs h3.lose{text-shadow:0 0 24px rgba(255,90,74,.45)}#b3end .rs h3.win{text-shadow:0 0 24px rgba(242,177,52,.4)}
+#b3end .rs .esub{margin:8px 0 0;font-size:14px;color:#8aa0b4}
+.rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px 'Orbit',sans-serif;color:#e3ecf4}
+#b3end .rs .cards{grid-template-columns:repeat(var(--n,3),minmax(0,330px));justify-content:center;gap:18px;margin:20px 0 0}
+#b3end .rs .card{position:relative;padding:0;border:1px solid #2c4a63;border-radius:8px;background:#0f1a27;overflow:hidden;display:flex;flex-direction:column;animation:rsIn .32s ease-out backwards;animation-delay:calc(.12s + var(--i)*.14s)}
+@keyframes rsIn{from{opacity:0;transform:translateY(18px)}}#b3end .rs .card:hover{border-color:#7fe8ff}#b3end .rs .card:focus-visible{outline:2px solid #7fe8ff;outline-offset:2px}
+.rs .im{height:126px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,90,74,.12),rgba(255,90,74,0));border-bottom:1px solid #2c4a63}.rs .im img{height:122px;width:auto;border:0;background:none}.rs .no{position:absolute;left:12px;top:10px;font:13px 'Orbit',sans-serif;color:#ff6a5a}
+.rs .bd{flex:1;display:flex;flex-direction:column;padding:12px 16px 14px}.rs h4{margin:0;font-size:17px;font-weight:600;line-height:1.35;word-break:keep-all}.rs .bd p{flex:1;margin:6px 0 10px;font-size:13px;line-height:1.5;color:#b9cad8;word-break:keep-all}.rs .ev{margin-bottom:10px;font-size:12px;color:#f2b134}
+.rs .fx{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid #2c4a63;border-radius:6px;font-size:13px;font-weight:600}.rs .fx span{font-size:11.5px;font-weight:400;color:#8aa0b4}
+.rs.sup .card{--g:#7fe8ff;border-width:2px;border-color:color-mix(in srgb,var(--g) 60%,#0f1a27);transition:transform .15s,box-shadow .15s}.rs.sup .im{height:138px;border:0;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--g) 30%,transparent),transparent 70%)}
+.rs .ty{position:absolute;right:12px;top:12px;padding:1px 8px;border-radius:3px;background:var(--g);color:#06121a;font-size:11px;font-weight:700}.rs .op{margin:3px 0 10px;font-size:12px;color:var(--g)}
+.rs .st{border:0!important;background:none!important;padding:0!important;display:flex;justify-content:space-between;font-size:13px!important;line-height:23px;color:#b9cad8!important}.rs .st b{font:400 13px/23px 'Orbit','IBM Plex Sans KR',sans-serif;color:#8aa0b4}.rs .st b em{font:inherit;color:#5fd39a}
+.rs .pk{margin-top:auto;min-height:40px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--g);border-radius:6px;font-weight:700;color:var(--g)}.rs kbd{font:400 11px 'Orbit',sans-serif;opacity:.75}.rs .sts{padding-bottom:12px}
+#b3end .rs.sup .card.pick{border-color:var(--g);box-shadow:0 0 0 1px var(--g),0 0 34px color-mix(in srgb,var(--g) 45%,transparent);transform:translateY(-6px)}.rs .card.pick .pk{background:var(--g);color:#06121a}
+#b3end .rs .row{align-items:center;gap:12px;margin-top:20px}#b3end .rs .row button{min-height:50px;margin:0;padding:0 28px;border-radius:6px;font:600 16px 'IBM Plex Sans KR',sans-serif}#b3end .rs .row kbd{margin-left:10px}
+@media (max-width:760px){#b3d.slice #b3end{align-items:flex-start;padding:14px 12px 20px}#b3end .rs h3{font-size:38px}.rs .rsRec{gap:18px}.rs .rsRec b{font-size:18px}#b3end .rs .cards{grid-template-columns:1fr;gap:10px}#b3end .rs .card{flex-direction:row}.rs .im,.rs.sup .im{width:92px;height:auto;flex:none;border:0}.rs .im img{width:88px;height:88px;object-fit:contain}.rs .no{left:8px;top:6px;font-size:11px}.rs .bd{padding:10px 12px}.rs h4{font-size:15px}.rs.sup h4{padding-right:44px}.rs .sts{padding-bottom:8px}#b3end .rs .row button{flex:1;padding:0 10px}.rs kbd{display:none}}
+@media (prefers-reduced-motion:reduce){#b3end .rs .card{animation:none}}`;
+
+export const recHTML = c => `<div class="rsRec"><div><b>${Math.round(c.dealt)}</b>준 피해</div><div><b>${Math.round(c.taken)}</b>받은 피해</div><div><b>${c.cnt} / ${Math.max(c.cnt, c.fore)}</b>카운터 성공</div><div><b>${c.weak}</b>약점 적중</div></div>`;
+export const loseHTML = (sub, rec, cards) => `<div class="rs"><h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
+<div class="cards" style="--n:${cards.length || 1}">${cards.map((c, i) => `<button class="card" data-i="${i}" style="--i:${i}"><div class="no">진 이유 ${i + 1}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.title}</h4><p>${c.tip}</p><div class="ev">${c.ev}</div><div class="fx">${c.go}<span>${c.hint}</span></div></div></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
+<div class="row"><button class="go" data-a="retry">같은 판 다시<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 고치기<kbd>G</kbd></button></div></div>`;
+export const supplyHTML = (sub, next, cards) => `<div class="rs sup"><h3 class="win">보급</h3><div class="esub">${sub}</div>
+<div class="cards">${cards.map((c, i) => `<button class="card" data-b="${c.k}" style="--i:${i};--g:${c.col}"><div class="ty">${c.ty}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.t}</h4><div class="op">${c.d}</div><div class="sts">${c.rows.map(([k, a, b]) => `<div class="st">${k}<b>${a} → <em>${b}</em></b></div>`).join('')}</div><div class="pk">고르기<kbd>${i + 1}</kbd></div></div></button>`).join('')}</div>
+<div class="esub" style="margin-top:16px">지금 우리 팀과 비교한 값이에요 · 보급은 다음 판에만 쓰여요</div>
+<div class="row"><button class="go" data-a="next">${next} 출격<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 손보기<kbd>G</kbd></button></div></div>`;

@@ -8,3 +8,6 @@
 - `build_kit3.py`: 4단계(새 세계관) 68개 조리법. 분위기 반복음, AI 기체, 요괴 보스(`mech()`로 기계 떨림을 섞음), 나라 악기.
 - `sound_map.py`: 데모 배정표 `assets/sounds/sound-map.json`과 `assets/sounds/demo/` 만들기.
 - `demo_lite.py`: 3D 전투 데모 아티팩트용 가벼운 묶음 `assets/sounds-lite/`(키 54개, 효과음 92개, 음악 6곡).
+- `build_kit6.py`: 체험판(2026-12-27)용 25개. 회전식 다총열, 주퇴 복귀, 후폭풍, v0.3 신호, 서울 소품 파괴(SOUND.md 14장).
+- `build_kit5.py`: 체험판 첫인상·새 화면 13개. 출격 버튼, 타이밍 카운터, 약점 찬스, 보급·진 이유 카드(SOUND.md 15장).
+- 같은 이름의 조리법 파일을 새로 만들기 전에 `ls tools/sound/`로 번호가 비었는지 확인할 것(2026-12-22 build_kit4.py를 덮어쓴 일이 있음).

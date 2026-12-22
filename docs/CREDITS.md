@@ -312,11 +312,24 @@
 | 효과음: Concrete Breaks Several Denoised — loganzsound (Freesound https://freesound.org/people/loganzsound/sounds/843339/) | prop_barrier_1, prop_barrier_2 | CC0 |
 | 효과음: Crate Break 4.wav — kevinkace (Freesound https://freesound.org/people/kevinkace/sounds/66780/) | prop_crate_1 | CC0 |
 | 효과음: Wood Crate Destory 1 — Bertsz (Freesound https://freesound.org/people/Bertsz/sounds/500902/) | prop_crate_2 | CC0 |
+| 효과음: UI Button Press Deep — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878235/) | ui_start | CC0 |
+| 효과음: Shine Chime — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/879797/) | ui_start, counter_perfect, supply_pick | CC0 |
+| 효과음: Bass Impact - Ki_01.mp3 — Kievinay (Freesound https://freesound.org/people/Kievinay/sounds/512389/) | counter_perfect, weak_hit | CC0 |
+| 효과음: Hologram Panel Open - Optical Phase — oddwaveaudio (Freesound https://freesound.org/people/oddwaveaudio/sounds/886117/) | weak_chance, supply_cards_in, reason_flip | CC0 |
+| 효과음: snd_fragment_retrieve.wav — gristi (Freesound https://freesound.org/people/gristi/sounds/562196/) | weak_hit | CC0 |
+| 효과음: Hard_Subby_Kick.mp3 — NoirPantalon (Freesound https://freesound.org/people/NoirPantalon/sounds/102130/) | hitstop_heavy | CC0 |
+| 효과음: Playing Card Slide Right — el_boss (Freesound https://freesound.org/people/el_boss/sounds/571581/) | supply_cards_in | CC0 |
+| 효과음: UI Hover Micro Swish — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878248/) | supply_hover | CC0 |
+| 효과음: Select, Granted 06.wav — LilMati (Freesound https://freesound.org/people/LilMati/sounds/523763/) | supply_pick | CC0 |
+| 효과음: Cards.Shuffling.Rapid.Riffling — DavidvanHeerde1 (Freesound https://freesound.org/people/DavidvanHeerde1/sounds/765097/) | supply_reroll | CC0 |
+| 효과음: UI Hover Digital Blip — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878246/) | supply_reroll | CC0 |
+| 효과음: flipCard.wav — Splashdust (Freesound https://freesound.org/people/Splashdust/sounds/84322/) | reason_flip | CC0 |
+| 효과음: Subterranean Deep Sub-Bass Rumble Drop — brktkrgll (Freesound https://freesound.org/people/brktkrgll/sounds/856174/) | defeat_hit | CC0 |
 
 ## 소리에 대해 (2026-12-20 음향팀)
 
-- 소리 파일은 `assets/sounds/`에 있다. 효과음 274개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
-- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, `build_kit4.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
+- 소리 파일은 `assets/sounds/`에 있다. 효과음 287개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
+- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, `build_kit4.py`, `build_kit5.py`, `build_kit6.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
 - `hitstop_thump`, `ult_freeze`, `sig_forecast`는 원본 없이 코드로 직접 만든 소리다.
 - 실제 총기 녹음은 녹음한 총의 이름이 원본 파일 이름에 있을 뿐, 게임 안 무기 이름에는 쓰지 않는다.
 - 유료 효과음 묶음을 사게 되면 이 표에 한 줄씩 더하고, 원본 파일은 공개 저장소나 배포물에 따로 넣지 않는다(게임 안에 섞여 들어가는 것만 허용).

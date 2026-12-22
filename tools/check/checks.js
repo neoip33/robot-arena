@@ -132,6 +132,14 @@ check('3D 데모 전투 v0.3 — 명령 횟수·예고/카운터·성향 칩·�
   for (const s of [3, 17, 29]) { const r = S.run({ ...a, headGrade: 5 }, { ...b, headGrade: 5 }, s * 7919, { ult: true });
     must(['A', 'B'].includes(r.winner), `v0.3 경기 승자 이상: ${r.winner}`); tells += r.events.filter(e => e.type === 'tell').length; couters += r.events.filter(e => e.type === 'counter').length; }
   must(tells > 0, 'v0.3 예고(tell) 이벤트가 한 번도 안 나옴'); must(couters > 0, 'v0.3 카운터(counter) 이벤트가 한 번도 안 나옴');
+  // 7-2 타이밍 판정: 판단 5단계는 PERFECT를 노려 누르고, PERFECT면 약점 찬스(weakChance)가 열리고 찬스 명중(weak chance:true)이 나와야 함
+  { let perf = 0, good = 0, wc = 0, wh = 0, fl = 0;
+    for (let s = 1; s <= 12; s++) { const r = S.run({ ...a, headGrade: 5 }, { ...b, headGrade: 5 }, s * 7919, { ult: true });
+      for (const e of r.events) { if (e.type === 'counter') { must(e.grade === 'perfect' || e.grade === 'good', `카운터 판정 값 이상: ${e.grade}`); e.grade === 'perfect' ? perf++ : good++; }
+        if (e.type === 'weakChance') { wc++; must(e.part && e.dur === 1.5, `약점 찬스 이벤트 이상: ${JSON.stringify(e)}`); }
+        if (e.type === 'weak' && e.chance) wh++;
+        if (e.type === 'forecast') { fl++; must(e.lead >= 0 && e.win > 0, `예고 lead/win 이상: ${JSON.stringify(e)}`); } } }
+    must(perf > 0, `PERFECT 카운터가 한 번도 안 나옴(GOOD ${good})`); must(wc === perf, `약점 찬스 수(${wc})가 PERFECT 수(${perf})와 다름`); must(wh > 0, '약점 찬스 명중이 한 번도 안 나옴'); must(fl > 0, '예고 이벤트 없음'); }
   // 성향 칩: 돌격은 가깝게, 카이팅은 멀게 서는지(선호 거리 계산 확인 — 전투가 끝까지 도는지만 검사)
   for (const chip of ['무기', '하체', '카이팅', '돌격']) { const r = S.run({ ...a, chip }, { ...b, chip: '카이팅' }, 5, { ult: true }); must(['A', 'B'].includes(r.winner), `칩 ${chip} 경기 승자 이상`); }
   // 편중 장착 연사 반동 열기

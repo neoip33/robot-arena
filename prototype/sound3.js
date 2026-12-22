@@ -49,7 +49,7 @@
       const g = S.ctx.createGain(); g.gain.value = (e.vol == null ? 1 : e.vol) * (o.vol == null ? 1 : o.vol) * (o.far ? .6 : 1);
       let node = g; if (S.ctx.createStereoPanner) { const p = S.ctx.createStereoPanner(); p.pan.value = Math.max(-.6, Math.min(.6, o.pan || 0)); g.connect(p); node = p; }
       src.connect(g); node.connect(/^ui\./.test(key) ? S.busU : S.busS);
-      const t = now + (o.delay || 0) + (o.all ? i * (o.gap || 0) : 0); src.start(t);
+      const t = now + (o.delay || 0) + (o.all ? i * (o.gap || 0) : 0); src.start(t, o.offset || 0);
       S.voices.push({ key, src, end: t + b.duration / src.playbackRate.value }); first = first || src;
     });
     return first;
