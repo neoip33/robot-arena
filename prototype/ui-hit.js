@@ -5,7 +5,7 @@
   'use strict';
   if (!window.S2) return;
   const CFG = { vol: .5, big: .55, hover: .16, push: 2.2, shake: 4 };          // 소리 크기(전투보다 작게), 밀림·흔들림(px)
-  const HOT = 'button,.g-pc,select,label.btn,[role=button]', BIG = '#gGo,#gStart,#gAsm,.go,[data-b],[data-a=retry],[data-a=sortie],[data-a=next]';
+  const HOT = 'button,.g-pc,select,label.btn,[role=button]', BIG = '#gGo,#lastGo,#gStart,#gAsm,.go,[data-b],[data-a=retry],[data-a=sortie],[data-a=next]';
   const LOAD = { ap: ['reload.대구경', 1.15], he: ['reload.대구경', .85], emp: ['rot.spinUp', 1.5], acid: ['hit.chem', .9], fire: ['asm.hiss', .8] };   // 탄종마다 다른 장전음
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas'); cv.id = 'uiHit'; cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000;display:none'; document.documentElement.appendChild(cv);
