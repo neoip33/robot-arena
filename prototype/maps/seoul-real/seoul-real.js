@@ -102,7 +102,9 @@ export async function buildSeoulReal(THREE, opt = {}) {
   for (const b of data.bridges) { if (b.w < 4) continue; const l = b.l; for (let i = 0; i < l.length - 1; i++) { const [x0, z0] = l[i], [x1, z1] = l[i + 1], L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ry = -Math.atan2(z1 - z0, x1 - x0);
       if (Math.hypot(cx, cz) > 470) continue;
       box(CH, L, .9, b.w, cx, -.88, cz, toon(0x9a968c), { ry }); box(CH, L, .05, b.w, cx, .0, cz, toon(b.w >= 10 ? 0x34383e : 0xa89a86), { ry });
-      for (const s of [-1, 1]) { const ox = Math.sin(ry) * s * (b.w / 2 - .1), oz = Math.cos(ry) * s * (b.w / 2 - .1); box(CH, L, 1.05, .2, cx + ox, 0, cz + oz, toon(0x7a7468), { ry }); }
+      for (const s of [-1, 1]) { const ox = Math.sin(ry) * s * (b.w / 2 - .1), oz = Math.cos(ry) * s * (b.w / 2 - .1); // 넓힌 도로 위에 걸친 부분은 빼고 세움(안 빼면 옛 다리 난간이 도로를 가로지르는 회색 덩어리로 보임)
+        const n = Math.ceil(L), on = k => { const u = (k + .5) / n - .5; return onRoad(...toStreet(cx + ox + (x1 - x0) * u, cz + oz + (z1 - z0) * u)); };
+        for (let k = 0; k < n;) { if (on(k)) { k++; continue; } let e = k; while (e < n && !on(e)) e++; const u = (k + e) / 2 / n - .5; box(CH, L * (e - k) / n, 1.05, .2, cx + ox + (x1 - x0) * u, 0, cz + oz + (z1 - z0) * u, toon(0x7a7468), { ry }); k = e; } }
       box(CH, 1.2, DEPTH - 1, b.w * .8, cx, -DEPTH, cz, toon(0x7a7468), { ry }); } }
 
   // ── 건물: 실제 자리·높이로 올린 벽(종류별 정면 무늬) + 1층 가게 띠 + 지붕. 재질별로 합쳐 그리기 몇 번 ──

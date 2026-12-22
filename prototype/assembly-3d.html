@@ -218,7 +218,7 @@ body.slice{zoom:var(--uz)}
 #b3pit.open{display:block}#b3d.slice #b3pit{z-index:7}#b3d.slice:has(#b3pit.open) .ords,#b3d.slice:has(#b3pit.open) .ult{visibility:hidden}@media (max-width:760px){#b3d.cinema #ring3 .tx{visibility:hidden}}#b3pit h3{margin:0 0 2px;font:600 18px 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;display:flex;justify-content:space-between;align-items:baseline}#b3pit h3 b{color:#7fe8ff;font-weight:400;font-size:15px}
 #b3pit .sub{color:#9fb6c8;font-size:12px;margin:0 0 10px}#b3pit h4{margin:10px 0 6px;font-size:13px;color:#7fe8ff;font-weight:600}
 #b3pit .row{display:flex;flex-wrap:wrap;gap:6px}#b3pit button{min-height:44px;padding:4px 12px;border:1px solid #2c4a63;border-radius:6px;background:#122031;color:#eef6fc;font:13px 'IBM Plex Sans KR',sans-serif;cursor:pointer;text-align:left}
-#b3pit button:hover,#b3pit button:focus-visible{border-color:#f2b134}#b3pit button small{display:block;color:#9fb6c8;font-size:11px}#b3pit button.go{border-color:#f2b134;color:#f2b134}#b3pit .en{margin-top:10px;font-size:12px;color:#ff8a7a}
+#b3pit button:hover,#b3pit button:focus-visible{border-color:#f2b134}#b3pit button small{display:block;color:#9fb6c8;font-size:11px}#b3pit button.go{border-color:#f2b134;color:#f2b134}#b3pit button.best{display:block;width:100%;margin:4px 0 12px;padding:14px 16px;border-color:#f2b134;background:#f2b134;color:#0c131d;font-size:19px;font-weight:600}#b3pit button.best small{margin-top:3px;font-size:13px;font-weight:400;color:#2b2310}#b3pit button.best i{float:right;font:600 12px 'IBM Plex Sans KR',sans-serif;padding:3px 8px;border:1px solid #0c131d;border-radius:4px}#b3pit details{margin-top:10px}#b3pit summary{min-height:36px;line-height:36px;cursor:pointer;color:#9fb6c8;font-size:13px}#b3pit .en{margin-top:10px;font-size:12px;color:#ff8a7a}
 #b3d .bot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 10px;border-top:1px solid var(--ln)}
 #b3d .bot .side{padding:6px 8px;min-width:0}#b3d .bot h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #b3d .ords{padding:0 10px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mu)}
@@ -2103,30 +2103,42 @@ function repair3(r,k){const mx=maxOf3(r);if(!r.hp)r.hp={...mx};const cur=r.hp[k]
 // 받침에 맞는 조사: jo3('순찰 2','이가') → '순찰 2가', jo3('종지기 포병','으로로') → '종지기 포병으로'
 function jo3(s,p){const c=s.charCodeAt(s.length-1),j=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:({0:21,1:8,3:16,6:1,7:8,8:8})[s.slice(-1)]||0;return s+(p==='이가'?(j?'이':'가'):j&&j!==8?'으로':'로')}
 const legsKo3=s=>s.legsKo||s.legs;   // 화면 글자용 하체 이름(spec.legs는 그리기용이라 4족이 '이족'으로 들어옴)
-function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M.my[M.ia],dead=cur.dead;b.pit={t:PIT_T};
+const PIT_SEEN='robotArena.pitSeen',pitGain3=(mx,hp,k)=>{const c=hp[k]??mx[k];return 100*(mx[k]-c)*(c<=0?SIM.C.repair.broken:SIM.C.repair.ratio)/mx[k]};   // 수리로 오르는 %p
+// 정비 추천 하나(2탄): 쓰러졌거나 바디가 35% 아래면 가장 성한 기체로 교체, 아니면 가장 값진 수리(바디 먼저), 고칠 곳이 5%p도 안 되면 그대로
+function pitBest3(cur,dead,swaps){const left=r=>{const mx=maxOf3(r),hp=r.hp||mx,p=k=>Math.max(0,hp[k]??mx[k])/mx[k],g=['weapon','weapon2'].filter(k=>mx[k]>0);return{body:p('body'),all:p('body')*.5+p('legs')*.2+g.reduce((s,k)=>s+p(k),0)/(g.length||1)*.3}};
+ const me=left(cur),top=swaps.map(([r,i])=>({r,i,v:left(r)})).sort((a,b)=>b.v.all-a.v.all)[0],pct=v=>Math.round(v*100);
+ if(top&&(dead||me.body<.35&&top.v.all>me.all+.15))return{k:'s'+top.i,t:`${top.r.name} 출격`,why:dead?`바로 싸울 수 있어요. 바디 ${pct(top.v.body)}%`:`${cur.name} 바디가 ${pct(me.body)}%뿐이에요. ${top.r.name} 바디는 ${pct(top.v.body)}%예요`};
+ if(dead)return null;const mx=maxOf3(cur),hp=cur.hp||mx,W={body:1.5,weapon:1.1,weapon2:1.1};
+ const fix=PIT_PARTS.filter(([k])=>mx[k]>0).map(([k,n])=>({k,n,g:pitGain3(mx,hp,k)})).filter(x=>x.g>=5).sort((a,b)=>b.g*(W[b.k]||1)-a.g*(W[a.k]||1))[0];
+ if(fix){const c=Math.max(0,hp[fix.k]??mx[fix.k])/mx[fix.k];return{k:'r'+fix.k,t:`${fix.n} 수리 ${pct(c)}% → ${Math.round(c*100+fix.g)}%`,why:`${cur.name}에서 고치면 가장 도움이 되는 곳이에요`}}
+ return{k:'keep',t:'그대로 계속',why:`${cur.name} 상태가 좋아요. 고칠 곳이 거의 없어요`}}
+function pit3(){const b=B3,M=b.M,el=document.getElementById('b3pit');const cur=M.my[M.ia],dead=cur.dead;const easy=!!window.S2,first=easy&&!localStorage.getItem(PIT_SEEN);b.pit={t:first?Infinity:PIT_T};   // 처음 한 번은 시간 제한 없이
  // 상대 AI 정비: 쓰러졌으면 다음 기체, 바디 35% 아래면 더 성한 기체로 교체, 아니면 가장 많이 잃은 부위 수리
  const e=M.en[M.ib];let enTxt='';if(e.dead){M.ib=M.en.findIndex(r=>!r.dead);enTxt=`상대: ${M.en[M.ib].name} 출격`}else{const mx=maxOf3(e),hp=e.hp||mx,ratio=hp.body/mx.body;const alt=M.en.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ib).sort((x,y)=>{const a=(x[0].hp||maxOf3(x[0])),c=(y[0].hp||maxOf3(y[0]));return c.body/maxOf3(y[0]).body-a.body/maxOf3(x[0]).body})[0];
   if(ratio<.35&&alt){M.ib=alt[1];enTxt=`상대: ${jo3(alt[0].name,'으로로')} 교체`}else{let bk=null,bl=0;for(const[k]of PIT_PARTS){if(mx[k]==null||!mx[k])continue;const l=(mx[k]-(hp[k]??mx[k]))/mx[k];if(l>bl){bl=l;bk=k}}if(bk){const a=repair3(e,bk);enTxt=`상대: ${e.name} ${PIT_PARTS.find(p=>p[0]===bk)[1]} 수리 +${Math.round(a)}`}else enTxt='상대: 그대로 계속'}}
  const pc=(r,k)=>{const mx=maxOf3(r),hp=r.hp||mx;return Math.round(100*Math.max(0,hp[k]??mx[k])/mx[k])};
  const swaps=M.my.map((r,i)=>[r,i]).filter(([r,i])=>!r.dead&&i!==M.ia);
- let h=`<h3>정비 <b id="b3pitT">${PIT_T}초</b></h3><p class="sub">${dead?`${jo3(cur.name,'이가')} 쓰러졌어요. 다음에 나갈 기체를 골라 주세요.`:(b.S.A.dead||b.S.B.dead?'':`${SIM.C.maxT}초가 지나 승부 없이 끝났어요. `)+'교체나 수리 중 하나만 고를 수 있어요. 파손은 경기 끝까지 남아요.'}</p>`;
- if(swaps.length){h+=`<h4>교체</h4><div class="row">`+swaps.map(([r,i])=>`<button data-pit="s${i}">${r.name} 출격<small>바디 ${pc(r,'body')}% · 하체 ${pc(r,'legs')}% · ${legsKo3(r.spec)}·${r.spec.body}</small></button>`).join('')+`</div>`}
- if(!dead){const mx=maxOf3(cur),hp=cur.hp||mx;const opts=PIT_PARTS.filter(([k])=>mx[k]>0&&(hp[k]??mx[k])<mx[k]-.5);
-  h+=`<h4>수리 · ${cur.name}</h4><div class="row">`+(opts.length?opts.map(([k,n])=>{const c=hp[k]??mx[k],add=(mx[k]-c)*(c<=0?SIM.C.repair.broken:SIM.C.repair.ratio);return`<button data-pit="r${k}">${n} ${Math.round(100*Math.max(0,c)/mx[k])}% → ${Math.round(100*(Math.max(0,c)+add)/mx[k])}%<small>${c<=0?'완전히 부서짐: 20%만 회복':'잃은 내구도의 40% 회복'}</small></button>`}).join(''):'<span class="sub">고칠 곳이 없어요.</span>')+`</div>`;
-  h+=`<div class="row" style="margin-top:10px"><button class="go" data-pit="keep">그대로 계속</button></div>`}
+ let h=`<h3>정비 <b id="b3pitT">${first?'천천히 고르세요':PIT_T+'초'}</b></h3><p class="sub">${dead?`${jo3(cur.name,'이가')} 쓰러졌어요. 다음에 나갈 기체를 골라 주세요.`:(b.S.A.dead||b.S.B.dead?'':`${SIM.C.maxT}초가 지나 승부 없이 끝났어요. `)+'교체나 수리 중 하나만 고를 수 있어요. 파손은 경기 끝까지 남아요.'}</p>`;
+ const best=easy?pitBest3(cur,dead,swaps):null;if(best)h+=`<button class="best" data-pit="${best.k}"><i>추천</i>${best.t}<small>${best.why}</small></button>`;const rest=swaps.filter(([,i])=>!best||best.k!=='s'+i);
+ if(rest.length){h+=`<h4>${best&&best.k[0]==='s'?'다른 기체로 교체':'교체'}</h4><div class="row">`+rest.map(([r,i])=>`<button data-pit="s${i}">${r.name} 출격<small>바디 ${pc(r,'body')}% · 하체 ${pc(r,'legs')}% · ${legsKo3(r.spec)}·${r.spec.body}</small></button>`).join('')+`</div>`}
+ if(!dead){const mx=maxOf3(cur),hp=cur.hp||mx;const opts=PIT_PARTS.filter(([k])=>mx[k]>0&&(hp[k]??mx[k])<mx[k]-.5&&(!easy||pitGain3(mx,hp,k)>=5&&best.k!=='r'+k));
+  if(opts.length||!easy)h+=`<h4>${best&&best.k[0]==='r'?'다른 곳 수리':'수리'} · ${cur.name}</h4><div class="row">`+(opts.length?opts.map(([k,n])=>{const c=hp[k]??mx[k],add=(mx[k]-c)*(c<=0?SIM.C.repair.broken:SIM.C.repair.ratio);return`<button data-pit="r${k}">${n} ${Math.round(100*Math.max(0,c)/mx[k])}% → ${Math.round(100*(Math.max(0,c)+add)/mx[k])}%<small>${c<=0?'완전히 부서짐: 20%만 회복':'잃은 내구도의 40% 회복'}</small></button>`}).join(''):'<span class="sub">고칠 곳이 없어요.</span>')+`</div>`;
+  if(!best||best.k!=='keep')h+=`<div class="row" style="margin-top:10px"><button class="go" data-pit="keep">그대로 계속</button></div>`}
  // v0.3 수 싸움: 상대 다음 기체를 보고 탄종·교전 거리를 공짜로 바꿈(교체·수리와 따로)
  const en=M.en[M.ib],eb=en.build||{},T=M.tac||(M.tac={ammo:null,dist:null});
  h+=`<h4>상대 다음 기체 · ${en.name}</h4><p class="sub">${legsKo3(en.spec)} · ${en.spec.body} · ${(eb.weapons||[]).map(w=>(SIM.C.weapons[w.key]||{}).name||w.key).concat(eb.shield?['팔 방패']:[]).join(' + ')} · 정면 장갑 ${Math.round((eb.bodyStat&&eb.bodyStat.armor)||(SIM.C.bodies[eb.body]||{}).armor||0)}mm</p>`;
+ if(easy)h+=`<details${T.ammo||T.dist&&T.dist!==1?' open':''}><summary>탄종·거리 바꾸기 (공짜, 안 해도 돼요)</summary>`;
  h+=`<h4>탄종 전환 <small class="sub">(공짜)</small></h4><div class="row tac">${[['','그대로'],['AP','철갑 계열(두꺼운 장갑)'],['HE','고폭탄(얇은 장갑·하체·무기)']].map(([k,n])=>`<button data-tac="ammo:${k}" class="${(T.ammo||'')===k?'on':''}">${n}</button>`).join('')}</div>`;
  h+=`<h4>기본 교전 거리 <small class="sub">(공짜)</small></h4><div class="row tac">${[[.6,'가까이'],[1,'기본'],[1.4,'멀리']].map(([k,n])=>`<button data-tac="dist:${k}" class="${(T.dist||1)==k?'on':''}">${n}</button>`).join('')}</div>`;
+ if(easy)h+='</details>';
  h+=`<div class="en">${enTxt}</div>`;el.innerHTML=h;el.classList.add('open');SND.play('ui.open');
  el.querySelectorAll('[data-tac]').forEach(x=>x.onclick=()=>{const[k,v]=x.dataset.tac.split(':');T[k]=k==='dist'?+v:v||null;SND.play('ui.click');x.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))});
  el.querySelectorAll('[data-pit]').forEach(x=>x.onclick=()=>pitPick3(x.dataset.pit));const f=el.querySelector('button');if(f)f.focus({preventScroll:true})}
-function pitPick3(v){const b=B3;if(!b||!b.pit||b.pit.wipe)return;let how='그대로 계속';const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');SND.play('ui.click');
+function pitPick3(v){const b=B3;if(!b||!b.pit||b.pit.wipe)return;let how='그대로 계속';const M=b.M,el=document.getElementById('b3pit');el.classList.remove('open');SND.play('ui.click');if(window.S2)try{localStorage.setItem(PIT_SEEN,'1')}catch(e){}
  if(v&&v[0]==='s'){M.ia=+v.slice(1);how='교체 완료'}else if(v&&v[0]==='r'){const k=v.slice(1),a=repair3(M.my[M.ia],k);toast3(`${M.my[M.ia].name} ${PIT_PARTS.find(p=>p[0]===k)[1]} 수리 +${Math.round(a)}`);how='수리 완료'}
  const go=()=>{if(B3!==b)return;b.pit=null;nextRound3()};
  if(LASTPRE&&LASTPRE.slice&&window.CUT3&&CUT3.wipe){b.pit={t:9,wipe:true};CUT3.wipe(how,`${M.my[M.ia].name} 출격 · 상대 ${M.en[M.ib].name}`,go)}else go()}   // 문이 닫힌 사이에 바꿔 뚝 끊겨 보이지 않게
-function pitTick3(dt){const b=B3;if(!b.pit||b.pit.wipe)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
+function pitTick3(dt){const b=B3;if(!b.pit||b.pit.wipe||b.pit.t===Infinity)return;b.pit.t-=dt;const el=document.getElementById('b3pitT');if(el)el.textContent=Math.max(0,Math.ceil(b.pit.t))+'초';if(b.pit.t<=0)pitPick3(b.M.my[b.M.ia].dead?'s'+b.M.my.findIndex(r=>!r.dead):'keep')}
 function nextRound3(){const M=B3.M;if(M.my[M.ia].dead)M.ia=M.my.findIndex(r=>!r.dead);if(M.en[M.ib].dead)M.ib=M.en.findIndex(r=>!r.dead);startRound3()}
 // 라운드가 끝나면: 쓰러진 쪽을 파괴(또는 전멸) 연출에 넣고, 끝나면 자동 정비 후 다음 라운드
 function roundOver3(){const b=B3,M=b.M,S=b.S;tell3(null);for(const c of S.covers)M.coverHp[c.id]=c.hp;const a=M.my[M.ia],e=M.en[M.ib];a.hp={...S.A.hp};e.hp={...S.B.hp};if(S.A.dead)a.dead=true;if(S.B.dead)e.dead=true;
