@@ -91,7 +91,7 @@ window.MOVE3={CFG,
  /* FEEL3.pose에서: pose3가 정한 자세 위에 덧붙임 */
  pose(R,dt){const b=window.__B3?window.__B3():null;if(!ready(b))return;const w=b.R.A===R?'A':'B',B=b.S[w];if(!B)return;
   const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null});
-  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;return}
+  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){if(window.ENTRY3)ENTRY3.pose(R);if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;return}
   const lean=V(0,0,0),k=R.spec.legs;
   if(k==='이족'){if(B.drag||B.hp.legs<=0)drag(R,B,m,dt,lean);else biped(R,B,m,dt,lean)}
   else if(k==='캐터필러')track(R,B,m,dt,lean);
