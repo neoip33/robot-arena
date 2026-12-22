@@ -1,0 +1,102 @@
+/* 새 전투 조작(?slice=1&aim=1): 상대 부위의 원을 누르고 → 느려진 동안 탄종을 고른다 (윤호 지시문 2026-12-22 21:41).
+   이 파일은 체험판 흐름 쪽만 맡음: 옛 조작(전술 명령·포착 배너·궁극기) 숨기기, 안내 문구, Space 배속, 진 이유·이긴 이유, 조립 화면 탄종 줄.
+   원·슬로우·탄종 선택은 2팀 파일, 탄종 수치는 battle-sim.js(SIM.C.aim). 문구는 모두 이 파일 위쪽 TXT에 모아 둠 */
+export const AIM = !!window.AIM;
+
+export const TXT = {
+  help: ['정비감독님, 기체 셋이 출격 대기 중이에요. 추천 조립이 끼워져 있어 <b>바로 나가도 돼요.</b>', '부품 카드를 기체에 끌어 붙이면 바뀌어요. <b>하중 막대가 빨개지면</b> 다리가 버티지 못해요.', '전투 중 상대에게 <b>원이 뜨면</b>, 눌러서 <b>탄을 골라</b> 쏘세요.'],
+  tip: { ring: '빛나는 <b>원</b>을 누르세요', slow: '어떤 탄을 쏠까요? 부위마다 <b>잘 듣는 탄</b>이 달라요', ap: '뚫었어요! 두꺼운 장갑엔 <b>철갑탄</b>', he: '떼어 냈어요! 얇은 부위엔 <b>고폭탄</b>', emp: '멈췄어요! 머리엔 <b>전기탄</b>', bounce: '튕겼어요. 이 부위엔 <b>다른 탄</b>을 골라 보세요',
+    판2: '새 탄: <b>부식탄</b>. 두꺼운 정면을 녹여요', 판3: '새 탄: <b>화염탄</b>. 연사가 빠른 상대를 늦춰요' },
+  /* 정찰: '머리 장갑이 벗겨짐' 같은 낡음 문구는 계산이 들어온 뒤 켬(기획 2팀 aim-cards.json) */
+  scout: { 판1: ['낡은 순찰 기체 셋입니다.', ['무기가 하나뿐입니다', '무기가 하나뿐입니다', '포가 무거워 느립니다']], 판2: ['셋 다 캐터필러입니다. 정면이 두껍습니다.', ['포 하나에 기댑니다', '무기가 둘입니다', '포가 둘이라 느립니다']], 판3: ['어둑시니가 직접 나옵니다.', ['탄을 쉬지 않고 쏟아냅니다', '빠르게 옆으로 돕니다', '판단이 가장 빠른 머리입니다']] },
+  /* 옛 진 이유 카드의 조언을 새 조작 말로 바꾼 것: [카드 제목에 든 말, 조언] */
+  tips: [['튕겼', '정면 92mm는 다총열로 뚫기 어려워요. 대구경 포를 달거나 원을 눌러 철갑탄으로 쏘세요.'], ['옆·뒤를', '옆은 27mm, 뒤는 18mm예요. 상대 다리를 먼저 부수거나 빠른 이족으로 맞추세요.'], ['내 장갑을 뚫', '대구경 포는 정면도 뚫어요. 고폭탄으로 상대 포부터 떼어 내세요.'], ['머리가 고장', '장갑형 머리(28mm)는 렌즈형(23mm)보다 잘 버텨요.'], ['재장전', '반대쪽에 무기를 하나 더 달면 재장전 동안에도 쏴요.'], ['통제 장치', '머리가 없으면 거의 못 맞혀요. 장갑형 머리로 바꿔 보세요.'], ['못 피했', '대구경 탄은 빨라서 피하기 어려워요. 다총열 탄은 이족이 더 잘 피해요.']],
+  lose: {
+    none: ['약점 원을 한 번도 안 눌렀어요', '상대에게 뜬 원을 누르면 느려져요. 그때 탄을 골라 쏘세요.', '원 누르기', '이번 판: 골라 쏜 탄 0발'],
+    bounce: ['골라 쏜 {n}발 중 {m}발이 튕겼어요', '{t}', '탄종 바꾸기', '많이 튕긴 탄: {k}'],
+    left: ['고를 탄을 {n}발 남기고 쓰러졌어요', '탄은 다음 기체에서 다시 차요. 아끼지 말고 쓰세요.', '더 자주 쏘기', '골라 쏜 탄 {m}발'] },
+  bounceTip: { ap: '다총열 철갑탄은 멀면 정면에 튕겨요. 붙어서 쏘거나 대구경 포를 달아 보세요.', he: '고폭탄은 두꺼운 곳에 안 통해요. 무기를 노리세요.', emp: '전기탄은 머리에 쏴야 멈춰요.', 그밖: '부위마다 잘 듣는 탄이 달라요. 다른 탄을 골라 보세요.' },
+  win: { combo: '부식탄으로 녹인 장갑을 철갑탄으로 {n}번 뚫었어요.', blast: '고폭탄으로 상대 부품을 {n}번 떼어 냈어요.', shock: '전기탄으로 상대 머리를 {n}번 멈춰 세웠어요.', heat: '화염탄으로 상대를 {n}초 동안 과열시켰어요.', all: '골라 쏜 {n}발 중 {m}발이 제대로 통했어요.' } };
+/* 판마다 주는 탄종(기획 2팀 표). &ammo=all 이거나 판3을 이긴 뒤에는 모두 */
+const KIT = { 판1: ['ap', 'he', 'emp'], 판2: ['ap', 'he', 'emp', 'acid'], 판3: ['ap', 'he', 'emp', 'acid', 'fire'] };
+export const kitOf = (stage, cleared) => /[?&]ammo=all/.test(location.search) || cleared >= 3 ? KIT.판3 : KIT[stage] || KIT.판3;
+const fill = (t, o) => t.replace(/\{(\w)\}/g, (m, k) => o[k]);
+const nameOf = k => { const SIM = RA.SIM, a = SIM.C.aim && SIM.C.aim.ammo[k]; return a ? a.name : '조준탄'; };
+
+export const AIM_CSS = `
+#b3d.aim .ords,#b3d.aim #b3tell,#b3d.aim #b3ult{display:none!important}
+#aimTip{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:6;padding:9px 18px;border:1px solid #f2b134;border-radius:6px;background:rgba(12,19,29,.92);color:#e3ecf4;font:600 16px/1.45 'IBM Plex Sans KR',sans-serif;text-align:center;word-break:keep-all;pointer-events:none;animation:aimTip .3s ease-out}#aimTip b{color:#f2b134}@keyframes aimTip{from{opacity:0}}
+#b3d.cinema #aimTip,#b3d:has(#b3pit.open) #aimTip,#b3d:has(#b3end.open) #aimTip{visibility:hidden}
+#gAmmo{position:absolute;right:16px;top:14px;z-index:3;width:210px;padding:10px 12px;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,19,29,.88);color:#e3ecf4;font:13px/1.4 'IBM Plex Sans KR',sans-serif;pointer-events:none}#gAmmo h5{margin:0 0 6px;font:600 13px 'IBM Plex Sans KR',sans-serif;color:#7fe8ff}#gAmmo div{display:grid;grid-template-columns:18px 1fr auto;gap:6px;padding:2px 0}#gAmmo kbd{font:400 12px 'Orbit',sans-serif;color:#8aa0b4}#gAmmo em{font:400 13px 'Orbit',sans-serif;color:#f2b134}
+@media (max-width:760px){#aimTip{top:62px;width:max-content;max-width:calc(100% - 40px);font-size:14px;padding:7px 12px}#gAmmo{right:8px;top:8px;width:auto;padding:6px 8px;font-size:11.5px}#gAmmo h5{font-size:11.5px;margin:0 0 2px}#gAmmo kbd{display:none}#gAmmo div{grid-template-columns:1fr auto;padding:0}}`;
+
+/* 라운드 기록 모으기. 상대 AI도 조준 사격을 하므로 내 것만: shot.who='A'(쏜 쪽), ammoFx.who='B'(맞은 쪽) */
+export const newAim = () => ({ n: 0, bounce: 0, byB: {}, combo: 0, blast: 0, shock: 0, heat: 0, left: 0, most: 0 });
+export function tallyAim(W, S) {
+  const melted = {};
+  for (const e of S.events) {
+    if (e.type === 'shot' && e.aim && e.who === 'A') W.n++;
+    if (e.type !== 'ammoFx' || e.who !== 'B') continue;
+    if (e.fx === 'bounce') { W.bounce++; W.byB[e.ammo] = (W.byB[e.ammo] || 0) + 1; }
+    else if (e.fx === 'melt') melted[e.part] = 1;
+    else if (e.fx === 'pierce') { if (melted[e.part]) W.combo++; }
+    else if (e.fx === 'heat') W.heat += e.dur || 0;
+    else W[e.fx] = (W[e.fx] || 0) + 1;
+  }
+  if (S.aim && S.A.dead && RA.SIM.aimAmmo) for (const a of RA.SIM.aimAmmo(S, 'A')) { W.left += a.left; W.most += a.max; }
+  return W;
+}
+const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+/* 이긴 이유 한 줄: 위에서부터 조건이 맞는 첫 줄. 없으면 '' (옛 표가 대신 고름) */
+export function aimWin(W) {
+  const w = TXT.win, ok = W.n - W.bounce;
+  if (W.combo >= 2) return fill(w.combo, { n: W.combo });
+  if (W.blast >= 2) return fill(w.blast, { n: W.blast });
+  if (W.shock >= 2) return fill(w.shock, { n: W.shock });
+  if (W.heat >= 6) return fill(w.heat, { n: Math.round(W.heat) });
+  return W.n >= 4 && ok / W.n >= .7 ? fill(w.all, { n: W.n, m: ok }) : '';
+}
+/* 진 이유 카드 한 장(없으면 null): 안 누름 → 튕김 → 탄을 반 넘게 남김 */
+export function aimLose(W) {
+  const card = (k, o) => { const [title, tip, hint, ev] = TXT.lose[k].map(t => fill(t, o)); return { slot: 'aim', title, tip, hint, ev }; };
+  if (!W.n) return card('none', {});
+  if (W.bounce >= 2 && W.bounce / W.n >= .5) { const k = top(W.byB)[0]; return card('bounce', { n: W.n, m: W.bounce, k: nameOf(k), t: TXT.bounceTip[k] || TXT.bounceTip.그밖 }); }
+  if (W.left > W.most / 2) return card('left', { n: W.left, m: W.n });
+  return null;
+}
+/* 옛 명령·예고를 말하는 조언을 새 조작 말로 바꿈 */
+const SWAP = [[/, 예고가 뜨면 긴급 회피로 떨어지세요/, ' 덜 맞아 보세요'], [/긴급 회피를 예고에 맞춰 쓰거나 /, ''], [/, 약점이 열렸을 때 쏘게 전진 압박을 써 보세요/, ' 원을 더 자주 노려 보세요'], [/성향과 긴급 회피로/, '성향으로'], [/초 동안 예고를 못 봤어요/, '초 동안 둔해졌어요'], [/예고가 뜨면 테두리가 겹치는 순간 추천 버튼을 눌러 끊으세요\./, '상대에게 원이 뜨면 바로 누르고 탄을 고르세요.']];
+export const plain = t => SWAP.reduce((s, [a, b]) => s.replace(a, b), t);
+
+/* 조립 화면: 내가 가진 조준 탄종과 발수 */
+export function ammoBox(build, kit) {
+  const SIM = RA.SIM; if (!SIM.C.aim) return; let d = document.getElementById('gAmmo');
+  if (!d) { d = document.createElement('div'); d.id = 'gAmmo'; document.querySelector('.g-view').appendChild(d); }
+  const L = SIM.aimAmmo(SIM.create(build, build, 1, { aim: true, ult: false, aimKit: kit }), 'A').filter(a => kit.includes(a.k));
+  d.innerHTML = '<h5>조준 탄종</h5>' + L.map((a, i) => `<div><kbd>${i + 1}</kbd>${a.name}<em>${a.max}발</em></div>`).join('');
+}
+
+/* 전투 중 첫 안내: 그 일이 처음 일어날 때 한 번씩만, 전투는 멈추지 않음 */
+const told = {}; let S0 = null, ev = 0, now = null;   // now = [열쇠, 끝나는 시각]
+function tipTick() {
+  const b = window.RA && RA.B3, S = b && b.S, el = document.getElementById('aimTip');
+  if (!S || !S.aim || S.over) { if (el) el.remove(); return; }
+  const say = (k, ms) => { if (told[k] || !TXT.tip[k]) return; told[k] = 1; now = [k, performance.now() + ms]; };
+  if (S !== S0) { S0 = S; ev = 0; now = null; }
+  if (b.cine) return;
+  const st = window.__aimStage; if (st !== '판1') say(st, 3500);
+  if (!now && !told.slow && S.time > 1) say('ring', 12000);
+  if (window.AIM3 && AIM3.slow) { if (now && now[0] === 'ring') now = null; say('slow', 4000); }
+  for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'ammoFx' && e.who === 'B') say(e.fx === 'bounce' ? 'bounce' : e.ammo, 2600); }
+  if (now && performance.now() > now[1]) now = null;
+  if (!now) { if (el) el.remove(); return; }
+  if (el && el.dataset.k === now[0]) return;
+  const d = el || Object.assign(document.createElement('div'), { id: 'aimTip' }); d.dataset.k = now[0]; d.innerHTML = TXT.tip[now[0]]; if (!el) document.getElementById('b3stage').appendChild(d);
+}
+if (AIM) {
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: AIM_CSS }));
+  setInterval(tipTick, 120);
+  // Space = ×1/×2. 슬로우 중에는 2팀 파일이 취소로 씀. 연출 중에는 원래대로 건너뛰기
+  addEventListener('keydown', e => { const b = window.RA && RA.B3; if (e.code !== 'Space' || e.repeat || !b || b.cine || b.pit || b.result || document.getElementById('b3quit') || (window.AIM3 && AIM3.slow)) return;
+    e.preventDefault(); const on = document.querySelector('[data-s3].on'); document.querySelector(`[data-s3="${on && on.dataset.s3 === '2' ? 1 : 2}"]`).click(); });
+}

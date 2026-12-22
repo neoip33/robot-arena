@@ -27,4 +27,4 @@ const WHY = [
   ['기본', w => w.hits > 0 && pc(w.pens, w.hits) > pc(w.ePens, w.eHits), w => `관통 ${pc(w.pens, w.hits)}%, 받은 관통 ${pc(w.ePens, w.eHits)}%로 화력 싸움에서 앞섰어요.`],
   ['관통탄 수', w => w.pens > w.ePens, w => `관통탄 ${w.pens}발을 넣어, 받은 ${w.ePens}발보다 더 많이 뚫었어요.`],
   ['먼저 멈춤', w => w.pens > 0, w => `관통탄 ${w.pens}발로 상대를 먼저 멈춰 세웠어요.`]];
-export function pickWhy(W, m) { const r = WHY.find(x => x[1](W)); return r ? r[2](W, m) : ''; }
+export function pickWhy(W, m) { const r = WHY.find(x => !(window.AIM && /반격|약점|궁극기/.test(x[0])) && x[1](W)); return r ? r[2](W, m) : ''; }
