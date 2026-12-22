@@ -36,7 +36,7 @@ const PAGES = [
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
-  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [230] },
+  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -148,9 +148,17 @@ async function sliceCheck(page, errs) {
   console.log(`      체험판: 부품 ${r.list}종(기준만), 결합 ${r.sock.map(s => s.name + ' ' + s.d).join(' / ')}`);
 }
 
-// 검사 기계는 그래픽카드가 없어 그리기가 시간의 대부분임 → 그리는 점 수만 줄임. 전투 계산·버튼·글자 배치는 그대로.
-// 사진을 찍을 때는 원래 선명도(1)로 되돌림
-const drawRatio = (page, r) => page.evaluate(r => { const b = window.RA && RA.B3; if (!b || !b.ren || b.ren.getPixelRatio() === r) return; b.ren.setPixelRatio(r); dispatchEvent(new Event('resize')); }, r).catch(() => {});
+// 검사 기계는 그래픽카드가 없어 그리기가 시간의 대부분임 → 전투 화면을 작게, 네 장에 한 장만 그림.
+// 전투 계산·버튼·글자 배치는 매번 그대로 돌고, 사진을 찍을 때는 원래대로(1, 매번) 되돌림
+const drawRatio = (page, r) => page.evaluate(r => {
+  const ren = window.RA && RA.B3 && RA.B3.ren; if (!ren) return;
+  if (!ren.__every) {
+    let n = 0; const draw = ren.render, tick = () => { n++; requestAnimationFrame(tick); }; tick();
+    ren.render = function (...a) { if (n % ren.__every === 0) return draw.apply(this, a); };
+  }
+  ren.__every = r < 1 ? 4 : 1;
+  if (ren.getPixelRatio() !== r) { ren.setPixelRatio(r); dispatchEvent(new Event('resize')); }
+}, r).catch(() => {});
 async function battleShot(page, name) {
   await drawRatio(page, 1); await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(OUT, name), timeout: 60000 }).catch(() => {});   // 사진은 참고용
@@ -189,6 +197,9 @@ async function sliceFlow(page, errs) {
       if (!(await page.locator('#gGhost').count())) errs.push('체험판 끌어 붙이기: 끄는 동안 부품 그림이 안 따라옴');
       await page.mouse.up();
       if (!(await page.waitForFunction(b => JSON.stringify(__blueprint.get().weapons) !== b, before, { timeout: 20000 }).then(() => true, () => false))) errs.push('체험판 끌어 붙이기: 놓아도 무기가 안 붙음');
+      // 싸움은 처음 주는 추천 기체 그대로(방금 붙인 포를 두면 과적 기체로 싸우게 됨)
+      await page.evaluate(w => __blueprint.set({ ...__blueprint.get(), weapons: JSON.parse(w) }), before);
+      if (!(await page.waitForFunction(b => JSON.stringify(__blueprint.get().weapons) === b, before, { timeout: 20000 }).then(() => true, () => false))) errs.push('체험판: 설계도로 무기를 되돌리지 못함');
     }
   }
   await page.screenshot({ path: path.join(OUT, 'slice-2-garage.png'), timeout: 60000 }).catch(() => {});
