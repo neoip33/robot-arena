@@ -139,7 +139,7 @@ function coolTick(R,dt){if(R.fLast==null)return;const idle=F.b.t-R.fLast;if(idle
 /* ═════ 공개 함수 ═════ */
 window.FEEL3={CFG,
  /* 발사(muzzleFx 맨 앞에서): 연기·먼지·반동 */
- shot(R,e,mz){const b=window.__B3?window.__B3():null;if(!ready(b))return;if(e.kind==='대구경'){heavyFire(R,mz);snd('recoil.대구경',{pan:pan(e.who),delay:.32})}else if(e.kind==='소구경')lightFire(R,mz,rotary(R))},
+ shot(R,e,mz){const b=window.__B3?window.__B3():null;if(!ready(b))return;if(e.kind==='대구경'){heavyFire(R,mz);snd('recoil.대구경',{pan:pan(e.who),delay:.35})}else if(e.kind==='소구경')lightFire(R,mz,rotary(R))},
  /* 회전식이고 반복 소리가 있으면 한 발씩 나는 소리를 끔 */
  quietShot(R,e){return e.kind==='소구경'&&rotary(R)&&sndOK('rot.fire.loop')},
  hit(f){if(F)onHit(f)},
