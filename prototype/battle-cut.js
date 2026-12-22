@@ -21,9 +21,20 @@
 #cut3 .cutLow{align-self:end;margin-bottom:11%}
 #cut3 .cutEnd.cutLow{margin-bottom:5%}
 #cut3 .cutEnd b{font-size:112px;letter-spacing:.12em;text-indent:.12em}
+#cut3 .cutSide{place-self:end stretch;text-align:left;padding:60px 40px 74px 84px;margin:0}
+#cut3 .cutSide::before{border:0;background:linear-gradient(90deg,rgba(6,10,16,.88),rgba(6,10,16,.5) 40%,rgba(6,10,16,0) 68%);-webkit-mask:linear-gradient(0deg,#000 60%,transparent);mask:linear-gradient(0deg,#000 60%,transparent)}
+#cut3 .cutSide::after{content:'';position:absolute;left:62px;top:66px;bottom:78px;width:3px;background:var(--c);animation:cutSub .2s both}
+#cut3 .cutSide b{font-size:58px;letter-spacing:0;color:#fff}#cut3 .cutSide small em{font-style:normal;color:#f2b134}
+#cut3 .cutPips{position:absolute;right:56px;bottom:84px;text-align:right;font:500 14px 'IBM Plex Sans KR',sans-serif;color:#a9bccb}
+#cut3 .cutPips div{display:flex;gap:12px;justify-content:flex-end;margin-bottom:12px}#cut3 .cutPips i{width:18px;height:18px;border-radius:3px;transform:rotate(45deg);background:var(--c)}
+#cut3 .cutPips i.cutGone{opacity:.18}#cut3 .cutPips i.cutNow{animation:cutPip .5s .3s ease-in both}
+#cut3 .cutWin b{font-size:72px}#cut3 .cutWin .cutPre{display:block;position:relative;margin-bottom:8px;font:400 22px 'Orbit','IBM Plex Sans KR',sans-serif;color:var(--c)}
+#cut3 .cutHp{position:relative;display:flex;gap:24px;margin-top:16px;font:500 14px 'IBM Plex Sans KR',sans-serif;color:#a9bccb}#cut3 .cutHp div{width:124px}#cut3 .cutHp s{text-decoration:none;color:#eef6fc;font-weight:600}
+#cut3 .cutHp u{display:block;height:4px;margin-top:7px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}#cut3 .cutHp u i{display:block;height:100%;background:#7fe8ff;transform-origin:left;animation:cutFill .4s .35s ease-out both}#cut3 .cutHp .cutDead{color:#ff8a7c}
+@keyframes cutPip{0%,40%{opacity:1;filter:brightness(2.2)}100%{opacity:.18}}@keyframes cutFill{from{transform:scaleX(0)}}
 #cut3 .cutOut{transition:opacity .16s;opacity:0}
 @keyframes cutBand{from{transform:scaleX(.2);opacity:0}}@keyframes cutSlam{from{transform:scale(1.7);opacity:0}}@keyframes cutSub{from{transform:translateY(8px);opacity:0}}
-@media (max-width:760px){#cut3 b{font-size:42px}#cut3 .cutEnd b{font-size:64px}#cut3 small{font-size:14px}#cut3 .cutUp{margin-top:48%}#cut3 .cutLow,#cut3 .cutEnd.cutLow{margin-bottom:52%}}
+@media (max-width:760px){#cut3 b{font-size:42px}#cut3 .cutEnd b{font-size:64px}#cut3 small{font-size:14px}#cut3 .cutUp{margin-top:48%}#cut3 .cutSide{padding:40px 16px 96px 34px}#cut3 .cutSide::after{left:18px;top:44px;bottom:100px}#cut3 .cutSide b{font-size:36px}#cut3 .cutWin b{font-size:52px}#cut3 .cutPips{right:18px;bottom:62px;font-size:12px}#cut3 .cutPips i{width:13px;height:13px}#cut3 .cutHp{gap:12px;font-size:12px}#cut3 .cutHp div{width:30%}#cut3 .cutLow,#cut3 .cutEnd.cutLow{margin-bottom:52%}}
 #cutGate{position:fixed;inset:0;z-index:90;overflow:hidden}
 #cutGate i{position:absolute;left:0;right:0;height:50.5%;background:linear-gradient(#101c2a,#0a121c);transition:transform .28s cubic-bezier(.5,0,.8,.6)}
 #cutGate i:first-child{top:0;border-bottom:2px solid #f2b134;transform:translateY(-101%)}#cutGate i:nth-child(2){bottom:0;border-top:2px solid #f2b134;transform:translateY(101%)}
@@ -57,14 +68,40 @@
   function show(key, big, col, sub, cls) {
     if (now === key) return; clear(); now = key; if (!key) return;
     if (!L) { L = document.createElement('div'); L.id = 'cut3'; document.getElementById('b3d').appendChild(L); }
+    L.replaceChildren();   // 앞 글자가 사라지는 중에 새 글자와 겹치지 않게
     const d = document.createElement('div'); d.className = 'cutBox ' + (cls || ''); d.style.setProperty('--c', col);
-    const x = document.createElement('b'), y = document.createElement('small'); x.textContent = big; y.textContent = sub || ''; d.append(x, y); L.appendChild(d);
+    const x = document.createElement('b'), y = document.createElement('small'); x.textContent = big; y.textContent = sub || ''; d.append(x, y); L.appendChild(d); return d;
   }
   function clear() { now = ''; if (L) for (const d of [...L.children]) { if (d.classList.contains('cutOut')) continue; d.classList.add('cutOut'); setTimeout(() => d.remove(), 180); } }
   const left = l => l.filter(r => !r.dead).length;
+  /* 파괴 원인: 마지막으로 바디·머리에 피해를 준 사건을 계산 기록에서 그대로 읽음(지어내지 않음). 모르면 빈 글 */
+  const GUN = { 소구경: '소구경 포가', 대구경: '대구경 포가', 미사일: '미사일이', 근접: '근접 무기가', 화학: '화학 무기가' };
+  function cause(b, w) {
+    const S = b.S, M = b.M, by = w === 'A' ? M.en[M.ib].name : M.my[M.ia].name, ev = S.events;
+    for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.who === w || !(e.dmg > 0)) continue;
+      if (e.type === 'ultHit') return [by + '의 궁극기 ', e.name || '', '에 맞았어요'];
+      if (e.type !== 'shot' || e.part !== 'body' || !GUN[e.kind]) continue;   // 기체는 바디가 0이 되면 부서짐
+      const at = (window.BattleSim && BattleSim.PART_KO[e.part] || '바디') + ' ' + (e.side || '');
+      return [`${by}의 ${GUN[e.kind]} `, at.trim(), e.res === 'pen' ? '을 뚫었어요' : '을 때렸어요']; }
+    return null;
+  }
+  function killText(b, c) {
+    const M = b.M, mine = c.w === 'A', team = mine ? M.my : M.en, idx = mine ? M.ia : M.ib, nm = team[idx].name, n = left(team);
+    const d = show('k' + M.round + c.w, c.both ? '동시 파괴' : nm + ' 파괴', mine ? '#7fe8ff' : RED, '', 'cutSide'); if (!d) return;
+    const cs = c.both ? null : cause(b, c.w), sm = d.querySelector('small'); if (cs) { const em = document.createElement('em'); em.textContent = cs[1]; sm.append(cs[0], em, cs[2]); }
+    const p = document.createElement('div'); p.className = 'cutPips'; const row = document.createElement('div');
+    team.forEach((r, i) => { const x = document.createElement('i'); if (r.dead) x.className = i === idx ? 'cutNow' : 'cutGone'; row.append(x); });
+    p.append(row, `${mine ? '내' : '상대'} 남은 기체 ${n}대`); d.append(p);
+  }
   function endText(b, won) {
-    show('end', won ? '승리' : '패배', won ? GOLD : RED, won ? `상대 ${b.M.en.length}대를 모두 부쉈어요` : `내 ${b.M.my.length}대가 모두 쓰러졌어요`, 'cutEnd' + (won ? ' cutLow' : ''));
     document.getElementById('b3d').classList.toggle('cutLose', !won);
+    if (!won) return show('end', '패배', RED, `내 ${b.M.my.length}대가 모두 쓰러졌어요`, 'cutEnd');
+    const d = show('end', '승리', GOLD, '', 'cutSide cutWin'); if (!d) return;
+    const pre = document.createElement('span'); pre.className = 'cutPre'; pre.textContent = (document.querySelector('#b3d .top h2') || {}).textContent || ''; d.prepend(pre); d.querySelector('small').remove();
+    const h = document.createElement('div'); h.className = 'cutHp';   // 바디 내구도: 경기 끝난 순간의 실제 값
+    b.M.my.forEach(r => { const max = r.cutMax, v = r.dead ? 0 : r.hp && max ? Math.max(0, Math.min(1, r.hp.body / max)) : 1, x = document.createElement('div'), nm = document.createElement('s'), u = document.createElement('u'), f = document.createElement('i');
+      nm.textContent = r.name; f.style.width = Math.round(v * 100) + '%'; u.append(f); if (r.dead) x.className = 'cutDead'; x.append(nm, r.dead ? ' 파괴' : ` 바디 ${Math.ceil(v * 100)}%`, u); h.append(x); });
+    d.append(h);
   }
 
   /* 부서지는 기체가 건물이나 이긴 기체에 가장 덜 가려지는 각도(0=정면, +는 오른쪽). 이긴 기체 반대쪽을 먼저 봄 */
@@ -105,9 +142,12 @@
     },
     slow(c) { const s = CFG.slow[c.k]; return s && !c.skip && c.t >= s[0] && c.t < s[1] ? s[2] : 1; },
     /* 승패가 난 뒤 결과 창이 열릴 때까지 마지막 장면의 카메라를 그대로 둠(넓은 화면으로 튀지 않게) */
-    hold(b, ov) { const c = b.cine; if (c && c.k === 'final' && ov) { last = ov; lastB = b; } return ov || (b.result && lastB === b ? last : null); },
+    hold(b, ov) { const c = b.cine;
+      if (c && c.k === 'final' && c.won && c.t >= 3.5 && ov && b.cam.aspect > 1.1) { const d = ov.look.clone().sub(ov.pos), n = Math.hypot(d.x, d.z) || 1; ov.look.x += d.z / n * 1.7; ov.look.z -= d.x / n * 1.7; }   // 보는 곳을 왼쪽으로 옮겨 이긴 기체는 오른쪽, 글자는 왼쪽
+      if (c && c.k === 'final' && ov) { last = ov; lastB = b; } return ov || (b.result && lastB === b ? last : null); },
     tick(b) {
       const el = document.getElementById('b3d'), c = b.cine, M = b.M;
+      if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
       if (b !== b0) { b0 = b; clear(); el.classList.remove('cutLose'); requestAnimationFrame(() => requestAnimationFrame(gateOpen)); }
       if (c && (c.k === 'kill' || c.k === 'final') && !c.fired.cutClean) { c.fired.cutClean = 1; b.FX = []; b.hc = null; }   // 계산이 멈춘 동안 탄 줄기와 약점 확대창이 허공에 굳어 있던 것 치움
       el.classList.toggle('cutting', !!(c && !(c.k === 'round' && c.t > CFG.text.round) || b.result));
@@ -115,8 +155,7 @@
         if (c.t < CFG.text.round) { const last = left(M.my) === 1 && left(M.en) === 1; show('r' + M.round, 'ROUND ' + M.round, WHITE, (last ? '마지막 대결 · ' : '') + `${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`, 'cutUp'); }
         else show('go' + M.round, '전투 개시', GOLD, '', 'cutUp');
       } else if (c && c.k === 'kill' && c.t >= CFG.text.kill) {
-        const mine = c.w === 'A', me = left(M.my), en = left(M.en);
-        show('k' + M.round + c.w, c.both ? '동시 파괴' : mine ? '기체 상실' : '격파', mine ? RED : GOLD, `${mine ? M.my[M.ia].name : M.en[M.ib].name} 파괴 · 남은 기체 ${me} 대 ${en}`, 'cutLow');
+        killText(b, c);
       } else if (c && c.k === 'final' && c.t >= (c.won ? CFG.text.final : CFG.text.lose)) endText(b, c.won);
       else if (b.result && b.result.panel && !document.querySelector('#b3end.open')) endText(b, b.result.won);
       else if (now) clear();
