@@ -73,8 +73,8 @@ async function battle3d(page, errs, tag) {
   const btn = page.locator('#go3d');
   if (!(await btn.isVisible().catch(() => false))) { errs.push('3D 전투 버튼이 보이지 않음'); return; }
   await btn.click();
-  await page.waitForTimeout(3000);
-  if (!(await page.locator('#b3d').isVisible().catch(() => false))) { errs.push('3D 전투 화면이 열리지 않음'); return; }
+  // 부품·경기장 준비 시간은 검사 기계 속도에 따라 다름 → 고정 3초 대신 최대 30초 기다림
+  if (!(await page.locator('#b3d').waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false))) { errs.push('3D 전투 화면이 30초 안에 열리지 않음'); return; }
   await page.locator('[data-s3="4"]').click().catch(() => {});
   await page.locator('[data-q3="낮음"]').click().catch(() => {});
   await page.screenshot({ path: path.join(OUT, `3d-battle-start-${tag}.png`) });
