@@ -9,7 +9,7 @@
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
  for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','ammo-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
- for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-armored.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload','scenes/title.jpg',{as:'image'})}</script>
+ for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload','scenes/title.jpg',{as:'image'})}</script>
 <style>
 /* 세련된 미래형(나) — design-direction 규칙 */
 :root{--bg:#0c131d;--pn:rgba(18,30,44,.82);--pn2:rgba(24,40,58,.9);--ln:#2c4a63;--ln2:#3d6585;--am:#f2b134;--cy:#7fe8ff;--dg:#ff5a4a;--tx:#d8e6f2;--mu:#7f97ab;--ok:#5fe0a0;
@@ -242,7 +242,7 @@ body.slice{zoom:var(--uz)}
   <div class="slot team" id="slotTeam" style="grid-column:1/-1"><b>내 팀 3대 · 3대 전멸전 (팀 별 합계 33성)</b><div class="btns" id="teamBtns"></div><small id="teamInfo"></small><div class="hangar"><span class="hl2">보관함</span><button id="saveBtn">지금 기체 저장</button><div class="btns" id="hangarList"></div></div></div>
   <div class="slot" id="slotLegs"><b>① 하체 · 적재량을 정해요</b><div class="btns" id="legBtns"></div></div>
   <div class="slot" id="slotBody"><b>② 바디 · 장갑</b><div class="btns" id="bodyBtns"></div><div class="fixed" id="bodyInfo"></div><div class="btns" style="margin-top:6px"><button id="torsoBtn">몸통 돌려 보기</button></div></div>
-  <div class="slot" id="slotHead" style="grid-column:span 2"><b>③ 머리 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small><div class="btns" id="chipBtns" style="margin-top:6px"></div><small id="chipInfo"></small></div>
+  <div class="slot" id="slotHead" style="grid-column:span 2"><b>③ 관제 모듈 · 시스템 통제</b><div class="btns" id="headBtns"></div><small id="headInfo"></small><div class="btns" id="chipBtns" style="margin-top:6px"></div><small id="chipInfo"></small></div>
   <div class="slot" id="slotWeapon" style="grid-column:1/-1"><b>④ 붙인 무기·방패 · 등급과 탄 고르기 (무기 최대 4개, 방패는 제한 없음)</b><div id="equipList"></div><small id="shieldInfo" style="display:block;margin:2px 0 4px;color:var(--mu)"></small><small id="dragInfo">3D 화면 밑의 카드를 로봇 위로 끌어다 놓으면 가장 가까운 표면에 붙어요. 붙은 무기도 다시 끌어 옮길 수 있어요.</small></div>
   <div class="slot" id="slotFactory" style="grid-column:1/-1"><b>조립 완료 · 다 골랐으면 확정해요</b><div class="btns" style="align-items:center"><button class="go" id="facGo">기체 확정</button><button id="sndBtn">소리 켜짐</button></div><small style="display:block;margin-top:4px;color:var(--mu)">부품을 바꾸는 동안에는 짧게 철컥 하고 물려요. 조립 완료를 누르면 공장에서 하체부터 하나씩 조립해요(약 5초). 건너뛰기를 누르면 바로 끝나요.</small></div>
   <div class="slot" id="slotArmor" style="grid-column:1/-1"><b>장갑 보기 · 이 무기에 어디가 뚫릴까</b><div class="btns"><button id="armorBtn">장갑 분석</button></div><div class="btns" id="threatBtns" style="margin-top:6px"></div><small id="armorInfo">켜면 로봇이 색으로 바뀌어요. 초록=뚫림, 노랑=비스듬하면 버팀, 빨강=못 뚫음·튕김. 돌려 보며 부위를 가리키면 두께가 나와요.</small></div>
@@ -326,7 +326,6 @@ import * as SK from './sockets.js';
 import {patchMaterial as teamPaint3} from './team-paint.js';import {listPlates,popPlate,restorePlate} from './armor-break.js';   // 편 구분 도색(모델링 스레드, 셰이더로 남색 칠 영역만 상대 검붉은색)
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
-const STD_HEAD=.7;   // 체험판 기준 머리 크기(길이 70% → 맞는 면적 약 49%). 머리는 센서·통제 장치라 작게(2026-12-22 윤호, 코드 머리 SIZE.head도 1.32→.92). 맞는 확률 몫은 garage.js HEAD_AREA·headK와 짝
 const SIZE={head:.92,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
 /* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
 const RAMP={
@@ -380,6 +379,7 @@ const wingMat=new T.MeshToonMaterial({color:0xcfefff,gradientMap:grad,transparen
 const glowMat=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
 const GLOWS=[];function glow(parent,r,c,x,y,z){const m=new T.Mesh(new T.SphereGeometry(r,10,8),glowMat(c));m.position.set(x,y,z);m.layers.set(1);parent.add(m);GLOWS.push(m);return m}
 
+const STD_HEAD=.7;   // 기준 관제 모듈(정찰·중장갑·내장형)은 이 배율을 전제로 만든 모델. 바꾸면 내장형 바이저가 가슴에서 어긋남. 맞는 면적은 std.json 피탄_계수
 /* ── 머리: 투구형. 가로 틈새 바이저 하나, 턱 가리개, 한쪽에만 뒤로 누운 센서 날 ── */
 function makeHead(){
  const g=new T.Group();
@@ -617,14 +617,14 @@ const PAINT_SLOTS={주색:'white',보조색:'blue',포인트:'red',장식:'yello
 function setPaint(p){for(const k in p){const m=PAINT_SLOTS[k];if(!m)continue;RAMP[m]=p[k];toon[m].color.set(p[k][1]);RGB[MATS.indexOf(m)]=p[k].map(hex)}}
 window.setPaint=setPaint;
 /* ── 부위별 보이는 면적 = 맞는 확률. 전투 도트에서 직접 셈 ── */
-const SLOTS=['바디','하체','무기','머리'],TARGETS={이족:[.45,.20,.22,.13],캐터필러:[.35,.38,.17,.10]};let AREA=[0,0,0,0];
+const SLOTS=['바디','하체','무기','관제 모듈'],TARGETS={이족:[.45,.20,.22,.13],캐터필러:[.35,.38,.17,.10]};let AREA=[0,0,0,0];
 /* 하체 크기 = 적재량 비례(2026-12-22 윤호: "하체는 등급이 올라가면 크기가 커져야지 더 큰 하중을 받게 설계"): 가벼운 하체는 슬림하게, 큰 하중은 더 크고 넓은 자세로. 허리 접합부 높이도 같이 올려 몸통이 뜨지 않게 한다 */
 function legBulkOf(load){return Math.max(.85,Math.min(1.15,.65+.4*((load||80)/100)))}
 function applySize(){if(!legs||!head)return;body.g.scale.setScalar(SIZE.body);head.scale.setScalar(SIZE.head/SIZE.body);gun.g.scale.setScalar(SIZE.gun/SIZE.body);const w=SIZE.legW[legKey],lb=legBulkOf(LEGS[legKey].load);legs.g.scale.set(w*lb,lb,w*lb)}
 window.SIZE=SIZE;window.applySize=applySize;
 function tag(g,q){g.traverse(o=>{if(o.isMesh&&o.userData.mat!==undefined)o.userData.slot=q})}
 function showArea(){const el=document.getElementById('area');if(!el)return;const A8=AREA,AREA5=[A8[0],A8[1],A8[2]+(A8[5]||0)+(A8[6]||0)+(A8[7]||0),A8[3],A8[4]||0],tot=A8.reduce((a,b)=>a+b,0)||1,TARGET=TARGETS[legKey];{const AREA=AREA5;
- el.innerHTML='<b>맞는 확률 = 전투 화면에서 보이는 면적</b>'+(AREA[4]?['바디','하체','무기','머리','방패']:SLOTS).map((n,i)=>{if(i===4){const v=AREA[4]/tot;return `<div class="ar"><span>${n}</span><div class="bar"><i style="width:${v*100}%;background:#6fb6ff"></i></div><em>${Math.round(v*100)}%</em><small>가린 곳 대신 맞음</small></div>`}const v=AREA[i]/tot;return `<div class="ar"><span>${n}</span><div class="bar"><i style="width:${v*100}%"></i><u style="left:${TARGET[i]*100}%"></u></div><em>${Math.round(v*100)}%</em><small>목표 ${TARGET[i]*100}%</small></div>`}).join('')}}
+ el.innerHTML='<b>맞는 확률 = 전투 화면에서 보이는 면적</b>'+(AREA[4]?['바디','하체','무기','관제 모듈','방패']:SLOTS).map((n,i)=>{if(i===4){const v=AREA[4]/tot;return `<div class="ar"><span>${n}</span><div class="bar"><i style="width:${v*100}%;background:#6fb6ff"></i></div><em>${Math.round(v*100)}%</em><small>가린 곳 대신 맞음</small></div>`}const v=AREA[i]/tot;return `<div class="ar"><span>${n}</span><div class="bar"><i style="width:${v*100}%"></i><u style="left:${TARGET[i]*100}%"></u></div><em>${Math.round(v*100)}%</em><small>목표 ${TARGET[i]*100}%</small></div>`}).join('')}}
 /* ── 화면 아래 정보 ── */
 /* 하중: 하체가 적재량을 정하고, 바디·머리·무기·짐이 무게를 더함. 넘쳐도 장착은 막지 않음 */
 const WT={바디:15,머리:5,무기:15,방패:0};let EXTRA=0,LOAD_R=0,MOUNT='팔';
@@ -664,13 +664,13 @@ function setChip(k){CHIP=k;document.querySelectorAll('#chipBtns button').forEach
 let WG=3;
 function teamStars(){return TEAM.map((t,i)=>i===CUR?SIM.starsOf(myBuild()):SIM.starsOf(buildOf(t)))}
 function updStars(){const el=document.getElementById('starInfo'),go=document.getElementById('goBtn');if(!el||typeof TEAM==='undefined')return;const ts=teamStars(),st=ts[CUR],tot=ts.reduce((a,b)=>a+b,0),B=SIM.STARS.budget*3;
- el.className='stars'+(tot>B?' over':'');el.textContent=`${CUR+1}호 ${st}성 (하체 2 + 바디 2 + 머리 ${HEADG} + 무기 ${EQUIP.map(e=>e.grade).join('+')}${SHIELDS.length?' + 방패 '+SHIELDS.length:''}) · 팀 합계 ${tot} / ${B}성`+(tot>B?` · ${tot-B}성 넘쳤어요. 머리·무기 등급을 낮추거나 무기·방패를 떼야 출전할 수 있어요`:'');go.disabled=tot>B;const g3=document.getElementById('go3d');if(g3)g3.disabled=tot>B;const why=document.getElementById('goWhy');if(why){why.classList.toggle('on',tot>B);why.textContent=tot>B?`출전할 수 없어요: 팀 별 합계가 ${tot}성으로 한도 ${B}성을 ${tot-B}성 넘었어요. 머리·무기 등급을 낮추거나 무기·방패를 하나 떼 보세요.`:''}renderTeam()}
-function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구 머리 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`;updStars()}
+ el.className='stars'+(tot>B?' over':'');el.textContent=`${CUR+1}호 ${st}성 (하체 2 + 바디 2 + 관제 모듈 ${HEADG} + 무기 ${EQUIP.map(e=>e.grade).join('+')}${SHIELDS.length?' + 방패 '+SHIELDS.length:''}) · 팀 합계 ${tot} / ${B}성`+(tot>B?` · ${tot-B}성 넘쳤어요. 관제 모듈·무기 등급을 낮추거나 무기·방패를 떼야 출전할 수 있어요`:'');go.disabled=tot>B;const g3=document.getElementById('go3d');if(g3)g3.disabled=tot>B;const why=document.getElementById('goWhy');if(why){why.classList.toggle('on',tot>B);why.textContent=tot>B?`출전할 수 없어요: 팀 별 합계가 ${tot}성으로 한도 ${B}성을 ${tot-B}성 넘었어요. 관제 모듈·무기 등급을 낮추거나 무기·방패를 하나 떼 보세요.`:''}renderTeam()}
+function setHead(g){HEADG=g;document.querySelectorAll('#headBtns button').forEach(b=>b.classList.toggle('on',+b.dataset.k===g));document.getElementById('headInfo').textContent=`투구형 관제 모듈 · 무게 5 · ${HEAD_TXT[g]} 고장 나면 잠시 1성처럼 움직여요.`;updStars()}
 function applyBody(){const k=BODY_T[BODY].k;body.g.scale.set(SIZE.body*k,SIZE.body,SIZE.body*k)}
 const _applySize=applySize;applySize=function(){_applySize();if(body&&BODY_T)applyBody()};
 function setBody(k){BODY=k;const B=SIM.C.bodies[k];WT.바디=B.wt;applyBody();
  document.querySelectorAll('#bodyBtns button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
- document.getElementById('bodyInfo').innerHTML=`${k} 바디 <small>장갑 두께 ${B.armor}mm · 무게 ${B.wt} · 내구도 ${B.hp}</small><div class="bar" title="방호력"><i style="width:${B.armor/300*100}%"></i></div><small>방호력 ${B.armor} / 300mm (5성 중장갑 기준) · 몸통 회전 초당 ${SIM.C.torsoTurn[k]}°(머리 등급 따라 ±)</small>`;
+ document.getElementById('bodyInfo').innerHTML=`${k} 바디 <small>장갑 두께 ${B.armor}mm · 무게 ${B.wt} · 내구도 ${B.hp}</small><div class="bar" title="방호력"><i style="width:${B.armor/300*100}%"></i></div><small>방호력 ${B.armor} / 300mm (5성 중장갑 기준) · 몸통 회전 초당 ${SIM.C.torsoTurn[k]}°(관제 모듈 등급 따라 ±)</small>`;
  showStats();flash(document.getElementById('pix'))}
 function setAmmo(k){AMMO=k;if(typeof EQUIP!=='undefined'&&EQUIP[0])EQUIP[0].ammo=k}
 /* 방패: 카메라 쪽(전투 화면에서 보이는 쪽)에 붙여 그 부위를 가림 → 가린 면적만큼 방패가 대신 맞음 */
@@ -961,7 +961,7 @@ const cineRate=()=>speed>1?speed:1;
 const MY_LINE={who:'우리 정비감독',kill:['좋아, 한 대 잡았다!','정비한 보람이 있네!','그대로 밀어붙여!']};
 const ENEMY_LINE={철벽:{who:'철벽 팀 정비감독',intro:'이 장갑, 뚫을 수 있으면 뚫어 봐.',kill:'느려도 한 방이면 충분하지.',win:'전멸이다. 장갑부터 다시 생각해 와.',face:['#d8d2c0','#6b5a3a','#ff9a1f']},
  돌격기사:{who:'돌격 기사 팀 정비감독',intro:'방패 들고 바로 붙는다!',kill:'가까이 오면 끝이라고 했지?',win:'우리 칼이 더 빨랐어.',face:['#f2f2f6','#8e2a3a','#7fe8ff']},
- 부식사수:{who:'부식 사수 팀 정비감독',intro:'머리부터 녹여 주지.',kill:'눈이 멀면 아무것도 못 해.',win:'머리 보호를 잊었군.',face:['#cfe8c0','#3f4a2a','#a8ff9a']}};
+ 부식사수:{who:'부식 사수 팀 정비감독',intro:'관제 모듈부터 녹여 주지.',kill:'눈이 멀면 아무것도 못 해.',win:'관제 모듈 보호를 잊었군.',face:['#cfe8c0','#3f4a2a','#a8ff9a']}};
 function introLineA(a){const l=a.build.legs;return l==='캐터필러'?'천천히 가도 돼. 장갑을 믿어!':l==='4족'?'자세 낮추고, 정확하게 노려!':'가볍게 착지! 붙어서 쏘고 빠지자.'}
 // 얼굴 그림(임시): 코드로 그린 16×16 도트. 내 쪽=호박색 모자와 헤드셋, 상대=팀 색 헬멧과 바이저
 function drawFace(x,y,sz,w){const u=sz/16,R=(cx,cy,cw,ch,c)=>{bx.fillStyle=c;bx.fillRect(x+cx*u,y+cy*u,cw*u,ch*u)};
@@ -1093,10 +1093,10 @@ function drawBattle(dt){
 function partRow(n,v,m,arm,Z){const r=m?v/m:0;const cells=Z?`<span class="zc">${Z.map(z=>`<i style="background:${z.hit>0?'#fff':z.c>0?`rgba(80,220,60,${.35+z.c*1.3})`:'#555'}" title="약화 ${Math.round(z.c*100)}%"></i>`).join('')}</span>`:'';return `<div class="pb"><span>${n}</span><div class="bar"><i class="${r<.3?'low':r<.6?'mid':''}" style="width:${r*100}%"></i></div><small>${arm!=null?Math.round(arm)+'mm':''}</small>${cells}</div>`}
 function drawHud(){for(const w of['A','B']){const b=S[w],el=document.getElementById('hud'+w);const chips=[];
  if(b.reloadT>0)chips.push(`<span class="chip">재장전 ${b.reloadT.toFixed(1)}초</span>`);else if(b.w.mag)chips.push(`<span class="chip">탄 ${b.ammo}/${b.w.mag}</span>`);
- chips.push(`<span class="chip">머리 ${b.t.head>0||b.hp.head<=0?'프로그램(고장)':SIM.C.headGrade[b.b.headGrade||3].name}</span>`);if(b.t.head>0)chips.push('<span class="chip red">머리 고장</span>');if(b.t.leg>0)chips.push(`<span class="chip red">${b.b.legs==='이족'?'넘어짐':'궤도 이탈'}</span>`);
+ chips.push(`<span class="chip">관제 모듈 ${b.t.head>0||b.hp.head<=0?'프로그램(고장)':SIM.C.headGrade[b.b.headGrade||3].name}</span>`);if(b.t.head>0)chips.push('<span class="chip red">관제 모듈 고장</span>');if(b.t.leg>0)chips.push(`<span class="chip red">${b.b.legs==='이족'?'넘어짐':'궤도 이탈'}</span>`);
  if(b.t.jam>0)chips.push('<span class="chip red">탄 걸림</span>');if(b.t.bodyDown>0)chips.push('<span class="chip red">출력 저하</span>');if(b.corr)chips.push(`<span class="chip">부식 +${Math.round(b.corr*100)}%</span>`);
  if(b.ld.r)chips.push(`<span class="chip red">과적 ×${b.ld.expo.toFixed(2)}</span>`);if(b.order)chips.push(`<span class="chip">${b.order}</span>`);if(b.mode&&b.mode!=='거리')chips.push(`<span class="chip">${b.mode}</span>`);if(b.st.flanked)chips.push(`<span class="chip red">옆·뒤 맞음 ${b.st.flanked}</span>`);if(b.hp.legs<=0)chips.push(`<span class="chip red">하체 파괴 · ${b.b.legs==='이족'?'이동 불가':'절룩임'}</span>`);if(b.guns.every(g=>b.hp[g.part]<=0))chips.push('<span class="chip red">무기 파괴 · 박치기</span>');if(b.backBlast)chips.push('<span class="chip red">후폭풍 막힘</span>');
- el.innerHTML=`<h3>${w==='A'?'내 '+(M?M.my[M.ia].name:'로봇'):'상대 · '+ENEMY[ENEMY_K].label}${M?' <small>'+TEAMDOTS(w==='A'?M.my:M.en)+'</small>':''} <small>${b.guns.map(g=>g.w.name).join(' + ')}</small></h3>`+partRow('바디',b.hp.body,b.max.body,b.armor.body,b.zone.body)+partRow('하체',b.hp.legs,b.max.legs,b.armor.legs,b.zone.legs)+partRow('무기',b.hp.weapon,b.max.weapon,b.armor.weapon,b.zone.weapon)+b.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],b.hp[g.part],b.max[g.part],b.armor[g.part],b.zone[g.part])).join('')+partRow('머리',b.hp.head,b.max.head,b.armor.head,b.zone.head)+(b.b.shield?partRow('방패',b.hp.shield,b.max.shield,b.armor.shield,b.zone.shield):'')+`<div class="chips">${chips.join('')}</div>`}}
+ el.innerHTML=`<h3>${w==='A'?'내 '+(M?M.my[M.ia].name:'로봇'):'상대 · '+ENEMY[ENEMY_K].label}${M?' <small>'+TEAMDOTS(w==='A'?M.my:M.en)+'</small>':''} <small>${b.guns.map(g=>g.w.name).join(' + ')}</small></h3>`+partRow('바디',b.hp.body,b.max.body,b.armor.body,b.zone.body)+partRow('하체',b.hp.legs,b.max.legs,b.armor.legs,b.zone.legs)+partRow('무기',b.hp.weapon,b.max.weapon,b.armor.weapon,b.zone.weapon)+b.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],b.hp[g.part],b.max[g.part],b.armor[g.part],b.zone[g.part])).join('')+partRow('관제',b.hp.head,b.max.head,b.armor.head,b.zone.head)+(b.b.shield?partRow('방패',b.hp.shield,b.max.shield,b.armor.shield,b.zone.shield):'')+`<div class="chips">${chips.join('')}</div>`}}
 const SLOT_EL={ammo:'slotWeapon',shield:'slotWeapon',legs:'slotLegs',body:'slotBody',order:'slotGo'};
 function showResult(won){updOrd();drawHud();const rs=SIM.reasons(S,'A'),st=S.A.st;
  const el=document.getElementById('bResult');el.style.display='block';
@@ -1120,7 +1120,7 @@ function armorMat(mm){const k=mm+'_'+THREAT;if(armorCache[k])return armorCache[k
   float eff=uA*k;vec3 col=uP>=eff*1.3?vec3(.25,.85,.3):(uP>=eff?vec3(1.,.82,.12):vec3(.9,.18,.16));
   gl_FragColor=vec4(col*(.55+.45*c),1.);}`})}
 function partArmor(q){return q===0?SIM.C.bodies[BODY].armor:q===1?SIM.C.legs[legKey].armor:q===2||q>=5?SIM.C.weaponArmor.원거리:q===3?SIM.C.head.armor:SIM.C.shield.armor}
-const SLOT_KO=['바디','하체','무기','머리','방패','무기2','무기3','무기4'];
+const SLOT_KO=['바디','하체','무기','관제 모듈','방패','무기2','무기3','무기4'];
 function armorSwap(on){robot.traverse(o=>{if(!o.isMesh)return;if(o.userData.mat===undefined){if(o.material===hullMat)return;if(on){o.userData.vis=o.visible;o.visible=false}else o.visible=o.userData.vis;return}
  if(on){o.userData.orig=o.material;o.material=armorMat(partArmor(o.userData.slot||0))}else if(o.userData.orig){o.material=o.userData.orig}})}
 {const tb=document.getElementById('threatBtns');THREATS.forEach((t,i)=>{const b=document.createElement('button');b.textContent=`${t[0]} ${t[1]}mm`;b.dataset.t=i;if(!i)b.classList.add('on');
@@ -1185,8 +1185,12 @@ function envFor3(ren){if(!P3.envs.has(ren)){const pm=new T.PMREMGenerator(ren);P
 function slotPieces(R,q){const out=[];R.root.traverse(o=>{if(isPiece(o)&&o.userData.slot===q)out.push(o)});return out}
 function slotBox3(R,q){const b=new T.Box3();for(const o of slotPieces(R,q))b.expandByObject(o);return b}
 const TINT3={A:[.86,.97,1.1],B:[1.12,.88,.84]};
+// 관제 모듈의 빛나는 렌즈·틈·바이저(재질 이름 glow_*): 조명과 상관없이 빛나고, 상대 기체는 상대 색으로. 고장 나면 깜빡, 부서지면 꺼짐(animRobot3의 eyesOff)
+function glowMat3(R,o){const s=o.material,m=new T.MeshBasicMaterial({map:s.emissiveMap||s.map||null,color:s.emissiveMap||s.map?0xffffff:s.emissive});m.name=s.name;
+ if(R.spec.team==='B'){const c=new T.Color({enemy2:0xffb83a,enemy3:0xff4ad8}[R.spec.livery]||0xff6a4a);m.onBeforeCompile=sh=>{sh.uniforms.uGlow={value:c};sh.fragmentShader='uniform vec3 uGlow;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float hi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(uGlow*hi,vec3(hi),smoothstep(.55,1.,lo));}')};m.customProgramCacheKey=()=>'glowB'}
+ o.material=m;(R.glow||(R.glow=[])).push([m,m.color.clone()])}
 function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
- g.traverse(o=>{if(!o.isMesh)return;if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team)teamPaint3(m,R.spec.team==='B'?R.spec.livery||'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
+ g.traverse(o=>{if(!o.isMesh)return;if(/^glow_/.test(o.material.name)){glowMat3(R,o);o.userData.glbSlot=q;o.layers.enableAll();return}if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team)teamPaint3(m,R.spec.team==='B'?R.spec.livery||'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
  for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
@@ -1204,7 +1208,7 @@ function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==
 const KIND3={legs:'legs',body:'body',head:'head',weapon:'weapon'};
 function sock3(name){const S=P3.src[name];if(S.sk)return S.sk;const p=S.p,saved=P3.sockJSON&&P3.sockJSON[p.file];
  S.V=S.V||SK.verts(S.g);const auto=SK.autoSockets(KIND3[p.part]||'weapon',S.V);S.sk={...auto,...(saved||{})};S.sk._src=saved?'찍음':'자동';return S.sk}
-function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rings=[];R.asmW=[];R.root.updateMatrixWorld(true);
+function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.sock=[];R.rings=[];R.asmW=[];R.root.updateMatrixWorld(true);
  R.root.traverse(o=>{if(isGlow(o)||o.userData.flame)o.visible=false});   // 코드 로봇의 빛 구슬·추진 불꽃은 숨김(모델에는 없음)
  const CM=SK.collarMat(P3.toon,GRAD3,P3.env),V3=a=>new T.Vector3().fromArray(a);
  const ring=(host,at,axis,r,len,opt,stage)=>{const c=SK.collar(at,axis,r,len,CM,opt||{});c.userData.stage=stage;R.rings.push(c);c.traverse(o=>{o.layers.enableAll();if(o.isMesh&&P3.toon&&o.geometry.type==='CylinderGeometry'&&!o.userData.ol){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.ol=1;e.layers.enableAll();o.add(e)}});host.add(c);return c};
@@ -1253,7 +1257,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
  R.root.updateMatrixWorld(true);
  // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
  if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.head)?Kstd*STD_HEAD:Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
-  if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);
+  if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);R.radar=G.g.getObjectByName('spin_radar');
   if(BS)pair('목',R.bd.g,R.bd.J.neck.position.toArray(),R.hd,[0,0,0]);
   for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G;
   if(BS&&!(P3.by[P.body].std&&P3.by[P.head].std)){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
@@ -1332,7 +1336,7 @@ function glbDamage3(R,q,l,was){const G=R.glb&&R.glb[q];if(!G)return;
  if(l>=1&&!G.dark){G.dark=1;for(const[m]of G.cols){m.color.multiplyScalar(.5);m.roughness=Math.min(1,m.roughness+.3)}}
  if(l===0&&G.dark){G.dark=0;for(const[m,c,r]of G.cols){m.color.copy(c);m.roughness=r}}
  // 완파: 머리·무기는 모델이 떨어져 나감. 하체는 떼면 몸이 뜨므로 모델을 남기고 더 시커멓게 + 금속 파편만 튐. 옛 코드 도형은 다시 보이지 않게 함
- if(l===2&&was<2){if(q===1){G.wreck=1;P3.by[G.name]&&P3.by[G.name].std?stdLegBreak3(R,G):legBreak3(R,G);shards3(R,G,6)}else glbOff3(R,G)}
+ if(l===2&&was<2){if(q===1){G.wreck=1;P3.by[G.name]&&P3.by[G.name].std?stdLegBreak3(R,G):legBreak3(R,G);shards3(R,G,6)}else if(P3.by[G.name]&&P3.by[G.name].form==='내장형')shards3(R,G,3);/* 바이저는 바디에 박혀 있어 덮개만 떨어지고 유리가 꺼짐 */else glbOff3(R,G)}
  if(l<2&&was===2){if(q===1){if(G.wreck){G.wreck=0;if(G.legOff){G.legOff.forEach(nodeBack3);G.legOff=null}if(G.sag){G.g.position.copy(G.sag.p);G.g.quaternion.copy(G.sag.q);G.sag=null}legFix3(G)}}else glbBack3(R,G)}}
 // 하체 완파: Tripo 하체 모델을 카메라 쪽 절반(앞다리·한쪽 궤도)과 나머지로 갈라, 그 절반만 Tripo 조각 그대로 떨어져 나감(어제 기체 시안의 '조각 떨어짐'과 같은 방식)
 function legBreak3(R,G){G.g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(G.g),cz=bx.getCenter(new T.Vector3()).z,v=new T.Vector3(),sub=(g,idx)=>{const n=new T.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(idx);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return n};
@@ -1406,7 +1410,8 @@ function bake3(R){
  if(cl.size&&R.lg.setRoll){const r0=R.lg.getRoll();for(let f=0;f<4;f++){R.lg.setRoll(f*R.lg.spacing/4);const fr=[];
    for(const[h,list]of cl){const A=acc3();for(const o of list){o.updateMatrix();collect3(o,o.matrix,A,R)}emit3(h,A,R,fr,f===0)}R.cleat.push(fr);R.baked.push(...fr)}R.lg.setRoll(r0)}}
 function slotMeshes(R,q){if(R.slotCache[q])return R.slotCache[q];const out=[];R.root.traverse(o=>{if((isPiece(o)&&!o.userData.detail&&o.userData.slot===q||o.isMesh&&o.userData.glbSlot===q)&&visIn(o,R.root))out.push(o)});return R.slotCache[q]=out}
-function partPoint(R,q){let ms=slotMeshes(R,q);if(!ms.length)ms=slotMeshes(R,0);if(!ms.length)return R.mirror.getWorldPosition(new T.Vector3()).setY(1.6);const c=new T.Vector3(),v=new T.Vector3();for(const m of ms)c.add(m.getWorldPosition(v));c.divideScalar(ms.length);   // 부위 조각들의 가운데(무작위로 튀지 않게)
+function partPoint(R,q){const H=q===3&&R.glb&&R.glb[3];if(H&&!H.chunk&&P3.by[H.name]&&P3.by[H.name].form==='내장형'){const g=H.g.getObjectByName('glass');if(g)return new T.Box3().setFromObject(g).getCenter(new T.Vector3())}   // 내장형 바이저는 목이 아니라 바디 정면 유리가 표적
+ let ms=slotMeshes(R,q);if(!ms.length)ms=slotMeshes(R,0);if(!ms.length)return R.mirror.getWorldPosition(new T.Vector3()).setY(1.6);const c=new T.Vector3(),v=new T.Vector3();for(const m of ms)c.add(m.getWorldPosition(v));c.divideScalar(ms.length);   // 부위 조각들의 가운데(무작위로 튀지 않게)
  return c.add(new T.Vector3((Math.random()-.5)*.12,(Math.random()-.5)*.12,0))}
 function muzzle(R){const g=R.guns[0];if(!g||!g.g.visible)return R.bd.J.handR.getWorldPosition(new T.Vector3());return g.br.localToWorld(new T.Vector3(0,0,.8))}
 
@@ -1791,7 +1796,7 @@ const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','�
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);if(window.AIM)return;document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
  if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
- if(e.blind){el.className='on bad';el.innerHTML='센서 파손 — 분석 불가<small>머리가 부서져 상대 예고를 읽을 수 없어요</small>';tell3.tm=setTimeout(()=>tell3(null),1600);return}
+ if(e.blind){el.className='on bad';el.innerHTML='센서 파손 — 분석 불가<small>관제 모듈이 부서져 상대 예고를 읽을 수 없어요</small>';tell3.tm=setTimeout(()=>tell3(null),1600);return}
  if(ok){el.className='';return}   // 내 반격 판정 글자(PERFECT COUNTER / GOOD)는 counter-ring.js
  const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>${B3.S.A.ordersLeft>0?`추천: ${ORD_KO[e.counter[0]]||e.counter[0]}`:'이번 라운드 명령을 다 썼어요'}</small>`;
  if(B3.S.A.ordersLeft>0)document.querySelectorAll('[data-o3]').forEach(b=>{if(b.dataset.o3===e.counter[0])b.classList.add('cue3')});
@@ -1818,10 +1823,11 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  for(const f of R.bd.J.flames){const k=.75+Math.random()*.35+(mv?.4:0);f.scale.set(1,k,1);f.position.y=.39-.25*k}
  R.flash=Math.max(0,R.flash-dt);R.toonV.emissive.setScalar(R.flash>0?.55*R.flash/.08:0);
  if(R.glbMats){const e=R.flash>0?.45*R.flash/.08:0;if(e!==R.glbE){R.glbE=e;for(const m of R.glbMats)m.emissive.setScalar(e)}}
+ if(R.radar&&b.hp.head>0)R.radar.rotation.y=t*2.2;   // 정찰 헤드의 도는 레이더
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
  if(R.legJ){const u=R.legU.value,J=R.legJ;for(const s of['L','R']){const v=s==='L'?u:-u,b=Math.max(0,-v);J['hip_'+s].o.rotation.z=J['hip_'+s].z+v*.3;if(J['knee_'+s])J['knee_'+s].o.rotation.z=J['knee_'+s].z-b*.34;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z=J['ankle_'+s].z+b*.14}}
  if(b.hp.head<=0&&!R.dead3){R.bd.g.rotation.y+=Math.sin(t*2.3)*.16+Math.sin(t*5.7)*.06;if(Math.random()<dt*3){const p=partPoint(R,3);burst3(p.x,p.y,p.z,4,'spark')}}   // 머리 완파: 조준이 흔들리고 머리에서 불꽃(명중 55%·회피 50%로 떨어진 것을 눈으로)
- const eyesOff=(b.t.head>0&&Math.sin(t*40)>0)||R.lv[3]>=2;const ek=R.eyeK??1;R.visorM.emissiveIntensity=eyesOff?0:.6*ek;R.visorM.color.set(eyesOff||ek<.5?RAMP.black[1]:RAMP.visor[1]);
+ const eyesOff=(b.t.head>0&&Math.sin(t*40)>0)||R.lv[3]>=2;const ek=R.eyeK??1;R.visorM.emissiveIntensity=eyesOff?0:.6*ek;R.visorM.color.set(eyesOff||ek<.5?RAMP.black[1]:RAMP.visor[1]);if(R.glow)for(const[m,c]of R.glow)m.color.copy(c).multiplyScalar(eyesOff?.06:Math.max(.06,ek));
  if(R.pose==='win'){if(R.spec.legs==='캐터필러')R.bd.g.rotation.y=B3.t*2.2;else{R.wp=Math.min(1,(R.wp||0)+dt*3);R.bd.J.armR.rotation.x=-.35-2.3*R.wp;R.bd.J.elR.rotation.x=-1.25+1*R.wp;R.bd.J.armL.rotation.x=-.4*R.wp}}else R.wp=0}
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */
 function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
@@ -2069,7 +2075,7 @@ function rate3(c){if(c.skip)return 10;if(c.k==='ult')return 1;   // 궁극기 �
  const r=B3.speed>1?B3.speed:1;return c.k==='final'?Math.min(r,c.dur/2):r}
 /* ── 정비(라운드 사이): 교체나 수리 중 하나를 직접 고름(기획 확정). 수리는 부위 1곳, 잃은 내구도의 40%(완전히 부서진 부위는 20%).
  15초 안에 안 고르면 그대로 계속(쓰러졌으면 다음 기체). 상대는 AI가 같은 규칙으로 고름 ── */
-const PIT_T=15,PIT_PARTS=[['body','바디'],['legs','하체'],['weapon','무기'],['weapon2','무기 2'],['weapon3','무기 3'],['weapon4','무기 4'],['head','머리'],['shield','방패']];
+const PIT_T=15,PIT_PARTS=[['body','바디'],['legs','하체'],['weapon','무기'],['weapon2','무기 2'],['weapon3','무기 3'],['weapon4','무기 4'],['head','관제 모듈'],['shield','방패']];
 function maxOf3(r){return SIM.create(r.build,r.build).A.max}
 function repair3(r,k){const mx=maxOf3(r);if(!r.hp)r.hp={...mx};const cur=r.hp[k]??mx[k],lost=mx[k]-cur;if(!(lost>0))return 0;const add=lost*(cur<=0?SIM.C.repair.broken:SIM.C.repair.ratio);r.hp[k]=cur+add;return add}
 // 받침에 맞는 조사: jo3('순찰 2','이가') → '순찰 2가', jo3('종지기 포병','으로로') → '종지기 포병으로'
@@ -2385,7 +2391,7 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  // 머리 위 짧은 표시: 재장전 막대·머리 고장
  for(const w of['A','B']){const B=b.S[w],R=b.R[w];if(B.dead||R.dead3||b.cine||b.result)continue;const[x,y]=scr(R.mirror.position.clone().setY(3.7));
   if(B.reloadT>0){g.fillStyle='#05090f';g.fillRect(x-22,y,44,5);g.fillStyle='#ff9a1f';g.fillRect(x-22,y,44*(1-B.reloadT/B.w.reload),5)}
-  if(B.t.head>0){g.font='13px sans-serif';g.lineWidth=3;g.strokeStyle='#05090f';g.strokeText('⚡ 머리 고장',x,y+20);g.fillStyle='#ffd21f';g.fillText('⚡ 머리 고장',x,y+20)}
+  if(B.t.head>0){g.font='13px sans-serif';g.lineWidth=3;g.strokeStyle='#05090f';g.strokeText('⚡ 관제 모듈 고장',x,y+20);g.fillStyle='#ffd21f';g.fillText('⚡ 관제 모듈 고장',x,y+20)}
   if(B.ultCharge>0){g.font='600 15px "Orbit","IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeStyle='#05090f';const s2='조준 '+B.ultCharge.toFixed(1);g.strokeText(s2,x,y-22);g.fillStyle='#f2b134';g.fillText(s2,x,y-22)}}
  const bigTxt=(s,col,sub,yy=H/2)=>{g.font='600 '+Math.min(44,W/12)+'px "Orbit","IBM Plex Sans KR",sans-serif';g.lineWidth=6;g.strokeStyle='#05090f';g.strokeText(s,W/2,yy);g.fillStyle=col;g.fillText(s,W/2,yy);
   if(sub){g.font='15px "IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeText(sub,W/2,yy+28);g.fillStyle='#eef6fc';g.fillText(sub,W/2,yy+28)}};
@@ -2409,15 +2415,15 @@ function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.
  if(b.toast&&b.toast.small){const T2=b.toast;T2.t+=dt;if(T2.t>2)b.toast=null;else{g.globalAlpha=Math.min(1,(2-T2.t)*3)*.8;g.font='11px "IBM Plex Sans KR",sans-serif';g.textAlign='right';g.fillStyle='#9fb6c8';g.fillText(T2.s,W-10,H-26);g.textAlign='center';g.globalAlpha=1}}
  else if(b.toast){const T2=b.toast;T2.t+=dt;if(T2.t>3.5)b.toast=null;else{g.globalAlpha=Math.min(1,(3.5-T2.t)*2);g.font='13px "IBM Plex Sans KR",sans-serif';const tw=g.measureText(T2.s).width+24;g.fillStyle='rgba(12,19,29,.94)';g.fillRect((W-tw)/2,H-64,tw,28);g.strokeStyle='#f2b134';g.strokeRect((W-tw)/2+.5,H-63.5,tw-1,27);g.fillStyle='#f2b134';g.fillText(T2.s,W/2,H-45);g.globalAlpha=1}}}
 function hud3(){const b=B3;ultBtn3();document.getElementById('b3d').classList.toggle('cinema',!!(b.cine&&b.cine.k!=='round'));document.getElementById('b3tell').style.visibility=b.cine?'hidden':'';if(ultHold3())return;if(document.getElementById('b3d').classList.contains('slice')){hudS3(b);return}for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);
- el.innerHTML=`<h3>${w==='A'?'내 '+nm3('A'):'상대 · '+nm3('B')} <small>${b.M?(w==='A'?b.M.my:b.M.en).map(x=>x.dead?'✕':'●').join('')+' · ':''}${B.guns.map(g=>g.w.name).join(' + ')}${B.reloadT>0?' · 재장전':''}${B.t.head>0?' · 머리 고장':''}${B.hp.legs<=0?' · '+(B.b.legs==='이족'?'하체 파괴(이동 불가)':'하체 파괴(절룩임)'):''}${B.guns.every(g=>B.hp[g.part]<=0)?' · 무기 파괴':''}${B.backBlast?' · 후폭풍':''}${B.chip?' · '+({무기:'무기 노림',하체:'하체 봉쇄',카이팅:'카이팅',돌격:'돌격'}[B.chip]||''):''}</small></h3>`+partRow('바디',B.hp.body,B.max.body,B.armor.body)+partRow('하체',B.hp.legs,B.max.legs,B.armor.legs)+partRow('무기',B.hp.weapon,B.max.weapon,B.armor.weapon)+B.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],B.hp[g.part],B.max[g.part],B.armor[g.part])).join('')+partRow('머리',B.hp.head,B.max.head,B.armor.head)}
+ el.innerHTML=`<h3>${w==='A'?'내 '+nm3('A'):'상대 · '+nm3('B')} <small>${b.M?(w==='A'?b.M.my:b.M.en).map(x=>x.dead?'✕':'●').join('')+' · ':''}${B.guns.map(g=>g.w.name).join(' + ')}${B.reloadT>0?' · 재장전':''}${B.t.head>0?' · 관제 모듈 고장':''}${B.hp.legs<=0?' · '+(B.b.legs==='이족'?'하체 파괴(이동 불가)':'하체 파괴(절룩임)'):''}${B.guns.every(g=>B.hp[g.part]<=0)?' · 무기 파괴':''}${B.backBlast?' · 후폭풍':''}${B.chip?' · '+({무기:'무기 노림',하체:'하체 봉쇄',카이팅:'카이팅',돌격:'돌격'}[B.chip]||''):''}</small></h3>`+partRow('바디',B.hp.body,B.max.body,B.armor.body)+partRow('하체',B.hp.legs,B.max.legs,B.armor.legs)+partRow('무기',B.hp.weapon,B.max.weapon,B.armor.weapon)+B.guns.slice(1).map(g=>partRow(SIM.PART_KO[g.part],B.hp[g.part],B.max[g.part],B.armor[g.part])).join('')+partRow('관제',B.hp.head,B.max.head,B.armor.head)}
  document.getElementById('b3fps').textContent=b.fps.txt}
 // 체험판 전투 HUD(디자인 시안 slice-ui 1-battle): 위 가운데 라운드·남은 기체, 양옆 아래 작은 기체 카드, 막대 4개(바디·하체·무기·머리)
 function hudS3(b){const M=b.M,rd=document.getElementById('b3rnd');
  if(rd&&M){const dm=(arr,c)=>arr.map(x=>`<i class="${c}${x.dead?' x':''}"></i>`).join('');rd.innerHTML=`<span class="dm">${dm(M.my,'a')}</span><b><small>ROUND</small>${M.round||1}</b><span class="dm">${dm(M.en,'e')}</span>`}
  for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);const bar=(k,hp,mx)=>{const r=mx?Math.max(0,hp)/mx:0;return `<div class="sb"><span>${k}</span><i><b style="width:${(r*100).toFixed(0)}%;background:${r>.6?'#5fd39a':r>.3?'#f2b134':'#ff5a4a'}"></b></i></div>`};
-  const st=[B.hp.head<=0?'머리 파괴 · 조준 흔들림':B.t.head>0?'머리 고장':'',B.reloadT>0?'재장전':'',B.hp.legs<=0?'하체 파괴':'',B.guns.every(g=>B.hp[g.part]<=0)?'무기 파괴':''].filter(Boolean).join(' · ');
+  const st=[B.hp.head<=0?'관제 모듈 파손 · 조준 흔들림':B.t.head>0?'관제 모듈 고장':'',B.reloadT>0?'재장전':'',B.hp.legs<=0?'하체 파괴':'',B.guns.every(g=>B.hp[g.part]<=0)?'무기 파괴':''].filter(Boolean).join(' · ');
   const wp=B.guns.reduce((s,g)=>s+Math.max(0,B.hp[g.part]),0),wm=B.guns.reduce((s,g)=>s+B.max[g.part],0);
-  el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b><small>${B.guns.map(g=>g.w.name).join(' + ')}${B.chip?' · '+({무기:'무장 제압',하체:'기동 봉쇄',카이팅:'카이팅',돌격:'돌격'}[B.chip]||''):''}</small></h3>${st?`<p class="st">${st}</p>`:''}`+bar('바디',B.hp.body,B.max.body)+bar('하체',B.hp.legs,B.max.legs)+bar('무기',wp,wm)+bar('머리',B.hp.head,B.max.head)}}
+  el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b><small>${B.guns.map(g=>g.w.name).join(' + ')}${B.chip?' · '+({무기:'무장 제압',하체:'기동 봉쇄',카이팅:'카이팅',돌격:'돌격'}[B.chip]||''):''}</small></h3>${st?`<p class="st">${st}</p>`:''}`+bar('바디',B.hp.body,B.max.body)+bar('하체',B.hp.legs,B.max.legs)+bar('무기',wp,wm)+bar('관제',B.hp.head,B.max.head)}}
 window.__bake=bakeSet3;
 window.__b3={open:open3D,close:close3D,get B(){return B3},get Q(){return QUAL3},setBark(m){BK_MODE=m}};
 /* ════════ 조립 손맛 + 공장 조립 연출 ════════
@@ -2569,7 +2575,7 @@ const ASM=(()=>{
   // 4) 머리: 내려와 돌려 잠금
   const h0=(C.weldT?C.weldT[1]:armEnd)+(B?.1:.05);
   tween(head,{delay:h0,dur:B?.24:.2,from:V(0,B?1.2:1,0),hide:true,bounce:.02});tween(head,{mode:'twist',delay:h0+(B?.24:.2),dur:B?.26:.24,spin:1.5});
-  cue(h0,()=>cap('머리 잠금',`${HEADG}성 · ${({1:'프로그램',3:'보조 판단',5:'AI'})[HEADG]||''}`,.75));
+  cue(h0,()=>cap('관제 모듈 잠금',`${HEADG}성 · ${({1:'프로그램',3:'보조 판단',5:'AI'})[HEADG]||''}`,.75));
   cue(h0+(B?.24:.2),()=>{snd('asm.clamp');impact(C.neck,.7)});cue(h0+(B?.26:.22),()=>snd('asm.twist'));
   cue(h0+(B?.55:.5),()=>{snd('asm.hiss',{vol:.7});steam(C.neck.clone().add(V(-.2,0,0)),B?10:5,V(-1,.2,0));steam(C.neck.clone().add(V(.2,0,0)),B?10:5,V(1,.2,0))});
   // 5) 동력 점화: 눈이 차갑게 깜빡이다가 주황으로 확 켜짐
