@@ -487,3 +487,9 @@ CC0로 채우기 어려운 것(화학 속성 4종, 궁극기 신호, 흑백 정�
 - [윤호 2026-12-21] 부품을 바꾸는 동안에는 짧은 손맛만, "조립 완료"를 누르면(확정) 하체부터 하나씩 올리는 공장 조립 연출(약 5초, 장면을 끊어 클로즈업)을 매번 보여 준다. 반복은 건너뛰기 버튼으로 보완.
 - 다음 후보: 등급별(4.5~5성) 조립 마무리 소리, 나라 세트별 완성 소리(나라 악기 겹치기).
 
+
+## 13. 서울 도심 전투 BGM (2026-12-22)
+
+- 파일: `prototype/audio/seoul-battle-bgm.mp3` (1분 30초, 132 BPM 인더스트리얼 신스 록, 직접 만든 오리지널 곡). `tools/site/build.js`가 `prototype/`을 통째로 `dist/`로 복사하므로 플레이 판에는 `prototype/audio/seoul-battle-bgm.mp3`로 올라간다. PC 데모(`client/build.js`)도 `audio` 폴더를 함께 복사한다.
+- 재생: 3D 전투(`prototype/assembly-3d.html`)를 열면 `SND.fileMusic('audio/seoul-battle-bgm.mp3', {gain:.35})`로 HTMLAudioElement를 `loop=true`로 반복 재생한다. 3D 전투 동안은 기존 Web Audio 배정표의 `battle`/`final` 곡을 쓰지 않고, 승부가 나면(`win`/`lose`) BGM을 멈추고 기존 승리·패배 곡을 낸다. `닫기`·`다시` 때도 멈춘다.
+- 소리 설정: `prototype/sound3.js`의 `SND.fileMusic`이 `소리 켬`(SND.on)·`소리 크기`(SND.vol)·궁극기 낮춤(SND.duckV)을 그대로 따라간다. 실제 음량 = `0.35 × SND.vol`(효과음이 묻히지 않게). 브라우저가 자동 재생을 막으면 다음 누름(pointerdown/keydown) 때 다시 시작한다.

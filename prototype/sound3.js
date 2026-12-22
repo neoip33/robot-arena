@@ -28,7 +28,7 @@
     await Promise.all([...names].map(n => load(n, 'sfx'))); S.ready = true;
     if (S.wantMusic) S.music(S.wantMusic);
   };
-  S.apply = function () { if (S.master) S.master.gain.setTargetAtTime(S.on ? S.vol : 0, S.ctx.currentTime, .03); save(); };
+  S.apply = function () { if (S.master) S.master.gain.setTargetAtTime(S.on ? S.vol : 0, S.ctx.currentTime, .03); save(); fmSync(); };
   S.setOn = v => { S.on = v; S.apply(); };
   S.setVol = v => { S.vol = v; S.apply(); };
   // 한 번 재생. o.pan -1~1(화면 좌우), o.far(카메라에서 먼 로봇: ×0.6), o.vol 배율, o.rate 배율, o.delay 초, o.file 특정 파일
@@ -83,6 +83,32 @@
   };
   S.stopMusic = function () { S.musRole = null; S.wantMusic = null; if (S.mus) { const m = S.mus; m.g.gain.setTargetAtTime(0, S.ctx.currentTime, .3); setTimeout(() => { try { m.src.stop(); if (m.intro) m.intro.stop(); } catch (x) {} }, 1200); S.mus = null; } };
   // 궁극기·대사 동안 음악을 낮춤(1=원래, 0.35=낮춤)
-  S.duck = function (v) { S.duckV = v; if (S.mus) S.mus.g.gain.setTargetAtTime(v, S.ctx.currentTime, .15); };
+  S.duck = function (v) { S.duckV = v; if (S.mus) S.mus.g.gain.setTargetAtTime(v, S.ctx.currentTime, .15); fmSync(); };
+  // 파일 배경 음악(HTMLAudioElement): Web Audio 배정표 밖에서 만든 곡(서울 도심 전투 BGM 등)을 반복 재생한다.
+  // 소리 켬(S.on)·소리 크기(S.vol)·궁극기 낮춤(S.duckV)을 그대로 따라가고, 브라우저가 누른 뒤에만 소리를 허락하면 다음 누름에서 다시 시작한다.
+  const FM = { el: null, src: '', on: false, gain: .35, armed: false };
+  function fmSync() {
+    const el = FM.el; if (!el) return;
+    el.volume = Math.max(0, Math.min(1, S.on ? S.vol * FM.gain * (S.duckV == null ? 1 : S.duckV) : 0));
+    if (!FM.on) return;
+    if (!S.on || el.volume <= 0) { if (!el.paused) el.pause(); return; }
+    if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => { FM.armed = true; }); }
+  }
+  function fmRetry() { if (FM.armed) { FM.armed = false; fmSync(); } }
+  addEventListener('pointerdown', fmRetry, true); addEventListener('keydown', fmRetry, true);
+  // o.gain = 소리 크기(0~1)에 곱할 배율. 기본 0.35라 효과음이 묻히지 않는다
+  S.fileMusic = function (src, o = {}) {
+    FM.gain = o.gain == null ? .35 : o.gain;
+    if (!FM.el) { const el = new Audio(); el.loop = true; el.preload = 'auto'; FM.el = el; }
+    if (FM.src !== src) { FM.src = src; FM.el.src = src; FM.el.load(); }
+    FM.on = true; FM.el.loop = true; fmSync();
+  };
+  // 멈추고 처음으로 되돌림(전투 닫기·승부 확정 때)
+  S.stopFileMusic = function () {
+    FM.on = false; FM.armed = false; const el = FM.el; if (!el) return;
+    el.pause(); try { el.currentTime = 0; } catch (x) {}
+  };
+  // 검사·디버그용 상태
+  S.fileMusicState = function () { const el = FM.el; return el ? { on: FM.on, src: FM.src, paused: el.paused, volume: el.volume, time: el.currentTime, gain: FM.gain } : null; };
   window.SND = S;
 })();

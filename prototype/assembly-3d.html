@@ -1579,9 +1579,9 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  const shots=makeShots();for(const k in shots)scene.add(shots[k]);
  B3={S:null,scene,cam,ren,R:{A:null,B:null},covers:[],chunks:[],shots,beam,FX:[],FL:[],evIdx:0,acc:0,speed:B3speed,t:0,last:performance.now(),shake:0,cx:0,hw:9,slow:1,
   cine:null,Q:[],dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
- AUTOQ3=true;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music('battle');document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();requestAnimationFrame(tick3D)}
+ AUTOQ3=true;if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.stopMusic();SND.fileMusic('audio/seoul-battle-bgm.mp3',{gain:.35});   /* 3D 전투 배경 음악: 서울 도심 전투 BGM 반복 재생(소리 켬·소리 크기·궁극기 낮춤은 SND가 그대로 따라감) */document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();requestAnimationFrame(tick3D)}
 window.RA={P3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),MAPS3,SIM,get B3(){return B3}};
-function close3D(){if(!B3)return;const b=B3;B3=null;document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');
+function close3D(){if(!B3)return;const b=B3;B3=null;document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();SND.stopFileMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
  if(b.comp)b.comp.dispose();for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}
 let REN3=null;
@@ -1755,12 +1755,11 @@ function startRound3(){const b=B3,M=b.M;M.round++;const a=M.my[M.ia],e=M.en[M.ib
  const Q=[];if(newA){b.R.A.mirror.visible=b.R.A.shadow.visible=false;Q.push({k:'entry',w:'A',sit:M.round===1?'round_start':'swap'})}
  if(newB){b.R.B.mirror.visible=b.R.B.shadow.visible=false;Q.push({k:'entry',w:'B',sit:M.round===1?'round_start':'swap'})}
  Q.push({k:'round'});b.Q=Q;b.cine=null;nextCine3();
- document.getElementById('b3title').textContent=`${M.round}라운드 · ${a.name} 대 ${e.name}`;ord3();b.ultRdy=false;
- SND.music(M.my.filter(r=>!r.dead).length===1&&M.en.filter(r=>!r.dead).length===1?'final':'battle')}
+ document.getElementById('b3title').textContent=`${M.round}라운드 · ${a.name} 대 ${e.name}`;ord3();b.ultRdy=false;   /* 배경 음악은 open3D에서 켠 서울 도심 전투 BGM이 라운드 내내 이어짐 */}
 const CDUR={pit:0,round:1.3,entry:1.4,kill:2.8,final:5.5,next:0,end:0,ult:0};
 function nextCine3(){const b=B3;const c=b.Q.shift()||null;b.cine=c;if(!c)return;c.t=0;c.dur=c.k==='ult'?ultDur3(c):c.k==='final'&&!c.won?3.6:CDUR[c.k];c.fired={};
  if(c.k==='entry'){const R=b.R[c.w];R.mirror.visible=R.shadow.visible=true;R.eyeK=0}
- if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0};document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(c.won?'win':'lose')}}
+ if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0};document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();SND.stopFileMusic();if(c.won)SND.play('end');SND.music(c.won?'win':'lose')}}
 function endCine3(c){const b=B3;if(c.k==='entry'){const R=b.R[c.w];R.dx=0;R.dropY=0;R.rolling=false;R.eyeK=1;if(b.beam)b.beam.visible=false}
  if(c.k==='ult')ultEnd3(c);
  if(c.k==='kill'||c.k==='final'){if(!c.fired.big)bigBoom3(b.R[c.w],c.kind,c.k==='final');b.slow=1;b.R[c.w==='A'?'B':'A'].pose=null}}
