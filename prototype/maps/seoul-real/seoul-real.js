@@ -268,12 +268,24 @@ export async function buildSeoulReal(THREE, opt = {}) {
     const RC = SLIT ? [0x38c8d8, 0xff5ab0, 0xffb040, 0x38c8d8, 0xff6a4a] : [0xff4a30, 0x5078c0]; for (let i = 0; i < 15; i++) { const x = -52 + i * 7.6 + (i * 37 % 5) * .5; K.pool(SG, FS + x, TN + 2.2 + (i % 3) * .4, .8, 5, RC[i % RC.length], Math.min(.4, .17 * WET), Y + .02); } }
 
   // ── 도로 전장 뒷줄: 가게 줄, 갈래 물길과 아치 다리, 버스·승용차, 옥상 감시탑 ──
-  const beams = new THREE.Group(), beamTicks = []; beams.name = 'beams'; shift.add(beams);
+  const CW3 = 3.2, beams = new THREE.Group(), beamTicks = [], wrecks = []; beams.name = 'beams'; shift.add(beams);
   if (STREET) { const Q = makeStreetKit(THREE, K), g = new THREE.Group(); g.position.set(FS, 0, 0); SG.add(g); const BK = groups.blocks; BK.position.set(FS, 0, 0); const gb = new THREE.Group(); gb.position.x = FS; beams.add(gb); const [c0, c1] = VR.canal;
     const plan = streetPlan(VR, TNR, RX), lit = SLIT === 0 ? .12 : SLIT * .16, row = plan.front.map(o => { o.signs = WC.signsFor(o, Q.WORDS, lit); if (!SLIT) o.lit = 1; const b = WC.building(BK, o); return { x: o.x, w: b.W, H: b.H, z: o.z + b.D / 2, b }; });
     { const G1 = new WC.Geo(), L1 = new WC.Geo(); for (const o of plan.back) WC.farBlock(G1, L1, SLIT ? o : { ...o, lit: .015 }); g.add(G1.mesh(WC.wallM)); if (!L1.empty) g.add(L1.mesh(WC.glowM)); }
-    Q.canal(g, { x0: c0, x1: c1, z0: TNR - 3, z1: TNR - 60, waterMat: texMat(waveTex), water: beams.parent === shift ? gb : g, bridge: 8 });
-    Q.bus(g, VR.bus, .2, TNR - 2, { num: ['271', '604', '153'][VR.seed % 3], on: SLIT > 0 }); for (const [x, c, ry] of VR.cars) Q.car(g, x, .2, TNR - 2.2, { color: c, ry });
+    const pg = new THREE.Group(); g.add(pg); Q.canal(pg, { x0: c0, x1: c1, z0: TNR - 3, z1: TNR - 60, waterMat: texMat(waveTex), water: beams.parent === shift ? gb : g, bridge: 8 }); WC.paint(pg, { k: 1, seed: 3 });
+    // 버스와 승용차: 큰 탄이 가까이 떨어지면 터져 불탐(city-break.js). 합치지 않게 건물 묶음에 둠
+    const vehicle = (b, x, z, r, hp, s) => { const w = new THREE.Group(); w.add(b); BK.add(w); wrecks.push({ group: b, x, z, r, hp, burn() { b.traverse(o => { if (!o.isMesh) return; if (o.userData.bk) { o.geometry = o.userData.bk.g; delete o.userData.bk; } o.material = Array.isArray(o.material) || o.material.transparent ? o.material : (o.name === 'painted' ? charM : WC.solid); }); b.rotation.x += .1; b.rotation.z += .07; b.position.y += .1; beamTicks.push(WC.fire(w, x + r * .2, 1.6, z + .9, 1.6 + r * .14, x), WC.smoke(w, x, 2.5, z, 2.6, 20, 6, x * .1)); } }); };
+    const charM = WC.wallM.clone(); charM.color.multiplyScalar(.28); charM.userData = { wet: 1 };
+    { const b = Q.bus(BK, VR.bus, .12, TNR - 2, { num: ['271', '604', '153'][VR.seed % 3], on: false, ry: .05 }); b.rotation.x = .03; b.rotation.z = -.025; WC.paint(b, { k: 1, soot: .55, seed: VR.seed }); K.mergeStatic(b); vehicle(b, VR.bus, TNR - 2, 6, 60, 1); } for (const [x, c, ry] of VR.cars) { const b = Q.car(BK, x, .2, TNR - 2.2, { color: c, ry: ry + .16 }); WC.paint(b, { soot: .5, seed: x }); K.mergeStatic(b); vehicle(b, x, TNR - 2.2, 3, 30, 1); }
+    { const q = rnd(VR.seed * 19 + 3), G = new WC.Geo(), DC = new WC.Geo(), T0 = TNR, y = .2, free = x => !(x > c0 - 4 && x < c1 + 4) && !(VR.gaps || []).some(([a, b]) => x > a && x < b), nearBus = x => Math.abs(x - VR.bus) < 8 || VR.cars.some(c => Math.abs(x - c[0]) < 5);
+      // 길가: 불탄 차, 뒤집힌 차, 모래주머니, 무너진 벽돌 더미, 쓰러진 전봇대. 싸우는 바닥에는 놓지 않음
+      let k = 0; for (let x = -RX + 10; x < RX - 10; x += 7 + q() * 6) { if (!free(x) || nearBus(x)) continue; const t = k++ % 5; if (t === 0) WC.wreck(G, x, T0 - 1.9, (q() - .5) * .8, q, { y, col: [[.42, .2, .16], [.24, .28, .34], [.34, .33, .3]][k % 3] }); else if (t === 1) WC.heap(G, x, T0 - 2.4, 5.5 + q() * 3, 3, .9 + q() * .7, q, 14, [1, 1, 1], y); else if (t === 2) WC.sandbags(G, x, T0 - 1.2, 5, q, y); else if (t === 3) WC.wreck(G, x, T0 - 2.2, q() * 3, q, { y, flip: 1, col: [.34, .36, .4] }); else { G.box(9, .26, .26, x, y + .3, T0 - 1.6, 'pn1', [.42, .42, .42], { ry: .2, rz: .06 }); WC.heap(G, x - 3, T0 - 2.2, 3, 2, .5, q, 8, [1, 1, 1], y); } }
+      for (let i = 0; i < 90; i++) { const x = (q() - .5) * RX * 1.9; G.chunk(.1 + q() * q() * .5, x, y + .05, T0 - q() * 4.4, q, [.6 + q() * .3, .6 + q() * .28, .58 + q() * .26]); }
+      // 파인 길: 노면 뒤쪽 가장자리와 인도에
+      for (let i = 0; i < 11; i++) { const x = -RX + 14 + i * (RX * 2 - 28) / 10 + (q() - .5) * 6; WC.crater(DC, x, T0 + (i % 3 ? 1.6 : -2.6), 1.5 + q() * 1.5, i % 3 ? .1 : .225); } for (const [x, z] of [[-31, -7.4], [28, -8.2], [-14.5, -7], [36, -22]]) WC.crater(DC, x, z, 1.9 + q(), .1);
+      g.add(G.mesh(WC.wallM)); const dm = DC.mesh(WC.decalM); dm.renderOrder = 1; dm.name = 'markCrater'; const dg = new THREE.Group(); dg.position.x = FS; dg.add(dm); shift.add(dg);
+      // 잔불과 연기 기둥
+      for (const b of plan.front.filter(o => o.hurt === 2 && Math.abs(o.x) < 60).slice(0, 3)) beamTicks.push(WC.fire(gb, b.x + (b.seed % 2 ? 1 : -1) * b.nx * CW3 * .3, b.floors * 3.2 + 1.2, b.z + b.nz * 1.6 - 2, 2, b.seed), WC.smoke(gb, b.x + (b.seed % 2 ? 1 : -1) * b.nx * CW3 * .3, b.floors * 3.2 + 3, b.z + b.nz * 1.6 - 3, 4, 24, 7, b.seed * .13)); for (const [x, z, s] of [[-46, -60, 9], [30, -78, 12]]) beamTicks.push(WC.smoke(gb, x, 12, TNR + z + 26, s, 46, 8, x * .1)); }
     const tall = row.filter(b => Math.abs(b.x) < 44), used = new Set(), sc = (b, f) => Math.abs(b.x - f) + b.H * 3, at = f => tall.reduce((a, b) => !used.has(b) && (used.has(a) || sc(b, f) < sc(a, f)) ? b : a);   // 화면 안에 탑이 다 보이게 낮은 건물을 먼저 고름
     if (occ) for (const [f, dx, k] of VR.towers) { const b = at(f); if (used.has(b)) continue; used.add(b); beamTicks.push(Q.guardTower(g, gb, b.x, b.H, b.z - 5.5, { h: 4.4, aim: [b.x + dx, .5, TNR - .9], phase: k * 2.1 })); } }
 
@@ -419,6 +431,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   };
   const covDefs = layout.covers.filter(c => c.fields.includes(FK));
   const covLayout = { ...layout, covers: covDefs };
+  if (WC) for (const k in builders) { const f = builders[k]; if (k !== 'shop') builders[k] = (g, c, st, rr) => { f(g, c, st, rr); WC.paint(g, { k: 1.1, soot: st * .3 + (k === 'car' || k === 'van' || k === 'truck' ? .35 : 0), seed: c.id.length + st }); }; }
   const covers = K.makeCovers(groups.covers, covLayout, builders, opt.seed ?? 31);
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
   // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
@@ -507,6 +520,6 @@ export async function buildSeoulReal(THREE, opt = {}) {
     edgeWalls: !BED ? [] : [-12, 12].map(z => ({ from: [-hw - 20, z], to: [hw + 20, z], h: DEPTH }))   /* 실제 돌벽 자리(싸우는 구역은 이보다 안쪽) */,
     bridges: !BED && !STREET ? data.bridges.filter(b => b.w >= 4).map(b => ({ name: b.n || '수표교', w: b.w, line: b.l.map(toField) })).filter(b => b.line.some(v => near(v, 5))) : [],
     walls: !BED && !STREET ? data.near.map(b => ({ poly: b.p.map(toField), h: b.h })).filter(b => b.poly.some(v => near(v, 1))) : [] };
-  return { root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, setViewCut,
+  return { blocks: WC ? WC.blocks : null, wrecks, wetFloor: STREET ? { w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, setViewCut,
     applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: data.license };
 }
