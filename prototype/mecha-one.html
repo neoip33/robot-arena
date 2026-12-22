@@ -37,8 +37,8 @@ button{font:inherit;color:#e6f0f8;cursor:pointer}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="ui" id="top"><h1>로봇 <b>투기장</b></h1><span class="sub" id="sub">격납고 · 기체 A</span></div>
-<div class="ui" id="hint">무기를 끌어서 빛나는 오른손 자리에 놓으세요 · 빈 곳을 끌면 돌려 보기</div>
-<div class="ui" id="bot"><span id="fsel"></span><button class="btn go" id="go" disabled>조립 완료</button></div>
+<div class="ui" id="hint">무기를 누르거나 끌어서 빛나는 오른손 자리에 붙이세요 · 빈 곳을 끌면 돌려 보기</div>
+<div class="ui" id="bot"><span id="fsel"></span><button class="btn" id="equip" title="누르면 오른손 자리에 바로 붙어요">주무기 장착 · 소총</button><button class="btn go" id="go" disabled>조립 완료</button></div>
 <div class="ui" id="skip"><button class="btn" id="skipB">건너뛰기</button></div>
 <div class="ui" id="hud"><div class="side a" id="hA"></div><div class="side b" id="hB"></div></div>
 <div class="ui" id="state"></div>
@@ -113,10 +113,16 @@ function blast(p,r,pow){for(const d of DEB){const dx=d.b.position.x-p.x,dz=d.b.p
 const MACH={legs:{file:'mA-legs',fit:{h:1.7,ry:-1.5708,z:0},joints:{hip:[.16,1.52,0],kn:[.27,.64,-.05],an:[.3,.27,-.05]},cut:{pelvisY:9,pelvisX:.1,kneeY:.64,ankleY:.27},squeeze:.36,top:1.55},
  body:{file:'mA-body',fit:{w:2,ry:-1.5708,top:2.75,z:0},joints:{neck:[0,2.47,0],sh:[.64,2.25,0],el:[.84,1.38,.05],hand:[.9,.85,.28]},cut:{armX:.5,elY:1.42,topY:9}},
  head:{file:'mA-head',fit:{h:.42,ry:-1.5708,y:-.05,z:0}},gun:{file:'mA-gun',fit:{len:.9,ry:-1.5708,z:.3,y:.15}},bodyY:1.6,frameScale:.55,tint:.62};
-const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);const SRC={};
-async function loadPart(name){if(!SRC[name]){const gl=await loader.loadAsync('mecha-one/assets/'+name+'.glb');const out=[];gl.scene.updateMatrixWorld(true);
-  gl.scene.traverse(o=>{if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);out.push({geo:g,mat:o.material})}});SRC[name]=out}
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);const SRC={},MATCL=new Map();let LOADN=0;
+// 지연 로딩: 첫 화면은 그림 512px 가벼운 판(-lo, 4개 약 1.3MB)만 받고, 화면이 뜬 뒤 원래 해상도 그림을 뒤에서 받아 바꿔 낌(upgradeTex)
+async function loadPart(name){if(!SRC[name]){const gl=await loader.loadAsync('mecha-one/assets/'+name+'-lo.glb');const out=[];gl.scene.updateMatrixWorld(true);
+  gl.scene.traverse(o=>{if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);out.push({geo:g,mat:o.material})}});SRC[name]=out;
+  const el=document.getElementById('load');if(el)el.textContent=`기체 불러오는 중… ${++LOADN}/4`}
  return SRC[name].map(p=>({geo:p.geo.clone(),mat:p.mat}))}
+const TEXK=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'];
+async function upgradeTex(){for(const name of Object.keys(SRC)){try{const gl=await loader.loadAsync('mecha-one/assets/'+name+'.glb');const hm=[];gl.scene.traverse(o=>{if(o.isMesh)hm.push(o.material)});
+  const old=new Set();SRC[name].forEach((p,i)=>{const h=hm[i];if(!h)return;for(const k of TEXK){if(!h[k])continue;if(p.mat[k])old.add(p.mat[k]);p.mat[k]=h[k];for(const c of MATCL.get(p.mat)||[]){c[k]=h[k];c.needsUpdate=true}}p.mat.needsUpdate=true});
+  for(const t of old)t.dispose()}catch(e){console.warn('고해상도 그림 못 받음',name,e)}}window.__texHi=true}
 function skeleton(){const root=new T.Group(),j=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
  const legs=j(root,0,0,0),J={root,legs};
  for(const s of[-1,1]){const hip=j(legs,s*.18,1.42,0),kn=j(hip,0,-.6,0),an=j(kn,0,-.72,0);J[s<0?'legR':'legL']={hip,kn,an}}
@@ -143,7 +149,7 @@ async function buildMachine(team){const M=MACH,J=skeleton(),reg={head:[],torso:[
  for(const k of Object.keys(JN)){const base=k.replace(/[RL]$/,''),sd=k.endsWith('R')?-1:1,w=jw[base]||jw[k];if(!w)continue;const j=JN[k];j.parent.updateMatrixWorld(true);j.position.copy(j.parent.worldToLocal(new T.Vector3(w[0]*(k==='neck'?1:sd),w[1],w[2])))}
  J.root.updateMatrixWorld(true);
  const [H,Bd,L,G]=await Promise.all([M.head.file,M.body.file,M.legs.file,M.gun.file].map(loadPart));
- const tint=new T.Color(...TEAM[team].tint),mats=new Map(),mt=m=>{if(!mats.has(m)){const n=m.clone();n.color.multiply(tint);mats.set(m,n)}return mats.get(m)};
+ const tint=new T.Color(...TEAM[team].tint),mats=new Map(),mt=m=>{if(!mats.has(m)){const n=m.clone();n.color.multiply(tint);mats.set(m,n);(MATCL.get(m)||MATCL.set(m,[]).get(m)).push(n)}return mats.get(m)};
  for(const arr of[H,Bd,L,G])for(const p of arr)p.mat=mt(p.mat);
  fitGeo(H,M.head.fit,'head');for(const p of H)reg.head.push(attach(J.head,p.geo,p.mat,true));
  fitGeo(Bd,M.body.fit,'body');const CB=M.body.cut;
@@ -201,7 +207,7 @@ function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.as
 let yaw=.7,pitch=.18,dist=7.6,drag=null,gunLoose=null,slot=null,attached=false;
 async function enterHangar(){MODE='hangarLoad';arena.visible=false;hangar.visible=true;clearDeb();for(const r of[A,B])if(r)scene.remove(r.root);A=B=null;
  if(hangarBot)scene.remove(hangarBot.root);hangarBot=await buildMachine('A');scene.add(hangarBot.root);hangarBot.root.position.set(0,.24,0);
- attached=false;$('go').disabled=true;$('go').textContent='조립 완료';$('go').onclick=assemble;$('hint').style.display='';$('hint').textContent='무기를 끌어서 빛나는 오른손 자리에 놓으세요 · 빈 곳을 끌면 돌려 보기';
+ attached=false;$('equip').style.display='';$('go').disabled=true;$('go').textContent='조립 완료';$('go').onclick=assemble;$('hint').style.display='';$('hint').textContent='무기를 누르거나 끌어서 빛나는 오른손 자리에 붙이세요 · 빈 곳을 끌면 돌려 보기';
  $('hud').style.display='none';$('state').style.display='none';$('res').style.display='none';$('sub').textContent='격납고 · 기체 A';$('b3').dataset.result='';
  // 무기를 손에서 떼어 받침대 위에 올려 둠
  const g=hangarBot.J.gun;gunLoose=new T.Group();for(const m of[...g.children])gunLoose.add(m);scene.add(gunLoose);gunLoose.userData.home=new T.Vector3(2.5,1.05,-2.3);gunLoose.position.copy(gunLoose.userData.home);gunLoose.rotation.set(0,-Math.PI/2,0);gunLoose.scale.setScalar(1);
@@ -210,19 +216,21 @@ async function enterHangar(){MODE='hangarLoad';arena.visible=false;hangar.visibl
 function handWorld(){hangarBot.J.handR.updateMatrixWorld(true);return hangarBot.J.handR.getWorldPosition(new T.Vector3())}
 const ray=new T.Raycaster(),ndc=new T.Vector2();
 function pick(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam)}
-cv.addEventListener('pointerdown',e=>{sndInit();cv.setPointerCapture(e.pointerId);if(MODE==='hangar'&&gunLoose&&!attached){pick(e);if(ray.intersectObject(gunLoose,true).length){drag={gun:true};snd('ui.click');return}}
+cv.addEventListener('pointerdown',e=>{sndInit();cv.setPointerCapture(e.pointerId);if(MODE==='hangar'&&gunLoose&&!attached){pick(e);if(ray.intersectObject(gunLoose,true).length){drag={gun:true,x:e.clientX,y:e.clientY,moved:false};snd('ui.click');return}}
  drag={x:e.clientX,y:e.clientY,yaw,pitch}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;if(drag.gun){pick(e);const n=cam.getWorldDirection(new T.Vector3()).negate(),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,handWorld()),p=new T.Vector3();if(ray.ray.intersectPlane(pl,p))gunLoose.position.lerp(p,.6);
+cv.addEventListener('pointermove',e=>{if(!drag)return;if(drag.gun){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;drag.moved=true;pick(e);const n=cam.getWorldDirection(new T.Vector3()).negate(),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,handWorld()),p=new T.Vector3();if(ray.ray.intersectPlane(pl,p))gunLoose.position.lerp(p,.6);
   const near=gunLoose.position.distanceTo(handWorld())<.75;slot.userData.s1.material.opacity=near?.75:.35;slot.scale.setScalar(near?1.35:1);return}
  if(MODE==='hangar'||MODE==='hangar2'){yaw=drag.yaw-(e.clientX-drag.x)*.008;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.005,-.15,.9)}});
-cv.addEventListener('pointerup',()=>{if(drag&&drag.gun){if(gunLoose.position.distanceTo(handWorld())<.75)snapGun();else{const from=gunLoose.position.clone();tween(.3,k=>gunLoose.position.lerpVectors(from,gunLoose.userData.home,ease(k)));snd('ui.back')}}drag=null});
+cv.addEventListener('pointerup',()=>{if(drag&&drag.gun){if(!drag.moved||gunLoose.position.distanceTo(handWorld())<.75)snapGun();else{const from=gunLoose.position.clone();tween(.3,k=>gunLoose.position.lerpVectors(from,gunLoose.userData.home,ease(k)));snd('ui.back')}}drag=null});
 cv.addEventListener('wheel',e=>{if(MODE==='hangar'||MODE==='hangar2')dist=clamp(dist*(1+Math.sign(e.deltaY)*.08),3.2,12)},{passive:true});
-function snapGun(){const g=hangarBot.J.gun,wp=new T.Vector3(),wq=new T.Quaternion(),ws=new T.Vector3();g.updateMatrixWorld(true);g.matrixWorld.decompose(wp,wq,ws);
+function snapGun(){if(!gunLoose||attached||!hangarBot)return;$('equip').style.display='none';const g=hangarBot.J.gun,wp=new T.Vector3(),wq=new T.Quaternion(),ws=new T.Vector3();g.updateMatrixWorld(true);g.matrixWorld.decompose(wp,wq,ws);
  const p0=gunLoose.position.clone(),q0=gunLoose.quaternion.clone(),s0=gunLoose.scale.x;
  tween(.16,k=>{gunLoose.position.lerpVectors(p0,wp,k);gunLoose.quaternion.slerpQuaternions(q0,wq,k);gunLoose.scale.setScalar(s0+(ws.x-s0)*k)},()=>{for(const m of[...gunLoose.children])g.add(m);scene.remove(gunLoose);gunLoose=null;
-  hangarBot.J.handR.remove(slot);attached=true;snd('asm.clamp');snd('part.attach');spark(handWorld(),14,0x9ff2ff,4);flashLight(handWorld(),0x9ff2ff,30,4,.3);camS.shake=.12;
+  hangarBot.J.handR.remove(slot);attached=true;landBounce(hangarBot.root,.24);snd('asm.clamp');snd('part.attach');spark(handWorld(),14,0x9ff2ff,4);flashLight(handWorld(),0x9ff2ff,30,4,.3);camS.shake=.12;
   $('go').disabled=false;$('hint').textContent='딱! 장착 완료 · "조립 완료"를 누르면 조립 연출이 시작돼요'})}
 const TW=[];function tween(d,f,done){TW.push({t:0,d,f,done})}const ease=k=>1-Math.pow(1-k,3);
+// 장착 손맛: 0.15초 탄성 바운스(눌렸다가 살짝 튀어 오름)
+function landBounce(o,y0){tween(.15,k=>{o.position.y=y0-.07*Math.sin(Math.PI*2*k)*(1-k)},()=>o.position.y=y0)}
 function tickTw(dt){for(let i=TW.length-1;i>=0;i--){const w=TW[i];w.t+=dt;const k=Math.min(1,w.t/w.d);w.f(k);if(k>=1){TW.splice(i,1);w.done&&w.done()}}}
 
 /* ── 조립 연출(약 5초): 하체 → 몸통 → 팔 → 머리 → 무기 → 전원 ── */
@@ -241,7 +249,8 @@ function tickAsm(dt){const A_=ASM;A_.t+=dt;const t=A_.t;
  if(t>4.6)finishAsm()}
 function finishAsm(){if(!ASM||ASM.done)return;ASM.done=true;for(const [o,ax,,to]of ASM.parts){o.visible=true;o.position[ax]=to}hangarBot.eye.intensity=1.2;$('skip').style.display='none';
  $('go').style.display='';$('go').disabled=false;$('go').textContent='전투 시작';$('go').onclick=startFight;$('hint').style.display='';$('hint').textContent='기체 A 조립 완료 · 같은 기체(빨강)와 싸워요';MODE='hangar2'}
-$('skipB').onclick=finishAsm;
+$('skipB').onclick=finishAsm;$('equip').onclick=()=>{sndInit();snd('ui.click');snapGun()};
+
 
 /* ── 전투 (docs/COMBAT-ACTION.md 숫자. 로봇 키 8m = 화면 2.9칸 → M2U로 바꿈) ── */
 const M2U=2.9/8;
@@ -446,5 +455,5 @@ window.__M={get mode(){return MODE},get A(){return A},get B(){return B},snap:()=
  scr:()=>{const f=v=>{const p=v.clone().project(cam);return[(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]};return{gun:gunLoose?f(gunLoose.getWorldPosition(new T.Vector3())):null,hand:f(handWorld())}},
  dash:w=>{const F=w==='A'?__M.A:__M.B;const E=F.foe;const d=E.pos.clone().sub(F.pos).normalize();startDash(F,new T.Vector2(-d.y,d.x))},
  hit:(w,reg,dmg,big)=>{const F=w==='A'?A:B;onHit(F,reg,dmg,new T.Vector3(w==='A'?-1:1,0,0),F.R.J.body.getWorldPosition(new T.Vector3()),big)}};
-try{await enterHangar();$('load').remove();requestAnimationFrame(frame)}catch(e){$('load').textContent='불러오기 실패: '+e.message;console.error(e)}
+try{await enterHangar();$('load').remove();requestAnimationFrame(frame);setTimeout(upgradeTex,200)}catch(e){$('load').textContent='불러오기 실패: '+e.message;console.error(e)}
 </script></body></html>

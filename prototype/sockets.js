@@ -135,3 +135,111 @@ export function collar(at, axis, r, len, mat, opt = {}) {
   g.position.copy(at); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis.clone().normalize());
   return g;
 }
+
+/* ───── 절차적 서브 파츠(2026-12-22 윤호 지시: 연결부를 묵직하게, 무기가 떠 보이지 않게, 등급·장갑마다 실루엣 차이) ─────
+   모두 코드로 만드는 어두운 금속 덩어리. userData.collar=1(끌기·광선 검사에서 빠짐). 크기는 붙는 부품 크기에 비례 */
+export function addonMat(toon, grad, env) {
+  const key = 'addon' + (toon ? 'T' : 'P'); if (MATS.has(key)) return MATS.get(key);
+  const m = toon ? new T.MeshToonMaterial({ color: 0x67717e, gradientMap: grad }) : new T.MeshStandardMaterial({ color: 0x4d5660, metalness: .75, roughness: .42, envMap: env || null, envMapIntensity: .8 });
+  MATS.set(key, m); return m;
+}
+export function glowMat(color) { const key = 'glow' + color; if (!MATS.has(key)) MATS.set(key, new T.MeshBasicMaterial({ color })); return MATS.get(key); }
+const part = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.userData.collar = 1; g.add(m); return m; };
+const grp = () => { const g = new T.Group(); g.userData.collar = 1; return g; };
+
+/** 허리 회전 터렛 링: 두꺼운 링(위·아래 테), 둘레 볼트 요철, 가운데 홈, 양옆 유압 피스톤(링 옆 → 아래 하체 쪽).
+ *  at: 링 가운데, r: 링 반지름, h: 링 높이, drop: 피스톤이 내려가는 길이(하체 쪽), lx: 피스톤 아래 끝의 옆 거리(하체 윗면 가장자리) */
+export function turretRing(at, r, h, drop, mat, mat2, lx = r * 1.75) {
+  const g = grp();
+  part(g, new T.CylinderGeometry(r, r * 1.04, h, 28), mat);                                   // 몸통 링
+  part(g, new T.CylinderGeometry(r * 1.12, r * 1.12, h * .22, 28), mat2, 0, h * .39);         // 위 테
+  part(g, new T.CylinderGeometry(r * 1.14, r * 1.14, h * .22, 28), mat2, 0, -h * .39);        // 아래 테
+  part(g, new T.TorusGeometry(r * 1.01, h * .07, 6, 28), mat, 0, 0).rotation.x = Math.PI / 2;  // 가운데 홈 띠
+  const bg = new T.CylinderGeometry(r * .07, r * .07, h * .16, 6);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; for (const y of [h * .39, -h * .39]) { const b = part(g, bg, mat, Math.cos(a) * r * 1.13, y, Math.sin(a) * r * 1.13); b.rotation.z = Math.PI / 2; b.rotation.y = -a; } }   // 볼트 머리(바깥을 향함)
+  // 유압 피스톤 2개: 링 옆 위쪽 고정점 → 아래 바깥쪽(하체 위) 고정점. 바깥 실린더(굵음) + 크롬 막대(가늘음) + 양 끝 눈 고리
+  const chrome = mat2;
+  for (const sd of [-1, 1]) {
+    const a = new T.Vector3(sd * r * 1.16, h * .2, 0), b = new T.Vector3(sd * lx, -h * .5 - drop, 0), L = a.distanceTo(b), dir = b.clone().sub(a).normalize();
+    const pg = grp(); pg.position.copy(a); pg.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), dir); g.add(pg);
+    const rr = Math.max(.022, r * .11);
+    part(pg, new T.CylinderGeometry(rr, rr, L * .55, 10), mat, 0, -L * .3);            // 실린더
+    part(pg, new T.CylinderGeometry(rr * .5, rr * .5, L * .5, 8), chrome, 0, -L * .72); // 막대
+    part(pg, new T.CylinderGeometry(rr * 1.25, rr * 1.25, L * .06, 10), mat2, 0, -L * .05);
+    for (const y of [0, -L]) part(pg, new T.SphereGeometry(rr * 1.05, 10, 8), mat2, 0, y);   // 눈 고리
+  }
+  g.position.copy(at); return g;
+}
+
+/** 무기 마운트 암: 바디 표면 받침판 → 기둥 → 힌지 관절(가로 원통) + 옆에 작은 탄약 상자와 급탄 줄.
+ *  모두 n(바디 바깥 방향)을 따라. len: 기둥 길이(무기가 그만큼 떨어져 붙음), r: 기둥 굵기, side: 탄약 상자를 둘 쪽 방향(n과 수직) */
+export function mountArm(n, len, r, side, mat, mat2) {
+  const g = grp(); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), n.clone().normalize());
+  part(g, new T.CylinderGeometry(r * 2.1, r * 2.3, r * .7, 8), mat2, 0, r * .1);                  // 받침판(팔각)
+  const bg = new T.CylinderGeometry(r * .22, r * .22, r * .5, 6);
+  for (let i = 0; i < 4; i++) { const a = (i + .5) / 4 * Math.PI * 2; part(g, bg, mat, Math.cos(a) * r * 1.65, r * .45, Math.sin(a) * r * 1.65); }
+  part(g, new T.CylinderGeometry(r, r * 1.15, len * .78, 10), mat, 0, len * .42);                  // 기둥
+  part(g, new T.CylinderGeometry(r * .7, r * .7, len * .25, 8), mat2, 0, len * .72);               // 목(받침 축)
+  const hinge = part(g, new T.CylinderGeometry(r * 1.05, r * 1.05, r * 3.2, 12), mat, 0, len * .9); hinge.rotation.z = Math.PI / 2;   // 힌지 관절
+  for (const sx of [-1, 1]) part(g, new T.CylinderGeometry(r * .5, r * .5, r * .3, 10), mat2, sx * r * 1.7, len * .9).rotation.z = Math.PI / 2;  // 힌지 핀 머리
+  // 탄약 상자: 기둥 옆(side 방향), 바디 표면 가까이. side는 g 기준으로 돌려 넣음
+  const s = side.clone().applyQuaternion(g.quaternion.clone().invert()).setY(0); if (s.lengthSq() < 1e-6) s.set(1, 0, 0); s.normalize();
+  const bx = grp(); bx.position.copy(s.clone().multiplyScalar(r * 3.1)).setY(len * .38); bx.rotation.y = Math.atan2(s.x, s.z); g.add(bx);
+  part(bx, new T.BoxGeometry(r * 3.2, len * .55, r * 2.4), mat2);
+  part(bx, new T.BoxGeometry(r * 3.4, len * .07, r * 2.6), mat, 0, len * .3);                    // 뚜껑 테
+  part(bx, new T.BoxGeometry(r * .5, len * .3, r * .3), mat, r * .9, 0, r * 1.25);               // 손잡이
+  const belt = part(g, new T.CylinderGeometry(r * .32, r * .32, r * 3.2, 6), mat, s.x * r * 1.6, len * .66, s.z * r * 1.6); belt.rotation.z = Math.PI / 2; belt.rotation.y = Math.atan2(-s.z, s.x);   // 급탄 줄
+  return g;
+}
+
+/** 바디 겉에 덧붙일 자리: 모델 표면에 광선을 쏴서 맞은 점과 면 방향(떠 보이지 않게). 어깨 윗면 좌우·등 윗면·등 뒷면 가운데. 바디 모델 좌표(배율 1) */
+const RC = new T.Raycaster();
+function surf(group, o, d) {
+  RC.set(new T.Vector3(...o), new T.Vector3(...d).normalize()); RC.far = 100;
+  const h = RC.intersectObject(group, true).find(x => x.object.isMesh); if (!h) return null;
+  const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new T.Vector3(...d).negate();
+  if (n.dot(new T.Vector3(...d)) > 0) n.negate();
+  return { p: h.point.toArray().map(x => +x.toFixed(4)), n: n.toArray().map(x => +x.toFixed(4)) };
+}
+export function addonSpots(V, group) {
+  const b = boxOf(V), sz = b.getSize(new T.Vector3()), hw = sz.x / 2, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, top = b.max.y + 1;
+  group.updateMatrixWorld(true);
+  const o = { size: sz.toArray(), cx, cz };
+  for (const [nm, sd] of [['shR', -1], ['shL', 1]]) o[nm] = surf(group, [cx + sd * hw * .7, top, cz], [0, -1, 0]);
+  o.backTop = surf(group, [cx - hw * .28, top, cz - sz.z * .22], [0, -1, 0]);
+  o.back = surf(group, [cx, b.min.y + sz.y * .58, b.min.z - 1], [0, 0, 1]);
+  return o;
+}
+const orient = (g, s, from) => { g.position.fromArray(s.p); g.quaternion.setFromUnitVectors(from, new T.Vector3().fromArray(s.n).normalize()); };
+/** 반응장갑 블록 무리(어깨 위). 판 위에 cols×rows 벽돌, 바깥으로 기울임 */
+export function eraBlocks(at, sd, w, cols, rows, mat, mat2) {
+  const g = grp(); orient(g, at, new T.Vector3(0, 1, 0)); g.translateY(-w * .06);
+  const bw = w / cols, bd = w * .8 / rows, bh = w * .2;
+  part(g, new T.BoxGeometry(w * 1.08, bh * 1.2, w * .88), mat, 0, -bh * .15);   // 받침판(아래 일부는 묻힘)
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) part(g, new T.BoxGeometry(bw * .86, bh, bd * .86), mat2, (i - (cols - 1) / 2) * bw, bh * .85, (j - (rows - 1) / 2) * bd);
+  return g;
+}
+/** 덧댐 장갑판 1장(어깨 위, 경사) */
+export function appliquePlate(at, sd, w, mat, mat2) {
+  const g = grp(); orient(g, at, new T.Vector3(0, 1, 0)); g.translateY(-w * .12);   // 표면 요철에 얹혀 뜨지 않게 살짝 묻음
+  part(g, new T.BoxGeometry(w, w * .3, w * .9), mat2, 0, w * .02);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) part(g, new T.CylinderGeometry(w * .05, w * .05, w * .06, 6), mat, x * w * .38, w * .18, z * w * .34);
+  return g;
+}
+/** 안테나: 받침 상자 + 가는 막대 + 끝 불빛 */
+export function antenna(at, len, mat, tipMat) {
+  const g = grp(); g.position.fromArray(at.p); const r = len * .025;   // 안테나는 면 방향과 상관없이 위로
+  part(g, new T.BoxGeometry(r * 6, r * 4, r * 6), mat, 0, r * 2);
+  part(g, new T.CylinderGeometry(r * .5, r, len, 6), mat, 0, len / 2 + r * 3);
+  part(g, new T.SphereGeometry(r * 1.6, 8, 6), tipMat, 0, len + r * 3);
+  g.rotation.x = -.18; part(g, new T.BoxGeometry(r * 7, r * 8, r * 7), mat, 0, -r * 2); return g;
+}
+/** 방열 덕트: 등 뒷면에서 뒤(-z)로 튀어나온 통 + 가로 날개(루버) */
+export function heatDuct(at, w, h, mat, mat2) {
+  const g = grp(); orient(g, at, new T.Vector3(0, 0, -1)); const d = w * .45;
+  part(g, new T.BoxGeometry(w, h, d * 1.6), mat, 0, 0, -d * .3);   // 뒤쪽 일부는 바디 안으로 묻힘
+  for (let i = 0; i < 5; i++) { const l = part(g, new T.BoxGeometry(w * .9, h * .07, d * .55), mat2, 0, -h * .4 + i * h * .2, -d - d * .1); l.rotation.x = .5; }
+  return g;
+}
+/** 등 윗면 자리의 좌우 반대편(두 번째 안테나) */
+addonSpots.mirror = (group, s, cx = 0) => s ? surf(group, [2 * cx - s.p[0], 99, s.p[2]], [0, -1, 0]) : null;
