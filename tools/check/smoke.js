@@ -60,7 +60,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|feel3\.js|battle-cut\.js|team-paint\.js|armor-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|feel3\.js|ammo-fx\.js|battle-cut\.js|team-paint\.js|armor-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -273,6 +273,11 @@ async function sliceFlow(page, errs) {
   await page.click('#gGo');
   if (!(await opened('체험판 판1'))) return;
   await quals('체험판 판1'); if (errs.length) return;
+  // 탄종별 착탄 연출(ammo-fx.js): 다섯 탄종 이벤트를 넣어 자국·열·전기가 실제로 생기는지. 보이는 것만 바뀌고 승패 계산은 그대로
+  await page.evaluate(() => { window.__afx = { n: 0, heat: 0, shock: 0 }; const S = RA.B3.S; for (const [ammo, fx, part] of [['ap', 'pierce', 'body'], ['he', 'blast', 'legs'], ['emp', 'shock', 'head'], ['acid', 'melt', 'body'], ['fire', 'heat', 'legs']]) S.events.push({ type: 'ammoFx', t: S.time, who: 'B', part, ammo, fx, dur: 4 }); }).catch(() => {});
+  const afx = () => page.evaluate(() => { const x = window.AMMO3 && AMMO3.state('B'), g = window.__afx; if (x) { g.n = Math.max(g.n, x.spots.length); g.heat = Math.max(g.heat, x.heat); g.shock = Math.max(g.shock, x.shock); } return g.n >= 4 && g.heat > 0 && g.shock > 0; }).catch(() => false);
+  let fxOk = false; for (const t = Date.now(); Date.now() - t < 30000 && !fxOk && !errs.length;) { fxOk = await afx(); if (!fxOk) await page.waitForTimeout(150); }
+  if (!fxOk) errs.push(`탄종별 착탄 연출이 나오지 않음 ${JSON.stringify(await page.evaluate(() => window.__afx).catch(() => null))}`);
   if (!(await page.evaluate(() => !!window.CUT3).catch(() => false))) errs.push('전투 컷 연출(battle-cut.js)을 못 불러옴');
   if (!(await page.evaluate(() => !!(window.RING3 && window.FEEL3)).catch(() => false))) errs.push('타이밍 반격 링(counter-ring.js) 또는 손맛(feel3.js)을 못 불러옴');
   await battleShot(page, 'slice-battle-1280.png'); mark('판1 시작');
