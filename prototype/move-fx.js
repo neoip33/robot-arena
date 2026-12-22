@@ -1,0 +1,101 @@
+/* 하체별 움직임 연출 — 개발 2팀, 2026-12-22 (윤호 지시문 22:48 "하체 3종 기동 차별화")
+   전투 계산(battle-sim.js)이 정한 위치 위에 자세와 불꽃만 얹는다. 승패 계산은 건드리지 않는다.
+   feel3.js의 FEEL3.pose(자세 다음)와 FEEL3.tick(매 화면)이 부른다.
+   읽는 값(기체 상태): boost{k:'dash'|'hop',t,dur,dx,dy,h} · drag(이족 다리 완파로 끄는 중) · vx,vy · moving · hp.legs
+   ① 이족: 부스터 대시·짧은 도약 — 시안 심지+주황 노즐 불꽃, 지나간 자리 빛줄기, 웅크림·착지 스파크와 먼지
+   ② 이족 다리 완파 — 주저앉아 남은 다리로 밀며 끌고 감, 바닥 긁는 불꽃
+   ③ 캐터필러 — 가속·제동에 차체가 앞뒤로 출렁이고, 달리며 쏘면 차체가 받아 냄, 궤도 뒤 흙먼지
+   ④ 4족 — 옆걸음 때 몸을 낮추고 가는 쪽으로 기울임 (체험판에는 4족 부품이 아직 없음) */
+(function(){
+const T=window.THREE;if(!T)return;
+const CFG={
+ dash:{lean:.34,sink:.16,len:1.15,streak:70},          // 기울기(라디안), 내려앉음, 불꽃 길이, 초당 빛줄기 수
+ hop:{lean:.16,tuck:.55,len:1.35},                     // 도약: 다리 접는 양, 불꽃 길이
+ land:{sink:.34,t:.42,sparks:34,shake:[.1,.1]},        // 착지: 주저앉는 깊이·시간, 스파크 수, 흔들림
+ drag:{sink:.42,lean:.2,per:1.15,push:.1,sparks:26},   // 다리 끌기: 한 번 미는 주기(초)
+ track:{k:70,c:9,acc:.02,fire:1.5,max:.13},            // 차체 출렁임: 용수철·감쇠·가속 반응·포 반동
+ quad:{lean:.13,sink:.1},
+ max:260};                                             // 빛줄기·스파크 상한
+const V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),UP=V(0,1,0);
+const CY=[.08,.62,1.15],OR=[1.35,.55,.14],WH=[1.3,1.1,.75];
+const SC=.41;   // 경기장 1m = 3D .41칸(assembly-3d.html SC3)
+let F=null;
+
+function setup(b,L){
+ const fg=new T.ConeGeometry(1,1,12,4,true);fg.translate(0,-.5,0);fg.rotateX(Math.PI);        // 밑면(노즐)이 원점, 끝이 +y
+ const fm=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+  vertexShader:'attribute vec4 iC;varying vec4 vC;varying float vH;void main(){vC=iC;vH=position.y;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec4 vC;varying float vH;void main(){float h=clamp(vH,0.,1.);gl_FragColor=vec4(vC.rgb*(1.-h*.35),vC.a*pow(1.-h,1.4));}'});
+ const inst=(g,m,n,at)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.layers.set(L);o.renderOrder=5;o.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('iC',a);b.scene.add(o);o.userData.a=a;return o};
+ const lg=new T.BoxGeometry(1,1,1),lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:'attribute vec4 iC;varying vec4 vC;void main(){vC=vec4(iC.rgb,iC.a*(position.y+.5));gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec4 vC;void main(){gl_FragColor=vC;}'});
+ F={b,fl:inst(fg,fm,16),ln:inst(lg,lm,CFG.max),nf:0,L:[],M:new T.Matrix4(),q:new T.Quaternion(),s:V(1,1,1)}}
+const ready=b=>{if(!b||!b.scene||!b.S)return false;if(!F||F.b!==b)setup(b,window.FEEL3&&FEEL3.L3||5);return true};
+
+function put(o,n,p,dir,sx,sy,col,a){F.q.setFromUnitVectors(UP,dir);F.s.set(sx,sy,sx);F.M.compose(p,F.q,F.s);o.setMatrixAt(n,F.M);const A=o.userData.a.array;A[n*4]=col[0];A[n*4+1]=col[1];A[n*4+2]=col[2];A[n*4+3]=a}
+const up=(o,k)=>{o.count=k;o.instanceMatrix.needsUpdate=true;o.userData.a.needsUpdate=true};
+/* 노즐 불꽃 하나 = 주황 겉불꽃 + 시안 심지. 기체마다 8칸을 매 화면 새로 채움 */
+function flame(p,dir,len,r){const k=rnd(.82,1.15);put(F.fl,F.nf++,p,dir,r,len*k,OR,.7);put(F.fl,F.nf++,p,dir,r*.72,len*.6*k,CY,1)}
+function line(p,v,o){if(F.L.length>=CFG.max)F.L.shift();F.L.push({p:p.clone(),v,t:0,life:o.life,w:o.w,len:o.len,g:o.g||0,col:o.col,a:o.a||1,dir:o.dir||null})}
+const puff=(...a)=>window.FEEL3&&FEEL3.puff&&FEEL3.puff(...a);
+const snd=(k,o)=>{const S=window.SND;if(S&&S.map&&S.map.events&&S.map.events[k])S.play(k,o)};
+const pan=R=>Math.max(-1,Math.min(1,R.mirror.position.x/10));
+
+function landFx(R,m,d){const p=R.mirror.position,L=CFG.land;m.land=0;
+ for(let i=0;i<L.sparks;i++){const a=rnd(0,6.28),s=rnd(3,8);line(V(p.x+Math.cos(a)*.35,.08,p.z+Math.sin(a)*.35),V(Math.cos(a)*s+d.x*2,rnd(.8,4),Math.sin(a)*s+d.z*2),{life:rnd(.22,.5),w:.028,len:.07,g:14,col:i%4?OR:WH})}
+ for(let i=0;i<12;i++){const a=i/12*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(p.clone().setY(.12).addScaledVector(v,.5),v.multiplyScalar(rnd(2.4,3.8)),rnd(.12,.2),rnd(.5,.8),{pal:1,flat:.7,wide:1.3,drag:3.2,rise:.1,er0:.16,er1:.42,op:.75,grow:2.2})}
+ if(window.FEEL3&&FEEL3.kick)FEEL3.kick(...L.shake);snd('land',{pan:pan(R),vol:.7})}
+
+function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=B.boost;
+ const leg=(hip,knee,ank,sp=0)=>{if(J)for(const s of['L','R']){J['hip_'+s].o.rotation.z+=hip+(s==='L'?sp:-sp);if(J['knee_'+s])J['knee_'+s].o.rotation.z+=knee;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z+=ank}};
+ const on=o?1:0;m.bo+=(on-m.bo)*Math.min(1,dt*(on?16:7));
+ if(o){const hop=o.k==='hop',d=m.d.set(o.dx||0,0,o.dy||0);if(d.lengthSq()<.01)d.set(Math.cos(B.hL),0,Math.sin(B.hL));d.normalize();
+  if(!m.o||m.o.k!==o.k||o.t<m.o.t){snd('push',{pan:pan(R),vol:.8});   // 불붙는 순간: 발밑 먼지를 뒤로
+   for(let i=0;i<9;i++)puff(g.clone().setY(.15).addScaledVector(d,-.3),V(-d.x*rnd(2,5)+rnd(-1,1),rnd(.2,1),-d.z*rnd(2,5)+rnd(-1,1)),rnd(.12,.2),rnd(.45,.75),{pal:1,flat:.8,wide:1.2,drag:3,er0:.16,er1:.42,op:.75,grow:2.2})}
+  m.o={k:o.k,t:o.t};m.h=(o.h||0)*SC}
+ else if(m.o){if(m.o.k==='hop')landFx(R,m,m.d);m.o=null;m.h=0}
+ const k=m.bo,hop=m.o?m.o.k==='hop':m.hop;m.hop=hop;
+ g.y+=m.h;if(m.h>0)R.shadow.scale.multiplyScalar(Math.max(.45,1-m.h/6));
+ if(k>.01){const C=hop?CFG.hop:CFG.dash;lean.addScaledVector(m.d,C.lean*k);if(!hop)g.y-=CFG.dash.sink*k;leg(hop?CFG.hop.tuck*k:.3*k,hop?-1.1*CFG.hop.tuck*k:-.45*k,.2*k,hop?.12*k:.38*k)}
+ if(m.land<1){m.land=Math.min(1,m.land+dt/CFG.land.t);const e=Math.sin(Math.PI*Math.sqrt(m.land));g.y-=CFG.land.sink*e*.6;R.bd.g.position.y-=CFG.land.sink*e*.4;R.bd.g.rotation.x+=.16*e}
+ m.fire=o?{d:m.d,hop}:null}
+
+/* 다리 완파: 몸을 낮추고 남은 다리로 한 번씩 밀어 끌고 감 */
+function drag(R,B,m,dt,lean){const C=CFG.drag,g=R.mirror.position,v=Math.hypot(B.vx||0,B.vy||0),go=B.moving&&!B.dead&&!F.b.S.over;
+ m.dg=Math.min(1,m.dg+dt*2.5);const f=(m.ph=(m.ph+(go?dt/C.per:0))%1),e=f<.35?Math.sin(f/.35*Math.PI/2):Math.cos((f-.35)/.65*Math.PI/2);   // 0~.35 밀기, 나머지 끌려가며 늘어짐
+ const d=v>.05?V(B.vx/v,0,B.vy/v):V(Math.cos(B.hL),0,Math.sin(B.hL)),sd=Math.cos(B.hT)<0?-1:1;
+ g.y-=(C.sink-(go?.1*e:0))*m.dg;lean.addScaledVector(d,(C.lean+(go?.1*e:0))*m.dg);R.mirror.rotation.y=sd*.12*m.dg;   // 부러진 쪽으로 틀어짐
+ if(go){g.addScaledVector(d,C.push*(e-.5));lean.x-=d.z*.09*e;lean.z+=d.x*.09*e;   // 밀 때마다 옆으로 기우뚱(허리 rotation.z는 매 화면 0으로 돌아오지 않아 더하면 쌓임)
+  if(R.legJ)for(const s of['L','R']){R.legJ['hip_'+s].o.rotation.z+=(e-.4)*.5;if(R.legJ['knee_'+s])R.legJ['knee_'+s].o.rotation.z-=e*.35}
+  if(Math.random()<dt*C.sparks*(.35+e))line(V(g.x-d.x*.35+rnd(-.15,.15),.06,g.z-d.z*.35+rnd(-.15,.15)),V(-d.x*rnd(1.5,4.5)+rnd(-1,1),rnd(.6,2.4),-d.z*rnd(1.5,4.5)+rnd(-1,1)),{life:rnd(.18,.4),w:.024,len:.06,g:12,col:OR});
+  if(Math.random()<dt*7)puff(V(g.x-d.x*.5,.12,g.z-d.z*.5),V(-d.x*.8,.3,-d.z*.8),rnd(.1,.16),.7,{pal:1,flat:.7,wide:1.3,drag:2.5,er0:.18,er1:.45,op:.6,grow:2})}}
+
+function track(R,B,m,dt,lean){const C=CFG.track,vx=B.vx||0,vz=B.vy||0,ax=(vx-m.vx)/Math.max(dt,.008),az=(vz-m.vz)/Math.max(dt,.008);m.vx=vx;m.vz=vz;
+ const cl=a=>Math.max(-14,Math.min(14,a));if(dt>0&&dt<.12){const n=Math.ceil(dt/.012),h=dt/n;   // 잘게 나눠 풀어 느린 화면에서도 튀지 않게
+  if(R.fk&&R.fk!==m.fk){m.sv.x-=Math.cos(B.hT)*C.fire;m.sv.z-=Math.sin(B.hT)*C.fire}m.fk=R.fk;
+  for(let i=0;i<n;i++)for(const a of['x','z']){m.sv[a]+=(-C.k*m.sp[a]-C.c*m.sv[a]-cl(a==='x'?ax:az)*C.acc*C.k)*h;m.sp[a]=Math.max(-C.max,Math.min(C.max,m.sp[a]+m.sv[a]*h))}}
+ lean.add(m.sp);const v=Math.hypot(vx,vz);if(B.moving&&v>.3&&!B.dead){R.mirror.position.y+=Math.sin(F.b.t*23)*.008;
+  if(Math.random()<dt*(5+v*3)){const s=Math.random()<.5?-1:1,dx=vx/v,dz=vz/v,p=R.mirror.position;puff(V(p.x-dx*1.1-dz*.6*s,.14,p.z-dz*1.1+dx*.6*s),V(-dx*1.4,rnd(.4,.9),-dz*1.4),rnd(.12,.19),rnd(.6,.95),{pal:1,flat:.75,wide:1.25,drag:2.4,rise:.1,er0:.18,er1:.45,op:.6,grow:2.3})}}}
+
+window.MOVE3={CFG,
+ /* FEEL3.pose에서: pose3가 정한 자세 위에 덧붙임 */
+ pose(R,dt){const b=window.__B3?window.__B3():null;if(!ready(b))return;const w=b.R.A===R?'A':'B',B=b.S[w];if(!B)return;
+  const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null});
+  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){m.o=null;m.h=0;m.bo=0;return}
+  const lean=V(0,0,0),k=R.spec.legs;
+  if(k==='이족'){if(B.drag||B.hp.legs<=0)drag(R,B,m,dt,lean);else biped(R,B,m,dt,lean)}
+  else if(k==='캐터필러')track(R,B,m,dt,lean);
+  else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
+  R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;
+  if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2;
+   for(const q of[-1,1]){flame(V(p.x-d.x*.36,p.y+hip+.35,p.z-d.z*.36).addScaledVector(s,.34*q),ex,C.len,.2);flame(V(p.x-d.x*.12,p.y+.42,p.z-d.z*.12).addScaledVector(s,.3*q),ex,C.len*.6,.12)}
+   if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03),len:rnd(.9,2.1),dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
+ /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
+ tick(b,dt){if(!ready(b))return;let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
+   if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
+   else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
+  up(F.ln,n)},
+ stats(){return F?{lines:F.L.length,flames:F.fl.count}:null}};
+})();
