@@ -1,11 +1,16 @@
 # 자동 검사: PR을 올리거나 고칠 때마다 GitHub이 대신 게임을 켜 보고 계산을 확인한다.
-# 결과는 PR 화면 아래에 초록 체크(통과) 또는 빨간 X(실패)로 보인다.
+# 결과는 PR 화면 아래 "검사 결과" 한 줄의 초록 체크(통과) 또는 빨간 X(실패)로 본다.
 # 직접 돌리기: node tools/check/checks.js  /  node tools/site/build.js --skip-check && node tools/check/smoke.js --root=dist
+#
+# 빠르게 하려고 (2026-12-22)
+# - 화면 검사를 4묶음으로 나눠 검사 기계 4대가 동시에 돌림 (--shard=k/4, 예전엔 1대가 차례로 10~16분)
+# - 크롬과 필요한 프로그램이 이미 깔린 Playwright 공식 상자(container)를 써서 설치 시간을 없앰
+# - 글·소리 파일만 바뀐 PR은 계산 검사만 하고 무거운 화면 검사는 건너뜀
 name: 자동 검사
 
 on:
   pull_request:
-    paths-ignore: ['**/*.md', 'docs/archive/**']   # 글(.md)만 바뀐 PR은 검사를 건너뛰어 무료 시간을 아낌
+    paths-ignore: ['**/*.md', 'docs/archive/**']   # 글(.md)만 바뀐 PR은 검사 자체를 건너뜀
   push:
     branches: [main]
     paths-ignore: ['**/*.md', 'docs/archive/**']
@@ -17,42 +22,72 @@ concurrency:                                        # 같은 PR에 새로 올리
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  check:
-    name: 계산 + 화면 검사
+  calc:
+    name: 계산 검사
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    outputs:
+      screen: ${{ steps.files.outputs.screen }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-
       - name: 계산 검사 (전투 엔진·부품 데이터·밸런스 스크립트)
         run: node tools/check/checks.js
-
-      - name: 크롬 준비
-        id: pw
+      - name: 화면 검사가 필요한지 (글·소리 파일만 바뀌었으면 건너뜀)
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.63.0
-          echo "ver=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ steps.pw.outputs.ver }}
-      - run: npx playwright install --with-deps chromium
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "screen=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename')
+          echo "$files"
+          # 소리 파일(ogg·wav·mp3), 소리 도구, 문서, 사진만 바뀌었으면 화면 검사 생략
+          other=$(echo "$files" | grep -vE '^(docs/|tools/sound/)|\.md$|^assets/sounds/.*\.(ogg|wav|mp3|txt)$|\.(png|jpg|jpeg|webp)$' || true)
+          if [ -z "$other" ]; then echo "screen=false" >> "$GITHUB_OUTPUT"; echo "글·소리·그림 파일만 바뀜 → 화면 검사 건너뜀"; else echo "screen=true" >> "$GITHUB_OUTPUT"; fi
 
+  screen:
+    name: 화면 검사 ${{ matrix.shard }}/4
+    needs: calc
+    if: needs.calc.outputs.screen == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false                              # 한 묶음이 실패해도 나머지는 끝까지 봐서 실패를 한 번에 다 보여 줌
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: 크롬 연결
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: 플레이 판 만들기 (Cloudflare에 올라가는 것과 똑같이)
         run: node tools/site/build.js --skip-check
-
-      - name: 화면 검사 (페이지 7개 × PC·폰, 3D 전멸전 끝까지)
-        run: node tools/check/smoke.js --root=dist
-
+      - name: 화면 검사 (PC·폰, 3D 전멸전 끝까지)
+        run: node tools/check/smoke.js --root=dist --shard=${{ matrix.shard }}/4
       - name: 검사 사진 남기기
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: check-screenshots
+          name: check-screenshots-${{ matrix.shard }}
           path: tools/check/out/
           retention-days: 7
+
+  result:
+    # 합칠지는 이 한 줄만 보면 됨: 계산 검사 통과 + 화면 검사 4묶음 모두 통과(또는 글·소리만 바뀌어 건너뜀)
+    name: 검사 결과
+    needs: [calc, screen]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "계산 검사: ${{ needs.calc.result }} / 화면 검사: ${{ needs.screen.result }}"
+          [ "${{ needs.calc.result }}" = "success" ] || { echo "계산 검사 실패"; exit 1; }
+          case "${{ needs.screen.result }}" in success|skipped) echo "통과";; *) echo "화면 검사 실패"; exit 1;; esac

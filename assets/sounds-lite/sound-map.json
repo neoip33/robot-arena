@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "generated": "이 파일은 tools/sound/sound_map.py가 만든다. 직접 고치지 말고 sound_map.py의 EV·MUSIC을 고친 뒤 다시 실행할 것",
  "note": "데모 아티팩트용 가벼운 묶음. 전체는 assets/sounds/",
  "rules": {
   "maxVoices": 16,
@@ -537,6 +538,376 @@
    "pitch": 0,
    "max": 1,
    "note": "전기 궁극기"
+  },
+  "rot.spinUp": {
+   "files": [
+    "rot_spin_up"
+   ],
+   "vol": 0.8,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "방아쇠 직후 0.9초. 끝나면 rot.fire.loop"
+  },
+  "rot.fire.loop": {
+   "files": [
+    "rot_fire_loop",
+    "rot_fire_loop_2"
+   ],
+   "vol": 0.75,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "연사 중 SND.loop로. 연사 가속(패턴 예고 mag)에는 rate 1.15"
+  },
+  "rot.burst": {
+   "files": [
+    "rot_burst"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "반복 대신 짧게 한 번 쏠 때"
+  },
+  "rot.spinDown": {
+   "files": [
+    "rot_spin_down"
+   ],
+   "vol": 0.7,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "연사 멈춤·탄창 바닥"
+  },
+  "casing.rotary.loop": {
+   "files": [
+    "casing_shower_loop"
+   ],
+   "vol": 0.45,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "연사 중 탄피가 쏟아짐"
+  },
+  "casing.rotary.end": {
+   "files": [
+    "casing_shower_end"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 1,
+   "note": "멈춘 뒤 마지막 탄피"
+  },
+  "rot.overheat": {
+   "files": [
+    "rot_overheat"
+   ],
+   "vol": 0.8,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "과열(연사 속도 떨어짐)"
+  },
+  "rot.cool": {
+   "files": [
+    "rot_overheat_tick"
+   ],
+   "vol": 0.5,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "과열이 풀리며 식는 소리"
+  },
+  "recoil.대구경": {
+   "files": [
+    "hc_recoil_return"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "발사 0.35초 뒤, 포신이 유압으로 돌아오며 철컥"
+  },
+  "backblast": {
+   "files": [
+    "backblast"
+   ],
+   "vol": 0.8,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "battle-sim backblast 이벤트(후폭풍)"
+  },
+  "tell": {
+   "files": [
+    "sig_tell"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "상대 패턴 예고(tell)"
+  },
+  "forecast": {
+   "files": [
+    "sig_forecast"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1,
+   "note": "우리 머리가 패턴을 읽음(forecast), UI 버스 권장"
+  },
+  "counter": {
+   "files": [
+    "sig_counter"
+   ],
+   "vol": 1.0,
+   "pitch": 0.02,
+   "max": 1,
+   "note": "카운터 성공"
+  },
+  "stagger": {
+   "files": [
+    "sig_stagger"
+   ],
+   "vol": 0.9,
+   "pitch": 0.03,
+   "max": 2,
+   "note": "경직"
+  },
+  "ult.full": {
+   "files": [
+    "ult_full"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1,
+   "note": "궁극기 게이지 100%. ult.ready(버튼 켜짐)보다 화려"
+  },
+  "coverBroken.car": {
+   "files": [
+    "prop_car_crash"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "승용차 파괴. 뒤에 prop.carAlarm 반복을 몇 초 걸어도 됨"
+  },
+  "prop.carAlarm": {
+   "files": [
+    "prop_car_alarm_loop"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "부서진 차 경보, 4~6초 뒤 끄기"
+  },
+  "coverBroken.busStop": {
+   "files": [
+    "prop_bus_stop"
+   ],
+   "vol": 0.9,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "버스 정류장 유리벽"
+  },
+  "coverBroken.barrier": {
+   "files": [
+    "prop_barrier_1",
+    "prop_barrier_2"
+   ],
+   "vol": 1.0,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "콘크리트 방벽"
+  },
+  "coverBroken.crate": {
+   "files": [
+    "prop_crate_1",
+    "prop_crate_2"
+   ],
+   "vol": 0.9,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "나무 상자"
+  },
+  "coverBroken.drums": {
+   "files": [
+    "prop_drum_burst"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "드럼통이 터짐"
+  },
+  "hit.cover.drums": {
+   "files": [
+    "prop_drum_hit"
+   ],
+   "vol": 0.7,
+   "pitch": 0.06,
+   "max": 3,
+   "note": "드럼통에 맞음(텅)"
+  },
+  "hit.cover.car": {
+   "files": [
+    "prop_drum_hit"
+   ],
+   "vol": 0.6,
+   "pitch": 0.1,
+   "max": 3,
+   "note": "차에 맞음(금속)"
+  },
+  "asm.drop": {
+   "files": [
+    "asm_drop_heavy"
+   ],
+   "vol": 0.9,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "하체·바디가 내려와 닿는 순간. 무거울수록 높이 낮춤"
+  },
+  "asm.clamp": {
+   "files": [
+    "asm_clamp"
+   ],
+   "vol": 0.8,
+   "pitch": 0.06,
+   "max": 3,
+   "note": "무기·방패·머리가 닿는 순간"
+  },
+  "asm.bolt": {
+   "files": [
+    "asm_bolt",
+    "asm_bolt_long"
+   ],
+   "vol": 0.55,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "닿은 뒤 0.12초, 볼트 조이기"
+  },
+  "asm.ratchet": {
+   "files": [
+    "asm_ratchet"
+   ],
+   "vol": 0.5,
+   "pitch": 0.08,
+   "max": 2
+  },
+  "asm.twist": {
+   "files": [
+    "asm_twist"
+   ],
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 1,
+   "note": "머리 돌려 잠그기"
+  },
+  "asm.hiss": {
+   "files": [
+    "asm_hiss"
+   ],
+   "vol": 0.45,
+   "pitch": 0.08,
+   "max": 2,
+   "note": "조립 끝에 압축 공기"
+  },
+  "asm.weld": {
+   "files": [
+    "asm_weld"
+   ],
+   "vol": 0.55,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "용접 불꽃"
+  },
+  "asm.arm": {
+   "files": [
+    "asm_arm",
+    "servo_4",
+    "servo_5"
+   ],
+   "vol": 0.45,
+   "pitch": 0.08,
+   "max": 2,
+   "note": "로봇팔이 부품을 들고 올 때"
+  },
+  "asm.crane": {
+   "files": [
+    "asm_crane"
+   ],
+   "vol": 0.5,
+   "pitch": 0.04,
+   "max": 1,
+   "note": "공장 조립: 큰 부품이 위에서 내려올 때"
+  },
+  "asm.power": {
+   "files": [
+    "asm_power"
+   ],
+   "vol": 0.8,
+   "pitch": 0,
+   "max": 1,
+   "note": "공장 조립 마지막: 동력이 차오르고 눈이 켜짐"
+  },
+  "asm.wake": {
+   "files": [
+    "ai_wake"
+   ],
+   "vol": 0.6,
+   "pitch": 0,
+   "max": 1,
+   "note": "눈 불빛 켜짐"
+  },
+  "asm.buzzer": {
+   "files": [
+    "asm_buzzer"
+   ],
+   "vol": 0.45,
+   "pitch": 0,
+   "max": 1,
+   "note": "공장 조립 시작"
+  },
+  "asm.lever": {
+   "files": [
+    "asm_lever"
+   ],
+   "vol": 0.55,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "등급·탄 바꿀 때"
+  },
+  "asm.stomp": {
+   "files": [
+    "land",
+    "step_mech_1"
+   ],
+   "vol": 0.9,
+   "pitch": 0.03,
+   "max": 1,
+   "note": "완성 후 한 발 구르기"
+  },
+  "asm.cut": {
+   "files": [
+    "cutin_whoosh"
+   ],
+   "vol": 0.35,
+   "pitch": 0.1,
+   "max": 2,
+   "note": "공장 조립 장면 전환"
+  },
+  "asm.factory": {
+   "files": [
+    "asm_factory_loop"
+   ],
+   "vol": 0.3,
+   "pitch": 0,
+   "max": 1,
+   "loop": true,
+   "note": "공장 조립 중 배경"
+  },
+  "asm.detach": {
+   "files": [
+    "part_detach"
+   ],
+   "vol": 0.7,
+   "pitch": 0.06,
+   "max": 2,
+   "note": "부품 떼기"
   }
  }
 }

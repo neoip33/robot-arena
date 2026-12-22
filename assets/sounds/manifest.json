@@ -4143,6 +4143,436 @@
    "loop": true,
    "ogg": "sfx/ogg/asm_factory_loop.ogg",
    "mp3": "sfx/mp3/asm_factory_loop.mp3"
+  },
+  {
+   "name": "rot_spin_up",
+   "cat": "무기",
+   "ko": "회전식 소구경: 총열 회전 시작(0.9초)",
+   "dur": 0.9,
+   "sources": [
+    [
+     "freesound:424917",
+     "minigun.mp3 — scorepion"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/rot_spin_up.ogg",
+   "mp3": "sfx/mp3/rot_spin_up.mp3"
+  },
+  {
+   "name": "rot_fire_loop",
+   "cat": "무기",
+   "ko": "회전식 소구경: 연사 반복(묵직하게)",
+   "dur": 5.7,
+   "sources": [
+    [
+     "freesound:153492",
+     "MiniGun Shooting (Awesome Sound) — Steelskull"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/rot_fire_loop.ogg",
+   "mp3": "sfx/mp3/rot_fire_loop.mp3"
+  },
+  {
+   "name": "rot_fire_loop_2",
+   "cat": "무기",
+   "ko": "회전식 소구경: 연사 반복 2(더 빠름)",
+   "dur": 2.75,
+   "sources": [
+    [
+     "freesound:557595",
+     "Minigun — Breviceps"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/rot_fire_loop_2.ogg",
+   "mp3": "sfx/mp3/rot_fire_loop_2.mp3"
+  },
+  {
+   "name": "rot_burst",
+   "cat": "무기",
+   "ko": "회전식 소구경: 짧은 연사 한 번",
+   "dur": 2.18,
+   "sources": [
+    [
+     "freesound:239596",
+     "Gatling Gun Close.wav — mikewest"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/rot_burst.ogg",
+   "mp3": "sfx/mp3/rot_burst.mp3"
+  },
+  {
+   "name": "rot_spin_down",
+   "cat": "무기",
+   "ko": "회전식 소구경: 멈춤(총열이 서서히 섬)",
+   "dur": 2.05,
+   "sources": [
+    [
+     "freesound:424917",
+     "minigun.mp3 — scorepion"
+    ],
+    [
+     "freesound:151288",
+     "Wind-down 1.aif — timgormly"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/rot_spin_down.ogg",
+   "mp3": "sfx/mp3/rot_spin_down.mp3"
+  },
+  {
+   "name": "casing_shower_loop",
+   "cat": "무기",
+   "ko": "회전식 소구경: 탄피가 쏟아짐(반복)",
+   "dur": 2.7,
+   "sources": [
+    [
+     "freesound:210102",
+     "Brass bullet shell casing drop onto concrete, multiple takes — GrayJoy"
+    ],
+    [
+     "freesound:834236",
+     "Bullet casings falling — barryshamir"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/casing_shower_loop.ogg",
+   "mp3": "sfx/mp3/casing_shower_loop.mp3"
+  },
+  {
+   "name": "casing_shower_end",
+   "cat": "무기",
+   "ko": "회전식 소구경: 마지막 탄피 몇 개",
+   "dur": 0.98,
+   "sources": [
+    [
+     "freesound:834236",
+     "Bullet casings falling — barryshamir"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/casing_shower_end.ogg",
+   "mp3": "sfx/mp3/casing_shower_end.mp3"
+  },
+  {
+   "name": "rot_overheat",
+   "cat": "무기",
+   "ko": "회전식 소구경: 과열(김 빠짐+쇳소리)",
+   "dur": 2.4,
+   "sources": [
+    [
+     "freesound:266102",
+     "minigun_Overheat.wav — Marregheriti"
+    ],
+    [
+     "freesound:881270",
+     "Weapon Overheat Vent — Qvantor"
+    ],
+    [
+     "freesound:211096",
+     "Pressure Hiss — unfa"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/rot_overheat.ogg",
+   "mp3": "sfx/mp3/rot_overheat.mp3"
+  },
+  {
+   "name": "rot_overheat_tick",
+   "cat": "무기",
+   "ko": "회전식 소구경: 과열 뒤 식는 똑딱",
+   "dur": 1.33,
+   "sources": [
+    [
+     "freesound:881270",
+     "Weapon Overheat Vent — Qvantor"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/rot_overheat_tick.ogg",
+   "mp3": "sfx/mp3/rot_overheat_tick.mp3"
+  },
+  {
+   "name": "hc_recoil_return",
+   "cat": "무기",
+   "ko": "대구경: 주퇴 복귀(유압으로 포신이 돌아오며 철컥)",
+   "dur": 2.73,
+   "sources": [
+    [
+     "freesound:739197",
+     "Sci-Fi Mechanical Door — CheatinSloth"
+    ],
+    [
+     "freesound:795432",
+     "Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hc_recoil_return.ogg",
+   "mp3": "sfx/mp3/hc_recoil_return.mp3"
+  },
+  {
+   "name": "backblast",
+   "cat": "무기",
+   "ko": "후폭풍 배기(뒤로 뿜는 불길)",
+   "dur": 2.02,
+   "sources": [
+    [
+     "freesound:540091",
+     "Rocket Blast — magnuswaker"
+    ],
+    [
+     "freesound:393663",
+     "WaHi Airbrakes blast.mp3 — chripei"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/backblast.ogg",
+   "mp3": "sfx/mp3/backblast.mp3"
+  },
+  {
+   "name": "sig_tell",
+   "cat": "연출",
+   "ko": "패턴 예고: 상대가 큰 공격을 준비(짧은 경고 2음)",
+   "dur": 0.6,
+   "sources": [
+    [
+     "freesound:189327",
+     "missile lock on sound — Alxy"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sig_tell.ogg",
+   "mp3": "sfx/mp3/sig_tell.mp3"
+  },
+  {
+   "name": "sig_forecast",
+   "cat": "연출",
+   "ko": "머리가 상대 패턴을 읽음(맑은 분석 소리)",
+   "dur": 0.79,
+   "sources": [],
+   "loop": false,
+   "ogg": "sfx/ogg/sig_forecast.ogg",
+   "mp3": "sfx/mp3/sig_forecast.mp3"
+  },
+  {
+   "name": "sig_counter",
+   "cat": "연출",
+   "ko": "카운터 성공: 번쩍이는 칼날 소리+묵직한 쾅",
+   "dur": 1.23,
+   "sources": [
+    [
+     "freesound:529019",
+     "Anime_drama_shing_sword_2.wav — Euphrosyyn"
+    ],
+    [
+     "freesound:275159",
+     "Sword Clash.wav — Bird_man"
+    ],
+    [
+     "freesound:530486",
+     "Metal Impact — Rickplayer"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sig_counter.ogg",
+   "mp3": "sfx/mp3/sig_counter.mp3"
+  },
+  {
+   "name": "sig_stagger",
+   "cat": "연출",
+   "ko": "경직: 쇳덩이 충격 뒤 출력이 꺼졌다 켜짐",
+   "dur": 1.21,
+   "sources": [
+    [
+     "freesound:530486",
+     "Metal Impact — Rickplayer"
+    ],
+    [
+     "freesound:886836",
+     "Huge Power Down — Qvantor"
+    ],
+    [
+     "freesound:330367",
+     "Robot Malfunction.wav — Glitchedtones"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sig_stagger.ogg",
+   "mp3": "sfx/mp3/sig_stagger.mp3"
+  },
+  {
+   "name": "ult_full",
+   "cat": "연출",
+   "ko": "궁극기 게이지 가득(힘이 차오르고 번쩍)",
+   "dur": 1.9,
+   "sources": [
+    [
+     "freesound:193610",
+     "Power Charge — crashoverride6"
+    ],
+    [
+     "freesound:529019",
+     "Anime_drama_shing_sword_2.wav — Euphrosyyn"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_full.ogg",
+   "mp3": "sfx/mp3/ult_full.mp3"
+  },
+  {
+   "name": "prop_car_crash",
+   "cat": "건물",
+   "ko": "소품: 승용차가 부서짐(금속+유리)",
+   "dur": 2.25,
+   "sources": [
+    [
+     "freesound:592388",
+     "Car Crash (with Glass) — magnuswaker"
+    ],
+    [
+     "freesound:151624",
+     "Clank Car Crash Collision — qubodup"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_car_crash.ogg",
+   "mp3": "sfx/mp3/prop_car_crash.mp3"
+  },
+  {
+   "name": "prop_car_alarm_loop",
+   "cat": "건물",
+   "ko": "소품: 부서진 차 경보(반복, 작게)",
+   "dur": 5.7,
+   "sources": [
+    [
+     "freesound:150981",
+     "caralarm.wav — soundingoffagain"
+    ]
+   ],
+   "loop": true,
+   "ogg": "sfx/ogg/prop_car_alarm_loop.ogg",
+   "mp3": "sfx/mp3/prop_car_alarm_loop.mp3"
+  },
+  {
+   "name": "prop_bus_stop",
+   "cat": "건물",
+   "ko": "소품: 버스 정류장 유리벽이 깨짐",
+   "dur": 3.18,
+   "sources": [
+    [
+     "freesound:349905",
+     "Slow Motion Glass Shatter — bevibeldesign"
+    ],
+    [
+     "freesound:321482",
+     "Metal Hit 2  — dslrguide"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_bus_stop.ogg",
+   "mp3": "sfx/mp3/prop_bus_stop.mp3"
+  },
+  {
+   "name": "prop_barrier_1",
+   "cat": "건물",
+   "ko": "소품: 콘크리트 방벽이 깨짐 1",
+   "dur": 2.0,
+   "sources": [
+    [
+     "freesound:843339",
+     "Concrete Breaks Several Denoised — loganzsound"
+    ],
+    [
+     "freesound:703247",
+     "Big falling debris (crash) — xkeril"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_barrier_1.ogg",
+   "mp3": "sfx/mp3/prop_barrier_1.mp3"
+  },
+  {
+   "name": "prop_barrier_2",
+   "cat": "건물",
+   "ko": "소품: 콘크리트 방벽이 깨짐 2",
+   "dur": 2.0,
+   "sources": [
+    [
+     "freesound:843339",
+     "Concrete Breaks Several Denoised — loganzsound"
+    ],
+    [
+     "freesound:703248",
+     "Fall debris (crash) — xkeril"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_barrier_2.ogg",
+   "mp3": "sfx/mp3/prop_barrier_2.mp3"
+  },
+  {
+   "name": "prop_crate_1",
+   "cat": "건물",
+   "ko": "소품: 나무 상자 부서짐 1",
+   "dur": 0.92,
+   "sources": [
+    [
+     "freesound:66780",
+     "Crate Break 4.wav — kevinkace"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_crate_1.ogg",
+   "mp3": "sfx/mp3/prop_crate_1.mp3"
+  },
+  {
+   "name": "prop_crate_2",
+   "cat": "건물",
+   "ko": "소품: 나무 상자 부서짐 2",
+   "dur": 1.32,
+   "sources": [
+    [
+     "freesound:500902",
+     "Wood Crate Destory 1 — Bertsz"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_crate_2.ogg",
+   "mp3": "sfx/mp3/prop_crate_2.mp3"
+  },
+  {
+   "name": "prop_drum_hit",
+   "cat": "건물",
+   "ko": "소품: 드럼통이 맞음(텅)",
+   "dur": 1.16,
+   "sources": [
+    [
+     "freesound:795432",
+     "Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_drum_hit.ogg",
+   "mp3": "sfx/mp3/prop_drum_hit.mp3"
+  },
+  {
+   "name": "prop_drum_burst",
+   "cat": "건물",
+   "ko": "소품: 드럼통이 터짐",
+   "dur": 1.5,
+   "sources": [
+    [
+     "freesound:795432",
+     "Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/prop_drum_burst.ogg",
+   "mp3": "sfx/mp3/prop_drum_burst.mp3"
   }
  ],
  "music": [
