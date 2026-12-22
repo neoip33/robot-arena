@@ -1,22 +1,29 @@
-# 자동 검사: 하루 한 번, main의 게임을 GitHub이 대신 켜 보고 계산을 확인한다. 결과는 "검사 결과" 한 줄.
-# PR을 합치기 전 검사는 올린 쪽이 직접 돌린다: node tools/check/local.js --pr=번호 (같은 검사, docs/AUTOMATION.md)
+# 자동 검사: PR을 올리거나 고칠 때마다 GitHub이 대신 게임을 켜 보고 계산을 확인한다.
+# 결과는 PR 화면 아래 "검사 결과" 한 줄의 초록 체크(통과) 또는 빨간 X(실패)로 본다.
+# 직접 돌리기: node tools/check/local.js --pr=번호 (같은 검사, docs/AUTOMATION.md)
 #
-# 왜 PR마다 돌리지 않나 [확정 2026-12-22 윤호]: 비공개 저장소의 무료 검사 시간은 한 달 약 2,000분인데 이틀 만에 다 써서 합치기가 멈췄음.
-# - 지난번에 통과한 뒤 main이 그대로면 화면 검사를 건너뜀
-# - 예상 시간에 맞춰 1~4묶음으로 나눠 동시에 돌림, 크롬이 깔린 Playwright 공식 상자(container)로 설치 시간을 없앰
+# 공개 저장소라 검사 시간은 무료 [2026-12-22 윤호]. 빨리 끝나게 하려고:
+# - 바뀐 파일과 상관있는 페이지만 화면 검사 (지도는 tools/check/smoke.js의 ONLY, 모르는 파일이면 전부 검사)
+# - 예상 시간에 맞춰 1~4묶음으로 나눠 동시에 돌림
+# - PR에서 이미 통과한 것과 파일이 한 글자도 다르지 않은 main은 화면 검사를 되풀이하지 않음
+# - 크롬이 이미 깔린 Playwright 공식 상자(container)를 써서 설치 시간을 없앰
 name: 자동 검사
 
 on:
-  schedule:
-    - cron: '10 22 * * *'                           # 매일 아침 7시 10분(한국), main 기준. 아침 보고 전에 끝남
-  workflow_dispatch: {}                             # Actions 화면에서 손으로 돌리기(전부 검사)
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']   # 글(.md)과 docs 폴더만 바뀐 PR은 검사 자체를 건너뜀
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch: {}                             # Actions 화면에서 손으로 돌리기
 
-concurrency:
-  group: check-${{ github.ref }}
+concurrency:                                        # 같은 PR에 새로 올리면 이전 검사는 취소
+  group: check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  pull-requests: read
   checks: read
 
 jobs:
@@ -26,8 +33,11 @@ jobs:
     timeout-minutes: 10
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
+      tree: ${{ steps.plan.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2                            # 합친 커밋의 부모(PR 마지막 커밋)까지
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -39,6 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
         run: bash tools/check/plan.sh
 
   screen:
@@ -71,7 +82,7 @@ jobs:
           retention-days: 7
 
   result:
-    # 이 한 줄만 보면 됨: 계산 검사 통과 + 화면 검사 묶음 모두 통과(또는 볼 화면이 없어 건너뜀)
+    # 합칠지는 이 한 줄만 보면 됨: 계산 검사 통과 + 화면 검사 묶음 모두 통과(또는 볼 화면이 없어 건너뜀)
     name: 검사 결과
     needs: [calc, screen]
     if: always()
@@ -81,4 +92,4 @@ jobs:
       - run: |
           echo "계산 검사: ${{ needs.calc.result }} / 화면 검사: ${{ needs.screen.result }}"
           [ "${{ needs.calc.result }}" = "success" ] || { echo "계산 검사 실패"; exit 1; }
-          case "${{ needs.screen.result }}" in success|skipped) echo "통과";; *) echo "화면 검사 실패"; exit 1;; esac
+          case "${{ needs.screen.result }}" in success|skipped) echo "통과"; echo "::notice title=검사한 파일 묶음::tree=${{ needs.calc.outputs.tree }}";; *) echo "화면 검사 실패"; exit 1;; esac

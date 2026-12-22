@@ -309,7 +309,7 @@
     "melee_hit_heavy_1",
     "melee_hit_heavy_2"
    ],
-   "vol": 1.0,
+   "vol": 0.65,
    "pitch": 0.05,
    "max": 2
   },
@@ -321,7 +321,12 @@
    ],
    "vol": 0.8,
    "pitch": 0.07,
-   "max": 3
+   "max": 3,
+   "trim": {
+    "ricochet_1": 1.12,
+    "ricochet_2": 1.0,
+    "ricochet_3": 0.53
+   }
   },
   "hit.bounce.근접": {
    "files": [
@@ -360,7 +365,13 @@
    ],
    "vol": 0.7,
    "pitch": 0.06,
-   "max": 3
+   "max": 3,
+   "trim": {
+    "debris_3": 0.82,
+    "debris_4": 0.94,
+    "debris_1": 2.5,
+    "debris_2": 1.06
+   }
   },
   "hit.miss": {
    "files": [
@@ -385,7 +396,7 @@
     "explosion_small_1",
     "explosion_small_2"
    ],
-   "vol": 0.9,
+   "vol": 0.6,
    "pitch": 0.06,
    "max": 3,
    "note": "대구경 관통·미사일 명중"
@@ -569,7 +580,10 @@
    "vol": 1.0,
    "pitch": 0.04,
    "max": 2,
-   "note": "흠집→반파"
+   "note": "흠집→반파",
+   "trim": {
+    "building_half_2": 1.4
+   }
   },
   "coverBroken": {
    "files": [
@@ -580,7 +594,10 @@
    "vol": 1.0,
    "pitch": 0.04,
    "max": 1,
-   "note": "반파→잔해, 1.5초 뒤 cover.dust"
+   "note": "반파→잔해, 1.5초 뒤 cover.dust",
+   "trim": {
+    "building_collapse_1": 0.65
+   }
   },
   "cover.dust": {
    "files": [
@@ -589,7 +606,11 @@
    ],
    "vol": 0.5,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "trim": {
+    "dust_settle_2": 0.8,
+    "dust_settle": 2.2
+   }
   },
   "tree.fire": {
    "files": [
@@ -630,7 +651,7 @@
     "step_heavy_1",
     "step_heavy_2"
    ],
-   "vol": 0.6,
+   "vol": 1.0,
    "pitch": 0.05,
    "max": 2,
    "note": "과적·대형"
@@ -724,7 +745,11 @@
    ],
    "vol": 1.0,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "trim": {
+    "ult_charge_3": 0.55,
+    "ult_charge": 1.27
+   }
   },
   "ult.freeze": {
    "files": [
@@ -754,8 +779,7 @@
   },
   "ui.click": {
    "files": [
-    "ui_click_2",
-    "ui_click"
+    "ui_click_2"
    ],
    "vol": 0.6,
    "pitch": 0,
@@ -765,7 +789,7 @@
    "files": [
     "ui_back"
    ],
-   "vol": 0.6,
+   "vol": 1.0,
    "pitch": 0,
    "max": 2
   },
@@ -909,7 +933,12 @@
    "vol": 0.7,
    "pitch": 0.06,
    "max": 2,
-   "note": "유리 있는 건물이 맞을 때 가끔"
+   "note": "유리 있는 건물이 맞을 때 가끔",
+   "trim": {
+    "glass_break_1": 1.93,
+    "glass_break_2": 0.6,
+    "glass_break_3": 1.0
+   }
   },
   "track.start": {
    "files": [
@@ -1428,7 +1457,7 @@
     "rot_fire_loop",
     "rot_fire_loop_2"
    ],
-   "vol": 0.75,
+   "vol": 0.5,
    "pitch": 0,
    "max": 1,
    "loop": true,
@@ -1529,7 +1558,7 @@
    "files": [
     "sig_counter"
    ],
-   "vol": 1.0,
+   "vol": 0.7,
    "pitch": 0.02,
    "max": 1,
    "note": "카운터 성공"
@@ -1598,13 +1627,17 @@
    "vol": 0.9,
    "pitch": 0.06,
    "max": 2,
-   "note": "나무 상자"
+   "note": "나무 상자",
+   "trim": {
+    "prop_crate_1": 1.9,
+    "prop_crate_2": 0.53
+   }
   },
   "coverBroken.drums": {
    "files": [
     "prop_drum_burst"
    ],
-   "vol": 1.0,
+   "vol": 0.65,
    "pitch": 0.04,
    "max": 2,
    "note": "드럼통이 터짐"
@@ -1806,7 +1839,7 @@
    "files": [
     "counter_perfect"
    ],
-   "vol": 1.0,
+   "vol": 0.8,
    "pitch": 0.02,
    "max": 1,
    "note": "PERFECT COUNTER"

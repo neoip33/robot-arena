@@ -544,3 +544,14 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 | 보급 | supply.in / supply.hover / supply.pick / supply.reroll | supply_cards_in, supply_hover, supply_pick, supply_reroll | 카드 등장·올림·고름·다시 뽑기 |
 | 패배 | defeat.hit | defeat_hit | 패배 글자가 뜰 때 |
 | | reason.flip | reason_flip | 진 이유 카드 한 장마다 |
+
+## 16. 체험판 소리 점검 (2026-12-22)
+
+사람 귀 대신 도구로 확인: `node tools/sound/play_check.js 나올폴더 [--fast]`. 제목부터 판1 승리, 보급, 정찰, 판2 패배, 격납고까지 자동으로 돌려 재생 기록표(log.json)와 게임과 같은 음량·겹침의 소리 파일(mix.wav)을 만든다. 소리 연결을 바꾸면 다시 돌려 "준비 전 / 키 없음 / 겹침 제한"과 [찌그러짐]을 볼 것.
+
+- `sound3.js` 마지막 단에 제한기를 둠(고치기 전에는 큰 타격이 겹칠 때 한계의 2.8배까지 커져 찌그러짐)
+- 같은 키는 0.03초 안에 한 번만, 한 방에 겹치는 신호(weak·broken·counter·stagger·hitstop·explode·backblast)는 뒤에 온 것일수록 작게
+- 자리가 없으면 0.35초 넘게 울린 같은 소리를 줄여 끄고 새 소리를 냄
+- `SND.musicNext(역할)`: 한 번짜리 곡이 끝난 뒤 이어서. `SND.warm(키, 역할)`: 첫 클릭 전에 파일만 미리 받기
+- 배정표의 `trim`: 같은 키에서 번갈아 나는 파일끼리 크기를 맞추는 배율(sound_map.py의 TRIM)
+- 처음에 안 받는 키(nation, yokai, gacha, merge, crowd, amb, base, ai, tree)는 처음 부를 때 받으므로 첫 번째는 소리가 안 남. 화면에 연결할 때 `sound3.js`의 LATER에서 뺄 것
