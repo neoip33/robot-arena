@@ -54,8 +54,8 @@ const C = {
   angle: [[.6, 1], [.3, 1.4], [.1, 0]],   // 정면 / 비스듬 1.4배 / 아주 비스듬 = 철갑탄 튕김
   shield: { wt: 10, hpRatio: .4, armor: 80, cut: .7 },
   weakRatio: .5, penGauge: .5,
-  headStun: { acc: .7, rof: .8, dodge: .7, dur: 4 },
-  headDead: { acc: .8, rof: .8, dodge: .7 },
+  headStun: { acc: .55, rof: .7, dodge: .45, dur: 4 },   // 2026-12-22 윤호 지시문(예전 .7/.8/.7)
+  headDead: { acc: .35, rof: .55, dodge: .25 },   // 머리(센서·통제) 완파: 눈이 멀어 헛방 절반 이상, 회피 거의 못 함. 2026-12-22 윤호 지시문(TRIAL-v0 15장, 예전 .8/.8/.7)
   overload: { spdPer5: .1, spdMax: .8, expo: 2.5, self: .06, acc: .6 },   // 밸런스 PR 7: 게이지 1+2.5r, 자체 파손 초당 6r%(서 있으면 절반), 명중 -0.6r
   multiFire: 1.15,   // 밸런스 PR 7: 무기 n개면 각 무기 발사 속도 ÷(1+1.15×(n-1))
   partialPen: 3,     // 밸런스 PR 7: 못 뚫어도 (관통÷두께)³만큼 들어감(최소는 탄의 기본값)
@@ -218,7 +218,8 @@ function patStep(S, a, b, aw, bw, dt) {
     const pp = patOf(a); pt.ph = 'tell'; pt.t = P.tell; pt.kind = pp.kind; pt.pp = pp; pt.countered = false; pt.hit = false;
     S.events.push({ t: S.time, type: 'tell', who: aw, kind: pp.kind, txt: pp.tellTxt, dur: P.tell });
     const g = gradeOf(b), lead = C.v03.lead[g] || 1;   // 상대(b) 머리가 알아채는 때와 확률
-    b.fore = { foe: aw, kind: pp.kind, txt: pp.txt, counter: pp.counter, at: S.time + Math.max(0, P.tell - lead), act: S.time + P.tell, win: C.v03.perfect[g] || .18, until: S.time + P.tell + actDur(pp.kind), ok: S.R() < (C.v03.detect[g] || 1) || !!(S.quick && aw === 'B' && !pt.n), shown: false };
+    b.fore = { foe: aw, kind: pp.kind, txt: pp.txt, counter: pp.counter, at: S.time + Math.max(0, P.tell - Math.max(0, lead + (b.b.headLead || 0))),   // headLead: 통제 장치 형태별 예고 앞당김(+)·늦춤(-)
+       act: S.time + P.tell, win: C.v03.perfect[g] || .18, until: S.time + P.tell + actDur(pp.kind), ok: b.hp.head > 0 && (S.R() < (C.v03.detect[g] || 1) || !!(S.quick && aw === 'B' && !pt.n)), blind: b.hp.head <= 0, shown: false };   // 머리(센서)가 부서지면 예고를 못 봄
     return; }
   pt.t -= dt;
   if (pt.ph === 'tell' && pt.t <= 0) { pt.ph = 'act'; pt.t = actDur(pt.kind); S.events.push({ t: S.time, type: 'patAct', who: aw, kind: pt.kind, countered: pt.countered });
@@ -312,7 +313,9 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
     passMul = CR.p; ev.through = CR.p; } }   // 도시: 대구경 80%·미사일 35%·화학 25%는 건물을 뚫고 뒤의 로봇에게
   a.st.hits++; b.st.enemyHits++;
   // 맞는 부위 = 전투 화면에서 보이는 면적 비율. 조립 화면이 도트에서 센 값(b.area: 바디·하체·무기·머리·방패)을 그대로 씀
-  let u = R(), part = 'body'; const area = b.b.area || b.L.area, P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
+  // 통제 장치(머리) 형태별 피탄 면적 계수 headHitMul(기본 1): 머리 몫만 곱함(TRIAL-v0 15장). 노려 쏠 때도 길이 배율(√)만큼만 머리에 맞고 나머지는 뒤의 바디
+  const hm = b.b.headHitMul ?? 1;
+  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, area = hm === 1 ? area0 : area0.map((v, i) => i === 3 ? v * hm : v), P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
   const sum = area.reduce((x, y) => x + y, 0) || 1; u *= sum;
   for (let i = 0, acc = 0; i < area.length; i++) { acc += area[i]; if (u < acc) { part = P5[i]; break; } }
   const smart = R() < brain(a).smart;
@@ -322,6 +325,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
       const zc = Math.max(...b.zone[k].map(z => z.c)), g = b.weakUsed[k] ? 0 : b.gauge[k] / (b.max[k] * C.weakRatio);
       const sc = zc * 2 + g + (k === 'head' ? .3 : 0) + (b.armor[k] < 30 ? .2 : 0); if (sc > bs) { bs = sc; best = k; } }
     part = best || part;
+    if (part === 'head' && hm < 1 && R() > Math.sqrt(hm)) part = 'body';   // 작은 머리는 노려도 그만큼 빗나가 뒤의 바디에 맞음
     // 화학 무기를 든 좋은 머리는 상대 머리를 먼저 고장 내려 함(그다음 주무기로 마무리)
     if (w.kind === '화학' && b.hp.head > 0 && b.t.head <= 0) part = 'head';
   }
@@ -383,7 +387,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   const CH = b.chance && b.t.chance > 0 && !b.chance.used && b.chance.part === part ? C.v03.chance : null;
   if (CH) { b.chance.used = true; dmg *= CH.dmg; gaugeMul *= CH.gauge; ev.chance = 1; S._chanceHit = true; }
   const nW = S.events.length;
-  ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge, cell); ev.dmg = dmg; a.st.dealt += dmg;
+  ev.part = damagePart(S, b, part, dmg, bw, gaugeMul * SD.gauge * (a.b.headGauge || 1), cell); ev.dmg = dmg; a.st.dealt += dmg;   // headGauge: 정찰 헤드의 약점 포착(약점 게이지가 더 빨리 참)
+  if (b.b.coreSensor && part === 'body' && ev.res === 'pen' && side === '정면' && b.hp.head > 0) damagePart(S, b, 'head', dmg * b.b.coreSensor, bw, 1, cell);   // 내장형 바이저: 바디 정면이 뚫리면 안쪽 센서도 상함
   if (CH) { S._chanceHit = false; a.st.chanceHits = (a.st.chanceHits || 0) + 1;
     if (!S.events.slice(nW).some(e => e.type === 'weak' && e.chance)) S.events.push({ t: S.time, type: 'weak', who: bw, part, txt: '약점 명중', chance: true, dmg });
     if (!b.dead) { const was = b.t.stag > 0; b.t.stag = Math.max(b.t.stag, C.v03.stag + CH.stag); if (!was) S.events.push({ t: S.time, type: 'stagger', who: bw, why: '약점 명중' }); } }
@@ -403,7 +408,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.orderT > 0) { a.orderT -= dt; if (a.orderT <= 0) a.order = null; }
   // v0.3: 궁극기 게이지, 상대 패턴 예고(내 머리가 알아챈 때), 내 패턴 진행
   if (S.ultOn && !a.ultUsed) a.ultG = Math.min(100, (a.ultG || 0) + C.v03.ultFill * dt);
-  if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until, act: a.fore.act, lead: +Math.max(0, a.fore.act - S.time).toFixed(3), win: a.fore.win, part: chancePart(b, a.fore.kind) }); }
+  if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until, act: a.fore.act, lead: +Math.max(0, a.fore.act - S.time).toFixed(3), win: a.fore.win, part: chancePart(b, a.fore.kind) }); else if (a.fore.blind) S.events.push({ t: S.time, type: 'blindFore', who: aw, until: a.fore.until }); }   // 화면: "센서 파손 — 분석 불가"
   if (a.fore && S.time > a.fore.until) a.fore = null;
   if (a.chance && a.t.chance <= 0) a.chance = null;
   patStep(S, a, b, aw, bw, dt);

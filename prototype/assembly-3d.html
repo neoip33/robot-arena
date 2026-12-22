@@ -318,7 +318,8 @@ import * as SK from './sockets.js';
 import {patchMaterial as teamPaint3} from './team-paint.js';import {listPlates,popPlate,restorePlate} from './armor-break.js';   // 편 구분 도색(모델링 스레드, 셰이더로 남색 칠 영역만 상대 검붉은색)
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
-const SIZE={head:1.32,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
+const STD_HEAD=.7;   // 체험판 기준 머리 크기(길이 70% → 맞는 면적 약 49%). 머리는 센서·통제 장치라 작게(2026-12-22 윤호, 코드 머리 SIZE.head도 1.32→.92). 맞는 확률 몫은 garage.js HEAD_AREA·headK와 짝
+const SIZE={head:.92,body:1.02,gun:1.25,legW:{이족:.82,캐터필러:.9}};
 /* ── 색: 부품 재질마다 4단계(밝음→어두움). 3D 셀 음영과 도트가 같은 색표를 씀 ── */
 const RAMP={
  white:['#e4e8e0','#aab2a8','#6b746c','#363c38'],   // 주색: 건메탈
@@ -1237,7 +1238,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
   const nk=R.bd.J.neck;nk.position.copy(V3(BS.neck_socket.p).multiplyScalar(kb).add(bpos));nk.rotation.set(0,0,0);nk.scale.set(1,1,1)}
  R.root.updateMatrixWorld(true);
  // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
- if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.head)?Kstd:Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
+ if(P.head&&P3.src[P.head]){const G=glbClone3(R,P.head,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.head)?Kstd*STD_HEAD:Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
   if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);
   if(BS)pair('목',R.bd.g,R.bd.J.neck.position.toArray(),R.hd,[0,0,0]);
   for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G;
@@ -1777,6 +1778,7 @@ const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','�
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
  if(!e){el.className='';return}
  if(ok==='bad'){el.className='on bad';el.innerHTML='[경고] 상대 카운터';tell3.tm=setTimeout(()=>{el.className=''},1600);return}
+ if(e.blind){el.className='on bad';el.innerHTML='센서 파손 — 분석 불가<small>머리가 부서져 상대 예고를 읽을 수 없어요</small>';tell3.tm=setTimeout(()=>tell3(null),1600);return}
  if(ok){el.className='';return}   // 내 반격 판정 글자(PERFECT COUNTER / GOOD)는 counter-ring.js
  const hd=B3.S.A.b.headGrade||3;el.className='on';el.innerHTML=`${/^(gap|mag)$/.test(e.kind)?'[포착]':'[경고]'} ${e.txt}<small>${B3.S.A.ordersLeft>0?`추천: ${ORD_KO[e.counter[0]]||e.counter[0]}`:'이번 라운드 명령을 다 썼어요'}</small>`;
  if(B3.S.A.ordersLeft>0)document.querySelectorAll('[data-o3]').forEach(b=>{if(b.dataset.o3===e.counter[0])b.classList.add('cue3')});
@@ -1805,6 +1807,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  if(R.glbMats){const e=R.flash>0?.45*R.flash/.08:0;if(e!==R.glbE){R.glbE=e;for(const m of R.glbMats)m.emissive.setScalar(e)}}
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
  if(R.legJ){const u=R.legU.value,J=R.legJ;for(const s of['L','R']){const v=s==='L'?u:-u,b=Math.max(0,-v);J['hip_'+s].o.rotation.z=J['hip_'+s].z+v*.3;if(J['knee_'+s])J['knee_'+s].o.rotation.z=J['knee_'+s].z-b*.34;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z=J['ankle_'+s].z+b*.14}}
+ if(b.hp.head<=0&&!R.dead3){R.bd.g.rotation.y+=Math.sin(t*2.3)*.16+Math.sin(t*5.7)*.06;if(Math.random()<dt*3){const p=partPoint(R,3);burst3(p.x,p.y,p.z,4,'spark')}}   // 머리 완파: 조준이 흔들리고 머리에서 불꽃(명중 55%·회피 50%로 떨어진 것을 눈으로)
  const eyesOff=(b.t.head>0&&Math.sin(t*40)>0)||R.lv[3]>=2;const ek=R.eyeK??1;R.visorM.emissiveIntensity=eyesOff?0:.6*ek;R.visorM.color.set(eyesOff||ek<.5?RAMP.black[1]:RAMP.visor[1]);
  if(R.pose==='win'){if(R.spec.legs==='캐터필러')R.bd.g.rotation.y=B3.t*2.2;else{R.wp=Math.min(1,(R.wp||0)+dt*3);R.bd.J.armR.rotation.x=-.35-2.3*R.wp;R.bd.J.elR.rotation.x=-1.25+1*R.wp;R.bd.J.armL.rotation.x=-.4*R.wp}}else R.wp=0}
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */
@@ -1857,6 +1860,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
  else if(e.type==='tell'){B3.R[e.who].tellK=1}   // 예비 동작은 자세·불꽃으로만(글자 없음). 내 쪽 예고는 위 예고 창
  else if(e.type==='patAct'){if(e.who==='B'&&B3.M){if(B3.M.fore&&!e.countered)B3.M.miss=(B3.M.miss||0)+1;B3.M.fore=0}if(e.kind==='rush'&&!e.countered)B3.shake=Math.max(B3.shake,.15)}
  else if(e.type==='patEnd'){B3.R[e.who].tellK=0;if(e.who==='B')tell3(null)}
+ else if(e.type==='blindFore'){if(e.who==='A')tell3({blind:1})}
  else if(e.type==='forecast'){if(e.who==='A'){tell3(e);if(B3.M){B3.M.fore=1;B3.M.foreN=(B3.M.foreN||0)+1}}}
  else if(e.type==='counter'){stop3(.08);B3.shake=Math.max(B3.shake,.25);if(!window.FEEL3)SND.play('weak',{pan:pan3(e.who)});   // 반격 소리(counter.*)는 feel3.js
   if(e.who==='A')tell3(e,true);else tell3(e,'bad')}
@@ -2396,7 +2400,7 @@ function hud3(){const b=B3;ultBtn3();document.getElementById('b3d').classList.to
 function hudS3(b){const M=b.M,rd=document.getElementById('b3rnd');
  if(rd&&M){const dm=(arr,c)=>arr.map(x=>`<i class="${c}${x.dead?' x':''}"></i>`).join('');rd.innerHTML=`<span class="dm">${dm(M.my,'a')}</span><b><small>ROUND</small>${M.round||1}</b><span class="dm">${dm(M.en,'e')}</span>`}
  for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);const bar=(k,hp,mx)=>{const r=mx?Math.max(0,hp)/mx:0;return `<div class="sb"><span>${k}</span><i><b style="width:${(r*100).toFixed(0)}%;background:${r>.6?'#5fd39a':r>.3?'#f2b134':'#ff5a4a'}"></b></i></div>`};
-  const st=[B.t.head>0?'머리 고장':'',B.reloadT>0?'재장전':'',B.hp.legs<=0?'하체 파괴':'',B.guns.every(g=>B.hp[g.part]<=0)?'무기 파괴':''].filter(Boolean).join(' · ');
+  const st=[B.hp.head<=0?'머리 파괴 · 조준 흔들림':B.t.head>0?'머리 고장':'',B.reloadT>0?'재장전':'',B.hp.legs<=0?'하체 파괴':'',B.guns.every(g=>B.hp[g.part]<=0)?'무기 파괴':''].filter(Boolean).join(' · ');
   const wp=B.guns.reduce((s,g)=>s+Math.max(0,B.hp[g.part]),0),wm=B.guns.reduce((s,g)=>s+B.max[g.part],0);
   el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b><small>${B.guns.map(g=>g.w.name).join(' + ')}${B.chip?' · '+({무기:'무장 제압',하체:'기동 봉쇄',카이팅:'카이팅',돌격:'돌격'}[B.chip]||''):''}</small></h3>${st?`<p class="st">${st}</p>`:''}`+bar('바디',B.hp.body,B.max.body)+bar('하체',B.hp.legs,B.max.legs)+bar('무기',wp,wm)+bar('머리',B.hp.head,B.max.head)}}
 window.__bake=bakeSet3;
