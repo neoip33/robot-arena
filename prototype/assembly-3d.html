@@ -1245,6 +1245,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.sock=[];R.rin
    let sd=new T.Vector3(0,0,-1).addScaledVector(sn,-sn.z);if(sd.lengthSq()<.04)sd=new T.Vector3(0,-1,0).addScaledVector(sn,-sn.y);sd.normalize().applyQuaternion(iq);
    const ma=SK.mountArm(nl,Lp+.03,r,sd,CM,AM);ma.position.copy(nl).multiplyScalar(-.03);sub(gn.g,ma,'w'+i)}
   G.g.updateMatrixWorld(true);const mz=saved.muzzle,tip=gn.g.worldToLocal(G.g.localToWorld(mz?V3(mz.p):new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z)));/* 포구: 찍어 둔 좌표가 있으면 그대로 */gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0});
+ R.slotAt=BS?SK.WEAPON_SLOTS.map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
  R.root.updateMatrixWorld(true);R.slotCache={}}
 /* 분해도 결합 연출: 하체가 내려앉고 → 바디가 허리 소켓 축(위→아래)을 따라 → 머리가 목 소켓 축으로 → 무기가 각자 붙는 면의 축(바깥→안)으로 밀려 들어와 '철컥'.
    결합 순간 연결 고리가 나타나고 소리. t초 시점의 모습을 그림(되감기·건너뛰기 가능). 끝 = ASM_T3 */
