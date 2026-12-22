@@ -34,3 +34,8 @@ Original concept art of a single mech torso core module, standalone assembly par
 - design-body-1.jpg: 디자인 그림 (SpriteCook 12크레딧)
 - socket-body-1-v2.glb: 글 묘사로 뽑은 1차 + 다듬기 결과 (비교용)
 - sockets.json: 결합 자리 좌표 (게임 좌표 = y축 -90도 돌린 값)
+
+## 6. 결과 (body-2, 2026-12-22)
+- 그림 → Tripo image_to_model(hd v3.5, 2K PBR, delight, face_limit 40000). 원본 재질은 거칠기 0.44·금속 0.51이라 덜 손봄: 남색 55% 섞기, 건메탈 45%, 거칠기 0.55 중심, 금속 0.75/0.2, 청록 발광, 모서리 법선 35도
+- 만화풍(전투용): 저장소 assembly-3d.html 방식 그대로. MeshToonMaterial(map, 3단 칠 [90,170,255], color 1.45) + 뒤집은 외곽선(색 #111722, 굵기 = 모델 대각선 × 0.006). 이 모델만 볼 때는 반구광 2.4를 더해야 너무 어둡지 않음
+- 비교: body2-compare.png, 결합 자리: sockets-body-2.json
