@@ -1,6 +1,6 @@
 /* 제목 배경 영상 찍기(3탄): 게임의 실시간 예고편(prototype/title-reel.js)을 시계를 한 장씩 넘기며 찍어 mp4로 묶음.
    부품 겉모습이나 기본 팀이 바뀌면 다시 찍어 prototype/scenes/v3/title.mp4·title.jpg를 바꿀 것. 그래픽카드가 없어도 됨(느릴 뿐, 4코어에서 약 10분)
-     node tools/title-video/record.js 장면번호[,장면번호] 폴더   → 폴더/<번호>-0001.jpg …  (0 착지 1 포격 2 붕괴 3 달리기 4 붉은 눈 5 보스). 여러 개를 나눠 동시에 돌려도 됨
+     node tools/title-video/record.js 장면번호[,장면번호] 폴더   → 폴더/<번호>-0001.jpg …  (0 착지 1 포격 2 붕괴(상가가 있는 전장만) 3 달리기 4 붉은 눈 5 보스). 여러 개를 나눠 동시에 돌려도 됨
      node tools/title-video/record.js pack 폴더                 → 장면 순서대로 묶어 prototype/scenes/v3/ 에 저장(ffmpeg 필요) */
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http'), { execFileSync } = require('child_process');
@@ -24,7 +24,7 @@ srv.listen(0, async () => {
       const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), V = window.__vc = { on: false, t: 0, q: [], step(ms) { V.t += ms; const q = V.q; V.q = []; for (const f of q) f(V.t); }, start() { V.t = now(); V.on = true; } };
       performance.now = () => V.on ? V.t : now();
       window.requestAnimationFrame = f => V.on ? V.q.push(f) : raf(t => V.on ? V.q.push(f) : f(t)); });
-    await pg.goto(`http://127.0.0.1:${srv.address().port}/prototype/assembly-3d.html?slice=3&rec=1&reel=1`);
+    await pg.goto(`http://127.0.0.1:${srv.address().port}/prototype/assembly-3d.html?slice=3&rec=1&reel=1&heat=1`);
     await pg.waitForFunction(() => window.REEL3 && REEL3.on && REEL3.state().scene, null, { timeout: 240000, polling: 500 });
     await pg.evaluate(() => __vc.start()); await pg.waitForTimeout(300);
     for (const s of what.split(',').map(Number)) {
