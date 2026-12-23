@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','rush-fx.js','boss-read.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','rush-fx.js','boss-read.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload',/slice=2/.test(location.search)?(innerWidth<=innerHeight?'scenes/v2/title-m.jpg':'scenes/v2/title.jpg'):'scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -332,6 +332,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="biped-gait.js"></script><!-- 이족 걸음 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
+<script type="module" src="hit-fx.js"></script><!-- 맞는 순간(2탄): 관통·튕김·연사·부식은 묵직한 금속, 나머지는 예전 효과 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
 <script type="module" src="entry-cut.js"></script><!-- 등장 장면: 콘티(미끄러지는 착지·어둠 속 붉은 눈·보스) 갈아 끼우기 -->
 <script type="module" src="spot-cut.js"></script><!-- 2탄: 레이더 포착 알림(선제·경계)과 적이 드러나는 짧은 컷 -->
@@ -1609,19 +1610,20 @@ function arrive3(f){window.FEEL3&&FEEL3.hit(f);window.CITY3&&CITY3.land(f);const
   else if(e.kind!=='근접'){const g=p.clone().addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),1+Math.random()*3);scorch3(g.x,g.z,.13);smoke3(g.x,.05,g.z,0,.12,.5);props3Blast(g,.35,.8)}return}   // 빗나간 탄은 상대 뒤 바닥에 탄흔
  if(e.res==='cover'){carJolt3(e.cover,big?1:.22,dir);chips3(p,dir,big?12:2);burst3(p.x,p.y,p.z,e.kind==='대구경'?20:6,'debris');for(let i=0;i<3;i++)smoke3(p.x,p.y,p.z,0,.25,.6);if(e.kind==='대구경'||e.kind==='미사일'){boom3(p.x,p.y,p.z,.8,'대구경');if(p.y<.9)scorch3(p.x,p.z,.6);props3Blast(p,1,2)}return}
  if(e.side&&e.side!=='정면'&&(e.res==='pen'||e.res==='bounce'||e.res==='chem'))float3(f.tw,e.side+'!','#ff9a1f',1);
-
- if(e.res==='pen'||e.res==='bounce'||e.res==='block'){const R=B3.R[f.tw];R.kb.addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),big?.28:e.res==='pen'?.07:.012)}
- if(e.res==='pen'&&big){stop3(.08);B3.R[f.tw].reel=1}
- if(e.res==='bounce'&&big)B3.R[f.tw].reel=Math.max(B3.R[f.tw].reel||0,.5);
- if(e.res==='pen'){B3.R[f.tw].flash=.08;light3(p,0xffa050,big?40:8,big?.25:.08);chips3(p,dir,big?14:3);if(e.dmg>=Math.max(15,.15*Object.values(B3.S[f.tw].max).reduce((x,y)=>x+y,0)/4))bark3(f.tw==='A'?'B':'A','big_pen');if(e.dmg>=15)hitcam3(f.tw,p,nm3(f.tw)+' '+SIM.PART_KO[e.part]+' 관통 '+Math.round(e.dmg),f.tw==='A'?'#ff5a4a':'#f2b134');float3(f.tw,String(Math.round(e.dmg)),'#ffffff',e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
+ const mx=window.HITFX&&HITFX.take(f);   // 2탄: 포의 관통·튕김과 부식은 hit-fx.js가 그림(밀림·멈칫 포함). 숫자·소리·대사는 아래 그대로
+ if(!mx&&(e.res==='pen'||e.res==='bounce'||e.res==='block')){const R=B3.R[f.tw];R.kb.addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),big?.28:e.res==='pen'?.07:.012)}
+ if(e.res==='pen'&&big&&!mx){stop3(.08);B3.R[f.tw].reel=1}
+ if(e.res==='bounce'&&big&&!mx)B3.R[f.tw].reel=Math.max(B3.R[f.tw].reel||0,.5);
+ if(e.res==='pen'){if(!mx){B3.R[f.tw].flash=.08;light3(p,0xffa050,big?40:8,big?.25:.08);chips3(p,dir,big?14:3)}if(e.dmg>=Math.max(15,.15*Object.values(B3.S[f.tw].max).reduce((x,y)=>x+y,0)/4))bark3(f.tw==='A'?'B':'A','big_pen');if(e.dmg>=15)hitcam3(f.tw,p,nm3(f.tw)+' '+SIM.PART_KO[e.part]+' 관통 '+Math.round(e.dmg),f.tw==='A'?'#ff5a4a':'#f2b134');float3(f.tw,String(Math.round(e.dmg)),'#ffffff',e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
+  if(mx){if(e.dmg>=10)B3.shake=Math.max(B3.shake,.15);return}
   const sk=SPK3[QUAL3];window.BLAST3&&BLAST3.pierce(p,dir,big?1:.35,!big);   // 불줄기·긴 스파크·충격 고리(blast-fx.js)
   part3(P3A,{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,g:0,t:0,life:big?1.2:.6,size:big?.4:.18,col:[[1,.7,.3],[.6,.1,0]]});   // 달아오른 구멍
   {const R2=B3.R[f.tw],off=p.clone().sub(R2.mirror.position),n=(big?18:6)*Math.min(1,sk);setTimeout(()=>{if(!B3||B3.R[f.tw]!==R2)return;const q=R2.mirror.position.clone().add(off);light3(q,0xffb060,big?20:6,.1);for(let i=0;i<n;i++){const s2=1.5+Math.random()*3.5;part3(P3A,{x:q.x,y:q.y,z:q.z,vx:-dir.x*s2+(Math.random()-.5)*2,vy:Math.random()*2.5,vz:-dir.z*s2+(Math.random()-.5)*2,g:-9,t:0,life:.25+Math.random()*.25,size:.07,col:[[1,.95,.6],[1,.4,.1]]})}},80)}   // 내부 스파크: 안에서 터져 구멍 밖으로
   if(big)boom3(p.x,p.y,p.z,.8,e.kind);smoke3(p.x,p.y,p.z,1,.2,.8);if(e.dmg>=10)B3.shake=Math.max(B3.shake,.15)}
- else if(e.res==='chem'){const c=new T.Color(ELEM_COL[e.elem]||ELEM_COL.부식);B3.R[f.tw].flash=.05;float3(f.tw,String(Math.round(e.dmg)),'#'+c.getHexString(),e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));
+ else if(e.res==='chem'){const c=new T.Color(ELEM_COL[e.elem]||ELEM_COL.부식);B3.R[f.tw].flash=.05;float3(f.tw,String(Math.round(e.dmg)),'#'+c.getHexString(),e.dmg>=10,p.clone().add(new T.Vector3(0,.5,.3)));if(mx)return;
   for(let i=0;i<14;i++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*3,vy:Math.random()*2,vz:(Math.random()-.5)*3,g:-6,t:0,life:.5,size:.14,col:[[1,1,1],[c.r,c.g,c.b]]});
   for(let i=0;i<3;i++)part3(P3S,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.4,vy:.3,vz:.2,g:0,t:0,life:1.4,size:.4,grow:1.5,col:[[c.r,c.g,c.b],[c.r*.4,c.g*.4,c.b*.4]],a:.35})}
- else if(e.res==='bounce'){light3(p,0xdfe8ff,big?18:5,.06);window.BLAST3&&BLAST3.glow(p,[.75,.85,1],big?.8:.3,big?1.2:.6,.22);float3(f.tw,'튕김','#c8c8d0',0);burst3(p.x,p.y,p.z,big?12:6,'white');
+ else if(e.res==='bounce'){if(mx)return float3(f.tw,'튕김','#c8c8d0',0);light3(p,0xdfe8ff,big?18:5,.06);window.BLAST3&&BLAST3.glow(p,[.75,.85,1],big?.8:.3,big?1.2:.6,.22);float3(f.tw,'튕김','#c8c8d0',0);burst3(p.x,p.y,p.z,big?12:6,'white');
   /* 장갑 면(맞은 점 - 로봇 중심, 수평)에 대해 탄 방향을 반사: 비스듬히 맞을수록 스치듯 빗겨 나감 */
   const cn=B3.R[f.tw].mirror.position,nrm=new T.Vector3(p.x-cn.x,.25,p.z-cn.z).normalize(),v=dir.clone().addScaledVector(nrm,-2*dir.dot(nrm)).add(new T.Vector3(0,.15,0)).normalize().multiplyScalar(e.kind==='소구경'?22:17);RIC.push({p:p.clone(),v,t:0,life:.3});
   for(let i=0;i<(big?16:8)*Math.min(1,SPK3[QUAL3]);i++){const s2=3+Math.random()*6;part3(P3A,{x:p.x,y:p.y,z:p.z,vx:v.x/20*s2+(Math.random()-.5)*1.2,vy:v.y/20*s2+Math.random()*.8,vz:v.z/20*s2+(Math.random()-.5)*1.2,g:-9,t:0,life:.18+Math.random()*.15,size:.06,col:[[1,1,1],[.75,.85,1]]})}}
@@ -1719,6 +1721,7 @@ function stop3(t){if(B3&&!B3.cine)B3.stop=Math.max(B3.stop||0,t)}
 let B3=null,FLASH3=0;window.__B3=()=>B3;if(window.FEEL3)FEEL3.L3=L3;
 {const kit={L3,get B(){return B3},get Q(){return QUAL3}};window.BLAST3&&BLAST3.init(kit)}
 if(window.AMMO3)AMMO3.init({L3,get B(){return B3},get Q(){return QUAL3},get A(){return P3A},get S(){return P3S},part3,partPoint,slotMeshes,listPlates,nodeOff3,boom3,chips3,scorch3,phyBlast3,light3,stop3,snd:(k,w)=>SND.play(k,{pan:pan3(w)})});
+if(window.HITFX)HITFX.init({L3,get B(){return B3},get Q(){return QUAL3},partPoint,slotMeshes,scorch3,light3,stop3,snd:(k,w)=>SND.play(k,{pan:pan3(w)})});
 const b3cv=document.getElementById('b3cv'),b3ov=document.getElementById('b3ov'),b3g=b3ov.getContext('2d');
 function b3Spec(t,paint){return{legs:t.legs,body:t.body,head:t.head||3,equip:t.equip||[{key:t.weapon||'말벌'}],shields:t.shields,shield:t.shields?null:t.shield,paint}}
 /* ── 경기장: 강철 돔(기본) / 서울 도심 / 부산 항구. 도시 맵은 맵 묶음(prototype/maps)을 불러와 SC3 배율로 줄여 씀 ── */
@@ -2521,7 +2524,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  b.now=viewT3(b);const back3=blend3(b);try{   // 여기부터 카메라까지는 계산 걸음 사이를 이은 자리로 그림
  for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
- shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.BLAST3&&BLAST3.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
+ shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.BLAST3&&BLAST3.tick(fdt);window.HITFX&&HITFX.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.2:b.map?.42:.85;if(b.map)b.bloom.radius=b.bloomDip>0?.12:.35}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
  autoQual3();   // 그리기 전에 부를 것: 화질을 바꾸면 화면 크기가 다시 잡혀 비워지므로, 그린 뒤에 부르면 한 장이 새까맣게 나감

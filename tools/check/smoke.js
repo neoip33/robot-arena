@@ -70,12 +70,12 @@ const ONLY = [
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/hit-(lab\.html|lab\.js|fx\.js)$/, ['hit-lab']],
+  [/^prototype\/hit-lab\.(html|js)$/, ['hit-lab']],
   [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map']],
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -399,6 +399,11 @@ async function slice2(page, errs, tag) {
   if (fr) { errs.push('2탄 시험 사격: ' + fr); return; }
   await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
   await slice2Cam(page, errs); if (errs.length) return;
+  // 맞는 순간(hit-fx.js, 윤호가 고른 "가+나 섞기"): 철갑 관통·튕김·연사·부식은 금속 효과가 맡고 고폭·전기는 예전 효과로 넘기는지
+  const hx = await page.evaluate(() => { if (!window.HITFX || HITFX.style !== 'mix') return '섞기가 안 켜짐'; const b = RA.B3, w = ['A', 'B'].find(w => b.R[w] && !b.R[w].dead3); if (!w) return ''; const to = b.R[w].mirror.position.clone().setY(2), from = to.clone(); from.x += 12;
+    const L = [['대구경', 'pen', 'ap', 1], ['대구경', 'bounce', 'ap', 1], ['소구경', 'pen', '', 1], ['화학', 'chem', 'acid', 1], ['대구경', 'pen', 'he', 0], ['화학', 'chem', 'emp', 0], ['미사일', 'pen', '', 0]], out = L.filter(([kind, res, ammo, ok]) => HITFX.take({ e: { kind, res, ammo, part: 'body' }, tw: w, from, to }) !== !!ok).map(x => x.slice(0, 3).join(' '));
+    HITFX.tick(.03); if (!(HITFX.stats().fx > 20)) out.push('불꽃이 안 그려짐'); HITFX.clear(); return out.join(' / '); });
+  if (hx) { errs.push('2탄 피탄 효과: ' + hx); return; }
   const gt = await page.evaluate(() => {   // 이족 걸음(biped-gait.js): 걷기·달리기·옆걸음·후진에서 디딘 발이 땅에 붙어 있고 높이가 그대로인지, 관절을 직접 재서 봄
     const R = ['A', 'B'].map(w => RA.B3.R[w]).find(R => R.gait && !R.glide && !(R.lv[1] >= 2)); if (!R) return ''; const G = R.gait, out = [];
     const at = l => { const h = l.hip.parent; h.updateWorldMatrix(true, true); return h.worldToLocal(l.ank.getWorldPosition(new THREE.Vector3())); };   // 하체 기준 발목 자리(앞 +x, 왼쪽 +z)

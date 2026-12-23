@@ -4,8 +4,8 @@
   'use strict';
   const $ = id => document.getElementById(id), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const STYLES = [
-    { k: 'base', n: '가. 지금 게임', d: '지금 2탄에 들어 있는 효과 그대로예요. 비교 기준이에요.' },
-    { k: 'metal', n: '나. 묵직한 금속', d: '긴 쇳불꽃과 뜯겨 나가는 장갑 조각, 찌그러진 자국. 기체가 크게 밀려요.' },
+    { k: 'base', n: '가. 원래 효과', d: '처음 2탄에 있던 효과예요. 지금 2탄은 고폭·전기·부위 파손만 이 효과를 써요.' },
+    { k: 'metal', n: '나. 묵직한 금속', d: '긴 쇳불꽃과 뜯겨 나가는 장갑 조각, 찌그러진 자국. 기체가 크게 밀려요. 지금 2탄의 관통·튕김·연사·부식이 이 효과예요.' },
     { k: 'toon', n: '다. 화려한 만화', d: '굵은 선의 번쩍임과 충격 고리. 어디를 맞았는지 멀리서도 바로 보여요.' },
     { k: 'real', n: '라. 고증', d: '작은 구멍 하나, 뒤로 빠지는 파편, 구멍에서 새는 불꽃과 연기 줄기.' }];
   const CASES = [
@@ -17,7 +17,7 @@
   let kit = null, K3 = null, on = null, L = { st: 0, ca: 0, rate: 0, loop: true, far: false, tour: false, hold: false, t: 9, fired: 0, yaw: -.62, pit: .1, dist: 8.6, px: 145 };
 
   /* 연출 엔진이 쓰는 손잡이를 같이 받아 둠 */
-  const ini = AMMO3.init, btk = BLAST3.tick; AMMO3.init = k => { K3 = k; HITFX.init(k); ini(k); }; BLAST3.tick = dt => { btk(dt); HITFX.tick(dt); };
+  const ini = AMMO3.init, btk = BLAST3.tick; AMMO3.init = k => { K3 = k; ini(k); };   // HITFX의 준비와 매 화면 진행은 게임이 부름
 
   const CSS = `#gTitle,#garage,#gload,#gHelp,#cutGate{display:none!important}body{overflow:hidden!important;background:#0a1422}
 #b3d.reel{z-index:45;opacity:1}#b3d.reel>:not(#b3stage),#b3d.reel #b3stage>:not(#b3cv){display:none!important}#b3cv{touch-action:none;cursor:grab}

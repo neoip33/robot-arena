@@ -1,9 +1,10 @@
 /* 피탄 효과 시안 세 벌 — 2026-12-23 (윤호 "피탄시 효과 여러종류 시안뽑아볼래?")
-     HITFX.style = 'base'(지금 게임 그대로, 아무 일도 안 함) | 'metal'(묵직한 금속) | 'toon'(화려한 만화) | 'real'(고증)
+     HITFX.style = 'mix'(2탄에 들어간 것) | 'base'(예전 효과 그대로, 아무 일도 안 함) | 'metal'(묵직한 금속) | 'toon'(화려한 만화) | 'real'(고증)
+     ★mix [윤호 확정 2026-12-23 "가+나 섞기"]: 포의 관통·튕김·연사와 부식만 묵직한 금속. 고폭·전기·부위 파손·미사일·근접은 예전 효과 그대로
      HITFX.take(f)       탄이 닿는 순간. f = 전투 화면의 탄 {e:{kind,res,part,ammo,blast}, tw, from, to}. 그렸으면 true(지금 효과를 대신함)
      HITFX.broke(w,q,p)  부위가 부서져 떨어지는 순간
      HITFX.tick(dt)      매 화면(전투 화면 시간이라 슬로우면 함께 느려짐)
-   아직 게임(assembly-3d.html)에는 연결하지 않았고 비교 화면(hit-lab.html)에서만 쓴다. 승패 계산은 건드리지 않는다.
+   게임(assembly-3d.html)은 arrive3에서 take를 부르고, 피해 숫자·소리·대사는 게임 쪽이 그대로 한다. 비교 화면은 hit-lab.html. 승패 계산은 건드리지 않는다.
    그리기 횟수: 불꽃·연기·선 전부 묶음 1번, 장갑 조각 2번(외곽선 포함). 맞은 자국은 기체 재질 안에서 칠해 0번 */
 (function () {
   const T = window.THREE; if (!T) return;
@@ -142,7 +143,7 @@ void main() {`;
   function patchAll(R0, X) { X.chk = 1; R0.mirror.traverse(o => { if (o.isMesh && !o.userData.outline || o.userData.bat) for (const m of [].concat(o.material)) patch(m, X.U); }); }
 
   /* ── 묶음 ── */
-  let kit = null, F = null, style = 'base';
+  let kit = null, F = null, style = window.S2 ? 'mix' : 'base';
   function setup(b) {
     const L3 = kit.L3, q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); for (const n of ['iP', 'iV', 'iS', 'iC']) g.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(CFG.max * 4), 4).setUsage(T.DynamicDrawUsage)); g.instanceCount = 0;
     const fx = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: { THIN: CFG.thin.toFixed(5) }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); fx.frustumCulled = false; fx.layers.set(L3); fx.renderOrder = 13; b.scene.add(fx);
@@ -155,7 +156,7 @@ void main() {`;
  #include <colorspace_fragment>
 }` });
     const pl = new T.InstancedMesh(pg, pm(0), CFG.plates), po = new T.InstancedMesh(pg, pm(1), CFG.plates); po.instanceMatrix = pl.instanceMatrix; pl.instanceMatrix.setUsage(T.DynamicDrawUsage); for (const m of [pl, po]) { m.count = 0; m.frustumCulled = false; m.layers.set(L3); b.scene.add(m); }
-    F = { b, fx, pl, po, iH, L: [], P: [], E: [], n: 0, r: V(1, 0, 0), u: V(0, 1, 0), f: V(0, 0, 1) };
+    F = { b, fx, pl, po, iH, warm: 3, L: [], P: [], E: [], n: 0, r: V(1, 0, 0), u: V(0, 1, 0), f: V(0, 0, 1) };
   }
   function on() { const b = kit && kit.B; if (!b) return false; if (!F || F.b !== b) setup(b); const M = b.cam.matrixWorld; F.r.setFromMatrixColumn(M, 0); F.u.setFromMatrixColumn(M, 1); F.f.setFromMatrixColumn(M, 2); return true; }
   const qk = () => CFG.q[kit.Q] ?? 1, cnt = n => { const v = n * qk(); return Math.floor(v) + (R() < v % 1 ? 1 : 0); };
@@ -320,31 +321,39 @@ void main() {`;
   /* 뒤로 빠져나가는 파편: 맞은 반대쪽에서 가는 불꽃과 쇳조각 */
   function exit(c, k) { const o = kit.partPoint(c.R, 0).addScaledVector(c.d, .75).setY(c.p.y + .05); sparks(o, c.d, 26 * k, 15, .6, { w: .028, life: .34, len: .04 }); if (k > .5) { plates({ ...c, p: o, n: c.d, rf: c.d }, 7, 7, .13, { heat: .8 }); put(K.jet, o, .14, { ax: c.d.clone(), len: 1.2, s0: .35, s1: .5, col: HOT, z: 7 }); for (let i = 0; i < 4; i++) smoke(o, c.d.clone().multiplyScalar(2 + R() * 2), .14, .7, { col: [.26, .25, .25], a: .5 }); } }
 
-  const SET = { metal, toon, real };
+  const MIX = { pen: metal.pen, ric: metal.ric, acid(c) {
+    const X = robot(c.R), t = kit.B.t, again = t - (X.acT ?? -9) < 1.2; if (!again) { X.acT = t; return metal.acid(c); }   // 분사포는 잇달아 맞으므로 자국과 김은 1.2초에 한 번, 사이에는 방울만
+    for (let i = cnt(9); i-- > 0;) put(K.drop, c.c, .5 + R() * .4, { v: cone(c.rf, 1.4).multiplyScalar(2 + R() * 4), g: -12, s0: .05 + R() * .06, len: .045, col: [.16, .42, .05], hold: .8, z: 5 });
+  } };
+  const SET = { metal, toon, real, mix: MIX };
+  /* 섞기에서 금속으로 그릴 탄인지(shot 이벤트 e). 나머지는 게임의 예전 효과가 그림 */
+  const mine = e => e.res === 'chem' ? (e.ammo ? e.ammo === 'acid' : e.elem === '부식') : (e.kind === '대구경' || e.kind === '소구경') && !e.blast && (!e.ammo || e.ammo === 'ap');
   function take(f) {
-    const M = SET[style], e = f.e; if (!M || !kit || !/^(pen|bounce|chem)$/.test(e.res) || !kit.B.R[f.tw] || kit.B.R[f.tw].dead3 || !on()) return false;
+    const M = SET[style], e = f.e; if (!M || !kit || !/^(pen|bounce|chem)$/.test(e.res) || !kit.B.R[f.tw] || kit.B.R[f.tw].dead3 || style === 'mix' && !mine(e) || !on()) return false;
     const big = e.kind !== '소구경', c = contact(f, big ? 0 : .6), am = e.ammo; robot(c.R);
     if (e.res === 'chem') (am === 'emp' ? M.emp : M.acid)(c); else if (am === 'he' || e.blast) M.he(c); else if (e.res === 'pen') M.pen(c, big); else M.ric(c, big);
-    if (!big) kit.snd(e.res === 'pen' ? 'hit.pen' : 'hit.bounce', c.w); return true;
+    if (!big && style !== 'mix') kit.snd(e.res === 'pen' ? 'hit.pen' : 'hit.bounce', c.w); return true;
   }
-  function broke(w, q, p) { const M = SET[style], R0 = kit && kit.B && kit.B.R[w]; if (!M || !R0 || !on()) return false; const O = kit.B.R[w === 'A' ? 'B' : 'A'], d = R0.mirror.position.clone().sub(O.mirror.position).setY(0).normalize(), n = d.clone().negate().addScaledVector(F.f, .6).normalize(); M.brk({ R: R0, w, q, d, p: p.clone(), n, rf: n.clone().add(V(0, .4, 0)).normalize(), back: d.clone().negate(), c: p.clone().addScaledVector(F.f, .5), foot: R0.mirror.position.clone(), e: {} }); return true; }
+  function broke(w, q, p) { const M = SET[style], R0 = kit && kit.B && kit.B.R[w]; if (!M || !M.brk || !R0 || !on()) return false; const O = kit.B.R[w === 'A' ? 'B' : 'A'], d = R0.mirror.position.clone().sub(O.mirror.position).setY(0).normalize(), n = d.clone().negate().addScaledVector(F.f, .6).normalize(); M.brk({ R: R0, w, q, d, p: p.clone(), n, rf: n.clone().add(V(0, .4, 0)).normalize(), back: d.clone().negate(), c: p.clone().addScaledVector(F.f, .5), foot: R0.mirror.position.clone(), e: {} }); return true; }
 
   /* ── 매 화면 ── */
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _s = V(1, 1, 1), _c = V(0, 0, 0);
   function tick(dt) {
-    if (!kit || !kit.B || !on()) return; const b = F.b;
+    if (!kit || !kit.B || style === 'base' && !F || !on()) return; const b = F.b;
     for (const w of ['A', 'B']) {
-      const R0 = b.R[w], X = R0 && R0.hfx; if (!X) continue; if ((X.chk -= dt) <= 0) patchAll(R0, X); const U = X.U; X.spots = X.spots.filter(s => (s.t += dt, !s.fade || s.t < s.fade));
+      const R0 = b.R[w]; if (!R0) continue; if (style === 'mix') robot(R0); const X = R0.hfx; if (!X) continue; if ((X.chk -= dt) <= 0) patchAll(R0, X); const U = X.U; X.spots = X.spots.filter(s => (s.t += dt, !s.fade || s.t < s.fade));
       X.spots.forEach((s, i) => { s.node.updateWorldMatrix(true, false); _m.multiplyMatrices(s.node.matrixWorld, s.loc); s.wp.setFromMatrixPosition(_m); s.wn.copy(s.n0).transformDirection(s.node.matrixWorld); U.hxI.value[i].copy(_m).invert(); s.drip = 1 - Math.exp(-s.t / 1.2); U.hxS.value[i].set(s.kind, s.k * (s.fade ? Math.min(1, (s.fade - s.t) / .3) : 1), s.r * (s.kind === D.acid ? .6 + .4 * Math.min(1, s.t / .4) : 1), s.seed); U.hxT.value[i].set(s.t, s.ember, s.z, s.drip); });
       U.hxN.value = X.spots.length; X.fl = Math.max(0, X.fl - dt); U.hxF.value.set(X.flc[0], X.flc[1], X.flc[2], X.fl > 0 ? X.flA * Math.min(1, X.fl / X.flL * 1.6) : 0);
-      // 밀림(멈칫하는 동안은 그대로). 자리는 다음 화면의 pose3가 R.dx·R.dz로 읽음
+      // 밀림(멈칫하는 동안은 그대로). 시안은 R.dx·R.dz로 옮기고(다음 화면의 pose3가 읽음), 실제 전투(mix)는 등장·파괴 컷이 그 값을 쓰므로 자세가 정해진 뒤 자리에 얹음
       if (!(b.stop > 0) && dt > 0) { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { X.v += (-X.k * X.x - X.c * X.v) * h; X.x += X.v * h; X.av += (-X.k * X.a - X.c * X.av) * h; X.a += X.av * h; }
-        X.jit = Math.max(0, X.jit - dt); X.eye = Math.max(0, X.eye - dt); const j = Math.min(1, X.jit) * .05; R0.dx = X.d.x * X.x + S() * j; R0.dz = X.d.z * X.x; R0.mirror.rotation.z += -X.a * Math.sign(X.d.x || 1) * .5 + S() * j * .6; R0.bd.g.rotation.x += -X.a * .5; if (X.eye > 0) R0.eyeK = R() < .4 ? 1 : .05; else if (X.eyeOn) R0.eyeK = 1; X.eyeOn = X.eye > 0; }
+        X.jit = Math.max(0, X.jit - dt); X.eye = Math.max(0, X.eye - dt); const j = Math.min(1, X.jit) * .05;
+        if (style === 'mix') { const m = R0.mirror; if (b.cine || R0.dead3) X.x = X.v = X.a = X.av = 0; else if (!X.po || m.position.x !== X.px) { m.position.x += X.d.x * X.x; m.position.z += X.d.z * X.x; m.rotation.z += -X.a * Math.sign(X.d.x || 1) * .5; R0.bd.g.rotation.x += -X.a * .5; X.po = X.x; X.px = m.position.x; } }   // 자세를 새로 잡지 않은 화면에서는 두 번 얹지 않음
+        else { R0.dx = X.d.x * X.x + S() * j; R0.dz = X.d.z * X.x; R0.mirror.rotation.z += -X.a * Math.sign(X.d.x || 1) * .5 + S() * j * .6; R0.bd.g.rotation.x += -X.a * .5; if (X.eye > 0) R0.eyeK = R() < .4 ? 1 : .05; else if (X.eyeOn) R0.eyeK = 1; X.eyeOn = X.eye > 0; } }
     }
     if (dt > 0) F.E = F.E.filter(e => { e.t += dt; if (e.t < 0) return true; e.f(dt, e); return !e.once && e.t < e.life; });
     // 장갑 조각
     let m = 0; const H = F.iH.array; F.P = F.P.filter(o => { o.t += dt; if (o.t > o.life) return false; if (!o.rest) { o.v.y -= 12 * dt; o.p.addScaledVector(o.v, dt); o.q.premultiply(_q.setFromAxisAngle(o.w, o.sp * dt)); const fl = o.s * .18; if (o.p.y < fl) { o.p.y = fl; if (o.b++ < 2 && Math.abs(o.v.y) > 1.4) { o.v.y *= -.34; o.v.x *= .55; o.v.z *= .55; o.sp *= .6; if (style !== 'toon' && o.s > .16) sparks(o.p, V(0, 1, 0), 2, 3, .9, { w: .03, life: .3 }); } else o.rest = 1; } } _m.compose(o.p, o.q, _s.setScalar(o.s * Math.min(1, (o.life - o.t) / .4))); F.pl.setMatrixAt(m, _m); H[m * 4] = o.col[0]; H[m * 4 + 1] = o.col[1]; H[m * 4 + 2] = o.col[2]; H[m * 4 + 3] = o.heat * Math.exp(-o.t / o.cool); m++; return true; });
-    F.pl.count = F.po.count = m; F.pl.visible = F.po.visible = m > 0; if (m) { F.pl.instanceMatrix.needsUpdate = true; F.iH.needsUpdate = true; }
+    F.pl.count = F.po.count = m; F.pl.visible = F.po.visible = m > 0 || F.warm > 0; if (m) { F.pl.instanceMatrix.needsUpdate = true; F.iH.needsUpdate = true; }
     // 불꽃·연기·선: 순서(z)대로 한 묶음에 적음
     const A = F.fx.geometry.attributes, P = A.iP.array, W = A.iV.array, Z = A.iS.array, C = A.iC.array; let n = 0;
     F.L = F.L.filter(q => { q.t += dt; if (q.t < 0) return true; if (q.t >= q.life) return false; if (q.v && dt > 0) { if (q.drag) q.v.multiplyScalar(Math.exp(-dt * q.drag)); q.v.y += q.g * dt; q.p.addScaledVector(q.v, dt); if (q.k === K.spark && q.p.y < .04) { q.p.y = .05; q.v.y = Math.abs(q.v.y) * q.bnc; q.v.x *= .7; q.v.z *= .7; } if (q.k === K.drop && q.p.y < .04) return false; } if (q.bk) q.p.addScaledVector(F.f, -q.bk * dt); q.rot += q.roll * dt; return true; });
@@ -353,10 +362,12 @@ void main() {`;
       if (q.k === K.spark || q.k === K.drop) { l = q.len * Math.min(1, .2 + q.t * 14); ax = q.v; p = _c.copy(q.p).addScaledVector(q.v, -l); if (q.k === K.drop) { const vl = q.v.length(); l = Math.max(q.s0 * 1.5, l * vl) / (vl || 1); } else w = q.s0 * (1 - .55 * f); } else if (q.ax1) l = q.len + (q.ax1 - q.len) * e;
       P[i] = p.x; P[i + 1] = p.y; P[i + 2] = p.z; P[i + 3] = q.k; if (ax) { W[i] = ax.x * l; W[i + 1] = ax.y * l; W[i + 2] = ax.z * l; } else W[i] = W[i + 1] = W[i + 2] = 0; W[i + 3] = q.seed;
       Z[i] = w; Z[i + 1] = q.y != null ? q.y : z * q.asp; Z[i + 2] = f; Z[i + 3] = a; const c = q.col, d = q.c1, g = d ? Math.min(1, f * 2.6) : 0; C[i] = d ? c[0] + (d[0] - c[0]) * g : c[0]; C[i + 1] = d ? c[1] + (d[1] - c[1]) * g : c[1]; C[i + 2] = d ? c[2] + (d[2] - c[2]) * g : c[2]; C[i + 3] = q.rot; }
-    F.fx.geometry.instanceCount = n; F.fx.visible = n > 0; F.n = n; if (n) for (const k of ['iP', 'iV', 'iS', 'iC']) A[k].needsUpdate = true;
+    F.fx.geometry.instanceCount = n; F.fx.visible = n > 0 || F.warm > 0; if (F.warm > 0) F.warm--; F.n = n; if (n) for (const k of ['iP', 'iV', 'iS', 'iC']) A[k].needsUpdate = true;
   }
-  const ah = window.AMMO3 && AMMO3.hit; if (ah) AMMO3.hit = e => { if (!SET[style]) ah(e); };   // 시안을 보는 동안 지금 게임의 탄종 연출은 겹치지 않게
-  window.HITFX = { CFG, init(k) { kit = k; }, take, broke, tick, warm: R0 => { if (on()) robot(R0); },
+  // 탄종 연출(ammo-fx.js)과 겹치지 않게: 시안은 모두 끄고, 섞기는 금속으로 그린 탄만 끔
+  const ah = window.AMMO3 && AMMO3.hit, drawn = e => { const L = kit && kit.B && kit.B.S ? kit.B.S.events : []; for (let i = L.length - 1; i >= 0 && L[i].t > e.t - 1; i--) if (L[i].type === 'shot' && L[i].aim === e.aim && L[i].who !== e.who) return mine(L[i]); return false; };
+  if (ah) AMMO3.hit = e => { if (!SET[style] || style === 'mix' && !drawn(e)) ah(e); };
+  window.HITFX = { CFG, init(k) { const s = k.snd; kit = Object.create(k, { snd: { value: (n, w) => style === 'mix' && /^(hit\.|explode)/.test(n) ? 0 : s(n, w) } }); }, take, broke, tick, warm: R0 => { if (on()) robot(R0); },
     get style() { return style; }, set style(v) { style = v; },
     clear() { if (!kit || !kit.B || !on()) return; F.L = []; F.P = []; F.E = []; for (const w of ['A', 'B']) { const R0 = F.b.R[w], X = R0 && R0.hfx; if (X) { Object.assign(X, { spots: [], fl: 0, x: 0, v: 0, a: 0, av: 0, jit: 0, eye: 0 }); R0.dx = R0.dz = 0; R0.eyeK = 1; } } },
     kinds: () => F ? F.L.reduce((o, q) => (o[q.k] = (o[q.k] || 0) + 1, o), {}) : null, stats: () => F ? { fx: F.n, plates: F.P.length } : null };
