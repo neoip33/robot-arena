@@ -253,7 +253,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   if (STREET) { const TN = TNR, TS = -4.7, MT = -15.5, TE = -3.6, Y = .085, x0 = FS - RX, x1 = FS + RX, X = (WIDE && WIDE.cross) || VR.cross || [-9, 9];
     const roadTex = K.canvasTex(256, 256, g => { const q = rnd(91); g.fillStyle = SKIN ? '#33322f' : '#222833'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { const v = q(); g.fillStyle = v < .5 ? 'rgba(12,16,24,.35)' : SKIN ? 'rgba(170,165,150,.10)' : 'rgba(120,140,170,.10)'; g.fillRect(q() * 256, q() * 256, 1 + q() * 2, 1); }
       for (let i = 0; i < 7; i++) { const y = q() * 256, gr = g.createLinearGradient(0, y - 14, 0, y + 14); gr.addColorStop(0, 'rgba(120,150,200,0)'); gr.addColorStop(.5, 'rgba(120,150,200,.06)'); gr.addColorStop(1, 'rgba(120,150,200,0)'); g.fillStyle = gr; g.fillRect(0, y - 14, 256, 28); } }, { linear: true, repeat: true });
-    const quad = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], put = (rings, y, tile, mat, name) => { const m = new THREE.Mesh(merge(rings.map(q => flatGeo([q], y, tile))), mat); m.name = name; shift.add(m); return m; };   // 카메라 앞 비우기 셰이더를 받지 않게 거리 묶음(SG) 밖에
+    const quad = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], put = (rings, y, tile, mat, name) => { const m = new THREE.Mesh(merge(rings.map(q => flatGeo([q], y, tile))), mat); m.name = name; m.userData.noMirror = true; shift.add(m); return m; };   // 카메라 앞 비우기 셰이더를 받지 않게 거리 묶음(SG) 밖에
     put([quad(x0, TN, x1, TS)], Y, 12, texMat(roadTex), 'road');
     put([quad(x0, TN - 60, x1, TN), quad(x0, TS, x1, TE)], Y + .13, 3, texMat(sideTex), 'walk');   // 인도와 난간 밑 턱
     const kerb = new THREE.MeshToonMaterial({ color: SKIN ? 0x74716a : 0x6a7488, gradientMap: K.grad }); for (const t of [TN, TS]) box(shift, RX * 2, .15, .22, FS, Y, t, kerb);
@@ -303,7 +303,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
         // 전장 안 옥상 감시탑의 붉은 빛줄기: 탑은 건물과 함께 무너지므로 그때 빛도 끔
         if (occ) for (const c of WIDE.covers) if (c.tower) { const n0 = gb.children.length, f = Q.guardTower(new THREE.Group(), gb, c.pos[0], c.size[1], c.pos[2] - c.size[2] * .2 + zt, { h: 4.6, aim: [c.pos[0] + c.tower, .5, c.pos[2] + 20 + zt], phase: c.pos[0] }), beam = gb.children[n0]; beamTicks.push(t => { beam.visible = !(covers[c.id] && covers[c.id].stage >= 2); f(t); }); }
         const B2 = WIDE.covers.filter(c => c.b.hurt === 2).filter((c, i) => i % 3 === 0).slice(0, 4); for (const c of B2) beamTicks.push(WC.smoke(gb, c.pos[0], c.size[1] - 1, c.pos[2] + zt, 3.6, 24, 6, c.pos[0] * .1)); }
-      g.add(G.mesh(WC.wallM)); const dm = DC.mesh(WC.decalM); dm.renderOrder = 1; dm.name = 'markCrater'; const dg = new THREE.Group(); dg.position.x = FS; dg.add(dm); shift.add(dg);
+      g.add(G.mesh(WC.wallM)); const dm = DC.mesh(WC.decalM); dm.renderOrder = 1; dm.name = 'markCrater'; dm.userData.noMirror = true; const dg = new THREE.Group(); dg.position.x = FS; dg.add(dm); shift.add(dg);
       // 잔불과 연기 기둥
       for (const b of plan.front.filter(o => o.hurt === 2 && Math.abs(o.x) < 60).slice(0, 3)) beamTicks.push(WC.fire(gb, b.x + (b.seed % 2 ? 1 : -1) * b.nx * CW3 * .3, b.floors * 3.2 + 1.2, b.z + b.nz * 1.6 - 2, 2, b.seed), WC.smoke(gb, b.x + (b.seed % 2 ? 1 : -1) * b.nx * CW3 * .3, b.floors * 3.2 + 3, b.z + b.nz * 1.6 - 3, 4, 24, 7, b.seed * .13)); for (const [x, z, s] of [[-46, -60, 9], [30, -78, 12]]) beamTicks.push(WC.smoke(gb, x, 12, TNR + z + 26, s, 46, 8, x * .1)); }
     const tall = row.filter(b => Math.abs(b.x) < 44), used = new Set(), sc = (b, f) => Math.abs(b.x - f) + b.H * 3, at = f => tall.reduce((a, b) => !used.has(b) && (used.has(a) || sc(b, f) < sc(a, f)) ? b : a);   // 화면 안에 탑이 다 보이게 낮은 건물을 먼저 고름
@@ -520,7 +520,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
       for (let k = 0; k < 8; k++) cyl(tw, 1.6 - k * .14, 1.7 - k * .14, 10, 0, 157 + k * 10, 0, k % 2 ? wc : rc, 8);
       const lightC = occ ? MEND.orange : night ? 0xffe0a0 : 0xfff0d0; K.glow(tw, 0, 141, 15, 34, 10, lightC, night || occ ? .5 : .15); K.glow(tw, 0, 238, 2, 10, 10, 0xff3a2a, .8);
       if (occ) O.screen(tw, 18, 6, 0, 141.5, 14.8, 0, { glowA: .3 });
-      tw.userData.landmark = L.id; }
+      K.mergeStatic(tw); tw.userData.landmark = L.id; }
   }
 
   // ── 카메라 앞 건물 비우기: 카메라 → 초점 사이 원통 안의 건물 조각을 점무늬로 지움(합친 재질에 셰이더 주입) ──
