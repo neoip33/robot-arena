@@ -39,7 +39,7 @@ const C = {
   },
   head: { wt: 5, hp: 60, armor: 15 },
   // 2026-12-20 config/rules.json(밸런스.하체·바디·무기, 탄창, 관통, 상성)에 맞춤. 거리·속도(m, m/초)는 이 2D 경기장 단위라 그대로 둠. 장갑·관통 mm는 3성 기준
-  weaponArmor: { 원거리: 5, 한손: 30, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정)
+  weaponArmor: { 원거리: 5, 한손: 60, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정). 한손 30→60: 통쇠 머리라 닿기 전에 부서지지 않게(윤호 2026-12-23, TRIAL-v0 34장)
   weapons: {
     말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 80, dmg: 12, rof: 3, mag: 45, reload: 3, pen: [96, 48], range: 24, speed: 40, acc: .85, pref: 8 },
     대포: { name: '천둥포', kind: '대구경', wt: 50, hp: 80, dmg: 61, rof: .59, mag: 4, reload: 6, pen: [218, 218], range: 60, speed: 120, acc: .8, pref: 30 },
