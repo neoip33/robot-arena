@@ -5,15 +5,17 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <style>
 html,body{margin:0;height:100%;background:#0a1422;overflow:hidden}#wm{position:fixed;inset:0}
-/* 시험용 단추: 게임에 들어갈 때는 빠짐 */
+/* 시험용 단추: 주소에 ?test=1 이 있을 때만 보임 */
+#t[hidden]{display:none!important}
 #t{position:fixed;left:110px;bottom:58px;z-index:5;font:12.5px/1.4 'IBM Plex Sans KR',system-ui,sans-serif;display:flex;gap:6px}#t button{font:inherit;color:#a9c2cf;background:rgba(10,20,34,.8);border:1px dashed #47748a;padding:6px 10px;cursor:pointer}#t button:hover{color:#fff}
 @media(max-height:560px),(max-width:980px){#t{left:254px;bottom:8px;font-size:11.5px}#t button{padding:8px 7px}}@media(orientation:portrait) and (max-width:700px){#t{display:none}}
-</style></head><body><div id="wm"></div><div id="t"><button id="win">시험: 서울 해방 보기</button><button id="zero">시험: 처음으로</button></div>
+</style></head><body><div id="wm"></div><div id="t" hidden><button id="win">시험: 서울 해방 보기</button><button id="zero">시험: 처음으로</button></div>
 <script type="module">
-/* 월드맵 시험 화면. 주소 ?done=seoul 이면 서울을 되찾은 상태로 시작. 지구본 비교안은 world-globe.html */
+/* 월드맵 시험 화면. 주소 ?done=seoul 이면 서울을 되찾은 상태로 시작, ?test=1 이면 시험용 단추가 보임. 지구본 비교안은 world-globe.html */
 import { createWorldMap } from './world-map.js';
 const q = new URLSearchParams(location.search), PLAY = 'assembly-3d.html?slice=2', $ = i => document.getElementById(i);
 const wm = window.__worldMap = createWorldMap({ el: $('wm'), done: (q.get('done') || '').split(',').filter(Boolean), onSortie: () => { location.href = PLAY; }, onMenu: id => id === 'hangar' && (location.href = 'lobby.html', true) });
+$('t').hidden = q.get('test') !== '1';
 $('win').onclick = () => { if (wm.view.done.includes('seoul')) wm.set([]); wm.reclaim('seoul'); }; $('zero').onclick = () => wm.set([]);
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 </script></body></html>

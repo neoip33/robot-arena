@@ -92,6 +92,7 @@ const ignorable = s => IGNORE.some(r => r.test(s));
 
 // 월드맵: 서울만 투입할 수 있고, 잠긴 도시는 막혀 있고, 서울을 되찾으면 부산이 다음 작전지가 되는지
 async function worldMap(page, errs) {
+  if (await page.isVisible('#t')) errs.push('월드맵 시험용 단추가 플레이하는 사람에게 보임(?test=1 에서만 보여야 함)');
   await page.evaluate(async () => { await __worldMap.ready; await __worldMap.models; });
   const see = () => page.evaluate(() => ({ h: document.querySelector('.wm-pn h2').textContent, off: document.querySelector('.wm-go').disabled, go: document.querySelector('.wm-go').textContent, v: __worldMap.view, s: ['seoul', 'busan', 'murmansk', 'bergen', 'dome', 'tokyo'].map(__worldMap.stateOf).join() }));
   let r = await see(); if (!/서울/.test(r.h) || r.off || r.s !== 'open,lock,lock,lock,lock,lock') errs.push('월드맵 첫 상태가 다름: ' + JSON.stringify(r)); if (!r.v.models) errs.push('월드맵 보스 도면·출전 기체를 못 그림');
