@@ -231,7 +231,9 @@ body.slice{zoom:var(--uz)}
 #cutGate .ld3{display:block;width:min(300px,70vw);margin:22px auto 0;color:#8fb4c9;font:500 14px 'IBM Plex Sans KR',sans-serif}#cutGate .ld3 em{display:block;font-style:normal;margin-bottom:9px}
 #cutGate .ld3 u{display:block;position:relative;height:4px;overflow:hidden;background:#1b2a3a;text-decoration:none}#cutGate .ld3 i{position:absolute;inset:0 auto 0 0;width:4%;height:auto;border:0;transform:none;background:#f2b134;transition:width .25s}
 #cutGate .ld3 u::after{content:'';position:absolute;inset:0 auto 0 0;width:35%;background:linear-gradient(90deg,transparent,#dff6ff88,transparent);animation:ld3 1.3s linear infinite}@keyframes ld3{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
-</style></head>
+/* 격납고(garage.js)로 열릴 때는 이 파일의 옛 조립 공방 화면이 첫 1초 동안 비치지 않게 가림(2026-12-23 윤호 "옛날버전 격납고가 잠깐 1초"). 자리는 그대로 두어 크기 계산은 됨 */
+html.pre,html.pre body{background:#0a1422}html.pre body:not(.demo)>*{visibility:hidden!important}html.pre body:not(.demo)::after{content:'불러오는 중…';position:fixed;inset:0;display:grid;place-items:center;color:#8ea6ba;font:15px 'IBM Plex Sans KR',sans-serif}
+</style><script>if(/[?&](slice|demo)(=|&|$)/.test(location.search))document.documentElement.classList.add('pre')</script></head>
 <body>
 <header>
  <h1>조립 공방</h1><span class="tag">대표 기종 · 무기 말벌</span>
