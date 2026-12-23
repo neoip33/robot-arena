@@ -2,6 +2,7 @@
    콘티를 갈아 끼우는 구조: 아래 BOARDS에 하나를 더하고 choose()에서 고르면 끝. 주소에 &entry=이름 을 붙이면 그 콘티만 나옴(시험용).
      slide  우리 기체. 하늘에서 비스듬히 떨어져 젖은 도로를 미끄러지며 멈춤(이족 = 두 발, 4족 = 네 발로 받아 냄, 캐터필러 = 궤도 급정지)
      prowl  적 기체. 어둠 속 실루엣이 걸어 나오고 붉은 눈이 켜짐
+     spot   2탄의 보통 적. 우리 레이더 물결이 훑고 지나가는 순간 실루엣이 드러나고, 고개를 홱 돌리며 붉은 눈이 켜짐(1초 안쪽, spot-cut.js가 부름)
      boss   큰 기체. 발에서 붉은 눈까지 훑어 올린 뒤 땅을 구름
    콘티의 시계는 모두 LEN초(1.6) 기준. 같은 경기 두 번째부터 짧아지면(battle-cut.js CFG.again) 그만큼 빨리 감음.
    assembly-3d.html cineTick3이 play()를, move-fx.js가 cine 중에 pose()를, battle-cut.js tick이 tick()을 부름. 승패 계산은 건드리지 않음 */
@@ -13,6 +14,7 @@
     az: [34, 50, 20, 68, 88, -34, -50, -20, -68, -88],   // 카메라를 둘 각도 후보(도, 기체 정면이 0, +는 전투 카메라가 있는 쪽이라 뒤 풍경이 더 촘촘함). 막히지 않는 첫 자리를 씀
     slide: { dist: 5, y: .32, look: 1.18, len: 5.2, land: .17, stop: .98, rise: 1.36, sparks: 1150, spray: 95 },
     prowl: { dist: 6.6, y: .34, look: 1.7, walk: 1.5, eyes: .62, flash: .8, stomp: 1.02 },
+    spot: { dist: 5.9, y: .42, look: 2.05, eyes: .56, flash: .74 },
     boss: { dist: 6.6, y: .3, az: [8, -12, 24, -28, 45, -45, 70, -70], eyes: .98, stomp: 1.12 },
     max: { 높음: 2600, 보통: 800, 낮음: 350 }, q: { 높음: 1, 보통: .55, 낮음: .28 },
     back: .85 };                                    // 등장이 끝나고 전투 카메라까지 물러나는 시간(초)
@@ -34,8 +36,10 @@
     const gt = new T.CanvasTexture(gc), spr = col => { const o = new T.Sprite(new T.SpriteMaterial({ map: gt, color: col, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); o.visible = false; o.renderOrder = 7; o.layers.set(L); b.scene.add(o); return o; };
     const glow = [0, 1, 2, 3].map(() => spr(0xff8a34)), eye = [spr(0xff2a18), spr(0xff5a40)]; for (const e of eye) e.material.depthTest = false;
     const mk = [0, 1, 2, 3].map(() => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(-.5, 0, 0), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 u;void main(){float e=pow(u.x,2.2)*smoothstep(0.,.35,u.y)*smoothstep(1.,.65,u.y);gl_FragColor=vec4(vec3(2.2,.62,.12)*e*k,1.);}' })); m.visible = false; m.position.y = .03; m.layers.set(L); m.renderOrder = 2; b.scene.add(m); return m; });
+    const wave = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { o: { value: V(0, 0, 0) }, r: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: 'uniform vec3 o;uniform float r,k;varying vec3 w;void main(){float d=r-distance(w.xz,o.xz);if(d<0.)discard;vec2 g=abs(fract(w.xz*.8)-.5);float e=smoothstep(.35,0.,d)*1.5+exp(-d*.55)*(.1+.5*smoothstep(.44,.49,max(g.x,g.y)));gl_FragColor=vec4(vec3(.25,1.5,1.35)*e*k,1.);}' }));   // 레이더 물결: 바닥을 훑고 지나가는 청록 띠와 격자
+    wave.visible = false; wave.renderOrder = 2; wave.scale.set(34, 1, 34); wave.layers.set(L); b.scene.add(wave);
     for (const o of [ln, fog]) { o.count = 0; o.frustumCulled = false; o.layers.set(L); o.renderOrder = o === ln ? 6 : 4; o.instanceMatrix.setUsage(T.DynamicDrawUsage); b.scene.add(o); }
-    F = { b, ln, a, fog, pa, glow, eye, mk, L: [], P: [], M: new T.Matrix4(), q: new T.Quaternion(), s: V(1, 1, 1), up: V(0, 1, 0), pass: null };
+    F = { b, ln, a, fog, pa, glow, eye, mk, wave, L: [], P: [], M: new T.Matrix4(), q: new T.Quaternion(), s: V(1, 1, 1), up: V(0, 1, 0), pass: null };
   }
   const ready = b => { if (!F || F.b !== b) setup(b); return F; };
   const qn = () => F.b.Qn || '보통', num = n => { n *= CFG.q[qn()] || .5; return Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); };
@@ -138,6 +142,25 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
         const jerk = t > C.eyes && t < C.eyes + .22 ? Math.sin(t * 90) * .07 : 0; B.g.rotation.x += .5 * (1 - e) + .16 * e * k; B.g.rotation.y += jerk; if (B.J && B.J.armL) { B.J.armL.rotation.x += .3 * (1 - e); B.J.armR.rotation.x += .25 * (1 - e); }
       } },
 
+    spot: {
+      move(s, t) {
+        const C = CFG.spot, R = s.R; R.dropY = 0; R.dx = 0; R.eyeK = t < C.eyes ? 0 : 1; s.k = out((t - C.eyes) / .16, 3);
+        if (s.once('ping', 0)) kit.snd('ui.scan', { vol: 1 }); if (s.once('eyes', C.eyes)) { kit.snd('ai.lock', { vol: 1 }); kit.snd('ult.start', { vol: .45 }); s.b.shake = .16; crown(feet(R, s.dir)[0], .5, s.away); }
+        if (s.once('flash', C.flash)) kit.light(V(s.x, 4.2, s.z).addScaledVector(s.away, 3), 0xbcd4ff, 45, .25);
+      },
+      fx(s, t, dt) {
+        const C = CFG.spot, R = s.R, W = F.wave, U = W.material.uniforms, r = 5 + 26 * t; F.glow.forEach(g => g.visible = false); F.mk.forEach(m => m.visible = false); eyes(s, t, C.eyes, 1.15);
+        W.visible = t < 1; W.position.set(s.x, .05, s.z); U.o.value.set(s.x, 0, s.z).addScaledVector(s.dir, 12); U.r.value = r; U.k.value = cl(t / .06) * (1 - sm((t - .5) / .45));
+        const f = r - 12; if (Math.abs(f) < 3.4) kit.light(V(s.x, 1.9, s.z).addScaledVector(s.dir, -f).addScaledVector(s.away, 1.1), 0x5fe0d0, 95 * (1 - Math.abs(f) / 3.4), .06);   // 물결이 몸을 지나가는 동안 청록 테두리 빛
+        for (let i = num(40 * dt); i-- > 0;) mist(V(s.x, rnd(.2, 1.3), s.z).addScaledVector(s.away, rnd(.9, 2.6)).addScaledVector(s.right, rnd(-3.4, 3.4)), V(rnd(-.3, .3), rnd(.05, .3), rnd(-.3, .3)), rnd(1.6, 3), rnd(.7, 1.1), .4, 0);
+        if (t > C.eyes) kit.light(eyesAt(R).addScaledVector(s.away, -.6), 0xff2a18, 6, .06); kit.light(V(s.x, 2.6, s.z).addScaledVector(s.away, 2.2), 0x6f9ad8, 9, .06);
+      },
+      cam(s, t) { const C = CFG.spot, e = out(t / LEN, 2), look = V(s.x, C.look + .15 * e, s.z).addScaledVector(s.right, -.55 * s.wide), pos = s.eye.clone(); pos.lerp(V(s.x, pos.y, s.z), .24 * e); return { pos, look }; },
+      screen: (s, t) => { const C = CFG.spot, f = t - C.flash; return { blur: .04 * (1 - cl(t / .22)), dark: f < 0 ? .74 : .64 * (1 - sm(f / .2)) + .1, tear: cl(1 - Math.abs(t - C.eyes - .05) / .13) }; },
+      pose(s, R) {   // 등을 살짝 돌리고 웅크려 있다가 홱 돌아봄
+        const k = 1 - s.k, B = R.bd; B.g.rotation.y += -.95 * s.side * k; B.g.rotation.x += .32 * k; if (B.J && B.J.armL) { B.J.armL.rotation.x += .3 * k; B.J.armR.rotation.x += .25 * k; } if (R.legJ) ground(R, 1); else if (R.quad) R.quad.state.crouch = Math.max(R.quad.state.crouch, .9 * k);
+      } },
+
     boss: {
       move(s, t) {
         const C = CFG.boss, R = s.R; R.dropY = 0; R.dx = -s.side * 1.1 * s.room * (1 - sm(t / C.stomp)); R.rolling = t < C.stomp; R.eyeK = t < C.eyes ? 0 : 1;
@@ -174,7 +197,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   }
   /* 미끄러져 들어올 길에 건물이 있으면 그만큼 짧게 */
   function room(s) { const bx = kit.boxes ? kit.boxes() : [], p = V(0, 1, 0); for (const k of [1, .75, .5, .3]) { let ok = true; for (let i = 1; i <= 6 && ok; i++) { p.set(s.x - s.side * 6 * k * i / 6, 1.2, s.z); ok = !bx.some(b => b.max.y > 1.5 && b.containsPoint(p)); } if (ok) return k; } return .2; }
-  const choose = (w, R) => BOARDS[FORCE] ? FORCE : w === 'A' ? 'slide' : (R.hk || 1) > 1.4 ? 'boss' : 'prowl';
+  const choose = (w, R) => BOARDS[FORCE] ? FORCE : w === 'A' ? 'slide' : (R.hk || 1) > 1.4 ? 'boss' : window.SPOT3 && SPOT3.on ? 'spot' : 'prowl';
 
   const css = `#entry3{position:absolute;left:0;bottom:13%;z-index:7;pointer-events:none;padding:16px 90px 16px 44px;font-family:'IBM Plex Sans KR',sans-serif;color:#eef6fc;background:linear-gradient(90deg,rgba(6,10,16,.86),rgba(6,10,16,.5) 55%,transparent);animation:entryIn .22s ease-out both}
 #entry3::before{content:'';position:absolute;left:28px;top:18px;bottom:18px;width:3px;background:var(--c)}#entry3 i{display:block;font:600 15px 'IBM Plex Sans KR',sans-serif;color:var(--c)}#entry3 b{display:block;margin:2px 0 4px;font:400 46px/1.1 'Orbit','IBM Plex Sans KR',sans-serif}#entry3 span{display:block;font-size:15px;color:#b9cad8}
@@ -183,11 +206,11 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   function label(s) {
     if (txt) return; const M = s.b.M, r = s.w === 'A' ? M.my[M.ia] : M.en[M.ib], el = document.getElementById('b3d'); if (!r || !el) return; if (!label.css) { label.css = 1; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css })); }
     txt = document.createElement('div'); txt.id = 'entry3'; txt.style.setProperty('--c', s.w === 'A' ? '#7fe8ff' : '#ff5a4a'); const add = (t, x) => { const e = document.createElement(t); e.textContent = x; txt.appendChild(e); };
-    const guns = kit.guns ? kit.guns(s.w) : ''; add('i', s.w === 'A' ? '출격' : s.board === 'boss' ? '점령 AI 기함 접근' : '점령된 기체 접근'); add('b', r.name); add('span', [guns, s.legs].filter(Boolean).join(' · ')); el.appendChild(txt);
+    const guns = kit.guns ? kit.guns(s.w) : ''; add('i', s.w === 'A' ? '출격' : s.board === 'boss' ? '점령 AI 기함 접근' : s.board === 'spot' ? '적 식별' : '점령된 기체 접근'); add('b', r.name); add('span', [guns, s.legs].filter(Boolean).join(' · ')); el.appendChild(txt);
   }
   function unlabel() { if (!txt) return; const t = txt; txt = null; t.classList.add('entryOut'); setTimeout(() => t.remove(), 180); }
   const xray = (R, on) => { for (const m of R.xrs || (R.xrs = (() => { const q = new Set(); R.mirror.traverse(o => o.userData.xray && q.add(o.material)); return q; })())) m.visible = on; };   // 가림 빗금 재질
-  function finish(b) { unlabel(); if (!st) return; if (st.R.teamRing) st.R.teamRing.visible = true; xray(st.R, true); for (const g of st.hid) g.visible = true; if (F) { for (const o of [...F.glow, ...F.eye, ...F.mk]) o.visible = false; if (F.pass) F.pass.enabled = false; } if (st.css) { const cv = document.getElementById('b3cv'); if (cv) cv.style.filter = ''; } st = null; }
+  function finish(b) { unlabel(); if (!st) return; if (st.R.teamRing) st.R.teamRing.visible = true; xray(st.R, true); for (const g of st.hid) g.visible = true; if (F) { for (const o of [...F.glow, ...F.eye, ...F.mk, F.wave]) o.visible = false; if (F.pass) F.pass.enabled = false; } if (st.css) { const cv = document.getElementById('b3cv'); if (cv) cv.style.filter = ''; } st = null; }
 
   window.ENTRY3 = {
     CFG, BOARDS,
@@ -207,8 +230,11 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
     pose(R) { const s = st; if (!s || s.R !== R || !s.b.cine || s.b.cine !== s.c) return; s.B.pose(s, R, s.t); R.mirror.updateMatrixWorld(true); if (s.dt > 0) { s.B.fx(s, s.t, Math.min(.05, s.dt)); s.dt = 0; } },
     /* 매 화면: 남은 불똥·물보라, 화면 효과, 장면이 끝난 뒤 정리 */
     tick(b, dt) {
-      if (!F || F.b !== b) return; if (F.L.length || F.P.length || F.ln.count || F.fog.count) draw(dt); const c = b.cine;
-      if (st && (c !== st.c || b.result)) finish(b); if (st) screen(b, st.R, st.B.screen(st, st.t || 0));
+      if (window.SPOT3) SPOT3.tick(b, dt); if (!F || F.b !== b) return; if (F.L.length || F.P.length || F.ln.count || F.fog.count) draw(dt); const c = b.cine;
+      if (st && (c !== st.c || b.result)) {
+        if (st.board === 'spot' && !c && window.S2 && window.CAM2) { const d = V(0, 0, 0); b.cam.getWorldDirection(d); CAM2.from({ pos: b.cam.position.clone(), look: b.cam.position.clone().addScaledVector(d, 7), fov: b.cam.fov, to: b.fov0, T: CFG.back * .7 }); finish(b); return; }   // 전투 도중의 포착 컷: 끝난 자리에서 바로 전투 카메라로 물러남
+        finish(b);
+      } if (st) screen(b, st.R, st.B.screen(st, st.t || 0));
       if (b.fov0 && b.cam.fov !== b.fov0 && !(c && /^(entry|round)$/.test(c.k))) { b.cam.fov = b.fov0; b.cam.updateProjectionMatrix(); }
     },
     /* ROUND 차례의 카메라: 등장이 끝난 자리에서 전투 카메라까지 한 번에 물러남. std = 가야 할 자리(1탄). 2탄은 follow-cam.js가 이어 받음 */
