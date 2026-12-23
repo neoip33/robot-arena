@@ -33,7 +33,8 @@
     first(M) { const e = M.en[M.ib], mm = e && e.build && e.build.bodyStat ? e.build.bodyStat.armor : 0, i = holder(M), c = window.COACH3; moved = ''; if (i < 1 || mm < CFG.thick || !c || !c.on || c.state().seen.includes('chem')) return M.ia; moved = M.my[i].name; return i; },
     /** 정비 창의 추천: 못 뚫은 상대가 아직 서 있으면 분사기를 단 기체로 교체 */
     pit(M, swaps) { const e = M.en[M.ib], mm = e.build && e.build.bodyStat ? e.build.bodyStat.armor : 0, i = want && !e.dead && (want.ib === M.ib || mm >= want.mm * .9) ? holder(M) : -1; return swaps.some(([, n]) => n === i) ? { k: 's' + i, t: `${M.my[i].name} 출격`, why: '화학 분사기로 두꺼운 장갑을 녹일 수 있어요' } : null; },
-    CFG, get step() { return step; }, stop() { stop(S0); }, reset() { stop(S0); tries = 0; },
+    CFG, get step() { return step; }, get info() { return { id, shot: !!shot, tries, alone }; },   // info: 검사에서 멈춘 까닭을 볼 때
+    stop() { stop(S0); }, reset() { stop(S0); tries = 0; },
     owns: t => !!step && t === id,
     /** 지금 걸음에서 고를 수 있는 탄. 맛보기 원이 아니면 null */
     ammo(target) { return step && target === id ? AMMO[step] : null; },
@@ -59,7 +60,7 @@
       if (alone) { if (kind === 'bounce') { api.show({ key: 'chem-ap1', who: 'B', part: 'body', c: '#ff9c90', t: T.swap(r.armor, 0, b.M.my[holder(b.M)]?.name || '분사기 기체') }); want = { ib: b.M.ib, mm: r.armor }; } stop(S); tries = 9; return; }
       if (kind === 'pierce') api.show({ key: 'chem-ap1', who: 'B', part: 'body', c: C.ap, t: T.near(r.armor) });   // 원을 누르는 사이 거리가 좁혀지면 첫 철갑이 뚫리기도 함
       else api.show({ key: 'chem-' + step, who: 'B', part: 'body', big: kind === 'melt', c: kind === 'melt' ? C.acid : '#ff9c90', t: kind === 'melt' ? T.melt(Math.round(r.val), Math.round(S.B.armor.body)) : T.bounce(r.armor) });
-      step = NEXT[step];
+      step = NEXT[step]; tries = 0;   // 다시 해 보는 횟수는 걸음마다 새로 셈(앞 걸음에서 많이 빗나가면 마지막 '뚫기'를 못 보고 끝남)
     }
   };
 })();

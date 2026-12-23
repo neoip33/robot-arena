@@ -95,7 +95,7 @@
   /* 첫 약점 원 */
   function endRing() { if (ring) { ring.card.remove(); ring = null; } }
   function ringTick(b, v) {
-    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp && t.act > v.now && (st.seen.ring ? chem(t.id) : true)); if (!t || v.slow) { endRing(); return; }   // 이미 겹친 때가 지난 원에서는 새로 가르치지 않음("지금이에요!"에 눌러도 딱 맞지 않으므로)
+    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp && (t.act > v.now || chem(t.id)) && (st.seen.ring ? chem(t.id) : true)); if (!t || v.slow) { endRing(); return; }   // 이미 겹친 때가 지난 평소 원에서는 새로 가르치지 않음("지금이에요!"에 눌러도 딱 맞지 않으므로)
     if (!ring) { const card = el('div', 'cCard'); L.appendChild(card); ring = { id: t.id, card, step: '', hit: 0, rate: CFG.ring }; }
     const rem = t.act - v.now, step = rem <= t.win * .4 ? 'now' : 'ring';
     if (step !== ring.step) { ring.step = step; const X = step === 'ring' && chem(ring.id) ? window.CHEM3.text() : T[step]; ring.card.style.setProperty('--c', chem(ring.id) ? window.CHEM3.color() : ''); ring.card.innerHTML = `<h4>${X[0]}</h4><p>${X[1]}</p>`; const f = el('div', 'cFt', '<span></span>'); f.appendChild(offBtn()); ring.card.appendChild(f); if (step === 'now') { ring.hit = performance.now(); snd('weak.chance', { rate: 1.2 }); } }

@@ -464,13 +464,13 @@ async function chemTaste(page) {
    
     try {
       while (Date.now() - t0 < 70000) {
-        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.some(t => t.until > S.time)) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
+        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.length) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
         if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '다리 묶임')) glue = 1; const st = C.state();
         if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem-ap1' && !st.seen.includes('ring')) return '맛보기 원을 딱 맞게 눌렀는데 기억하지 않음'; if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? glue ? '' : '점착 덩어리가 안 보임' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
-        if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; if (CHEM3.step && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
+        if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; const q = AIM3.view().sel; if (CHEM3.step && q && CHEM3.owns(q.id) && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
         if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
       }
-      return '70초 안에 안 끝남 ' + JSON.stringify([log, CHEM3.step, C.state().ring, S.time - T0, RA.SIM.aimAmmo(S, 'A').map(a => [a.k, a.left, +(+a.cd).toFixed(1)]), S.aimNext || '', AIM3.state().targets.length, S.events.filter(e => e.t >= T0 && /^(aim|ammoFx)/.test(e.type) && e.who !== undefined).slice(-14).map(e => [+(e.t - T0).toFixed(1), e.type, e.who, e.fx || e.used || e.part || ''])]);
+      return '70초 안에 안 끝남 ' + JSON.stringify([log, CHEM3.step, CHEM3.info, C.state().seen.join(), C.state().ring, S.time - T0, RA.SIM.aimAmmo(S, 'A').map(a => [a.k, a.left, +(+a.cd).toFixed(1)]), S.aimNext || '', AIM3.state().targets.length, S.events.filter(e => e.t >= T0 && /^(aim|ammoFx)/.test(e.type) && e.who !== undefined).slice(-14).map(e => [+(e.t - T0).toFixed(1), e.type, e.who, e.fx || e.used || e.part || '', e.forced ? '맛보기' : ''])]);
     } finally { g.forEach((x, i) => x.w = old[i]); S.B.armor.body = arm; S.last = last; S.covers.forEach((c, i) => c.hp = hp[i]); }
   });
 }
