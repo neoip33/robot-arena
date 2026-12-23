@@ -131,6 +131,7 @@ void main() {`;
   function arrive(f) { const L = f.e && f.e.blast; if (!kit || !kit.B || !L || !(L.r > 0)) return; const q = f.to.clone(); if (L.x != null) { const [x, z] = world(L.x, L.y); q.x = x; q.z = z } flying.push([q, L]) }
 
   /* 이벤트 하나를 받아 그림 */
+  // 화학탄이 닿는 소리는 assembly-3d.html의 hitSnd3가 탄종별로 냄. 여기서는 남는 소리(감전·불길)만 작게 이어 줌
   function draw(e) {
     const b = kit.B; if (!b) return; const R = b.R[e.who], O = b.R[e.who === 'A' ? 'B' : 'A']; if (!R || R.dead3) return;
     const q = Math.max(0, SLOT.indexOf(e.part)), key = e.who + q + e.ammo, rep = b.t - (last[key] ?? -9) < CFG.burst, k = rep ? .4 : 1; last[key] = b.t;
@@ -139,18 +140,18 @@ void main() {`;
     if (e.ammo === 'he') { blast(R, e.who, q, p, dir, e.fx === 'blast', k); return }   // 반경 폭발(e.r)은 같은 탄의 shot 이벤트가 닿을 때 한 번만 그림
     if (e.ammo === 'emp') {
       const d = (ok ? e.dur || CFG.emp.dur : .5); X.shD = Math.max(X.sh, d); X.sh = X.shD; X.shT = rep ? X.shT : 0; X.shP = { q, hq: ok ? 3 : q }; X.U.afC.value.copy(p); if (ok) X.frz = Math.max(X.frz, CFG.emp.freeze);
-      window.BLAST3 && BLAST3.shock(p, rep ? .45 : ok ? 1 : .6); kit.light3(p, 0x6fb4ff, 22 * k, .25); return kit.snd('elem.elec', e.who)
+      window.BLAST3 && BLAST3.shock(p, rep ? .45 : ok ? 1 : .6); kit.light3(p, 0x6fb4ff, 22 * k, .25); return rep ? 0 : kit.snd('elem.elec', e.who, { dur: ok ? 1.2 : .3 })
     }
     if (e.ammo === 'acid') {
-      const s = spot(R, q, p, K.acid, CFG.acid.r * (ok ? 1 : .6)); s.wet = CFG.acid.wet; spray(p, back, 20 * k, 2.8, C.acid, .11, .5); return kit.snd('hit.chem', e.who)
+      const s = spot(R, q, p, K.acid, CFG.acid.r * (ok ? 1 : .6)); s.wet = CFG.acid.wet; spray(p, back, 20 * k, 2.8, C.acid, .11, .5); return
     }
     if (e.ammo === 'slow') {   // 점착액: 맞은 자리에서 튀고, 묶여 있는 동안 다리에서 끈끈하게 늘어져 떨어짐
       spray(p, back, 20 * k, 2.6, C.glue, .13, .6); if (ok && !rep) for (let t = .3; t < (e.dur || 4); t += .3) later.push({ t, f: () => { if (R.dead3 || b !== kit.B) return; const l = kit.partPoint(R, 1); l.x += rnd() * .8; l.z += rnd() * .8; spray(l, V(0, -.3, 0), 5, .7, C.glue, .15, .75, -3) } });
-      return kit.snd('hit.chem', e.who)
+      return
     }
     if (e.ammo === 'fire') {
       const d = ok ? e.dur || CFG.fire.dur : 1, s = spot(R, q, p, K.heat, CFG.fire.r); s.life = s.t + d + .8; s.dur = d; s.burn = d;
-      if (ok) { X.heatT = Math.max(X.heatT, d); X.heatMax = 1 } spray(p, back, 18 * k, 3, C.fire, .16, .4, 2); kit.light3(p, 0xff7a30, 20 * k, .3); return kit.snd('elem.fire', e.who)
+      if (ok) { X.heatT = Math.max(X.heatT, d); X.heatMax = 1 } spray(p, back, 18 * k, 3, C.fire, .16, .4, 2); kit.light3(p, 0xff7a30, 20 * k, .3); return rep ? 0 : kit.snd('elem.fire', e.who, { dur: d })
     }
     // 철갑·경심: 관통 불꽃과 튕김 줄기는 평소 탄이 이미 그림. 여기서는 자국과 뒤로 빠져나가는 불꽃만 더함
     if (e.fx === 'bounce') { spot(R, q, p, K.scratch, .32); return }
