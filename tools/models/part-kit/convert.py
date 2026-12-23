@@ -372,6 +372,8 @@ def textures(r, tmp, out, name, spec, size):
     raw = r['mask'][..., :1]; on = mask[..., 0] > .9
     if on.any():                                 # 색은 기준 남색(팀 색 셰이더가 알아보는 색), 밝기는 이 부품 칠의 가운데값
         navy = np.array([.19, .24, .345]); w3 = np.array([.3, .59, .11]); t = lerp(t, navy * float(np.median(t[on] @ w3)) / float(navy @ w3), spec.get('toon_clean', .65) * raw)
+    if spec.get('toon_gain'):                    # 전투 화면은 그림 색을 약 1.8배 밝혀 그린다. 칠이 없는 맨쇠 부품이 허옇게 뜨면 1보다 작게. 청동·구리처럼 색이 있는 곳은 덜 어둡게
+        sat = (base.max(-1, keepdims=True) - base.min(-1, keepdims=True)) / (base.max(-1, keepdims=True) + 1e-4); t = t * lerp(spec['toon_gain'], 1, np.clip(sat * 1.6 - .3, 0, 1))
     mx, mn = base.max(-1), base.min(-1)
     amber = (base[..., 0] > base[..., 2] * 1.8) & (base[..., 0] > 0.3) & (mx - mn > 0.15)
     t[amber] = np.clip(t[amber] * [1.5, 1.25, 0.8], 0, 1)
