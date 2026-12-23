@@ -381,7 +381,7 @@ async function flowCheck(page, errs, tag) {
   await page.evaluate(() => document.getElementById('gStart').click());
   let f = await lobby(); if (!f) return;
   await page.keyboard.press('Enter'); await page.waitForTimeout(300); if (await page.evaluate(() => document.getElementById('b3d').classList.contains('open'))) return E('로비에서 ENTER를 눌렀는데 뒤의 조립 화면이 출격함');
-  await press(f, '.hm [data-id=hangar]'); if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 5000 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
+  await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
   await page.evaluate(() => document.getElementById('gHome').click()); f = await lobby(); if (!f) return;
   await press(f, '#go'); f = await map(); if (!f) return;
   if (await f.evaluate(() => __worldMap.view.pick) !== 'seoul') E('월드맵이 서울 작전부터 열리지 않음');
