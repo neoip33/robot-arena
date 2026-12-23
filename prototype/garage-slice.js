@@ -149,8 +149,8 @@ export function sliceGarage(X) {
       b.innerHTML = `<span class="n">${i + 1}호</span><span class="m"><b>${L.type} · ${SHORT[w.family] || w.family}</b>${L.type === '캐터필러' && w.family === '대구경' ? '포격형' : ROLE[BY[r.head].type]}</span><span class="s">${X.starsOf(r).toFixed(1)}</span>`;
       b.onclick = () => { S.cur = i; sel = null; X.bounce({ kind: 'legs' }); X.save(); X.renderAll(); }; $('gTabs').appendChild(b); });
     $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.onclick = () => setTab(k); $('gPT').appendChild(b); }
-    const tot = S.team.reduce((s, r) => s + X.starsOf(r), 0), c = $('gCap'); c.className = tot > 33 ? 'over' : '';
-    c.innerHTML = `<div>팀 별 합계<b>${tot.toFixed(1)} / 33</b></div><p>${Array.from({ length: 33 }, (_, i) => `<i class="${i + 1 <= tot ? 'a' : i < tot ? 'h' : ''}"></i>`).join('')}</p>`;
+    const tot = S.team.reduce((s, r) => s + X.starsOf(r), 0), c = $('gCap'); c.className = tot > X.CAP ? 'over' : '';
+    c.innerHTML = `<div>팀 별 합계<b>${tot.toFixed(1)} / ${X.CAP}</b></div><p>${Array.from({ length: X.CAP }, (_, i) => `<i class="${i + 1 <= tot ? 'a' : i < tot ? 'h' : ''}"></i>`).join('')}</p>`;
   }
   // 무기 카드의 으뜸 단추: 하나 더 달면 하중을 넘고, 있는 것과 바꾸면 안 넘으면 '바꾸기'를 앞세움. 돌려주는 값 = 바꿀 번호(없으면 추가)
   function bestAt(r, p) {
