@@ -13,7 +13,8 @@
       else if (m.isMeshBasicMaterial && !m.transparent) { const n = o.name || ''; if (/^mark/.test(n)) m.color.multiply(C.setRGB(CFG.mark * .9, CFG.mark * .96, CFG.mark * 1.1)); else if (back) m.color.multiplyScalar(CFG.back) } } });
   }
   function city(map, scene) {
-    for (const id in map.covers || {}) tone(map.covers[id].group, CFG.cover); if (map.groups.backdrop) tone(map.groups.backdrop, CFG.tint, true); tone(map.root);
+    const L = map.look || CFG;   // 맵 묶음이 look {tint, cover}를 주면 그 색으로(2탄 서울)
+    for (const id in map.covers || {}) tone(map.covers[id].group, L.cover); if (map.groups.backdrop) tone(map.groups.backdrop, L.tint, true); tone(map.root, L.tint);
     if (map.groups.sky) map.groups.sky.traverse(o => { const m = o.material; if (!m || !m.uniforms) return; for (const u of Object.values(m.uniforms)) if (u.value && u.value.isColor && !m.userData.wet) u.value.multiply(C.setRGB(.5, .6, .72)); m.userData.wet = 1 });
     C.setRGB(.4, .52, .68); scene.background.multiply(C); scene.fog.color.multiply(C);
   }
