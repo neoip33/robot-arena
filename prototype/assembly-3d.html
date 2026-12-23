@@ -1646,7 +1646,7 @@ function warm3(b){try{const r=b.ren;if(b.useComp&&b.comp){r.setRenderTarget(b.co
 /* 위와 같지만 그래픽카드가 뒤에서 만드는 동안 기다림(제목 예고편·격납고에서 미리 데우기, 화면이 굳지 않음). many = 한꺼번에 맡길 개수 */
 /* 셰이더 하나를 만들 때마다 화면 전체가 굳는 컴퓨터가 있음(윤호 PC 2026-12-23: 로비·격납고에 있는 동안 1.3~4.4초씩). 뒤에서 만들다 0.6초 넘는 틈이 두 번 나면 그만두고 7일 기억함.
    남은 것은 출격할 때 막대를 보여 주며 한 번에 만듦(ready3). 그때 4초 안에 끝나면(브라우저가 기억해 둔 것을 씀) 기억을 지워 다음부터 다시 미리 만듦 */
-const SLOWGL3={on:(()=>{try{return Date.now()<+(localStorage.getItem('robotArena.slowGL')||0)}catch(e){return false}})(),n:0,set(v){this.on=v;this.n=0;try{v?localStorage.setItem('robotArena.slowGL',Date.now()+7*864e5):localStorage.removeItem('robotArena.slowGL')}catch(e){}}};
+const SLOWGL3={hit:(()=>{try{return Date.now()<+(localStorage.getItem('robotArena.slowGL')||0)}catch(e){return false}})(),get on(){return this.hit||!PAR3&&!/[?&]heat=1/.test(location.search)},n:0,/* 뒤에서 못 만드는 브라우저는 처음부터 미리 만들지 않음. 시험용 &heat=1은 그래도 만듦 */set(v){this.hit=v;this.n=0;try{v?localStorage.setItem('robotArena.slowGL',Date.now()+7*864e5):localStorage.removeItem('robotArena.slowGL')}catch(e){}}};
 async function warmA3(b,dead,many=1){let run=true,gap=0,at=0;const watch=t=>{if(!run)return;if(at&&!document.hidden)gap=Math.max(gap,t-at);at=t;requestAnimationFrame(watch)};requestAnimationFrame(watch);
  try{await warmB3(b,dead,many,()=>{if(gap>600&&++SLOWGL3.n>=2)SLOWGL3.set(true);gap=0;return SLOWGL3.on})}finally{run=false}return SLOWGL3.on}
 async function warmB3(b,dead,many,slow){const r=b.ren,seen=new Set(),L=[];b.scene.traverse(o=>{for(const m of[].concat(o.material||[]))if(!seen.has(m)){seen.add(m);L.push(o)}});
@@ -1662,7 +1662,7 @@ function dry3(b,dt){const r=b.ren,f=r.render,S=window.SND,mute={};r.render=(s,c)
 async function dryRun3(b,dead){nextCine3();for(let i=0;i<160&&!dead()&&B3===b&&(b.cine||b.Q.length||i<4);i++){dry3(b,.1);await new Promise(q=>setTimeout(q,4))}}
 async function ready3(r,dead,show){const P=r.info.programs.slice(),n=P.length;let L=P;const t0=performance.now(),n0=P.filter(p=>!p.isReady()).length;
  while(performance.now()-t0<60000&&!dead()&&(L=L.filter(p=>!p.isReady())).length){if(show)show(1-L.length/Math.max(1,n0));await new Promise(q=>setTimeout(q,30))}
- let t=performance.now(),i=0;for(const p of P){if(dead())return;i++;if(p.program&&p.isReady())p.getUniforms();if(performance.now()-t>12){if(show&&performance.now()-t0>400)await show(i/n);else await new Promise(q=>setTimeout(q));t=performance.now()}}if(show&&!dead())SLOWGL3.set(performance.now()-t0>4000&&SLOWGL3.on)}   // 다 됐는지 물어볼 수 없는 컴퓨터에서는 여기서 하나씩 기다리므로 막대를 여기서도 움직임
+ let t=performance.now(),i=0;for(const p of P){if(dead())return;i++;if(p.program&&p.isReady())p.getUniforms();if(performance.now()-t>12){if(show&&performance.now()-t0>400)await show(i/n);else await new Promise(q=>setTimeout(q));t=performance.now()}}if(show&&!dead())SLOWGL3.set(performance.now()-t0>4000&&SLOWGL3.hit)}   // 다 됐는지 물어볼 수 없는 컴퓨터에서는 여기서 하나씩 기다리므로 막대를 여기서도 움직임
 const KEPT3=new WeakSet(),KEPTM3=new Map();
 function keep3(r){for(const p of r.info.programs)if(!KEPT3.has(p)){KEPT3.add(p);p.usedTimes++}}
 // 직접 쓴 셰이더(ShaderMaterial)는 재질을 버리면 번호가 바뀌어 다시 만들게 되므로, 같은 글마다 하나는 남겨 둠
@@ -1693,7 +1693,8 @@ const Q3={높음:{lights:6,bloom:true,trail:1},보통:{lights:2,bloom:false,trai
 /* 화질 사다리: 숫자가 클수록 가벼움. 처음은 1(보통). 느리면 내려가고, 넉넉하면 다음 전투에서 한 칸 올라감. 고른 화질은 이 기기에 기억 */
 const LAD3=[['높음',1],['보통',1],['낮음',1],['낮음',.8],['낮음',.64],['낮음',.5]],PIX3={높음:2.1e6,보통:1.3e6,낮음:.75e6};   // PIX3: 그리는 화소 수 상한(큰 화면·촘촘한 화면에서 폭주하지 않게, 글자는 따로 그려 그대로 또렷함)
 // 그래픽 카드 없이 CPU로 그리는 컴퓨터(원격 접속 PC 등)인지. 그러면 처음부터 가벼운 칸에서 시작하고 가장자리 다듬기(MSAA)를 끔
-const SOFT3=(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info'),n=g?String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)):'';const x=g&&g.getExtension('WEBGL_lose_context');x&&x.loseContext();return/swiftshader|llvmpipe|software|basic render|warp/i.test(n)}catch(e){return false}})();
+let PAR3=false;   // 셰이더를 뒤에서 만들 수 있는 브라우저인지(크롬·엣지·사파리는 됨, 파이어폭스는 안 됨: 만드는 동안 화면이 통째로 굳음)
+const SOFT3=(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info'),n=g?String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)):'';PAR3=!!(g&&g.getExtension('KHR_parallel_shader_compile'));const x=g&&g.getExtension('WEBGL_lose_context');x&&x.loseContext();return/swiftshader|llvmpipe|software|basic render|warp/i.test(n)}catch(e){return false}})();
 let LV3=(()=>{try{const v=JSON.parse(localStorage.getItem('robotArena.q3')||'null');if(v&&LAD3[v.lv])return v}catch(e){}return SOFT3?{lv:3,top:2}:{lv:1,top:0}})();
 const saveLv3=()=>{try{localStorage.setItem('robotArena.q3',JSON.stringify(LV3))}catch(e){}};
 let QUAL3=LAD3[LV3.lv][0];
@@ -1753,10 +1754,14 @@ function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()
 // 판별 변형: 판 이름(판1~3)으로 구간·날씨·소품 배치를 무작위로 고르고, 바로 전에 나온 것은 피함. 주소에 &variant=판1/a/비 로 콕 집어 보기, &variant=0 이면 원래 맵
 async function pickVar3(D,key){const q=new URLSearchParams(location.search).get('variant');if(!D.variants||!key||q==='0')return null;const V=await import(D.variants),[k,layout,weather]=(q||'').split('/'),K='ra_variant';let last='';try{last=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(!last||typeof last!=='object')last={};
  const v=V.pickVariant(k||key,{last:last[k||key],layout,weather});if(v){last[v.key]=v.id;try{localStorage.setItem(K,JSON.stringify(last))}catch(e){}}return v}
-async function loadMap3(k,vkey,dead){const off=async()=>{if(!dead)return false;await new Promise(r=>setTimeout(r));return dead()};const D=MAPS3[k];const[mod,variant]=await Promise.all([import(D.mod),pickVar3(D,vkey).catch(e=>{console.warn(e);return null})]);if(await off())return null;const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{}),variant});if(await off())return null;
+// 화면에 차례를 넘김: 앞서 넘긴 지 0.012초가 지났을 때만. 맵 두 개를 한꺼번에 짓지 않게 줄을 세우고(MAPQ3), 출격처럼 급한 것이 기다리면 앞의 것은 쉬지 않고 끝냄
+const YCH3=new MessageChannel(),YQ3=[];YCH3.port1.onmessage=()=>{const f=YQ3.shift();f&&f()};let MAPQ3=Promise.resolve(),HURRY3=0;
+const breath3=()=>{let t=performance.now();return async()=>{if(HURRY3||performance.now()-t<12)return;await new Promise(r=>{YQ3.push(r);YCH3.port2.postMessage(0)});t=performance.now()}};
+function loadMap3(k,vkey,dead){const hurry=!dead;if(hurry)HURRY3++;const p=MAPQ3.then(()=>{if(hurry)HURRY3--;return dead&&dead()?null:loadMapB3(k,vkey,dead)});MAPQ3=p.catch(()=>{});return p}
+async function loadMapB3(k,vkey,dead){const off=async()=>{if(!dead)return false;await new Promise(r=>setTimeout(r));return dead()};const D=MAPS3[k];const[mod,variant]=await Promise.all([import(D.mod),pickVar3(D,vkey).catch(e=>{console.warn(e);return null})]);if(await off())return null;const m=await mod[D.fn](T,{layoutUrl:D.layout,demUrl:D.dem,font:'IBM Plex Sans KR',...(D.opt||{}),variant,br:breath3()});if(await off())return null;
  if(D.sim&&m.layout)SIM.addMap(k,m.layout);
  if(D.field&&m.collision)SIM.addField(k,m.collision,m.layout.fields[D.field].spawn);   // 실제 지도 전장: 경기 구역 크기·엄폐물·출발 자리를 맵 묶음의 충돌 자료에서
- m.root.scale.setScalar(SC3);mergeMap3(m);if(k==='seoul'){mergeGlow3(m);splitMap3(m)}m.root.traverse(o=>o.layers.set(L3));return m}
+ m.root.scale.setScalar(SC3);const br=breath3();mergeMap3(m);await br();if(k==='seoul'){mergeGlow3(m);await br();splitMap3(m);await br()}m.root.traverse(o=>o.layers.set(L3));return m}
 // 맵 그리기 횟수 줄이기: 바닥·끝 벽·바다의 움직이지 않는 조각을 재질 종류별로 한 덩어리로 합침(색은 꼭짓점 색으로 옮김).
 /* ── 큰 덩어리 나누기(2026-12-22 윤호 "카메라 밖 정리"): 도시를 통째로 합친 덩어리는 한 귀퉁이만 보여도 전부 그려짐. 땅을 칸(가로 64m, 물길 북쪽·남쪽)으로 나눠 카메라에 안 들어오는 칸은 그리지 않게 함. 모양은 같음 ── */
 // 불빛 번짐·그늘(반투명 판)은 색과 진하기만 다른 재질이 수십 개라, 색과 진하기를 꼭짓점에 적어 재질 하나로 합침

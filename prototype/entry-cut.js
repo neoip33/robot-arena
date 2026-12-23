@@ -13,6 +13,7 @@
   const CFG = {
     fov: 42,                                        // 등장 동안 화각(평소 30). 넓을수록 가까이서 올려다보는 느낌
     az: [34, 50, 20, 68, 88, -34, -50, -20, -68, -88],   // 카메라를 둘 각도 후보(도, 기체 정면이 0, +는 전투 카메라가 있는 쪽이라 뒤 풍경이 더 촘촘함). 막히지 않는 첫 자리를 씀
+    near: [1, .8, .62],                             // 모든 각도가 막히는 좁은 자리(150판에 4판쯤)에서는 이 배수만큼 다가가 다시 찾음
     slide: { dist: 5, y: .32, look: 1.18, len: 5.2, land: .17, stop: .98, rise: 1.36, sparks: 1150, spray: 95 },
     prowl: { dist: 6.6, y: .34, look: 1.7, walk: 1.5, eyes: .62, flash: .8, stomp: 1.02 },
     spot: { dist: 5.9, y: .42, look: 2.05, eyes: .56, flash: .74 },
@@ -232,13 +233,14 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
 
   /* 막히지 않는 카메라 자리: 기체 앞쪽 후보 각도를 차례로 재서 건물·엄폐물에 안 걸리는 첫 자리. 길 한쪽이 막히면 반대쪽 도로변으로 넘어감 */
   function place(s, D, y, look) {
-    let best = null, bs = -1; for (const a0 of s.c.az || CFG[s.board].az || CFG.az) { const a = a0 * Math.PI / 180, d = V(s.side * Math.cos(a), 0, Math.sin(a)), pos = V(s.x, y, s.z).addScaledVector(d, D * s.K); let v = 0;
+    let best = null, bs = -1; for (const m of CFG.near) { if (bs >= 7) break; for (const a0 of s.c.az || CFG[s.board].az || CFG.az) { const a = a0 * Math.PI / 180, d = V(s.side * Math.cos(a), 0, Math.sin(a)), pos = V(s.x, y, s.z).addScaledVector(d, D * m * s.K); let v = 0;
       for (const [q, h, w] of [[0, look, 3], [0, .7, 2], [0, 2.9, 2], [-s.side * 2.4 * s.room, 1.4, 1]]) { const L = V(s.x + q, h, s.z), g = kit.guard ? kit.guard({ pos: pos.clone(), look: L }).pos : pos; v += w * (g.distanceTo(pos) < .12 ? 1 : .5 * g.distanceTo(L) / pos.distanceTo(L)); }
-      if (v > bs + .05) { bs = v; best = pos; s.az = a0; } if (v > 7.9) break; } s.eye = best; s.score = +bs.toFixed(2);
+      if (v > bs + .05) { bs = v; best = pos; s.az = a0; } if (v > 7.9) break; } } s.eye = best; s.score = +bs.toFixed(2);
     const hk = s.R.hk || 1, ray = new T.Ray(best.clone()), hp = V(0, 0, 0), blocks = b => [-1, 1].some(q => { const t = V(s.x, .4, s.z + q * .8 * hk), l = t.distanceTo(best); ray.direction.subVectors(t, best).normalize(); return ray.intersectBox(b, hp) && hp.distanceTo(best) < l; });   // 발을 가리는 엄폐물도
     s.hid = []; const cs = kit.covers ? kit.covers() : [], bx = new T.Box3(); for (const g of cs) if (g.visible && !bx.setFromObject(g).isEmpty() && (bx.distanceToPoint(best) < 3 && bx.distanceToPoint(V(s.x, .5, s.z)) > 1.6 || blocks(bx))) { g.visible = false; s.hid.push(g); }   // 카메라 코앞에서 화면 구석을 막는 엄폐물은 이 장면 동안만 뺌
     s.away = V(s.x - best.x, 0, s.z - best.z).normalize(); s.right = V(-s.away.z, 0, s.away.x);
   }
+  const wide = b => { if (b.cam.fov !== CFG.fov) { b.cam.fov = CFG.fov; b.cam.updateProjectionMatrix(); } };   // 자리를 고르기 전에도 부름: 옆이 막혔는지를 실제로 보일 넓은 화각으로 재야 함
   /* 미끄러져 들어올 길에 건물이 있으면 그만큼 짧게 */
   function room(s) { const bx = kit.boxes ? kit.boxes() : [], p = V(0, 1, 0); for (const k of [1, .75, .5, .3]) { let ok = true; for (let i = 1; i <= 6 && ok; i++) { p.set(s.x - s.side * 6 * k * i / 6, 1.2, s.z); ok = !bx.some(b => b.max.y > 1.5 && b.containsPoint(p)); } if (ok) return k; } return .2; }
   const choose = (w, R) => BOARDS[FORCE] ? FORCE : w === 'A' ? 'slide' : (R.hk || 1) > 1.4 ? 'titan' : window.SPOT3 && SPOT3.on ? 'spot' : 'prowl';
@@ -265,11 +267,11 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
     play(c, dt, o) {
       const { b, R } = o; ready(b); if (!st || st.c !== c) {
         finish(b); const w = c.w, s = st = { c, b, R, w, x: o.x, z: o.z, side: o.side, legs: R.quad ? '4족' : R.spec.legsKo || R.spec.legs, K: b.cam.aspect < 1 ? 1.75 : 1, wide: b.cam.aspect < 1 ? .1 : 1, dir: V(o.side, 0, 0), v: 0, u: -1, rise: 0 }; b.fov0 = b.fov0 || b.cam.fov;
-        c.board = s.board = BOARDS[c.board] ? c.board : choose(w, R); s.B = BOARDS[s.board]; if (s.B.LEN && !c.len) c.dur = s.B.LEN; s.room = room(s); const C = CFG[s.board]; place(s, C.dist, C.y, C.look || 1.7);
+        c.board = s.board = BOARDS[c.board] ? c.board : choose(w, R); s.B = BOARDS[s.board]; if (s.B.LEN && !c.len) c.dur = s.B.LEN; s.room = room(s); const C = CFG[s.board]; wide(b); place(s, C.dist, C.y, C.look || 1.7);
         const J = R.legJ; if (J && J.ankle_L) { R.mirror.updateMatrixWorld(true); R.ankY = R.ankY ?? Math.min(...['ankle_L', 'ankle_R'].map(n => J[n].o.getWorldPosition(V(0, 0, 0)).y)) - R.mirror.position.y; }
       }
       xray(R, false); if (R.teamRing) R.teamRing.visible = false;   // 발밑 편 고리와 가림 빗금은 등장이 끝난 뒤에
-      const s = st, k = (s.B.LEN || LEN) / Math.max(.4, c.dur), t = c.t * k; s.t = t; s.once = (n, q) => t >= q && !c.fired['e' + n] ? c.fired['e' + n] = 1 : 0; if (b.cam.fov !== CFG.fov) { b.cam.fov = CFG.fov; b.cam.updateProjectionMatrix(); }
+      const s = st, k = (s.B.LEN || LEN) / Math.max(.4, c.dur), t = c.t * k; s.t = t; s.once = (n, q) => t >= q && !c.fired['e' + n] ? c.fired['e' + n] = 1 : 0; wide(b);
       s.B.move(s, t); if (t > (CFG[s.board].label || .3)) label(s); if (s.once('bark', CFG[s.board].bark || .75)) kit.bark(c.w, c.sit, true); if (c.dur - c.t < .1) unlabel(); s.dt = dt; return s.B.cam(s, t);
     },
     /* move-fx.js가 연출 중에 부름: 정해진 자세 위에 콘티 자세를 얹고, 얹은 자리에서 불똥·물보라를 냄 */
