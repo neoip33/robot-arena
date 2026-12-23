@@ -77,5 +77,5 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
     else if (R.quad) { const D = .1; R.quad.state.crouch = Math.min(1.4, low / D); R.root.position.y = R.quad.step(1e-4, { crouch: Math.min(1.4, low / D) }); done = 1; }
     B.position.y += -up - (done ? 0 : low * .55); B.position.x = b.x + side.x * x * .5 + lean.x; B.position.z = b.z + side.z * x * .5 + lean.z; B.rotation.z = b.rz - side.x * x * .35 - lean.x * .5; B.rotation.x = b.rx + x * .22 + sit * .22 + (shake ? Math.sin(shake * 70) * shake * .012 : 0);   // 버티느라 앞으로 조금 숙이고, 막 넘었을 때 한 번 부르르 떪
   }
-  return { hit, off, load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SET.some(s => s.L.length) || glowT < .13; }, get state() { return { x, sit, want, n: SET.map(s => s.L.length) }; } };
+  return { hit, off, recoil: (depth, dir) => kick(depth, dir), load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SET.some(s => s.L.length) || glowT < .13; }, get state() { return { x, sit, want, n: SET.map(s => s.L.length) }; } };
 }
