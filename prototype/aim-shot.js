@@ -22,9 +22,10 @@
   const INFO = window.AMMO_INFO = {
     ap: { name: '철갑탄', col: '#4fdcff', use: '장갑 뚫기', good: '두꺼운 장갑을 뚫어요' },
     he: { name: '고폭탄', col: '#ff9a40', use: '얇은 곳 부수기', good: '무기처럼 얇은 부위를 부숴요' },
-    emp: { name: '전기탄', col: '#b98cff', use: '조준 마비', good: '관제 모듈을 잠깐 마비시켜요' },
-    acid: { name: '부식탄', col: '#9dff3a', use: '장갑 녹이기', good: '장갑을 녹여 다음 탄이 뚫려요', long: '두꺼운 장갑을 <b>녹여요.</b> 한 번 녹은 곳은 다음 탄이 잘 뚫려요' },
-    fire: { name: '소이탄', col: '#ff6a40', use: '불붙이기', good: '불을 붙여 상대가 느리게 쏴요', long: '불을 붙여 피해를 주고, 상대가 <b>느리게 쏘게</b> 해요. 쉬지 않고 쏘는 상대에게 좋아요' } };
+    acid: { name: '부식액', col: '#9dff3a', use: '장갑 녹이기', good: '장갑을 녹여 다음 탄이 뚫려요', long: '두꺼운 장갑을 <b>녹여요.</b> 한 번 녹은 곳은 다음 탄이 잘 뚫려요' },
+    fire: { name: '소이액', col: '#ff6a40', use: '불붙이기', good: '불을 붙여 상대가 느리게 쏴요', long: '불을 붙여 피해를 주고, 상대가 <b>느리게 쏘게</b> 해요. 쉬지 않고 쏘는 상대에게 좋아요' },
+    emp: { name: '전도 연무', col: '#b98cff', use: '조준 마비', good: '관제 모듈을 잠깐 마비시켜요' },
+    slow: { name: '점착액', col: '#e8d24a', use: '다리 묶기', good: '다리에 엉겨 붙어 느려져요', long: '다리에 <b>엉겨 붙어</b> 4초 동안 느리게 움직여요. 빠른 이족을 잡기 좋아요' } };   // 2026-12-23 윤호: 화학탄 넷은 바이퍼 화학 분사기에서만(battle-sim aimGunFor)
   window.PART_INFO = { body: { name: '바디', broke: '쓰러짐. 이걸 부수면 이겨요', tag: '부수면 쓰러짐' }, legs: { name: '하체', broke: '느려짐', tag: '부수면 느려짐' }, head: { name: '관제 모듈', broke: '조준이 흐려지고 느리게 쏨', tag: '부수면 조준 흐려짐' }, weapon: { name: '무기', broke: '그 무기를 못 쏨', tag: '부수면 못 쏨' }, shield: { name: '방패', broke: '막아 주지 못함', tag: '부수면 못 막음' } };
   const AMMO = Object.fromEntries(Object.entries(INFO).map(([k, a]) => [k, [a.name, a.use, a.col]]));
   const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];

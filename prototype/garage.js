@@ -140,7 +140,8 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', HL = '정찰 헤드', HA = '중장갑 헤드';
   const BOSS = window.S2 && { legs: '어둑시니 궤도각', body: '어둑시니 흉갑', head: '어둑시니 투구', weps: ['어둑시니 궤도포', '어둑시니 발사구'] };   // models/boss/boss.json
   const G_ = (g, r) => Object.assign(r, { grade: g });   // 상대 머리 판단 단계(1·3·5) 직접 지정
-  const DEF = SLICE ? [R_(LB, SB, HA, SM, SM), R_(LT, SB, HA, SC, SM), R_(LB, SB, HL, SC, SM)] : DEF0;   // 무기 2개가 기본(2026-12-22 윤호, TRIAL-v0 17장)
+  const DEF = SLICE ? [R_(LB, SB, HA, SM, SM), R_(LT, SB, HA, SC, window.S2 ? '바이퍼 화학 분사기' : SM), R_(LB, SB, HL, SC, SM)] : DEF0;   // 무기 2개가 기본(2026-12-22 윤호, TRIAL-v0 17장). 2탄 2호기는 포+분사기(윤호 2026-12-23 16:50 "2호기 기본 조립에 넣어 두면 돼", 하중 99/130)
+  const DEF2 = [R_(LB, SB, HA, SM, SM), R_(LT, SB, HA, SC, SM), R_(LB, SB, HL, SC, SM)];   // 2탄 예전 추천(분사기 없음). 저장된 팀이 이것 그대로면 새 추천으로
   const DEF1 = [R_(LB, SB, HA, SM), R_(LT, SB, HA, SC), R_(LB, SB, HL, SM)];   // 예전 추천(1개씩). 저장된 팀이 이것 그대로면 새 추천으로 바꿔 줌
   const ENEMIES = SLICE ? {
     판1: { name: '판1 순찰조', sub: '이족 셋 · 관제 모듈 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', names: ['순찰 1', '순찰 2', '순찰 포수'], team: [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .6 })) },   // TRIAL-v0 14장: 손을 안 대도(궁극기 안 누름) 판1은 대체로 이김 63→89%
@@ -149,7 +150,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   // 2탄(200×120m): 새 부품을 단 상대. 판마다 하나씩 먼저 보여 줌(docs/TRIAL-WIDE.md 3장)
   if (window.S2) { const LQ = '4족 하체', SR = '4연장 미사일', SH = '팔 방패', T = (k, sub, team) => { ENEMIES[k].sub = sub; ENEMIES[k].team = team; };
     T('판1', '이족 둘과 4족 하나 · 낡아서 바디 80% · 셋째는 하중 초과', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
-    T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 낡아서 바디 60% · 옆과 뒤가 얇음', [R_(LT, SB, HA, SC, SH), R_(LQ, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SR))].map(r => Object.assign(r, { worn: .6 })));   // PR 237(방패·부식 강화) 뒤 다시 맞춤: 추천 보통 68·손 놓기 37%   // 2026-12-23 무작위 출발 자리·순항이 들어가며 판2가 어려워져(추천 보통 73→53%) 낡음 75%로 되돌림(보통 62·손 놓기 36, TRIAL-v0 30장)
+    T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 낡아서 바디 60% · 옆과 뒤가 얇음', [R_(LT, '모아이 바디', HA, SC), R_(LQ, SB, HL, SC, SM, SH), G_(1, R_(LT, SB, HA, SC, SR))].map(r => Object.assign(r, { worn: .6 })));   // 2026-12-23 윤호 "보통탄으로 못 뚫을 장갑": 첫 기체는 중장갑 모아이(정면 144mm, 27m 밖 컬버린 철갑이 튕김 → 바이퍼 부식액으로 녹여야 뚫림), 방패는 둘째로   // PR 237(방패·부식 강화) 뒤 다시 맞춤: 추천 보통 68·손 놓기 37%   // 2026-12-23 무작위 출발 자리·순항이 들어가며 판2가 어려워져(추천 보통 73→53%) 낡음 75%로 되돌림(보통 62·손 놓기 36, TRIAL-v0 30장)
     T('판3', '보스 · 키 14m 한 대 · 정면 장갑이 아주 두꺼움 · 세 대가 이어서 깎아야 함', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; }
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
   if (AIM && SLICE) { const all = ['ap', 'he', 'emp', 'acid', 'fire'], K = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] };
@@ -166,7 +167,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
-  if (SLICE && JSON.stringify(S.team) === JSON.stringify(DEF1)) S.team = DEF.map(r => JSON.parse(JSON.stringify(r)));
+  if (SLICE && (JSON.stringify(S.team) === JSON.stringify(DEF1) || window.S2 && JSON.stringify(S.team) === JSON.stringify(DEF2))) S.team = DEF.map(r => JSON.parse(JSON.stringify(r)));
   if (!ENEMIES[S.enemy]) S.enemy = Object.keys(ENEMIES)[0];
   if (!RA.MAPS3[S.map]) S.map = 'dome';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -576,7 +577,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이기고, 분사포와 철퇴는 한 기체에 함께 달아야 세짐(기획 2팀 측정: 1호에 함께 45%, 다른 기체에 나누면 2~15%) → 맨 앞에서 권함
     const bossB = lookOf(E.team[0]);
     if (bossB) {
-      const ACID = '부식 분사포', MACE = '공성 철퇴', LQ = '4족 하체', SH = '팔 방패', has = (t, f) => t.weps.some(w => BY[w.name].family === f), who = f => S.team.findIndex(t => has(t, f)), both = S.team.findIndex(t => has(t, '화학') && has(t, '근접')), a = who('화학'), m = who('근접');
+      const ACID = '바이퍼 화학 분사기', MACE = '공성 철퇴', LQ = '4족 하체', SH = '팔 방패', has = (t, f) => t.weps.some(w => BY[w.name].family === f), who = f => S.team.findIndex(t => has(t, f)), both = S.team.findIndex(t => has(t, '화학') && has(t, '근접')), a = who('화학'), m = who('근접');
       const front = `어둑시니의 정면 장갑이 ${BY[bossB.body].stats.정면_유효_mm}mm예요`; let c = null;
       if (both < 0) {
         const ia = a < 0 && m < 0 ? 0 : m >= 0 ? m : a, need = m >= 0 ? ACID : MACE;
