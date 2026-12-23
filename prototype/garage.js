@@ -120,7 +120,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type], sh = r.weps.find(w => isSh(w.name)), ss = sh && BY[sh.name].stats;   // 방패: 맞는 면적의 44%를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
       shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - ss.맞는면적_몫)), ss.맞는면적_몫] : tl.area,
-      headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, accFall: H.stats.명중감소_m,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
+      headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
@@ -146,7 +146,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   // 2탄(200×120m): 새 부품을 단 상대. 판마다 하나씩 먼저 보여 줌(docs/TRIAL-WIDE.md 3장)
   if (window.S2) { const LQ = '4족 하체', SR = '4연장 미사일', SH = '팔 방패', T = (k, sub, team) => { ENEMIES[k].sub = sub; ENEMIES[k].team = team; };
     T('판1', '이족 둘과 4족 하나 · 낡아서 바디 80% · 셋째는 하중 초과', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
-    T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 옆과 뒤가 얇음', [R_(LT, SB, HA, SC, SH), R_(LQ, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SR))]);
+    T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 낡아서 바디 75% · 옆과 뒤가 얇음', [R_(LT, SB, HA, SC, SH), R_(LQ, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SR))].map(r => Object.assign(r, { worn: .75 })));   // 2026-12-23 무작위 출발 자리·순항이 들어가며 판2가 어려워져(추천 보통 73→53%) 낡음 75%로 되돌림(보통 62·손 놓기 36, TRIAL-v0 30장)
     T('판3', '보스 · 키 14m 한 대 · 정면 장갑이 아주 두꺼움 · 세 대가 이어서 깎아야 함', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; }
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
   if (AIM && SLICE) { const all = ['ap', 'he', 'emp', 'acid', 'fire'], K = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] };
