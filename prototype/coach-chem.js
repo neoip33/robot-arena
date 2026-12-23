@@ -50,7 +50,7 @@
         else if (e.type === 'aimClose' && e.id === id && !e.used) { id = 0; if (++tries > CFG.tries) { stop(S); return; } }   // 안 누르고 지나감
         else if (shot && e.type === 'ammoFx' && e.who === 'B' && e.aim === shot.id) { shot.fx[e.fx] = 1; if (e.fx === 'melt') shot.val += e.val || 0; } }
       if (!shot && !id && /^(ap1|acid)$/.test(step) && melted(S)) step = 'ap2';   // 평소 원에서 부식액을 먼저 써 버렸으면 튕기는 걸음을 건너뜀
-      if (!shot && !id && step !== 'ap1' && S.A.aim && S.A.aim.left[AMMO[step]] === 0) S.A.aim.left[AMMO[step]] = 1;   // 빗나가거나 비스듬히 튕겨 그 탄을 다 썼으면 한 발만 채움(안 그러면 '녹인 다음 뚫기'를 못 보고 끝남)
+      if (!shot && !id && S.A.aim && S.A.aim.left[AMMO[step]] === 0) S.A.aim.left[AMMO[step]] = 1;   // 빗나가거나 비스듬히 튕겨 그 탄을 다 썼으면 한 발만 채움. 첫 철갑탄이 빗나간 때도 같음(안 그러면 '녹인 다음 뚫기'를 못 보고 끝남)
       if (!shot && !id && !S.aimNext && !v.targets.length && (RA.SIM.aimAmmo(S, 'A').find(a => a.k === AMMO[step]) || {}).ok) S.aimNext = 'body';   // 그 탄이 장전된 뒤에만 원을 부름
       if (!shot || S.time - shot.t < CFG.settle || api.busy) return;
       const r = shot, ok = step === 'acid' ? r.fx.melt : r.fx.bounce || r.fx.pierce, kind = r.fx.pierce ? 'pierce' : step === 'acid' ? 'melt' : 'bounce'; shot = null;
