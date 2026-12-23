@@ -135,7 +135,7 @@
   /* 원 이름표의 색 점: 지금 이 부위에 '잘 들음'인 탄 */
   const dots = (S, part) => ammoOf(S).filter(a => a.ok && !(a.k === 'ap' && melee(S)) && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
   function menu() {
-    const S = S0, all = ammoOf(S), list = COACH ? COACH.only(all, a => verdict(S, a.k)) : all, m = L.clientWidth < 760, R = m ? 98 : 120, mm = armorOf(S, sel.e.part);
+    const S = S0, all = ammoOf(S), list = COACH ? COACH.only(all, a => verdict(S, a.k), sel.id) : all, m = L.clientWidth < 760, R = m ? 98 : 120, mm = armorOf(S, sel.e.part);
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
     sel.R = R; sel.hw = m ? 40 : 48; sel.keys = list.map(a => KEYS.indexOf(a.k) + 1);
     list.forEach((a, i) => {
@@ -150,7 +150,7 @@
     if (!a || !a.ok || !sel.keys.includes(KEYS.indexOf(ammo) + 1)) { play('ui.error'); return; }
     const s = sel; if (ammo === 'ap' && breaks(S0, s.resp)) smashId = s.id; const ok = RA.SIM.aimShot(S0, 'A', { id: s.id, part: s.e.part, ammo, at: s.at });
     if (!ok) { play('ui.error'); release(); return; }
-    play('ui.confirm'); fired++; if (COACH) COACH.fired(s.pf); release(); close(s.id);
+    play('ui.confirm'); fired++; if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
   }
   function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; line.style.display = 'none'; }
 
@@ -252,7 +252,7 @@
       }
     },
     /* 안내(coach.js)가 읽는 것: 뜬 원의 화면 자리와 판정 시각, 고르는 중인 탄 칸의 자리 */
-    view() { const b = RA.B3, ready = S0 && ammoOf(S0).some(a => a.ok); return { now: b.now ?? b.S.time, slow: !!sel, targets: [...T.values()].filter(t => t.px != null).map(t => ({ id: t.e.id, ok: t.ok, ready, resp: t.resp, act: t.e.act, win: t.e.win, x: t.px, y: t.py })), sel: sel && sel.cx != null ? { x: sel.cx, y: sel.cy, R: sel.R } : null }; },
+    view() { const b = RA.B3, ready = S0 && ammoOf(S0).some(a => a.ok); return { now: b.now ?? b.S.time, slow: !!sel, targets: [...T.values()].filter(t => t.px != null).map(t => ({ id: t.e.id, ok: t.ok, ready, resp: t.resp, act: t.e.act, win: t.e.win, x: t.px, y: t.py })), sel: sel && sel.cx != null ? { id: sel.id, x: sel.cx, y: sel.cy, R: sel.R } : null }; },
     state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), see: +hk.toFixed(2), free: !!(sel && sel.free), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, crit: !!t.e.crit, resp: t.resp || '', act: t.e.act, lead: t.e.lead, x: Math.round(t.x), y: Math.round(t.y) })) }; }
   };
   /* 슬로우 중에는 숫자 키와 Space를 먼저 가로챔(그 밖의 Space는 배속 전환) */
