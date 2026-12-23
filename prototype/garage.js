@@ -145,7 +145,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
   // 2탄(200×120m): 새 부품을 단 상대. 판마다 하나씩 먼저 보여 줌(docs/TRIAL-WIDE.md 3장)
   if (window.S2) { const LQ = '4족 하체', SR = '4연장 미사일', SH = '팔 방패', T = (k, sub, team) => { ENEMIES[k].sub = sub; ENEMIES[k].team = team; };
-    T('판1', '이족 둘과 4족 하나 · 관제 모듈 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LQ, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .6 })));
+    T('판1', '이족 둘과 4족 하나 · 낡아서 바디 80% · 셋째는 하중 초과', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
     T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 옆과 뒤가 얇음', [R_(LT, SB, HA, SC, SH), R_(LQ, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SR))]);
     T('판3', '보스 · 키 14m 한 대 · 정면 장갑이 아주 두꺼움 · 세 대가 이어서 깎아야 함', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; }
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
@@ -158,6 +158,8 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   // 옛 저장: 관제 모듈 이름이 바뀜(2026-12-22)
   const OLD_HEAD = { '렌즈형 머리': HL, '장갑형 머리': HA };
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_HEAD[r.head]) r.head = OLD_HEAD[r.head];
+  const OLD_BODY = { '콘도르 바디': '알바트로스 바디', '앙코르 바디': '모아이 바디' };   // 이름 확정(2026-12-23 윤호)
+  if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
