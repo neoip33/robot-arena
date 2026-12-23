@@ -266,7 +266,7 @@ body.slice{zoom:var(--uz)}
 </main>
 <div id="b3d" role="dialog" aria-label="3D 전투">
  <div class="top"><h2>3D 전투 · 시험</h2><span id="b3title" style="color:var(--tx);font-size:13px"></span>
-  <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3bark" title="대사 컷인: 켜기 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3spd" title="전투 배속 바꾸기">×1</button><button id="b3set" aria-expanded="false" aria-label="설정" title="설정"></button><button id="b3again">다시</button><button id="b3close">나가기</button></div>
+  <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3bark" title="대사 컷인: 켜기 / 장면에서만 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3spd" title="전투 배속 바꾸기">×1</button><button id="b3set" aria-expanded="false" aria-label="설정" title="설정"></button><button id="b3again">다시</button><button id="b3close">나가기</button></div>
  <div id="b3stage"><canvas id="b3cv"></canvas><canvas id="b3ov"></canvas><div id="b3rnd" aria-hidden="true"></div><div id="b3tell" aria-live="polite"></div><div id="b3pit" role="dialog" aria-label="정비"></div><div id="b3end" role="dialog" aria-label="판 결과"></div></div>
  <div class="ords"><span style="white-space:nowrap">전술 명령</span> <button data-o3="무기 노려" title="4초 동안 상대 주포를 우선 조준">무장 제압</button><button data-o3="다리 끊어" title="4초 동안 상대 하체를 우선 조준">기동 봉쇄</button><button data-o3="붙어라" title="상대에게 바짝 붙음">전진 압박</button><button data-o3="피해라" title="옆걸음·회피 2배, 서울에서는 엄폐물 뒤로">긴급 회피</button><span id="b3ord"></span><button id="b3ult" class="ult" disabled title="궁극기: 라운드마다 1번, 시작 5초 뒤부터 (단축키 스페이스)">궁극기</button></div>
  <div class="bot"><div class="side" id="b3hudA"></div><div class="side en" id="b3hudB"></div></div>
@@ -304,6 +304,7 @@ body.slice{zoom:var(--uz)}
 </script>
 <script>window.S2=/[?&]slice=2/.test(location.search);   // 체험판 2탄(2026-12-22 윤호 "내일 해볼 수 있는 체험판 2탄"): 새 조작이 기본. 1탄(?slice=1)은 그대로
 window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(location.search)&&/[?&]aim=1/.test(location.search)   // 새 조작(원 → 탄종). 흐름은 aim-flow.js</script>
+<script src="phone-land.js"></script>
 <script src="battle-sim.js"></script>
 <script src="sound3.js"></script>
 <script type="module">
@@ -1855,7 +1856,7 @@ if(window.AIM)document.querySelector('#b3d>.ords').remove();   // 새 조작에�
  sb.onclick=()=>{SND.init();SND.setOn(!SND.on);upd()};sv.oninput=()=>{SND.init();SND.setVol(sv.value/100);if(!SND.on){SND.setOn(true)}upd()}}
 addEventListener('keydown',e=>{if(!B3||B3.reel||document.getElementById('b3quit'))return;const sp=e.code==='Space'&&!B3.pit&&!B3.result;if(B3.cine&&(sp||e.key==='Enter')){e.preventDefault();if(sp)useUlt3();B3.cine.skip=true;return}if(window.AIM)return;if(sp||e.key==='u'||e.key==='U'){e.preventDefault();useUlt3()}});
 addEventListener('keydown',e=>{if(!B3||window.AIM||!/^[1-4]$/.test(e.key)||e.target.tagName==='INPUT')return;const bt=document.querySelectorAll('#b3d [data-o3]')[+e.key-1];if(bt&&!bt.disabled){e.preventDefault();bt.click()}});   // 전술 명령 단축키 1~4
-document.getElementById('b3bark').onclick=e=>{const L=['켜기','중요한 것만','끄기'];BK_MODE=L[(L.indexOf(BK_MODE)+1)%3];e.target.textContent='대사 '+BK_MODE;if(BK_MODE==='끄기'&&B3)B3.bk.cur=[]};
+document.getElementById('b3bark').onclick=e=>{const L=['켜기','장면에서만','중요한 것만','끄기'];BK_MODE=L[(L.indexOf(BK_MODE)+1)%4];e.target.textContent='대사 '+BK_MODE;if(BK_MODE==='끄기'&&B3)B3.bk.cur=[]};
 document.getElementById('b3again').onclick=()=>open3D();
 document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.dataset.s3;SND.speed=B3speed;if(B3)B3.speed=B3speed;document.querySelectorAll('[data-s3]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('b3spd').textContent='×'+B3speed});
 document.getElementById('b3spd').onclick=()=>{const l=[...document.querySelectorAll('[data-s3]')];l[(l.findIndex(x=>+x.dataset.s3===B3speed)+1)%l.length].click()};
@@ -2003,12 +2004,13 @@ BARKS.sol.ultimate=['지금이다! 전부 쏟아부어!','이 한 방을 기다�
 const BK_PRI={win:9,wipe:9,ultimate:8,robot_down:7,react_down:7,part_break:6,weak_hit:5,big_pen:4,swap:3,round_start:2,react_hit:1};
 const BK_P={big_pen:.35,weak_hit:.6,part_break:.8};
 const BK_BIG=new Set(['win','wipe','ultimate','robot_down','react_down']);   // "중요한 것만"일 때 나오는 상황
-let BK_MODE='켜기';
+let BK_MODE=window.S2?'장면에서만':'켜기';   // 장면에서만 = 싸우는 도중에는 대사 없음, 등장·파괴·승리처럼 싸움이 멈춘 장면에서만(2탄 기본, 윤호 2026-12-23 "전투중에 주인공들 대사치는거 빼줘 너무 어지럽더라")
+document.getElementById('b3bark').textContent='대사 '+BK_MODE;
 function bkPick(who,sit){const b=B3.bk,L=BARKS[who][sit];if(!L)return null;const key=who+'.'+sit;let bag=b.bags[key];
  if(!bag||!bag.length){const recent=b.recent[key]||[];bag=L.map((_,i)=>i).sort(()=>Math.random()-.5);bag.sort((x,y)=>recent.includes(x)-recent.includes(y));b.bags[key]=bag}   // 새로 섞을 때 직전 2줄은 맨 뒤로
  for(let k=0;k<bag.length;k++){const i=bag[k];const id=key+'.'+(i+1);if(b.used.has(id))continue;bag.splice(k,1);b.used.add(id);(b.recent[key]=(b.recent[key]||[]).concat(i)).splice(0,Math.max(0,(b.recent[key].length-2)));return{id,txt:L[i]}}
  return null}
-function bark3(w,sit,force){const b=B3;if(!b||!b.bk||BK_MODE==='끄기')return false;if(BK_MODE==='중요한 것만'&&!BK_BIG.has(sit))return false;
+function bark3(w,sit,force){const b=B3;if(!b||!b.bk||BK_MODE==='끄기')return false;if(BK_MODE==='중요한 것만'&&!BK_BIG.has(sit))return false;if(BK_MODE==='장면에서만'&&!b.S.over&&(!b.cine||b.cine.board==='spot'))return false;   // 포착 컷은 싸우는 도중이라 장면으로 안 침
  const bk=b.bk,now=b.t,isReact=sit.startsWith('react');if(!force&&BK_P[sit]&&Math.random()>BK_P[sit])return false;
  const who=w==='A'?(Math.random()<.15?'ok':'sol'):'maru';
  const pri=BK_PRI[sit]||0;const cur=bk.cur.find(c=>!c.react);

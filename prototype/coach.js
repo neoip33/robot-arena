@@ -1,0 +1,137 @@
+/* 처음 하는 사람을 위한 전투 안내 (2026-12-23 윤호: "친구가 해본결과 뭐가뭔지 모르겠어서 어렵대 근데 재미는있데")
+   원칙: 한 번에 하나만, 그 일이 실제로 일어나는 순간에, 한두 줄로. 한 번 본 것은 이 브라우저에 기억해 다시 나오지 않음.
+     첫 약점 원   고리가 줄어드는 동안 더 느려지고, 겹친 순간 전투가 멈춰 누를 때까지 기다림
+     첫 탄 고르기  잘 듣는 탄과 안 듣는 탄 두 장만. 두 번째부터 모두
+     부위 파괴    상대·내 부위가 처음 부서질 때 멈추고, 무엇을 못 하게 되는지 한 줄
+     새 탄       판2 부식탄, 판3 소이탄이 처음 들어올 때
+     상대의 대응   방어·엇박자·회피가 처음 나올 때
+   aim-shot.js가 매 프레임 COACH3.tick(b)를 부르고, 배속은 AIM3.time이 COACH3.rate()로 눌림. 탄·부위의 이름과 색은 aim-shot.js의 AMMO_INFO·PART_INFO.
+   주소 &coach=0 이면 안 나옴(자동 플레이·측정용), &coach=1 이면 처음부터 다시 */
+(function () {
+  'use strict';
+  const KEY = 'robotArena.coach.v1', Q = new URLSearchParams(location.search).get('coach');
+  const CFG = {
+    ring: .2,                 // 첫 원: 고리가 줄어드는 동안 배속(글을 읽을 시간)
+    wait: 14,                 // 겹친 채로 이만큼(실제 초) 안 누르면 그냥 지나가고 다음 원에서 다시
+    hold: 7, guard: .5,       // 멈춤 카드: 이만큼(실제 초) 지나면 저절로 이어짐 · 뜬 직후 이 시간의 누름은 무시(원을 누르던 손이 카드를 닫지 않게)
+    delay: .5, late: 8 };     // 부위가 부서진 뒤 카드까지(폭발이 보이게) · 이만큼(실제 초) 못 띄우면 버림
+  const T = {
+    ring: ['약점이 보여요', '고리가 줄어들어요. <b>원에 딱 겹칠 때</b>까지 기다리세요'], now: ['지금이에요!', '<b>원을 누르세요.</b> 겹칠 때 누르면 빗나가지 않아요'],
+    menu: '<b class="g">잘 들음</b>이라고 적힌 탄을 고르세요. <b class="r">튕김</b>은 장갑에 막혀요', none: '여기는 두꺼워서 지금 탄으로는 잘 안 뚫려요. 다음엔 이름 옆에 <b>색 점</b>이 있는 원을 노리세요', menu2: '탄마다 잘 듣는 부위가 달라요. 원 이름 옆의 <b>색 점</b>이 잘 듣는 탄이에요',
+    foe: { weapon: ['상대 무기를 부쉈어요', '그 무기는 이제 못 쏴요. 무기를 다 잃은 기체는 <b>달려들어 자폭</b>하니 조심하세요'], legs: ['상대 하체를 부쉈어요', '이제 <b>느리게만</b> 움직여요. 달아나거나 달려들기 어려워요'], head: ['상대 관제 모듈을 부쉈어요', '조준이 흐려져서 탄이 <b>자주 빗나가고</b>, 쏘는 속도도 느려져요'], shield: ['상대 방패를 부쉈어요', '막아 주던 것이 없어졌어요. 이제 탄이 <b>몸에 바로</b> 맞아요'] },
+    my: { weapon: ['내 무기가 부서졌어요', '그 무기로는 더 못 쏴요. 남은 무기로 싸워요'], legs: ['내 하체가 부서졌어요', '<b>느려져서</b> 피하기 어려워요. 상대 무기부터 부수면 덜 맞아요'], head: ['내 관제 모듈이 부서졌어요', '조준이 흐려졌어요. 원을 눌러 쏘는 탄으로 만회하세요'], shield: ['내 방패가 부서졌어요', '이제 탄이 몸에 바로 맞아요'] },
+    boss: { guard: ['방어 태세 · 청록 눈빛', '지금 쏘면 피해가 크게 줄어요. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['엇박자 · 보라 눈빛', '고리가 줄다가 <b>한 번 다시 벌어져요.</b> 끝까지 보고 누르세요'], dodge: ['회피 노림 · 흰 눈빛', '조금이라도 어긋나면 피해요. 고리가 <b>딱 겹칠 때만</b> 맞아요'] },
+    off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
+  const css = `
+#coach3{position:absolute;inset:0;z-index:9;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
+#b3d.cinema #coach3>:not(.cSheet),#b3d:has(#b3end.open) #coach3>:not(.cSheet),#b3d:has(#b3pit.open) #coach3>:not(.cSheet){visibility:hidden}
+#coach3 .cVeil{position:absolute;inset:0;background:rgba(5,9,15,.42);pointer-events:auto;cursor:pointer}
+#coach3 .cCard{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:min(360px,calc(100% - 32px));padding:14px 18px 12px;border:1px solid var(--c,#f2b134);border-radius:8px;background:rgba(12,19,29,.96);color:#e3ecf4;font-size:16px;line-height:1.5;word-break:keep-all;animation:cIn .18s ease-out}
+#coach3 .cCard h4{margin:0 0 3px;font-size:19px;font-weight:700;line-height:1.35;color:var(--c,#f2b134)}#coach3 .cCard p{margin:0}#coach3 b{color:#fff;font-weight:700}#coach3 b.g{color:#7ff0b4}#coach3 b.r{color:#ff9c90}
+#coach3 .cFt{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:8px;font-size:13px;color:#9fb4c6}
+#coach3 .cOff{min-height:32px;padding:0 2px;border:0;background:none;color:#9fb4c6;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;pointer-events:auto}#coach3 .cOff:hover{color:#fff}
+#coach3 .cPin{position:absolute;left:0;top:0;width:72px;height:72px;margin:-36px;border:2px solid var(--c,#f2b134);border-radius:50%;box-shadow:0 0 0 1px rgba(5,9,15,.7)}
+#coach3 .cCap{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:calc(100% - 28px);padding:8px 16px;border-radius:6px;border:1px solid #f2b134;background:rgba(12,19,29,.96);color:#e3ecf4;font-size:16px;font-weight:600;line-height:1.45;text-align:center;word-break:keep-all}
+#coach3 .cSheet{position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(5,8,13,.74);pointer-events:auto}
+#coach3 .cBox{box-sizing:border-box;width:min(760px,100%);max-height:100%;overflow:auto;padding:20px 24px 16px;border:1px solid #2c4a63;border-radius:8px;background:#0e1826;color:#d5e2ec;font-size:15px;line-height:1.5;word-break:keep-all}
+#coach3 .cBox h3{margin:0 0 4px;font-size:21px;color:#fff}#coach3 .cBox h4{margin:16px 0 6px;font-size:15px;color:#f2b134}#coach3 .cBox p{margin:0}
+#coach3 .cTwo{display:grid;grid-template-columns:1.25fr 1fr;gap:0 28px}#coach3 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0}#coach3 dt{font-weight:700;color:var(--c,#fff);white-space:nowrap}#coach3 dd{margin:0}
+#coach3 .cBt{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#coach3 .cBt button{min-height:44px;padding:0 18px;border:1px solid #2c4a63;border-radius:6px;background:transparent;color:#e3ecf4;font:600 15px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#coach3 .cBt button:hover{border-color:#8aa0b4}#coach3 .cBt .go{border-color:#f2b134;background:#f2b134;color:#1a1204}
+#b3d.slice #b3help{color:#f2b134;font-family:'Orbit',sans-serif}#b3d:has(#coach3 .cVeil) #aimTip,#b3d:has(#coach3 .cCard) #aimTip,#b3d:has(#coach3 .cCap) #aimTip{visibility:hidden}
+@keyframes cIn{from{opacity:0;translate:0 6px}}
+@media (max-width:760px){#b3d.slice #b3help{position:absolute;right:8px;top:58px}#coach3 .cCard{max-width:calc(100% - 28px);font-size:15px;padding:12px 14px 10px}#coach3 .cCard h4{font-size:17px}#coach3 .cCap{font-size:14px;padding:7px 12px}#coach3 .cTwo{grid-template-columns:1fr}#coach3 .cBox{padding:16px 16px 14px;font-size:14px}#coach3 .cBox h4{margin-top:12px}}
+@media (prefers-reduced-motion:reduce){#coach3 .cCard{animation:none}}`;
+
+  let st = { seen: {}, off: false }; try { if (Q !== '1') st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (x) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (x) {} };
+  const seen = k => { if (!st.seen[k]) { st.seen[k] = 1; save(); } };
+  const live = () => Q !== '0' && !st.off;
+  let L = null, S0 = null, ev = 0, queue = [], stop = null, ring = null, cap = '', capEl = null, sheet = null, ammoSaid = false, good = true;   // good: 지금 고르는 원에 잘 듣는 탄이 있는지(없으면 다음 원에서 다시 가르침)
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
+  const snd = (k, o) => window.SND && SND.play && SND.play(k, o);
+  const partKey = p => /^weapon/.test(p) ? 'weapon' : p, IDX = { body: 0, legs: 1, weapon: 2, head: 3, shield: 4, weapon2: 5, weapon3: 6, weapon4: 7 };
+
+  function setup() {
+    if (L) return true; const s = document.getElementById('b3stage'); if (!s) return false;
+    document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css })); L = el('div', ''); L.id = 'coach3'; L.setAttribute('aria-live', 'polite'); s.appendChild(L);
+    const set = document.getElementById('b3set'); if (set) { const b = el('button', '', '?'); b.id = 'b3help'; b.title = '도움말'; b.setAttribute('aria-label', '도움말'); b.onclick = () => sheet ? shut() : help(); set.before(b); }
+    return true;
+  }
+  const off = () => { st.off = true; save(); clear(); };
+  const offBtn = () => { const b = el('button', 'cOff', T.off); b.type = 'button'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); off(); }); b.addEventListener('click', off); return b; };
+  function clear() { if (stop) { stop.nodes.forEach(n => n.remove()); stop = null; } endRing(); setCap(''); queue = []; }
+
+  /* 화면 좌표: 카드를 (x,y)의 옆에 두되 화면 안으로. 좁으면 아래나 위 */
+  function beside(card, x, y, gap) {
+    const W = L.clientWidth, H = L.clientHeight, w = card.offsetWidth, h = card.offsetHeight, cl = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v)); let cx, cy;
+    if (x + gap + w < W - 16) { cx = x + gap; cy = y - h / 2; } else if (x - gap - w > 16) { cx = x - gap - w; cy = y - h / 2; } else { cx = x - w / 2; cy = y + gap + h < H - 190 ? y + gap : y - gap - h; }
+    card.style.transform = `translate(${cl(cx, 14, W - w - 14)}px,${cl(cy, 64, H - h - (W < 760 ? 180 : 24))}px)`;
+  }
+  function spot(b, who, part) { const v = b.R[who] && AIM3.partAt(b.R[who], IDX[part] ?? 0); if (!v) return null; v.project(b.cam); return v.z < 1 && Math.abs(v.x) < .96 && Math.abs(v.y) < .9 ? [(v.x + 1) / 2 * L.clientWidth, (1 - v.y) / 2 * L.clientHeight] : null; }
+
+  /* 멈춤 카드 */
+  function show(b, q) {
+    seen(q.key); const veil = el('div', 'cVeil'), card = el('div', 'cCard', `<h4>${q.t[0]}</h4><p>${q.t[1]}</p>`), ft = el('div', 'cFt', `<span>${T.go}</span>`); ft.appendChild(offBtn()); card.appendChild(ft); card.setAttribute('role', 'status'); if (q.c) card.style.setProperty('--c', q.c);
+    veil.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); next(); }); const nodes = [veil]; const at = q.at ? q.at() : q.part ? spot(b, q.who, q.part) : null;
+    if (at && q.part && !q.at) { const p = el('i', 'cPin'); if (q.c) p.style.setProperty('--c', q.c); p.style.transform = `translate(${at[0]}px,${at[1]}px)`; nodes.push(p); }
+    nodes.push(card); L.append(...nodes); stop = { nodes, t0: performance.now(), key: q.key }; at ? beside(card, at[0], at[1], q.gap || 60) : beside(card, L.clientWidth / 2 - card.offsetWidth / 2 - 60, L.clientHeight * .42, 60); snd('ui.scan');
+  }
+  function next() { if (!stop || performance.now() - stop.t0 < CFG.guard * 1000) return; stop.nodes.forEach(n => n.remove()); stop = null; snd('ui.confirm', { vol: .5 }); }
+  const add = q => { if (!st.seen[q.key] && !queue.some(x => x.key === q.key)) queue.push({ ...q, born: performance.now() }); };
+
+  /* 첫 약점 원 */
+  function endRing() { if (ring) { ring.card.remove(); ring = null; } }
+  function ringTick(b, v) {
+    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp); if (!t || v.slow) { endRing(); return; }
+    if (!ring) { const card = el('div', 'cCard'); L.appendChild(card); ring = { id: t.id, card, step: '', hit: 0, rate: CFG.ring }; }
+    const rem = t.act - v.now, step = rem <= t.win * .4 ? 'now' : 'ring';
+    if (step !== ring.step) { ring.step = step; ring.card.innerHTML = `<h4>${T[step][0]}</h4><p>${T[step][1]}</p>`; const f = el('div', 'cFt', '<span></span>'); f.appendChild(offBtn()); ring.card.appendChild(f); if (step === 'now') { ring.hit = performance.now(); snd('weak.chance', { rate: 1.2 }); } }
+    ring.rate = step === 'now' ? (performance.now() - ring.hit > CFG.wait * 1000 ? null : 0) : CFG.ring; if (ring.rate == null) { ring.card.style.display = 'none'; return; }
+    beside(ring.card, t.x, t.y, 86);
+  }
+  function setCap(html) { if (html === cap) return; cap = html; if (capEl) capEl.remove(); capEl = null; if (html) { capEl = el('div', 'cCap', html); L.appendChild(capEl); } }
+
+  /* 도움말 한 장: 누르면 언제든 다시 봄. 전투는 멈춤 */
+  function help() {
+    if (!setup()) return; const A = window.AMMO_INFO, P = window.PART_INFO, row = (n, d, c) => `<dt${c ? ` style="--c:${c}"` : ''}>${n}</dt><dd>${d}</dd>`;
+    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 원이 뜨면, 고리가 원에 <b>딱 겹칠 때</b> 누르고 <b class="g">잘 들음</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점도 잘 듣는 탄이에요. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어요.</p><div class="cTwo"><div><h4>탄마다 하는 일</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위가 부서지면</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '모든 탄. 다만 고폭탄은 약해서 상대 무기에만 들어요')}${row('대구경 포·미사일', '모든 탄. 고폭탄이 얇은 다리까지 부숴요')}${row('부식 분사포', '부식탄과 소이탄. 포보다 훨씬 많이 녹이고 오래 태워요')}${row('철퇴', '탄 대신 달려가 때리는 <b>강타</b>')}</dl><div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
+    sheet.addEventListener('pointerdown', e => e.stopPropagation()); sheet.addEventListener('click', e => { const k = e.target.dataset.c; if (e.target === sheet || k === 'x') shut(); else if (k === 'again') { COACH3.reset(); shut(); } else if (k === 'off') { off(); shut(); } });
+    L.appendChild(sheet); sheet.querySelector('.go').focus({ preventScroll: true }); snd('ui.scan');
+  }
+  function shut() { if (sheet) { sheet.remove(); sheet = null; snd('ui.back'); } }
+
+  window.COACH3 = {
+    CFG, get on() { return live(); }, help,
+    reset() { clear(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
+    /* 전투 배속 상한. null이면 간섭 안 함 */
+    rate() { return stop || sheet ? 0 : ring && ring.rate != null ? ring.rate : null; },
+    get hold() { return !!(stop || sheet); },   // 이 동안 조준 화면은 누름과 숫자 키를 받지 않음
+    /* 첫 탄 고르기에서 보여 줄 탄: 가장 잘 듣는 것 하나와 가장 안 듣는 것 하나. j = 탄마다 good·half·bad */
+    only(list, j) {
+      good = true; if (!live() || st.seen.menu) return list; const ok = list.filter(a => a.ok); good = ok.some(a => (j(a) || [])[1] === 'good'); if (ok.length < 3 || !good) return list; const V = { good: 2, half: 1, bad: 0 }, s = ok.map(a => [V[(j(a) || [])[1]] ?? 1, a]).sort((a, b) => b[0] - a[0]), two = [s[0][1], s[s.length - 1][1]]; return s[0][0] === s[s.length - 1][0] ? ok.slice(0, 2) : list.filter(a => two.includes(a)); },
+    fired(pf) { if (!live()) return; if (pf) seen('ring'); if (!good) return; if (st.seen.menu) seen('menu2'); seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
+    tick(b, idle) {
+      if (!setup()) return; const S = b.S, now = performance.now(); if (S !== S0) { clear(); S0 = S; ev = 0; ammoSaid = false; }
+      if (idle) { if (stop || ring || cap) clear(); for (; ev < S.events.length; ev++); return; }
+      if (stop) { if (now - stop.t0 > CFG.hold * 1000) next(); return; } if (sheet) return;
+      if (!live()) { ev = S.events.length; if (ring || cap) clear(); return; }
+      const v = AIM3.view();
+      if (!ammoSaid && S.time > .3) { ammoSaid = true; for (const a of RA.SIM.aimAmmo(S, 'A')) if (/acid|fire/.test(a.k) && a.ok) { const i = window.AMMO_INFO[a.k]; add({ key: 'new-' + a.k, c: i.col, t: ['새 탄: ' + i.name, i.long] }); } }
+      for (; ev < S.events.length; ev++) { const e = S.events[ev];
+        if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
+        else if (e.type === 'bossRead' && e.who === 'B' && T.boss[e.k]) add({ key: 'boss-' + e.k, boss: e.id, t: T.boss[e.k], c: { guard: '#5fe0d0', shift: '#c9adff', dodge: '#f4ffd0' }[e.k] }); }
+      queue = queue.filter(q => now - q.born < CFG.late * 1000 && (!q.boss || now - q.born < 1500 || v.targets.some(t => t.id === q.boss)));   // 원은 이벤트보다 몇 프레임 늦게 그려지므로 바로 버리지 않음
+      // 원이 떠 있거나 탄을 고르는 중에는 다른 카드로 끊지 않음(상대의 대응은 그 원 이야기라 바로)
+      const i = queue.findIndex(q => q.boss ? !v.slow && v.targets.some(t => t.id === q.boss) : !v.slow && !v.targets.length && now - q.born > CFG.delay * 1000);
+      if (i >= 0) { const q = queue.splice(i, 1)[0]; if (q.boss) { const t = v.targets.find(t => t.id === q.boss); q.at = () => [t.x, t.y]; q.gap = 96; } show(b, q); return; }
+      if (!st.seen.ring) ringTick(b, v); else endRing();
+      setCap(v.slow ? !good ? T.none : !st.seen.menu ? T.menu : !st.seen.menu2 ? T.menu2 : '' : '');
+      if (capEl && v.sel) { const h = capEl.offsetHeight, w = capEl.offsetWidth, top = v.sel.y - v.sel.R - 56 - h; capEl.style.transform = `translate(${Math.max(14, Math.min(L.clientWidth - w - 14, v.sel.x - w / 2))}px,${top > 62 ? top : Math.min(L.clientHeight - h - 8, v.sel.y + v.sel.R + 52)}px)`; }
+    },
+    state() { return { on: live(), stop: stop && stop.key, ring: ring && ring.step, cap, sheet: !!sheet, seen: Object.keys(st.seen) }; }
+  };
+  addEventListener('keydown', e => {
+    if (!stop && !sheet) return; if (e.target.closest && e.target.closest('#coach3 button') && (e.code === 'Enter' || e.code === 'Space')) { e.stopImmediatePropagation(); return; } if (/^F\d|Tab/.test(e.key)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !/^(Space|Enter|Escape)$/.test(e.code)) return; sheet ? shut() : next();
+  }, true);
+})();

@@ -2,6 +2,8 @@
    garage.js가 상태(팀·부품)와 3D 기체를 들고 있고, 여기는 격납고 배경·지시선·부품 카드·막대만 그린다.
    수치는 모두 전투 계산(SIM.C.weapons, SIM.loadOf)과 부품 데이터에서 읽는다(시안의 예시 숫자는 쓰지 않음) */
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
+import { garageGuide } from './garage-guide.js';
+import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf } from './ammo-info.js';
 export const SLICE_CSS = MOUNT_CSS + `
 body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
 body.slice .g-top{height:58px;box-sizing:border-box;padding:0 16px;background:#0a111b;border-color:var(--ln);z-index:2}
@@ -72,14 +74,15 @@ const SHORT = { 소구경: '다총열', 대구경: '대구경' };
 
 export function sliceGarage(X) {
   const { T, SIM, S, BY, P3, cv, cam, sc } = X, $ = id => document.getElementById(id), f1 = v => Math.round(v * 10) / 10;
-  const rec = () => S.team[S.cur], titleOn = () => document.body.classList.contains('titleOn'), wide = () => innerWidth > 900;
+  const rec = () => S.team[S.cur], titleOn = () => document.body.classList.contains('titleOn'), wide = () => innerWidth > 900 || !!(window.LAND && LAND());
   let sel = null, selTab = null;   // 고른 부품(아직 안 붙임)
   // 2탄: 집으면 자리가 빛나는 장착(garage-mount.js). 1탄은 예전 단추 방식 그대로
-  let aimA = null, lastT = 0; const MU = window.S2 ? mountUI({ ...X, RA: window.RA, UZ, placed: p => { sel = p.name; }, aimed: a => { aimA = a; if (selTab) det(selTab); } }) : null;
+  let aimA = null, lastT = 0; const MU = window.S2 ? mountUI({ ...X, RA: window.RA, UZ, placed: p => { sel = p.name; if (GD) GD.placed(p.part); }, aimed: a => { aimA = a; if (selTab) det(selTab); } }) : null;
   const kOf = (r, i) => MU ? slotOf(r, i) : i, koOf = (r, i) => MU ? SLOT[slotOf(r, i)] : SLOT_KO[i];
   if (MU) { document.body.classList.add('s2m'); const d = document.createElement('div'); d.id = 'gStats2'; $('gSideBox').appendChild(d); let w0 = wide(); addEventListener('resize', () => { if (wide() !== w0) { w0 = wide(); MU.drop(); hint(); X.renderAll(); } }); }
-  function hint() { if (MU) $('gHint').innerHTML = wide() ? '<b>붙이기</b> 카드를 빛나는 자리로 끌기 · <b>떼기</b> 붙은 무기를 기체 밖으로 끌기' : '<b>위로 끌어</b> 붙이기 · <b>옆으로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기'; }
+  function hint() { if (MU) $('gHint').innerHTML = window.LAND && LAND() ? '<b>왼쪽으로 끌어</b> 붙이기 · <b>위아래로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기' : wide() ? '<b>붙이기</b> 카드를 빛나는 자리로 끌기 · <b>떼기</b> 붙은 무기를 기체 밖으로 끌기' : '<b>위로 끌어</b> 붙이기 · <b>옆으로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기'; }
   hint();
+  let setT = null; const GD = MU ? garageGuide({ S, save: X.save, wide, CAP: X.CAP, setTab: k => setT && setT(k) }) : null; if (GD) window.__guide = GD;
 
   // ── 격납고 배경 ── 뒷벽·갠트리는 카메라를 따라 돌아 언제나 기체 뒤에 있음(정비대 위 기체가 도는 느낌)
   const hang = new T.Group(), back = new T.Group(); hang.add(back); sc.add(hang);
@@ -164,12 +167,13 @@ export function sliceGarage(X) {
     weapon: p => X.isSh(p.name) ? [['막는 피해', Math.round(p.stats.막는_비율 * 100), '%'], ['막는 각도', p.stats.정면각_도 * 2, '°'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]] : [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], p.stats.누적 ? ['장갑 약화 최대', Math.round(p.stats.누적 * p.stats.누적최대 * 100), '%'] : ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
   const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? window.S2 ? p.type : `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
+    setT = k => { if (MU) MU.drop(); setTab(k); };
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
       b.innerHTML = `<span class="n">${i + 1}호</span><span class="m"><b>${L.type} · ${SHORT[w.family] || w.family}</b>${L.type === '캐터필러' && w.family === '대구경' ? '포격형' : ROLE[BY[r.head].type]}</span><span class="s">${X.starsOf(r).toFixed(1)}</span>`;
       b.onclick = () => { if (MU) MU.drop(); S.cur = i; sel = null; X.bounce({ kind: 'legs' }); X.save(); X.renderAll(); }; $('gTabs').appendChild(b); });
-    $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.onclick = () => { if (MU) MU.drop(); setTab(k); }; $('gPT').appendChild(b); }
+    $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.dataset.k = k; b.onclick = () => { if (MU) MU.drop(); setTab(k); }; $('gPT').appendChild(b); }
     const tot = S.team.reduce((s, r) => s + X.starsOf(r), 0), c = $('gCap'); c.className = tot > X.CAP ? 'over' : '';
-    c.innerHTML = `<div>팀 별 합계<b>${tot.toFixed(1)} / ${X.CAP}</b></div><p>${Array.from({ length: X.CAP }, (_, i) => `<i class="${i + 1 <= tot ? 'a' : i < tot ? 'h' : ''}"></i>`).join('')}</p>`;
+    c.innerHTML = `<div>팀 별 합계<b>${tot.toFixed(1)} / ${X.CAP}</b></div><p>${Array.from({ length: X.CAP }, (_, i) => `<i class="${i + 1 <= tot ? 'a' : i < tot ? 'h' : ''}"></i>`).join('')}</p>`; if (GD) { GD.onTab(ptab); GD.stars(tot); }
   }
   // 무기 카드의 으뜸 단추: 하나 더 달면 하중을 넘고, 있는 것과 바꾸면 안 넘으면 '바꾸기'를 앞세움. 돌려주는 값 = 바꿀 번호(없으면 추가)
   function bestAt(r, p) {
@@ -185,27 +189,34 @@ export function sliceGarage(X) {
       const at = r.weps.map((w, i) => w.name === p.name ? koOf(r, i) : '').filter(Boolean), base = p === cur || X.isSh(p.name) ? null : ROWS[ptab](cur);
       let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const o = base && base.find(q => q[0] === k), d = o ? f1(val - o[1]) : 0; return `<div class="r">${k}<b>${typeof val === 'number' ? f1(val) : val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (s && (!on || ptab === 'weapon')) { const n = clone(r), at1 = bestAt(r, p); put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 == null ? '붙이면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${f1(l.tot)} / ${f1(l.load)}</b></div>`; }
-      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>${p.star}성</em></h4><div class="ty">${typeOf(p)}</div>${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
+      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>${p.star}성</em></h4><div class="ty">${typeOf(p)}</div>${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
       if (MU); else if (s && ptab === 'weapon' && !(on && X.isSh(p.name))) { const b1 = bestAt(r, p), add = () => { if (r.weps.length < 4) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
       else if (s && !on) btn('장착', 'eq', () => equip(p));
       const pick = key => { if (MU) { if (MU.tapped()) return; const again = MU.held && MU.held.p === p; if (sel !== p.name) { sel = p.name; list(ptab); } if (again) MU.drop(); else MU.pick(p, on, key); return; }
         if (performance.now() - noClick < 60) return; if (sel !== p.name) { sel = p.name; X.snd('supply.hover'); list(ptab); } };
+      if (MU) for (const a of c.querySelectorAll('.am i')) { a.onclick = e => { e.stopPropagation(); see(a); }; a.onpointerenter = e => { if (e.pointerType === 'mouse') see(a); }; a.onpointerleave = e => { if (e.pointerType === 'mouse' && !MU.held) det(ptab); }; }
       c.onclick = () => pick(); c.onkeydown = e => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pick(true); } };
       c.onpointerdown = MU ? e => MU.down(e, p, on) : e => { if (e.target.tagName === 'BUTTON' || (e.pointerType === 'touch')) return; drag = { id: e.pointerId, p, part: p.part, x: e.clientX, y: e.clientY }; };
       el.appendChild(c); }
     det(ptab); el.classList.remove('t1', 't2'); if (MU && !wide()) { el.scrollLeft = keepX ? sx : 0; }
     if (wide()) { for (const t of ['t1', 't2']) if (el.scrollHeight > el.clientHeight + 1) { el.classList.add(t); } const on = el.querySelector('.sel'); if (on && el.scrollHeight > el.clientHeight + 1) el.scrollTop = on.offsetTop + on.offsetHeight - el.offsetTop - el.clientHeight + 12; }   // 낮은 창: 그림부터 줄이고, 그래도 넘치면 고른 카드의 단추가 보이게 내림
   }
+  // 무기 카드의 탄 줄(2탄): 약점 원을 눌렀을 때 이 무기로 쏠 수 있는 탄. 올리거나 누르면 아래 한 줄에 무엇에 좋은지
+  const ammoRow = p => { const L = aimOf(p.family), kit = X.kit(); return `<div class="am">${L.length ? L.map(k => `<i data-a="${k}" style="--c:${AMMO_INFO[k].col}" class="${kit.includes(k) ? '' : 'later'}">${wide() ? AMMO_INFO[k].name.slice(0, -1) : AMMO_INFO[k].name[0]}</i>`).join('') : X.isSh(p.name) ? '앞에서 오는 탄을 막음' : '붙어서 내려침'}</div>`; };
+  const line = (col, name, t) => { const h = `<b style="color:${col}">${name}</b> ${t}`; $('gDet').innerHTML = h; if (GD && !wide()) GD.see(h); };
+  function see(a) { const k = a.dataset.a, A = AMMO_INFO[k]; document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see')); a.classList.add('see'); line(A.col, A.name, `${A.good}. ${a.classList.contains('later') ? `${AMMO_FROM[k]}부터 쓸 수 있어요.` : '전투에서 약점 원을 누르면 골라 쏴요.'}`); }
   // 과적(2탄): 넘는 순간 짧은 경고음과 함께 게이지가 붉게 깜빡이고 다리가 주저앉음. 겨누기만 해도 미리 보여 줌. 막지는 않음
   let heavy = null;
   function strain(l, look) {
     if (!X.feel) return; const o = l.over > 0 ? l.over / l.load : 0, was = heavy && heavy.cur === S.cur ? heavy.o : null, box = $('gStats').querySelector('.load'); const low = X.feel.state.sit; X.feel.load(o); heavy = { cur: S.cur, o };
     if (box) { box.classList.toggle('look', !!look); if (look) gauge(box, l); box.classList.toggle('over', o > 0); if (o > 0 && was === 0) { box.classList.add('warn'); setTimeout(() => box.classList.remove('warn'), 1000); } }
+    if (GD && !look) GD.over(l);
     if (o > 0 && was === 0 && low < .04) X.snd('asm.buzzer', { vol: .55, rate: 1.25 });
   }
   const gauge = (box, l) => { box.classList.toggle('bad', l.over > 0); box.innerHTML = `<b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · ${l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : '속도 그대로'}` : `${f1(l.load - l.tot)} 남음`}</small>`; };
   function det(ptab) {
+    document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see'));
     if (aimA) {   // 겨눈 자리에 놓으면 하중이 얼마가 되는지
       const n = clone(rec()); MU.put(n, aimA.p, aimA.k); const l = load(n); strain(l, true); const at = typeof aimA.k === 'number' ? `${SLOT[aimA.k]}에 ` : ''; $('gDet').innerHTML = `${at}<b>${aimA.p.name}</b>${eul(aimA.p.name)} 달면 하중 <b>${f1(l.tot)} / ${f1(l.load)}</b>${l.over ? l.spdCut ? ` · 무거워서 속도 -${Math.round(l.spdCut * 100)}%` : ' · 조금 무거움' : ''}`; MU.say(`하중 ${f1(l.tot)} / ${f1(l.load)}${l.over ? l.spdCut ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : ' · 조금 무거움' : ''}`); return; }
     if (MU) { MU.say(); const box = $('gStats').querySelector('.load.look'), l = load(rec()); if (box) gauge(box, l); strain(l); }   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
@@ -222,11 +233,11 @@ export function sliceGarage(X) {
   }
   function bottom(ENEMIES, BONUS) {
     const ks = Object.keys(ENEMIES), clr = S.cleared || 0; $('gEn').innerHTML = '';
-    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; if (i > clr) b.dataset.why = `판 ${i}을 이기면 열려요`; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); }; $('gEn').appendChild(b); });
+    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; if (i > clr) b.dataset.why = `판 ${i}을 이기면 열려요`; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); if (MU) { list(selTab); stats(); } }; $('gEn').appendChild(b); });
     $('gScout').innerHTML = `<b>정찰</b>${ENEMIES[S.enemy].sub}${S.bonus && BONUS[S.bonus] ? ` · 보급: ${BONUS[S.bonus].t}` : ''}`; $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
-  return { onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
+  return { guide: GD, baseSay: a => { if (MU && BASE_INFO[a]) line('#ffd27a', a, `${BASE_INFO[a]}. 평소에 저절로 쏘는 탄이에요.`); }, onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
 }
 
 // ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──

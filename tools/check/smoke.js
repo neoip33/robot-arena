@@ -39,7 +39,10 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
+  { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
+  { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -63,7 +66,11 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map']],
+  [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
+  [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
+  [/^prototype\/models\/std\//, ['assembly-3d', 'world-map']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -77,6 +84,16 @@ const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 3
 // 404 같은 "Failed to load resource" 콘솔 줄은 주소가 안 나와서 빼고, 아래 '파일 없음' 검사가 주소와 함께 잡는다
 const IGNORE = [/Failed to load resource: the server responded with a status of 404/, /fonts\.googleapis|fonts\.gstatic/i, /net::ERR_(FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TUNNEL_CONNECTION_FAILED|PROXY|BLOCKED|CONNECTION_REFUSED)/i, /favicon/i, /GPU stall|GL Driver Message|WebGL.*performance/i, /AudioContext was not allowed/i];
 const ignorable = s => IGNORE.some(r => r.test(s));
+
+// 월드맵: 서울만 투입할 수 있고, 잠긴 도시는 막혀 있고, 서울을 되찾으면 부산이 다음 작전지가 되는지
+async function worldMap(page, errs) {
+  await page.evaluate(async () => { await __worldMap.ready; await __worldMap.models; });
+  const see = () => page.evaluate(() => ({ h: document.querySelector('.wm-pn h2').textContent, off: document.querySelector('.wm-go').disabled, go: document.querySelector('.wm-go').textContent, v: __worldMap.view, s: ['seoul', 'busan', 'murmansk', 'bergen', 'dome', 'tokyo'].map(__worldMap.stateOf).join() }));
+  let r = await see(); if (!/서울/.test(r.h) || r.off || r.s !== 'open,lock,lock,lock,lock,lock') errs.push('월드맵 첫 상태가 다름: ' + JSON.stringify(r)); if (!r.v.models) errs.push('월드맵 보스 도면·출전 기체를 못 그림');
+  for (const n of ['부산', '도쿄', '무르만스크']) { await page.click(`button[aria-label^="${n}"]`); r = await see(); if (!r.h.includes(n) || !r.off || !/되찾으면 열립니다/.test(r.go)) errs.push(`월드맵 ${n}이 막혀 있지 않음: ` + JSON.stringify(r)); }
+  await page.evaluate(() => { __worldMap.pause(true); __worldMap.reclaim('seoul'); for (let i = 0; i < 90; i++) __worldMap.step(.1); __worldMap.pause(false); });
+  r = await see(); if (r.s !== 'done,open,lock,lock,lock,lock' || !/부산/.test(r.h) || !r.off || r.v.busy) errs.push('서울을 되찾은 뒤 월드맵 상태가 다름: ' + JSON.stringify(r));
+}
 
 // 화면 배치 검사(2026-12-21 윤호 지적 "콘솔 오류만 보지 말고"): 보이는 HUD·배너가 화면 밖으로 잘리는지, 떠오르는 글자끼리 겹치는지
 async function layoutCheck(page, errs, sels, where) {
@@ -332,6 +349,18 @@ async function sliceFlow(page, errs) {
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
 }
 
+// 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
+async function landPhone(page, errs) {
+  await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }); const E = m => errs.push('폰 가로: ' + m);
+  await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; document.getElementById('gStart').click(); }); await page.waitForTimeout(1500);
+  const box = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const c = document.querySelectorAll('#gList .g-pc')[0]; c.scrollIntoView({ block: 'center' }); const r = q => { const b = (q.nodeType ? q : document.querySelector(q)).getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; }; return { side: r('.g-side'), go: r('#gGo'), c: r(c), w: innerWidth, h: innerHeight, land: !!(window.LAND && LAND()) }; });
+  if (!box.land) return E('가로 배치가 안 켜짐'); if (box.side.x < box.w * .45 || box.side.b > box.go.y + 1 || box.go.b > box.h) return E('목록이나 출격 단추 자리가 틀림 ' + JSON.stringify(box));
+  const cd = await page.context().newCDPSession(page), x = (box.c.x + box.c.r) / 2, y = (box.c.y + box.c.b) / 2, t = (type, a, b) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: a, y: b, id: 1 }] });
+  const pull = async (dx, dy) => { await t('touchStart', x, y); for (let i = 1; i <= 8; i++) { await t('touchMove', x + dx * i, y + dy * i); await page.waitForTimeout(40); } const on = await page.evaluate(() => document.querySelector('#gSlots.on') ? 1 : 0); await t('touchEnd'); await page.waitForTimeout(400); return on; };
+  if (await pull(0, 6)) return E('위아래로 밀었는데 부품이 집힘'); if (!(await pull(-12, 1))) return E('왼쪽으로 끌어도 안 집힘');
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600); if (!(await page.evaluate(() => document.querySelector('#turn.on') && window.__b3hold))) E('세로로 들어도 안내가 안 뜨거나 전투가 안 멈춤');
+}
+
 // 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 처음 두 발은 고를 때까지 멈춰 있는지도 봄
 // 체험판 2탄(?slice=2): 약점 타격 흐름에 더해, 따라가는 카메라가 두 기체를 화면 안에 담는지와 버튼 손맛이 켜져 있는지
 async function slice2(page, errs, tag) {
@@ -342,6 +371,10 @@ async function slice2(page, errs, tag) {
     const B = [...document.querySelectorAll('#gSlots button')]; if (B.length !== 4) return '자리가 네 곳이 아님(' + B.length + ')'; B.find(b => b.dataset.slot === '2').click();
     for (let i = 0; i < 200 && __blueprint.get().weapons.length === n; i++) await w(100); const r = __blueprint.get().weapons; __blueprint.set(d); return r.length === n + 1 && r[n].slot === 2 ? '' : '등 오른쪽 자리에 안 붙음 ' + JSON.stringify(r.map(x => x.slot)); });
   if (mt) { errs.push('2탄 장착: ' + mt); return; }
+  // 처음 온 사람 안내(garage-guide.js)와 무기 카드의 탄 표시: 제목을 지나면(여기서는 직접 부름) 안내가 뜨고, 건너뛰면 부위 설명으로 바뀌고, 탄을 누르면 설명이 나와야 함
+  const gd = await page.evaluate(() => { const q = s => document.querySelector(s); if (!window.__guide) return '안내 없음'; while (__guide.state.note) q('#gGuide button').click(); if (__guide.state.at < 0) __guide.start(); if (__guide.state.at < 0) return '첫 안내가 안 뜸'; [...document.querySelectorAll('#gGuide button')].pop().click(); if (__guide.state.at >= 0) return '건너뛰기가 안 됨';
+    q('#gPT [data-k=weapon]').click(); const i = q('.am [data-a=he]'); if (!i) return '탄 표시 없음'; i.click(); return /고폭탄/.test(q('#gDet').textContent) ? '' : '탄 설명이 안 나옴: ' + q('#gDet').textContent; });
+  if (gd) { errs.push('2탄 격납고 안내: ' + gd); return; }
   // 시험 사격(garage-fire.js): 누르면 쏘기 시작하고, 끝나면 이름표가 돌아와야 함
   const fr = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 100 && (__feel.busy || !document.getElementById('gFire')); i++) await w(100); for (let i = 0; i < 50 && !__fire.firing; i++) { document.getElementById('gFire').click(); await w(100); } if (!__fire.state()) return '눌러도 안 쏨'; for (let i = 0; i < 300 && __fire.firing; i++) await w(100); return __fire.firing ? '안 끝남' : ''; });
   if (fr) { errs.push('2탄 시험 사격: ' + fr); return; }
@@ -359,7 +392,29 @@ async function slice2(page, errs, tag) {
   // 판2로 이어서: 판1을 이긴 저장 상태로 다시 열어 원 → 탄종 → 사격을 한 번 더
   await page.evaluate(() => { const K = 'robotArena.slice2Team.v1', o = JSON.parse(localStorage.getItem(K) || 'null'); if (o) { o.cleared = 1; o.enemy = '판2'; localStorage.setItem(K, JSON.stringify(o)); } });
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
+  const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
   const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+/* 처음 하는 사람 안내(coach.js): 첫 원에서 고리가 겹치면 멈춰 기다리고, 첫 탄 고르기는 두 장만, 부위가 부서지면 멈춤 카드가 떴다가 누르면 이어지고, 도움말 단추가 전투를 멈춰야 함 */
+async function coach(page) {
+  return page.evaluate(async () => {
+    const b = RA.B3, S = b.S, C = window.COACH3, A = RA.SIM.C.aim, crit = A.target.crit.p, last = S.last; if (!C) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead || !S.A.aim) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 30000) { clearInterval(h); r(f()); } }, 40); }), gone = () => S !== b.S || S.A.dead || S.B.dead || S.over, tap = e => e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    try {
+      if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
+      S.last = {}; A.target.crit.p = 0; C.reset(); for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p];
+      for (const t of S.A.aim.T) t.until = -9; S.A.aim.last = -99; S.A.aim.next = 0; for (const k in S.A.aim.left) { S.A.aim.left[k] = 3; S.A.aim.cd[k] = 0; }
+      const next = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) tap(v); return false; };
+      if (!await wait(() => gone() || C.state().ring === 'now' || (C.state().stop && next()))) return '첫 원에서 안 기다림 ' + JSON.stringify([C.state(), AIM3.state()]); if (gone()) return '';
+      if (AIM3.time(1) !== 0) return '고리가 겹쳤는데 전투가 안 멈춤'; tap(document.querySelector('#aim3 .aimT'));
+      if (!await wait(() => C.state().cap)) return '첫 탄 고르기 안내가 없음'; const n = document.querySelectorAll('#aim3 .aimB').length; if (n !== 2 && document.querySelector('#aim3 .aimJ.good')) return '첫 탄 고르기가 두 장이 아님(' + n + ')';
+      await new Promise(r => setTimeout(r, 400)); tap(document.querySelector('#aim3 .aimB:not(:disabled)')); if (AIM3.slow) return '안내 중에 탄을 골라도 안 쏨'; if (!C.state().seen.includes('ring')) return '딱 맞게 눌렀는데 기억하지 않음';
+      for (const t of S.A.aim.T) t.until = -9; S.events.push({ t: S.time, type: 'broken', who: 'B', part: 'legs' });
+      if (!await wait(() => gone() || C.state().stop === 'foe-legs' || (C.state().stop && next()))) return '부위가 부서져도 카드가 안 뜸 ' + JSON.stringify(C.state()); if (gone()) return '';
+      const t0 = S.time; await new Promise(r => setTimeout(r, 700)); if (S.time - t0 > .06) return '카드가 떴는데 전투가 안 멈춤'; next(); if (C.state().stop) return '눌러도 카드가 안 닫힘';
+      const h = document.getElementById('b3help'); if (!h || !h.offsetWidth) return '도움말 단추가 안 보임'; h.click(); if (!C.state().sheet || AIM3.time(1) !== 0) return '도움말이 안 열리거나 전투가 안 멈춤'; h.click(); return C.state().sheet ? '도움말이 안 닫힘' : '';
+    } finally { A.target.crit.p = crit; S.last = last; }
+  });
 }
 async function slice2Cam(page, errs) {
   // 타격 순간 확대로 잠깐 잘릴 수 있어, 10초 안에 두 기체가 다시 함께 들어오는지를 봄
@@ -368,6 +423,7 @@ async function slice2Cam(page, errs) {
   if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
 }
 async function aimFlow(page, errs, tag) {
+  await page.evaluate(() => localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true }))).catch(() => {}); await page.reload({ waitUntil: 'load' });   // 처음 안내는 전투를 멈추므로 여기서는 끔. 안내 자체는 coach()가 봄
   const W = page.viewportSize().width, H = page.viewportSize().height;
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('약점 타격: 첫 화면이 준비되지 않음'); return; }
@@ -596,7 +652,7 @@ async function mechaOne(page, errs, tag) {
     {
       const u0 = Date.now();
       // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
-      const ctx = await browser.newContext({ viewport: { width: V.width, height: V.height } });
+      const ctx = await browser.newContext(P.touch ? { viewport: { width: V.height, height: V.width }, hasTouch: true, isMobile: true } : { viewport: { width: V.width, height: V.height } });
       const page = await ctx.newPage();
       // 소프트웨어로 3D를 그리는 검사 기계는 사진 한 장도 오래 걸릴 때가 있음(30초 넘어서 실패한 적 있음)
       page.setDefaultTimeout(90000);
@@ -621,7 +677,7 @@ async function mechaOne(page, errs, tag) {
         const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
         await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
-        if (P.extra && V.tag === 'pc' && !errs.length) await P.extra(page, errs, V.tag);
+        if (P.extra && (P.touch || V.tag === 'pc') && !errs.length) await P.extra(page, errs, V.tag);
       } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
       await ctx.close();
       const ok = !errs.length;
