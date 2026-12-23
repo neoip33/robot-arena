@@ -518,11 +518,12 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
 
   // ── 카메라 앞 건물 비우기: 카메라 → 초점 사이 원통 안의 건물 조각을 점무늬로 지움(합친 재질에 셰이더 주입) ──
   const cutU = { uCam: { value: new THREE.Vector3(0, -1e5, 0) }, uFoc: { value: new THREE.Vector3() }, uR: { value: 0 }, uEnd: { value: .92 } };
+  // 바닥에 깔린 빛 웅덩이는 기체를 가리지 않으므로 남김(지우면 자로 자른 듯한 가로줄이 보임). 물길 바닥 전장만 도로까지 비움
   const addCut = m => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, cutU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPc;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPc = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPc; uniform vec3 uCam; uniform vec3 uFoc; uniform float uR; uniform float uEnd;')
         .replace('void main() {', `void main() {
-  if (uR > 0.0) { vec3 ab = uFoc - uCam; float L2 = max(dot(ab, ab), 1e-4); float t = dot(vWPc - uCam, ab) / L2;
+  if (uR > 0.0 && vWPc.y > ${BED ? '-1e4' : '0.14'}) { vec3 ab = uFoc - uCam; float L2 = max(dot(ab, ab), 1e-4); float t = dot(vWPc - uCam, ab) / L2;
     if (t > -0.05 && t < uEnd) { float d = length(vWPc - (uCam + ab * t)); float a = 1.0 - smoothstep(uR * 0.55, uR, d);
       float dz = fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.75))); if (a > dz * 0.98 + 0.01) discard; } }`); };
     m.customProgramCacheKey = () => 'seoulcut'; m.needsUpdate = true; };
