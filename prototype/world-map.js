@@ -4,6 +4,7 @@
    땅·국경 모양은 Natural Earth, 산맥은 AWS Terrain Tiles로 미리 구운 그림(tools/world-map/, 출처 docs/CREDITS.md) */
 import * as THREE from 'three';
 import { createHolo } from './world-holo.js';
+import { hudMenu } from './hud-menu.js';
 const HERE = new URL('.', import.meta.url).href;
 /* need: 이 도시들을 모두 되찾아야 열림. icon: 지도를 다 볼 때 겹치지 않게 표시를 실제 자리에서 떼어 놓는 거리(px, 확대하면 0). label: 표시에서 이름까지
    강철 돔은 실제 위치가 없는 가상 경기장이라 자리는 제안값 */
@@ -26,7 +27,6 @@ const RING = { // 72×72 안에 그린 도시 표시
   done: '<g stroke-width="2.4"><path fill="rgba(95,224,208,.26)" d="M36 17 52 22.500v12.300C52 45 45.600 51.600 36 55.500 26.400 51.600 20 45 20 34.800V22.500z"/></g><path fill="currentColor" stroke="none" d="M36 24.500 45.500 28v7.200c0 5.900-3.700 9.800-9.500 12.400-5.800-2.600-9.500-6.500-9.500-12.400V28z"/><circle cx="36" cy="36" r="27" stroke-opacity=".35" stroke-dasharray="30 12"/>',
   open: '<circle class="pl" cx="36" cy="36" r="30" stroke-width="2"/><circle cx="36" cy="36" r="16" stroke-width="2.6"/><circle cx="36" cy="36" r="8.500" fill="#ffd36e" stroke="none"/><g class="sp" stroke-width="2"><circle cx="36" cy="36" r="25" stroke-dasharray="27 12.270"/><path d="M36 5v8M36 59v8M5 36h8M59 36h8"/></g>',
   lock: '<circle cx="36" cy="36" r="17" stroke-width="2.200" fill="rgba(229,83,61,.20)"/><g class="sp" stroke-width="1.800"><circle cx="36" cy="36" r="23.500" stroke-dasharray="37 12.220"/></g><g class="sp r" stroke-width="1.200" stroke-opacity=".7"><circle cx="36" cy="36" r="30" stroke-dasharray="20 11.400"/></g><g transform="translate(21.600 20.500) scale(1.200)" stroke="#ff9d8c" color="#ff9d8c">' + LOCK + '</g>' };
-const MENU = [['hangar', '격납고', '<path d="M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 15h10"/>'], ['map', '월드맵', '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>'], ['supply', '보급', '<path d="M3.500 8 12 3.500 20.500 8v8.500L12 21l-8.500-4.500zM3.500 8l8.500 4.500L20.500 8M12 12.500V21"/>'], ['versus', '대전', '<path d="M4 4l12 12M20 4 8 16M4 16l4 4M20 16l-4 4"/>']];
 
 export function createWorldMap(opt = {}) {
   const host = opt.el || document.body, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -35,7 +35,6 @@ export function createWorldMap(opt = {}) {
   root.innerHTML = `<canvas class="wm-cv" aria-label="작전 지도. 끌어서 옮기고 휠로 확대"></canvas><div class="wm-vg"></div><svg class="wm-ov" aria-hidden="true"></svg><div class="wm-names" aria-hidden="true"></div><div class="wm-mks"></div>
 <div class="wm-bot"><div class="wm-pos">${I('<path d="M4 20 10 14M8 9l7 7M14 4l6 6-3 3-6-6zM5 12l3-3 7 7-3 3z"/>')}<div><b>유라시아 작전 구역</b><span></span></div></div><div class="wm-zm"><button data-z="1" aria-label="확대">＋</button><button data-z="-1" aria-label="축소">－</button><button data-z="0">전체 보기</button></div></div>
 <header class="wm-top"><div class="wm-id">${I('<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>')}<div><h1>작전 지도</h1><p>보수 점령지 탈환</p></div></div><div class="wm-cnt"></div><div class="wm-ph"><svg viewBox="0 0 348 48" preserveAspectRatio="none"><path d="M0 0h348l-34 47H34z" fill="#12293b" stroke="#47748a"/><path d="M-14 0l32 45M362 0l-32 45" stroke="#2b4a5e" fill="none" stroke-width="3"/></svg><b></b><div class="wm-bar"></div></div></header>
-<nav class="wm-menu" aria-label="메뉴">${MENU.map(([k, n, d]) => `<button data-m="${k}"${k === 'map' ? ' class="on" aria-current="page"' : ''}>${I(d)}${n}</button>`).join('')}</nav>
 <section class="wm-pn" aria-label="작전 브리핑"></section><div class="wm-win"><b></b></div><div class="wm-msg" role="status"></div><div class="wm-out"></div><div class="wm-ld">작전 지도를 펼치는 중…</div>
 <div class="wm-turn">${I('<rect x="4" y="2.500" width="8" height="14" rx="1.500" stroke-opacity=".45"/><rect x="7" y="13" width="14" height="8" rx="1.500" fill="#0a1422"/><path d="M15 4.500a5 5 0 0 1 4.500 5M17.500 8l2 2 2-2" stroke-width="1.300"/>')}<span>화면을 가로로 돌려 주세요</span></div>`;
   host.append(root); const $ = s => root.querySelector(s), cv = $('.wm-cv'), ov = $('.wm-ov'), pn = $('.wm-pn'), by = id => CITIES.find(c => c.id === id);
@@ -66,13 +65,14 @@ export function createWorldMap(opt = {}) {
   }
 
   /* ── 보는 자리: s = 경도 1도의 화면 길이(px) ── */
+  const menu = hudMenu({ el: root, active: 'map', onPick(id) { if (id !== 'map' && !(opt.onMenu && opt.onMenu(id))) say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id] || '아직 준비 중이에요'); } });
   let W = 1, H = 1, small = false, L = { l: 90, r: 310, t: 56, b: 46 }; const v = { x: 72, y: 60, s: 5 }; let fly = null, drag = null, wave = null, fx = null, msgT = 0, moved = false;
   const css = n => parseFloat(getComputedStyle(root).getPropertyValue(n)) || 0;
   function fit() { const lk = small ? .62 : 1, s = Math.max((W - L.l - L.r - (small ? 34 + 108 : L.t > 60 ? 70 + 212 : 62 + 168)) / 134.4, (H - L.t) / (Y(80) - Y(-28))), left = L.l + (small ? 30 : 60); const top = small ? L.t + 44 : L.t + H * .135; return { x: 5.3 + (W / 2 - left) / s, y: Y(68.97) - (H / 2 - top) / s, s }; }
   const bound = o => { const f = fit(); o.s = cl(o.s, f.s, Math.max(f.s * 1.5, 30)); o.x = cl(o.x, Math.min(f.x, X0 + 10 + W / 2 / o.s), 168 - (W / 2 - L.r) / o.s + (f.s / o.s) * 0); if (o.s <= f.s * 1.001) o.x = f.x; o.y = o.s <= f.s * 1.001 ? f.y : cl(o.y, Y(-25) + H / 2 / o.s, Math.max(f.y, Y(82) - (H / 2 - L.t) / o.s)); return o; };
   const go = (to, sec) => { fly = { a: { ...v }, b: bound({ ...to }), t: 0, T: still ? .01 : sec }; };
   const near = (c, s) => ({ x: c.lon + (L.r - L.l) / 2 / s, y: Y(c.lat) - (L.t - L.b) / 2 / s * -1, s });
-  function resize() { W = root.clientWidth || 1; H = root.clientHeight || 1; small = css('--menu') < 70; L = { l: css('--menu'), r: css('--pw') || pn.offsetWidth, t: css('--top'), b: css('--bot') }; L.r = pn.offsetWidth + 26; const pr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (W * H))); R.setPixelRatio(pr); R.setSize(W, H, false); ov.setAttribute('viewBox', `0 0 ${W} ${H}`); if (!moved || fly) { fly = null; Object.assign(v, fit()); } else bound(v); sizeFig(); st.dirty = true; }
+  function resize() { W = root.clientWidth || 1; H = root.clientHeight || 1; small = css('--top') < 50; const mw = menu.offsetWidth; root.style.setProperty('--menu', mw + 'px'); L = { l: mw, r: css('--pw') || pn.offsetWidth, t: css('--top'), b: css('--bot') }; L.r = pn.offsetWidth + 26; const pr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (W * H))); R.setPixelRatio(pr); R.setSize(W, H, false); ov.setAttribute('viewBox', `0 0 ${W} ${H}`); if (!moved || fly) { fly = null; Object.assign(v, fit()); } else bound(v); sizeFig(); st.dirty = true; }
 
   /* ── 도시 표시 ── */
   const mk = new Map(), rt = [], S = (n, o, to = ov) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in o) e.setAttribute(k, o[k]); to.append(e); return e; };
@@ -135,7 +135,6 @@ export function createWorldMap(opt = {}) {
   const up = e => { pts.delete(e.pointerId); pin = 0; if (!pts.size) { drag = null; cv.classList.remove('drag'); } }; on(cv, 'pointerup', up); on(cv, 'pointercancel', up);
   on(root, 'wheel', e => { if (e.target.closest('.wm-pn')) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .0013), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   root.querySelectorAll('[data-z]').forEach(b => { b.onclick = () => { if (fx) return; const z = +b.dataset.z; if (!z) { moved = false; go(fit(), .7); return; } const s = v.s * (z > 0 ? 1.7 : 1 / 1.7), c = by(st.pick) || now(); if (s <= fit().s) { moved = false; go(fit(), .5); } else { moved = true; go(v.s < fit().s * 1.2 ? near(c, s) : { x: v.x, y: v.y, s }, .5); } }; });
-  root.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { if (b.dataset.m !== 'map' && !(opt.onMenu && opt.onMenu(b.dataset.m))) say(`${eun(b.textContent)} 아직 준비 중이에요`); }; });
   const ro = new ResizeObserver(() => { if (st.built) resize(); }); ro.observe(root);
 
   /* ── 매 장 ── */
