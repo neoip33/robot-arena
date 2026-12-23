@@ -13,6 +13,7 @@
     robot: [.44, .2],                  // 기체 키가 화면 높이에서 차지하는 최대 몫(가까울 때)과 지키는 최소 몫(가까울 때만)
     margin: 2.6, marginM: 1.5,         // 두 기체 바깥 여백(칸): PC, 폰 세로
     wide: 1.18,                        // 멀 때 더 물러나는 배수(도시가 넓게 보이게)
+    roof: { el: 7, k: 1.5 },            // 기체가 옥상에 오르면(4족) 내려다보는 각도를 이만큼(도) 더 올리고, 이 빠르기로 천천히 따라 올라감
     turn: 24,                          // 두 기체가 앞뒤로 늘어서면 카메라가 옆으로 도는 최대 각도(도)
     k: { pos: 4.6, dist: 2.1, el: 1.6, turn: .9 },   // 따라가는 빠르기(1초당). 도는 것이 가장 느려야 어지럽지 않음
     focus: { look: .16, dolly: .93, k: 9 },         // 약점 타격 슬로우: 상대 쪽으로 옮기는 몫, 거리 배수. 고르는 시간이 4초로 길어져(2026-12-23) 내 기체가 화면 밖으로 잘리지 않을 만큼만
@@ -24,21 +25,23 @@
     fov() { return s && s.fv || 0; },   // 지금 전투 화각(도). 폰 세로와 컷이 나오는 동안은 0 = 원래 화각을 씀
     /* 연출이 끝난 자리(pos, look, fov)에서 T초에 걸쳐 전투 자리로 옮겨 감. to = 전투 화각 */
     from(o) { hand = { ...o, t: 0 }; },
-    /* c 카메라, a·b 두 기체 자리 [x,z](칸), o:{asp,tv(세로 반각 탄젠트),sc3,rh 기체 키(칸),half:[x,z] 경기장 반폭(칸),slow} → 바라보는 점 {x,y,z} */
+    /* c 카메라, a·b 두 기체 자리 [x,z](칸), o:{asp,tv(세로 반각 탄젠트),sc3,rh 기체 키(칸),ey:[a,b] 발 높이(칸, 옥상),half:[x,z] 경기장 반폭(칸),slow} → 바라보는 점 {x,y,z} */
     tick(c, a, b, dt, o) {
       const ph = o.asp < 1.1, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), m = L / o.sc3, far = sm(cl((m - CFG.near) / (CFG.far - CFG.near), 0, 1));
       // 싸우는 선이 화면을 가로지르게 살짝 돎. 배경을 등진 쪽(+z)에서만 보므로 각도는 묶어 둠
       let line = Math.atan2(dz, dx); if (line > Math.PI / 2) line -= Math.PI; if (line < -Math.PI / 2) line += Math.PI;
       const tz0 = -cl(line, -CFG.turn * D2R, CFG.turn * D2R) * cl((L - 2) / 4, 0, 1), tz = ph ? tz0 : tz0 + CFG.side * D2R * (1 - Math.abs(tz0) / (CFG.turn * D2R));   // 바싹 붙으면 선의 방향이 휙휙 바뀌므로 돌지 않음
-      const el = (mix(CFG.el[0], CFG.el[1], far) + (ph ? 5 : 0)) * D2R;
-      if (!s) s = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, d: 0, el, az: tz, f: 0 };
+      const [ya, yb] = o.ey || [0, 0];
+      const el = (mix(CFG.el[0], CFG.el[1], far) + (ph ? 5 : 0) + CFG.roof.el * cl(Math.max(ya, yb) / 3, 0, 1)) * D2R;
+      if (!s) s = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, d: 0, el, az: tz, f: 0, y: (ya + yb) / 2, dy: Math.abs(ya - yb) };
       const e = k => 1 - Math.exp(-dt * k);
       const fv = ph ? 0 : mix(CFG.fov[0], CFG.fov[1], far); if (fv) { s.fv = s.fv ? s.fv + (fv - s.fv) * e(CFG.k.el) : fv; o = { ...o, tv: Math.tan(s.fv * D2R / 2) }; }
+      s.y += ((ya + yb) / 2 - s.y) * e(CFG.roof.k); s.dy += (Math.abs(ya - yb) - s.dy) * e(CFG.roof.k);   // 바라보는 높이와 두 기체의 높이 차
       s.el += (el - s.el) * e(CFG.k.el); s.az += (tz - s.az) * e(CFG.k.turn);
       // (r은 지금 바라보는 점에서 잼: 대시로 중심이 늦게 따라가도 화면 밖으로 안 나가게) 지금 각도에서 두 기체가 모두 들어오는 거리. 카메라 오른쪽 = (cos az, sin az는 -z쪽), 앞뒤 = 그 수직
       const ca = Math.cos(s.az), sa = Math.sin(s.az), r = Math.max(...[a, b].map(p => Math.abs((p[0] - s.x) * ca - (p[1] - s.z) * sa))), q = Math.abs(dx * sa + dz * ca) / 2, mg = ph ? CFG.marginM : CFG.margin;
-      const close = o.rh / (2 * o.tv * CFG.robot[0]), dH = (r + mg) / (o.tv * o.asp) + q * Math.cos(s.el), dV = (q * Math.sin(s.el) + o.rh * .75) / (o.tv * .8) + q * Math.cos(s.el) * .4;
-      let want = Math.max(close, dH, dV) * mix(1, CFG.wide, far); if (!ph && m <= 30) want = Math.min(want, Math.max(close, o.rh / (2 * o.tv * CFG.robot[1]))); want = Math.min(want, CFG.maxD[ph ? 1 : 0]);
+      const close = o.rh / (2 * o.tv * CFG.robot[0]), dH = (r + mg) / (o.tv * o.asp) + q * Math.cos(s.el), dV = (q * Math.sin(s.el) + o.rh * .75 + s.dy / 2 * Math.cos(s.el)) / (o.tv * .8) + q * Math.cos(s.el) * .4;
+      let want = Math.max(close, dH, dV) * mix(1, CFG.wide, far); if (!ph && m <= 30 && s.dy < 1) want = Math.min(want, Math.max(close, o.rh / (2 * o.tv * CFG.robot[1]))); want = Math.min(want, CFG.maxD[ph ? 1 : 0]);
       if (!s.d) s.d = want;
       s.d += (want - s.d) * e(want > s.d ? CFG.k.dist * 2.4 : CFG.k.dist);   // 멀어질 때는 놓치지 않게 더 빨리 물러남
       let mx = cl((a[0] + b[0]) / 2, -o.half[0], o.half[0]), mz = cl((a[1] + b[1]) / 2, -o.half[1], o.half[1]);
@@ -46,7 +49,7 @@
       const ax = (a[0] - mx) * ca - (a[1] - mz) * sa, over = Math.abs(ax) - Math.max(0, (CFG.maxD[ph ? 1 : 0] - q * Math.cos(s.el)) * o.tv * o.asp - mg * .6); if (over > 0) { const g = Math.sign(ax) * over * 1.5; mx += g * ca; mz -= g * sa; }
       s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
       s.f += ((o.slow ? 1 : 0) - s.f) * e(CFG.focus.k);
-      const f = s.f, lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el);   // 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
+      const f = s.f, lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el);   // 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
       const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); if (s.fv && !hand && Math.abs(c.fov - s.fv) > .001) { c.fov = s.fv; c.updateProjectionMatrix(); }
       if (hand) { const u = cl((hand.t += dt) / hand.T, 0, 1), k = u * u * (3 - 2 * u), q = c.position.clone(), L = hand.look.clone().set(mix(hand.look.x, lx, k), mix(hand.look.y, ly + up, k), mix(hand.look.z, lz, k)); c.position.lerpVectors(hand.pos, q, k); c.lookAt(L); c.fov = mix(hand.fov, s.fv || hand.to, k); c.updateProjectionMatrix(); if (u >= 1) hand = null; }
       this.now = { m: +m.toFixed(1), d: +d.toFixed(1), el: +(s.el / D2R).toFixed(1), az: +(s.az / D2R).toFixed(1), robot: +(o.rh / (2 * o.tv * d)).toFixed(3), f: +f.toFixed(2) };
