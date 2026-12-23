@@ -253,6 +253,6 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
       return true });
     F.fx.geometry.instanceCount = n; F.fx.visible = n > 0; if (n) for (const k of ['iP', 'iV', 'iS', 'iC']) A[k].needsUpdate = true; F.n = n; F.m = m;
   }
-  window.BLAST3 = { CFG, init(k) { kit = k }, boom, blast, smash, landed, pierce, shock, muzzle, glow: (...a) => on() && glow(...a), sparks: (...a) => on() && sparks(...a), zig: (a, b, w) => on() ? zig(a, b, w) : [], bolts: L => { if (on()) F.B.push(...L) }, tick,
+  window.BLAST3 = { CFG, init(k) { kit = k }, prep: () => on(), boom, blast, smash, landed, pierce, shock, muzzle, glow: (...a) => on() && glow(...a), sparks: (...a) => on() && sparks(...a), zig: (a, b, w) => on() ? zig(a, b, w) : [], bolts: L => { if (on()) F.B.push(...L) }, tick,
     stats: () => F && kit.B === F.b ? { fx: F.n || 0, puffs: F.m || 0, trails: F.T.length, area: F.wr || 0 } : null };
 })();
