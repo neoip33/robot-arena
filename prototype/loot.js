@@ -9,7 +9,7 @@ import { SLOT, slotOf, slotIdx, fixSlots } from './garage-mount.js';
 import { garageFeel } from './garage-feel.js';
 
 const GUN = ['weapon', 'weapon2', 'weapon3', 'weapon4'], Q = { body: 0, legs: 1, weapon: 2, head: 3, shield: 4, weapon2: 5, weapon3: 6, weapon4: 7 };
-const KO = { legs: '하체', head: '관제 모듈' }, SEEN = 'robotArena.lootSeen', TIME = 30;
+const KO = { legs: '하체', head: '관제 모듈', ring: '포탑 링', armR: '오른팔', armL: '왼팔' }, SEEN = 'robotArena.lootSeen', TIME = 30;
 const PULL = { reach: 170, phone: 120, pow: 1.7 };   // 자석: 끌리는 거리(화면 칸)와 세기. 격납고(garage-mount.js MAG)와 같은 느낌
 const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -159,11 +159,11 @@ export function lootUI(X) {
     if (G.held) letGo(true); G.held = it; if (!it.wreck) { fetchObj(it); const c = it.b.getBoundingClientRect(), q = G.my.position.clone().project(cam), n = ndc(c.left + c.width / 2, c.top + c.height / 2); it.o.position.set(n.x, n.y, q.z).unproject(cam); it.o.quaternion.copy(it.loose.q); it.o.scale.copy(it.loose.s); sc.add(it.o); it.home = null; } else it.home = it.home || { p: it.o.parent, m: it.o.matrix.clone(), pos: it.o.position.clone(), q: it.o.quaternion.clone(), s: it.o.scale.clone() };
     G.en.updateMatrixWorld(true); if (it.wreck) sc.attach(it.o); it.from = it.o.getWorldPosition(V()); it.fq = it.o.quaternion.clone(); it.v = V(); snd('asm.detach'); F.weld(it.from, .8); it.b.classList.add('h');
     // 붙일 수 있는 자리: 무기는 네 자리 어디든, 하체·관제 모듈은 제자리
-    const wp = GUN.includes(it.part) || it.part === 'shield', ks = wp ? [0, 1, 2, 3].filter(k => (G.R.slotAt || [])[k]) : [it.part], box = $('.mine'); box.innerHTML = '';
+    const wp = GUN.includes(it.part) || it.part === 'shield', swing = wp && !!(SIM.C.bodyType[(BY[G.rec.asm.body] || {}).bodyType] || {}).noSwing && BY[it.name].family === '근접', ks = swing ? [] : wp ? [0, 1, 2, 3].filter(k => (G.R.slotAt || [])[k]) : [it.part], box = $('.mine'); box.innerHTML = '';
     G.tg = ks.map(k => { const b = document.createElement('button'), i = wp ? slotIdx(G.rec.asm, k) : -1, p = !wp ? k : i < 0 ? null : isSh(G.rec.asm.weps[i].name) ? 'shield' : GUN[i], n = !wp ? G.rec.asm[k] : i < 0 ? '' : G.rec.asm.weps[i].name, v = p && pct((G.rec.hp || G.rec.max)[p] ?? G.rec.max[p], G.rec.max[p]);
       b.dataset.at = k; b.innerHTML = `${wp ? SLOT[k] : KO[k] + ' 자리'}<small>${p ? `지금 ${X.short(n)}${star(n)} ${v ? v + '%' : '부서짐'}` : '비어 있음'}</small>`; box.appendChild(b); const t = { k, b, i, part: p }; b.onclick = () => { if (G && G.held === it) mount(t); }; b.onpointerenter = b.onfocus = () => { if (!drag && G && G.held) { G.hover = t; aim(t); } }; b.onpointerleave = () => { if (!drag && G) aim(null); }; return t; })
       .filter(t => { const last = it.part === 'shield' && t.part && t.part !== 'shield' && G.rec.asm.weps.filter(w => !isSh(w.name)).length < 2; if (last) t.b.remove(); return !last; });   // 쏠 무기 하나는 남김
-    if (!wp) aim(G.tg[0]); info();
+    if (RA.slotUse3) RA.slotUse3(G.R, wp ? it.name : null); if (!wp) aim(G.tg[0]); info(); if (swing) tip.textContent = '이 기체는 팔이 없어 휘두르는 무기를 못 달아요. 위에서 다른 기체를 골라 보세요.';
   }
   function letGo(now) { const it = G.held; if (!it) return; guide('open'); aim(null); G.held = null; if (!it.wreck) now = true; it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; F.tug(null); if (now) seat(it); else { it.back = 0; it.bp = it.o.position.clone(); it.bq = it.o.quaternion.clone(); snd('asm.arm'); } info(); }
   function seat(it) { if (!it.wreck) { it.o.removeFromParent(); return; } const h = it.home; h.p.add(it.o); it.o.position.copy(h.pos); it.o.quaternion.copy(h.q); it.o.scale.copy(h.s); it.back = null; }

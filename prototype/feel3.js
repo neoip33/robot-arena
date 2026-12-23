@@ -88,7 +88,7 @@ function zoomTo(p){F.Z={p:p.clone(),t:0}}
 function pullTo(p){const b=F.b;if(!F.far||b.t-F.plT<CFG.pull.cool||b.cine||window.RING3&&RING3.state())return;F.plT=b.t;F.Pl={p:p.clone(),t:0}}
 function pullK(){const z=F.Pl,c=CFG.pull;if(!z)return 0;const t=z.t;if(t<c.in)return 1-Math.pow(1-t/c.in,2);if(t<c.in+c.hold)return 1;const u=(t-c.in-c.hold)/c.out;if(u>=1){F.Pl=null;return 0}return 1-u*u*(3-2*u)}
 /* 약점 찬스: 그 부위 조각마다 같은 모양의 호박색 덧칠(앞면, 더하기)과 조금 큰 뒷면 테두리를 붙여 0.4초 주기로 깜빡임 */
-const SLOTQ=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4'];
+const SLOTQ=['body','legs','weapon','head','shield','weapon2','weapon3','weapon4','ring','armR','armL'];
 function chanceOn(w,part,dur,kk){const R=F.b.R[w];if(!R)return;chanceOff();const q=SLOTQ.indexOf(part),C=CFG.chance,L=window.FEEL3.L3??5;let ms=[];
  R.root.traverse(o=>{if(o.isMesh&&!o.userData.baked&&!o.userData.fHL&&(o.userData.slot===q&&o.userData.mat!==undefined&&!o.userData.detail||o.userData.glbSlot===q)&&shown(o,R.root))ms.push(o)});
  if(!ms.length&&q===2)return;ms=ms.sort((a,b)=>bs(b)-bs(a)).slice(0,C.max);

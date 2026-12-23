@@ -205,7 +205,7 @@ void main() {`;
     if (!bm) return false; c.p.set(bL[bk], bL[bk + 1], bL[bk + 2]).applyMatrix4(bm.matrixWorld); c.n.set(bL[bk + 3], bL[bk + 4], bL[bk + 5]).transformDirection(bm.matrixWorld); if (c.n.dot(d) > 0) c.n.negate(); c.node = bm; return true;
   }
   function contact(f, j = 0) {
-    const R0 = kit.B.R[f.tw], q = Math.max(0, ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'].indexOf(f.e.part)), to = f.to.clone().add(V(S() * j, S() * j * 1.5, S() * j)), d = to.clone().sub(f.from).normalize(), c = { R: R0, w: f.tw, q, e: f.e, d, p: to.clone(), n: d.clone().negate(), node: null };
+    const R0 = kit.B.R[f.tw], q = Math.max(0, ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4', 'ring', 'armR', 'armL'].indexOf(f.e.sub || f.e.part)), to = f.to.clone().add(V(S() * j, S() * j * 1.5, S() * j)), d = to.clone().sub(f.from).normalize(), c = { R: R0, w: f.tw, q, e: f.e, d, p: to.clone(), n: d.clone().negate(), node: null };
     touch(kit.slotMeshes(R0, q), f.from, d, c) || touch(kit.slotMeshes(R0, 0), f.from, d, c);
     if (!c.node) { c.node = kit.slotMeshes(R0, q)[0] || null; }
     if (c.n.dot(d) > -.25) c.n.addScaledVector(d, -.6).normalize(); c.rf = d.clone().addScaledVector(c.n, -2 * d.dot(c.n)); if (f.e.res === 'bounce') c.rf.multiplyScalar(.7).addScaledVector(d, .45); c.rf.add(V(0, f.e.res === 'bounce' ? .55 : .2, 0)); if (f.e.res === 'bounce') c.rf.y = Math.max(c.rf.y, .3); c.rf.normalize(); c.back = d.clone().negate(); c.c = c.p.clone().addScaledVector(c.n, .12).addScaledVector(F.f, .35); c.foot = R0.mirror.position.clone(); return c;
