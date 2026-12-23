@@ -1,2 +1,2 @@
 {"name":"arm-humanoid","title":"인간형 팔","kind":"weapon","star":2.5,"class":"근접","source":"arm_std.py:arm-humanoid",
-"sockets":{"mount":{"pos":[0,0,0],"dir":[0,0,-1],"radius":0.175}},"nodes":{"shoulder":{"axis":"z"},"elbow":{"axis":"z"}},"tris":11000,"chunks":3}
+"sockets":{"mount":{"pos":[0,0,0],"dir":[0,0,-1],"radius":0.175}},"nodes":{"shoulder":{"axis":"z"},"elbow":{"axis":"z"}},"tris":13000,"chunks":3,"toon_clean":0.35}

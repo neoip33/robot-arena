@@ -35,5 +35,6 @@
 }
 },
 "tris": 14000,
-"chunks": 3
+"chunks": 3,
+"toon_gain": 0.62
 }

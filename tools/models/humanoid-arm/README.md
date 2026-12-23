@@ -8,3 +8,5 @@
 4. 두 파일을 `prototype/models/std/`에 넣습니다.
 
 크기를 바꾸면 `prototype/body-arm.js` 맨 위의 길이(L1, OUT, FW, UP)도 같이 바꿉니다. 윗팔 길이와 무기 받침 자리가 여기와 같아야 무기가 팔에서 뜨지 않습니다.
+
+긁힌 자국은 kit.py의 `SCR`(재질별 세기)로 넣습니다. `arm_std.py` 위쪽에서 정하고, `arm.json`의 `toon_clean`을 낮출수록 전투 화면에도 자국이 더 남습니다. kit.py도 2026-12-24 판이어야 합니다.

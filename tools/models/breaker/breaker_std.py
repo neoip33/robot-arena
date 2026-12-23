@@ -4,6 +4,7 @@ import contextlib
 from ext import *; import kit
 import melee_std as M
 from melee_std import X,Y,Z,slot,clevis,cyl2,slab,slots,sec
+kit.SCR.update(paint=.6,paint2=.6,metal=.4)   # 긁힌 자국
 K=.86
 M.ZC=.52; M.UL=.60; M.UA=-122; M.A0=-10
 M.S0=V(0,0,M.ZC); M.DU=V(math.cos(math.radians(M.UA)),math.sin(math.radians(M.UA)),0); M.SD=V(M.DU[1],-M.DU[0],0); M.SD=M.SD if M.SD[0]<0 else -M.SD; M.E0=M.S0+M.DU*M.UL
