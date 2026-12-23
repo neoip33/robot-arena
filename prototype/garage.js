@@ -143,7 +143,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
   // 2탄(200×120m): 새 부품을 단 상대. 판마다 하나씩 먼저 보여 줌(docs/TRIAL-WIDE.md 3장)
   if (window.S2) { const LQ = '4족 하체', SR = '4연장 미사일', SH = '팔 방패', T = (k, sub, team) => { ENEMIES[k].sub = sub; ENEMIES[k].team = team; };
-    T('판1', '이족 둘과 4족 하나 · 관제 모듈 둔함 · 낡아서 바디 60% · 셋째는 하중 초과', [G_(1, R_(LB, SB, HL, SM)), G_(1, R_(LQ, SB, HL, SM)), G_(1, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .6 })));
+    T('판1', '이족 둘과 4족 하나 · 낡아서 바디 80% · 셋째는 하중 초과', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
     T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 옆과 뒤가 얇음', [R_(LT, SB, HA, SC, SH), R_(LQ, SB, HL, SC, SM), G_(1, R_(LT, SB, HA, SC, SR))]);
     T('판3', '보스 · 키 14m 한 대 · 정면 장갑이 아주 두꺼움 · 세 대가 이어서 깎아야 함', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; }
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
