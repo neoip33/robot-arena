@@ -63,7 +63,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|entry-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -423,6 +423,25 @@ async function aimFlow(page, errs, tag) {
     if (!on) return '경고 글자나 붉은 빛이 안 나옴'; if (!fell) return '다리가 끊겨도 안 넘어짐'; return await wait(() => gone() || !RUSH3.state().banner && !RUSH3.state().glow) ? '' : '돌진이 끝나도 경고가 안 꺼짐';
   });
   if (ru) errs.push('자폭 돌진 연출: ' + ru);
+  // 마지막 기체의 대응(boss-read.js·aim-shot.js): 세 가지 모두 원 위 글자와 눈빛이 나오고, 엇박자는 고리 시각이 늦춰지고, 원이 닫히면 꺼져야 함
+  const br = await page.evaluate(async () => {
+    const S = RA.B3.S, C = RA.SIM.C.aim, B = C.boss; if (!window.BOSS3) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead || !S.A.aim) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 20000) { clearInterval(h); r(f()); } }, 40); });
+    const gone = () => S !== RA.B3.S || S.A.dead || S.B.dead || S.over || !!RA.B3.cine, keep = { p: B.p, k: B.k, last: S.last };
+    const pick = () => AIM3.state().targets.find(t => t.resp); let bad = '';
+    try {
+      B.p = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }; S.last = { ...S.last, B: true };
+      for (const k of ['guard', 'shift', 'dodge']) {
+        B.k = { 이족: [k], 다른: [k] }; for (const t of S.A.aim.T) t.until = -9; if (!await wait(() => gone() || !AIM3.state().targets.length && !BOSS3.state().on)) { bad = k + ' 앞의 원이 안 닫힘'; break; } if (gone()) break;
+        S.B.bossT = -99; S.A.aim.last = -99; S.A.aim.next = 0;
+        if (!await wait(() => gone() || pick() && BOSS3.state().on === k && BOSS3.state().k > .3 && (S.B.hp.head <= 0 || BOSS3.state().eye))) { bad = k + ' 신호가 안 나옴 ' + JSON.stringify([AIM3.state().targets, BOSS3.state()]); break; } if (gone()) break;
+        const e = document.querySelector('#aim3 .aimT.rd em'); if (pick() && !(e && e.offsetWidth)) { bad = k + ' 글자가 안 보임'; break; }
+        if (k === 'shift') { const id = S.events.filter(e => e.type === 'bossRead').pop().id, ok = await wait(() => { const s = S.events.find(e => e.type === 'aimShift' && e.id === id), t = AIM3.state().targets.find(t => t.id === id); return gone() || s && (!t || Math.abs(t.act - s.act) < .001); }); if (!ok) { bad = '엇박자인데 고리 시각이 안 바뀜'; break; } }
+      }
+      if (!bad) { for (const t of S.A.aim.T) t.until = -9; if (!await wait(() => gone() || !BOSS3.state().on && !BOSS3.state().eye)) bad = '원이 닫혀도 눈빛이 안 꺼짐'; }
+    } finally { B.p = keep.p; B.k = keep.k; S.last = keep.last; } return bad;
+  });
+  if (br) errs.push('마지막 기체의 대응: ' + br);
   // 등장 장면(entry-cut.js): 두 편의 콘티가 나오고, 카메라 앞이 안 막히고, 끝나면 두 기체가 모두 보이는 전투 화각으로 돌아와야 함
   const en = await page.evaluate(async () => {
     const b = RA.B3, S = b.S; if (!window.ENTRY3) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead) return '';
