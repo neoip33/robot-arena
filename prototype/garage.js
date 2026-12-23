@@ -5,6 +5,7 @@ import { newWhy, tally, pickWhy } from './win-why.js';
 import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } from './aim-flow.js';
 import { SCENE_CSS, scoutHTML, scoutScene, endHTML, endScene, preload as preScene } from './slice-scenes.js';
 import { SLICE_CSS, RESULT_CSS, sliceGarage, loseHTML, supplyHTML, whyHTML } from './garage-slice.js';
+import { garageFeel } from './garage-feel.js';
 const QS = new URLSearchParams(location.search), SLICE = QS.has('slice'), SLICE_MAP = QS.get('map') === 'city' ? 'city' : 'seoul', DEMO = QS.has('demo') || SLICE;
 // ?slice=1: 체험판 틀(2026-12-22 단기 목표). 부품 목록을 기준(스탠다드) 부품(models/std/std.json)만으로 바꿈. 예전 46개는 숨김만(지우지 않음)
 if (DEMO) start();
@@ -264,12 +265,12 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   const up = e => {
     pts.delete(e.pointerId); if (!wdrag || e.pointerId !== wdrag.id) return;
     const d = wdrag, r = S.team[S.cur], w = r.weps[d.i]; wEnd(); if (!d.on) return;
-    if (e.type === 'pointerup' && w) { if (d.at) { w.at = d.at; save(); SND3('asm.clamp'); } else if (d.off && (isSh(w.name) || gunsOf(r).length > 1)) { r.weps.splice(d.i, 1); save(); SND3('asm.bolt'); } }
+    if (e.type === 'pointerup' && w) { if (d.at) { w.at = d.at; save(); if (FEEL) BOUNCE = { kind: 'w', i: d.i }; else SND3('asm.clamp'); } else if (d.off && (isSh(w.name) || gunsOf(r).length > 1)) { r.weps.splice(d.i, 1); save(); if (FEEL) FEEL.off(); else SND3('asm.bolt'); } }
     shown = null; renderAll();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const bgm = k => { if (!SLICE || !window.SND) return; try { SND.init(); SND.music(k); } catch (e) {} };   // 체험판 배경 음악(sound-map의 slice_*·seoul_*). 브라우저는 한 번 누른 뒤에만 소리를 냄
-  const SND3 = k => { try { window.SND && SND.play(k); } catch (e) {} };
+  const SND3 = (k, o) => { try { window.SND && SND.play(k, o); } catch (e) {} };
   // 체험판 버튼 소리: 따로 소리가 없는 버튼만(장착·보급 카드·제목 출격·전투 명령은 자기 소리가 있음)
   if (SLICE) document.addEventListener('click', e => { const b = e.isTrusted !== false && e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'gStart' || b.matches('.eq,.sw,[data-b],[data-o3],[data-tac],#b3ult') || b.closest('#b3pit')) return;
     if (window.SND) SND.init(); SND3(b.id === 'gGo' || b.dataset.a === 'sortie' || b.dataset.a === 'retry' ? 'ui.confirm' : b.dataset.a === 'garage' || b.id === 'b3close' ? 'ui.back' : 'ui.click'); }, true);
@@ -287,6 +288,9 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   }
   // 부품을 바꿀 때 손맛: 위에서 내려앉아(0.12초) 눌렸다 튀어 오르는 0.15초 탄성 바운스 + 결합 지점 스파크 + 철컥 소리
   let BOUNCE = null, BNC = null; const SPK = [];
+  // 2탄 손맛(garage-feel.js): 꽂히는 시간 0.15초, 닿으면 기체가 움찔하고 용접 불꽃. 느린 기기(화질 낮음)는 불꽃 수만 줄임
+  const lowQ = () => { try { const q = JSON.parse(localStorage.getItem('robotArena.q3') || 'null'); if (q && q.lv >= 3) return true; } catch (e) {} return ren.getPixelRatio() < Math.min(devicePixelRatio, 2) * UZ() - .1; };
+  const FEEL = window.S2 ? garageFeel({ T, sc, cam, snd: SND3, lite: lowQ }) : null, HITT = FEEL ? .15 : .12, FAR = FEEL ? { legs: .5, body: .7, head: .7, w: .75 } : null; if (FEEL) window.__feel = FEEL;
   const spkMat = new T.PointsMaterial({ color: 0xffd27a, size: .07, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   function sparks(at, n = 26) {
     const pos = new Float32Array(n * 3), vel = []; for (let i = 0; i < n; i++) { pos.set([at.x, at.y, at.z], i * 3); const a = Math.random() * Math.PI * 2, u = .6 + Math.random() * 2.2; vel.push(Math.cos(a) * u, 1 + Math.random() * 2.4, Math.sin(a) * u); }
@@ -301,16 +305,19 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const R = robot; let o = null, ax = new T.Vector3(0, 1, 0), h = .45;
     if (b.kind === 'legs') { o = R.mirror; h = .3; } else if (b.kind === 'body') o = null; else if (b.kind === 'head') o = R.hd;
     else if (b.kind === 'w') { const w = (R.asmW || []).find(x => x.i === b.i), gn = R.guns[b.i]; if (!gn) return; o = gn.g; if (w) ax = w.sn.clone(); h = .3; }
-    BNC = { kind: b.kind, o, base: o ? o.position.clone() : null, ax, h, t: 0, hit: false };
+    if (FAR) h = FAR[b.kind];
+    BNC = { kind: b.kind, i: b.i, o, base: o ? o.position.clone() : null, ax, h, t: 0, hit: false };
   }
-  function bounceOff(t, h) { return t < .12 ? h * (1 - (t / .12) ** 2) : -.06 * Math.sin(Math.PI * 2 * Math.min(1, (t - .12) / .15)) * (1 - Math.min(1, (t - .12) / .15)); }
+  function bounceOff(t, h) { return t < HITT ? h * (1 - (t / HITT) ** 2) : -.06 * Math.sin(Math.PI * 2 * Math.min(1, (t - HITT) / .15)) * (1 - Math.min(1, (t - HITT) / .15)); }
   function tickBounce(dt) {
-    if (!BNC || !robot) return 0; BNC.t += dt; const t = BNC.t, off = t >= .27 ? 0 : bounceOff(t, BNC.h);
+    if (!BNC || !robot) return 0; BNC.t += dt; const t = BNC.t, END = HITT + .15, off = t >= END ? 0 : bounceOff(t, BNC.h);
     if (BNC.o) BNC.o.position.copy(BNC.base).addScaledVector(BNC.ax, off / (BNC.o.parent ? BNC.o.parent.getWorldScale(new T.Vector3()).y : 1));
-    if (!BNC.hit && t >= .12) { BNC.hit = true; const R = robot; R.root.updateMatrixWorld(true);
+    if (!BNC.hit && t >= HITT) { BNC.hit = true; const R = robot; R.root.updateMatrixWorld(true);
       const at = BNC.kind === 'legs' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'body' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'head' ? R.hd.getWorldPosition(new T.Vector3()) : BNC.o.getWorldPosition(new T.Vector3());
-      sparks(at); window.__bounceN = (window.__bounceN || 0) + 1; SND3('asm.clamp'); if (BNC.kind === 'w') SND3('asm.bolt'); }
-    const kind = BNC.kind; if (t >= .27) BNC = null; return kind === 'body' ? off : 0;
+      window.__bounceN = (window.__bounceN || 0) + 1;
+      if (FEEL) { sparks(at, lowQ() ? 8 : 18); const r = S.team[S.cur], p = BY[BNC.kind === 'w' ? r.weps[BNC.i].name : r[BNC.kind]]; FEEL.hit(BNC.kind, at, { wt: p.stats.무게 || (p.part === 'legs' ? 60 : 8), dir: BNC.kind === 'w' ? BNC.ax : null }); }
+      else { sparks(at); SND3('asm.clamp'); if (BNC.kind === 'w') SND3('asm.bolt'); } }
+    const kind = BNC.kind; if (t >= END) BNC = null; return kind === 'body' ? off : 0;
   }
   // 조립 완료 연출(분해도 결합, 약 5초) · 건너뛰기
   let ASMG = null;
@@ -328,11 +335,12 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
       cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, camY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, camY, 0); camY = camY0; dist = dist0;
       if (robot && ASMG) { ASMG.t += dt; if (RA.asmPose3(robot, ASMG.t, st => SND3(st.key === 'legs' ? 'asm.drop' : st.key === 'body' ? 'asm.clamp' : st.key === 'head' ? 'asm.twist' : 'asm.bolt'))) endAsm(); }
       else if (robot) { robot.bd.g.position.y = robot.bd0 + Math.sin(tt * 1.6) * .015 + tickBounce(dt); }
+      if (FEEL) FEEL.tick(dt, ASMG ? null : robot);
       tickSparks(dt);
       if (SG) SG.frame(robot, tt, yaw, !!ASMG);
       // 격납고 부담 줄이기: 움직임이 작은 화면이라 초당 30번만 그리고, 그래도 밀리면 해상도를 낮춤
       gN++; if (now - gT > 2000) { if (gT && SLICE && document.visibilityState === 'visible' && gN / (now - gT) * 1000 < 22 && ren.getPixelRatio() > 1) ren.setPixelRatio(Math.max(1, ren.getPixelRatio() - .5)); gT = now; gN = 0; }
-      if (!SLICE || pts.size || now - gD > (onT && window.S2 ? 500 : 30)) { gD = now; ren.render(sc, cam); } placeArmTags();
+      if (!SLICE || pts.size || BNC || (FEEL && FEEL.busy) || now - gD > (onT && window.S2 ? 500 : 30)) { gD = now; ren.render(sc, cam); } placeArmTags();
     }
     requestAnimationFrame(frame);
   })(last);
@@ -414,7 +422,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
       for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); }; d.appendChild(b); }
-      if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { r.weps.splice(i, 1); save(); renderAll(); }; d.appendChild(x); }
+      if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });
     if (SLICE) return;
@@ -458,7 +466,8 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   let shown = null;
   function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom();
     const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && BY[n] && BY[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
-    const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } if (ARM) renderArmor(); }
+    const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } else if (BOUNCE) { if (robot) startBounce(BOUNCE); BOUNCE = null; }   // 같은 부품으로 바꿔도 꽂히는 느낌은 나게
+    if (ARM) renderArmor(); }
   // 체험판 판 결과: 이기면 다음 판으로 바로, 지면 진 이유 카드 → 누르면 그 부품 칸이 깜빡이는 격납고
   const SLOT_OF = { legs: 'legs', body: 'body', head: 'head', weapon: 'weapon', ammo: 'weapon', shield: 'weapon', order: 'head' };
   function flashSlot(k) { ptab = SLOT_OF[k] || 'weapon'; renderAll(); const i = PART_T.findIndex(([q]) => q === ptab), btn = $('gPT').children[i]; if (btn) { btn.classList.remove('g-flash'); void btn.offsetWidth; btn.classList.add('g-flash'); } }
@@ -609,7 +618,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const nm = (id, part) => { const p = ID[id]; if (!p || p.part !== part) throw new Error('없는 부품 id ' + id); return p.name; };
     const r = { legs: nm(d.parts.legs, 'legs'), body: nm(d.parts.body, 'body'), head: nm(d.parts.head, 'head'), weps: (d.weapons || []).slice(0, 4).map(w => ({ name: nm(w.id, 'weapon'), ammo: w.ammo || '철갑탄', ...(w.at ? { at: w.at } : {}) })) };
     if (!r.weps.length) throw new Error('무기가 하나도 없어요'); return r; };
-  window.__blueprint = { get: () => toBlueprint(S.team[S.cur]), set: d => { S.team[S.cur] = fromBlueprint(d); save(); shown = null; renderAll(); } };
+  window.__blueprint = { get: () => toBlueprint(S.team[S.cur]), set: d => { S.team[S.cur] = fromBlueprint(d); save(); shown = null; BOUNCE = { kind: 'legs' }; renderAll(); } };
   $('gAsm').onclick = playAsm; $('gSkip').onclick = endAsm;
   $('gcv').parentNode.append(armUI, armTags);
   $('gArm').onclick = () => { ARM = ARM ? null : []; renderArmor(); }; $('gArmW').onchange = renderArmor; $('gArmD').oninput = renderArmor;
