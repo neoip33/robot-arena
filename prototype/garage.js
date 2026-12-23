@@ -218,7 +218,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
 <button class="mn" id="gPick">판 고르기<small>1 · 2 · 3</small></button>
 <div class="sub2" id="gPicks">${ks.map((k, i) => `<button data-k="${k}" class="${i < n ? 'done' : i === Math.min(n, ks.length - 1) ? 'now' : ''}" ${i > n ? 'disabled' : ''}>${i > n ? '🔒 ' : ''}${ENEMIES[k].name}</button>`).join('')}</div>
 <button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
-<span class="foot">체험판 · 서울 탈환 ${ks.length}판</span><span class="ver">DEMO v0.3</span>`;
+<span class="foot">${/Firefox/.test(navigator.userAgent) ? '파이어폭스에서는 첫 출격 준비가 오래 걸려요. 크롬이나 엣지를 추천해요' : `체험판 · 서울 탈환 ${ks.length}판`}</span><span class="ver">DEMO v0.3</span>`;
     t.classList.add('on'); document.body.classList.add('titleOn');
     const close = start => { window.REEL3 && REEL3.stop(); t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; if (FLOW && start === true) FLOW.go('lobby'); else { bgm('slice_hangar'); firstHelp(); } if (heat) heat(); };
     const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
@@ -364,7 +364,8 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
       if (SG) SG.frame(robot, tt, yaw, !!ASMG);
       // 격납고 부담 줄이기: 움직임이 작은 화면이라 초당 30번만 그리고, 그래도 밀리면 해상도를 낮춤
       gN++; if (now - gT > 2000) { if (gT && SLICE && document.visibilityState === 'visible' && gN / (now - gT) * 1000 < 22 && ren.getPixelRatio() > 1) ren.setPixelRatio(Math.max(1, ren.getPixelRatio() - .5)); gT = now; gN = 0; }
-      if (!SLICE || pts.size || BNC || (FEEL && FEEL.busy) || (FIRE && FIRE.busy) || now - gD > (onT && window.S2 ? 500 : 30)) { gD = now; ren.render(sc, cam); } placeArmTags();
+      if (!SLICE || pts.size || BNC || (FEEL && FEEL.busy) || (FIRE && FIRE.busy) || now - gD > 30) { gD = now; if (!(onT && window.S2)) ren.render(sc, cam); }   // 2탄 제목 화면에서는 이 그림이 안 보이므로(투명) 그리지 않음
+      placeArmTags();
     }
     requestAnimationFrame(frame);
   })(last);
@@ -680,7 +681,9 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     P3.needToon([S.team[0], N, Z].flatMap(partsOf)).then(() => REEL3.ready({ map: SLICE_MAP, variant: '판3', make: () => ({ my: [bot(S.team[0])], en: [bot(N, '판1'), bot(Z, '판3')] }) })).then(() => { if (!REEL3.on) heat(); }).catch(e => console.warn('예고편 준비 실패', e)); };
   // 조립하는 동안 전투용 셰이더를 뒤에서 미리 만들어 첫 출격이 멈추지 않게(1초 뒤, 출격을 누르면 바로 그만둠)
   heat = () => { if (RA.heat3) setTimeout(() => P3.needToon([...S.team, ...ENEMIES[S.enemy].team].flatMap(partsOf)).then(() => { if (!$('gGo').disabled) RA.heat3({ map: SLICE_MAP, variant: S.enemy, make: () => matchOf(null), slice: true }); }).catch(() => {}), 1000); };
-  if (document.body.classList.contains('titleOn')) setTimeout(reel, 400); else if (SLICE) heat();
+  // 2탄: 제목 뒤에서 조립 화면의 그림과 재질을 조금씩 그래픽카드에 맡겨 둔 다음 예고편을 준비(한꺼번에 몰리면 제목이 굳음)
+  const onTitle = () => document.body.classList.contains('titleOn'), calm = async () => { if (window.S2 && RA.gentle3 && robot) { try { await ren.compileAsync(sc, cam); await RA.gentle3(ren, sc, cam, { dead: () => !onTitle() }); } catch (e) { console.warn('조립 화면 미리 맡기기 실패', e); } } if (onTitle()) reel(); };
+  if (onTitle()) setTimeout(calm, 400); else if (SLICE) heat();
   window.__gunAt = i => { const c = cv.getBoundingClientRect(), v = new T.Box3().setFromObject(robot.guns[i].g).getCenter(new T.Vector3()).project(cam); return [c.left + (v.x + 1) / 2 * c.width, c.top + (1 - v.y) / 2 * c.height]; };   // 검사용: 붙은 무기의 화면 자리
   window.__gspec = i => specOf(S.team[i]); window.__gcam = (y, p, d) => { yaw = y; pitch = p; dist = d; auto = false; }; window.__garageReady = true;
 }

@@ -158,7 +158,7 @@
     plates(g, b, scr, boxes) {
       if (b.cine || b.result || !b.M || !document.getElementById('b3d').classList.contains('slice')) return;
       for (const w of ['A', 'B']) { const B = b.S[w], R = b.R[w]; if (B.dead || R.dead3 || !B.max || w === 'B' && window.SPOT3 && SPOT3.state().wait) continue;
-        const p = R.mirror.position.clone(); p.y = .4 + 3.3 * (R.hk || 1); const [x, y, ok] = scr(p); if (!ok) continue; const col = w === 'A' ? '#7fe8ff' : RED, nm = (w === 'A' ? b.M.my[b.M.ia] : b.M.en[b.M.ib]).name, k = Math.max(0, Math.min(1, B.hp.body / B.max.body));
+        const p = R.mirror.position.clone(); p.y = (R.ey || 0) + .4 + 3.3 * (R.hk || 1); const [x, y, ok] = scr(p); if (!ok) continue; const col = w === 'A' ? '#7fe8ff' : RED, nm = (w === 'A' ? b.M.my[b.M.ia] : b.M.en[b.M.ib]).name, k = Math.max(0, Math.min(1, B.hp.body / B.max.body));
         g.font = '600 12px "IBM Plex Sans KR",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#05090f'; g.strokeText(nm, x, y - 9); g.fillStyle = col; g.fillText(nm, x, y - 9);
         g.fillStyle = '#05090f'; g.fillRect(x - 27, y - 6, 54, 5); g.fillStyle = col; g.fillRect(x - 26, y - 5, 52 * k, 3); boxes.push({ x0: x - 40, x1: x + 40, y0: y - 22, y1: y + 4 }); }
     },

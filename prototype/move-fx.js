@@ -95,15 +95,15 @@ window.MOVE3={CFG,
  /* FEEL3.pose에서: pose3가 정한 자세 위에 덧붙임 */
  pose(R,dt){const b=window.__B3?window.__B3():null;if(!ready(b))return;const w=b.R.A===R?'A':'B',B=b.S[w];if(!B)return;
   const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null});
-  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){if(window.ENTRY3)ENTRY3.pose(R);if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;return}
+  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){window.ROOF3&&ROOF3.tilt(R,B);if(window.ENTRY3)ENTRY3.pose(R);if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;return}
   const lean=V(0,0,0),k=R.spec.legs;
   if(k==='이족'){if(B.drag||B.hp.legs<=0)drag(R,B,m,dt,lean);else biped(R,B,m,dt,lean)}
   else if(k==='캐터필러')track(R,B,m,dt,lean);
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
   if(window.RUSH3&&(B.boom||R.ru))RUSH3.pose(R,B,w,dt,lean);   // 자폭 돌진 자세·붉은 점멸(rush-fx.js)
   if(window.BOSS3&&(R.br||BOSS3.busy(w)))BOSS3.pose(R,B,w,dt,lean);   // 마지막 기체의 방어 태세·엇박자·회피 자세(boss-read.js)
-  R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
-  if(R.teamRing){const g=R.teamRing,q=R.mirror;q.updateMatrix();g.matrixAutoUpdate=false;g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
+  R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;window.ROOF3&&ROOF3.tilt(R,B);if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
+  if(R.teamRing){const g=R.teamRing,q=R.mirror,h=window.ROOF3?ROOF3.ring(R,B):0;q.updateMatrix();g.matrixAutoUpdate=false;if(h==null)g.matrix.makeTranslation(0,.04,0);else g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,h+.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
   if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2,z=F.b.cam?Math.max(1,Math.min(CFG.far.max,F.b.cam.position.distanceTo(p)/CFG.far.from)):1;m.z=z;
    R.mirror.updateMatrixWorld(true);const J=R.legJ;   // 노즐은 등 뒤 좌우와 두 발목: 몸이 돌거나 기울어도 붙어 있게 관절 자리에서 바로 읽음
    for(const q of[-1,1]){const th=thruster(R,q);flame(th?th.getWorldPosition(V(0,0,0)):R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z,.2*z);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z,.12*z)}

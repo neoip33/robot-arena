@@ -14,6 +14,8 @@ import { NIGHT } from '../kit/war-skin.js';
 import { widePlan, streetPlan } from './city-plan.js';
 
 export async function buildSeoulReal(THREE, opt = {}) {
+  // 도시 한 채를 짓는 데 약 1초: 한 번에 붙잡으면 제목·로비가 굳으므로 0.012초 넘게 쓴 자리마다 화면에 차례를 넘김(opt.br이 없으면 그냥 이어서 지음)
+  const br = opt.br || (() => {});
   const J = async u => (await fetch(u)).json();
   const [data0, layout0] = await Promise.all([opt.data || J(opt.dataUrl || './seoul-real-data.json'), opt.layout || J(opt.layoutUrl || './seoul-real-layout.json')]);
   // 판별 변형(seoul-real-variants.js 의 pickVariant 결과): 구간 자리·엄폐물·소품·날씨를 바꿔 끼움. 안 주면 원래 모습
@@ -41,7 +43,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const shift = new THREE.Group(); shift.position.set(-FS, -FY, -FT); root.add(shift);                 // 거리 좌표
   const rot = new THREE.Group(); rot.rotation.y = SA; shift.add(rot); const world = new THREE.Group(); world.position.set(-SO[0], 0, -SO[1]); rot.add(world);   // 실제 좌표
   const groups = {}; for (const k of ['sky', 'ground', 'channel', 'buildings', 'signs', 'detail', 'street', 'blocks', 'covers', 'backdrop', 'water']) { const g = new THREE.Group(); g.name = k; groups[k] = g; (k === 'sky' || k === 'covers' ? root : k === 'street' || k === 'blocks' ? shift : world).add(g); }
-  const WC = STREET ? makeWarCity(THREE, K, { skin: SKIN }) : null, WORDS0 = STREET ? makeStreetKit(THREE, K).WORDS : null;
+  const WC = STREET ? makeWarCity(THREE, K, { skin: SKIN }) : null, WORDS0 = STREET ? makeStreetKit(THREE, K).WORDS : null; await br();
   const G = groups.ground, CH = groups.channel, B = groups.buildings, S = groups.signs, D = groups.detail, W = groups.water, SG = groups.street;
   const inField = (s, t, m = 1) => Math.abs(s - FS) < FIELD.w / 2 + m && Math.abs(t - FT) < FIELD.h / 2 + m && (!BED || Math.abs(t) < 12);
   const RX = RXR, onRoad = (s, t) => STREET && Math.abs(s - FS) < RX && t > TNR - 2.8 && t < -3;   // 도로 전장이 차지한 자리: 원래 거리 소품을 놓지 않음
@@ -73,7 +75,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const asphTex = K.groundTex('asphalt', { color: night ? 0x1c2129 : 0x2b2f35, seed: 42 }); asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
   const RG = 520, square = [[-RG, -RG], [RG, -RG], [RG, RG], [-RG, RG]];
   G.add(new THREE.Mesh(flatGeo([square, ...data.channel.map(p => p[0])], 0, 3), texMat(sideTex)));
-  G.add(new THREE.Mesh(merge(data.roads.map(p => flatGeo(p, .03, 7))), texMat(asphTex)));
+  G.add(new THREE.Mesh(merge(data.roads.map(p => flatGeo(p, .03, 7))), texMat(asphTex))); await br();
   { const geos = [], seg = (x0, z0, x1, z1, w, y) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x0 + nx, y, z0 + nz, x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x0 + nx, y, z0 + nz, x1 - nx, y, z1 - nz, x0 - nx, y, z0 - nz], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(.5), 2)); return g; };
     for (const l of data.marks) for (let i = 0; i < l.length - 1; i++) { const [x0, z0] = l[i], [x1, z1] = l[i + 1], L = Math.hypot(x1 - x0, z1 - z0); for (let s = 0; s < L - 3; s += 9) { const a = s / L, b = (s + 3) / L; if (onRoad(...toStreet(x0 + (x1 - x0) * a, z0 + (z1 - z0) * a))) continue; geos.push(seg(x0 + (x1 - x0) * a, z0 + (z1 - z0) * a, x0 + (x1 - x0) * b, z0 + (z1 - z0) * b, .16, .045)); } }
@@ -129,7 +131,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
       g.putImageData(img, 0, 0); const q2 = rnd(kind.length * 11); g.globalAlpha = .16; for (let i = 0; i < 14; i++) { const x = q2() * T, w = 3 + q2() * 10, gr = g.createLinearGradient(0, 0, 0, T * (.3 + q2() * .7)); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, T); } g.globalAlpha = 1; }
   }, { repeat: true });
   const storeTex = K.canvasTex(256, 64, g => { const q = rnd(77); g.fillStyle = '#3a3a3e'; g.fillRect(0, 0, 256, 64); for (let b = 0; b < 4; b++) { const sh = occ || q() < .25; g.fillStyle = sh ? '#5a6068' : (night ? '#e8d0a0' : '#4a6a80'); g.fillRect(b * 64 + 3, 14, 58, 50); if (sh) for (let k = 0; k < 10; k++) { g.fillStyle = '#3e444c'; g.fillRect(b * 64 + 3, 16 + k * 5, 58, 1); } g.fillStyle = ['#2a6a8a', '#a0503a', '#3a7a5a', '#b08a3a'][b]; g.fillRect(b * 64 + 1, 2, 62, 10); } }, { repeat: true });
-  const KINDS = ['glass', 'office', 'shop', 'old', 'apt'], FTX = Object.fromEntries(KINDS.map(k => [k, facade(k)]));
+  const KINDS = ['glass', 'office', 'shop', 'old', 'apt'], FTX = Object.fromEntries(KINDS.map(k => [k, facade(k)])); await br();
   const TINT = { glass: [[.85, .95, 1.05], [.75, .85, .95]], office: [[1, .96, .9], [.85, .85, .88], [.95, .88, .8]], shop: [[1, .92, .86], [.88, .92, .95], [.95, .85, .8], [.9, .9, .85]], old: [[1, .9, .8], [.85, .82, .78]], apt: [[1, 1, 1], [.95, .95, .9]] };
   const dim = WX.dim ?? (occN ? .5 : occ ? .62 : night ? .5 : .9);   // 배경은 로봇보다 어둡게
   const wallGeo = Object.fromEntries(KINDS.map(k => [k, []])), storeGeo = [], roofGeo = [], roofTops = [];
@@ -284,8 +286,8 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const CW3 = 3.2, beams = new THREE.Group(), beamTicks = [], wrecks = []; beams.name = 'beams'; shift.add(beams);
   let SQ = null;   // 거리 도구(옥상 감시탑을 엄폐물 건물에도 세울 때 씀)
   if (STREET) { const Q = SQ = makeStreetKit(THREE, K), g = new THREE.Group(); g.position.set(FS, 0, 0); SG.add(g); const BK = groups.blocks; BK.position.set(FS, 0, 0); const gb = new THREE.Group(); gb.position.x = FS; beams.add(gb); const [c0, c1] = VR.canal;
-    const plan = streetPlan(VR, TNR, WIDE && WIDE.city ? 112 : RX), lit = SLIT === 0 ? .12 : SLIT * .16, row = plan.front.map(o => { o.signs = WC.signsFor(o, Q.WORDS, lit); if (!SLIT) o.lit = 1; const b = WC.building(BK, o); return { x: o.x, w: b.W, H: b.H, z: o.z + b.D / 2, b }; });
-    { const G1 = new WC.Geo(), L1 = new WC.Geo(); for (const o of [...plan.back, ...(WIDE ? WIDE.sides : [])]) WC.farBlock(G1, L1, SLIT ? o : { ...o, lit: .015 }); g.add(G1.mesh(WC.wallM)); if (!L1.empty) g.add(L1.mesh(WC.glowM)); }
+    const plan = streetPlan(VR, TNR, WIDE && WIDE.city ? 112 : RX), lit = SLIT === 0 ? .12 : SLIT * .16, row = plan.front.map(o => { o.signs = WC.signsFor(o, Q.WORDS, lit); if (!SLIT) o.lit = 1; const b = WC.building(BK, o); return { x: o.x, w: b.W, H: b.H, z: o.z + b.D / 2, b }; }); await br();
+    { const G1 = new WC.Geo(), L1 = new WC.Geo(); for (const o of [...plan.back, ...(WIDE ? WIDE.sides : [])]) WC.farBlock(G1, L1, SLIT ? o : { ...o, lit: .015 }); g.add(G1.mesh(WC.wallM)); if (!L1.empty) g.add(L1.mesh(WC.glowM)); } await br();
     const pg = new THREE.Group(); g.add(pg); Q.canal(pg, { x0: c0, x1: c1, z0: TNR - 3, z1: TNR - 60, waterMat: texMat(waveTex), water: beams.parent === shift ? gb : g, bridge: 8 }); WC.paint(pg, { k: 1, seed: 3 });
     // 버스와 승용차: 큰 탄이 가까이 떨어지면 터져 불탐(city-break.js). 합치지 않게 건물 묶음에 둠
     const vehicle = (b, x, z, r, hp, s) => { const w = new THREE.Group(); w.add(b); BK.add(w); wrecks.push({ group: b, x, z, r, hp, burn() { b.traverse(o => { if (!o.isMesh) return; if (o.userData.bk) { o.geometry = o.userData.bk.g; delete o.userData.bk; } o.material = Array.isArray(o.material) || o.material.transparent ? o.material : (o.name === 'painted' ? charM : WC.solid); }); b.rotation.x += .1; b.rotation.z += .07; b.position.y += .1; beamTicks.push(WC.fire(w, x + r * .2, 1.6, z + .9, 1.6 + r * .14, x), WC.smoke(w, x, 2.5, z, 2.6, 20, 6, x * .1)); } }); };
@@ -345,9 +347,9 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const hideOwn = new Map(), mine = m => { if (m.userData.hide || (WC && (m === WC.wallM || m === WC.glowM))) return m; let c = hideOwn.get(m.uuid); if (!c) { c = m.clone(); hideOwn.set(m.uuid, c); } return c; };
   const hideAll = g => g.traverse(o => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(mine) : mine(o.material); [].concat(o.material).forEach(addHide); });
   // 카메라와 두 기체(점 목록 pts) 사이에 선 건물은 통째로 아래층만 남기고 비움(단면 보기). 갑자기 바뀌지 않게 서서히. 매 화면 부름
-  const ghost = new Map(), setBlock = (cam, pts, dt = 1 / 60) => { if (!WIDE) return; const s = root.getWorldScale(new THREE.Vector3()).x, o = root.getWorldPosition(new THREE.Vector3()), P = 1.7, on = [];
+  const ghost = new Map(), setBlock = (cam, pts, dt = 1 / 60, keep = null) => { if (!WIDE) return; const s = root.getWorldScale(new THREE.Vector3()).x, o = root.getWorldPosition(new THREE.Vector3()), P = 1.7, on = [];
     for (const c of WIDE.covers) { const [w, h, d] = c.size, x0 = o.x + (c.pos[0] - w / 2 - P) * s, x1 = o.x + (c.pos[0] + w / 2 + P) * s, zc = c.pos[2], z0 = o.z + (zc - d / 2 - P) * s, z1 = o.z + (zc + d / 2 + P) * s, y1 = (h + 2) * s; let hit = false;
-      for (const p of pts) { let t0 = 0, t1 = 1; for (const [a, b, l, r] of [[cam.x, p.x, x0, x1], [cam.z, p.z, z0, z1], [cam.y, p.y, -1, y1]]) { const v = b - a; if (Math.abs(v) < 1e-6) { if (a < l || a > r) { t1 = -1; break; } continue; } const u = (l - a) / v, q = (r - a) / v; t0 = Math.max(t0, Math.min(u, q)); t1 = Math.min(t1, Math.max(u, q)); } if (t0 < t1) { hit = true; break; } }
+      if (!(keep && keep.includes(c.id))) for (const p of pts) { let t0 = 0, t1 = 1; for (const [a, b, l, r] of [[cam.x, p.x, x0, x1], [cam.z, p.z, z0, z1], [cam.y, p.y, -1, y1]]) { const v = b - a; if (Math.abs(v) < 1e-6) { if (a < l || a > r) { t1 = -1; break; } continue; } const u = (l - a) / v, q = (r - a) / v; t0 = Math.max(t0, Math.min(u, q)); t1 = Math.min(t1, Math.max(u, q)); } if (t0 < t1) { hit = true; break; } }
       const k0 = ghost.get(c.id) || 0, k = Math.max(0, Math.min(1, k0 + (hit ? dt * 5 : -dt * 2.2))); ghost.set(c.id, k); if (k > 0) on.push([k, x0, z0, x1, z1]); }
     on.sort((a, b) => b[0] - a[0]); hideU.uGY.value = 4.2 * s; for (let i = 0; i < GN; i++) { const g = on[i]; hideU.uGK.value[i] = g ? g[0] : 0; if (g) hideU.uGB.value[i].set(g[1], g[2], g[3], g[4]); } };
 
@@ -475,9 +477,9 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const covLayout = { ...layout, covers: covDefs };
   if (WC) for (const k in builders) { const f = builders[k]; if (k !== 'shop') builders[k] = (g, c, st, rr) => { f(g, c, st, rr); WC.paint(g, { k: 1.1, soot: st * .3 + (k === 'car' || k === 'van' || k === 'truck' ? .35 : 0), seed: c.id.length + st }); }; }
   if (WIDE && WIDE.city) roughen(WIDE.covers);
-  const covers = K.makeCovers(groups.covers, covLayout, builders, opt.seed ?? 31);
+  const covers = K.makeCovers(groups.covers, covLayout, builders, opt.seed ?? 31); await br();
   // 전쟁 흔적(넓은 전장): 길 위 잔해·밟힌 차·끊긴 전선·깜빡이는 간판·잔불 (kit/war-scars.js)
-  const scars = WIDE && WIDE.city ? makeWarScars(THREE, K, WC, { seed: VR.seed, zt: WIDE.field.st[1], shops: WIDE.covers, block: covDefs.filter(c => c.type !== 'shop'), hide: addHide, stage: id => covers[id] ? covers[id].stage : 0 }) : null;
+  const scars = WIDE && WIDE.city ? makeWarScars(THREE, K, WC, { seed: VR.seed, zt: WIDE.field.st[1], shops: WIDE.covers, block: covDefs.filter(c => c.type !== 'shop'), hide: addHide, stage: id => covers[id] ? covers[id].stage : 0 }) : null; await br();
   if (scars) { scars.group.position.x = FS; shift.add(scars.group); beamTicks.push(scars.tick); }
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
   // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
@@ -514,8 +516,8 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
     demInfo = { hAt };
     // 먼 건물: 실제 자리의 회전 상자(창 무늬), 거리 줄이기 적용
     const far = KINDS.map(() => new K.BoxBatch(16, 14));
-    for (const [cx, cz, e1, e2, ang, H, k] of data.far) { const [px, pz] = cmp(cx, cz), s = Math.hypot(px, pz) / Math.max(1, Math.hypot(cx, cz)); far[k].add(e1 * s, H * s, e2 * s, px, hAt(cx, cz) - 1.2, pz, -ang); }
-    far.forEach((b, i) => { if (b.idx.length) BD.add(b.mesh(new THREE.MeshToonMaterial({ map: K.winBase[i], gradientMap: K.grad, color: occ ? 0x5a5860 : night ? 0x8088a0 : 0xa8a4a8 }))); });
+    for (const [cx, cz, e1, e2, ang, H, k] of data.far) { const [px, pz] = cmp(cx, cz), s = Math.hypot(px, pz) / Math.max(1, Math.hypot(cx, cz)); far[k].add(e1 * s, H * s, e2 * s, px, hAt(cx, cz) - 1.2, pz, -ang); } await br();
+    far.forEach((b, i) => { if (b.idx.length) BD.add(b.mesh(new THREE.MeshToonMaterial({ map: K.winBase[i], gradientMap: K.grad, color: occ ? 0x5a5860 : night ? 0x8088a0 : 0xa8a4a8 }))); }); await br();
     // 전망탑: 받침 → 원통 몸체 → 전망층(층층 원반) → 안테나(빨강·흰 띠)
     for (const L of layout.landmarks) { const lx = (L.lon - data.origin.lon) * 111320 * Math.cos(data.origin.lat * Math.PI / 180), lz = -(L.lat - data.origin.lat) * 110540, [px, pz] = cmp(lx, lz), y0 = hAt(lx, lz) - 4;
       const tw = new THREE.Group(); tw.position.set(px, y0, pz); tw.scale.setScalar(cmpF(lx, lz)); BD.add(tw); const wc = toon(0xd8dce0), gc = toon(0x5a6a7a), rc = toon(0xc84a3a);
@@ -541,7 +543,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
 
   const setViewCut = (camW, focW, radiusM = 14) => { if (!camW) { cutU.uR.value = 0; return; } const s = root.getWorldScale(new THREE.Vector3()).x; cutU.uCam.value.copy(camW); cutU.uFoc.value.copy(focW); cutU.uR.value = radiusM * s; cutU.uEnd.value = Math.max(.5, 1 - 1.2 * s / Math.max(1e-3, camW.distanceTo(focW))); };   // 초점 1.2m 앞까지 비움
 
-  for (const k of ['ground', 'channel', 'detail', 'street']) K.mergeStatic(groups[k]); K.mergeStatic(S);
+  for (const k of ['ground', 'channel', 'detail', 'street']) { K.mergeStatic(groups[k]); await br(); } K.mergeStatic(S);
   // 비우기 셰이더: 건물·간판·거리 가구(나무·가로등·차)에만. 바닥·하천·엄폐물·로봇은 그대로
   for (const m of Object.values(southCutMats)) { m.userData.cut = 1; addCut(m); }
   /* 물길 바닥 전장(80×24)은 도로 판(보도·차도·차선)도 비움: 기체 하체를 가리는 길 가장자리 */ if (BED) G.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (!m.userData.cut) { m.userData.cut = 1; addCut(m); } });
@@ -575,7 +577,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
     for (const id in covers) { const c = covers[id]; if (/^(car|van|truck)$/.test(c.def.type)) continue; BC.add(id, c.group); const set = c.setStage; c.setStage = st => { if (st !== c.stage) BC.drop(id); set(st); }; }
     for (const b of WC.blocks) { BB.add(b, b.root); const set = b.setStage; b.setStage = function (st) { if (st !== b.stage) BB.drop(b); return set.call(b, st); }; }
     for (const w of wrecks) { BB.add(w, w.group); const burn = w.burn; w.burn = () => { BB.drop(w); burn(); }; }
-    BC.build(); BB.build(); batches = [BC, BB]; }
+    await br(); BC.build(); await br(); BB.build(); await br(); batches = [BC, BB]; }
   return { look: SKIN, blocks: WC ? WC.blocks : null, shops: WIDE ? WIDE.covers.map(c => ({ id: c.id, x: c.pos[0], z: c.pos[2] + WIDE.field.st[1], W: c.size[0], H: c.size[1], D: c.size[2] })) : null, wrecks, batches, wetFloor: STREET ? { w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, setViewCut, setBlock,
     applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: data.license };
 }

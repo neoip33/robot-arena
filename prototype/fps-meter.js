@@ -10,13 +10,16 @@
   const el = document.createElement('div'); el.id = 'fpsm';
   el.style.cssText = 'position:fixed;left:12px;top:92px;z-index:99999;pointer-events:none;background:rgba(5,9,15,.86);border:1px solid #2c4a63;color:#d8e6f2;font:12px/1.5 "IBM Plex Sans KR",sans-serif;padding:6px 10px;white-space:pre;border-radius:3px;font-variant-numeric:tabular-nums';
   const put = () => document.body ? document.body.appendChild(el) : addEventListener('DOMContentLoaded', () => document.body.appendChild(el)); put();
-  const M = { stalls: [], n: 0, worst: 0, cpu: 0, cn: 0, gpu: null };
+  const M = { step: '', stalls: [], n: 0, worst: 0, cpu: 0, cn: 0, gpu: null };
   let last = 0, t0 = 0, progs = 0, prevProgs = 0, c0 = 0, gl = null, ext = null, open = false, waitQ = [], gs = 0, gn = 0, card = '';
   // 카드 이름과 "뒤에서 만들기"(KHR_parallel_shader_compile)를 쓸 수 있는지는 그리기 전에도 보이게 켤 때 한 번 물어봄
   const nameOf = g => { const i = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER)).replace(/^ANGLE \(|\)$/g, '').split(',').slice(0, 2).join(',').replace(/ Direct3D.*/, '').slice(0, 60); };
   let par = ''; try { const g = document.createElement('canvas').getContext('webgl2'); if (g) { card = nameOf(g); par = g.getExtension('KHR_parallel_shader_compile') ? '' : ' · 재질을 뒤에서 못 만듦'; g.getExtension('WEBGL_lose_context').loseContext(); } } catch (e) {}
   // 멈칫이 게임 계산 때문인지(브라우저의 longtask 기록) 그래픽카드를 기다린 것인지 가름
-  const LT = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) { LT.push([e.startTime, e.startTime + e.duration]); for (const s of M.stalls) if (e.startTime < s.b && e.startTime + e.duration > s.a) s.js += Math.min(s.b, e.startTime + e.duration) - Math.max(s.a, e.startTime); } if (LT.length > 60) LT.splice(0, 30); }).observe({ type: 'longtask' }); } catch (e) {}
+  // 파이어폭스·사파리는 longtask를 안 알려 주므로 원인 글자를 빼고 적음
+  const UA = navigator.userAgent, br = (UA.match(/Firefox\/\d+/) || UA.match(/Edg\/\d+/) || UA.match(/Chrome\/\d+/) || UA.match(/Version\/\d+.*Safari/) || ['?'])[0].replace('Firefox/', '파이어폭스 ').replace('Edg/', '엣지 ').replace('Chrome/', '크롬 ').replace(/Version\/(\d+).*/, '사파리 $1');
+  const LTOK = !!(window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('longtask'));
+  const LT = []; if (LTOK) try { new PerformanceObserver(l => { for (const e of l.getEntries()) { LT.push([e.startTime, e.startTime + e.duration]); for (const s of M.stalls) if (e.startTime < s.b && e.startTime + e.duration > s.a) s.js += Math.min(s.b, e.startTime + e.duration) - Math.max(s.a, e.startTime); } if (LT.length > 60) LT.splice(0, 30); }).observe({ type: 'longtask' }); } catch (e) {}
   const ren = () => window.RA && RA.B3 && RA.B3.ren;
   function where() { const fl = window.__flow && __flow.at; if (fl === 'lobby' || fl === 'map') return (fl === 'map' ? '월드맵' : '로비') + (window.RA && RA.B3 && RA.B3.heat ? '(전투 준비)' : ''); const b = window.RA && RA.B3; if (!b) return document.getElementById('gStart') ? '제목' : '격납고';
     if (b.reel) return b.heat ? '격납고(전투 준비)' : '제목'; if (b.hold) return '출격 준비'; if (b.pit) return '정비'; if (b.result) return '결과';
@@ -29,7 +32,7 @@
   function tick(now) { requestAnimationFrame(tick); const r = ren(); progs = r ? r.info.programs.length : prevProgs; const d = last ? now - last : 0; last = now; if (!t0) t0 = now;
     if (document.hidden || d > 60000) { t0 = now; M.n = M.worst = 0; return; }
     M.n++; M.worst = Math.max(M.worst, d);
-    if (d > 80) { const add = Math.max(0, progs - prevProgs); const a = now - d; M.stalls.push({ s: +(d / 1000).toFixed(2), at: where(), add, a, b: now, js: LT.reduce((n, [p, q]) => n + Math.max(0, Math.min(q, now) - Math.max(p, a)), 0) }); if (M.stalls.length > 200) M.stalls.shift(); }
+    if (d > 80) { const add = Math.max(0, progs - prevProgs); const a = now - d; M.stalls.push({ s: +(d / 1000).toFixed(2), at: where() + (M.step ? '(' + M.step + ')' : ''), add, a, b: now, js: LT.reduce((n, [p, q]) => n + Math.max(0, Math.min(q, now) - Math.max(p, a)), 0) }); if (M.stalls.length > 200) M.stalls.shift(); }
     prevProgs = progs;
     if (now - t0 < 500) return;
     const f = M.n / (now - t0) * 1000, b = window.RA && RA.B3, q = document.querySelector('[data-q3].on');
@@ -37,7 +40,7 @@
     const big = M.stalls.slice().sort((x, y) => y.s - x.s).slice(0, 4);
     el.textContent = `초당 ${M.fps}장 (60이면 부드러움) · 가장 긴 틈 ${Math.round(M.worst)}ms\n`
       + (b ? `한 장: 계산 ${M.cpuMs == null ? '-' : M.cpuMs.toFixed(1)}ms · 그래픽카드 ${M.gpu == null ? '못 잼' : M.gpu.toFixed(1) + 'ms'}\n화질 ${q ? q.dataset.q3 : '-'} · 그리기 ${b.calls || 0}번 · ${r ? r.domElement.width + '×' + r.domElement.height : ''}\n` : '')
-      + (card ? card + par + '\n' : '') + `멈칫 ${M.stalls.length}번, 모두 ${M.stalls.reduce((n, x) => n + x.s, 0).toFixed(1)}초` + big.map(x => `\n  ${x.s}초 · ${x.at}${x.add ? ' · 재질 +' + x.add : ''} · ${x.js > x.s * 500 ? '계산' : '그래픽카드'}`).join('');
+      + (card ? card + par + '\n' : '') + br + '\n' + `멈칫 ${M.stalls.length}번, 모두 ${M.stalls.reduce((n, x) => n + x.s, 0).toFixed(1)}초` + big.map(x => `\n  ${x.s}초 · ${x.at}${x.add ? ' · 재질 +' + x.add : ''}${!LTOK ? '' : x.js > x.s * 500 ? ' · 계산' : ' · 그래픽카드'}`).join('');
     t0 = now; M.n = M.worst = M.cpu = M.cn = gs = gn = 0; }
   requestAnimationFrame(tick); window.FPSM = M;
 })();
