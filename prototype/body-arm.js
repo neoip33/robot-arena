@@ -1,0 +1,34 @@
+/* 인간형 바디의 팔(models/std/arm-humanoid.glb). 화면 전용: 승패 계산(팔 내구, 조준 각)은 battle-sim.js.
+   어깨(shoulder)와 팔꿈치(elbow) 두 관절을 굽히고, 무기는 아래팔 바깥 받침에 붙어 같이 움직인다.
+   각도: a = 윗팔을 앞으로 든 각, p = 아래팔이 위를 보는 각(0이면 수평), y = 어깨에서 옆으로 돌린 각(라디안) */
+(function (G) {
+  const L1 = .496, OUT = .416, FW = .32, UP = -.008;     // 윗팔 길이, 무기 받침 자리(어깨 결합점에서 바깥·팔꿈치에서 앞·위). arm_std.py 규격과 같은 값
+  const GUARD = { a: .55, p: .12 }, BLOCK = { a: 1.0, p: .3 }, AIM = { a: .5, p: 0 }, REST = { a: .02, p: -.32 }, RELOAD = { a: .2, p: .34 }, FIST = { a: .3, p: .3 }, LIMP = { a: -.12, p: -1.25 };
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  /** 무기 받침의 자리(바디 기준). sock = 어깨 결합점, sd = 바깥 방향(-1 오른팔, 1 왼팔), kb = 바디 배율 */
+  function hand(sock, sd, kb, a = 0, p = 0, y = 0) {
+    const f = L1 * Math.sin(a) + FW * Math.cos(p) - UP * Math.sin(p), u = -L1 * Math.cos(a) + FW * Math.sin(p) + UP * Math.cos(p), o = OUT * sd, c = Math.cos(y), s = Math.sin(y);
+    return [sock.x + (o * c + f * s) * kb, sock.y + u * kb, sock.z + (-o * s + f * c) * kb];
+  }
+  function bind(g, sock, sd, kb) {
+    const S = g.getObjectByName('shoulder'), E = g.getObjectByName('elbow'); if (!S || !E) return null;
+    const s0 = S.rotation.z, e0 = E.rotation.z; g.scale.set(sd > 0 ? -kb : kb, kb, kb); g.position.copy(sock);
+    const A = { g, sock: sock.clone(), sd, kb, gun: null, a: 0, p: 0, y: 0, blockT: 0, jolt: 0,
+      set(a, p, y) { S.rotation.z = s0 + a; E.rotation.z = e0 + p - a; g.rotation.y = y; const n = A.gun; if (n) { n.g.position.fromArray(hand(A.sock, sd, kb, a, p, y)); n.g.rotation.set(-p, y, n.g.rotation.z, 'YXZ'); } } };
+    return A;
+  }
+  /** 매 장면: st = { dt, t, mv 걷는 중, foeYaw 몸통 앞에서 상대까지의 각, near 붙음, dead, calm 상대를 아직 못 찾음, gun(k) → { shield, live, jam, reload } 또는 null } */
+  function tick(arms, st) {
+    for (let k = 0; k < arms.length; k++) {
+      const A = arms[k]; if (!A || !A.g.parent) continue; const w = st.gun(k), walk = st.mv ? Math.sin(st.t * 7 + (k ? 0 : Math.PI)) : 0;
+      A.blockT = Math.max(0, A.blockT - st.dt); A.jolt = Math.max(0, A.jolt - st.dt * 9);
+      const on = w && w.live && !st.dead, q = st.dead ? LIMP : !on ? st.near ? FIST : REST : w.jam ? LIMP : w.shield ? A.blockT > 0 ? BLOCK : st.calm ? REST : GUARD : st.calm ? REST : w.reload ? RELOAD : AIM;
+      const free = q === REST || q === LIMP, sw = walk * (q === REST ? .16 : .03), rate = 1 - Math.exp(-st.dt * (q === BLOCK ? 22 : 7));
+      let y = free ? 0 : cl(wrap(st.foeYaw) + (q === GUARD || q === BLOCK ? -A.sd * .22 : 0), A.sd > 0 ? -.35 : -.95, A.sd > 0 ? .95 : .35);
+      A.a += (q.a + sw - A.a) * rate; A.p += (q.p + sw * .6 - A.p) * rate; A.y += (y - A.y) * rate;
+      const n = A.gun, ck = n && n.kick > 0 ? n.kick > .85 ? (1 - n.kick) / .15 : Math.pow(n.kick / .85, 2) : 0;   // 포를 쏘면 팔꿈치가 뒤로 접히며 반동을 먹음
+      A.set(A.a - ck * .62 - A.jolt * .06 - (A.blockT > .4 ? .12 : 0), A.p + ck * .2 + A.jolt * .025, A.y);
+    }
+  }
+  G.BodyArm = { bind, tick, hand };
+})(typeof window === 'undefined' ? globalThis : window);

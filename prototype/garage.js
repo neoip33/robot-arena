@@ -120,11 +120,14 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   const codeLegs = t => t === '캐터필러' ? '캐터필러' : '이족';
   const CAP = window.S2 ? 45 : 33;   // 팀 별 합계 상한. 2탄 45 = 가장 비싼 조립 세 대(한 대 15성: 하체 2 + 바디 2.5 + 관제 모듈 2.5 + 무기 네 개 8)까지 들어감. 대가는 하중이 맡음(2026-12-23 윤호 "별 합계가 너무 타이트해, 무기를 여러 종류 달기 힘들네")
   const starsOf = r => [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].reduce((s, n) => s + (BY[n] ? BY[n].star : 0), 0);
+  const AREA0 = 1.31;   // 로리카 바디의 앞면적(맞는 크기의 기준 1). 그림에서 잰 값, docs/BODY-TYPES.md
+  const slotNo = (r, w) => w.slot ?? r.weps.indexOf(w);   // 0 오른팔 1 왼팔 2 등 오른쪽 3 등 왼쪽
   function buildOf(r) {
     const boss = lookOf(r); if (boss) r = { ...r, legs: boss.legs, body: boss.body, head: boss.head, weps: boss.weps.map(n => ({ name: n, ammo: '철갑탄' })) };   // 보스는 수치도 보스 부품(boss.json, docs/TRIAL-WIDE.md 6장)
-    const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type], sh = r.weps.find(w => isSh(w.name)), ss = sh && BY[sh.name].stats;   // 방패: 맞는 면적의 일부(맞는면적_몫)를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
-    return { legs: L.type, body: B.type, weapon: r.weps[0].name, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄' })), ammo: r.weps[0].ammo || '철갑탄',
-      shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - ss.맞는면적_몫)), ss.맞는면적_몫] : tl.area,
+    const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type], sh = r.weps.find(w => isSh(w.name)), ss = sh && BY[sh.name].stats, bodyArea = B.stats.앞면적 && B.bodyType ? B.stats.앞면적 / AREA0 : 1, cov = sh ? ss.맞는면적_몫 / bodyArea : 0;   // 같은 방패라도 덩치가 크면 덮는 몫이 작아짐
+      // 방패: 맞는 면적의 일부(맞는면적_몫)를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
+    return { legs: L.type, body: B.type, weapon: r.weps[0].name, bodyType: B.bodyType, bodyArea, shieldSlot: sh ? slotNo(r, sh) : undefined, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄', slot: slotNo(r, w) })), ammo: r.weps[0].ammo || '철갑탄',
+      shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
       headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
@@ -167,6 +170,10 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_HEAD[r.head]) r.head = OLD_HEAD[r.head];
   const OLD_BODY = { '콘도르 바디': '알바트로스 바디', '앙코르 바디': '모아이 바디' };   // 이름 확정(2026-12-23 윤호)
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
+  // 포탑형 바디는 팔이 없어 휘두르는 무기를 못 닮(전투 계산 noSwing). 달려 있으면 같은 자리의 기관포로 바꿔 둠: 유형이 나뉘기 전에 저장한 팀, 설계도, 바디를 갈아 끼울 때. 돌려주는 값 = 바꿨는지
+  const noSwing = (r, n) => !!(window.S2 && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing && BY[n] && BY[n].family === '근접');
+  const fixType = r => { let n = 0; if (r && Array.isArray(r.weps)) for (const w of r.weps) if (noSwing(r, w.name)) { w.name = SM; w.ammo = '철갑탄'; n++; } return n > 0; };
+  if (S && Array.isArray(S.team)) S.team.forEach(fixType);
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
@@ -659,7 +666,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const nm = (id, part) => { const p = ID[id]; if (!p || p.part !== part) throw new Error('없는 부품 id ' + id); return p.name; };
     const r = { legs: nm(d.parts.legs, 'legs'), body: nm(d.parts.body, 'body'), head: nm(d.parts.head, 'head'), weps: (d.weapons || []).slice(0, 4).map(w => ({ name: nm(w.id, 'weapon'), ammo: w.ammo || '철갑탄', ...(w.at ? { at: w.at } : {}), ...(w.slot >= 0 && w.slot < 4 ? { slot: w.slot | 0 } : {}) })) };
     if (!r.weps.length) throw new Error('무기가 하나도 없어요'); return r; };
-  window.__blueprint = { get: () => toBlueprint(S.team[S.cur]), set: d => { S.team[S.cur] = fromBlueprint(d); save(); shown = null; if (FEEL) BOUNCE = { kind: 'legs' }; renderAll(); } };
+  window.__blueprint = { get: () => toBlueprint(S.team[S.cur]), set: d => { S.team[S.cur] = fromBlueprint(d); fixType(S.team[S.cur]); save(); shown = null; if (FEEL) BOUNCE = { kind: 'legs' }; renderAll(); } };
   $('gAsm').onclick = playAsm; $('gSkip').onclick = endAsm;
   $('gcv').parentNode.append(armUI, armTags);
   if (FIRE) { const b = document.createElement('button'); b.id = 'gFire'; b.textContent = '시험 사격'; b.title = '붙인 무기를 한 번씩 쏴 봐요(방패는 앞으로 펼쳐요). T 키'; b.style.cssText = $('gArm').style.cssText; armUI.prepend(b); armUI.style.flexDirection = 'row'; armUI.style.alignItems = 'flex-start'; $('gArmC').style.cssText += ';position:absolute;top:44px;right:0;white-space:nowrap';
@@ -670,7 +677,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
