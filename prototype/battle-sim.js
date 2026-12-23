@@ -882,7 +882,8 @@ function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
 function aimInit(S, who) { const a = S[who]; if (a.aim) return a.aim; const own = (S.aimKit && S.aimKit[who]) || a.b.aimAmmo || C.aim.order;
   a.aim = { left: Object.fromEntries(own.map(k => [k, C.aim.ammo[k].max])), cd: Object.fromEntries(own.map(k => [k, 0])), T: [], next: C.aim.target.first, q: [], plan: {} }; return a.aim; }
 function aimAmmo(S, who) { const A = aimInit(S, who), gun = aimGun(S[who]);
-  return C.aim.order.filter(k => k in A.left).map(k => ({ k, name: C.aim.ammo[k].name, left: A.left[k], max: C.aim.ammo[k].max, cd: +Math.max(0, A.cd[k]).toFixed(2), ok: !!aimGun(S[who], k) && A.left[k] > 0 && A.cd[k] <= 0 && !A.q.length })); }
+  const can = k => S[who].guns.some(g => CHEM_K.includes(k) ? g.w.kind === '화학' : ['대구경', '소구경', '미사일'].includes(g.w.kind) || k === 'ap' && g.w.kind === '근접');   // 달린 무기가 쏠 수 있는 탄만(부서진 무기의 탄은 ok:false로 남음)
+  return C.aim.order.filter(k => k in A.left && can(k)).map(k => ({ k, name: C.aim.ammo[k].name, left: A.left[k], max: C.aim.ammo[k].max, cd: +Math.max(0, A.cd[k]).toFixed(2), ok: !!aimGun(S[who], k) && A.left[k] > 0 && A.cd[k] <= 0 && !A.q.length })); }
 function aimOpenT(S, who, part, why, act, until) { const A = aimInit(S, who), fw = who === 'A' ? 'B' : 'A', T = C.aim.target;
   if (A.T.length >= T.open || A.T.some(t => t.part === part)) return null;
   const CR = C.aim.target.crit, crit = why === 'open' && !GUN_PARTS.includes(part) && S.R() < CR.p;   // 치명 약점: 무기 아닌 부위에 확률 p로, 고리가 lead배 빨리 줄고 맞히면 피해 dmg배(윤호 2026-12-22 "빠른 원은 치명적 약점")
