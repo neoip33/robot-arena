@@ -6,10 +6,10 @@
    coach.js가 매 프레임 CHEM3.tick을 부름. 다른 안내 카드가 떠 있는 동안은 기다림 */
 (function () {
   'use strict';
-  const CFG = { start: .6, settle: 1.25, tries: 4, thick: 130 };   // 시작 뒤 이만큼(전투 초) 지나서 · 쏜 뒤 결과를 모으는 시간 · 빗나가거나 엄폐물에 막히면 다시 해 보는 횟수 · 이보다 두꺼우면(mm) 분사기 기체를 먼저 내보냄
+  const CFG = { start: .6, settle: 1.25, tries: 4, thick: 130 };   // 시작 뒤 이만큼(전투 초) 지나서 · 쏜 뒤 결과를 모으는 시간 · 빗나가거나 엄폐물에 막히면 다시 해 보는 횟수 · 이보다 두꺼운(mm) 상대에게만 맛보기를 하고 분사기 기체를 먼저 내보냄
   const T = {
-    ap1: ['장갑이 두꺼운 상대예요', '먼저 <b>철갑탄</b>으로 바디를 쏴 보세요'], acid: ['이번엔 화학 무기예요', '<b>부식액</b>으로 같은 곳을 쏴 보세요'], ap2: ['이제 다시 쏴 보세요', '장갑이 얇아졌어요. <b>철갑탄</b>을 한 번 더!'],
-    bounce: (n, m) => ['튕겼어요!', `장갑 <b>${n}mm</b>를 뚫지 못했어요. 이럴 때 화학 무기로 장갑을 녹여요`], near: n => ['가까워서 뚫렸어요', `장갑 <b>${n}mm</b>는 멀리서는 튕겨요. 화학 무기로 녹이면 멀리서도 뚫려요`], swap: (n, m, w) => ['튕겼어요!', `장갑 <b>${n}mm</b>는 포로 못 뚫어요. 다음엔 <b>${w}</b>를 내보내 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았어요. 녹은 장갑은 돌아오지 않아요`], pierce: () => ['뚫었어요!', '두꺼운 상대는 <b>녹인 다음 뚫기.</b> 화학 무기와 포를 함께 달면 할 수 있어요'] };
+    ap1: ['장갑이 두꺼운 상대예요', '<b>철갑탄</b>이 통하는지 한 발 쏴 봐요'], acid: ['이번엔 화학 무기예요', '<b>부식액</b>으로 같은 곳을 쏴 보세요'], ap2: ['이제 다시 쏴 보세요', '장갑이 얇아졌어요. <b>철갑탄</b>을 한 번 더!'],
+    bounce: (n, m) => ['튕겼어요!', `장갑 <b>${n}mm</b>를 뚫지 못했어요. 이럴 때 화학 무기로 장갑을 녹여요`], near: n => ['가까워서 뚫렸어요', `장갑 <b>${n}mm</b>는 멀리서는 튕겨요. 화학 무기로 녹이면 멀리서도 뚫려요`], swap: (n, m, w) => ['튕겼어요!', `장갑 <b>${n}mm</b>는 멀리서 못 뚫어요. 다음엔 <b>${w}</b>를 내보내 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았어요. 녹은 장갑은 돌아오지 않아요`], pierce: () => ['뚫었어요!', '두꺼운 상대는 <b>녹인 다음 뚫기.</b> 화학 무기와 포를 함께 달면 할 수 있어요'] };
   const AMMO = { ap1: 'ap', acid: 'acid', ap2: 'ap' }, NEXT = { ap1: 'acid', acid: 'ap2' }, C = { ap: '#4fdcff', acid: '#9dff3a' };
   let S0 = null, step = '', id = 0, shot = null, tries = 0, ev = 0, alone = false, want = null, moved = '';   // alone: 분사기가 없는 기체 · want: 못 뚫은 상대 { ib 번호, mm 바디 장갑 }. 정비 창의 추천에 씀
 
@@ -19,6 +19,7 @@
   const holder = M => M.my.findIndex(r => !r.dead && r.build && (r.build.weapons || []).some(w => (RA.SIM.C.weapons[w.key] || {}).kind === '화학'));
   /* 이 상대로 맛보기가 성립하는지. both = 지금은 철갑이 잘 안 뚫리고 한 번 녹이면 뚫림, alone = 뚫을 수 없는데 분사기는 다른 기체에 있음 */
   function fits(S, M, told) {
+    if (S.B.armor.body < CFG.thick) return '';   // 얇은 상대(판1의 92mm)는 대구경 포로 뚫리므로 화학 무기 이야기를 꺼내지 않음
     const k = kinds(S), L = RA.SIM.aimAmmo(S, 'A'), left = n => (L.find(a => a.k === n) || {}).left || 0; if (!k.some(x => /구경|미사일/.test(x))) return '';
     if (!k.includes('화학')) return !told && M && holder(M) >= 0 && left('ap') >= 1 && chance(S, 0) < .2 ? 'alone' : '';
     const pv = RA.SIM.aimPreview(S, 'A', 'body', 'acid'); return !!pv && left('ap') >= (told ? 1 : 2) && left('acid') >= 1 && chance(S, 0) < .2 && chance(S, pv.val) > .6 ? 'both' : '';
@@ -34,7 +35,9 @@
     owns: t => !!step && t === id,
     /** 지금 걸음에서 고를 수 있는 탄. 맛보기 원이 아니면 null */
     ammo(target) { return step && target === id ? AMMO[step] : null; },
-    text: () => step === 'ap1' && moved ? [T.ap1[0], `그래서 <b>${moved}</b>가 먼저 나왔어요. 우선 <b>철갑탄</b>으로 쏴 보세요`] : T[step], color: () => C[AMMO[step]],
+    text: () => step === 'ap1' && moved ? [T.ap1[0], `그래서 <b>${moved}</b>가 먼저 나왔어요. <b>철갑탄</b>이 통하는지 한 발 쏴 봐요`] : T[step], color: () => C[AMMO[step]],
+    /** 탄을 고르는 동안 아래에 뜨는 한 줄 */
+    cap: () => step === 'ap1' ? '<b class="r">튕김</b>이라고 나와도 괜찮아요. 왜 튕기는지 보려고 쏘는 한 발이에요' : '',
     fired(target, S) { if (step && target === id) { shot = { id, t: S.time, fx: {}, val: 0, armor: Math.round(S.B.armor.body) }; id = 0; } },
     /* api: { show(카드), done(끝남), busy(다른 카드가 떠 있음) } */
     tick(b, v, api) {

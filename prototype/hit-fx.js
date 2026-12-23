@@ -208,14 +208,14 @@ void main() {`;
       for (let i = cnt(5); i-- > 0;) smoke(c.p, V(S() * 1.2, .8 + R(), S()), .3 + R() * .2, 1 + R() * .5, { col: [.16, .15, .16], a: .6, delay: .04 + R() * .08 });
       floorDust(c, 10, 2.6, [.34, .32, .30]);
       emit(1.5, (dt, e) => { for (e.acc += dt * 26 * qk() * (1 - e.t / 1.5); e.acc > 1; e.acc--) put(K.spark, s.wp.clone().addScaledVector(s.wn, .08), .9, { v: s.wn.clone().multiplyScalar(.6 + R()).add(V(S() * 1.1, R() * .8, S() * .8)), g: -10, s0: .05, len: .05, col: HOT, hold: .7, z: 8 }); }, { delay: .08 });   // 구멍에서 뚝뚝 떨어지는 쇳물
-      kit.snd('hit.pen', c.w); kit.snd('hitstop.heavy', c.w); kit.snd('explode.small', c.w);
+      kit.snd('hitstop.heavy', c.w);   // 쇳소리는 assembly-3d.html의 hitSnd3가 냄
     },
     ric(c, big) {
       if (!big) { if (R() < .5) spot(c, D.gouge, .16, { along: 1 }); sparks(c.c, c.rf, 7, 17, .38, { w: .032, life: .4, len: .06, col: R() < .5 ? PALE : GOLD }); push(c, .012, .004); return; }
       spot(c, D.gouge, .6, { along: 1 }); kit.stop3(.07); push(c, .26, .13, 110, 12); kick(.12, .13); kit.light3(c.c, 0xffd9a0, 30, .14); glow(c.p, GOLD, .8, 1.1, .25);
       put(K.flash, c.c, .07, { s0: 1.7, col: PALE, z: 7, hold: .5 }); sparks(c.c, c.rf, 46, 24, .34, { w: .06, life: .8, len: .08, col: null }); sparks(c.c, c.rf, 10, 9, 1, { w: .045, life: .7 }); plates(c, 3, 7, .26);
       put(K.spark, c.c, .5, { v: c.rf.clone().multiplyScalar(26), g: -6, s0: .16, len: .09, a: 1.6, col: PALE, hold: .8, z: 8 });   // 튕겨 나가는 탄
-      kit.snd('hit.bounce', c.w); kit.snd('hitstop.heavy', c.w);
+      kit.snd('hitstop.heavy', c.w, { vol: .6 });   // 튕김은 '깡'이 앞에 나오게 쿵은 작게
     },
     he(c) {
       spot(c, D.soot, 1.05, { st: 0 }); spot(c, D.crater, .42, { k: .9 }); kit.stop3(.15); push(c, .95, .42, 70, 9); kick(.22, .3); kit.light3(c.c, 0xff8a30, 45, .4); glow(c.p, HOT, 1.2, 2.2, .45);
@@ -229,7 +229,7 @@ void main() {`;
       for (let i = cnt(26); i-- > 0;) put(K.drop, c.c, .5 + R() * .5, { v: cone(c.rf, 1.4).multiplyScalar(2 + R() * 5), g: -12, s0: .06 + R() * .08, len: .045, col: [.16, .42, .05], hold: .8, z: 5 });
       emit(3, (dt, e) => { for (e.acc += dt * 11 * qk(); e.acc > 1; e.acc--) { const p = s.wp.clone().add(V(S() * .7, S() * .5, 0)).addScaledVector(s.wn, .1); smoke(p, V(S() * .3, 1 + R() * .6, 0), .13, .9, { col: [.34, .40, .26], a: .5, grow: 3 }); if (R() < .5) put(K.drop, p.setY(p.y - .5), .7, { v: V(0, -.6, 0), g: -8, s0: .07, len: .09, col: [.18, .45, .06], hold: .9 }); if (R() < .2) sparks(p, s.wn, 2, 3, 1, { w: .03, life: .3 }); } });
       later(.7, () => { const q = { ...c, p: s.wp.clone(), n: s.wn }; plates(q, 3, 2.4, .32, { heat: 0 }); }); later(1.5, () => plates({ ...c, p: s.wp.clone(), n: s.wn }, 2, 1.8, .26, { heat: 0 }));   // 녹아 헐거워진 판이 떨어짐
-      kit.snd('hit.chem', c.w); kit.snd('elem.corrode', c.w);
+      kit.snd('elem.corrode', c.w, { dur: 2.5 });
     },
     emp(c) {
       const s = spot(c, D.volt, 1.5, { st: 0 }), X = robot(c.R); kit.stop3(.08); push(c, .2, .16); X.jit = 1.1; X.eye = 1.3; kit.light3(c.c, 0x6fb4ff, 40, .25); glow(c.p, BLUE, 1.1, 1.5, .4); put(K.flash, c.c, .1, { s0: 2.6, col: [.4, .7, 1], z: 7, hold: .5 }); sparks(c.c, c.rf, 20, 12, 1.2, { col: [.45, .72, 1], life: .5 });

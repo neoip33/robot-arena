@@ -75,7 +75,7 @@ const ONLY = [
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -92,6 +92,7 @@ const ignorable = s => IGNORE.some(r => r.test(s));
 
 // 월드맵: 서울만 투입할 수 있고, 잠긴 도시는 막혀 있고, 서울을 되찾으면 부산이 다음 작전지가 되는지
 async function worldMap(page, errs) {
+  if (await page.isVisible('#t')) errs.push('월드맵 시험용 단추가 플레이하는 사람에게 보임(?test=1 에서만 보여야 함)');
   await page.evaluate(async () => { await __worldMap.ready; await __worldMap.models; });
   const see = () => page.evaluate(() => ({ h: document.querySelector('.wm-pn h2').textContent, off: document.querySelector('.wm-go').disabled, go: document.querySelector('.wm-go').textContent, v: __worldMap.view, s: ['seoul', 'busan', 'murmansk', 'bergen', 'dome', 'tokyo'].map(__worldMap.stateOf).join() }));
   let r = await see(); if (!/서울/.test(r.h) || r.off || r.s !== 'open,lock,lock,lock,lock,lock') errs.push('월드맵 첫 상태가 다름: ' + JSON.stringify(r)); if (!r.v.models) errs.push('월드맵 보스 도면·출전 기체를 못 그림');

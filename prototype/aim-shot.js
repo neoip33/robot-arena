@@ -117,7 +117,7 @@
   /* 이 탄이 이 부위에 들을지: 철갑·고폭은 지금 거리·맞는 면·비스듬한 각도까지 넣은 뚫릴 확률, 나머지는 남은 효과로 */
   function judge(S, part, a, pv) {
     if (!pv) return null; const B = S.B, G = ['잘 들음', 'good'], N = ['보통', 'half'], X = ['효과 없음', 'bad'];
-    if (pv.chance != null) return pv.chance >= CFG.good ? G : pv.chance >= CFG.half ? ['반반', 'half'] : ['튕김', 'bad'];
+    if (pv.chance != null) return pv.chance >= CFG.good ? G : pv.chance >= CFG.half ? ['반반', 'half'] : ['튕김', 'bad'];   // 맞았을 때 이야기. 맞을 확률은 verdict가 더함
     if (a === 'emp') return !(B.hp.head > 0) ? X : part !== 'head' ? ['효과 적음', 'bad'] : B.t.head > 0 ? N : G;   // 관제 모듈이 아닌 곳은 마비가 4분의 1만 쌓여 한 발로는 안 멈춤(C.aim.phys.emp.off)
     if (a === 'acid') { if (!(pv.armor > 0)) return X; const p = RA.SIM.aimPreview(S, 'A', part, 'ap'); return p && p.chance < CFG.good ? G : N; }   // 장갑 녹이기는 철갑이 잘 안 뚫는 두꺼운 곳에서 값을 함
     if (a === 'slow') return B.t.ice > 2 || !(B.hp.legs > 0) ? N : G;   // 다리가 이미 부서졌으면 더 늦춰도 이득이 적음
@@ -129,13 +129,16 @@
   const hasMelee = S => S.A.guns.some(g => g.w.kind === '근접' && S.A.hp[g.part] > 0), breaks = (S, resp) => resp === 'guard' && !!S.B.guard && hasMelee(S);
   /* 강타가 돌진으로 닿는 거리(m): 돌진 속도 × 돌진 시간 + 팔 길이 */
   const smashFar = S => { const C = RA.SIM.C; return Math.hypot(S.A.x - S.B.x, S.A.y - S.B.y) > C.v03.pat.rushV * C.aim.smash.t + 4; };
+  /* 고리에 딱 맞추지 못하면 빗나갈 수 있음: 맞고 뚫릴 확률이 절반이 안 되면 '잘 들음'이라고 하지 않음. 기관포와 화학탄은 건물에 가려도 못 닿음.
+     셋째 값(coach.js가 씀) = 맞기만 하면 어떤지, 가렸으면 'block' */
+  const missy = (S, k, pv, j) => { if (j && RA.SIM.aimBlock(S, 'A', k) >= .5) return ['엄폐에 막힘', 'bad', 'block']; if (!j || j[1] === 'bad' || sel.pf) return j; const h = RA.SIM.aimHit(S, 'A', k); return h == null || h * (pv && pv.chance != null ? pv.chance : 1) >= CFG.good ? j : ['빗나가기 쉬움', 'half', j[1]]; };
   /* 탄 카드의 판정: 상대의 대응과 강타까지 넣음 */
   function verdict(S, k, pv = RA.SIM.aimPreview(S, 'A', sel.e.part, k)) {
     const brk = k === 'ap' && breaks(S, sel.resp), hit = brk || k === 'ap' && melee(S);
-    return brk ? ['방어 깨기', 'good'] : hit && smashFar(S) ? ['안 닿음', 'bad'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['피할 듯', 'bad'] : sel.resp === 'guard' && S.B.guard ? ['막힘', 'bad'] : judge(S, sel.e.part, k, pv);
+    return brk ? ['방어 깨기', 'good'] : hit && smashFar(S) ? ['안 닿음', 'bad'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['피할 듯', 'bad'] : sel.resp === 'guard' && S.B.guard ? ['막힘', 'bad'] : missy(S, k, pv, judge(S, sel.e.part, k, pv));
   }
   /* 원 이름표의 색 점: 지금 이 부위에 '잘 들음'인 탄 */
-  const dots = (S, part) => ammoOf(S).filter(a => a.ok && !(a.k === 'ap' && melee(S)) && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
+  const dots = (S, part) => ammoOf(S).filter(a => a.ok && !(a.k === 'ap' && melee(S)) && RA.SIM.aimBlock(S, 'A', a.k) < .5 && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
   function menu() {
     const S = S0, all = ammoOf(S), list = COACH ? COACH.only(all, a => verdict(S, a.k), sel.id) : all, m = L.clientWidth < 760, R = m ? 98 : 120, mm = armorOf(S, sel.e.part);
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
@@ -159,7 +162,7 @@
   /* 결과 글자. 부위가 부서지면 '무장 파괴!'(counter-ring.js)가 더 큰 소식이라 양보 */
   function result(e, S, g) {
     const p = PART(e.part), sec = (e.dur || 0).toFixed(1).replace(/\.0$/, ''), pre = g && g.cut ? '상대 동작을 끊음 · ' : g && g.beat ? '회피보다 빨랐음 · ' : g && g.guard ? '' : g && g.grade === 'perfect' ? '완벽한 순간 · ' : '';
-    const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${g.arm}mm` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`], stick: ['다리가 묶임!', `${sec}초 동안 느리게 움직임`, ' good'] }[e.fx];
+    const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${armorOf(S, e.part)}mm${g.arm > armorOf(S, e.part) + 2 ? `(비스듬히 맞아 ${g.arm}mm)` : ''}` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`], stick: ['다리가 묶임!', `${sec}초 동안 느리게 움직임`, ' good'] }[e.fx];
     if (!T0) return;
     if (e.who === 'A') { note.textContent = `피격 · 내 ${p} ${{ pierce: '관통', bounce: '방어', blast: '폭압', shock: '마비', melt: '부식', heat: '과열', stick: '점착' }[e.fx]}`; note.style.display = 'block'; clearTimeout(note.tm); note.tm = setTimeout(() => note.style.display = 'none', 1500); return; }
     if (g && g.guard) { T0[0] = '방어에 막힘'; T0[1] = `${p} 피해가 크게 줄어듦 · 자세가 풀린 뒤 노리세요`; T0[2] = ' brk'; }
