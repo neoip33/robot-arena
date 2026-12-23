@@ -41,16 +41,16 @@ async function main() {
   const wipe = new T.Plane(new T.Vector3(0, -1, 0), 99);   // 기체를 바꿀 때 위아래로 훑는 면
   const fix = o => { const m = o.material; if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = .7; m.color.multiplyScalar(1.55); m.roughness = Math.max(.45, m.roughness); if (/^glow_/.test(m.name)) m.emissiveIntensity = 1.1; } m.clippingPlanes = [wipe]; m.clipShadows = true; };
   const bots = []; let cur = Math.max(0, Math.min(2, S.cur | 0)), n = 0;
-  await Promise.all(S.team.map(async (r, i) => { bots[i] = await P.build(r, fix); bots[i].root.visible = false; prog(45 + ++n * 15); }));
+  await Promise.all(S.team.map(async (r, i) => { bots[i] = await P.build(r, fix); bots[i].root.visible = false; bots[i].root.userData.clip = true; prog(45 + ++n * 15); }));
   for (const b of bots) { b.root.position.y = H.discY; H.turn.add(b.root); }
 
   // ── 작은 그림(편성 카드·무기 칸): 실제 모델을 한 번씩 찍음 ──
-  const shot = (obj, w, h, dir, fit) => {
+  const shot = async (obj, w, h, dir, fit) => {
     const sc = new T.Scene(); sc.environment = env; sc.add(new T.HemisphereLight(0xcfe4ee, 0x302a24, 2.6)); const d = new T.DirectionalLight(0xffffff, 4.5); d.position.set(-3, 5, 4); sc.add(d, obj);
     const b = new T.Box3().setFromObject(obj), c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()); if (fit.top) { c.y = b.max.y - s.y * fit.top; } const k = fit.top ? s.y * fit.zoom : Math.max(s.y * .8, s.z * .96 / (w / h)) * .5, cm = new T.OrthographicCamera(-k * w / h, k * w / h, k, -k, .1, 50); cm.position.copy(c).addScaledVector(dir.normalize(), 12); cm.lookAt(c);
-    ren.setPixelRatio(1); ren.setSize(w, h, false); ren.setClearColor(0, 0); ren.setRenderTarget(null); ren.render(sc, cm); const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(cv, 0, 0); return o; };
-  const face = bots.map(b => { const p = b.root.parent; b.root.visible = true; const c = shot(b.root, 180, 174, new T.Vector3(-.55, .22, 1), { top: .3, zoom: .33 }); b.root.visible = false; p.add(b.root); return c; });
-  const wepPic = {}; for (const r of S.team) for (const w of r.weps) if (!wepPic[w.name]) wepPic[w.name] = shot((await P.get(w.name)).g.clone(true), 138, 144, new T.Vector3(-1, .3, .25), {});
+    L.planes(obj.userData.clip ? [wipe] : null); await ren.compileAsync(sc, cm).catch(() => {}); ren.setPixelRatio(1); ren.setSize(w, h, false); ren.setClearColor(0, 0); ren.setRenderTarget(null); ren.render(sc, cm); const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(cv, 0, 0); return o; };
+  const face = []; for (const b of bots) { const p = b.root.parent; b.root.visible = true; face.push(await shot(b.root, 180, 174, new T.Vector3(-.55, .22, 1), { top: .3, zoom: .33 })); b.root.visible = false; p.add(b.root); }
+  const wepPic = {}; for (const r of S.team) for (const w of r.weps) if (!wepPic[w.name]) wepPic[w.name] = await shot((await P.get(w.name)).g.clone(true), 138, 144, new T.Vector3(-1, .3, .25), {});
   const copy = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
 
   // ── 화면 틀 ──
@@ -100,7 +100,7 @@ async function main() {
   }
   const draw = () => L.render(H.scene, H.fx, cam, H.U);
   show(cur); bots[cur].root.visible = true; frame(bots[cur]); dist = want;
-  for (const b of bots) b.root.visible = true; await ren.compileAsync(H.scene, cam).catch(() => {}); for (const b of bots) b.root.visible = b === bots[cur];   // 셰이더를 미리 만들어 첫 장이 굳지 않게
+  for (const b of bots) b.root.visible = true; await L.warm(H.scene, cam, { fx: H.fx, bots: bots.map(b => b.root), clip: [wipe] }).catch(() => {}); for (const b of bots) b.root.visible = b === bots[cur];   // 셰이더를 미리 만들어 첫 장이 굳지 않게
   for (let i = 0; i < 90; i++) H.tick(1 / 30, t += 1 / 30);
   step(1 / 60); draw(); prog(100); loadEl.classList.add('off');
 
