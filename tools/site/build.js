@@ -25,9 +25,15 @@ let msg = '';
 try { msg = execFileSync('git', ['log', '-1', '--format=%s'], { cwd: ROOT }).toString().trim(); } catch (e) {}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// 3탄 제목 구석에 언제 올라온 판인지 적음(prototype/build-tag.js)
+{ const f = path.join(DIST, 'prototype', 'build-tag.js'), t = fs.readFileSync(f, 'utf8'), at = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  if (!t.includes('/*BUILD*/null')) { console.error('build-tag.js에 판 번호를 적을 자리가 없음'); process.exit(1); }
+  fs.writeFileSync(f, t.replace('/*BUILD*/null', JSON.stringify({ sha: sha.slice(0, 7) || 'local', at }))); }
+
 const PLAYS = [
+  ['prototype/assembly-3d.html?slice=3', '체험판 3탄 · 서울 탈환', '팔 달린 인간형, 포탑형, 벽을 타는 4족으로 시작해요. 준비는 처음 한 번에 몰아서 하고, 그 뒤로는 덜 끊기게 고친 판이에요.', true],
   ['prototype/assembly-3d.html?slice=1', '체험판 · 서울 탈환', '기체 3대를 조립해 서울 도심 3판(순찰조 → 종지기 → 어둑시니)을 3D 전멸전으로 돌파해요. 지면 진 이유, 이기면 보급 하나를 골라요.', true],
-  ['prototype/assembly-3d.html?slice=2', '체험판 2탄 · 만드는 중', '원을 눌러 약점을 쏘는 새 조작, 두 기체를 따라가는 카메라, 탄에 맞는 느낌의 버튼. 만드는 대로 계속 바뀌어요.', true],
+  ['prototype/assembly-3d.html?slice=2', '체험판 2탄', '원을 눌러 약점을 쏘는 새 조작을 처음 넣은 판. 3탄과 비교해 보라고 남겨 뒀어요.', true],
   ['prototype/lobby.html', '격납고 로비 · 시안', '조립해 둔 기체 세 대를 격납고 턴테이블에서 돌려 보는 첫 화면. 끌면 돌아가고, 1·2·3호를 누르면 바뀌어요. 폰은 가로로.', true],
   ['prototype/world-map.html', '월드맵 · 작전 지도', '보수에 점령된 유라시아 지도에서 도시를 골라 출격해요. 지금은 서울만 열려 있어요. 아직 게임과 이어지지 않은 화면 시안.', true],
   ['prototype/world-globe.html', '월드맵 · 지구본 비교안', '같은 내용을 붉은 홀로그램 지구본으로 본 첫 시안. 비교용이에요.'],

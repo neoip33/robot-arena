@@ -25,7 +25,7 @@ export function makeFlow({ on }) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
     if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && wake(n.f, true)) { fr = n.f; show(true); fr.contentWindow.focus(); return; } n.f.remove(); }
     show(true);
-    const done = o.done || [], q = new URLSearchParams(Q.has('lite') ? { lite: 1 } : {}); if (k === 'map') { if (done.length && !o.fresh) q.set('done', done.join(',')); if (o.fresh) q.set('fresh', done.join(',')); }
+    const done = o.done || [], q = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}) }); if (k === 'map') { if (done.length && !o.fresh) q.set('done', done.join(',')); if (o.fresh) q.set('fresh', done.join(',')); }
     fr = document.createElement('iframe'); fr.title = k === 'map' ? '월드맵' : '로비'; fr.allow = 'autoplay; fullscreen'; fr.src = (k === 'map' ? 'world-map.html' : 'lobby.html') + (q.toString() ? '?' + q : '');
     fr.onload = () => { try { fr && fr.contentWindow.focus(); } catch (e) {} }; el.appendChild(fr);
   }

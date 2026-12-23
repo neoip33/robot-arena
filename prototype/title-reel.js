@@ -84,7 +84,7 @@
   }
   /* free 장면(넓은 길 한가운데)은 카메라를 자동으로 당기는 장치를 끔. 켜 두면 엄폐물이 걸릴 때마다 어깨 너머와 앞을 오가며 튐 */
   function volley(w, k) { try { kit.fire(w, k); } catch (e) {} }
-  function go(i) { const o = on; unveil(o, 1); for (const g of o.hid || []) g.visible = true; o.hid = []; el('b3d').style.opacity = 1; if (i >= LIST.length) { i = 0; o.loop++; } o.i = i; o.t = 0; o.fired = {}; o.p = {}; o.held = null; o.b.stop = 0; o.b.shake = 0; o.b.slow = 1; o.b.FX = []; o.b.hc = null; LIST[i].enter(o); }
+  function go(i) { const o = on; if (LIST[i] && LIST[i].n === 'fall' && !o.S0.covers.some(c => SHOP.includes(c.id))) i++;   /* 넓은 서울 전장에는 상가 엄폐물이 없어 붕괴 장면에서 오류가 났음 → 건너뜀 */ unveil(o, 1); for (const g of o.hid || []) g.visible = true; o.hid = []; el('b3d').style.opacity = 1; if (i >= LIST.length) { i = 0; o.loop++; } o.i = i; o.t = 0; o.fired = {}; o.p = {}; o.held = null; o.b.stop = 0; o.b.shake = 0; o.b.slow = 1; o.b.FX = []; o.b.hc = null; LIST[i].enter(o); }
 
   /* 매 화면 처음에: 장면 시계, 어둠, 느린 기기 확인. 돌려주는 값은 이번 화면의 전투 계산 배속 */
   function frame(b, dt) {

@@ -8,11 +8,12 @@ import { makeLook } from './lobby-look.js';
 import { loadParts, CAP, CLEAR } from './lobby-robot.js';
 import { hudMenu } from './hud-menu.js';
 import { inFlow } from './flow.js';
+import { GAME_URL, TAN } from './team-default.js';
 
 const Q = new URLSearchParams(location.search), still = Q.has('still'), $ = (s, r = document) => r.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const phone = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 520, lite = Q.has('lite') || phone;
 const cv = $('#cv'), loadEl = $('#load'), prog = p => loadEl.style.setProperty('--p', p + '%');
-const GAME = 'assembly-3d.html?slice=2', FLOW = inFlow();   // 게임 안에서 열렸으면 FLOW(어디로)로 알리고, 혼자 열었으면 주소로 이동
+const GAME = GAME_URL, FLOW = inFlow();   // 게임 안에서 열렸으면 FLOW(어디로)로 알리고, 혼자 열었으면 주소로 이동
 
 // ── 화면 글자 ──
 const EM = '<svg class="em" viewBox="0 0 42 50" aria-hidden="true"><path d="M21 1.5 40 8v20.500L21 48.5 2 28.500V8z" fill="#0d1b29" stroke="currentColor" stroke-width="1.8"/><path d="M21 8.5 26 12v5l-5 3.500L16 17v-5z" fill="currentColor"/><path d="M7 13l6.5 2.500v7.500L21 28l7.5-5V15.500L35 13v13l-6.5 7v-5L21 33l-7.5-5v5L7 26z" fill="currentColor"/><path d="M17.5 35 21 37.5 24.5 35v5L21 43.5 17.5 40z" fill="currentColor"/></svg>';
@@ -61,7 +62,7 @@ async function main() {
 <div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
 <button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
   ui.querySelectorAll('.tabs .im').forEach((e, i) => e.appendChild(face[i]));
-  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'map' ? 'world-map.html' : GAME; }, FLOW ? 260 : 480); };
+  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
   hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
   $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 별 합계가 ${CAP}성을 넘었어요. 격납고에서 맞춰 주세요`); } play('ui_start', .7); go(FLOW ? 'map' : 'hangar'); };
   const sb = () => { $('#snd').innerHTML = SPK(snd.on); $('#snd').setAttribute('aria-label', snd.on ? '소리 끄기' : '소리 켜기'); }; sb(); $('#snd').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('robotArena.lobbySound', snd.on ? '1' : '0'); } catch (e) {} wake(); sb(); };

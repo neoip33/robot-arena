@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
+import { TEAM_KEY, defTeam } from './team-default.js';
 const HERE = new URL('.', import.meta.url).href;
 const get = u => fetch(HERE + u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 
@@ -30,8 +31,8 @@ export function createHolo() {
   return { uT, draw,
     async boss() { const J = await get('models/boss/boss.json'), P = k => J.parts.find(p => p.id === 'boss-lord-' + k); return assemble('models/boss/', { legs: P('legs'), body: P('body'), head: P('helm'), weps: [{ p: P('rail'), slot: 0 }, { p: P('launcher'), slot: 1 }] }); },
     /* 저장된 편성을 읽음. 못 읽으면 garage.js의 추천 편성(DEF)과 같은 것 */
-    async squad() { const J = await get('models/std/std.json'), N = n => J.parts.find(p => p.name === n && p.file), D = [['이족 하체', '로리카 바디', '중장갑 헤드', '다총열 기관포', '다총열 기관포'], ['캐터필러 하체', '로리카 바디', '중장갑 헤드', '컬버린 대구경 포', '다총열 기관포'], ['이족 하체', '로리카 바디', '정찰 헤드', '컬버린 대구경 포', '다총열 기관포']].map(([legs, body, head, ...w]) => ({ legs, body, head, weps: w.map(name => ({ name })) }));
-      let t = null; try { t = JSON.parse(localStorage.getItem('robotArena.slice2Team.v1') || 'null')?.team; } catch (e) {} if (!Array.isArray(t) || t.length !== 3) t = D;
+    async squad() { const J = await get('models/std/std.json'), N = n => J.parts.find(p => p.name === n && p.file), D = defTeam();
+      let t = null; try { t = JSON.parse(localStorage.getItem(TEAM_KEY) || 'null')?.team; } catch (e) {} if (!Array.isArray(t) || t.length !== 3) t = D;
       return Promise.all(t.map(async (r, i) => { if (!r || !N(r.legs) || !N(r.body)) r = D[i]; const P = { legs: N(r.legs), body: N(r.body), head: N(r.head), weps: (r.weps || []).map((w, j) => N(w.name) && { p: N(w.name), slot: w.slot ?? j, flip: true }).filter(w => w && w.slot < 2) }; return { g: await assemble('models/std/', P), star: [P.legs, P.body, P.head, ...P.weps.map(w => w.p)].reduce((s, p) => s + (p ? p.star : 0), 0), legs: P.legs.type }; })); },
     dispose() { R.dispose(); } };
 }

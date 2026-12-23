@@ -16,7 +16,7 @@ const SITE = !!rootArg;
 const OUT = path.join(__dirname, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream' };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let f = path.normalize(path.join(ROOT, p));
@@ -42,6 +42,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1', name: '체험판 3탄 한 흐름', wait: 1000, extra: trial3, cost: [60, 60] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -371,14 +372,28 @@ async function sliceFlow(page, errs) {
 }
 
 // 2탄 한 흐름(flow.js): 제목 → 로비 → 격납고 → 로비 → 월드맵 서울 투입 → 전투가 열리고 액자가 사라짐. 첫 해방 뒤 지도에 서울이 남음. 전투 자체는 '체험판 2탄'이 봄
-async function flowCheck(page, errs, tag) {
+// 체험판 3탄: 제목에서는 굽지 않고, 시작을 누르면 불러오기 화면 하나가 끝까지 찬 뒤 로비가 열림. 새 저장 자리와 새 기본 팀인지도 봄. 그다음은 2탄과 같은 길
+async function trial3(page, errs, tag) {
+  const E = m => errs.push('3탄: ' + m); await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; });
+  if (!await page.waitForFunction(() => window.__titleReady, null, { timeout: 60000 }).then(() => true, () => false)) return E('제목이 안 뜸');
+  const t = await page.evaluate(() => ({ ver: document.querySelector('#gTitle .ver').textContent, early: !!window.__garageReady || !!RA.B3, vid: !!document.getElementById('gTitleV') }));
+  if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
+  await page.evaluate(() => document.getElementById('gStart').click());
+  if (!await page.waitForFunction(() => document.querySelector('#s3load.on'), null, { timeout: 5000 }).then(() => true, () => false)) return E('불러오기 화면이 안 뜸');
+  if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .st').textContent));
+  if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
+  const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
+  if (!k || !/브레이커/.test(k[0]) || !/모아이/.test(k[1]) || !/4족/.test(k[2])) E('기본 팀이 다름: ' + JSON.stringify(k));
+  await flowCheck(page, errs, tag, true);
+}
+async function flowCheck(page, errs, tag, started) {
   if (tag === 'phone') await page.setViewportSize({ width: 844, height: 390 }); const E = m => errs.push('한 흐름: ' + m);
   await page.evaluate(() => { localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true })); Element.prototype.requestFullscreen = undefined; });
   await page.waitForFunction(() => window.__garageReady && window.__partsAll && window.__flow, null, { timeout: 120000 });
   // 액자 안 화면이 다 열릴 때까지 기다렸다가 그 틀을 돌려줌
   const frame = async (k, ready) => { const end = Date.now() + 60000; while (Date.now() < end) { const f = page.frames().find(q => q.url().includes(k)); if (f && await f.evaluate(ready).catch(() => false)) return f; await page.waitForTimeout(200); } E(k + ' 화면이 안 열림'); return null; };
   const lobby = () => frame('lobby.html', () => !!(window.__lobby && __lobby.ready)), map = () => frame('world-map.html', () => !!(window.__worldMap && __worldMap.view && __worldMap.view.pick)), press = (f, q) => f.evaluate(q => document.querySelector(q).click(), q).catch(() => {});   // 누르는 순간 액자가 사라질 수 있음
-  await page.evaluate(() => document.getElementById('gStart').click());
+  if (!started) await page.evaluate(() => document.getElementById('gStart').click());
   let f = await lobby(); if (!f) return;
   await page.keyboard.press('Enter'); await page.waitForTimeout(300); if (await page.evaluate(() => document.getElementById('b3d').classList.contains('open'))) return E('로비에서 ENTER를 눌렀는데 뒤의 조립 화면이 출격함');
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
@@ -387,6 +402,7 @@ async function flowCheck(page, errs, tag) {
   if (await f.evaluate(() => __worldMap.view.pick) !== 'seoul') E('월드맵이 서울 작전부터 열리지 않음');
   await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
+  if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
   await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
   if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
 }
@@ -749,7 +765,7 @@ async function mechaOne(page, errs, tag) {
       const errs = [];
       page.on('pageerror', e => errs.push('오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')));
       page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
-      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u)) errs.push('파일 못 받음: ' + u.replace(base, '')); });
+      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u) && !(/\.mp4$/.test(u) && /ABORTED/.test(r.failure()?.errorText || ''))) errs.push('파일 못 받음: ' + u.replace(base, '')); });
       page.on('request', q => {   // 검사 지도 확인: 이 페이지가 읽는 파일이 바뀌면 이 페이지도 검사 대상이어야 함
         const u = new URL(q.url()); if (u.origin !== base) return;
         const f = decodeURIComponent(u.pathname).slice(1); if (f === 'index.html' || f === 'v1.html') return;
