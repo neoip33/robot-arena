@@ -70,7 +70,7 @@ const ONLY = [
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'world-map']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -393,7 +393,26 @@ async function slice2(page, errs, tag) {
   await page.evaluate(() => { const K = 'robotArena.slice2Team.v1', o = JSON.parse(localStorage.getItem(K) || 'null'); if (o) { o.cleared = 1; o.enemy = '판2'; localStorage.setItem(K, JSON.stringify(o)); } });
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
   const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
+  const cm = await chemTaste(page); if (cm) { errs.push('화학 무기 맛보기: ' + cm); return; }
   const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+/* 화학 무기 맛보기(coach-chem.js): 두꺼운 장갑 앞에서 철갑 → 부식액 → 철갑을 차례로 하나씩만 고르게 하고, 튕김·녹음·뚫림을 실제 결과로 알려 주는지. 포·분사기와 144mm 장갑을 넣어 흐름만 봄 */
+async function chemTaste(page) {
+  return page.evaluate(async () => {
+    const b = RA.B3, S = b.S, C = window.COACH3, W = RA.SIM.C.weapons; if (!window.CHEM3) return '파일을 못 불러옴'; if (!S.A.aim || S.A.guns.length < 2 || S.over || S.A.dead || S.B.dead || b.pit || b.result) return '';
+    const g = S.A.guns, old = g.map(x => x.w), arm = S.B.armor.body, last = S.last, hp = S.covers.map(c => c.hp), log = [], tap = e => e && e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), full = () => { for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p]; };
+    C.reset(); C.know('ring', 'menu', 'menu2', 'foe-legs', 'foe-head', 'foe-weapon', 'foe-shield', 'my-legs', 'my-head', 'my-weapon', 'my-shield'); g[0].w = W['컬버린 대구경 포']; g[1].w = W['바이퍼 화학 분사기']; S.A.aim = null; RA.SIM.aimAmmo(S, 'A'); S.B.armor.body = 144; S.last = {}; S.covers.forEach(c => c.hp = 0);
+    const t0 = Date.now();
+    try {
+      while (Date.now() - t0 < 70000) {
+        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); const st = C.state();
+        if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? '' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
+        if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; if (CHEM3.step && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
+        if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
+      }
+      return '70초 안에 안 끝남 ' + JSON.stringify([log, CHEM3.step, C.state().ring]);
+    } finally { g.forEach((x, i) => x.w = old[i]); S.B.armor.body = arm; S.last = last; S.covers.forEach((c, i) => c.hp = hp[i]); }
+  });
 }
 /* 처음 하는 사람 안내(coach.js): 첫 원에서 고리가 겹치면 멈춰 기다리고, 첫 탄 고르기는 두 장만, 부위가 부서지면 멈춤 카드가 떴다가 누르면 이어지고, 도움말 단추가 전투를 멈춰야 함 */
 async function coach(page) {

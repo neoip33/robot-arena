@@ -1512,7 +1512,7 @@ function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.pos
 /* ── 탄(2단계): 무기 계열마다 다른 모양. 모두 인스턴스 묶음이라 탄이 많아도 그리기 횟수는 그대로 ──
  소구경=빠른 예광탄 줄기(심+번짐)와 튀는 탄피 / 대구경=큰 포구 화염, 굵은 포탄과 연기 궤적 / 미사일=연기 꼬리와 휘는 유도 곡선
  화학=속성 색 덩어리와 물방울 분사 / 근접=휘두르는 궤적. 포구 화염은 총구 방향으로 뻗는 원뿔 */
-const ELEM_COL={부식:0x8dff7a,화염:0xff8a3a,전기:0xa8d8ff,빙결:0x9ff0ff};
+const ELEM_COL={부식:0x8dff7a,화염:0xff8a3a,전기:0xa8d8ff,빙결:0x9ff0ff,점착:0xe8d24a};
 function makeShots(){const mk=(geo,col,n=128,op=.95,lit)=>{const mat=lit?new T.MeshLambertMaterial({color:col}):new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false});
   const m=new T.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;m.layers.set(L3);m.instanceMatrix.setUsage(T.DynamicDrawUsage);return m};
  const tr=new T.BoxGeometry(1,1,1);tr.translate(0,0,-.5);                       // 길이 1, 머리가 원점·꼬리가 뒤
@@ -1957,7 +1957,7 @@ const RES3={cover:['엄폐','#c8c8d0'],bounce:['튕김','#c8c8d0'],block:['막�
 function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const e=S.events[B3.evIdx];
  if(/^(tell|forecast|counter|stagger)$/.test(e.type)){const V=window.__v03||(window.__v03={});V[e.type+(e.who||'')]=(V[e.type+(e.who||'')]||0)+1}   // 시험용 집계
  if(e.type==='shot'){const tw=e.who==='A'?'B':'A',sh=B3.R[e.who],tg=B3.R[tw],gn=gunOf(sh,e.gun);if(gn&&gn.tips)gn.br.position.copy(gn.tips[gn.ti=((gn.ti??-1)+1)%gn.tips.length]);const mz=muzzleOf(sh,e.gun),from=mz.p;let to;
-   const gi=Math.max(0,SIM.GUN_PARTS.indexOf(e.gun||'weapon')),wk=(sh.spec.equip[gi]||{}).key;if(e.kind==='화학'){e.elem={emp:'전기',acid:'부식',fire:'화염'}[e.ammo]||(SIM.C.weapons[wk]||{}).elem||'부식';B3.shots.glob.material.color.set(ELEM_COL[e.elem]||ELEM_COL.부식)}
+   const gi=Math.max(0,SIM.GUN_PARTS.indexOf(e.gun||'weapon')),wk=(sh.spec.equip[gi]||{}).key;if(e.kind==='화학'){e.elem={emp:'전기',acid:'부식',fire:'화염',slow:'점착'}[e.ammo]||(SIM.C.weapons[wk]||{}).elem||'부식';B3.shots.glob.material.color.set(ELEM_COL[e.elem]||ELEM_COL.부식)}
    if(e.res==='cover'){to=coverPos3(e.cover,tg,from)}
    else if(e.res==='miss'){to=partPoint(tg,0).add(new T.Vector3(0,(Math.random()-.3)*1.6,(Math.random()-.5)*1.4))}
    else if(e.res==='dodge'){to=partPoint(tg,0).add(new T.Vector3(0,.4,Math.random()<.5?-.9:.9))}
@@ -2158,7 +2158,7 @@ function allRs3(b){const all=[...(b.M.rs||[]),...(b.S?rsOf3(b.S,b.M.lastA):[])].
 function rec3(b){const a=b.M.rec||{dealt:0,taken:0,cnt:0,weak:0},s=b.S;if(!s)return a;return{dealt:a.dealt+s.A.st.dealt,taken:a.taken+s.A.st.takenAll,cnt:a.cnt+(s.A.st.counters||0),weak:a.weak+Object.values(s.B.st.weak).reduce((x,y)=>x+y,0),fore:b.M.foreN||0}}
 const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판마다 다른 음악
 const last3=(L,r)=>L.every(x=>x===r||x.dead);   // 그 편의 마지막 기체인지(상대는 마지막 기체일 때만 자폭 돌진)
-function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}M.round++;const a=M.my[M.ia],e=M.en[M.ib];
+function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}if(!M.round&&window.S2&&window.CHEM3&&!b.reel)M.ia=CHEM3.first(M);M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
  const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM&&!b.reel,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice'),last:window.S2?{A:last3(M.my,a),B:last3(M.en,e)}:undefined});applyHp(S.A,a.hp);applyHp(S.B,e.hp);if(e.melt){Object.assign(S.B.armor,e.melt.armor);S.B.corr=e.melt.corr}b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로

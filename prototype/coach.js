@@ -3,7 +3,7 @@
      첫 약점 원   고리가 줄어드는 동안 더 느려지고, 겹친 순간 전투가 멈춰 누를 때까지 기다림
      첫 탄 고르기  잘 듣는 탄과 안 듣는 탄 두 장만. 두 번째부터 모두
      부위 파괴    상대·내 부위가 처음 부서질 때 멈추고, 무엇을 못 하게 되는지 한 줄
-     새 탄       판2 부식탄, 판3 소이탄이 처음 들어올 때
+     화학탄      화학 무기를 단 기체가 나오면 한 라운드에 하나씩(부식액은 coach-chem.js의 맛보기가 가르침)
      상대의 대응   방어·엇박자·회피가 처음 나올 때
    aim-shot.js가 매 프레임 COACH3.tick(b)를 부르고, 배속은 AIM3.time이 COACH3.rate()로 눌림. 탄·부위의 이름과 색은 aim-shot.js의 AMMO_INFO·PART_INFO.
    주소 &coach=0 이면 안 나옴(자동 플레이·측정용), &coach=1 이면 처음부터 다시 */
@@ -95,7 +95,7 @@
   /* 도움말 한 장: 누르면 언제든 다시 봄. 전투는 멈춤 */
   function help() {
     if (!setup()) return; const A = window.AMMO_INFO, P = window.PART_INFO, row = (n, d, c) => `<dt${c ? ` style="--c:${c}"` : ''}>${n}</dt><dd>${d}</dd>`;
-    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 원이 뜨면, 고리가 원에 <b>딱 겹칠 때</b> 누르고 <b class="g">잘 들음</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점도 잘 듣는 탄이에요. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어요.</p><div class="cTwo"><div><h4>탄마다 하는 일</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위가 부서지면</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '모든 탄. 다만 고폭탄은 약해서 상대 무기에만 들어요')}${row('대구경 포·미사일', '모든 탄. 고폭탄이 얇은 다리까지 부숴요')}${row('부식 분사포', '부식탄과 소이탄. 포보다 훨씬 많이 녹이고 오래 태워요')}${row('철퇴', '탄 대신 달려가 때리는 <b>강타</b>')}</dl><div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
+    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 원이 뜨면, 고리가 원에 <b>딱 겹칠 때</b> 누르고 <b class="g">잘 들음</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점도 잘 듣는 탄이에요. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어요.</p><div class="cTwo"><div><h4>탄마다 하는 일</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위가 부서지면</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 들어요')}${row('대구경 포·미사일', '철갑탄, 고폭탄. 고폭탄이 얇은 다리까지 부숴요')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있어요')}${row('철퇴', '탄 대신 달려가 때리는 <b>강타</b>')}</dl><div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
     sheet.addEventListener('pointerdown', e => e.stopPropagation()); sheet.addEventListener('click', e => { const k = e.target.dataset.c; if (e.target === sheet || k === 'x') shut(); else if (k === 'again') { COACH3.reset(); shut(); } else if (k === 'off') { off(); shut(); } });
     L.appendChild(sheet); sheet.querySelector('.go').focus({ preventScroll: true }); snd('ui.scan');
   }
@@ -104,6 +104,7 @@
   window.COACH3 = {
     CFG, get on() { return live(); }, help,
     reset() { clear(); window.CHEM3 && window.CHEM3.reset(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
+    know(...k) { k.forEach(seen); },   // 이미 아는 것으로 표시(검사용)
     /* 전투 배속 상한. null이면 간섭 안 함 */
     rate() { return stop || sheet ? 0 : ring && ring.rate != null ? ring.rate : null; },
     get hold() { return !!(stop || sheet); },   // 이 동안 조준 화면은 누름과 숫자 키를 받지 않음
@@ -117,7 +118,7 @@
       if (stop) { if (now - stop.t0 > CFG.hold * 1000) next(); return; } if (sheet) return;
       if (!live()) { ev = S.events.length; if (ring || cap) clear(); return; }
       const v = AIM3.view();
-      if (!ammoSaid && S.time > .3) { ammoSaid = true; for (const a of RA.SIM.aimAmmo(S, 'A')) if (/acid|fire/.test(a.k) && a.ok) { const i = window.AMMO_INFO[a.k]; add({ key: 'new-' + a.k, c: i.col, t: ['새 탄: ' + i.name, i.long] }); } }
+      if (!ammoSaid && S.time > .3) { ammoSaid = true; const L = RA.SIM.aimAmmo(S, 'A'), k = st.seen.chem && ['fire', 'slow', 'emp'].find(k => !st.seen['new-' + k] && L.some(a => a.k === k && a.ok)), i = k && window.AMMO_INFO[k]; if (i) add({ key: 'new-' + k, c: i.col, t: ['화학탄: ' + i.name, i.long] }); }
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
         if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
         else if (e.type === 'bossRead' && e.who === 'B' && T.boss[e.k]) add({ key: 'boss-' + e.k, boss: e.id, t: T.boss[e.k], c: { guard: '#5fe0d0', shift: '#c9adff', dodge: '#f4ffd0' }[e.k] }); }
