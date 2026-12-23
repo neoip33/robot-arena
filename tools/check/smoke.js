@@ -402,6 +402,7 @@ async function flowCheck(page, errs, tag, started) {
   if (await f.evaluate(() => __worldMap.view.pick) !== 'seoul') E('월드맵이 서울 작전부터 열리지 않음');
   await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
+  if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
   await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
   if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
 }
