@@ -120,7 +120,7 @@
     if (pv.chance != null) return pv.chance >= CFG.good ? G : pv.chance >= CFG.half ? ['반반', 'half'] : ['튕김', 'bad'];
     if (a === 'emp') return !(B.hp.head > 0) ? X : part !== 'head' ? ['효과 적음', 'bad'] : B.t.head > 0 ? N : G;   // 관제 모듈이 아닌 곳은 마비가 4분의 1만 쌓여 한 발로는 안 멈춤(C.aim.phys.emp.off)
     if (a === 'acid') { if (!(pv.armor > 0)) return X; const p = RA.SIM.aimPreview(S, 'A', part, 'ap'); return p && p.chance < CFG.good ? G : N; }   // 장갑 녹이기는 철갑이 잘 안 뚫는 두꺼운 곳에서 값을 함
-    if (a === 'slow') return B.t.ice > 2 || !(B.hp.legs > 0) ? N : G;   // 다리가 이미 부서졌으면 더 늦춰도 이득이 적음
+    if (a === 'slow') return B.t.stick > 2 || !(B.hp.legs > 0) ? N : G;   // 다리가 이미 부서졌으면 더 늦춰도 이득이 적음
     return B.t.burn >= RA.SIM.C.aim.burnMax - 1 ? N : G;
   }
   /* 살아 있는 무기가 근접(철퇴)뿐이면 철갑 자리가 돌진해서 때리는 강타가 됨 */
