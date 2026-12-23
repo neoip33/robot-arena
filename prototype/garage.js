@@ -484,7 +484,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   if (AIM) Object.assign(FOE, window.S2 ? TXT.scout2 : TXT.scout);
   function showScout() {
     bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[(lookOf(E.team[0]) || E.team[0]).body].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => gunsOf(r).map(w => w.name)))];
-    const arm = r => { if (window.S2) { const L = lookOf(r); if (L) return [...L.weps, L.body].join(' · '); const n = r.weps.map(w => w.name); return `${r.legs} · ${n.length > 1 && n[0] === n[1] ? n[0] + ' 두 문' : n.join(' + ')} · ${r.head}`; }
+    const arm = r => { if (window.S2) { const L = lookOf(r); const sg = h => `식별 ${BY[h].stats.식별등급 || 1}등급`; if (L) return [...L.weps, L.body, sg(L.head)].join(' · '); const n = r.weps.map(w => w.name); return `${r.legs} · ${n.length > 1 && n[0] === n[1] ? n[0] + ' 두 문' : n.join(' + ')} · ${r.head}(${sg(r.head)})`; }
       const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '다총열'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
     const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 특수탄 보급을 골랐으면 그 값으로
     // 2탄은 실제로 싸우는 거리(약 40m)로 계산. 전투와 같은 식: 거리에 따라 줄어든 관통 ≥ 정면 장갑 × 방향 배율. 10m 안에서만 뚫리면 '가까이서만'
@@ -601,7 +601,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ CAP, isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수

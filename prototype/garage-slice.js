@@ -93,7 +93,7 @@ export function sliceGarage(X) {
     ring.removeFromParent(); anchors = []; const r = rec(), root = R.mirror; root.updateMatrixWorld(true);
     const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>${star}성</em></b>`, ...extra }); };
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
-    pt('head', R.glb[3], `관제 모듈 · ${H.type} 성향`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
+    pt('head', R.glb[3], `관제 모듈 · ${window.S2 ? '식별 ' + gradeKo(H) : H.type + ' 성향'}`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
     r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${SLOT_KO[i]} · 방패` : `${SLOT_KO[i]} 무기 · ${{ 근접: '둔기', 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
     const e = r.weps.length < 2 && (R.slotAt || [])[r.weps.length]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${SLOT_KO[r.weps.length]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
@@ -138,10 +138,13 @@ export function sliceGarage(X) {
   // ── 글자·막대 ──
   const dps = p => { const w = SIM.C.weapons[p.name], m = w.mag || 1; return w.dmg * m / (m / w.rof + w.reload); };   // 재장전까지 넣은 초당 피해
   const load = r => SIM.loadOf(X.buildOf(r));
+  // 식별 등급(2탄): 높은 쪽이 상대를 먼저 찾음. 판정은 battle-sim.js senseGrade, 여기는 이름과 안내 글만
+  const gradeOf = p => p.stats.식별등급 || 1, gradeKo = p => `${gradeOf(p)}등급 ${['일반', '정찰', '전술 레이더'][gradeOf(p) - 1]}`;
+  const spotSay = p => { const g = gradeOf(p), E = X.foe(), e = gradeOf(BY[E.head]); return `식별 <b>${gradeKo(p)}</b>이라 ${E.name} 선봉(${e}등급)${g > e ? '을 <b>먼저</b> 찾아요. 먼저 쏘는 첫 발이 더 잘 맞고 더 깊이 뚫어요.' : g < e ? '보다 <b>늦게</b> 찾아요. 상대가 쏘거나 맞으면 그 즉시 알아봐요.' : '과 <b>동시에</b> 서로를 찾아요.'}`; };
   const ROWS = {
     legs: p => [['속도', p.stats.속도], ['적재', p.stats.적재], ['내구도', p.stats.내구도]],
     body: p => [['정면 장갑', p.stats.정면_유효_mm, 'mm'], ['옆 장갑', p.stats.측면_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 ? [['무게', p.stats.무게, '', true]] : [])],
-    head: p => [['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 && p.stats.탐지_m ? [['탐지 거리', p.stats.탐지_m, 'm']] : [])],
+    head: p => [...(window.S2 ? [['식별 등급', gradeOf(p), '등급']] : []), ['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 && p.stats.탐지_m ? [['탐지 거리', p.stats.탐지_m, 'm']] : [])],
     weapon: p => X.isSh(p.name) ? [['막는 피해', p.stats.막는_비율 * 100, '%'], ['막는 각도', p.stats.정면각_도 * 2, '°'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]] : [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], p.stats.누적 ? ['장갑 약화 최대', p.stats.누적 * p.stats.누적최대 * 100, '%'] : ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
   const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? window.S2 ? p.type : `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
@@ -179,6 +182,7 @@ export function sliceGarage(X) {
   }
   function det(ptab) {   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
     const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < 4 : r[ptab] !== p.name); const at1 = use ? bestAt(r, p) : null; if (use) put(n, p, at1); const l = load(n), who = use ? `${p.name}${eul(p.name)} ${at1 == null ? '달면' : `${SLOT_KO[at1]} 무기와 바꾸면`} ` : '지금 기체는 ';
+    if (window.S2 && ptab === 'head' && !l.over) { $('gDet').innerHTML = `${use ? p.name + eul(p.name) + ' 달면 ' : '지금 기체는 '}${spotSay(use ? p : BY[r.head])}`; return; }
     if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 속도가 그대로예요.`; return; }
     const alt = P3.list.filter(q => q.part === 'legs' && q.name !== n.legs).find(q => !load({ ...n, legs: q.name }).over);
     $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어지고, 움직일 때 다리가 상해요. 그래도 장착할 수 있어요.${alt ? ` ${alt.name}(적재 ${alt.stats.적재})와 함께 쓰면 느려지지 않아요.` : ''}`;
