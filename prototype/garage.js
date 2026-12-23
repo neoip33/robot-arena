@@ -620,7 +620,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gGo').onclick = async () => {
     const b = $('gGo'); b.disabled = true; const t0 = b.innerHTML; b.textContent = '경기장 준비 중…';
     WHY = newWhy(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
-    if (S.enemy === '판1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) x.hp = x.max; save(); } RUNB = bon; const make = () => matchOf(bon);
+    if (S.enemy === '판1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };

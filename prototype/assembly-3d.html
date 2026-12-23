@@ -327,6 +327,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="city-break.js"></script><!-- 빗나간 탄에 부서지는 거리 -->
 <script src="follow-cam.js"></script><!-- 따라가는 카메라(2탄) -->
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
+<script src="support-fire.js"></script><!-- 지원 사격 단추(시험판 &loot=1) -->
 <script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
 <script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="biped-gait.js"></script><!-- 이족 걸음 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
@@ -1954,6 +1955,12 @@ function moveSnd3(){const b=B3;for(const w of['A','B']){const B=b.S[w],R=b.R[w];
  if(p.d>=stride){p.d=0;SND.play(B.ld&&B.ld.r>0?'step.heavy':'step.'+(quad?'4족':'이족'),{pan:pan3(w),rate:quad?.9:1})}}}
 function pan3(w){const R=B3.R[w];return R?R.mirror.position.x/((SIM.C.arena/2)*SC3):0}
 const RES3={cover:['엄폐','#c8c8d0'],bounce:['튕김','#c8c8d0'],block:['막음','#6fb6ff'],dodge:['빗나감','#9a90b0']};
+// 지원 사격(시험판): 쏜 편의 뒤쪽 하늘, 화면 밖에서 날아와 e.arrive에 닿음. 닿는 순간의 불꽃·숫자·소리는 보통 탄과 같은 길(arrive3)을 씀
+function support3(e){const tg=B3.R[e.foe],own=B3.R[e.who],chem=e.kind==='화학',mi=e.res==='miss',fly=e.kind==='미사일'?.6:.4;let to=mi?null:partPoint(tg,['body','legs','weapon','head'].indexOf(e.part));
+ const c=tg.mirror.position,d=own.mirror.position.clone().sub(c).setY(0);if(d.lengthSq()<1)d.set(e.who==='A'?-1:1,0,0);d.normalize();if(mi){const a=Math.random()*6.3,q=3+Math.random()*3;to=new T.Vector3(c.x+Math.cos(a)*q,.15,c.z+Math.sin(a)*q)}
+ const from=own.mirror.position.clone().addScaledVector(d,34).add(new T.Vector3((Math.random()-.5)*6,24,(Math.random()-.5)*6)),q=chem?{...e,elem:'부식',res:mi?'miss':'chem'}:e;if(chem)B3.shots.glob.material.color.set(ELEM_COL.부식);
+ const f={e:q,tw:e.foe,from,to,t0:e.arrive-fly,t1:e.arrive};if(!mi)f.off=to.clone().sub(tg.mirror.position);if(e.kind==='미사일')f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,8,0));B3.FX.push(f);
+ const k=B3.sup3;if(!k||k.who!==e.who||k.t!==e.t){B3.sup3={who:e.who,t:e.t,n:0};SUP3.said(e)}if(e.kind!=='소구경'||B3.sup3.n++%2===0)SND.play('shot.'+e.kind,{pan:pan3(e.who),vol:.55,delay:Math.max(0,e.arrive-fly-e.t)/B3.speed})}
 function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const e=S.events[B3.evIdx];
  if(/^(tell|forecast|counter|stagger)$/.test(e.type)){const V=window.__v03||(window.__v03={});V[e.type+(e.who||'')]=(V[e.type+(e.who||'')]||0)+1}   // 시험용 집계
  if(e.type==='shot'){const tw=e.who==='A'?'B':'A',sh=B3.R[e.who],tg=B3.R[tw],gn=gunOf(sh,e.gun);if(gn&&gn.tips)gn.br.position.copy(gn.tips[gn.ti=((gn.ti??-1)+1)%gn.tips.length]);const mz=muzzleOf(sh,e.gun),from=mz.p;let to;
@@ -1968,6 +1975,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover'&&!far3)f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일')f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));
    if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts}}B3.FX.push(f)}
+ else if(e.type==='support')support3(e);
  else if(e.type==='ammoFx'){window.AMMO3&&AMMO3.hit(e)}
  else if(e.type==='reload'){float3(e.who,'재장전','#ff9a1f',1);reload3(B3.R[e.who],e.part,false);const g=B3.S[e.who].guns.find(x=>x.part===e.part),k=g?g.w.kind:'소구경',pn=pan3(e.who);if(k==='대구경'||k==='미사일')SND.play('reload.대구경',{pan:pn});else{SND.play('reload.소구경',{pan:pn,file:'sg_reload_out'});SND.play('reload.소구경',{pan:pn,file:'sg_reload_in',delay:Math.max(.2,(g?g.w.reload:2)/B3.speed-.4)})}}
  else if(e.type==='reloaded'){reload3(B3.R[e.who],e.part,true);const g=B3.S[e.who].guns.find(x=>x.part===e.part);if(g&&(g.w.kind==='대구경'||g.w.kind==='미사일'))SND.play('reloaded',{pan:pan3(e.who)})}
@@ -2160,7 +2168,7 @@ const mus3=r=>LASTPRE&&LASTPRE.music&&LASTPRE.music[r]||r;   // 체험판은 판
 const last3=(L,r)=>L.every(x=>x===r||x.dead);   // 그 편의 마지막 기체인지(상대는 마지막 기체일 때만 자폭 돌진)
 function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(...rsOf3(b.S,M.lastA));M.rec=rec3(b);if(LASTPRE&&LASTPRE.onRound)LASTPRE.onRound(b.S,M.lastA)}if(!M.round&&window.S2&&window.CHEM3&&!b.reel)M.ia=CHEM3.first(M);M.round++;const a=M.my[M.ia],e=M.en[M.ib];
  if(M.tac&&a.build){const T=M.tac;if(T.ammo)for(const w of a.build.weapons||[]){const k=(SIM.C.weapons[w.key]||{}).kind;if(k==='근접'||k==='화학')continue;w.ammo=T.ammo==='HE'?'고폭탄':'철갑탄'}if(T.dist)a.build.prefMul=T.dist}
- const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM&&!b.reel,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice'),last:window.S2?{A:last3(M.my,a),B:last3(M.en,e)}:undefined});applyHp(S.A,a.hp);applyHp(S.B,e.hp);if(e.melt){Object.assign(S.B.armor,e.melt.armor);S.B.corr=e.melt.corr}b.S=S;
+ const S=SIM.create(a.build,e.build,undefined,{map:b.mapKey,ult:!window.AIM,aim:!!window.AIM&&!b.reel,aimKit:LASTPRE&&LASTPRE.aimKit||undefined,quick:b3dEl.classList.contains('slice'),last:window.S2?{A:last3(M.my,a),B:last3(M.en,e)}:undefined,support:window.SUP3?{A:SUP3.pick(M.my),B:SUP3.pick(M.en)}:undefined});applyHp(S.A,a.hp);applyHp(S.B,e.hp);if(e.melt){Object.assign(S.B.armor,e.melt.armor);S.B.corr=e.melt.corr}b.S=S;
  for(const c of S.covers)if(M.coverHp[c.id]!=null)c.hp=M.coverHp[c.id];   // 부서진 엄폐물은 경기 끝까지 그대로
  b.evIdx=0;b.acc=0;b.FX=[];STK=[];b.stop=0;b.hc=null;b.slow=1;
  for(const g of b.covers||[]){b.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose())}b.covers=b.map?[]:S.covers.map(c=>{const g=makeCover3(c);b.scene.add(g);updCover3(g);return g});if(b.map)mapCovers3();
