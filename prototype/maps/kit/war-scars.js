@@ -26,7 +26,8 @@ const WORDS = ['식당', '약국', '세탁', '분식', '철물', '다방', '전�
 function signCanvas() { if (SIGNS) return SIGNS; const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; WORDS.forEach((t, i) => { const x = (i % 4) * 128, y = i < 4 ? 0 : 128, [a, b] = TINT[i % 4]; g.fillStyle = b; g.fillRect(x, y, 128, 128); g.strokeStyle = a; g.lineWidth = 5; g.strokeRect(x + 7, y + 34, 114, 60); g.fillStyle = a; g.shadowColor = a; g.shadowBlur = 12; g.font = `bold ${t.length > 2 ? 34 : 46}px sans-serif`; g.fillText(t, x + 64, y + 65); g.shadowBlur = 0; }); return SIGNS = cv; }
 
 const FV = `attribute vec4 iP, iS; uniform float t; varying vec2 u; varying vec4 vK; varying float vD, vL;
-void main() {  vL = 0.;            // iP = 자리(m)+위상, iS = 크기, 높이, 종류(0 불 1 연기 2 불빛 3 불똥), 차례
+void main() {  vL = 0.; if (cameraPosition.y < 0. && iS.z > .5 && iS.z < 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; }   // 젖은 바닥 거울에는 연기를 안 그림(불과 불빛만)
+            // iP = 자리(m)+위상, iS = 크기, 높이, 종류(0 불 1 연기 2 불빛 3 불똥), 차례
   u = position.xy; float k = length(modelMatrix[0].xyz), s = iS.x, a = 1.0; vec3 p = iP.xyz; vec2 q = vec2(u.x, u.y);
   if (iS.z < .5) { q = vec2(u.x * s, (u.y + .5) * s * (1.35 + .25 * sin(t * 7. + iP.w * 9.))); }
   else if (iS.z < 1.5) { float l = fract(t * (.5 + .35 * iP.w) / (.8 + iS.y * .18) + iS.w), w = s * (1. + l * 3.4); p.y += l * iS.y; p.x += l * l * iS.y * .42 + sin(iS.w * 21. + t * .3) * s * .25; q *= w; vL = pow(1. - l, 5.); a = smoothstep(0., .1, l) * pow(1. - l, .9); }
@@ -35,8 +36,12 @@ void main() {  vL = 0.;            // iP = 자리(m)+위상, iS = 크기, 높이
   vec4 w = modelMatrix * vec4(p, 1.); vec3 f = cameraPosition - w.xyz; vD = length(f) / k; vec3 r = normalize(cross(vec3(0., 1., 0.), f)), up = iS.z < .5 ? vec3(0., 1., 0.) : normalize(cross(f, r));
   if (iS.z > .5 && iS.z < 1.5) a *= smoothstep(12., 30., vD);           // 카메라 코앞의 연기는 비움
   w.xyz += (r * q.x + up * q.y) * k; vK = vec4(iS.z, a, iP.w, iS.w); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const FF = `uniform float t; uniform vec3 fogC; varying vec2 u; varying vec4 vK; varying float vD, vL;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+// 연기 무늬: 화면 점마다 계산하던 잡음을 그림 한 장(64칸이 되풀이됨)으로 미리 구워 읽기만 함. 겹친 연기가 화면을 채울 때 가벼움
+function noiseTex(THREE) { const N = 256, C = 64, d = new Uint8Array(N * N * 4), v = new Float32Array(C * C); let sd = 77; for (let i = 0; i < C * C; i++) { sd = (sd * 1664525 + 1013904223) >>> 0; v[i] = sd / 4294967296; }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x * C / N, Y = y * C / N, i = Math.floor(X), j = Math.floor(Y); let f = X - i, g = Y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = (p, q) => v[(q % C) * C + p % C], k = (a(i, j) * (1 - f) + a(i + 1, j) * f) * (1 - g) + (a(i, j + 1) * (1 - f) + a(i + 1, j + 1) * f) * g; d.fill(Math.round(k * 255), (y * N + x) * 4, (y * N + x) * 4 + 4); }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+const FF = `uniform float t; uniform vec3 fogC; uniform sampler2D nz; varying vec2 u; varying vec4 vK; varying float vD, vL;
+float n(vec2 p) { return texture2D(nz, p * .015625).r; }
 void main() { vec3 c; float a, add = 0.; float haze = clamp((vD - 70.) / 260., 0., .75);
   if (vK.x < .5) { float y = u.y + .5, s = n(vec2(u.x * 5. + vK.z * 40., y * 3.2 - t * 2.6)) * .65 + n(vec2(u.x * 11. + vK.z * 9., y * 7. - t * 4.6)) * .35, e = (1. - y) * (1. - pow(abs(u.x) * 2., 1.6)) * 1.25 + (s - .5) * .85 * (.35 + y); if (e < .27) discard;
     c = e > .8 ? vec3(1., .86, .46) : e > .52 ? vec3(1., .5, .12) : vec3(.72, .15, .03); a = 1.; add = .35; }   // 불: 도트 그림체에 맞게 세 단으로 끊음
@@ -104,13 +109,13 @@ export function makeWarScars(THREE, K, WC, o) {
 
   const solidM = WC.wallM.clone(); solidM.userData = { wet: 1 }; o.hide(solidM); solidM.userData.cut = 1; const solid = G.mesh(solidM); group.add(solid);
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(DP, 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(DU, 2)); dg.setAttribute('color', new THREE.Float32BufferAttribute(DC, 3)); dg.setIndex(DI);
-  const dt = new THREE.CanvasTexture(groundCanvas()); dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 8; const dm = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ map: dt, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); dm.renderOrder = 1; dm.name = 'markScar'; group.add(dm);
+  const dt = new THREE.CanvasTexture(groundCanvas()); dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 8; const dm = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ map: dt, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); dm.renderOrder = 1; dm.name = 'markScar'; dm.userData.noMirror = true; group.add(dm);
   const st = new THREE.CanvasTexture(signCanvas()); st.colorSpace = THREE.SRGBColorSpace; const T = { value: 0 }, sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(SG.P, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(SG.U, 2)); sg.setAttribute('ph', new THREE.Float32BufferAttribute(SG.H, 1)); sg.setIndex(SG.I);
   // ph = 0 이면 꺼진 간판, 아니면 제각각 끊기듯 깜빡임
   const signs = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: { map: { value: st }, t: T }, vertexShader: 'attribute float ph; uniform float t; varying vec2 u; varying float k; void main() { u = uv; float a = sin(t * 2.3 + ph * 40.) + sin(t * 5.1 + ph * 90.), b = step(.5, fract(t * 9. + ph * 13.)); k = ph <= 0. ? .13 : a > .2 ? 1. : a > -.5 ? mix(.2, .9, b) : .16; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; varying float k; void main() { gl_FragColor = vec4(texture2D(map, u).rgb * k, 1.);\n#include <colorspace_fragment>\n}' })); group.add(signs);
   FX.sort((a, b) => a[2] - b[2]); const fg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1), order = [2, 1, 0, 3]; FX.sort((a, b) => order.indexOf(a[6]) - order.indexOf(b[6])); fg.index = pl.index; fg.setAttribute('position', pl.attributes.position);
   fg.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(FX.flatMap(f => f.slice(0, 4))), 4)); fg.setAttribute('iS', new THREE.InstancedBufferAttribute(new Float32Array(FX.flatMap(f => f.slice(4))), 4)); fg.instanceCount = FX.length;
-  const fx = new THREE.Mesh(fg, new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: FF, uniforms: { t: T, fogC: { value: new THREE.Color(o.fog ?? 0x141c2a) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); fx.renderOrder = 3; fx.name = 'scarFx'; group.add(fx);
+  const fx = new THREE.Mesh(fg, new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: FF, uniforms: { t: T, nz: { value: noiseTex(THREE) }, fogC: { value: new THREE.Color(o.fog ?? 0x141c2a) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); fx.renderOrder = 3; fx.name = 'scarFx'; group.add(fx);
   for (const m of [solid, dm, signs, fx]) { m.frustumCulled = false; m.userData.keep = true; }
 
   // 건물이 2단계 넘게 부서지면 거기 매달린 간판을 접음(0.3초마다 확인)
