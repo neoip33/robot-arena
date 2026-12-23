@@ -8,6 +8,7 @@ import { makeKit } from '../kit/map-kit.js';
 import { makeOccupation, MEND } from '../kit/occupation.js';
 import { makeStreetKit } from '../kit/street-kit.js';
 import { makeWarCity } from '../kit/war-city.js';
+import { makeWarScars, roughen } from '../kit/war-scars.js';
 import { widePlan, streetPlan } from './city-plan.js';
 
 export async function buildSeoulReal(THREE, opt = {}) {
@@ -462,7 +463,11 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const covDefs = layout.covers.filter(c => c.fields.includes(FK));
   const covLayout = { ...layout, covers: covDefs };
   if (WC) for (const k in builders) { const f = builders[k]; if (k !== 'shop') builders[k] = (g, c, st, rr) => { f(g, c, st, rr); WC.paint(g, { k: 1.1, soot: st * .3 + (k === 'car' || k === 'van' || k === 'truck' ? .35 : 0), seed: c.id.length + st }); }; }
+  if (WIDE && WIDE.city) roughen(WIDE.covers);
   const covers = K.makeCovers(groups.covers, covLayout, builders, opt.seed ?? 31);
+  // 전쟁 흔적(넓은 전장): 길 위 잔해·밟힌 차·끊긴 전선·깜빡이는 간판·잔불 (kit/war-scars.js)
+  const scars = WIDE && WIDE.city ? makeWarScars(THREE, K, WC, { seed: VR.seed, zt: WIDE.field.st[1], shops: WIDE.covers, block: covDefs.filter(c => c.type !== 'shop'), hide: addHide, stage: id => covers[id] ? covers[id].stage : 0 }) : null;
+  if (scars) { scars.group.position.x = FS; shift.add(scars.group); beamTicks.push(scars.tick); }
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
   // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
   const ownMat = new Map(), own = g => g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || o.material.userData.own) return; let m = ownMat.get(o.material.uuid);
@@ -538,7 +543,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const lightTint = !WX.env ? null : (() => { const base = { key: [0xa0b4ec, 1.25], fill: [0xffa860, .42], amb: [0x30406a, .95] }, out = {}; for (const k in base) { const a = new THREE.Color(env.lighting[k].c), b = new THREE.Color(base[k][0]); out[k] = ['r', 'g', 'b'].map(c => Math.min(1.7, Math.max(.5, Math.sqrt(a[c] * env.lighting[k].i / (b[c] * base[k][1]))))); } return out; })();
   let beamT = 0;
   const tick = dt => { waveTex.offset.x += dt * .01; sky.tick(dt); if (beamTicks.length) { beamT += dt; for (const f of beamTicks) f(beamT); } if (rainU) rainU.t.value = (rainU.t.value + dt) % 1000; };
-  const setQuality = q => { BD.visible = q !== '낮음'; D.visible = q !== '낮음'; };
+  const setQuality = q => { BD.visible = q !== '낮음'; D.visible = q !== '낮음'; if (scars) scars.setQuality(q); };
   // 게임 판정용: 전장 좌표(원점 = 전장 가운데 바닥, x = 청계천 따라 동쪽, z = 남쪽)
   const hw = FIELD.w / 2, hh = FIELD.h / 2, near = ([x, z], m) => Math.abs(x) < hw + m && Math.abs(z) < hh + m;
   const chanF = data.channel.map(p => p[0].map(toField));
