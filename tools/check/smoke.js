@@ -451,7 +451,7 @@ async function aimFlow(page, errs, tag) {
     const z = RA.SIM.create(b.M.my[0].build, b.M.en[0].build, undefined, { map: b.mapKey }); for (const w of ['A', 'B']) { S[w].x = z[w].x; S[w].y = z[w].y; }   // 등장 장면은 늘 출발 자리에서 나오므로 그 자리에서 잼(싸우던 자리에서 재면 판마다 달라짐)
     b.Q = [{ k: 'entry', w: 'B', sit: 'round_start' }, { k: 'round' }]; b.cine = go({ k: 'entry', w: 'A', sit: 'round_start' });
     const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
-    if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss|spot/.test(seen.B.board)) return '적 콘티가 안 나옴';
+    if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss|titan|spot/.test(seen.B.board)) return '적 콘티가 안 나옴';
     for (const w of ['A', 'B']) if (seen[w].score < 7) return `${w} 카메라 앞이 막힘(${seen[w].score})`;
     const back = await wait(() => gone() || b.cine || !document.getElementById('entry3') && Math.abs(b.cam.fov - b.fov0) < .1 && ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; }));
     return back ? '' : '끝난 뒤 두 기체가 한 화면에 안 들어오거나 화각·이름표가 안 돌아옴';
