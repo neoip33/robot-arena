@@ -41,15 +41,15 @@ export async function loadParts() {
     const neck = new T.Group(); neck.position.copy(V(bs.neck_socket.p)).add(body.position); torso.add(neck);
     const head = inst(H); head.scale.setScalar(HEAD_K); mate(head, BY[r.head].sockets.neck_mount, { p: new T.Vector3(), n: up }, true); neck.add(head);
     // 인간형 바디: 어깨에 팔을 달고, 그 자리의 무기는 아래팔 받침에(철퇴처럼 자기 팔이 달린 무기는 어깨에 바로)
-    const arms = [], pose = { a: .34, p: -.12 };
+    const arms = [], pose = { a: -.2, p: -.45 };   // body-arm.js의 늘어뜨린 자세
     if (armSrc) for (const [k, sd] of [[0, -1], [1, 1]]) {
       const s = bs[WEAPON_SLOTS[k]], i = r.weps.findIndex((w, i) => (w.slot ?? i) === k); if (!s || i >= 0 && ownArm(BY[r.weps[i].name])) continue;
-      const A = BodyArm.bind(inst(armSrc), V(s.p).add(body.position), sd, 1); if (!A) continue; A.set(pose.a, pose.p, 0); torso.add(A.g); arms[k] = A;
+      const A = BodyArm.bind(inst(armSrc), V(s.p).add(body.position), sd, 1); if (!A) continue; A.set(pose.a, pose.p, .22 * sd); torso.add(A.g); arms[k] = A;
     }
     r.weps.forEach((w, i) => {
       const g = inst(Ws[i]), pv = new T.Group(), n = i >= 4 ? null : WEAPON_SLOTS[(w.slot ?? i) % 4], s = bs[n] || bs[WEAPON_SLOTS[i % 2]], m = BY[w.name].sockets.mount_point;
       const p = w.at && w.at.p ? V(w.at.p) : V(s.p).add(body.position), arm = !w.at && arms[w.slot ?? i], sn = w.at && w.at.n ? V(w.at.n).normalize() : V(s.n);
-      pv.position.copy(p); if (w.at && w.at.rot) pv.rotation.y = w.at.rot; if (V(m.n).dot(sn) > 0) g.scale.x = -1; mate(g, m, { p: new T.Vector3(), n: sn }, true); pv.add(g); if (arm) { arm.gun = { g: pv }; arm.set(pose.a, pose.p, 0); } torso.add(pv);
+      pv.position.copy(p); if (w.at && w.at.rot) pv.rotation.y = w.at.rot; if (V(m.n).dot(sn) > 0) g.scale.x = -1; mate(g, m, { p: new T.Vector3(), n: sn }, true); pv.add(g); if (arm) { arm.gun = { g: pv }; arm.set(pose.a, pose.p, .22 * arm.sd); } torso.add(pv);
     });
     root.updateMatrixWorld(true); const box = new T.Box3().setFromObject(root); root.children.forEach(c => { c.position.y -= box.min.y; }); box.translate(new T.Vector3(0, -box.min.y, 0));
     return { root, torso, neck, legs, box, ty: torso.position.y };

@@ -1326,6 +1326,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   G.g.updateMatrixWorld(true);const mz=saved.muzzle,tip=gn.g.worldToLocal(G.g.localToWorld(mz?V3(mz.p):new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z)));/* 포구: 찍어 둔 좌표가 있으면 그대로 */gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0;
   gn.mace=window.MaceArm&&window.S2?MaceArm.bind(G.g)||BreakerArm.bind(G.g):null;   // 공성 철퇴: 관절 팔이 있는 모델만 잡힘
   gn.tips=saved.muzzles?saved.muzzles.map(m=>gn.g.worldToLocal(G.g.localToWorld(V3(m.p))).add(new T.Vector3(0,0,-.8))):null});   // 발사구가 여럿이면 쏠 때마다 돌아가며
+ if(R.arms)R.arms.forEach(A=>A&&BodyArm.hang(A));   // 가만히 설 때는 팔을 늘어뜨림(전투에서는 BodyArm.tick이 자세를 잡음)
  R.slotK=kb;R.slotAt=BS?SK.WEAPON_SLOTS.map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
  slotUse3(R,null);
  R.root.updateMatrixWorld(true);R.slotCache={};
