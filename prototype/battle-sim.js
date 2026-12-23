@@ -60,11 +60,12 @@ const C = {
   aim: {
     ammo: { ap: { name: '철갑·경심', max: 3, cool: 5, desc: '두꺼운 정면 장갑을 뚫음. 기관포 경심은 가까울수록 강함' },
       he: { name: '고폭', max: 2, cool: 8, desc: '얇은 무기·다리를 폭압으로 떼어 냄. 두꺼운 장갑엔 안 들음' },
-      emp: { name: '전기', max: 1, cool: 12, desc: '장갑을 안 뚫고 머리·센서를 바로 마비(4초)' },
-      acid: { name: '부식', max: 2, cool: 6, desc: '맞은 부위 장갑을 깎음(경기 끝까지). 다음 철갑이 뚫리게' },
-      fire: { name: '소이', max: 2, cool: 8, desc: '불붙여 발사 -20%, 재장전 1.3배 느림, 바디 초당 2%' } },
-    order: ['ap', 'he', 'emp', 'acid', 'fire'],
-    phys: { chem: { acid: { mm: 70, dmg: .6 }, fire: { burn: 5, dmg: .6 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2, fail: .1 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
+      emp: { name: '전도 연무', max: 1, cool: 12, desc: '전기가 통하는 안개로 관제 모듈을 바로 마비(4초). 화학 무기 전용' },
+      acid: { name: '부식액', max: 2, cool: 6, desc: '맞은 부위 장갑을 깎음(경기 끝까지). 다음 철갑이 뚫리게. 화학 무기 전용' },
+      fire: { name: '소이액', max: 2, cool: 8, desc: '불붙여 발사 -20%, 재장전 1.3배 느림, 바디 초당 2%. 화학 무기 전용' },
+      slow: { name: '점착액', max: 2, cool: 8, desc: '다리에 엉겨 붙어 이동 -40%(4초, 빙결 감속과 같은 계산). 화학 무기 전용' } },
+    order: ['ap', 'he', 'acid', 'fire', 'emp', 'slow'],   // 윤호 2026-12-23 16:48 "특수탄은 약점에서 쏠 수 없게, 쓰고 싶으면 무기 칸에 하나라도 넣어라": 포(소구경·대구경·미사일)는 철갑·고폭, 화학 무기는 부식·소이·전도 연무·점착 네 가지(aimGunFor)
+    phys: { chem: { acid: { mm: 70, dmg: .6 }, fire: { burn: 6, dmg: .6 }, emp: { stun: 1, dmg: .3, off: .25 }, slow: { dur: 4, dmg: .3 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2, fail: .1 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
       big: { ap: { near: 166, far: 118, dmg: 3, fail: .05 }, he: { pen: 18, dmg: 3.4, fail: .1, splash: .35 }, emp: { stun: 1, dmg: .2, off: .25 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
     smash: { t: 3.2, dmg: 1 },
     boss: { p: { 1: .15, 3: .3, 5: .45 }, cool: 6, guard: { cut: .25 }, shift: { at: .5, by: .35 }, k: { 이족: ['dodge', 'shift', 'guard'], 다른: ['guard', 'shift'] } }, burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 6, burnReload: 1.3,   // 마지막 기체의 대응(윤호 2026-12-22 "약점 공격을 무력화·다른 리듬으로 카운터·회피, 마지막 1대가 그 역할"): 원이 뜰 때 판단 단계별 확률 p로 하나를 골라 바로 알림(bossRead). guard=맞아도 피해 ×cut·치명 없음(근접 무기로 치면 깨지고 경직), shift=고리가 반쯤 줄었을 때 by초 늦춰짐, dodge=PERFECT가 아니면 옆으로 대시해 빗나감(이족만)
@@ -852,8 +853,9 @@ function addField(key, col, spawn, rule) {
 }
 
 /* ── 새 조작: 부위·탄종 골라 쏘기(create opt.aim). 개발 2팀 화면과 맞춘 이름: aimOpen/aimClose 이벤트, aimAmmo, aimShot, aimPreview, ammoFx ── */
-const AIM_K = { pierce: 'ap', bounce: 'ap', blast: 'he', shock: 'emp', melt: 'acid', heat: 'fire' };
-function aimGunFor(bot, k) { const al = bot.guns.filter(g => bot.hp[g.part] > 0), f = q => al.find(g => q.includes(g.w.kind)); if (k === 'acid' || k === 'fire') return f(['화학']) || f(['대구경', '소구경', '미사일']); return f(['대구경', '소구경', '미사일']) || (k === 'ap' ? f(['근접']) : null) || null; }
+const AIM_K = { pierce: 'ap', bounce: 'ap', blast: 'he', shock: 'emp', melt: 'acid', heat: 'fire', stick: 'slow' };
+const CHEM_K = ['acid', 'fire', 'emp', 'slow'];   // 화학 무기만 쏘는 탄
+function aimGunFor(bot, k) { const al = bot.guns.filter(g => bot.hp[g.part] > 0), f = q => al.find(g => q.includes(g.w.kind)); if (CHEM_K.includes(k)) return f(['화학']) || null; return f(['대구경', '소구경', '미사일']) || (k === 'ap' ? f(['근접']) : null) || null; }
 function aimGun(bot, k) { if (k) return aimGunFor(bot, k); return bot.guns.find(g => bot.hp[g.part] > 0) || null; }   // 미사일은 대구경 표(big)로 한 발
 function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
   const P = C.aim.phys[w.kind === '소구경' ? 'small' : w.kind === '화학' ? 'chem' : 'big'][AM.ammo], R = S.R, st = a.st.aim || (a.st.aim = { n: 0, by: {}, bounce: 0, detach: 0, stun: 0 });
@@ -871,6 +873,7 @@ function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
     if (AM.ammo === 'emp') { if (b.hp.head > 0) { b.empG = (b.empG || 0) + P.stun * (part === 'head' ? 1 : P.off ?? 1); if (b.empG >= .999) { b.empG = 0; b.t.head = C.headStun.dur; st.stun++; ev.fx = 'shock'; ev.fxDur = C.headStun.dur; S.events.push({ t: S.time, type: 'weak', who: bw, part: 'head', txt: '전기 마비' }); } } }
     else if (AM.ammo === 'acid') { const cut = Math.min(b.armor[part], P.mm); b.armor[part] -= cut; ev.fx = 'melt'; ev.fxVal = Math.round(cut * 10) / 10; }
     else if (AM.ammo === 'fire') { b.t.burn = Math.min(C.aim.burnMax, (b.t.burn || 0) + P.burn); ev.fx = 'heat'; ev.fxDur = +b.t.burn.toFixed(1); }
+    else if (AM.ammo === 'slow') { b.t.ice = Math.min(C.aim.burnMax, (b.t.ice || 0) + P.dur); ev.fx = 'stick'; ev.fxDur = +b.t.ice.toFixed(1); }
   }
   if (AM.crit && AM.grade === 'perfect') { mul *= C.aim.target.crit.dmg; ev.crit = true; }
   if (AM.guard) { mul *= C.aim.boss.guard.cut; gauge = 0; ev.guard = true; }   // 방어 태세에 막힘   // 치명 약점(고리가 빠른 원)은 고리가 겹친 순간(PERFECT)에 맞혀야 피해가 붙음(개발 2팀)
@@ -884,10 +887,10 @@ function aimOpenT(S, who, part, why, act, until) { const A = aimInit(S, who), fw
   if (A.T.length >= T.open || A.T.some(t => t.part === part)) return null;
   const CR = C.aim.target.crit, crit = why === 'open' && !GUN_PARTS.includes(part) && S.R() < CR.p;   // 치명 약점: 무기 아닌 부위에 확률 p로, 고리가 lead배 빨리 줄고 맞히면 피해 dmg배(윤호 2026-12-22 "빠른 원은 치명적 약점")
   if (crit) { const now = S.time; act = now + (act - now) * CR.lead; until = act + (until - act) * CR.lead; }
-  const t = { id: ++S.aimN, who, foe: fw, part, why, lead: +(act - S.time).toFixed(3), act, win: T.win * (crit ? CR.win : 1), until, crit };
+  const t = { id: ++S.aimN, who, foe: fw, part, why, forced: why === 'guide' || undefined, lead: +(act - S.time).toFixed(3), act, win: T.win * (crit ? CR.win : 1), until, crit };
   A.last = S.time; A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t });
   const BS = C.aim.boss, df = S[fw];   // 마지막 기체의 대응: 원이 뜨는 순간 무엇을 할지 보여 줌(눈 불빛·자세 = 화면, 이벤트 bossRead)
-  if (fw === 'B' && S.last && S.last[fw] && !df.dead && S.time - (df.bossT ?? -99) >= BS.cool && S.R() < (BS.p[gradeOf(df)] || 0)) { const ks = BS.k[df.b.legs === '이족' ? '이족' : '다른']; t.resp = ks[Math.floor(S.R() * ks.length)]; df.bossT = S.time;
+  if (why !== 'guide' && fw === 'B' && S.last && S.last[fw] && !df.dead && S.time - (df.bossT ?? -99) >= BS.cool && S.R() < (BS.p[gradeOf(df)] || 0)) { const ks = BS.k[df.b.legs === '이족' ? '이족' : '다른']; t.resp = ks[Math.floor(S.R() * ks.length)]; df.bossT = S.time;
     S.events.push({ t: S.time, type: 'bossRead', who: fw, id: t.id, k: t.resp });
     if (t.resp === 'guard') { df.guard = { id: t.id, until: t.until + C.aim.target.keep }; S.events.push({ t: S.time, type: 'bossGuard', who: fw, id: t.id, dur: +(df.guard.until - S.time).toFixed(2) }); } }
   return t; }
@@ -910,6 +913,7 @@ function aimStep(S, who, dt) {
   const rest = A.last != null && S.time - A.last < T.gap;   // 원이 너무 자주 뜨지 않게: 앞 원이 뜬 뒤 gap초는 쉼(예비 동작 원도 포함)
   if (!rest && op.pat.ph === 'tell' && op.pat.t <= T.lead && op.pat.t >= T.lead * .7 && !op.pat.countered && !A.T.some(t => t.why === 'tell')) { let p = chancePart(op, op.pat.kind); if (GUN_PARTS.includes(p) && S.R() >= T.weaponTell) p = nonGun(S, op); const act = S.time + op.pat.t; aimOpenT(S, who, p, 'tell', act, act + T.keep); }
   A.next -= dt;
+  if (who === 'A' && S.aimNext && !A.T.length) { const p = S.aimNext; S.aimNext = null; aimOpenT(S, who, p, 'guide', S.time + T.lead, S.time + T.lead + T.keep); return; }   // 맛보기 원(개발 2팀): 간격 없이 바로, 치명·상대 대응 없음, aimOpen forced:true
   if (!rest && A.next <= 0 && S.time - (A.last ?? -99) >= T.gap) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
     const p = nonGun(S, op);   // 평소 원은 하체·관제 모듈·바디만. 무기 원은 상대가 발사 준비·재장전할 때 weaponTell 확률로만(윤호 2026-12-22 "무기 약점만 공략하면 기체 하나로 다 깸")
     aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }
@@ -941,12 +945,13 @@ function aimPreview(S, who, part, k) {   // 화면 미리 보기(확률 없이 �
   const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me, k); if (!g) return null; if (g.w.kind === '근접') return { res: 'pen', pen: g.w.pen[0], armor: Math.round(op.armor[part] || 0), dmg: Math.round(g.w.dmg * C.v03.pat.rushDmg) };
   const P = C.aim.phys[g.w.kind === '소구경' ? 'small' : g.w.kind === '화학' ? 'chem' : 'big'][k], d = dist(me, op), armor = Math.round(op.armor[part] || 0), n = C.aim.burst[g.w.kind] || 1;
   if (k === 'ap' || k === 'he') { const pen = Math.round(k === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / g.w.range) : P.pen), ok = pen >= armor; return { res: ok ? 'pen' : 'bounce', pen, armor, dmg: Math.round(g.w.dmg * (ok ? P.dmg : P.fail) * n), side: sideOf(op, me, part), chance: penChance(pen, armor * C.side[sideOf(op, me, part)].armor, k === 'ap') }; }
-  return { res: k === 'emp' ? 'shock' : k === 'acid' ? 'melt' : 'heat', pen: 0, armor, dmg: Math.round(g.w.dmg * P.dmg * n), val: k === 'acid' ? P.mm * n : k === 'fire' ? Math.min(C.aim.burnMax, P.burn * n) : P.stun * n };
+  return { res: k === 'emp' ? 'shock' : k === 'acid' ? 'melt' : k === 'slow' ? 'stick' : 'heat', pen: 0, armor, dmg: Math.round(g.w.dmg * P.dmg * n), val: k === 'acid' ? P.mm * n : k === 'fire' ? Math.min(C.aim.burnMax, P.burn * n) : k === 'slow' ? Math.min(C.aim.burnMax, P.dur * n) : P.stun * n };
 }
 function aimPick(S, who, part) {   // AI가 고르는 탄: 머리=전기, 얇은 부위=고폭, 뚫리면 철갑, 안 뚫리면 부식, 그 밖엔 소이
   const L = aimAmmo(S, who).filter(x => x.ok).map(x => x.k), op = S[who === 'A' ? 'B' : 'A'], pv = k => aimPreview(S, who, part, k);
   if (part === 'head' && op.hp.head > 0 && op.t.head <= 0 && L.includes('emp')) return 'emp';
-  if (part !== 'head' && L.includes('acid') && op.armor[part] > 90 && S[who].guns.some(g => g.w.kind === '화학' && S[who].hp[g.part] > 0)) return 'acid';
+  if (part === 'legs' && op.hp.legs > 0 && !(op.t.ice > 0) && L.includes('slow')) return 'slow';
+  if (part !== 'head' && L.includes('acid') && op.armor[part] > 90 && L.includes('ap') && pv('ap').res !== 'pen') return 'acid';
   if (part !== 'body' && L.includes('he') && pv('he').res === 'pen') return 'he';
   if (L.includes('ap') && pv('ap').res === 'pen') return 'ap';
   if (L.includes('acid') && part === 'body') return 'acid';

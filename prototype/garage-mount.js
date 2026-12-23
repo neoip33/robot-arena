@@ -51,7 +51,7 @@ export function mountUI(X) {
     say.textContent = TIP(); box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
   }
   const TIP = () => held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
-  const short = n => n.replace(/ (대구경 포|기관포|분사포|미사일)$/, '');
+  const short = n => n.replace(/ (대구경 포|기관포|화학 분사기|분사포|미사일)$/, '');
   function drop(quiet) { if (!held) return; release(true); cur = null; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
   const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on ? '집었어요. 빛나는 자리를 고르세요' : s.dataset.t; });
   function target(o) { if (aim === o) return; aim = o; for (const q of B) q.b.classList.toggle('t', q === o); if (held && held.move == null) X.aimed(o ? { p: held.p, k: o.k } : null); if (o && held.p.part === 'weapon') X.snd('ui.hover'); }

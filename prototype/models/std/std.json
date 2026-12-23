@@ -644,7 +644,7 @@
   },
   {
    "id": "std-acid",
-   "name": "부식 분사포",
+   "name": "바이퍼 화학 분사기",
    "part": "weapon",
    "type": "부식",
    "family": "화학",

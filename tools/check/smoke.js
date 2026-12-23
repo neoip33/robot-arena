@@ -338,7 +338,7 @@ async function slice2(page, errs, tag) {
   // 장착 방식(garage-mount.js): 무기 카드를 누르면 자리 네 곳이 뜨고, 빈 등 자리를 누르면 그 자리에 하나 더 붙어야 함
   await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }).catch(() => {});
   const mt = await page.evaluate(async () => {
-    const d = __blueprint.get(), n = d.weapons.length, w = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll('#gPT button')[3].click(); await w(100); [...document.querySelectorAll('#gList .g-pc')].find(c => /부식 분사포/.test(c.textContent)).click(); await w(300);
+    const d = __blueprint.get(), n = d.weapons.length, w = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll('#gPT button')[3].click(); await w(100); [...document.querySelectorAll('#gList .g-pc')].find(c => /바이퍼 화학 분사기/.test(c.textContent)).click(); await w(300);
     const B = [...document.querySelectorAll('#gSlots button')]; if (B.length !== 4) return '자리가 네 곳이 아님(' + B.length + ')'; B.find(b => b.dataset.slot === '2').click();
     for (let i = 0; i < 200 && __blueprint.get().weapons.length === n; i++) await w(100); const r = __blueprint.get().weapons; __blueprint.set(d); return r.length === n + 1 && r[n].slot === 2 ? '' : '등 오른쪽 자리에 안 붙음 ' + JSON.stringify(r.map(x => x.slot)); });
   if (mt) { errs.push('2탄 장착: ' + mt); return; }
