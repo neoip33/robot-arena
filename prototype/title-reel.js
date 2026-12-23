@@ -12,6 +12,7 @@
   const CFG = {
     len: { land: 3.5, hold: .9, over: 2.6, fall: 2.8, run: 2.7, eyes: 3, boss: 4.6, gap: .5 },   // 초
     fade: { in: .45, cut: .28, end: .8 },
+    warm: 24,   // 뜨기 전에 어둠 속에서 나눠 준비하는 장 수
     shift: { wide: .15, tall: .27 },      // 제목 글자를 피해 기체를 오른쪽(PC)·위(폰)로 밀어 두는 몫
     slow: { fps: 22, after: 1.5, span: 3, days: 7 } };   // 뜬 뒤 after초부터 span초 동안 재서 fps보다 느리면 그림으로 돌아가고 며칠 동안 다시 시도하지 않음
   const QS = new URLSearchParams(location.search), FORCE = QS.get('reel'), KEY = 'robotArena.reelSlow', el = id => document.getElementById(id);
@@ -34,17 +35,17 @@
     try { if (Date.now() < +localStorage.getItem(KEY)) return false; } catch (e) {} return true;
   }
   /* 제목이 떠 있고 부품이 준비된 뒤 garage.js가 부름. o = { map, variant, make } (make는 내 1호, 적 보통 기체, 어둑시니를 돌려줌) */
-  async function ready(o) {
+  async function ready(o) { let foe = null;
     if (on || !able() || !document.body.classList.contains('titleOn')) return; const my = ++token, dead = () => my !== token; style();
     const d = el('b3d'); d.classList.add('reel'); d.inert = true; hush(); hush.by = 1;
-    try { await kit.open({ map: o.map, variant: o.variant, slice: true, reel: true, dead, make: o.make }); } catch (e) { console.warn('예고편을 열지 못함', e); }
+    try { await kit.open({ map: o.map, variant: o.variant, slice: true, reel: true, dead, make: o.make, prep: () => { foe = kit.foe(1); } }); } catch (e) { console.warn('예고편을 열지 못함', e); }
     hush.by = 0; const b = kit.B(); if (dead()) return; if (!b || !b.reel) { shut(); return; }
     let F = el('reelF'); if (!F) { F = document.createElement('div'); F.id = 'reelF'; el('b3stage').appendChild(F); }
-    on = { b, F, i: -1, t: 0, T: 0, n: 0, loop: 0, S0: b.S, R0: b.R.B, foe: null, shade: 1, ft: [], last: performance.now(), p: {} }; b.Q = []; b.cine = null; on.foe = kit.foe(1);
+    on = { b, F, i: -1, t: 0, T: 0, n: 0, loop: 0, S0: b.S, R0: b.R.B, foe: null, shade: 1, ft: [], last: performance.now(), p: {} }; b.Q = []; b.cine = null; on.foe = foe; veil(on);
   }
   function shut() { const d = el('b3d'); d.classList.remove('reel'); d.style.opacity = ''; d.inert = false; unhush(); }
   function stop() {
-    token++; const live = !!(on && kit.B() === on.b); on = null; if (kit && live) { const S = window.SND; kit.close(); }
+    token++; const live = !!(on && kit.B() === on.b); if (on) unveil(on, 1); on = null; if (kit && live) { const S = window.SND; kit.close(); }
     const F = el('reelF'); if (F) F.remove(); if (hush.keep || el('b3d').classList.contains('reel')) shut();
   }
 
@@ -83,17 +84,23 @@
   }
   /* free 장면(넓은 길 한가운데)은 카메라를 자동으로 당기는 장치를 끔. 켜 두면 엄폐물이 걸릴 때마다 어깨 너머와 앞을 오가며 튐 */
   function volley(w, k) { try { kit.fire(w, k); } catch (e) {} }
-  function go(i) { const o = on; for (const g of o.hid || []) g.visible = true; o.hid = []; el('b3d').style.opacity = 1; if (i >= LIST.length) { i = 0; o.loop++; } o.i = i; o.t = 0; o.fired = {}; o.p = {}; o.held = null; o.b.stop = 0; o.b.shake = 0; o.b.slow = 1; o.b.FX = []; o.b.hc = null; LIST[i].enter(o); }
+  function go(i) { const o = on; unveil(o, 1); for (const g of o.hid || []) g.visible = true; o.hid = []; el('b3d').style.opacity = 1; if (i >= LIST.length) { i = 0; o.loop++; } o.i = i; o.t = 0; o.fired = {}; o.p = {}; o.held = null; o.b.stop = 0; o.b.shake = 0; o.b.slow = 1; o.b.FX = []; o.b.hc = null; LIST[i].enter(o); }
 
   /* 매 화면 처음에: 장면 시계, 어둠, 느린 기기 확인. 돌려주는 값은 이번 화면의 전투 계산 배속 */
   function frame(b, dt) {
     const o = on; if (!o || o.b !== b) return 0;
-    if (o.i < 0) { if (++o.n > 6) o.T += dt; o.last = performance.now(); o.F.style.opacity = 1; el('b3d').style.opacity = cl(o.T / CFG.fade.in).toFixed(3); if (o.T >= CFG.fade.in) go(0); return 0; }   // 먼저 몇 장을 어둠 속에서 그려 재질을 준비한 뒤 멈춘 그림을 덮음
+    if (o.i < 0) { if (!unveil(o)) o.T += dt; o.last = performance.now(); o.F.style.opacity = 1; el('b3d').style.opacity = cl(o.T / CFG.fade.in).toFixed(3); if (o.T >= CFG.fade.in) go(0); return 0; }   // 먼저 몇 장을 어둠 속에서 그려 재질을 준비한 뒤 멈춘 그림을 덮음
     const L = LIST[o.i], len = L.len(); o.t += dt; o.T += dt; heal(b.S); b.hc = null; b.FL = []; b.toast = null; b.whiteT = 0;
     if (L.tick) L.tick(o, o.t, (n, q) => o.t >= q && !o.fired[n] ? (o.fired[n] = 1) : 0);
     const C = CFG.fade, last = L.end ? C.end : C.cut, k = Math.max(1 - cl(o.t / (o.i ? C.cut : C.end)), cl((o.t - len + last) / (last * .8))); o.F.style.opacity = k.toFixed(3);
     watch(o); if (on === o && o.t >= len) go(o.i + 1); return on === o ? LIST[o.i].sim : 0;
   }
+  /* 첫 장에 도시와 기체를 한꺼번에 올리면 그래픽카드가 몇 초 묶여 단추가 늦음 → 그리는 층을 비워 두었다가 어둠 속에서 한 장에 조금씩 켬. 보임·숨김은 다른 코드도 바꾸므로 안 건드림 */
+  function veil(o) { o.veil = []; o.b.scene.traverse(q => { if (q.layers.mask && (q.isMesh || q.isPoints || q.isLine || q.isSprite)) { o.veil.push([q, q.layers.mask]); q.layers.mask = 0; } }); o.step = Math.max(1, Math.ceil(o.veil.length / CFG.warm)); }
+  function unveil(o, all) { if (o.veil.length) { for (const [q, m] of o.veil.splice(0, all ? o.veil.length : o.step)) q.layers.mask = m; o.n = 0; return true; } return ++o.n <= 3; }
+  /* 어둠 속에서 준비하는 동안에는 앞 장을 그래픽카드가 다 그린 뒤에만 다음 장을 보냄(밀린 장이 쌓이면 그만큼 화면이 굳음) */
+  function wait(b) { const o = on; if (!o || o.b !== b || !o.fence) return false; const g = b.ren.getContext(); if (o.i < 0 && !g.isContextLost() && g.getSyncParameter(o.fence, g.SYNC_STATUS) !== g.SIGNALED) return true; g.deleteSync(o.fence); o.fence = null; return false; }
+  function drawn(b) { const o = on; if (!o || o.b !== b || o.i >= 0) return; const g = b.ren.getContext(); o.fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); }
   function watch(o) {
     const now = performance.now(), d = now - o.last; o.last = now; const Q = CFG.slow; if (FORCE || o.ok || o.T < Q.after || document.hidden || d > 1500) return; o.ft.push(d); if (o.T < Q.after + Q.span) return;
     const m = o.ft.sort((a, b) => a - b)[o.ft.length >> 1]; if (1000 / m >= Q.fps) { o.ok = 1; return; }
@@ -116,6 +123,6 @@
     }
     c.setViewOffset(W, H, Math.round(ox * W), Math.round(oy * H), W, H); return ov;
   }
-  window.REEL3 = { CFG, bind(k) { kit = k; }, ready, stop, jump: n => on && go(n), frame, cam, get on() { return !!on; }, state: () => on && { scene: on.i < 0 ? '' : LIST[on.i].n, t: +on.t.toFixed(2), T: +on.T.toFixed(2), loop: on.loop } };
+  window.REEL3 = { CFG, bind(k) { kit = k; }, ready, stop, jump: n => on && go(n), frame, cam, get on() { return !!on; }, wait, drawn, state: () => on && { scene: on.i < 0 ? '' : LIST[on.i].n, t: +on.t.toFixed(2), T: +on.T.toFixed(2), loop: on.loop } };
   addEventListener('keydown', e => { if (on && e.code === 'Escape') e.stopImmediatePropagation(); }, true);
 })();
