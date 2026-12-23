@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- 피탄 효과 비교 화면 (2026-12-23 윤호 "피탄시 효과 여러종류 시안뽑아볼래?")
      체험판 2탄(assembly-3d.html?slice=2)을 그대로 불러와 제목 예고편 자리에 시험 화면(hit-lab.js)을 끼워 넣는다.
-     게임 파일은 고치지 않는다. 불러온 글에서 아래 PATCH 네 줄만 이 화면 안에서 바꿔 끼운다. 시안 효과는 hit-fx.js -->
+     게임 파일은 고치지 않는다. 불러온 글에서 아래 PATCH 네 줄만 이 화면 안에서 바꿔 끼운다. 시안 효과는 hit-fx.js(게임이 불러 둠) -->
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>피탄 효과 비교</title>
 <style>body{margin:0;height:100vh;display:grid;place-items:center;background:#0a1422;color:#8ea6ba;font:15px/1.6 'IBM Plex Sans KR','Malgun Gothic',sans-serif}</style></head>
 <body><p id="msg">피탄 효과 비교 화면을 여는 중…</p>
@@ -17,8 +17,8 @@
   Storage.prototype.setItem = function (k, v) { if (mine(k)) mem[k] = String(v); else S.call(this, k, v); };
   const u = new URLSearchParams(location.search); u.set('slice', '2'); u.set('reel', '1'); history.replaceState(null, '', '?' + u);
   const PATCH = [
-    ['<script type="module" src="title-reel.js"><\/script>', '<script type="module" src="hit-fx.js"><\/script><script type="module" src="hit-lab.js"><\/script>'],
-    ['function arrive3(f){', 'function arrive3(f){if(window.HITFX&&HITFX.take(f))return;'],
+    ['<script type="module" src="title-reel.js"><\/script>', '<script type="module" src="hit-lab.js"><\/script>'],
+    ['function arrive3(f){', 'function arrive3(f){if(window.HITFX&&HITFX.style!=="mix"&&HITFX.take(f))return;'],
     ["const p=partPoint(R,q);boom3(p.x,p.y,p.z,.6,'소구경');", "const p=partPoint(R,q);if(window.HITFX&&HITFX.broke(w,q,p))return;boom3(p.x,p.y,p.z,.6,'소구경');"],
     ["life:(kind==='미사일'?4:2.6)*tq", "life:(kind==='미사일'?4:.9)*tq"]];   // 날아온 탄의 연기 꼬리는 네 시안 모두 짧게: 맞은 자국을 가리지 않게
   try {
