@@ -61,8 +61,8 @@
 
   /* 마지막 기체의 대응(bossRead). 색은 boss-read.js의 눈빛과 같음 */
   const READ = { guard: ['방어 태세', '#5fe0d0'], shift: ['엇박자', '#c9adff'], dodge: ['회피 노림', '#f4ffd0'] };
-  const readTip = (k, S) => k === 'guard' ? (melee(S) ? '강타로 깨세요' : '지금은 잘 안 통해요') : k === 'shift' ? '고리를 끝까지 보세요' : '딱 맞춰야 맞아요';
-  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], boxT = 0, tk = 0, cut = 0, smash = 0, shots = {}, dodgeOut = 0;
+  const readTip = (k, S) => k === 'guard' ? (hasMelee(S) ? '강타로 깨세요' : '지금은 잘 안 통해요') : k === 'shift' ? '고리를 끝까지 보세요' : '딱 맞춰야 맞아요';
+  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], boxT = 0, tk = 0, cut = 0, smash = 0, shots = {}, dodgeOut = 0, smashId = 0;
   const ammoOf = S => RA.SIM.aimAmmo(S, 'A');
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
   const play = (key, o) => window.SND && SND.play && SND.play(key, o);
@@ -113,6 +113,8 @@
   }
   /* 살아 있는 무기가 근접(철퇴)뿐이면 철갑 자리가 돌진해서 때리는 강타가 됨 */
   const melee = S => { const g = S.A.guns.filter(g => S.A.hp[g.part] > 0); return g.length > 0 && g.every(g => g.w.kind === '근접'); };
+  /* 방어 태세인 원에서는 포를 함께 달았어도 철갑 자리가 근접 무기 강타가 됨(battle-sim.js aimShot과 같은 조건) */
+  const hasMelee = S => S.A.guns.some(g => g.w.kind === '근접' && S.A.hp[g.part] > 0), breaks = (S, resp) => resp === 'guard' && !!S.B.guard && hasMelee(S);
   /* 강타가 돌진으로 닿는 거리(m): 돌진 속도 × 돌진 시간 + 팔 길이 */
   const smashFar = S => { const C = RA.SIM.C; return Math.hypot(S.A.x - S.B.x, S.A.y - S.B.y) > C.v03.pat.rushV * C.aim.smash.t + 4; };
   function menu() {
@@ -120,7 +122,7 @@
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
     sel.R = R; sel.hw = m ? 40 : 48; sel.n = Math.max(...list.map(a => KEYS.indexOf(a.k) + 1));
     list.forEach((a, i) => {
-      const hit = a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진해 때리기', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = hit && smashFar(S) ? ['안 닿음', 'bad'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['피할 듯', 'bad'] : sel.resp === 'guard' && S.B.guard ? (hit ? ['방어 깨기', 'good'] : ['막힘', 'bad']) : judge(S, sel.e.part, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; b.disabled = !a.ok;
+      const brk = a.k === 'ap' && breaks(S, sel.resp), hit = brk || a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진해 때리기', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = brk ? ['방어 깨기', 'good'] : hit && smashFar(S) ? ['안 닿음', 'bad'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['피할 듯', 'bad'] : sel.resp === 'guard' && S.B.guard ? ['막힘', 'bad'] : judge(S, sel.e.part, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; b.disabled = !a.ok;
       b.style.cssText = `--c:${A[2]};left:${Math.cos(g) * R}px;top:${Math.sin(g) * R}px;animation-delay:${i * .015}s`;
       b.innerHTML = `<em>${n}</em><strong>${hit ? A[0] : a.name || A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${A[1]}${pv && pv.pen && !hit ? ' ' + pv.pen + 'mm' : ''}</span><span>${a.cd > 0 && a.left > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.left > 0 ? '남은 ' + a.left + '발' : '다 씀'}</span>`;
       const tap = () => { if (sel && performance.now() - sel.t0 >= CFG.tap * 1000) pick(a.k); }; b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); tap(); }); b.addEventListener('click', tap); P.appendChild(b);
@@ -129,7 +131,7 @@
   function pick(ammo) {
     if (!sel) return; const a = ammoOf(S0).find(x => x.k === ammo);
     if (!a || !a.ok) { play('ui.error'); return; }
-    const s = sel, ok = RA.SIM.aimShot(S0, 'A', { id: s.id, part: s.e.part, ammo, at: s.at });
+    const s = sel; if (ammo === 'ap' && breaks(S0, s.resp)) smashId = s.id; const ok = RA.SIM.aimShot(S0, 'A', { id: s.id, part: s.e.part, ammo, at: s.at });
     if (!ok) { play('ui.error'); release(); return; }
     play('ui.confirm'); fired++; release(); close(s.id);
   }
@@ -161,7 +163,7 @@
       else if (e.type === 'aimShift' && e.who === 'A') shift(e);
       else if (e.type === 'aimDodge' && e.who === 'B') { if (e.ok) { smash = 0; if (window.RING3) RING3.say('회피당함!', '고리가 원에 딱 겹칠 때 누르면 못 피해요', ' brk'); play('stagger'); } else dodgeOut = e.id; }
       else if (e.type === 'guardBreak' && e.who === 'B') setTimeout(() => S === S0 && window.RING3 && RING3.say('방어 깨짐!', '근접 무기가 자세를 무너뜨림', ' good'), 60);
-      else if (e.type === 'aimClose' && e.who === 'A' && e.used === 'ap' && melee(S)) { smash = S.time; if (!(sel && sel.id === e.id)) close(e.id); }
+      else if (e.type === 'aimClose' && e.who === 'A' && e.used === 'ap' && (melee(S) || smashId === e.id)) { smash = S.time; if (!(sel && sel.id === e.id)) close(e.id); }
       else if (e.type === 'shot' && e.rush && e.who === 'A' && smash) { smash = 0; if (e.res === 'pen') setTimeout(() => S === S0 && window.RING3 && RING3.say('강타 적중!', `${PART(e.part)}에 온몸을 실은 한 방`), 160); }
       else if (e.type === 'aimClose' && !(sel && sel.id === e.id)) close(e.id);
       else if (e.type === 'shot' && e.aim && e.who === 'A') { const g = shots[e.aim] || (shots[e.aim] = { done: e.dodged ? 1 : 0, beat: dodgeOut === e.aim && e.grade === 'perfect', t: e.t, grade: e.grade, crit: e.crit, fx: '', dmg: 0, cover: 0, cut, big: e.kind === '대구경' }); cut = 0; if (e.guard) g.guard = 1; if (e.res === 'bounce') { g.pen = e.pen; g.arm = e.armor; } g.dmg += /pen|chem|bounce|block/.test(e.res) ? e.dmg || .1 : 0; if (e.res === 'cover') g.cover++; }
@@ -205,7 +207,7 @@
     time(v) { const u = v + (Math.min(v, CFG.see) - v) * hk * hk * (3 - 2 * hk); return u + (rate - u) * k; },
     tick(b) {
       if (!window.AIM || !b || !b.S || !b.S.aim || !H || !setup()) return; const S = b.S, now = performance.now(), dt = Math.min(.2, (now - (tk || now)) / 1000); tk = now;
-      if (S !== S0) { clear(); S0 = S; ev = 0; cut = 0; smash = 0; shots = {}; note.style.display = 'none'; }
+      if (S !== S0) { clear(); S0 = S; ev = 0; cut = 0; smash = 0; smashId = 0; shots = {}; note.style.display = 'none'; }
       const off = b.cine || b.pit || b.result || S.over || S.A.dead || S.B.dead; if (off && (sel || T.size)) clear();
       k += (sel ? 1 : -1) * dt / CFG.ease; k = Math.max(0, Math.min(1, k));
       const hov = !off && !sel && [...T.values()].some(t => t.ok) && ammoOf(S).some(a => a.ok); hk = Math.max(0, Math.min(1, hk + (hov ? 1 : -1) * dt / CFG.seeEase));
