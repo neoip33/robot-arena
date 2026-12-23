@@ -15,7 +15,7 @@ body.slice .g-bot .go.cue{animation:guideGo .7s ease-in-out infinite alternate}@
 @media (max-width:900px){#gGuide{padding:7px 12px;font-size:12.5px;gap:8px}#gGuide.do{padding:8px 12px;font-size:13.5px}#garage #gGuide button{min-height:40px}.g-pc .am{gap:2px;margin:2px 0}.g-pc .am i{padding:0 3px;font-size:11px;line-height:18px}}
 @media (prefers-reduced-motion:reduce){#gList.cue .im,.g-bot .go.cue{animation:none!important}}`;
 
-const how = w => w ? '카드를 기체로 끌면' : '카드를 위로 끌면';
+const how = w => window.LAND && LAND() ? '카드를 왼쪽으로 끌면' : w ? '카드를 기체로 끌면' : '카드를 위로 끌면';
 const STEPS = [
   ['legs', w => `<b>하체부터</b> 골라 보세요. ${how(w)} 붙어요.`],
   ['body', () => '다음은 <b>바디</b>예요. 두꺼우면 잘 버티고, 대신 무거워요.'],

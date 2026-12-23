@@ -21,7 +21,7 @@ body.gHold #gArmBox{visibility:hidden}#gGhost{transition:opacity .08s}#gGhost.sn
 export function mountUI(X) {
   const { T, S, BY, P3, cv, cam, RA } = X, $ = id => document.getElementById(id), UZ = X.UZ;
   const box = document.createElement('div'); box.id = 'gSlots'; box.innerHTML = '<svg aria-hidden="true"></svg><p></p>'; cv.parentNode.appendChild(box);
-  const svg = box.children[0], say = box.children[1], rec = () => S.team[S.cur], wide = () => innerWidth > 900;
+  const svg = box.children[0], say = box.children[1], rec = () => S.team[S.cur], wide = () => innerWidth > 900 || !!(window.LAND && LAND());
   let held = null, R = null, B = [], aim = null, ghost = null, veil = null, gk = null, gd = .6, drag = null, noClick = -1e9;
   // 자리 고리: 묶어서 한 번만 만들고 돌려 씀. 몸에 가려도 보이게
   const RG = [0, 1, 2, 3].map(() => { const g = new T.Group(), m = o => new T.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: o, toneMapped: false, depthTest: false, depthWrite: false, side: T.DoubleSide }); g.add(new T.Mesh(new T.TorusGeometry(.24, .02, 8, 40), m(.95)), new T.Mesh(new T.CircleGeometry(.24, 40), m(.18))); g.traverse(o => { o.layers.enableAll(); o.renderOrder = 8; }); g.visible = false; return g; });
