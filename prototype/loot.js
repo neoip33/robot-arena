@@ -34,7 +34,7 @@ export const LOOT_CSS = `
 #loot .hd{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid #22384f;background:rgba(8,15,25,.7)}#loot h3{margin:0;font:600 22px 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;letter-spacing:2px;white-space:nowrap}#loot .hd p{flex:1;margin:0;color:#c5d8e6}#loot .hd b{color:#7fe8ff;font-weight:400;white-space:nowrap}
 #loot .vw{position:relative;flex:1;min-height:0;overflow:hidden}#loot .vw canvas{position:absolute;inset:0;width:100%;height:100%}#loot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#loot .pad{position:absolute;inset:0;touch-action:none;cursor:default}
 #loot button{border:1px solid #2f4b66;border-radius:6px;background:rgba(12,24,38,.93);color:#eef6fc;font:600 14px/1.25 'IBM Plex Sans KR',sans-serif;min-height:48px;padding:6px 12px;text-align:left;cursor:pointer}#loot button small{display:block;font-size:12px;font-weight:400;color:#9fc6d6}#loot button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#loot .L{position:absolute;display:flex;gap:10px;pointer-events:none}#loot .L>*{pointer-events:auto}#loot .foe{right:0;top:0;bottom:0;flex-direction:column;justify-content:safe center;width:236px;box-sizing:border-box;padding:8px 14px 8px 6px;gap:7px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:linear-gradient(90deg,rgba(6,12,21,0),rgba(6,12,21,.75) 22%)}#loot .foe h4{margin:4px 0 0;font:400 13px 'Orbit','IBM Plex Sans KR',sans-serif;color:#9fb6c8}#loot .foe em{float:right;font-style:normal;color:#ffd27a}#loot .foe button{flex:none;touch-action:pan-y;cursor:grab;-webkit-touch-callout:none}#loot .foe button.w{border-color:#f2b134}#loot .foe button.h{background:#f2b134;color:#0c131d}#loot .foe button.h small{color:#2b2310}#loot .foe i{display:block;height:4px;margin-top:5px;border-radius:2px;background:#22384f;overflow:hidden}#loot .foe i u{display:block;height:100%;background:#3ddc84}#loot .foe i u.m{background:#f2b134}#loot .foe i u.l{background:#ff5a4a}
+#loot .L{position:absolute;display:flex;gap:10px;pointer-events:none}#loot .L>*{pointer-events:auto}#loot .foe{right:0;top:0;bottom:0;flex-direction:column;justify-content:safe center;width:236px;box-sizing:border-box;padding:8px 14px 8px 6px;gap:7px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:linear-gradient(90deg,rgba(6,12,21,0),rgba(6,12,21,.75) 22%)}#loot .foe h4{margin:4px 0 0;font:400 13px 'Orbit','IBM Plex Sans KR',sans-serif;color:#9fb6c8}#loot .gr{font-size:.86em;color:#ffd27a;white-space:nowrap}#loot button.h .gr{color:#2b2310}#loot .foe em{float:right;font-style:normal;color:#ffd27a}#loot .foe button{flex:none;touch-action:pan-y;cursor:grab;-webkit-touch-callout:none}#loot .foe button.w{border-color:#f2b134}#loot .foe button.h{background:#f2b134;color:#0c131d}#loot .foe button.h small{color:#2b2310}#loot .foe i{display:block;height:4px;margin-top:5px;border-radius:2px;background:#22384f;overflow:hidden}#loot .foe i u{display:block;height:100%;background:#3ddc84}#loot .foe i u.m{background:#f2b134}#loot .foe i u.l{background:#ff5a4a}
 #loot .mine{left:16px;top:0;bottom:0;flex-direction:column;justify-content:center;width:180px}#loot .mine button{border-color:#7fe8ff;box-shadow:0 0 14px rgba(127,232,255,.3)}#loot .mine button.t{background:#7fe8ff;color:#06222c}#loot .mine button.t small{color:#0d4353}
 #loot .ft{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid #22384f;background:rgba(8,15,25,.8)}#loot .tabs{display:flex;gap:6px}#loot .tabs button.on{border-color:#7fe8ff;background:#12384a}#loot .tabs button:disabled{opacity:.4;cursor:not-allowed}#loot .ld{flex:1;text-align:center;font-size:15px}#loot .ld.bad{color:#ff6a58;font-weight:600;animation:lootBad .5s ease-in-out infinite alternate}@keyframes lootBad{to{opacity:.45}}#loot .no{white-space:nowrap}
 #loot.ok .mine,#loot.ok svg{visibility:hidden}#loot.ok .foe{pointer-events:none;opacity:.35}#loot.ok .foe button{pointer-events:none}#loot .no{border-color:#f2b134!important;background:#f2b134!important;color:#0c131d!important;padding:0 26px!important;text-align:center!important}body.land #loot .hd{padding:5px 12px}body.land #loot .ft{padding:5px 12px}body.land #loot button{min-height:46px}#loot.ok .ld{color:#ffd27a;font-size:17px;font-weight:600}#loot.ok .ld.bad{color:#ff6a58}
@@ -84,6 +84,12 @@ export function lootUI(X) {
     X.need([...M.my.flatMap(r => X.partsOf(r.asm)), ...items.flatMap(it => X.partsOf(it.src.asm))]).then(() => { if (G) begin(max, hp); });
     return true;
   }
+  /** 이 화면에서만 쓰는 셰이더를 출격 준비 화면이 떠 있는 동안 미리 만듦(열리는 순간 3~4개를 만들며 멈칫하던 것) */
+  let warmed = false;
+  function warm(asm, spec) {
+    if (warmed) return; warmed = true; if (!sc) stage(); const R = X.make(asm, spec, 'B'), p = plate(0x7fe8ff); sc.add(R.mirror, p);
+    try { ren.compile(sc, cam); RA.keep3(ren); } catch (e) { console.warn('예비 칸 미리 만들기 실패', e); } wipe(R); p.removeFromParent();
+  }
   function begin(max, hp) {
     if (!sc) stage(); G.home = [cv.parentNode, cv.nextSibling]; vw.insertBefore(cv, pad); el.classList.add('on'); el.classList.remove('ok');
     G.my = plate(0x7fe8ff); G.en = plate(0xf2b134); sc.add(G.my, G.en);
@@ -102,13 +108,14 @@ export function lootUI(X) {
   }
 
   // ── 글자판 ──
+  const star = n => ` <span class="gr">★${BY[n].star}</span>`;
   const stat = n => { const p = BY[n], s = p.stats; return p.part === 'legs' ? `적재 ${s.적재}` : p.part === 'head' ? p.type : isSh(n) ? `무게 ${s.무게}` : `피해 ${Math.round(s.피해 * 10) / 10} · 무게 ${s.무게}`; };
   const pct = (h, m) => Math.max(h > 0 ? 1 : 0, Math.round(100 * Math.max(0, h) / m));
   const kind = p => p === 'legs' || p === 'head' ? p : 'w', ORD = { w: 0, legs: 1, head: 2 };
   function labels() {
     const box = $('.foe'), top = box.scrollTop, left = box.scrollLeft; box.innerHTML = '<h4>예비 칸</h4>'; G.cards = [];
     for (const it of [...G.items].sort((a, b) => b.hp / b.max - a.hp / a.max)) { const c = G.cards.find(c => c.name === it.name); if (c) c.all.push(it); else G.cards.push({ name: it.name, part: it.part, all: [it] }); }
-    G.cards.sort((a, b) => ORD[kind(a.part)] - ORD[kind(b.part)]); for (const c of G.cards) { const it = c.all[0], b = document.createElement('button'), v = pct(it.hp, it.max); b.dataset.loot = it.part; b.className = it.wreck ? 'w' : ''; b.innerHTML = `${c.all.length > 1 ? `<em>×${c.all.length}</em>` : ''}${X.short(it.name)}<small>내구도 ${v}% · ${stat(it.name)}</small><i><u class="${v > 60 ? '' : v > 25 ? 'm' : 'l'}" style="width:${v}%"></u></i>`; for (const x of c.all) x.b = b; box.appendChild(b);
+    G.cards.sort((a, b) => ORD[kind(a.part)] - ORD[kind(b.part)]); for (const c of G.cards) { const it = c.all[0], b = document.createElement('button'), v = pct(it.hp, it.max); b.dataset.loot = it.part; b.className = it.wreck ? 'w' : ''; b.innerHTML = `${c.all.length > 1 ? `<em>×${c.all.length}</em>` : ''}${X.short(it.name)}${star(it.name)}<small>내구도 ${v}% · ${stat(it.name)}</small><i><u class="${v > 60 ? '' : v > 25 ? 'm' : 'l'}" style="width:${v}%"></u></i>`; for (const x of c.all) x.b = b; box.appendChild(b);
       b.addEventListener('pointerdown', e => { if (e.button > 0) return; if (e.pointerType !== 'touch') e.preventDefault(); b.focus({ preventScroll: true }); grab(e, it, true); }); b.onclick = e => { if (!e.detail) pick(it); }; }   // detail 0 = 자판으로 누름
     box.scrollTop = top; box.scrollLeft = left;
   }
@@ -154,7 +161,7 @@ export function lootUI(X) {
     // 붙일 수 있는 자리: 무기는 네 자리 어디든, 하체·관제 모듈은 제자리
     const wp = GUN.includes(it.part) || it.part === 'shield', ks = wp ? [0, 1, 2, 3].filter(k => (G.R.slotAt || [])[k]) : [it.part], box = $('.mine'); box.innerHTML = '';
     G.tg = ks.map(k => { const b = document.createElement('button'), i = wp ? slotIdx(G.rec.asm, k) : -1, p = !wp ? k : i < 0 ? null : isSh(G.rec.asm.weps[i].name) ? 'shield' : GUN[i], n = !wp ? G.rec.asm[k] : i < 0 ? '' : G.rec.asm.weps[i].name, v = p && pct((G.rec.hp || G.rec.max)[p] ?? G.rec.max[p], G.rec.max[p]);
-      b.dataset.at = k; b.innerHTML = `${wp ? SLOT[k] : KO[k] + ' 자리'}<small>${p ? `지금 ${X.short(n)} ${v ? v + '%' : '부서짐'}` : '비어 있음'}</small>`; box.appendChild(b); const t = { k, b, i, part: p }; b.onclick = () => { if (G && G.held === it) mount(t); }; b.onpointerenter = b.onfocus = () => { if (!drag && G && G.held) { G.hover = t; aim(t); } }; b.onpointerleave = () => { if (!drag && G) aim(null); }; return t; })
+      b.dataset.at = k; b.innerHTML = `${wp ? SLOT[k] : KO[k] + ' 자리'}<small>${p ? `지금 ${X.short(n)}${star(n)} ${v ? v + '%' : '부서짐'}` : '비어 있음'}</small>`; box.appendChild(b); const t = { k, b, i, part: p }; b.onclick = () => { if (G && G.held === it) mount(t); }; b.onpointerenter = b.onfocus = () => { if (!drag && G && G.held) { G.hover = t; aim(t); } }; b.onpointerleave = () => { if (!drag && G) aim(null); }; return t; })
       .filter(t => { const last = it.part === 'shield' && t.part && t.part !== 'shield' && G.rec.asm.weps.filter(w => !isSh(w.name)).length < 2; if (last) t.b.remove(); return !last; });   // 쏠 무기 하나는 남김
     if (!wp) aim(G.tg[0]); info();
   }
@@ -193,7 +200,7 @@ export function lootUI(X) {
     if (G.held) carry(dt); for (const it of G.items) if (it.back != null) { it.back = Math.min(1, it.back + dt * 5); const u = it.back * (2 - it.back); it.home.p.updateWorldMatrix(true, false); it.o.position.lerpVectors(it.bp, it.from, u); it.o.quaternion.slerpQuaternions(it.bq, it.fq, u); if (it.back >= 1) seat(it); }
     for (const f of G.fall) { f.t += dt; if (f.rest) { if (f.t > 2.4) f.o.visible = false; continue; } f.v.y -= 9.8 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt; const lo = f.o.position.y - .25; if (lo < 0 && f.v.y < 0) { f.o.position.y = .25; if (!f.hit) snd('asm.drop', { rate: 1.3, vol: .8 }); f.hit = 1; f.v.y *= -.3; f.v.x *= .5; f.v.z *= .5; f.w.multiplyScalar(.4); if (Math.abs(f.v.y) < .5) f.rest = 1; } }
     const D = G.drop; if (D) { D.t += dt; const u = Math.min(1, D.t / .15), off = D.h * (1 - u * u) / (D.ob.parent ? D.ob.parent.getWorldScale(tmp).y : 1); D.ob.position.copy(D.base).addScaledVector(D.ax, off); if (u >= 1) { D.ob.position.copy(D.base); R.mirror.updateMatrixWorld(true); const at = D.kind === 'legs' ? R.bd.g.getWorldPosition(V()) : D.ob.getWorldPosition(V()); F.hit(D.kind, at, { wt: D.wt, dir: D.kind === 'w' ? D.ax : null }); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} G.drop = null; } }
-    lines(); ren.render(sc, cam);
+    lines(); ren.render(sc, cam); if (ren.info.programs.length !== G.pn) { RA.keep3(ren); G.pn = ren.info.programs.length; }
     if (G.ok) { if ((G.okT += dt) > 1.3) { G.ok = null; el.classList.remove('ok'); if (G.items.length) { info(); guide('done'); } else return shut(); } return; }
     if (G.t !== Infinity && !G.held) G.t -= dt; const s = G.t === Infinity ? '천천히 고르세요' : Math.max(0, Math.ceil(G.t)) + '초'; if (clock.textContent !== s) clock.textContent = s; if (G.t <= 0) shut();
   }
@@ -215,5 +222,5 @@ export function lootUI(X) {
   }
   const mid = it => { if (!it.c) { G.en.updateMatrixWorld(true); it.c = it.o.worldToLocal(boxOf(it.o).getCenter(V())); } return it.o.localToWorld(V().copy(it.c)); };
 
-  return { open, get on() { return !!G; }, get state() { return G && { items: G.items.map(i => i.part), bin: G.items.map(i => `${i.name} ${Math.round(i.hp)}/${i.max}`), held: G.held && G.held.part, aim: G.aim && G.aim.k, ok: G.ok, t: G.t, i: G.i, at: i => scr(mid(G.items[i])), slot: k => { const t = G.tg && G.tg.find(t => t.k === k); return t && scr(anchor(t)); } }; } };
+  return { open, warm, get on() { return !!G; }, get state() { return G && { items: G.items.map(i => i.part), bin: G.items.map(i => `${i.name} ${Math.round(i.hp)}/${i.max}`), held: G.held && G.held.part, aim: G.aim && G.aim.k, ok: G.ok, t: G.t, i: G.i, at: i => scr(mid(G.items[i])), slot: k => { const t = G.tg && G.tg.find(t => t.k === k); return t && scr(anchor(t)); } }; } };
 }

@@ -484,7 +484,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   function flashSlot(k) { ptab = SLOT_OF[k] || 'weapon'; renderAll(); const i = PART_T.findIndex(([q]) => q === ptab), btn = $('gPT').children[i]; if (btn) { btn.classList.remove('g-flash'); void btn.offsetWidth; btn.classList.add('g-flash'); } }
   // 판 승리 보상(다음 판 한 번만): 이미 있는 탄종·성향 칩·머리 판단 단계를 그대로 씀(새 규칙 없음)
   const BONUS = {
-    탄약: { t: '특수탄 보급', d: '다음 판 대구경은 지연작약탄, 소구경은 초경심탄으로 시작', ap: b => { for (const w of b.weapons) { const k = (SIM.C.weapons[w.key] || {}).kind; if (k === '대구경') w.ammo = '지연작약탄'; else if (k === '소구경') w.ammo = '초경심탄'; } b.ammo = b.weapons[0].ammo; } },
+    탄약: { t: '강화탄 보급', d: '다음 판 대구경은 지연작약탄, 소구경은 초경심탄으로 시작', ap: b => { for (const w of b.weapons) { const k = (SIM.C.weapons[w.key] || {}).kind; if (k === '대구경') w.ammo = '지연작약탄'; else if (k === '소구경') w.ammo = '초경심탄'; } b.ammo = b.weapons[0].ammo; } },
     제압: { t: '전술 칩: 무장 제압', d: '다음 판 세 기체 모두 상대 무기를 먼저 노림', ap: b => { b.chip = '무기'; } },
     지휘: { t: '지휘 모듈', d: '다음 판 선봉(1호) 관제 모듈이 판단 5단계(명령 4번 · 예고 2초 전)', ap: (b, i) => { if (i === 0 && !b.coreSensor) b.headGrade = 5; } } };
   if (AIM) BONUS.지휘.d = '다음 판 선봉(1호) 관제 모듈이 판단 5단계(더 잘 맞히고 더 잘 피함)';
@@ -492,9 +492,10 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   function supplyCards() {
     const A = SIM.C.ammo, V = SIM.C.v03, g = buildOf(S.team[0]).headGrade, CN = k => (CHIPS.find(c => c[0] === k) || [, k])[1], big = BY[SC].stats.관통_mm, sm = BY[SM].stats.관통_mm;
     return [
-      { k: '탄약', ty: '탄약', col: '#7fe8ff', img: thumbOf(SC), rows: [['다총열 관통(가까이)', `${sm}mm`, `${Math.round(sm * A.초경심탄.near[0])}mm`], ['대구경 피해', '100%', `${Math.round(A.지연작약탄.dmg * 100)}%`], ['대구경 옆 부위 폭발', '없음', `${Math.round(A.지연작약탄.splash * 100)}%`]] },
-      { k: '제압', ty: '전술 칩', col: '#5fd39a', img: thumbOf(SM), rows: S.team.map((r, i) => [`${i + 1}호 성향`, CN(buildOf(r).chip).replace(/ (노림|봉쇄|카이팅|파쇄)$/, ''), '무기 먼저']) },
-      { k: '지휘', ty: '관제 모듈', col: '#f2b134', img: thumbOf(S.team[0].head), rows: AIM ? [['1호 명중 보정', g, 5].map((x, i) => i ? `+${Math.round(SIM.C.headGrade[x].acc * 100)}%` : x), ['1호 회피', g, 5].map((x, i) => i ? `${Math.round(SIM.C.headGrade[x].dodge * 100)}%` : x)] : [['1호 전술 명령', `${V.uses[g]}번`, `${V.uses[5]}번`], ['상대 예고', `${V.lead[g]}초 전`, `${V.lead[5]}초 전`], ['예고 알아챔', `${Math.round(V.detect[g] * 100)}%`, `${Math.round(V.detect[5] * 100)}%`]] }
+      { k: '탄약', ty: '탄약', gr: '등급 없음 · 한 판용', col: '#7fe8ff', img: thumbOf(SC), rows: [['다총열 관통(가까이)', `${sm}mm`, `${Math.round(sm * A.초경심탄.near[0])}mm`], ['대구경 피해', '100%', `${Math.round(A.지연작약탄.dmg * 100)}%`], ['대구경 옆 부위 폭발', '없음', `${Math.round(A.지연작약탄.splash * 100)}%`]] },
+      { k: '제압', ty: '전술 칩', gr: '등급 없음 · 한 판용', col: '#5fd39a', img: thumbOf(SM), rows: S.team.map((r, i) => [`${i + 1}호 성향`, CN(buildOf(r).chip).replace(/ (노림|봉쇄|카이팅|파쇄)$/, ''), '무기 먼저']) },
+      { k: '지휘', ty: '관제 모듈', gr: '★4.5급 판단', top: 1,   // 판단 5단계는 ★4.5 이상 관제 모듈의 값(buildOf headGrade)
+        col: '#f2b134', img: thumbOf(S.team[0].head), rows: AIM ? [['1호 명중 보정', g, 5].map((x, i) => i ? `+${Math.round(SIM.C.headGrade[x].acc * 100)}%` : x), ['1호 회피', g, 5].map((x, i) => i ? `${Math.round(SIM.C.headGrade[x].dodge * 100)}%` : x)] : [['1호 전술 명령', `${V.uses[g]}번`, `${V.uses[5]}번`], ['상대 예고', `${V.lead[g]}초 전`, `${V.lead[5]}초 전`], ['예고 알아챔', `${Math.round(V.detect[g] * 100)}%`, `${Math.round(V.detect[5] * 100)}%`]] }
     ].map(c => ({ ...c, t: BONUS[c.k].t, d: BONUS[c.k].d }));
   }
   // 결과 화면 단축키: 1~3 보급 고르기, ENTER 다음/다시, G 격납고
@@ -506,11 +507,13 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[(lookOf(E.team[0]) || E.team[0]).body].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => gunsOf(r).map(w => w.name)))];
     const arm = r => { if (window.S2) { const L = lookOf(r); const sg = h => `식별 ${BY[h].stats.식별등급 || 1}등급`; if (L) return [...L.weps, L.body, sg(L.head)].join(' · '); const n = r.weps.map(w => w.name); return `${r.legs} · ${n.length > 1 && n[0] === n[1] ? n[0] + ' 두 문' : n.join(' + ')} · ${r.head}(${sg(r.head)})`; }
       const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '다총열'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
-    const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 특수탄 보급을 골랐으면 그 값으로
+    const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 강화탄 보급을 골랐으면 그 값으로
     // 2탄은 실제로 싸우는 거리(약 40m)로 계산. 전투와 같은 식: 거리에 따라 줄어든 관통 ≥ 정면 장갑 × 방향 배율. 10m 안에서만 뚫리면 '가까이서만'
     const penAt = (n, d) => { const w = SIM.C.weapons[n], t = Math.min(1, d / w.range), sp = S.bonus === '탄약' && n === SM ? A.초경심탄.near : [1, 1]; return (w.pen[0] + (w.pen[1] - w.pen[0]) * t) * (sp[0] + (sp[1] - sp[0]) * t); };
-    const cells = n => BY[n].family === '화학' ? [3, 3, 3] : window.S2 ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return BY[n].family !== '근접' && penAt(n, 40) >= a ? 2 : penAt(n, 10) >= a ? 1 : 0; }) : [b.정면_유효_mm, b.측면_mm, b.후면_mm].map(a => pen(n) >= a ? 2 : 0);
-    const sh = window.S2 ? E.team.map((r, i) => r.weps.some(w => isSh(w.name)) && E.names[i]).filter(Boolean) : [], note = window.S2 ? `40m 거리 기준${sh.length ? ` · ${sh.join(', ')}의 정면은 방패가 일부 막습니다` : ''}` : '';
+    // 새 조작은 플레이어가 고르는 철갑 조준탄 기준(전투의 aimPreview와 같은 관통). 비껴 맞으면 더 두꺼워지므로 '뚫림'은 흔한 각도에서도 뚫릴 때만
+    const slant = 1 / Math.cos(SIM.C.ang.maxDeg * Math.pow(.5, SIM.C.ang.skew) * Math.PI / 180), aimAt = (n, d) => { const w = SIM.C.weapons[n], P = SIM.C.aim.phys[w.kind === '소구경' ? 'small' : 'big'].ap; return P.near + (P.far - P.near) * Math.min(1, d / w.range); };
+    const cells = n => BY[n].family === '화학' ? [3, 3, 3] : AIM && window.S2 && BY[n].family !== '근접' ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return aimAt(n, 40) >= a * slant ? 2 : aimAt(n, 10) >= a ? 1 : 0; }) : window.S2 ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return BY[n].family !== '근접' && penAt(n, 40) >= a ? 2 : penAt(n, 10) >= a ? 1 : 0; }) : [b.정면_유효_mm, b.측면_mm, b.후면_mm].map(a => pen(n) >= a ? 2 : 0);
+    const sh = window.S2 ? E.team.map((r, i) => r.weps.some(w => isSh(w.name)) && E.names[i]).filter(Boolean) : [], note = window.S2 ? `${AIM ? '철갑탄 · ' : ''}40m 거리 기준${sh.length ? ` · ${sh.join(', ')}의 정면은 방패가 일부 막습니다` : ''}` : '';
     const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n, ...cells(n)]), note));
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=sortie]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
@@ -589,13 +592,15 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
         const t = S.team[both], quad = t.legs === LQ, sh = t.weps.some(w => isSh(w.name));
         if (!quad || !sh) {   // 둘 다 있는데 졌으면 버티는 쪽: 4족 + 방패. 하중을 실제로 계산해 넘으면 표준 바디까지 권함
           const n = b => { const r = { ...t, legs: LQ, body: b, weps: [{ name: ACID }, { name: MACE }, { name: SH }] }; return SIM.loadOf(buildOf(r)); }, own = n(t.body), sb = own.over > 0 && t.body !== SB, l = sb ? n(SB) : own;
-          c = { slot: quad ? 'weapon' : 'legs', ia: both, pic: quad ? SH : LQ, title: `${both + 1}호가 녹이고 부술 만큼 버티지 못했어요`, tip: `${quad ? '' : '4족 하체로 바꾸고 '}${sb ? `${SB}와 ` : ''}방패, 철퇴, 분사포를 함께 달아 보세요(무게 ${Math.round(l.tot)}, 적재 ${BY[LQ].stats.적재}).`, hint: quad ? '방패 달기' : '4족 하체' }; }
+          c = { slot: quad ? 'weapon' : 'legs', ia: both, pic: quad ? SH : LQ, title: `${both + 1}호가 녹이고 부술 만큼 버티지 못했어요`, tip: `${quad ? '' : '4족 하체로 바꾸고 '}${sb ? `${SB}와 ` : ''}방패, 철퇴, 화학 분사기를 함께 달아 보세요(무게 ${Math.round(l.tot)}, 적재 ${BY[LQ].stats.적재}).`, hint: quad ? '방패 달기' : '4족 하체' }; }
       }
       // 보통 상대의 장갑(정면 92·옆 64mm)을 말하는 조언은 보스와 안 맞으므로 뺌
       const keep = rs.filter(x => !/92mm|64mm/.test(x.tip || '') && !(c && (x.slot === 'weapon' || x.slot === c.slot)));
       if (!c && !keep.length) c = { slot: 'order', ia: both, title: `${both + 1}호가 ${r.round}라운드까지 싸웠어요`, tip: '조립은 이미 가장 잘 듣는 쪽이에요. 녹인 장갑은 다음 라운드에도 남으니, 흉갑을 먼저 녹이고 같은 곳을 이어서 부수세요.', hint: '성향 바꾸기' };
       rs.length = 0; if (c) rs.push(c); rs.push(...keep.slice(0, 3 - rs.length));
     }
+    // 마지막 기체끼리 상대의 자폭으로 함께 쓰러진 패배: 왜 졌는지부터 말해 줌(자폭한 쪽 승리 규칙)
+    if (r.boom) { rs.unshift({ slot: 'retry', ia: li, title: `${S.enemy === '판3' ? '어둑시니' : '상대'}가 마지막 힘으로 자폭해 함께 쓰러졌어요`, tip: '함께 쓰러지면 자폭한 쪽이 이겨요. 달려오는 동안 맞혀서 넘어뜨리면 자폭을 막을 수 있어요.', hint: '돌진 저지하기' }); rs.length = Math.min(3, rs.length); }
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
     const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
     be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
@@ -623,6 +628,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     WHY = newWhy(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     if (S.enemy === '판1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
+    if (LOOT) LOOT.warm(E.team[0], { ...specOf(E.team[0]), livery: LIVERY[S.enemy] });
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
