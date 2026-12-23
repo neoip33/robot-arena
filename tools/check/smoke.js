@@ -418,7 +418,17 @@ async function slice2(page, errs, tag) {
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
   const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
   const cm = await chemTaste(page); if (cm) { errs.push('화학 무기 맛보기: ' + cm); return; }
+  const lt = await lootPit(page); if (lt) { errs.push('노획: ' + lt); return; }
   const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+/* 전리품 노획(loot.js, 2탄 기본): 상대가 부서지면 예비 칸이 먼저 열리고 부품이 쌓여 있으며, "정비 마치기"를 누르면 교체 창으로 넘어가는지 */
+async function lootPit(page) {
+  return page.evaluate(async () => {
+    if (!window.LOOT) return '기본 2탄에서 안 켜짐'; const b = RA.B3, L = document.getElementById('loot'), wait = async (f, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return null; }, veil = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) v.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
+    const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (!b.pit && !b.S.over) b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); return ''; }, 120);
+    if (at === 'end') return ''; if (at !== 'loot') return '상대가 부서져도 예비 칸이 안 열림'; if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
+    if (!await wait(() => { if (L.classList.contains('on')) L.querySelector('.no').click(); return document.querySelector('#b3pit.open [data-pit]'); }, 30)) return '정비 마치기를 눌러도 교체 창으로 안 넘어감'; return '';
+  });
 }
 /* 화학 무기 맛보기(coach-chem.js): 두꺼운 장갑 앞에서 철갑 → 부식액 → 철갑을 차례로 하나씩만 고르게 하고, 튕김·녹음·뚫림을 실제 결과로 알려 주는지. 포·분사기와 144mm 장갑을 넣어 흐름만 봄 */
 async function chemTaste(page) {

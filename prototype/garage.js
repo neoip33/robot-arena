@@ -158,8 +158,9 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     for (const k in K) ENEMIES[k].team.forEach((r, i) => { r.aimAmmo = K[k][i]; }); if (!window.S2) ENEMIES.판3.team[1].grade = 5; }
   const LOADW = window.S2 && /[?&]load=wide/.test(location.search);   // 비교판: 하체별 적재량 격차를 넓힘(std.json 적재_넓게). 이족 80에는 포+기관포(91)가 과적이라 셋째 추천을 4족으로
   if (LOADW) DEF[2] = R_('4족 하체', SB, HL, SC, SM);
-  const KEY = window.LOOT ? 'robotArena.slice2Loot.v1' : LOADW ? 'robotArena.slice2Team.wide.v1' : window.S2 ? 'robotArena.slice2Team.v1' : SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
-  let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || (window.LOOT && localStorage.getItem('robotArena.slice2Team.v1')) || 'null'); } catch (e) {}   // 노획 시험판은 따로 저장(처음에는 2탄 편성을 가져옴)
+  const KEY = LOADW ? 'robotArena.slice2Team.wide.v1' : window.S2 ? 'robotArena.slice2Team.v1' : SLICE ? 'robotArena.sliceTeam.v2' : 'robotArena.demoTeam.v1';
+  let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (S && S.base && !window.LOOT) { S.team = S.base; delete S.base; delete S.spare; }   // 노획을 끄고(&loot=0) 열면 노획품을 붙이기 전 편성으로
   // 옛 저장: 관제 모듈 이름이 바뀜(2026-12-22)
   const OLD_HEAD = { '렌즈형 머리': HL, '장갑형 머리': HA };
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_HEAD[r.head]) r.head = OLD_HEAD[r.head];
@@ -606,7 +607,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   if (SLICE) addEventListener('click', e => { const go = e.target.closest && e.target.closest('#gGo'); if (!go) { if (!(e.target.closest && e.target.closest('#gOver'))) hideOver(); return; } const o = overs(), k = JSON.stringify(S.team); if (go.disabled || !o.length || k === okLoad) return;
     e.stopImmediatePropagation(); e.preventDefault(); hideOver(); const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
     d.innerHTML = `<span>${o.map(([n, l]) => `${n}호 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
-  // 전리품 노획(시험판 &loot=1). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
+  // 전리품 노획(2탄). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
   let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace(/ (대구경 포|기관포|분사포|미사일|하체|바디)$/, ''),
     make: (r, spec, team) => { RA.P3.env = env; RA.P3.toon = false; try { return RA.makeRobot3D({ ...spec, team }); } finally { RA.P3.env = null; RA.P3.toon = true; } },
     build: r => buildOf(r), rebuild: (r, i) => { const b = buildOf(r); if (BONUS[RUNB]) BONUS[RUNB].ap(b, i); return { spec: specOf(r), build: b }; },

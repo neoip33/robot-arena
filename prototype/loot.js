@@ -1,4 +1,4 @@
-/* 전리품 노획(시험판, 주소 ?slice=2&loot=1 에서만. 2026-12-23 윤호 "1번 4번이 좋은데").
+/* 전리품 노획(2탄 기본, 주소 &loot=0 이면 예전 수리. 2026-12-23 윤호 "1번 4번이 좋은데", "응 켜줘").
    부순 적 기체의 성한 부품이 모두 예비 칸에 쌓이고, 정비 때마다(교체 창보다 먼저) 골라서 끌어다 붙인다. 몇 개든 됨. 떼어 낸 내 부품도 성하면 예비 칸으로.
    예비 칸은 세 판 동안 이어짐(spare.get/set으로 저장). 같은 이름은 한 칸에 모으고 가장 성한 것부터 씀.
      const L = lootUI({ T, RA, BY, SIM, ren, cv, make, build, isSh, short, snd, lite, UZ, need, taken, spare });
@@ -79,7 +79,7 @@ export function lootUI(X) {
       for (const c of can) { const name = c.part === 'legs' || c.part === 'head' ? foe.asm[c.part] : c.part === 'body' ? '' : (foe.asm.weps[wepOf(foe.asm, c.part, isSh)] || {}).name; if (name) { items.push({ part: c.part, name, hp: c.hp, max: c.max, src, wreck: true, tag: M.en.indexOf(foe) }); got++; } }
     }
     if (!items.length || i < 0) return false;
-    let first = false; try { first = !localStorage.getItem(SEEN); } catch (e) {}
+    let first = false; try { first = !localStorage.getItem(SEEN) && !/[?&]coach=0/.test(location.search); } catch (e) {}   // 처음에는 시간 제한 없음. 자동 플레이(&coach=0)는 기다리지 않게 처음부터 30초
     G = { M, foe, done, items, i, got, t: first ? Infinity : TIME, tt: 0, fall: [], srcs: [], did: [], held: null, aim: null, u: 1 }; save();
     X.need([...M.my.flatMap(r => X.partsOf(r.asm)), ...items.flatMap(it => X.partsOf(it.src.asm))]).then(() => { if (G) begin(max, hp); });
     return true;
