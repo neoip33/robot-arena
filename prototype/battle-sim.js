@@ -924,9 +924,9 @@ function aimStep(S, who, dt) {
   if (!rest && op.pat.ph === 'tell' && op.pat.t <= T.lead && op.pat.t >= T.lead * .7 && !op.pat.countered && !A.T.some(t => t.why === 'tell')) { let p = chancePart(op, op.pat.kind); if (GUN_PARTS.includes(p) && S.R() >= T.weaponTell) p = nonGun(S, op); const act = S.time + op.pat.t; aimOpenT(S, who, p, 'tell', act, act + T.keep); }
   A.next -= dt;
   if (who === 'A' && S.aimNext && !A.T.length && !A.q.length && !coverBetween(S, me, op)) { const p = S.aimNext; S.aimNext = null; aimOpenT(S, who, p, 'guide', S.time + T.lead, S.time + T.lead + T.keep); return; }   // 맛보기 원(개발 2팀): 간격 없이 바로(가려져 있지 않고 쏘는 중인 탄이 없을 때), 치명·상대 대응 없음, aimOpen forced:true. 켜져 있는 동안 A는 엄폐 뒤로 숨지 않음
-  if (!rest && A.next <= 0 && S.time - (A.last ?? -99) >= T.gap) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
+  if (!rest && A.next <= 0 && S.time - (A.last ?? -99) >= T.gap && !coverBetween(S, me, op)) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
     const p = nonGun(S, op);   // 평소 원은 하체·관제 모듈·바디만. 무기 원은 상대가 발사 준비·재장전할 때 weaponTell 확률로만(윤호 2026-12-22 "무기 약점만 공략하면 기체 하나로 다 깸")
-    aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }
+    aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }   // 상대가 건물에 가려 있으면 평소 원은 기다렸다가 사선이 트이면 바로 뜸(개발 4팀: 판1 원 27개 중 11개가 엄폐에 막힘)
 }
 function aimShot(S, who, o) {
   if (!S.aim || S.over) return false; const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], t = A.T.find(x => x.id === o.id), k = o.ammo, mg = t && t.resp === 'guard' && op.guard && k === 'ap' && me.guns.find(q => q.w.kind === '근접' && me.hp[q.part] > 0), g = mg || aimGun(me, k);   // 방어 태세 원에 철갑 자리 = 근접 무기가 있으면 강타로 깸(포를 같이 달아도)
