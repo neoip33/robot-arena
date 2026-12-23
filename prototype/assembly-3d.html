@@ -2086,8 +2086,12 @@ function batchRobot3(R){if(!R.glb||!P3.toon)return;const bins=new Map();R.mirror
   if(window.S2&&k==='외곽'&&R.xrayM){const xm=xrayTeam(R.spec.team);xm.vertexShader='#include <batching_pars_vertex>\nvoid main(){vec3 transformed=position;mat4 bm=mat4(1.);\n#ifdef USE_BATCHING\nbm=getBatchingMatrix(getIndirectIndex(gl_DrawID));\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*bm*vec4(transformed,1.);}';
    const X=new T.BatchedMesh(os.length,v,ix,xm);X.frustumCulled=false;X.perObjectFrustumCulled=false;X.sortObjects=false;X.layers.set(L3);X.renderOrder=1;X.userData.outline=1;X.userData.bat=1;X.userData.xray=true;X.raycast=()=>{};
    const xi=new Map(uq.map(g=>[g,X.addGeometry(g)]));R.mirror.add(X);R.bat.push({B:X,rec:os.map((o,i)=>({o,g:o.geometry,i:X.addInstance(xi.get(gs[i])),c:null,on:true})),plain:false})}}}
-const _bi=new T.Matrix4(),_bm=new T.Matrix4();
-function batchSync3(R){if(!R||!R.bat||!R.mirror.visible)return;R.mirror.updateMatrixWorld();_bi.copy(R.mirror.matrixWorld).invert();const seen=new Map(),shown=p=>{if(p===R.mirror)return 1;if(!p)return-1;let v=seen.get(p);if(v===undefined){const u=shown(p.parent);v=u<0?-1:p.visible?u:0;seen.set(p,v)}return v};   // 1 보임 / 0 숨김 / -1 기체에서 떨어짐
+const _bi=new T.Matrix4(),_bm=new T.Matrix4();let BSN3=0;
+/* three.js는 "투명 + 양면" 재질을 뒷면·앞면으로 두 번 그리고, 그때마다 재질을 새것처럼 다시 확인함(높음에서 한 장에 127번, 약 1.7ms).
+   빛을 더하기만 하는 재질과 평평한 판은 한 번에 그려도 그림이 같으므로 한 번만 그리게 함 */
+const flat3=g=>!!g&&(/^(Plane|Circle|Ring|Shape)Geometry$/.test(g.type)||((g.index||g.attributes.position||{}).count||9)<=6);   // 6 = 삼각형 두 개짜리 판
+function once3(scene){scene.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||flat3(o.geometry)))m.forceSinglePass=true})}
+function batchSync3(R){if(!R||!R.bat||!R.mirror.visible)return;R.mirror.updateMatrixWorld();_bi.copy(R.mirror.matrixWorld).invert();const n=++BSN3,shown=p=>{if(p===R.mirror)return 1;if(!p)return-1;if(p._bsn!==n){const u=shown(p.parent);p._bsv=u<0?-1:p.visible?u:0;p._bsn=n}return p._bsv};   // 1 보임 / 0 숨김 / -1 기체에서 떨어짐. 답은 물체에 적어 둠(장마다 표를 새로 만들지 않게)
  for(const{B,rec,plain}of R.bat){for(const r of rec){const o=r.o,v=shown(o),own=v<0||o.geometry!==r.g,on=v===1&&!own;if(own){if(!o.layers.mask)o.layers.set(L3)}else o.layers.mask=0;
    if(on!==r.on){r.on=on;B.setVisibleAt(r.i,on)}if(!on)continue;B.setMatrixAt(r.i,_bm.multiplyMatrices(_bi,o.matrixWorld));if(plain){const c=o.material.color,h=c.r*7+c.g*131+c.b*2011;if(h!==r.c){r.c=h;B.setColorAt(r.i,c)}}}
   if(plain)B.material.emissive.setScalar(R.glbE||0)}}
@@ -2183,6 +2187,7 @@ function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(..
  const newA=M.lastA!==M.ia||!!b.reA,newB=M.lastB!==M.ib;b.reA=false;M.lastA=M.ia;M.lastB=M.ib;
  if(newA){clearChunks3();dropRobot3(b.R.A);b.R.A=addRobot3({...a.spec,team:'A'})}if(newB){if(!newA)clearChunks3();dropRobot3(b.R.B);b.R.B=addRobot3({...e.spec,team:'B'})}
  for(const w of['A','B']){const R=b.R[w];S[w].rad=footRad3(R);S[w].wr=footRad3(R,true);R.dead3=false;R.mirror.visible=R.shadow.visible=true;R.pose=null;R.dx=0;R.dz=0;R.dropY=0;R.eyeK=1;R.kb.set(0,0,0)}
+ if(M.round===1)once3(b.scene);   // 라운드마다 다시 훑으면 도중에 생긴 효과 재질의 셰이더가 바뀌어 새로 만들게 됨
  const Q=[];if(newA){b.R.A.mirror.visible=b.R.A.shadow.visible=false;Q.push({k:'entry',w:'A',sit:M.round===1?'round_start':'swap'})}
  if(newB&&window.SPOT3&&SPOT3.plan(b,S,Q)){}else if(newB){b.R.B.mirror.visible=b.R.B.shadow.visible=false;Q.push({k:'entry',w:'B',sit:M.round===1?'round_start':'swap'})}
  Q.push({k:'round'});b.Q=Q;b.cine=null;if(!b.hold){if(!b.reel){warm3(b);keep3(b.ren)}nextCine3()}   // hold: 첫 출격은 재질이 다 준비된 뒤에 등장 장면을 시작
@@ -2191,7 +2196,7 @@ function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(..
 const CDUR={pit:0,round:1.5,entry:1.6,kill:2.8,final:5.5,next:0,end:0,ult:0};
 function nextCine3(){const b=B3;const c=b.Q.shift()||null;b.cine=c;b.hudT=0;if(!c)return;c.t=0;c.at=performance.now();c.dur=c.len?c.len:c.k==='ult'?ultDur3(c):c.k==='final'&&!c.won?3.6:CDUR[c.k];c.fired={};
  if(c.k==='entry'){const R=b.R[c.w];R.mirror.visible=R.shadow.visible=true;R.eyeK=0}
- if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0,panel:!!(LASTPRE&&LASTPRE.onEnd)};if(b.result.panel)setTimeout(()=>{if(B3!==b)return;if(LASTPRE.onRound)LASTPRE.onRound(b.S,b.M.lastA);LASTPRE.onEnd({won:c.won,reasons:allRs3(b),my:b.M.my,en:b.M.en,rec:rec3(b),round:b.M.round,last:b.M.ia})},1100);document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(mus3(c.won?'win':'lose'))}}
+ if(c.k==='next'){b.cine=null;nextRound3()}else if(c.k==='pit'){b.cine=null;pit3()}else if(c.k==='end'){b.cine=null;b.result={won:c.won,t:0,panel:!!(LASTPRE&&LASTPRE.onEnd)};if(b.result.panel)setTimeout(()=>{if(B3!==b)return;if(LASTPRE.onRound)LASTPRE.onRound(b.S,b.M.lastA);LASTPRE.onEnd({won:c.won,reasons:allRs3(b),my:b.M.my,en:b.M.en,rec:rec3(b),round:b.M.round,last:b.M.ia,boom:!c.won&&b.S.boomWin==='B'})},1100);document.getElementById('b3d').dataset.result=c.won?'win':'lose';SND.stopLoops();if(c.won)SND.play('end');SND.music(mus3(c.won?'win':'lose'))}}
 function endCine3(c){const b=B3;if(c.k==='entry'){const R=b.R[c.w];R.dx=0;R.dropY=0;R.rolling=false;R.eyeK=1;if(b.beam)b.beam.visible=false}
  if(c.k==='ult')ultEnd3(c);
  if(c.k==='kill'||c.k==='final'){if(!c.fired.big)bigBoom3(b.R[c.w],c.kind,c.k==='final');b.slow=1;b.R[c.w==='A'?'B':'A'].pose=null}}
@@ -2535,6 +2540,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  autoQual3();   // 그리기 전에 부를 것: 화질을 바꾸면 화면 크기가 다시 잡혀 비워지므로, 그린 뒤에 부르면 한 장이 새까맣게 나감
  if(window.CUT3)ov=CUT3.hold(b,ov);if(b.reel&&window.REEL3)ov=REEL3.cam(b,ov,dt);camera3(dt,ov)}finally{back3()}batchSync3(b.R.A);batchSync3(b.R.B);b.ren.info.autoReset=false;b.ren.info.reset();if(b.useComp&&window.WET3)WET3.mirror(b);if(b.useComp&&b.comp)b.comp.render(dt);else b.ren.render(b.scene,b.cam);if(b.dk&&!b.reel&&(!b.cine||b.cine.k==='round')&&b.ren.info.render.calls&&!--b.dk)darkCheck3();if(!b.cine)renderHitcam(dt);
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=innerWidth<760?`${Math.round(b.fps.n/b.fps.t)}fps · ${info.calls}회`:`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
+ if(b.ren.info.programs.length!==b.pn){keep3(b.ren);b.pn=b.ren.info.programs.length}   // 전투 중에 처음 만든 셰이더도 남겨 둠. 안 그러면 기체를 바꿀 때 버려져 라운드마다 다시 만들며 멈칫함
  b.now=viewT3(b);if(b.reel)return;overlay3(dt);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
 const _p=new T.Vector3();
 /* 글자·검은 띠를 그리는 판의 크기와 배율. 배율은 기억에 기대지 않고 매 장 실제 판 크기에서 다시 구함: 큰 화면(글자판 1.5배)에서 그래픽카드가 한 번 끊겼다 돌아오면 배율이 1로 풀려 왼쪽 위 67%에만 그려지고, 아래 검은 띠가 화면을 가로지름 */
