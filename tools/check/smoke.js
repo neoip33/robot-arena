@@ -63,7 +63,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -337,6 +337,15 @@ async function sliceFlow(page, errs) {
 async function slice2(page, errs, tag) {
   await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
   await slice2Cam(page, errs); if (errs.length) return;
+  const gt = await page.evaluate(() => {   // 이족 걸음(biped-gait.js): 걷기·달리기·옆걸음·후진에서 디딘 발이 땅에 붙어 있고 높이가 그대로인지, 관절을 직접 재서 봄
+    const R = ['A', 'B'].map(w => RA.B3.R[w]).find(R => R.gait && !R.glide && !(R.lv[1] >= 2)); if (!R) return ''; const G = R.gait, out = [];
+    const at = l => { const h = l.hip.parent; h.updateWorldMatrix(true, true); return h.worldToLocal(l.ank.getWorldPosition(new THREE.Vector3())); };   // 하체 기준 발목 자리(앞 +x, 왼쪽 +z)
+    G.reset(); const y0 = at(G.legs[0]).y;
+    for (const [n, fwd, side] of [['걷기', 1.8, 0], ['달리기', 3.6, 0], ['옆걸음', 0, 1], ['후진', -1.6, 0]]) { G.reset(); let slip = 0, go = 0, dy = 0, last = null, steps = G.state.steps; const dt = 1 / 60;
+      for (let i = 0; i < 240; i++) { G.step(dt, { fwd, side }); const now = G.legs.map(l => { const p = at(l); return { x: p.x + fwd * dt * i, z: p.z + G.state.sway - side * dt * i, y: p.y + G.state.y, air: l.air }; }); if (last && i > 30) now.forEach((q, k) => { if (q.air || last[k].air) return; go += Math.hypot(fwd, side) * dt; slip += Math.hypot(q.x - last[k].x, q.z - last[k].z); dy = Math.max(dy, Math.abs(q.y - y0)); }); last = now; }
+      if (!go || slip / go > .08 || dy > .03 || G.state.steps - steps < 5) out.push(`${n} 미끄러짐 ${(slip / go * 100).toFixed(0)}% 높이 ${dy.toFixed(3)} 걸음 ${G.state.steps - steps}`); }
+    G.reset(); return out.join(' / '); });
+  if (gt) errs.push('이족 걸음: ' + gt);
   // 판2로 이어서: 판1을 이긴 저장 상태로 다시 열어 원 → 탄종 → 사격을 한 번 더
   await page.evaluate(() => { const K = 'robotArena.slice2Team.v1', o = JSON.parse(localStorage.getItem(K) || 'null'); if (o) { o.cleared = 1; o.enemy = '판2'; localStorage.setItem(K, JSON.stringify(o)); } });
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;

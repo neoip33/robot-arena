@@ -52,7 +52,8 @@ function landFx(R,m,d){const p=R.mirror.position,L=CFG.land;m.land=0;
  if(window.FEEL3&&FEEL3.kick)FEEL3.kick(...L.shake);snd('land',{pan:pan(R),vol:.7})}
 
 function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=B.boost;
- const leg=(hip,knee,ank,sp=0)=>{if(J)for(const s of['L','R']){J['hip_'+s].o.rotation.z+=hip+(s==='L'?sp:-sp);if(J['knee_'+s])J['knee_'+s].o.rotation.z+=knee;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z+=ank}};
+ const G=R.glide?null:R.gait,lk=G&&!o?G.state.free:1;R.crouch=0;   // 발을 땅에 디디는 하체(biped-gait.js): 대시가 끝나면 다리 자세는 바로 걸음에 맡기고, 주저앉기는 무릎을 굽혀서
+ const leg=(hip,knee,ank,sp=0)=>{hip*=lk;knee*=lk;ank*=lk;sp*=lk;if(J)for(const s of['L','R']){J['hip_'+s].o.rotation.z+=hip+(s==='L'?sp:-sp);if(J['knee_'+s])J['knee_'+s].o.rotation.z+=knee;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z+=ank}};
  const on=o?1:0;m.bo+=(on-m.bo)*Math.min(1,dt*(on?16:7));
  if(o){const hop=o.k==='hop',d=m.d.set(o.dx||0,0,o.dy||0);if(d.lengthSq()<.01)d.set(Math.cos(B.hL),0,Math.sin(B.hL));d.normalize();
   if(!m.o||m.o.k!==o.k||o.t<m.o.t){snd('push',{pan:pan(R),vol:.8});   // 불붙는 순간: 발밑 먼지를 뒤로
@@ -61,8 +62,8 @@ function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=B.boost;
  else if(m.o){if(m.o.k==='hop')landFx(R,m,m.d);m.o=null;m.h=0}
  const k=m.bo,hop=m.o?m.o.k==='hop':m.hop;m.hop=hop;
  g.y+=m.h;if(m.h>0)R.shadow.scale.multiplyScalar(Math.max(.45,1-m.h/6));
- if(k>.01){const C=hop?CFG.hop:CFG.dash;lean.addScaledVector(m.d,C.lean*k);if(!hop)g.y-=CFG.dash.sink*k;leg(hop?CFG.hop.tuck*k:.3*k,hop?-1.1*CFG.hop.tuck*k:-.45*k,.2*k,hop?.12*k:.38*k)}
- if(m.land<1){m.land=Math.min(1,m.land+dt/CFG.land.t);const e=Math.sin(Math.PI*Math.sqrt(m.land));g.y-=CFG.land.sink*e*.6;R.bd.g.position.y-=CFG.land.sink*e*.4;R.bd.g.rotation.x+=.16*e}
+ if(k>.01){const C=hop?CFG.hop:CFG.dash;lean.addScaledVector(m.d,C.lean*k);if(!hop){if(G&&!o)R.crouch+=CFG.dash.sink*k;else g.y-=CFG.dash.sink*k}leg(hop?CFG.hop.tuck*k:.3*k,hop?-1.1*CFG.hop.tuck*k:-.45*k,.2*k,hop?.12*k:.38*k)}
+ if(m.land<1){m.land=Math.min(1,m.land+dt/CFG.land.t);const e=Math.sin(Math.PI*Math.sqrt(m.land));if(G)R.crouch+=CFG.land.sink*e*.6;else g.y-=CFG.land.sink*e*.6;R.bd.g.position.y-=CFG.land.sink*e*.4;R.bd.g.rotation.x+=.16*e}
  m.fire=o?{d:m.d,hop}:null}
 
 /* 다리 완파: 몸을 낮추고 남은 다리로 한 번씩 밀어 끌고 감 */
