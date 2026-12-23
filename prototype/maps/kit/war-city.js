@@ -5,6 +5,7 @@
 //   const b = C.building(부모, { x, z, ry, nx, nz, floors, style, seed, hurt, signs });   // hurt 0~2 = 시작할 때 이미 부서진 정도
 //   b.setStage(0~3)  0 처음 모습, 1 한쪽이 뜯김, 2 위층이 무너짐, 3 폐허. 그리기 횟수는 건물마다 2~4번
 // 좌표: x 오른쪽, z 앞(+z 가 카메라 쪽), 단위 m. 재질은 kit 의 톤 조절(WET3)을 받지 않게 표시해 두고 여기 LOOK 숫자로 밝기를 정함.
+import { roofExtras } from './roof-kit.js';
 const COLS = 16, ROWS = 8, WIN0 = { x0: .17, x1: .83, y0: .3, y1: .8 };   // 무늬 한 칸 192px(3.2m), 창 자리(칸 안의 비율, 아래→위)
 const STYLES0 = [
   { base: '#77747a', trim: '#93919a', kind: 'plaster' }, { base: '#7c5148', trim: '#9b8076', kind: 'brick' }, { base: '#5f6976', trim: '#7e8996', kind: 'tile' },
@@ -167,6 +168,7 @@ export function makeWarCity(THREE, K, opt = {}) {
     const up = (x, z) => !gone(x, H - .6, z - 1.2); { const sx = -side * (W / 2 - 2.4), sz = -D / 2 + 2.2; if (nz > 1 && nx > 2 && up(sx, sz)) { G.box(3, 2.6, 2.8, sx, H, sz, 'b' + st, [.8, .8, .84], { fit: 1 }); G.box(3.3, .2, 3.1, sx, H + 2.6, sz, 'plain', dim3([.6, .62, .66], 'cap')); G.box(.95, 1.9, .08, sx, H, sz + 1.42, 'plain', [.16, .19, .24]); if (o.tank !== 0) tank(G, sx, H + 2.8, sz, .72); }
       const tx = side * (W / 2 - 2); if (o.tank === 2 && up(tx, -D / 4)) tank(G, tx, H, -D / 4, 1); for (let k = 0; k < 3; k++) { const x = (h3(k, 3, 3) - .5) * (W - 3), z = D / 2 - 1.4 - h3(k, 2, 8) * 1.4; if (up(x, z) && k < nx - 1) G.box(1.05, .85, .6, x, H + .1, z, 'ac', dim3([.75, .77, .8], 'ac'), { fit: 1, ry: (h3(k, 1, 1) - .5) * .8 }); }
       if (up(0, -1)) { G.box(.07, 3.4, .07, side * W * .12, H, -1.5, 'plain', [.2, .22, .26], { rz: .08 }); G.box(1.3, .06, .06, side * W * .12 - .2, H + 2.8, -1.5, 'plain', [.2, .22, .26]); } }
+    const RG = SK ? { box: (w, h, d, x, y, z, n, c, e) => G.box(w, h, d, x, y, z, n, dim3(c, 'roofKit'), e), cyl: (r0, r1, h, x, y, z, c, ...e) => G.cyl(r0, r1, h, x, y, z, dim3(c, 'roofKit'), ...e), quad: (...a) => G.quad(...a) } : G; if (stage < 3) roofExtras(RG, { W, D, H, GH, FH, side, up, gone, h3, seed });
     // 길가로 쏟아진 잔해
     if (o.hurt) heap(G, side * W * .34, D / 2 + 1.1, 4.6 + o.hurt, 2.6, .5 + o.hurt * .4, q, 9 + o.hurt * 4); if (stage >= 1) heap(G, -side * W * .22, D / 2 + 1, 5, 2.6, 1, q, 12); if (stage >= 2) heap(G, -side * W * .1, D / 2 + .9, W * .9, 3.4, 1.8, q, 22); if (stage === 3) heap(G, 0, 0, W * 1.05, D * 1.05, 3.4, q, 34);
     // 간판: 두께 있는 상자 + 글자. 부서지면 꺼지거나 떨어짐

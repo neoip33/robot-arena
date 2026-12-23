@@ -21,6 +21,7 @@
   let s = null, hand = null;   // hand: 등장 장면에서 이어 받은 카메라(entry-cut.js)
   window.CAM2 = { CFG,
     reset() { s = null; },
+    fov() { return s && s.fv || 0; },   // 지금 전투 화각(도). 폰 세로와 컷이 나오는 동안은 0 = 원래 화각을 씀
     /* 연출이 끝난 자리(pos, look, fov)에서 T초에 걸쳐 전투 자리로 옮겨 감. to = 전투 화각 */
     from(o) { hand = { ...o, t: 0 }; },
     /* c 카메라, a·b 두 기체 자리 [x,z](칸), o:{asp,tv(세로 반각 탄젠트),sc3,rh 기체 키(칸),half:[x,z] 경기장 반폭(칸),slow} → 바라보는 점 {x,y,z} */
