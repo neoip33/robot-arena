@@ -327,7 +327,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="follow-cam.js"></script><!-- 따라가는 카메라(2탄) -->
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
 <script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
-<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="quad-gait.js"></script><!-- 4족 걸음 -->
+<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="biped-gait.js"></script><!-- 이족 걸음 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
@@ -1249,7 +1249,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
   // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
   const J={};G.g.traverse(o=>{if(/^(hip|knee|ankle)_[LR]$/.test(o.name))J[o.name]={o,z:o.rotation.z}});
-  if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0}}else if(ty==='4족'&&window.QuadGait&&(R.quad=QuadGait.bind(G.g)));else if(ty!=='캐터필러')legSwing3(R,G,ty)}
+  if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0};if(ty==='이족'&&window.BipedGait)R.gait=BipedGait.bind(G.g)}else if(ty==='4족'&&window.QuadGait&&(R.quad=QuadGait.bind(G.g)));else if(ty!=='캐터필러')legSwing3(R,G,ty)}
  R.bd.g.position.set(0,waistY,0);
  // ② 바디: 허리 마운트를 몸통 그룹 원점(= 허리 피벗)에
  let BS=null,kb=1,bpos=new T.Vector3();
@@ -1876,6 +1876,11 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // 4족 걸음(quad-gait.js): 화면에서 실제로 움직인 만큼 발을 디뎌 미끄러지지 않게. 세계 속도 → 로봇 기준(좌우 거울·하체 방향을 되돌림)
 function quad3(R,b,yL,side,dt){if(!(dt>0))return;const p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side});let vx=(p.x-q.x)/dt,vz=(p.z-q.z)/dt;const sp=Math.hypot(vx,vz),k=sp>9?9/sp:1,flip=q.s!==side,w=flip?0:Math.max(-3,Math.min(3,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side;vx*=k*side;vz*=k;
  const c=Math.cos(yL),s=Math.sin(yL),dead=(R.lv[1]||0)>=2;R.root.position.y=R.quad.step(dt,{side:vx*c-vz*s,fwd:vx*s+vz*c,turn:w,crouch:Math.min(1,R.tellA||0),brace:R.recoil>.15?1:0,limp:dead?R.limp:null})}
+// 이족 걸음(biped-gait.js): 위와 같은 방식. 대시·도약 중과 다리가 부서진 뒤에는 발을 땅에 묶지 않음(그 자세는 move-fx.js). 등장 컷은 콘티가 자세를 정하므로 선 자세로
+function biped3(R,b,yL,side,dt,mv){const G=R.gait,p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side}),c=B3.cine;if(c&&c.k==='entry'&&B3.R[c.w]===R){G.reset();R.root.position.set(0,0,0);R.q0=null;return}
+ let vx=0,vz=0,w=0;if(dt>0){const flip=q.s!==side,u=Math.hypot(p.x-q.x,p.z-q.z)/dt,k=(u>7?7/u:1)/(R.hk||1)/dt;vx=(p.x-q.x)*k*side;vz=(p.z-q.z)*k;w=flip?0:Math.max(-4,Math.min(4,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side}
+ const cs=Math.cos(yL),sn=Math.sin(yL),o=G.step(dt,{side:vx*cs-vz*sn,fwd:vx*sn+vz*cs,turn:w,free:!!b.boost||b.dead||b.drag||(R.lv[1]||0)>=2,crouch:R.crouch||0});
+ R.root.position.set(-o.sway*cs,o.y-o.crouch,o.sway*sn);const m=o.mv,a=Math.sin(o.phase*6.283);if(mv){R.bd.g.position.y-=R.lg.bob(B3.t,mv)+.04;R.bd.J.armL.rotation.x=.05-a*.4*m}R.bd.g.rotation.x+=.03*m}
 // 보스의 궤도 다리: 걷지 않고 미끄러짐. 두 다리가 번갈아 앞뒤로 조금 밀려 나가고 무거운 몸이 늦게 출렁임
 function glide3(R,t,mv,dt){R.gk=(R.gk||0)+((mv&&!(R.lv[1]>=2)?1:0)-(R.gk||0))*Math.min(1,dt*2.5);const k=R.gk,a=Math.sin(t*2.6);for(const g of R.glide)if(!g.o.userData.popped)g.o.position.x=g.x+a*.16*k*g.k;
  R.bd.g.position.y+=(Math.sin(t*5.2-.6)*.05-.05)*k+Math.sin(t*1.1)*.012;R.bd.g.position.x+=a*.05*k;R.bd.g.rotation.x+=Math.sin(t*2.6-.8)*.025*k}
@@ -1901,7 +1906,8 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  if(R.quad)quad3(R,b,yL,side,dt);
  if(R.guns.some(g=>g.mace))mace3(R,b,dt);
  if(R.glide)glide3(R,t,mv,dt);
- if(R.legJ){const u=R.legU.value,J=R.legJ;for(const s of['L','R']){const v=s==='L'?u:-u,b=Math.max(0,-v);J['hip_'+s].o.rotation.z=J['hip_'+s].z+v*.3;if(J['knee_'+s])J['knee_'+s].o.rotation.z=J['knee_'+s].z-b*.34;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z=J['ankle_'+s].z+b*.14}}
+ if(R.gait&&!R.glide)biped3(R,b,yL,side,dt,mv);
+ else if(R.legJ){const u=R.legU.value,J=R.legJ;for(const s of['L','R']){const v=s==='L'?u:-u,b=Math.max(0,-v);J['hip_'+s].o.rotation.z=J['hip_'+s].z+v*.3;if(J['knee_'+s])J['knee_'+s].o.rotation.z=J['knee_'+s].z-b*.34;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z=J['ankle_'+s].z+b*.14}}
  if(b.hp.head<=0&&!R.dead3){R.bd.g.rotation.y+=Math.sin(t*2.3)*.16+Math.sin(t*5.7)*.06;if(Math.random()<dt*3){const p=partPoint(R,3);burst3(p.x,p.y,p.z,4,'spark')}}   // 머리 완파: 조준이 흔들리고 머리에서 불꽃(명중 55%·회피 50%로 떨어진 것을 눈으로)
  const eyesOff=(b.t.head>0&&Math.sin(t*40)>0)||R.lv[3]>=2;const ek=R.eyeK??1;R.visorM.emissiveIntensity=eyesOff?0:.6*ek;R.visorM.color.set(eyesOff||ek<.5?RAMP.black[1]:RAMP.visor[1]);if(R.glow)for(const[m,c]of R.glow)m.color.copy(c).multiplyScalar(eyesOff?.06:Math.max(.06,ek));
  if(R.pose==='win'){if(R.spec.legs==='캐터필러')R.bd.g.rotation.y=B3.t*2.2;else{R.wp=Math.min(1,(R.wp||0)+dt*3);R.bd.J.armR.rotation.x=-.35-2.3*R.wp;R.bd.J.elR.rotation.x=-1.25+1*R.wp;R.bd.J.armL.rotation.x=-.4*R.wp}}else R.wp=0}
@@ -1939,7 +1945,7 @@ function hitSnd3(f,big){const e=f.e,pn=pan3(f.tw),r=e.res;
  SND.play('hit.'+r,{pan:pn});if(r==='pen'&&big)SND.play('explode.small',{pan:pn});if(e.push>1)SND.play('push',{pan:pn})}
 function moveSnd3(){const b=B3;for(const w of['A','B']){const B=b.S[w],R=b.R[w];const mv=!!(B.moving&&!B.dead&&!b.cine&&!R.dead3&&!b.S.over);
  if(R.spec.legs==='캐터필러'){SND.loop('track'+w,'track',mv,{rate:.85+.3*Math.min(1,Math.hypot(B.vx,B.vy)/2),pan:pan3(w)});continue}
- const p=R.sp0||(R.sp0={x:B.x,y:B.y,d:0});if(!mv){p.x=B.x;p.y=B.y;continue}p.d+=Math.hypot(B.x-p.x,B.y-p.y);p.x=B.x;p.y=B.y;const quad=R.spec.legs==='4족',stride=quad?1.1:1.6;
+ const p=R.sp0||(R.sp0={x:B.x,y:B.y,d:0});if(!mv){p.x=B.x;p.y=B.y;continue}p.d+=Math.hypot(B.x-p.x,B.y-p.y);p.x=B.x;p.y=B.y;const quad=R.spec.legs==='4족',stride=quad?1.1:1.6;if(R.gait&&!R.glide){const n=R.gait.state.steps;p.d=n!==R.stepN&&!B.boost?stride:0;R.stepN=n}   // 이족은 발이 땅에 닿는 순간에 맞춰 소리
  if(p.d>=stride){p.d=0;SND.play(B.ld&&B.ld.r>0?'step.heavy':'step.'+(quad?'4족':'이족'),{pan:pan3(w),rate:quad?.9:1})}}}
 function pan3(w){const R=B3.R[w];return R?R.mirror.position.x/((SIM.C.arena/2)*SC3):0}
 const RES3={cover:['엄폐','#c8c8d0'],bounce:['튕김','#c8c8d0'],block:['막음','#6fb6ff'],dodge:['빗나감','#9a90b0']};
