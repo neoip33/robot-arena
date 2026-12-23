@@ -100,7 +100,8 @@ export function mountUI(X) {
   /** 화면 좌표에서 가장 가까운 자리. 고리나 글자판에서 reach 안이면 그 자리로 달라붙음 */
   function aimAt(cx, cy, reach) {
     const c = cv.getBoundingClientRect(), z = UZ(), x = (cx - c.left) / z, y = (cy - c.top) / z; let best = null, bd = 1e9;
-    if (x >= 0 && y >= 0 && x <= c.width / z && y <= c.height / z) for (const o of B) { if (o.b.disabled) continue; const dx = Math.max(o.tx - x, 0, x - o.tx - o.w), dy = Math.max(o.ty - y, 0, y - o.ty - o.h), r = Math.hypot(o.x - x, o.y - y), d = dx || dy ? r : Math.min(r, reach * .5); const e = o === aim ? d / MAG.out - 6 : d; if (e < bd) { bd = e; best = o; } }
+    if (x >= 0 && y >= 0 && x <= c.width / z && y <= c.height / z) for (const o of B) { if (o.b.disabled) continue; const dx = Math.max(o.tx - x, 0, x - o.tx - o.w), dy = Math.max(o.ty - y, 0, y - o.ty - o.h), r = Math.hypot(o.x - x, o.y - y), near = drag && wide() ? 12 : 52, d = Math.min(r, reach * (.5 + .5 * Math.hypot(dx, dy) / near));   // 글자판 위나 바로 옆에 놓아도 그 자리로(손가락은 넉넉히). PC에서 카드를 끌 때는 자석 밀당이 풀리게 좁게
+      const e = o === aim ? d / MAG.out - 6 : d; if (e < bd) { bd = e; best = o; } }
     if (bd > reach) best = null; bd = Math.max(0, bd); reach = Math.min(reach, 999); if (best) { mU = typeof best.k === 'number' ? bd / reach : Math.min(1, Math.hypot(best.x - x, best.y - y) / 170); cur = { x: cx, y: cy }; } else cur = null; target(best); return best;
   }
 
