@@ -321,6 +321,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   const lowQ = () => { try { const q = JSON.parse(localStorage.getItem('robotArena.q3') || 'null'); if (q && q.lv >= 3) return true; } catch (e) {} return ren.getPixelRatio() < Math.min(devicePixelRatio, 2) * UZ() - .1; };
   const FEEL = window.S2 ? garageFeel({ T, sc, cam, snd: SND3, lite: lowQ }) : null, HITT = FEEL ? .15 : .12, FAR = FEEL ? { legs: .5, body: .7, head: .7, w: .75 } : null; if (FEEL) window.__feel = FEEL;
   // 탄종 색·시험 사격(2탄). 발사 효과는 단추를 처음 누를 때 만듦
+  let armUp = null;
   const FIRE = FEEL ? garageFire({ T, sc, cam, snd: SND3, feel: FEEL, lite: lowQ }) : null, gunList = () => S.team[S.cur].weps.map(w => ({ fam: isSh(w.name) ? '방패' : BY[w.name].family, ammo: w.ammo })); if (FIRE) window.__fire = FIRE;
   const spkMat = new T.PointsMaterial({ color: 0xffd27a, size: .07, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   function sparks(at, n = 26) {
@@ -368,6 +369,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
       else if (robot) { robot.bd.g.position.y = robot.bd0 + Math.sin(tt * 1.6) * .015 + tickBounce(dt); }
       if (FEEL) FEEL.tick(dt, ASMG ? null : robot);
       if (FIRE) FIRE.tick(dt, ASMG || wdrag ? null : robot);
+      if (armUp && !FIRE.busy) { if (armUp === robot) (robot.arms || []).forEach(A => A && BodyArm.hang(A)); armUp = null; }   // 시험 사격 동안 앞으로 든 팔을 다시 내림
       tickSparks(dt);
       if (SG) SG.frame(robot, tt, yaw, !!ASMG);
       // 격납고 부담 줄이기: 움직임이 작은 화면이라 초당 30번만 그리고, 그래도 밀리면 해상도를 낮춤
@@ -671,7 +673,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gAsm').onclick = playAsm; $('gSkip').onclick = endAsm;
   $('gcv').parentNode.append(armUI, armTags);
   if (FIRE) { const b = document.createElement('button'); b.id = 'gFire'; b.textContent = '시험 사격'; b.title = '붙인 무기를 한 번씩 쏴 봐요(방패는 앞으로 펼쳐요). T 키'; b.style.cssText = $('gArm').style.cssText; armUI.prepend(b); armUI.style.flexDirection = 'row'; armUI.style.alignItems = 'flex-start'; $('gArmC').style.cssText += ';position:absolute;top:44px;right:0;white-space:nowrap';
-    const go = () => { if (!robot || ASMG || BNC || wdrag || (SG.mu && SG.mu.held)) return; FIRE.fire(robot, gunList()); }; b.onclick = go; addEventListener('keydown', e => { if ((e.key === 't' || e.key === 'T' || e.key === 'ㅅ') && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) && !document.body.classList.contains('titleOn') && !$('b3d').classList.contains('open')) go(); }); }
+    const go = () => { if (!robot || ASMG || BNC || wdrag || (SG.mu && SG.mu.held)) return; armUp = robot; (robot.arms || []).forEach(A => A && BodyArm.ready(A)); FIRE.fire(robot, gunList()); }; b.onclick = go; addEventListener('keydown', e => { if ((e.key === 't' || e.key === 'T' || e.key === 'ㅅ') && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) && !document.body.classList.contains('titleOn') && !$('b3d').classList.contains('open')) go(); }); }
   $('gArm').onclick = () => { ARM = ARM ? null : []; renderArmor(); }; $('gArmW').onchange = renderArmor; $('gArmD').oninput = renderArmor;
   window.__armor = { on: () => { ARM = []; renderArmor(); return ARM; }, set: (i, d) => { $('gArmW').value = i; $('gArmD').value = d; renderArmor(); return ARM; } };
   $('gSave').onclick = () => { const d = toBlueprint(S.team[S.cur]), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = `설계도-${d.name}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
