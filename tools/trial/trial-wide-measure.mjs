@@ -38,7 +38,7 @@ const R_ = (legs, head, ...weps) => ({ legs, body: SB, head, weps }), G_ = (g, r
 const ENEMY = { 판1: [G_(3, R_(LB, HL, SM)), G_(3, R_(LQ, HL, SM)), G_(3, R_(LB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })),   // garage.js 판1(2026-12-22 난이도 올림). 판3은 garage가 어둑시니 보스 한 대로 바뀜(보스 부품은 별도 파일, 기획 2팀이 잼) → 여기 판3은 예전 구성
   판2: [R_(LT, HA, SC, SH), R_(LQ, HL, SC, SM), G_(1, R_(LT, HA, SC, SR))], 판3: [R_(LT, HA, SM, SH), G_(5, R_(LQ, HL, SR, SM)), Object.assign(G_(5, R_(LT, HL, SC, SR)), process.env.BIGRAD === '0' ? {} : { rad3: 3.64 })] };   // 판3 기함: 키 14m 어둑시니 모델(개발 1팀, 발밑 반지름 3.64m)
 const AMMO = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] }; for (const k in AMMO) AMMO[k].forEach((a, i) => { ENEMY[k][i].aimAmmo = a; });
-ENEMY.판2.forEach(r => { r.worn = +(process.env.E2W || .75); });   // garage.js 판2 낡음 75%(바꿔 보기 E2W)   // 판2 낡음 바꿔 보기
+ENEMY.판2.forEach(r => { r.worn = +(process.env.E2W || .6); });   // garage.js 판2 낡음 60%(바꿔 보기 E2W)   // 판2 낡음 바꿔 보기
 if (process.env.E1) { const [w, g, k] = process.env.E1.split('/'); ENEMY.판1.forEach(r => { r.worn = +w; r.grade = +g; r.aimAmmo = k.split(','); }); }   // 판1 상대 시험: E1=낡음/판단 단계/탄종(예 .8/3/ap,he)
 const KITS = { 판1: ['ap', 'he', 'emp'], 판2: ['ap', 'he', 'emp', 'acid'], 판3: null };
 const REC = [R_(LB, HA, SM, SM), R_(LT, HA, SC, SM), WIDE ? R_(LQ, HL, SC, SM) : R_(LB, HL, SC, SM)];
