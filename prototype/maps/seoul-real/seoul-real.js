@@ -48,7 +48,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const bend = s => s > -10 ? 0 : s > -80 ? (s + 10) * .028 : -1.96 + (s + 80) * .06;
   const LIT = STREET ? .2 : occ ? (night ? .06 : .02) : night ? .32 : .1, LAMP = WX.lamp ?? (occ ? (night ? 0xffe2b0 : MEND.cold) : 0xffd8a0), occN = occ && night;   /* 점령된 밤: 창은 거의 꺼지고 가로등·일부 간판만 */
 
-  const sky = K.sky(groups.sky, SKIN ? { ...(WX.sky || { ground: 0x0a0c10, sunDir: [.3, .1, -1], sunColor: 0x2a2a3a, sunSize: 2, sunGlow: .1, stars: .25, clouds: .5 }), ...(WX.id === '붉은안개' ? { mid: 0x2a1c24, horizon: 0x4a2a2e } : { top: 0x0a141f, mid: 0x1b2a36, horizon: 0x344955, cloudColor: 0x263540 }) } : WX.sky ? WX.sky : night
+  const sky = K.sky(groups.sky, SKIN && !lib ? { ...(WX.sky || { ground: 0x0a0c10, sunDir: [.3, .1, -1], sunColor: 0x2a2a3a, sunSize: 2, sunGlow: .1, stars: .25, clouds: .5 }), ...(WX.id === '붉은안개' ? { mid: 0x2a1c24, horizon: 0x4a2a2e } : { top: 0x0a141f, mid: 0x1b2a36, horizon: 0x344955, cloudColor: 0x263540 }) } : WX.sky ? WX.sky : night
     ? { top: 0x04080f, mid: 0x0c1626, horizon: 0x2a3048, ground: 0x0a0c10, sunDir: [.3, .1, -1], sunColor: 0x2a2a3a, sunSize: 2, sunGlow: .2, stars: .25, clouds: .4, cloudColor: 0x1a2030 }
     : occ ? { top: 0x262e44, mid: 0x545066, horizon: 0xc08a70, ground: 0x24242a, sunDir: [-.8, .07, .55], sunColor: 0xd09070, sunSize: 500, sunGlow: .5, clouds: .95, cloudColor: 0x6a6070 }
     : { top: 0x24345e, mid: 0x6a5a8a, horizon: 0xffa878, ground: 0x2a2630, sunDir: [-.8, .07, .55], sunColor: 0xffb070, sunSize: 700, sunGlow: .8, clouds: .7, cloudColor: 0x9a7a8a });
