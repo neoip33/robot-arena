@@ -556,9 +556,26 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `성향 칩 · ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지 카이팅'])[1]}` : PART(k, T0);
     if (!rs.length) rs.push({ slot: 'order', ia: li, title: `${li + 1}호가 ${r.round}라운드에 먼저 쓰러졌어요`, tip: '예고가 뜨면 테두리가 겹치는 순간 추천 버튼을 눌러 끊으세요. 성향을 바꾸면 싸우는 거리가 달라져요.', hint: '성향 바꾸기' });   // 너무 빨리 져서 기록이 모자라도 한 장은 보여 줌
     if (AIM) { const c = aimLose(AW); rs.forEach(x => { x.title = plain(x.title); x.tip = plain(x.tip); }); if (c) rs.splice(rs[0].slot === 'legs' && /과적/.test(rs[0].title) ? 1 : 0, 0, { ...c, ia: li }); rs.length = Math.min(3, rs.length); r.rec = { ...r.rec, aim: AW }; }
-    // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이김(TRIAL-WIDE 6장) → 팀에 없는 쪽(녹이는 분사포·부수는 철퇴)을 맨 앞에서 권함. 92mm를 말하는 보통 무기 조언은 보스와 안 맞으므로 뺌
-    const bossB = lookOf(E.team[0]), fam = k => S.team.some(t => t.weps.some(w => BY[w.name].family === k)), miss = bossB ? [['화학', '부식 분사포'], ['근접', '공성 철퇴']].filter(([k]) => !fam(k)).map(x => x[1]) : [];
-    if (miss.length) { const keep = rs.filter(x => x.slot !== 'weapon'); rs.length = 0; rs.push({ slot: 'weapon', ia: li, pic: miss[0], title: `어둑시니의 정면 장갑이 ${BY[bossB.body].stats.정면_유효_mm}mm예요`, tip: miss.length > 1 ? '부식 분사포로 녹이고, 공성 철퇴로 붙어서 부수세요. 세 대에 나눠 달아도 돼요.' : miss[0] === '공성 철퇴' ? '녹인 장갑은 다음 라운드에도 남아요. 공성 철퇴로 붙어서 부수면 더 빨라요.' : '부식 분사포로 먼저 녹이면 철퇴와 포가 더 깊이 들어가요.', hint: `${miss[0]} 달기` }, ...keep.slice(0, 2)); }
+    // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이기고, 분사포와 철퇴는 한 기체에 함께 달아야 세짐(기획 2팀 측정: 1호에 함께 45%, 다른 기체에 나누면 2~15%) → 맨 앞에서 권함
+    const bossB = lookOf(E.team[0]);
+    if (bossB) {
+      const ACID = '부식 분사포', MACE = '공성 철퇴', LQ = '4족 하체', SH = '팔 방패', has = (t, f) => t.weps.some(w => BY[w.name].family === f), who = f => S.team.findIndex(t => has(t, f)), both = S.team.findIndex(t => has(t, '화학') && has(t, '근접')), a = who('화학'), m = who('근접');
+      const front = `어둑시니의 정면 장갑이 ${BY[bossB.body].stats.정면_유효_mm}mm예요`; let c = null;
+      if (both < 0) {
+        const ia = a < 0 && m < 0 ? 0 : m >= 0 ? m : a, need = m >= 0 ? ACID : MACE;
+        c = a < 0 && m < 0 ? { slot: 'weapon', ia, pic: ACID, title: front, tip: `1호의 무기를 ${ACID}와 ${MACE}로 모두 바꾸세요. 녹이면서 붙어 부수는 것이 가장 빨라요.`, hint: '둘을 함께 달기' }
+          : { slot: 'weapon', ia, pic: need, title: front, tip: `${ia + 1}호에 ${need}도 함께 다세요. 한 기체가 녹이면서 붙어 부수는 것이 가장 빨라요.`, hint: `${need} 달기` };
+      } else {
+        const t = S.team[both], quad = t.legs === LQ, sh = t.weps.some(w => isSh(w.name));
+        if (!quad || !sh) {   // 둘 다 있는데 졌으면 버티는 쪽: 4족 + 방패. 하중을 실제로 계산해 넘으면 표준 바디까지 권함
+          const n = b => { const r = { ...t, legs: LQ, body: b, weps: [{ name: ACID }, { name: MACE }, { name: SH }] }; return SIM.loadOf(buildOf(r)); }, own = n(t.body), sb = own.over > 0 && t.body !== SB, l = sb ? n(SB) : own;
+          c = { slot: quad ? 'weapon' : 'legs', ia: both, pic: quad ? SH : LQ, title: `${both + 1}호가 녹이고 부술 만큼 버티지 못했어요`, tip: `${quad ? '' : '4족 하체로 바꾸고 '}${sb ? `${SB}와 ` : ''}방패, 철퇴, 분사포를 함께 달아 보세요(무게 ${Math.round(l.tot)}, 적재 ${BY[LQ].stats.적재}).`, hint: quad ? '방패 달기' : '4족 하체' }; }
+      }
+      // 보통 상대의 장갑(정면 92·옆 64mm)을 말하는 조언은 보스와 안 맞으므로 뺌
+      const keep = rs.filter(x => !/92mm|64mm/.test(x.tip || '') && !(c && (x.slot === 'weapon' || x.slot === c.slot)));
+      if (!c && !keep.length) c = { slot: 'order', ia: both, title: `${both + 1}호가 ${r.round}라운드까지 싸웠어요`, tip: '조립은 이미 가장 잘 듣는 쪽이에요. 녹인 장갑은 다음 라운드에도 남으니, 흉갑을 먼저 녹이고 같은 곳을 이어서 부수세요.', hint: '성향 바꾸기' };
+      rs.length = 0; if (c) rs.push(c); rs.push(...keep.slice(0, 3 - rs.length));
+    }
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
     const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
     be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
