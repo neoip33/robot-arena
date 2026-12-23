@@ -563,7 +563,7 @@ function stepBot(S, a, b, aw, bw, dt) {
         gx = cs.x + ux * (rr + 1.2); gy = cs.y + uy * (rr + 1.2); mode = '엄폐'; }
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
   // 서울 도심: 긴급 회피 명령·재장전·내 재장전 틈·밀릴 때는 가까운 엄폐물 뒤(상대 쪽에서 선이 막히는 자리)로 들어감
-  if ((S.map === 'city' || S.map === 'seoul' || (S.hasBlock ??= S.covers.some(c => c.w && c.block >= 1))) && !meleeMe && !a.b.tall && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; a.corner = hp[2] || 0; if (a.corner) a.zdir = a.corner; } }   // 넓은 맵도 건물(완전히 막는 엄폐물)이 있으면 숨음
+  if ((S.map === 'city' || S.map === 'seoul' || (S.hasBlock ??= S.covers.some(c => c.w && c.block >= 1))) && !meleeMe && !a.b.tall && !(S.aimNext && a === S.A) && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; a.corner = hp[2] || 0; if (a.corner) a.zdir = a.corner; } }   // 넓은 맵도 건물(완전히 막는 엄폐물)이 있으면 숨음
   // 엄폐 되풀이: 숨기 → 옆으로 나와 쏘기 → 다시 숨기. 한자리에 오래 서 있지 않음(감사 지시 1번)
   if (mode === '엄폐') { const M = C.move;
     if (a.peekT > 0) { a.peekT -= dt; const pa = toE + Math.PI / 2 * a.zdir; gx += Math.cos(pa) * M.peekOut; gy += Math.sin(pa) * M.peekOut; mode = '엄폐 사격';
@@ -914,7 +914,7 @@ function aimStep(S, who, dt) {
   const rest = A.last != null && S.time - A.last < T.gap;   // 원이 너무 자주 뜨지 않게: 앞 원이 뜬 뒤 gap초는 쉼(예비 동작 원도 포함)
   if (!rest && op.pat.ph === 'tell' && op.pat.t <= T.lead && op.pat.t >= T.lead * .7 && !op.pat.countered && !A.T.some(t => t.why === 'tell')) { let p = chancePart(op, op.pat.kind); if (GUN_PARTS.includes(p) && S.R() >= T.weaponTell) p = nonGun(S, op); const act = S.time + op.pat.t; aimOpenT(S, who, p, 'tell', act, act + T.keep); }
   A.next -= dt;
-  if (who === 'A' && S.aimNext && !A.T.length) { const p = S.aimNext; S.aimNext = null; aimOpenT(S, who, p, 'guide', S.time + T.lead, S.time + T.lead + T.keep); return; }   // 맛보기 원(개발 2팀): 간격 없이 바로, 치명·상대 대응 없음, aimOpen forced:true
+  if (who === 'A' && S.aimNext && !A.T.length && !A.q.length && !coverBetween(S, me, op)) { const p = S.aimNext; S.aimNext = null; aimOpenT(S, who, p, 'guide', S.time + T.lead, S.time + T.lead + T.keep); return; }   // 맛보기 원(개발 2팀): 간격 없이 바로(가려져 있지 않고 쏘는 중인 탄이 없을 때), 치명·상대 대응 없음, aimOpen forced:true. 켜져 있는 동안 A는 엄폐 뒤로 숨지 않음
   if (!rest && A.next <= 0 && S.time - (A.last ?? -99) >= T.gap) { A.next = T.every[0] + S.R() * (T.every[1] - T.every[0]);
     const p = nonGun(S, op);   // 평소 원은 하체·관제 모듈·바디만. 무기 원은 상대가 발사 준비·재장전할 때 weaponTell 확률로만(윤호 2026-12-22 "무기 약점만 공략하면 기체 하나로 다 깸")
     aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }
