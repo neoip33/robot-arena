@@ -371,19 +371,25 @@ function blast(S, a, b, aw, bw, w, ev, x, y, direct, skip) { const AM = S._aim &
   if (!direct && !b.dead) { const dd = Math.max(0, Math.hypot(b.x - x, b.y - y) - (b.rad || C.botR));
     if (dd < r) { const dm = w.dmg * B.k * (1 - dd / r); damagePart(S, b, b.hp.legs > 0 ? 'legs' : 'body', dm, bw, 1); a.st.dealt += dm; bl.hit.push(bw); bl.dmg = Math.round(dm); } }
   ev.blast = bl; }
+/* 명중·회피 확률. shoot과 화면 미리 보기(aimHit)가 같은 식을 씀. fb = 먼저 알아본 쪽 첫 발 */
+function accOf(a, w, d, fb) {
+  const sn = senseOf(a), heatPen = (w.rof >= 1.5 && a.b.legs !== '캐터필러' ? (a.recoilHeat || 0) * C.mount.recoilAcc * (a.b.mountOff || 0) : 0);   // 캐터필러는 차체가 무거워 반동으로 흔들리지 않음   // 편중 장착 반동: 연사할수록 명중 ↓
+  return (w.acc + brain(a).acc + (fb ? fb.acc : 0) - C.overload.acc * a.ld.r - heatPen) * (w.kind === '미사일' ? 1 : Math.max(.1, 1 - d / sn.fall)) * (d > sn.det ? C.sense.out : 1) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1);
+}
+function dodgeOf(a, b, w, d, travel) {   // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
+  const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
+  return Math.min(C.dodgeMax, perp * travel / C.dodgeK * brain(b).dodge * (b.order === '피해라' ? 2 : 1)) * headMul(b, 'dodge') * (w.kind === '미사일' ? C.guideDodge : 1);   // 미사일은 유도: 회피가 일부만 통함
+}
 function shoot(S, a, b, aw, bw, w, forceMiss) {
   const R = S.R, d = dist(a, b), ammo = C.ammo[w.ammoKey || a.b.ammo] || C.ammo.철갑탄, AM = S._aim && S[S._aim.who] === a ? S._aim : null, sure = AM && AM.grade === 'perfect';
   a.st.shots++; b.st.enemyShots++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');   // 총구 섬광으로 역탐지
   const fb = a.spotFirst && !a.firstShot ? C.spot.first : null; if (a.spotFirst) a.firstShot = true;   // 먼저 알아본 쪽 첫 발
-  const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0, sn = senseOf(a);
+  const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
   S.events.push(ev);
-  const heatPen = (w.rof >= 1.5 && a.b.legs !== '캐터필러' ? (a.recoilHeat || 0) * C.mount.recoilAcc * (a.b.mountOff || 0) : 0);   // 캐터필러는 차체가 무거워 반동으로 흔들리지 않음   // 편중 장착 반동: 연사할수록 명중 ↓
-  if (forceMiss || !sure && R() > (w.acc + brain(a).acc + (fb ? fb.acc : 0) - C.overload.acc * a.ld.r - heatPen) * (w.kind === '미사일' ? 1 : Math.max(.1, 1 - d / sn.fall)) * (d > sn.det ? C.sense.out : 1) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1)) { a.st.miss++; ev.res = 'miss'; if (ranged) { const o = (.5 + R()) * C.blast.miss, t = R() * Math.PI * 2; blast(S, a, b, aw, bw, w, ev, b.x + Math.cos(t) * o, b.y + Math.sin(t) * o); } return; }
+  if (forceMiss || !sure && R() > accOf(a, w, d, fb)) { a.st.miss++; ev.res = 'miss'; if (ranged) { const o = (.5 + R()) * C.blast.miss, t = R() * Math.PI * 2; blast(S, a, b, aw, bw, w, ev, b.x + Math.cos(t) * o, b.y + Math.sin(t) * o); } return; }
   if (ranged) {
-    // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
-    const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
-    const p = Math.min(C.dodgeMax, perp * travel / C.dodgeK * brain(b).dodge * (b.order === '피해라' ? 2 : 1)) * headMul(b, 'dodge') * (w.kind === '미사일' ? C.guideDodge : 1);   // 미사일은 유도: 회피가 일부만 통함
+    const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), p = dodgeOf(a, b, w, d, travel);
     if (!sure && R() < p) { a.st.dodged++; b.st.iDodged++; ev.res = 'dodge'; const o = C.blast.miss; blast(S, a, b, aw, bw, w, ev, b.x - uy * o * (R() < .5 ? 1 : -1), b.y + ux * o * (R() < .5 ? 1 : -1)); return; }
   }
   let passMul = 1;
@@ -948,6 +954,14 @@ function aimPreview(S, who, part, k) {   // 화면 미리 보기(확률 없이 �
   if (k === 'ap' || k === 'he') { const pen = Math.round(k === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / g.w.range) : P.pen), ok = pen >= armor; return { res: ok ? 'pen' : 'bounce', pen, armor, dmg: Math.round(g.w.dmg * (ok ? P.dmg : P.fail) * n), side: sideOf(op, me, part), chance: penChance(pen, armor * C.side[sideOf(op, me, part)].armor, k === 'ap') }; }
   return { res: k === 'emp' ? 'shock' : k === 'acid' ? 'melt' : k === 'slow' ? 'stick' : 'heat', pen: 0, armor, dmg: Math.round(g.w.dmg * P.dmg * n), val: k === 'acid' ? P.mm * n : k === 'fire' ? Math.min(C.aim.burnMax, P.burn * n) : k === 'slow' ? Math.min(C.aim.burnMax, P.dur * n) : P.stun * n };
 }
+function aimHit(S, who, k) {   // 고리에 딱 맞추지 못했을 때 맞을 확률(딱 맞추면 늘 맞음). 난수를 쓰지 않음. 엄폐물은 넣지 않음
+  const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me, k); if (!g) return null; if (!(g.w.speed > 0)) return 1;
+  const d = dist(me, op), fb = me.spotFirst && !me.firstShot ? C.spot.first : null; return +(Math.max(0, Math.min(1, accOf(me, g.w, d, fb))) * (1 - dodgeOf(me, op, g.w, d, d / g.w.speed))).toFixed(3);
+}
+function aimBlock(S, who, k) {   // 지금 쏘면 엄폐물에 막혀 상대에게 닿지 않을 확률(뚫고 지나가는 포는 0). shoot과 같은 규칙
+  const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me, k); if (!g || !(g.w.speed > 0)) return 0; const c = coverBetween(S, me, op); if (!c) return 0;
+  const CR = S.rule === 'city' ? CITY_RULE[g.w.kind] || { b: 1, p: 0 } : null; return !CR ? 1 : CR.p ? 0 : Math.min(1, coverBlock(c)) * (1 - (CR.over || 0));
+}
 function aimPick(S, who, part) {   // AI가 고르는 탄: 머리=전기, 얇은 부위=고폭, 뚫리면 철갑, 안 뚫리면 부식, 그 밖엔 소이
   const L = aimAmmo(S, who).filter(x => x.ok).map(x => x.k), op = S[who === 'A' ? 'B' : 'A'], pv = k => aimPreview(S, who, part, k);
   if (part === 'head' && op.hp.head > 0 && op.t.head <= 0 && L.includes('emp')) return 'emp';
@@ -968,7 +982,7 @@ function aiAim(S, who) {
     if (p.skip || p.done || S.time < p.at) continue;
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
-const API = { C, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimPick, selfDestruct, armed, supportCan, supportFire, lootParts };
+const API = { C, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, lootParts };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

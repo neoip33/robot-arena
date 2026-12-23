@@ -23,6 +23,8 @@
     const url = BASE + 'demo/' + kind + '/' + S.ext + '/' + name + '.' + S.ext;
     return (S.loading[k] = bytes(url).then(a => { delete S.raw[url]; return a; }).then(a => new Promise((ok, no) => S.ctx.decodeAudioData(a, ok, no))).then(b => (S.buf[k] = b)).catch(() => null));
   }
+  // 다 쓴 곡은 메모리에서 뺌(한 곡을 풀면 20~50MB). 지금 곡과 파일이 같으면 둠
+  function drop(role) { const f = r => { const m = S.map && S.map.music[r]; return m ? [m.file, m.intro].filter(Boolean) : []; }, keep = [...f(S.musRole), ...f(S.after)]; for (const n of f(role)) if (!keep.includes(n)) { delete S.buf['music/' + n]; delete S.loading['music/' + n]; } }
   S.init = async function () {
     if (S.ctx) { if (S.ctx.state === 'suspended') S.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -44,7 +46,9 @@
     if (S.wantMusic) S.music(S.wantMusic);
     const W = S.wait; S.wait = []; for (const w of W) { const e = S.map.events[w.key]; if (e) await Promise.all(e.files.map(n => load(n, 'sfx'))); if (performance.now() - w.t < 1500) S.play(w.key, w.o); }
     const names = new Set(); for (const k in S.map.events) if (!LATER.test(k)) for (const f of S.map.events[k].files) names.add(f);
-    await Promise.all([...names].map(n => load(n, 'sfx'))); S.ready = true;
+    // 220개를 한꺼번에 풀면 첫 클릭 뒤 화면이 0.2초쯤 멈칫함. 받기는 한꺼번에, 풀기는 넷씩
+    for (const n of names) { const k = 'sfx/' + n; if (!S.buf[k] && !S.loading[k]) bytes(BASE + 'demo/sfx/' + S.ext + '/' + n + '.' + S.ext).catch(() => {}); }
+    const Q = [...names]; await Promise.all([0, 1, 2, 3].map(async () => { while (Q.length) await load(Q.shift(), 'sfx'); })); S.ready = true;
   };
   S.apply = function () { if (S.master) S.master.gain.setTargetAtTime(S.on ? S.vol : 0, S.ctx.currentTime, .03); save(); };
   S.setOn = v => { S.on = v; S.apply(); };
@@ -101,14 +105,14 @@
   S.music = async function (role) {
     S.wantMusic = role; if (S.musRole !== role) S.after = null; if (!S.ctx || !S.map) return; if (S.musRole === role) return; S.musRole = role; const n = ++S.musN;   // n: 받는 동안 다른 곡으로 바뀌었다 돌아와도 두 번 틀지 않게
     const m = S.map.music[role]; const old = S.mus; S.mus = null;
-    if (old) { old.g.gain.setTargetAtTime(0, S.ctx.currentTime, .35); setTimeout(() => { try { old.src.stop(); if (old.intro) old.intro.stop(); } catch (x) {} }, 1500); }
+    if (old) { old.g.gain.setTargetAtTime(0, S.ctx.currentTime, .35); setTimeout(() => { try { old.src.stop(); if (old.intro) old.intro.stop(); } catch (x) {} if (S.musRole !== old.role) drop(old.role); }, 1500); }
     if (!m) return;
     const [b, bi] = await Promise.all([load(m.file, 'music'), m.intro ? load(m.intro, 'music') : null]); if (!b || S.musN !== n) return;
     const g = S.ctx.createGain(); g.gain.value = 0; g.connect(S.busM); g.gain.setTargetAtTime(S.duckV, S.ctx.currentTime, .3);
     const src = S.ctx.createBufferSource(); src.buffer = b; src.loop = !!m.loop; src.connect(g);
     let t = S.ctx.currentTime + .05, intro = null;
     if (bi) { intro = S.ctx.createBufferSource(); intro.buffer = bi; intro.connect(g); intro.start(t); t += bi.duration; }
-    src.start(t); S.mus = { src, g, intro };
+    src.start(t); S.mus = { src, g, intro, role };
     if (!m.loop) setTimeout(() => { if (S.musN === n && S.after) S.music(S.after); }, Math.max(0, b.duration - .5) * 1000);
   };
   S.musicNext = function (role) { const m = S.map && S.map.music[S.musRole]; if (!m || m.loop) return S.music(role); S.after = role; };   // 승리 곡처럼 한 번짜리가 끝까지 울린 뒤 다음 곡

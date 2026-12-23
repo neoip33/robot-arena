@@ -1,4 +1,4 @@
-/* 전리품 노획(시험판, 주소 ?slice=2&loot=1 에서만. 2026-12-23 윤호 "1번 4번이 좋은데").
+/* 전리품 노획(2탄 기본, 주소 &loot=0 이면 예전 수리. 2026-12-23 윤호 "1번 4번이 좋은데", "응 켜줘").
    부순 적 기체의 성한 부품이 모두 예비 칸에 쌓이고, 정비 때마다(교체 창보다 먼저) 골라서 끌어다 붙인다. 몇 개든 됨. 떼어 낸 내 부품도 성하면 예비 칸으로.
    예비 칸은 세 판 동안 이어짐(spare.get/set으로 저장). 같은 이름은 한 칸에 모으고 가장 성한 것부터 씀.
      const L = lootUI({ T, RA, BY, SIM, ren, cv, make, build, isSh, short, snd, lite, UZ, need, taken, spare });
@@ -48,6 +48,7 @@ export function lootUI(X) {
   document.getElementById('b3d').appendChild(el);
   const $ = q => el.querySelector(q), vw = $('.vw'), pad = $('.pad'), svg = $('svg'), tip = $('.hd p'), clock = $('.hd b'), ld = $('.ld'), V = () => new T.Vector3();
   let sc = null, cam, F, G = null, raf = 0;
+  const guide = k => window.LOOTTIP && window.LOOTTIP(el, k);   // 처음 보는 사람 안내(coach-loot.js)
 
   function stage() {   // 처음 열 때 한 번
     sc = new T.Scene(); cam = new T.PerspectiveCamera(30, 1, .1, 100); cam.layers.enableAll();
@@ -78,7 +79,7 @@ export function lootUI(X) {
       for (const c of can) { const name = c.part === 'legs' || c.part === 'head' ? foe.asm[c.part] : c.part === 'body' ? '' : (foe.asm.weps[wepOf(foe.asm, c.part, isSh)] || {}).name; if (name) { items.push({ part: c.part, name, hp: c.hp, max: c.max, src, wreck: true, tag: M.en.indexOf(foe) }); got++; } }
     }
     if (!items.length || i < 0) return false;
-    let first = false; try { first = !localStorage.getItem(SEEN); } catch (e) {}
+    let first = false; try { first = !localStorage.getItem(SEEN) && !/[?&]coach=0/.test(location.search); } catch (e) {}   // 처음에는 시간 제한 없음. 자동 플레이(&coach=0)는 기다리지 않게 처음부터 30초
     G = { M, foe, done, items, i, got, t: first ? Infinity : TIME, tt: 0, fall: [], srcs: [], did: [], held: null, aim: null, u: 1 }; save();
     X.need([...M.my.flatMap(r => X.partsOf(r.asm)), ...items.flatMap(it => X.partsOf(it.src.asm))]).then(() => { if (G) begin(max, hp); });
     return true;
@@ -89,14 +90,14 @@ export function lootUI(X) {
     if (G.foe) { const W = G.W = X.make(G.foe.asm, G.foe.spec, 'B'), g = new T.Group(); burnt(W, hp, max); W.mirror.rotation.y = .25; g.add(W.mirror); g.rotation.set(-.22, 0, -1.32); G.en.add(g);   // 옆으로 쓰러진 자세
     G.en.updateMatrixWorld(true); const bx = boxOf(g), c = bx.getCenter(V()); g.position.set(-c.x, -bx.min.y, -c.z); G.eh = bx.max.y - bx.min.y;
     for (const it of G.items) if (it.wreck) { it.o = objOf(W, it.part, G.foe.asm); it.mats = matsOf(W, it.part).filter(m => m.emissive).map(m => [m, m.emissive.clone(), m.emissiveIntensity]); } } else { G.eh = 0; G.en.visible = false; }
-    place(); showMine(); labels(); tabs(); info(); snd('ui.open'); G.last = performance.now(); raf = requestAnimationFrame(loop); const b = $('.foe button'); if (b) b.focus({ preventScroll: true });
+    place(); showMine(); labels(); tabs(); info(); guide('open'); snd('ui.open'); G.last = performance.now(); raf = requestAnimationFrame(loop); const b = $('.foe button'); if (b) b.focus({ preventScroll: true });
   }
   // 넓은 화면은 좌우로, 폰은 위(적 기체)아래(내 기체)로. 글자판이 놓일 자리를 뺀 만큼 물러나 봄
   function place() {
     const w = vw.clientWidth, h = vw.clientHeight, W = wide(), as = w / h; cam.aspect = as; G.my.position.set(W ? -2.05 : 0, 0, 0); G.en.position.set(W ? 2.15 : 0, W ? 0 : 4.15, 0); const top = W ? 4.3 : 4.3 + G.eh, bw = W ? 8.6 * (1 + 420 / Math.max(500, w - 420)) * .82 : 4.6, bh = W ? top * 1.12 : top * 1.42, d = Math.max(bh / 2, bw / 2 / as) / Math.tan(Math.PI / 12), cy = W ? 1.75 : top / 2 + .1; const cx = W && G.W ? .45 : 0; cam.position.set(cx, cy + d * .13, d); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   function shut() {
-    const g = G; if (!g) return; const msg = g.did.join(' · '); G = null; drag = null; cancelAnimationFrame(raf); el.classList.remove('on'); try { localStorage.setItem(SEEN, '1'); } catch (e) {}
+    const g = G; if (!g) return; guide(''); const msg = g.did.join(' · '); G = null; drag = null; cancelAnimationFrame(raf); el.classList.remove('on'); try { localStorage.setItem(SEEN, '1'); } catch (e) {}
     wipe(g.R); if (g.W) wipe(g.W); for (const R of g.srcs.values()) wipe(R); for (const f of g.fall) f.o.removeFromParent(); sc.remove(g.my, g.en); if (g.held) g.held.o.removeFromParent(); F.load(0); if (g.home) g.home[0].insertBefore(cv, g.home[1]); g.done(msg);
   }
 
@@ -147,6 +148,7 @@ export function lootUI(X) {
 
   function pick(it) { if (!G || G.ok) return; hold(it); }
   function hold(it) {
+    guide('hold');
     if (G.held) letGo(true); G.held = it; if (!it.wreck) { fetchObj(it); const c = it.b.getBoundingClientRect(), q = G.my.position.clone().project(cam), n = ndc(c.left + c.width / 2, c.top + c.height / 2); it.o.position.set(n.x, n.y, q.z).unproject(cam); it.o.quaternion.copy(it.loose.q); it.o.scale.copy(it.loose.s); sc.add(it.o); it.home = null; } else it.home = it.home || { p: it.o.parent, m: it.o.matrix.clone(), pos: it.o.position.clone(), q: it.o.quaternion.clone(), s: it.o.scale.clone() };
     G.en.updateMatrixWorld(true); if (it.wreck) sc.attach(it.o); it.from = it.o.getWorldPosition(V()); it.fq = it.o.quaternion.clone(); it.v = V(); snd('asm.detach'); F.weld(it.from, .8); it.b.classList.add('h');
     // 붙일 수 있는 자리: 무기는 네 자리 어디든, 하체·관제 모듈은 제자리
@@ -156,7 +158,7 @@ export function lootUI(X) {
       .filter(t => { const last = it.part === 'shield' && t.part && t.part !== 'shield' && G.rec.asm.weps.filter(w => !isSh(w.name)).length < 2; if (last) t.b.remove(); return !last; });   // 쏠 무기 하나는 남김
     if (!wp) aim(G.tg[0]); info();
   }
-  function letGo(now) { const it = G.held; if (!it) return; aim(null); G.held = null; if (!it.wreck) now = true; it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; F.tug(null); if (now) seat(it); else { it.back = 0; it.bp = it.o.position.clone(); it.bq = it.o.quaternion.clone(); snd('asm.arm'); } info(); }
+  function letGo(now) { const it = G.held; if (!it) return; guide('open'); aim(null); G.held = null; if (!it.wreck) now = true; it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; F.tug(null); if (now) seat(it); else { it.back = 0; it.bp = it.o.position.clone(); it.bq = it.o.quaternion.clone(); snd('asm.arm'); } info(); }
   function seat(it) { if (!it.wreck) { it.o.removeFromParent(); return; } const h = it.home; h.p.add(it.o); it.o.position.copy(h.pos); it.o.quaternion.copy(h.q); it.o.scale.copy(h.s); it.back = null; }
   function aim(t) { if (G.aim === t) return; if (G.aim) { G.aim.b.classList.remove('t'); if (G.gh) { G.gh.removeFromParent(); G.gh = null; } if (drag && !t) F.letGo(); F.tug(null); } G.aim = t; G.u = 1; G.lock = false; if (t) { t.b.classList.add('t'); snd('ui.hover'); if (typeof t.k === 'number') G.gh = RA.ghost3(G.R, G.held.name, t.k); } info(); }
   const anchor = t => typeof t.k === 'number' ? G.R.bd.g.localToWorld(V().copy(G.R.slotAt[t.k].p)) : (t.k === 'legs' ? G.R.lg.g : G.R.hd).getWorldPosition(V());
@@ -192,7 +194,7 @@ export function lootUI(X) {
     for (const f of G.fall) { f.t += dt; if (f.rest) { if (f.t > 2.4) f.o.visible = false; continue; } f.v.y -= 9.8 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt; const lo = f.o.position.y - .25; if (lo < 0 && f.v.y < 0) { f.o.position.y = .25; if (!f.hit) snd('asm.drop', { rate: 1.3, vol: .8 }); f.hit = 1; f.v.y *= -.3; f.v.x *= .5; f.v.z *= .5; f.w.multiplyScalar(.4); if (Math.abs(f.v.y) < .5) f.rest = 1; } }
     const D = G.drop; if (D) { D.t += dt; const u = Math.min(1, D.t / .15), off = D.h * (1 - u * u) / (D.ob.parent ? D.ob.parent.getWorldScale(tmp).y : 1); D.ob.position.copy(D.base).addScaledVector(D.ax, off); if (u >= 1) { D.ob.position.copy(D.base); R.mirror.updateMatrixWorld(true); const at = D.kind === 'legs' ? R.bd.g.getWorldPosition(V()) : D.ob.getWorldPosition(V()); F.hit(D.kind, at, { wt: D.wt, dir: D.kind === 'w' ? D.ax : null }); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} G.drop = null; } }
     lines(); ren.render(sc, cam);
-    if (G.ok) { if ((G.okT += dt) > 1.3) { G.ok = null; el.classList.remove('ok'); if (G.items.length) info(); else return shut(); } return; }
+    if (G.ok) { if ((G.okT += dt) > 1.3) { G.ok = null; el.classList.remove('ok'); if (G.items.length) { info(); guide('done'); } else return shut(); } return; }
     if (G.t !== Infinity && !G.held) G.t -= dt; const s = G.t === Infinity ? '천천히 고르세요' : Math.max(0, Math.ceil(G.t)) + '초'; if (clock.textContent !== s) clock.textContent = s; if (G.t <= 0) shut();
   }
   /** 집은 부품: 손끝을 따라오다가 자리에 가까우면 자석처럼 끌려감. 누르기로 집었으면 그 자리에 떠 있음 */

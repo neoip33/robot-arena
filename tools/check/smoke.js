@@ -75,7 +75,7 @@ const ONLY = [
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -92,6 +92,7 @@ const ignorable = s => IGNORE.some(r => r.test(s));
 
 // 월드맵: 서울만 투입할 수 있고, 잠긴 도시는 막혀 있고, 서울을 되찾으면 부산이 다음 작전지가 되는지
 async function worldMap(page, errs) {
+  if (await page.isVisible('#t')) errs.push('월드맵 시험용 단추가 플레이하는 사람에게 보임(?test=1 에서만 보여야 함)');
   await page.evaluate(async () => { await __worldMap.ready; await __worldMap.models; });
   const see = () => page.evaluate(() => ({ h: document.querySelector('.wm-pn h2').textContent, off: document.querySelector('.wm-go').disabled, go: document.querySelector('.wm-go').textContent, v: __worldMap.view, s: ['seoul', 'busan', 'murmansk', 'bergen', 'dome', 'tokyo'].map(__worldMap.stateOf).join() }));
   let r = await see(); if (!/서울/.test(r.h) || r.off || r.s !== 'open,lock,lock,lock,lock,lock') errs.push('월드맵 첫 상태가 다름: ' + JSON.stringify(r)); if (!r.v.models) errs.push('월드맵 보스 도면·출전 기체를 못 그림');
@@ -418,7 +419,17 @@ async function slice2(page, errs, tag) {
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
   const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
   const cm = await chemTaste(page); if (cm) { errs.push('화학 무기 맛보기: ' + cm); return; }
+  const lt = await lootPit(page); if (lt) { errs.push('노획: ' + lt); return; }
   const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+/* 전리품 노획(loot.js, 2탄 기본): 상대가 부서지면 예비 칸이 먼저 열리고 부품이 쌓여 있으며, "정비 마치기"를 누르면 교체 창으로 넘어가는지 */
+async function lootPit(page) {
+  return page.evaluate(async () => {
+    if (!window.LOOT) return '기본 2탄에서 안 켜짐'; const b = RA.B3, L = document.getElementById('loot'), wait = async (f, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return null; }, veil = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) v.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
+    const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (!b.pit && !b.S.over) b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); return ''; }, 120);
+    if (at === 'end') return ''; if (at !== 'loot') return '상대가 부서져도 예비 칸이 안 열림'; if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
+    if (!await wait(() => { if (L.classList.contains('on')) L.querySelector('.no').click(); return document.querySelector('#b3pit.open [data-pit]'); }, 30)) return '정비 마치기를 눌러도 교체 창으로 안 넘어감'; return '';
+  });
 }
 /* 화학 무기 맛보기(coach-chem.js): 두꺼운 장갑 앞에서 철갑 → 부식액 → 철갑을 차례로 하나씩만 고르게 하고, 튕김·녹음·뚫림을 실제 결과로 알려 주는지. 포·분사기와 144mm 장갑을 넣어 흐름만 봄 */
 async function chemTaste(page) {
