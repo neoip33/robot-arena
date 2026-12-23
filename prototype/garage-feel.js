@@ -37,8 +37,9 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
   function hit(kind, at, { wt = 20, dir } = {}) {
     const h = Math.min(1.5, .7 + wt / 60); kick((DEEP[kind] || .1) * h, dir); weld(at, kind === 'head' ? .8 : 1);
     const rate = 1.12 - Math.min(.3, wt / 170);
-    if (kind === 'legs' || kind === 'body') snd('asm.drop', { rate }); snd('asm.clamp', { rate });
-    if (kind === 'head') snd('asm.twist', { delay: .1 }); else snd('asm.bolt', { delay: .12 }); snd('asm.weld', { vol: .6, delay: .02 });
+    if (kind === 'legs' || kind === 'body') snd('asm.drop', { rate }); else snd('asm.drop', { rate: rate * 1.1, vol: .3 + wt / 120, dur: .3 });   // 무기·관제 모듈도 묵직한 '쿵'을 짧게 깔아 줌(무거울수록 크게)
+    snd('asm.clamp', { rate, vol: 1.6 });
+    if (kind === 'head') snd('asm.twist', { delay: .1 }); else snd('asm.bolt', { delay: .12 }); snd('asm.weld', { delay: .02 });
   }
   function off() { kick(-DEEP.off); snd('asm.detach'); }
 

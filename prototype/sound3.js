@@ -10,7 +10,8 @@
   function save() { localStorage.setItem('ra_snd', JSON.stringify({ on: S.on, vol: S.vol })); }
   const bytes = url => S.raw[url] || (S.raw[url] = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }));
   const getMap = () => S.mapP || (S.mapP = fetch(BASE + 'sound-map.json').then(r => r.json()).catch(() => { S.mapP = null; return null; }));
-  const LATER = /^(nation|yokai|gacha|merge|crowd|amb|base|ai|tree)\./;   // 지금 화면들이 안 쓰는 소리는 처음에 받지 않고, 부를 때 받음
+  // 지금 화면들이 안 쓰는 소리는 처음에 받지 않고, 부를 때 받음(그래서 첫 번째는 안 들림). 화면에 새로 쓰면 뒤의 빼는 목록에 넣을 것. checks.js '화면이 부르는 소리'가 지켜봄
+  const LATER = /^(nation|yokai|gacha|merge|crowd|amb|base|ai|tree)\.(?!(roar|growl|core|lock|wake|glitch|klaxon)$)/;
   const oggOK = () => new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
   // 첫 클릭 전에 미리 받아 두기(소리는 안 냄): 첫 버튼 소리와 첫 곡이 늦지 않게
   S.warm = async function (keys, roles) {
@@ -51,7 +52,7 @@
   const cut = (v, now) => { S.voices = S.voices.filter(x => x !== v); try { v.g.gain.setTargetAtTime(0, now, .025); v.src.stop(now + .15); } catch (x) {} };
   // 한 방에 여러 신호(약점·반격·경직·파괴·쿵)가 같이 울리면 뒤에 온 것일수록 작게: 1 → 0.65 → 0.45 → 0.35
   let hitT = -9, hitN = 0; const HIT = (key, now) => { if (!/^(weak|broken|counter\.(perfect|good)|counter$|stagger|hitstop|explode|backblast)/.test(key)) return 1; if (now - hitT > .08) { hitT = now; hitN = 0; } return [1, .65, .45, .35][Math.min(3, hitN++)]; };
-  // 한 번 재생. o.pan -1~1(화면 좌우), o.far(카메라에서 먼 로봇: ×0.6), o.vol 배율, o.rate 배율, o.delay 초, o.file 특정 파일
+  // 한 번 재생. o.pan -1~1(화면 좌우), o.far(카메라에서 먼 로봇: ×0.6), o.vol 배율, o.rate 배율, o.delay 초, o.file 특정 파일, o.dur 이만큼 울리고 줄어듦(초), o.offset 파일 앞을 건너뜀(기본은 배정표 skip)
   S.play = function (key, o = {}) {
     if (!S.on || !S.ctx) return null; if (!S.map) { if (/^ui\./.test(key)) S.wait.push({ key, o, t: performance.now() }); return null; }
     const e = S.map.events[key]; if (!e) return null;
@@ -70,14 +71,18 @@
       const b = S.buf['sfx/' + f]; if (!b) { const p = load(f, 'sfx'), t0 = performance.now(); if (!o.late && /^(ui|supply|asm)\./.test(key)) p.then(() => { if (performance.now() - t0 < 600) S.play(key, { ...o, file: f, late: 1 }); }); return; }   // 아직 받는 중: 버튼 소리는 곧 받아지면 그때 냄
       const src = S.ctx.createBufferSource(); src.buffer = b;
       src.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (e.pitch || 0));
-      const g = S.ctx.createGain(); g.gain.value = (e.vol == null ? 1 : e.vol) * (o.vol == null ? 1 : o.vol) * (o.far ? .6 : 1) * (e.trim && e.trim[f] || 1) * HIT(key, now);
+      const g = S.ctx.createGain(), V = g.gain.value = (e.vol == null ? 1 : e.vol) * (o.vol == null ? 1 : o.vol) * (o.far ? .6 : 1) * (e.trim && e.trim[f] || 1) * HIT(key, now);
       let node = g; if (S.ctx.createStereoPanner) { const p = S.ctx.createStereoPanner(); p.pan.value = Math.max(-.6, Math.min(.6, o.pan || 0)); g.connect(p); node = p; }
       src.connect(g); node.connect(/^ui\./.test(key) ? S.busU : S.busS);
-      const t = now + (o.delay || 0) + (o.all ? i * (o.gap || 0) : 0); src.start(t, o.offset || 0);
-      S.voices.push({ key, src, g, t, vol: g.gain.value, end: t + b.duration / src.playbackRate.value }); first = first || src;
+      const t = now + (o.delay || 0) + (o.all ? i * (o.gap || 0) : 0); const off = o.offset != null ? o.offset : e.skip && e.skip[f] || 0; src.start(t, off);
+      if (off) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(V, t + .006); }   // 중간부터 틀 때 '틱' 소리가 안 나게
+      let end = t + (b.duration - off) / src.playbackRate.value; if (o.dur && t + o.dur < end) { g.gain.setTargetAtTime(0, t + o.dur, .08); end = Math.min(end, t + o.dur + .5); src.stop(end); }
+      S.voices.push({ key, src, g, t, vol: V, end }); first = first || src;
     });
     return first;
   };
+  // 울리고 있는 소리를 c초쯤에 걸쳐 줄여 끔
+  S.fade = function (key, c = .1) { if (!S.ctx) return; const now = S.ctx.currentTime; for (const v of S.voices) if (v.key === key && v.end > now) { v.g.gain.setTargetAtTime(0, now, c); try { v.src.stop(now + c * 6); } catch (x) {} v.end = now; } };
   // 반복 소리(캐터필러·미사일 비행·속성 불 등). id마다 하나. on=false면 줄여서 끔
   S.loop = function (id, key, on, o = {}) {
     if (!S.ready) return; let L = S.loops[id];

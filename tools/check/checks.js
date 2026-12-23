@@ -24,6 +24,15 @@ check('JSON 파일 읽기', () => {
   return `${files.length}개`;
 });
 
+// 1-2. 화면이 부르는 소리 이름이 배정표에 있고, 미리 받아 두는 소리인지(아니면 조용히 안 남. 2026-12-23 어둑시니 포효가 이렇게 빠져 있었음)
+check('화면이 부르는 소리', () => {
+  const D = path.join(ROOT, 'prototype'), E = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/sounds/sound-map.json'), 'utf8')).events, bad = []; let n = 0;
+  const later = new RegExp(/const LATER = \/(.+)\/;/.exec(fs.readFileSync(path.join(D, 'sound3.js'), 'utf8'))[1]);
+  for (const f of [...fs.readdirSync(D).filter(f => f.endsWith('.js') && f !== 'sound3.js'), 'assembly-3d.html'])
+    for (const m of fs.readFileSync(path.join(D, f), 'utf8').matchAll(/(?:\bsnd|\bSND3|\bSND\.play)\('([^']+)'(?!\s*\+)/g)) { n++; if (!E[m[1]]) bad.push(`${f}: ${m[1]} 이름 없음`); else if (later.test(m[1])) bad.push(`${f}: ${m[1]} 미리 안 받음(sound3.js LATER)`); }
+  must(n > 50, '소리 부르는 곳을 못 찾음'); must(!bad.length, [...new Set(bad)].join(', ')); return `${n}곳`;
+});
+
 // 2. 부품 데이터: 170종이 다 있고 수치가 숫자인지
 check('부품 데이터(robot-parts.json)', () => {
   const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'robot-parts.json'), 'utf8'));
