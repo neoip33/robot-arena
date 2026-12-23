@@ -218,7 +218,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
 <button class="mn" id="gPick">판 고르기<small>1 · 2 · 3</small></button>
 <div class="sub2" id="gPicks">${ks.map((k, i) => `<button data-k="${k}" class="${i < n ? 'done' : i === Math.min(n, ks.length - 1) ? 'now' : ''}" ${i > n ? 'disabled' : ''}>${i > n ? '🔒 ' : ''}${ENEMIES[k].name}</button>`).join('')}</div>
 <button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
-<span class="foot">체험판 · 서울 탈환 ${ks.length}판</span><span class="ver">DEMO v0.3</span>`;
+<span class="foot">${/Firefox/.test(navigator.userAgent) ? '파이어폭스에서는 첫 출격 준비가 오래 걸려요. 크롬이나 엣지를 추천해요' : `체험판 · 서울 탈환 ${ks.length}판`}</span><span class="ver">DEMO v0.3</span>`;
     t.classList.add('on'); document.body.classList.add('titleOn');
     const close = start => { window.REEL3 && REEL3.stop(); t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; if (FLOW && start === true) FLOW.go('lobby'); else { bgm('slice_hangar'); firstHelp(); } if (heat) heat(); };
     const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
