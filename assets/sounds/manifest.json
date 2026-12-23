@@ -4820,6 +4820,563 @@
    "loop": false,
    "ogg": "sfx/ogg/defeat_hit.ogg",
    "mp3": "sfx/mp3/defeat_hit.mp3"
+  },
+  {
+   "name": "hit_metal_1",
+   "cat": "피격",
+   "ko": "대구경 관통: 두꺼운 철판이 우그러지며 뚫림 1",
+   "dur": 1.05,
+   "sources": [
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hit_metal_1.ogg",
+   "mp3": "sfx/mp3/hit_metal_1.mp3"
+  },
+  {
+   "name": "hit_metal_2",
+   "cat": "피격",
+   "ko": "대구경 관통: 두꺼운 철판이 우그러지며 뚫림 2",
+   "dur": 1.05,
+   "sources": [
+    [
+     "hit-sounds",
+     "Hard Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hit_metal_2.ogg",
+   "mp3": "sfx/mp3/hit_metal_2.mp3"
+  },
+  {
+   "name": "hit_metal_3",
+   "cat": "피격",
+   "ko": "대구경 관통: 두꺼운 철판이 우그러지며 뚫림 3",
+   "dur": 1.05,
+   "sources": [
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hit_metal_3.ogg",
+   "mp3": "sfx/mp3/hit_metal_3.mp3"
+  },
+  {
+   "name": "hit_clang_1",
+   "cat": "피격",
+   "ko": "대구경 튕김: 두꺼운 장갑이 깡 울림 1",
+   "dur": 1.28,
+   "sources": [
+    [
+     "31-pings-and-metal-filing-sounds",
+     "pings and scrapes - Marker #25"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "impactMetal"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-11"
+    ],
+    [
+     "freesound:795432",
+     "Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hit_clang_1.ogg",
+   "mp3": "sfx/mp3/hit_clang_1.mp3"
+  },
+  {
+   "name": "hit_clang_2",
+   "cat": "피격",
+   "ko": "대구경 튕김: 두꺼운 장갑이 깡 울림 2",
+   "dur": 1.28,
+   "sources": [
+    [
+     "31-pings-and-metal-filing-sounds",
+     "pings and scrapes - Marker #26"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "impactMetal"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-11"
+    ],
+    [
+     "freesound:795432",
+     "Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hit_clang_2.ogg",
+   "mp3": "sfx/mp3/hit_clang_2.mp3"
+  },
+  {
+   "name": "hit_clang_3",
+   "cat": "피격",
+   "ko": "대구경 튕김: 두꺼운 장갑이 깡 울림 3",
+   "dur": 1.28,
+   "sources": [
+    [
+     "metal-impact-sounds",
+     "bing1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "impactMetal"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-11"
+    ],
+    [
+     "freesound:795432",
+     "Metal Barrel Hit — rtyrtyrtyrtyrtyrtyrtyrty"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/hit_clang_3.ogg",
+   "mp3": "sfx/mp3/hit_clang_3.mp3"
+  },
+  {
+   "name": "mg_metal_1",
+   "cat": "피격",
+   "ko": "기관포 관통: 짧고 묵직한 쇳소리 1",
+   "dur": 0.2,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_metal_1.ogg",
+   "mp3": "sfx/mp3/mg_metal_1.mp3"
+  },
+  {
+   "name": "mg_ping_1",
+   "cat": "피격",
+   "ko": "기관포 튕김: 짧은 핑 1",
+   "dur": 0.33,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_ping_1.ogg",
+   "mp3": "sfx/mp3/mg_ping_1.mp3"
+  },
+  {
+   "name": "mg_metal_2",
+   "cat": "피격",
+   "ko": "기관포 관통: 짧고 묵직한 쇳소리 2",
+   "dur": 0.2,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_metal_2.ogg",
+   "mp3": "sfx/mp3/mg_metal_2.mp3"
+  },
+  {
+   "name": "mg_ping_2",
+   "cat": "피격",
+   "ko": "기관포 튕김: 짧은 핑 2",
+   "dur": 0.33,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_ping_2.ogg",
+   "mp3": "sfx/mp3/mg_ping_2.mp3"
+  },
+  {
+   "name": "mg_metal_3",
+   "cat": "피격",
+   "ko": "기관포 관통: 짧고 묵직한 쇳소리 3",
+   "dur": 0.2,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_metal_3.ogg",
+   "mp3": "sfx/mp3/mg_metal_3.mp3"
+  },
+  {
+   "name": "mg_ping_3",
+   "cat": "피격",
+   "ko": "기관포 튕김: 짧은 핑 3",
+   "dur": 0.33,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_ping_3.ogg",
+   "mp3": "sfx/mp3/mg_ping_3.mp3"
+  },
+  {
+   "name": "mg_metal_4",
+   "cat": "피격",
+   "ko": "기관포 관통: 짧고 묵직한 쇳소리 4",
+   "dur": 0.2,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_metal_4.ogg",
+   "mp3": "sfx/mp3/mg_metal_4.mp3"
+  },
+  {
+   "name": "mg_ping_4",
+   "cat": "피격",
+   "ko": "기관포 튕김: 짧은 핑 4",
+   "dur": 0.33,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/mg_ping_4.ogg",
+   "mp3": "sfx/mp3/mg_ping_4.mp3"
+  },
+  {
+   "name": "chem_shot_1",
+   "cat": "무기",
+   "ko": "화학 분사기 발사: 밸브가 열리고 약액이 뿜어짐 1",
+   "dur": 0.47,
+   "sources": [
+    [
+     "steam-release-sounds",
+     "steam hisses #2"
+    ],
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "slime_09"
+    ],
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_shot_1.ogg",
+   "mp3": "sfx/mp3/chem_shot_1.mp3"
+  },
+  {
+   "name": "chem_shot_2",
+   "cat": "무기",
+   "ko": "화학 분사기 발사: 밸브가 열리고 약액이 뿜어짐 2",
+   "dur": 0.48,
+   "sources": [
+    [
+     "steam-release-sounds",
+     "steam hisses #2"
+    ],
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "slime_09"
+    ],
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_shot_2.ogg",
+   "mp3": "sfx/mp3/chem_shot_2.mp3"
+  },
+  {
+   "name": "chem_hit_acid",
+   "cat": "피격",
+   "ko": "부식액 착탄: 철퍽 붙어 치이익 녹음",
+   "dur": 1.54,
+   "sources": [
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "slime_10"
+    ],
+    [
+     "steam-release-sounds",
+     "steam hisses #1"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_hit_acid.ogg",
+   "mp3": "sfx/mp3/chem_hit_acid.mp3"
+  },
+  {
+   "name": "chem_hit_fire",
+   "cat": "피격",
+   "ko": "소이액 착탄: 화악 불붙고 타닥임",
+   "dur": 1.3,
+   "sources": [
+    [
+     "flare-ignition",
+     "ignition"
+    ],
+    [
+     "catching-fire",
+     "flame"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_hit_fire.ogg",
+   "mp3": "sfx/mp3/chem_hit_fire.mp3"
+  },
+  {
+   "name": "chem_hit_emp",
+   "cat": "피격",
+   "ko": "전도 연무 착탄: 파지직 감전되고 웅 꺼짐",
+   "dur": 1.1,
+   "sources": [
+    [
+     "electricity-game-sound-pack",
+     "hit / groundhit"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_hit_emp.ogg",
+   "mp3": "sfx/mp3/chem_hit_emp.mp3"
+  },
+  {
+   "name": "chem_hit_glue",
+   "cat": "피격",
+   "ko": "점착액 착탄: 끈적한 덩어리가 철퍽 붙어 늘어남",
+   "dur": 0.94,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/chem_hit_glue.ogg",
+   "mp3": "sfx/mp3/chem_hit_glue.mp3"
+  },
+  {
+   "name": "support_call",
+   "cat": "신호",
+   "ko": "지원 사격: 치익 무전, 멀리서 쿵",
+   "dur": 3.0,
+   "sources": [
+    [
+     "freesound:58932",
+     "radio_noises.aif — electrosnail"
+    ],
+    [
+     "explosion-somewhere-far",
+     "explosion_somewhere_far"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/support_call.ogg",
+   "mp3": "sfx/mp3/support_call.mp3"
+  },
+  {
+   "name": "boss_cannon_1",
+   "cat": "무기",
+   "ko": "어둑시니 궤도포 발사: 낮고 긴 포성 1",
+   "dur": 2.54,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_fire_1"
+    ],
+    [
+     "the-free-firearm-sound-library",
+     "Springfield 1917 근거리"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "battle-at-sea",
+     "cannon_hit_1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "lowFrequency_explosion_001"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/boss_cannon_1.ogg",
+   "mp3": "sfx/mp3/boss_cannon_1.mp3"
+  },
+  {
+   "name": "boss_cannon_2",
+   "cat": "무기",
+   "ko": "어둑시니 궤도포 발사: 낮고 긴 포성 2",
+   "dur": 3.56,
+   "sources": [
+    [
+     "freesound:127845",
+     "Tank fire Mixed.wav — GaryQ"
+    ],
+    [
+     "battle-at-sea",
+     "cannon_hit_1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "lowFrequency_explosion_001"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit7.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/boss_cannon_2.ogg",
+   "mp3": "sfx/mp3/boss_cannon_2.mp3"
   }
  ],
  "music": [
