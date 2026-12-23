@@ -338,7 +338,9 @@ export async function buildSeoulReal(THREE, opt = {}) {
 varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform float uGY;`)
         .replace('void main() {', `void main() {\n  { float a = 0.0; for (int i = 0; i < ${GN}; i++) if (uGK[i] > 0.0 && vWPh.x > uGB[i].x && vWPh.x < uGB[i].z && vWPh.z > uGB[i].y && vWPh.z < uGB[i].w) a = max(a, uGK[i] * smoothstep(uGY * 0.55, uGY, vWPh.y)); if (a > fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.75))) * 0.98 + 0.01) discard; }`); };
     m.customProgramCacheKey = () => 'seoulhide'; m.needsUpdate = true; };
-  const hideAll = g => g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(addHide); });
+  // 가로등과 같이 쓰는 합친 재질(이름 없는 공용 불빛)은 복사해서 표시함. 그대로 표시하면 카메라 앞 가로등 머리만 안 비워지고 공중에 남음
+  const hideOwn = new Map(), mine = m => { if (m.userData.hide || (WC && (m === WC.wallM || m === WC.glowM))) return m; let c = hideOwn.get(m.uuid); if (!c) { c = m.clone(); hideOwn.set(m.uuid, c); } return c; };
+  const hideAll = g => g.traverse(o => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(mine) : mine(o.material); [].concat(o.material).forEach(addHide); });
   // 카메라와 두 기체(점 목록 pts) 사이에 선 건물은 통째로 아래층만 남기고 비움(단면 보기). 갑자기 바뀌지 않게 서서히. 매 화면 부름
   const ghost = new Map(), setBlock = (cam, pts, dt = 1 / 60) => { if (!WIDE) return; const s = root.getWorldScale(new THREE.Vector3()).x, o = root.getWorldPosition(new THREE.Vector3()), P = 1.7, on = [];
     for (const c of WIDE.covers) { const [w, h, d] = c.size, x0 = o.x + (c.pos[0] - w / 2 - P) * s, x1 = o.x + (c.pos[0] + w / 2 + P) * s, zc = c.pos[2], z0 = o.z + (zc - d / 2 - P) * s, z1 = o.z + (zc + d / 2 + P) * s, y1 = (h + 2) * s; let hit = false;
