@@ -69,12 +69,18 @@
   }
   function spot(b, who, part) { const v = b.R[who] && AIM3.partAt(b.R[who], IDX[part] ?? 0); if (!v) return null; v.project(b.cam); return v.z < 1 && Math.abs(v.x) < .96 && Math.abs(v.y) < .9 ? [(v.x + 1) / 2 * L.clientWidth, (1 - v.y) / 2 * L.clientHeight] : null; }
 
+  /* 멈춘 동안에도 카메라가 움직이면 원이 카드 밑으로 들어감: 닿을 때만 카드를 다시 옆으로 */
+  function keep(q) {
+    const p = q.at(), m = /translate\(([-\d.]+)px, *([-\d.]+)px\)/.exec(q.card.style.transform), r = q.gap * .6; if (!m) return;
+    if (p[0] > +m[1] - r && p[0] < +m[1] + q.card.offsetWidth + r && p[1] > +m[2] - r && p[1] < +m[2] + q.card.offsetHeight + r) beside(q.card, p[0], p[1], q.gap);
+  }
+
   /* 멈춤 카드 */
   function show(b, q) {
     seen(q.key); const veil = el('div', 'cVeil'), card = el('div', 'cCard' + (q.big ? ' big' : ''), `<h4>${q.t[0]}</h4><p>${q.t[1]}</p>`), ft = el('div', 'cFt', `<span>${T.go}</span>`); ft.appendChild(offBtn()); card.appendChild(ft); card.setAttribute('role', 'status'); if (q.c) card.style.setProperty('--c', q.c);
     veil.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); next(); }); const nodes = [veil]; const at = q.at ? q.at() : q.part ? spot(b, q.who, q.part) : null;
     if (at && q.part && !q.at) { const p = el('i', 'cPin'); if (q.c) p.style.setProperty('--c', q.c); p.style.transform = `translate(${at[0]}px,${at[1]}px)`; nodes.push(p); }
-    nodes.push(card); L.append(...nodes); stop = { nodes, t0: performance.now(), key: q.key }; at ? beside(card, at[0], at[1], q.gap || 60) : beside(card, L.clientWidth / 2 - card.offsetWidth / 2 - 60, L.clientHeight * .42, 60); snd('ui.scan');
+    nodes.push(card); L.append(...nodes); stop = { nodes, t0: performance.now(), key: q.key, at: q.at, gap: q.gap || 60, card }; at ? beside(card, at[0], at[1], q.gap || 60) : beside(card, L.clientWidth / 2 - card.offsetWidth / 2 - 60, L.clientHeight * .42, 60); snd('ui.scan');
   }
   function next() { if (!stop || performance.now() - stop.t0 < CFG.guard * 1000) return; stop.nodes.forEach(n => n.remove()); stop = null; snd('ui.confirm', { vol: .5 }); }
   const add = q => { if (!st.seen[q.key] && !queue.some(x => x.key === q.key)) queue.push({ ...q, born: performance.now() }); };
@@ -115,6 +121,7 @@
     tick(b, idle) {
       if (!setup()) return; const S = b.S, now = performance.now(); if (S !== S0) { clear(); S0 = S; ev = 0; ammoSaid = false; }
       if (idle) { if (stop || ring || cap) clear(); for (; ev < S.events.length; ev++); return; }
+      if (stop && stop.at) keep(stop);
       if (stop) { if (now - stop.t0 > CFG.hold * 1000) next(); return; } if (sheet) return;
       if (!live()) { ev = S.events.length; if (ring || cap) clear(); return; }
       const v = AIM3.view();
@@ -125,7 +132,7 @@
       queue = queue.filter(q => now - q.born < CFG.late * 1000 && (!q.boss || now - q.born < 1500 || v.targets.some(t => t.id === q.boss)));   // 원은 이벤트보다 몇 프레임 늦게 그려지므로 바로 버리지 않음
       // 원이 떠 있거나 탄을 고르는 중에는 다른 카드로 끊지 않음(상대의 대응은 그 원 이야기라 바로)
       const i = queue.findIndex(q => q.boss ? !v.slow && v.targets.some(t => t.id === q.boss) : !v.slow && !v.targets.length && now - q.born > CFG.delay * 1000);
-      if (i >= 0) { const q = queue.splice(i, 1)[0]; if (q.boss) { const t = v.targets.find(t => t.id === q.boss); q.at = () => [t.x, t.y]; q.gap = 96; } show(b, q); return; }
+      if (i >= 0) { const q = queue.splice(i, 1)[0]; if (q.boss) { const t = v.targets.find(t => t.id === q.boss); let l = [t.x, t.y]; q.at = () => { const n = AIM3.view().targets.find(t => t.id === q.boss); return l = n ? [n.x, n.y] : l; }; q.gap = 96; } show(b, q); return; }
       if (live() && !st.seen.chem && window.CHEM3) window.CHEM3.tick(b, v, { show: q => show(b, q), done: () => seen('chem'), seen: k => !!st.seen[k], busy: !!queue.length || v.slow });
       if (stop) return; if (!st.seen.ring || v.targets.some(t => chem(t.id))) ringTick(b, v); else endRing();
       setCap(v.slow ? chem(v.sel && v.sel.id) ? '' : !good ? T.none : !st.seen.menu ? T.menu : !st.seen.menu2 ? T.menu2 : '' : '');
