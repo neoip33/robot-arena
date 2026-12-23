@@ -9,7 +9,7 @@
   const CFG = { start: .6, settle: 1.25, tries: 4, thick: 130 };   // 시작 뒤 이만큼(전투 초) 지나서 · 쏜 뒤 결과를 모으는 시간 · 빗나가거나 엄폐물에 막히면 다시 해 보는 횟수 · 이보다 두꺼우면(mm) 분사기 기체를 먼저 내보냄
   const T = {
     ap1: ['장갑이 두꺼운 상대예요', '먼저 <b>철갑탄</b>으로 바디를 쏴 보세요'], acid: ['이번엔 화학 무기예요', '<b>부식액</b>으로 같은 곳을 쏴 보세요'], ap2: ['이제 다시 쏴 보세요', '장갑이 얇아졌어요. <b>철갑탄</b>을 한 번 더!'],
-    bounce: (n, m) => ['튕겼어요!', `장갑 <b>${n}mm</b>를 뚫지 못했어요. 이럴 때 화학 무기로 장갑을 녹여요`], swap: (n, m, w) => ['튕겼어요!', `장갑 <b>${n}mm</b>는 포로 못 뚫어요. 다음엔 <b>${w}</b>를 내보내 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았어요. 녹은 장갑은 돌아오지 않아요`], pierce: () => ['뚫었어요!', '두꺼운 상대는 <b>녹인 다음 뚫기.</b> 화학 무기와 포를 함께 달면 할 수 있어요'] };
+    bounce: (n, m) => ['튕겼어요!', `장갑 <b>${n}mm</b>를 뚫지 못했어요. 이럴 때 화학 무기로 장갑을 녹여요`], near: n => ['가까워서 뚫렸어요', `장갑 <b>${n}mm</b>는 멀리서는 튕겨요. 화학 무기로 녹이면 멀리서도 뚫려요`], swap: (n, m, w) => ['튕겼어요!', `장갑 <b>${n}mm</b>는 포로 못 뚫어요. 다음엔 <b>${w}</b>를 내보내 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았어요. 녹은 장갑은 돌아오지 않아요`], pierce: () => ['뚫었어요!', '두꺼운 상대는 <b>녹인 다음 뚫기.</b> 화학 무기와 포를 함께 달면 할 수 있어요'] };
   const AMMO = { ap1: 'ap', acid: 'acid', ap2: 'ap' }, NEXT = { ap1: 'acid', acid: 'ap2' }, C = { ap: '#4fdcff', acid: '#9dff3a' };
   let S0 = null, step = '', id = 0, shot = null, tries = 0, ev = 0, alone = false, want = null, moved = '';   // alone: 분사기가 없는 기체 · want: 못 뚫은 상대 { ib 번호, mm 바디 장갑 }. 정비 창의 추천에 씀
 
@@ -50,7 +50,8 @@
       if (!ok || step === 'ap2' && kind !== 'pierce') { if (++tries > CFG.tries) { stop(S); return; } return; }   // 엄폐물에 막혔거나 비스듬히 튕김: 같은 걸음을 다시
       if (kind === 'pierce' && step === 'ap2') { api.show({ key: 'chem', who: 'B', part: 'body', big: 1, c: '#7ff0b4', t: T.pierce() }); stop(S); api.done(); return; }
       if (alone) { if (kind === 'bounce') { api.show({ key: 'chem-ap1', who: 'B', part: 'body', c: '#ff9c90', t: T.swap(r.armor, 0, b.M.my[holder(b.M)]?.name || '분사기 기체') }); want = { ib: b.M.ib, mm: r.armor }; } stop(S); tries = 9; return; }
-      if (kind !== 'pierce') api.show({ key: 'chem-' + step, who: 'B', part: 'body', big: kind === 'melt', c: kind === 'melt' ? C.acid : '#ff9c90', t: kind === 'melt' ? T.melt(Math.round(r.val), Math.round(S.B.armor.body)) : T.bounce(r.armor) });
+      if (kind === 'pierce') api.show({ key: 'chem-ap1', who: 'B', part: 'body', c: C.ap, t: T.near(r.armor) });   // 원을 누르는 사이 거리가 좁혀지면 첫 철갑이 뚫리기도 함
+      else api.show({ key: 'chem-' + step, who: 'B', part: 'body', big: kind === 'melt', c: kind === 'melt' ? C.acid : '#ff9c90', t: kind === 'melt' ? T.melt(Math.round(r.val), Math.round(S.B.armor.body)) : T.bounce(r.armor) });
       step = NEXT[step];
     }
   };
