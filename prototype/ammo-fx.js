@@ -143,7 +143,7 @@ void main() {`;
       window.BLAST3 && BLAST3.shock(p, rep ? .45 : ok ? 1 : .6); kit.light3(p, 0x6fb4ff, 22 * k, .25); return rep ? 0 : kit.snd('elem.elec', e.who, { dur: ok ? 1.2 : .3 })
     }
     if (e.ammo === 'acid') {
-      const s = spot(R, q, p, K.acid, CFG.acid.r * (ok ? 1 : .6)); s.wet = CFG.acid.wet; spray(p, back, 20 * k, 2.8, C.acid, .11, .5); return
+      const s = spot(R, q, p, K.acid, CFG.acid.r * (ok ? 1 + .55 * Math.min(1, (e.val || 0) / 120) : .6)); s.wet = CFG.acid.wet; spray(p, back, 20 * k, 2.8, C.acid, .11, .5); return
     }
     if (e.ammo === 'slow') {   // 점착액: 맞은 자리에서 튀고, 묶여 있는 동안 다리에서 끈끈하게 늘어져 떨어짐
       spray(p, back, 20 * k, 2.6, C.glue, .13, .6); if (ok && !rep) for (let t = .3; t < (e.dur || 4); t += .3) later.push({ t, f: () => { if (R.dead3 || b !== kit.B) return; const l = kit.partPoint(R, 1); l.x += rnd() * .8; l.z += rnd() * .8; spray(l, V(0, -.3, 0), 5, .7, C.glue, .15, .75, -3) } });
