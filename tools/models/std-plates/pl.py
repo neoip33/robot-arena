@@ -34,7 +34,7 @@ def glow(P,c,u,v,n,w,h,to=None):
 def clipm(P,a,b,n,w=.045,t=.05):
     """판 가장자리를 무는 물림쇠(기준 그림의 모서리 철물). a→b 가장자리 가운데"""
     a,b,n=V(a),V(b),V(n); d=unit(b-a); c=(a+b)/2; o=np.cross(d,n); P.box(c+n*t*.35-o*.004,(w,.030,t*1.15),'metal',.004,(d,o,n)); P.bolt(c+n*t*.93-o*.006,n,.007)
-GOLD=9   # 이보다 큰 판에 호박색 테(예: .17). 전투 화면에서 형광 노랑으로 번쩍여서 꺼 둠
+import os; GOLD=float(os.environ.get('GOLD',9))   # 이보다 큰 판에 호박색 테(하체·바디 .14~.17, 헤드 .10~.11). 전투용은 merge/gain.mjs가 테 색을 호박색으로 낮춤
 def tile(P,c,n,up,q,t=.05,cut=None,off=0,raise_=1,deco=(),bolt=.0095,mat='paint',m2='paint2',clips=(),line=None,flip=False,slot_=True,tp=.35,sub=None,gold=None):
     """두꺼운 덧판 한 벌. cut = 갈라지는 틈의 방향(라디안), off = 틈 위치, raise_ = 큰 조각에 덧판, sub = 덧판 겹 수, clips = 물림쇠를 달 변 번호"""
     u,v,n=basis(n,up); c=V(c); q=ccw(np.array(q,float)*([-1,1] if flip else 1)); 
