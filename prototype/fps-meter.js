@@ -10,7 +10,7 @@
   const el = document.createElement('div'); el.id = 'fpsm';
   el.style.cssText = 'position:fixed;left:12px;top:92px;z-index:99999;pointer-events:none;background:rgba(5,9,15,.86);border:1px solid #2c4a63;color:#d8e6f2;font:12px/1.5 "IBM Plex Sans KR",sans-serif;padding:6px 10px;white-space:pre;border-radius:3px;font-variant-numeric:tabular-nums';
   const put = () => document.body ? document.body.appendChild(el) : addEventListener('DOMContentLoaded', () => document.body.appendChild(el)); put();
-  const M = { stalls: [], n: 0, worst: 0, cpu: 0, cn: 0, gpu: null };
+  const M = { step: '', stalls: [], n: 0, worst: 0, cpu: 0, cn: 0, gpu: null };
   let last = 0, t0 = 0, progs = 0, prevProgs = 0, c0 = 0, gl = null, ext = null, open = false, waitQ = [], gs = 0, gn = 0, card = '';
   // 카드 이름과 "뒤에서 만들기"(KHR_parallel_shader_compile)를 쓸 수 있는지는 그리기 전에도 보이게 켤 때 한 번 물어봄
   const nameOf = g => { const i = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER)).replace(/^ANGLE \(|\)$/g, '').split(',').slice(0, 2).join(',').replace(/ Direct3D.*/, '').slice(0, 60); };
@@ -32,7 +32,7 @@
   function tick(now) { requestAnimationFrame(tick); const r = ren(); progs = r ? r.info.programs.length : prevProgs; const d = last ? now - last : 0; last = now; if (!t0) t0 = now;
     if (document.hidden || d > 60000) { t0 = now; M.n = M.worst = 0; return; }
     M.n++; M.worst = Math.max(M.worst, d);
-    if (d > 80) { const add = Math.max(0, progs - prevProgs); const a = now - d; M.stalls.push({ s: +(d / 1000).toFixed(2), at: where(), add, a, b: now, js: LT.reduce((n, [p, q]) => n + Math.max(0, Math.min(q, now) - Math.max(p, a)), 0) }); if (M.stalls.length > 200) M.stalls.shift(); }
+    if (d > 80) { const add = Math.max(0, progs - prevProgs); const a = now - d; M.stalls.push({ s: +(d / 1000).toFixed(2), at: where() + (M.step ? '(' + M.step + ')' : ''), add, a, b: now, js: LT.reduce((n, [p, q]) => n + Math.max(0, Math.min(q, now) - Math.max(p, a)), 0) }); if (M.stalls.length > 200) M.stalls.shift(); }
     prevProgs = progs;
     if (now - t0 < 500) return;
     const f = M.n / (now - t0) * 1000, b = window.RA && RA.B3, q = document.querySelector('[data-q3].on');
