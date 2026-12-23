@@ -41,7 +41,10 @@
       let want = Math.max(close, dH, dV) * mix(1, CFG.wide, far); if (!ph && m <= 30) want = Math.min(want, Math.max(close, o.rh / (2 * o.tv * CFG.robot[1]))); want = Math.min(want, CFG.maxD[ph ? 1 : 0]);
       if (!s.d) s.d = want;
       s.d += (want - s.d) * e(want > s.d ? CFG.k.dist * 2.4 : CFG.k.dist);   // 멀어질 때는 놓치지 않게 더 빨리 물러남
-      const mx = cl((a[0] + b[0]) / 2, -o.half[0], o.half[0]), mz = cl((a[1] + b[1]) / 2, -o.half[1], o.half[1]); s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
+      let mx = cl((a[0] + b[0]) / 2, -o.half[0], o.half[0]), mz = cl((a[1] + b[1]) / 2, -o.half[1], o.half[1]);
+      // 가장 멀리 물러나도 둘이 다 안 들어올 만큼 떨어지면(폰 세로 약 88m부터) 가운데 대신 내 기체 쪽으로 옮겨 내 기체는 화면에 남김
+      const ax = (a[0] - mx) * ca - (a[1] - mz) * sa, over = Math.abs(ax) - Math.max(0, (CFG.maxD[ph ? 1 : 0] - q * Math.cos(s.el)) * o.tv * o.asp - mg * .6); if (over > 0) { const g = Math.sign(ax) * over * 1.5; mx += g * ca; mz -= g * sa; }
+      s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
       s.f += ((o.slow ? 1 : 0) - s.f) * e(CFG.focus.k);
       const f = s.f, lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el);   // 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
       const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); if (s.fv && !hand && Math.abs(c.fov - s.fv) > .001) { c.fov = s.fv; c.updateProjectionMatrix(); }
