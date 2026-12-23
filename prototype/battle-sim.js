@@ -66,7 +66,8 @@ const C = {
     order: ['ap', 'he', 'emp', 'acid', 'fire'],
     phys: { chem: { acid: { mm: 45, dmg: .6 }, fire: { burn: 5, dmg: .6 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2, fail: .1 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
       big: { ap: { near: 166, far: 118, dmg: 3, fail: .05 }, he: { pen: 18, dmg: 3.4, fail: .1, splash: .35 }, emp: { stun: 1, dmg: .2, off: .25 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
-    smash: { t: 3.2, dmg: 1 }, burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 6, burnReload: 1.3,
+    smash: { t: 3.2, dmg: 1 },
+    boss: { p: { 1: .15, 3: .3, 5: .45 }, cool: 6, guard: { cut: .25 }, shift: { at: .5, by: .35 }, k: { 이족: ['dodge', 'shift', 'guard'], 다른: ['guard', 'shift'] } }, burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 6, burnReload: 1.3,   // 마지막 기체의 대응(윤호 2026-12-22 "약점 공격을 무력화·다른 리듬으로 카운터·회피, 마지막 1대가 그 역할"): 원이 뜰 때 판단 단계별 확률 p로 하나를 골라 바로 알림(bossRead). guard=맞아도 피해 ×cut·치명 없음(근접 무기로 치면 깨지고 경직), shift=고리가 반쯤 줄었을 때 by초 늦춰짐, dodge=PERFECT가 아니면 옆으로 대시해 빗나감(이족만)
     target: { crit: { p: .2, lead: .5, win: .6, dmg: 1.8 }, weaponTell: .3, first: 2, gap: 12, every: [5, 7], lead: .65, win: .13, keep: 1.2, open: 2 },   // 타겟: 링이 겹치는 때(act)까지 lead초, ±win이면 PERFECT(빗나감·회피 없음), act+keep까지 받고 keep만큼 더 떠 있음. gap = 앞 원이 뜬 뒤 다음 원까지 최소 초(2026-12-23 불릿 타임: 떠 있는 시간 2.4→3.6초, 대신 덜 자주)
     ai: { use: { 1: .3, 3: .45, 5: .6 }, perfect: { 1: .05, 3: .2, 5: .3 } } },   // 상대 AI가 타겟을 쓰는 비율·PERFECT 비율(머리 판단 단계별). TRIAL-v0 16장에서 맞춤
   weakRatio: .5, penGauge: .5,
@@ -838,7 +839,8 @@ function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
     else if (AM.ammo === 'acid') { const cut = Math.min(b.armor[part], P.mm); b.armor[part] -= cut; ev.fx = 'melt'; ev.fxVal = Math.round(cut * 10) / 10; }
     else if (AM.ammo === 'fire') { b.t.burn = Math.min(C.aim.burnMax, (b.t.burn || 0) + P.burn); ev.fx = 'heat'; ev.fxDur = +b.t.burn.toFixed(1); }
   }
-  if (AM.crit && AM.grade === 'perfect') { mul *= C.aim.target.crit.dmg; ev.crit = true; }   // 치명 약점(고리가 빠른 원)은 고리가 겹친 순간(PERFECT)에 맞혀야 피해가 붙음(개발 2팀)
+  if (AM.crit && AM.grade === 'perfect') { mul *= C.aim.target.crit.dmg; ev.crit = true; }
+  if (AM.guard) { mul *= C.aim.boss.guard.cut; gauge = 0; ev.guard = true; }   // 방어 태세에 막힘   // 치명 약점(고리가 빠른 원)은 고리가 겹친 순간(PERFECT)에 맞혀야 피해가 붙음(개발 2팀)
   return { mul, gauge };
 }
 function aimInit(S, who) { const a = S[who]; if (a.aim) return a.aim; const own = (S.aimKit && S.aimKit[who]) || a.b.aimAmmo || C.aim.order;
@@ -850,16 +852,24 @@ function aimOpenT(S, who, part, why, act, until) { const A = aimInit(S, who), fw
   const CR = C.aim.target.crit, crit = why === 'open' && !GUN_PARTS.includes(part) && S.R() < CR.p;   // 치명 약점: 무기 아닌 부위에 확률 p로, 고리가 lead배 빨리 줄고 맞히면 피해 dmg배(윤호 2026-12-22 "빠른 원은 치명적 약점")
   if (crit) { const now = S.time; act = now + (act - now) * CR.lead; until = act + (until - act) * CR.lead; }
   const t = { id: ++S.aimN, who, foe: fw, part, why, lead: +(act - S.time).toFixed(3), act, win: T.win * (crit ? CR.win : 1), until, crit };
-  A.last = S.time; A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t }); return t; }
+  A.last = S.time; A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t });
+  const BS = C.aim.boss, df = S[fw];   // 마지막 기체의 대응: 원이 뜨는 순간 무엇을 할지 보여 줌(눈 불빛·자세 = 화면, 이벤트 bossRead)
+  if (S.last && S.last[fw] && !df.dead && S.time - (df.bossT ?? -99) >= BS.cool && S.R() < (BS.p[gradeOf(df)] || 0)) { const ks = BS.k[df.b.legs === '이족' ? '이족' : '다른']; t.resp = ks[Math.floor(S.R() * ks.length)]; df.bossT = S.time;
+    S.events.push({ t: S.time, type: 'bossRead', who: fw, id: t.id, k: t.resp });
+    if (t.resp === 'guard') { df.guard = { id: t.id, until: t.until + C.aim.target.keep }; S.events.push({ t: S.time, type: 'bossGuard', who: fw, id: t.id, dur: +(df.guard.until - S.time).toFixed(2) }); } }
+  return t; }
 function nonGun(S, op) { const ps = ['body', 'legs', 'head'].filter(p => p === 'body' || op.hp[p] > 0); return ps[Math.floor(S.R() * ps.length)]; }
 function aimStep(S, who, dt) {
   const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], T = C.aim.target;
   for (const k in A.cd) A.cd[k] -= dt;
   // 점사 대기열: 소구경 6발을 0.17초 간격으로
   while (A.q.length && A.q[0].t <= S.time + 1e-9) { const s = A.q.shift(), g = aimGun(me, s.ammo); if (!g || me.dead || op.dead) { A.q.length = 0; break; }
+    if (s.dodged) { S.events.push({ t: S.time, type: 'shot', who, gun: g.part, aim: s.id, ammo: s.ammo, grade: s.grade, res: 'miss', dodged: true }); continue; }   // 피한 점사는 빗나감
     if (g.w.kind === '근접') { me.pat = { ph: 'act', kind: 'rush', t: C.aim.smash.t, part: s.part, smash: s.grade, hit: false, next: 0, n: me.pat.n }; continue; }
     S._aim = s; const n0 = S.events.length; shoot(S, me, op, who, fw, g.w); S._aim = null;
     const ev = S.events[n0]; if (ev && ev.type === 'shot') Object.assign(ev, { gun: g.part, aim: s.id, ammo: s.ammo, grade: s.grade }); }
+  if (op.guard && S.time > op.guard.until) { op.guard = null; S.events.push({ t: S.time, type: 'bossGuardEnd', who: fw }); }
+  for (const t of A.T) if (t.resp === 'shift' && !t.shifted && S.time >= t.act - t.lead * C.aim.boss.shift.at) { const by = C.aim.boss.shift.by; t.shifted = true; t.act += by; t.until += by; S.events.push({ t: S.time, type: 'aimShift', who, id: t.id, act: +t.act.toFixed(3), until: +t.until.toFixed(3), by }); }   // 다른 리듬: 고리가 반쯤 줄었을 때 늦춰짐
   // 닫힐 타겟
   for (let i = A.T.length - 1; i >= 0; i--) if (S.time > A.T[i].until + T.keep || (A.T[i].part !== 'body' && op.hp[A.T[i].part] <= 0)) { S.events.push({ t: S.time, type: 'aimClose', id: A.T[i].id, who }); A.T.splice(i, 1); }
   if (me.dead || op.dead || !aimGun(me)) return;
@@ -881,7 +891,12 @@ function aimShot(S, who, o) {
   if (t.why === 'tell' && op.pat.ph && !op.pat.countered) { op.pat.countered = true; A.left[k] = Math.min(C.aim.ammo[k].max, A.left[k] + 1); me.st.counters = (me.st.counters || 0) + 1; if (grade === 'perfect') me.st.perfect = (me.st.perfect || 0) + 1;
     S.events.push({ t: S.time, type: 'counter', who, foe: fw, kind: op.pat.kind, aim: 1, grade, ammo: k }); }
   const n = C.aim.burst[g.w.kind] || 1, part = o.part && (o.part === t.part) ? o.part : t.part;
-  for (let i = 0; i < n; i++) A.q.push({ t: S.time + i * C.aim.gap, who, id: t.id, part, ammo: k, grade, crit: t.crit });
+  let dodged = false, guard = false;
+  if (t.resp === 'dodge') { if (grade !== 'perfect' && !op.boost && op.hp.legs > 0) { const pa = Math.atan2(op.y - me.y, op.x - me.x) + Math.PI / 2 * (S.R() < .5 ? 1 : -1), B = C.boost.dash; dodged = true; op.boost = { k: 'dash', t: 0, dur: B.dur, dx: Math.cos(pa), dy: Math.sin(pa), h: 0 }; op.boostCD = B.cd;
+      S.events.push({ t: S.time, type: 'boost', who: fw, k: 'dash', dur: B.dur, dx: +Math.cos(pa).toFixed(3), dy: +Math.sin(pa).toFixed(3) }); }
+    S.events.push({ t: S.time, type: 'aimDodge', who: fw, id: t.id, ok: dodged }); }   // ok:false = 딱 맞춰서 회피를 뚫음
+  if (t.resp === 'guard' && op.guard) { if (g.w.kind === '근접' || g.w.shieldMul) { op.guard = null; S.events.push({ t: S.time, type: 'guardBreak', who: fw, id: t.id }); stagger(S, op, fw, '방어 깨짐'); } else guard = true; }   // 철퇴 같은 근접 무기는 방어 태세를 바로 깨고 경직(기획 2팀·윤호)
+  for (let i = 0; i < n; i++) A.q.push({ t: S.time + i * C.aim.gap, who, id: t.id, part, ammo: k, grade, crit: t.crit && !guard, dodged, guard });
   aimStep(S, who, 0); return true;
 }
 function penChance(pen, eff, angled) {   // 뚫릴 확률(aimEffect와 같은 식: 맞는 각도에 따라 두꺼워지고 튕김). 난수를 쓰지 않아 전투 결과에 영향 없음
