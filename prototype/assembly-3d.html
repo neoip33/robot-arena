@@ -1784,7 +1784,7 @@ function mergeGroup3(G,skip){if(!G)return[0,0];G.updateMatrixWorld(true);const i
  for(const o of drop)if(o.parent)o.parent.remove(o);return[before,after]}
 let OPENING3=false,MAPFAIL3=false;
 let LASTPRE=null;
-async function open3D(pre){const reel=!!(pre&&pre.reel),heat=!!(pre&&pre.heat);if(pre&&!reel){HEAT3.stop=true;if(window.REEL3)REEL3.stop();while(OPENING3)await new Promise(r=>setTimeout(r,15))}/* 진짜 경기: 제목 예고편·미리 데우기에 바로 그만두라고 알리고, 하던 한 단계만 끝나면 엶 */if(heat);else if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);for(const e of document.querySelectorAll('#b3d>.ords,#b3ult'))e.hidden=!!window.AIM;/* 새 조작에는 궁극기·전술 명령이 없음: 화면과 화면 읽기 기기 모두에서 숨김 */document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
+async function open3D(pre){const reel=!!(pre&&pre.reel),heat=!!(pre&&pre.heat);if(pre&&!reel){HEAT3.stop=true;if(window.REEL3)REEL3.stop();while(OPENING3)await new Promise(r=>setTimeout(r,15))}/* 진짜 경기: 제목 예고편·미리 데우기에 바로 그만두라고 알리고, 하던 한 단계만 끝나면 엶 */if(heat);else if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
  if(pre&&pre.map)MAP3=pre.map;
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
@@ -1835,7 +1835,7 @@ function close3D(){if(!B3)return;const b=B3;B3=null;keep3(b.ren);const be=docume
 let REN3=null;
 let B3speed=1;
 function resize3D(){if(!B3)return;const w=b3cv.clientWidth,h=b3cv.clientHeight;B3.ren.setSize(w,h,false);if(B3.comp){B3.comp.setPixelRatio(B3.ren.getPixelRatio());B3.comp.setSize(w,h)}B3.cam.aspect=w/h;B3.cam.updateProjectionMatrix();
- const dpr=Math.min(devicePixelRatio*UZ(),3);b3ov.width=w*dpr;b3ov.height=h*dpr;b3g.setTransform(dpr,0,0,dpr,0,0);
+ fitOv3();
  const uS=h*B3.ren.getPixelRatio()/(2*Math.tan(B3.cam.fov*Math.PI/360));P3A.material.uniforms.uS.value=uS;P3S.material.uniforms.uS.value=uS;P3A.material.uniforms.uMax.value=P3S.material.uniforms.uMax.value=h*B3.ren.getPixelRatio()*.2}   // 불꽃 한 점은 화면 높이의 20%까지만(가까운 연출 카메라에서 하얗게 덮이는 것 방지)
 addEventListener('resize',()=>resize3D());
 document.getElementById('go3d').onclick=()=>open3D();
@@ -1846,6 +1846,7 @@ function askQuit3(){const d=document.getElementById('b3d'),old=document.getEleme
  d.append(q);q.querySelector('[data-q=stay]').onclick=back;q.querySelector('[data-q=out]').onclick=()=>{q.remove();close3D()};q.querySelector('[data-q=stay]').focus()}
 document.getElementById('b3close').onclick=askQuit3;
 document.getElementById('b3ult').onclick=()=>useUlt3();
+if(window.AIM)document.querySelector('#b3d>.ords').remove();   // 새 조작에는 전술 명령·궁극기가 없음: 화면 읽기 기기에도 글자가 남지 않게 아예 뺌
 {const sb=document.getElementById('b3snd'),sv=document.getElementById('b3vol');const upd=()=>{sb.textContent=SND.on?'소리 켬':'소리 끔';sb.classList.toggle('on',SND.on);sv.value=Math.round(SND.vol*100)};upd();
  sb.onclick=()=>{SND.init();SND.setOn(!SND.on);upd()};sv.oninput=()=>{SND.init();SND.setVol(sv.value/100);if(!SND.on){SND.setOn(true)}upd()}}
 addEventListener('keydown',e=>{if(!B3||B3.reel||document.getElementById('b3quit'))return;const sp=e.code==='Space'&&!B3.pit&&!B3.result;if(B3.cine&&(sp||e.key==='Enter')){e.preventDefault();if(sp)useUlt3();B3.cine.skip=true;return}if(window.AIM)return;if(sp||e.key==='u'||e.key==='U'){e.preventDefault();useUlt3()}});
@@ -1856,7 +1857,7 @@ document.querySelectorAll('[data-s3]').forEach(b=>b.onclick=()=>{B3speed=+b.data
 document.getElementById('b3spd').onclick=()=>{const l=[...document.querySelectorAll('[data-s3]')];l[(l.findIndex(x=>+x.dataset.s3===B3speed)+1)%l.length].click()};
 {const st=document.getElementById('b3set'),r=st.closest('.top'),set=on=>{r.classList.toggle('menu',on);st.setAttribute('aria-expanded',on)};st.onclick=()=>set(!r.classList.contains('menu'));document.addEventListener('pointerdown',e=>{if(!r.contains(e.target))set(false)});document.getElementById('b3close').addEventListener('click',()=>set(false))}
 document.querySelectorAll('[data-o3]').forEach(b=>b.onclick=()=>{if(B3&&!B3.S.over&&!B3.cine&&SIM.order(B3.S,'A',b.dataset.o3)){SND.play('order');ord3()}});
-function ord3(){const n=B3?B3.S.A.ordersLeft:3;document.getElementById('b3ord').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o3]').forEach(b=>b.disabled=!B3||B3.S.over||n<=0)}
+function ord3(){if(window.AIM)return;const n=B3?B3.S.A.ordersLeft:3;document.getElementById('b3ord').textContent=`남은 횟수 ${n}`;document.querySelectorAll('[data-o3]').forEach(b=>b.disabled=!B3||B3.S.over||n<=0)}
 /* v0.3 패턴 분석 예고: 내 머리가 상대 예비 동작을 읽으면 위에 문구 + 추천 카운터 버튼 깜빡임. 카운터 성공이면 초록으로 바뀌었다 사라짐 */
 const ORD_KO={'무기 노려':'무장 제압','다리 끊어':'기동 봉쇄','붙어라':'전진 압박','피해라':'긴급 회피'};   // 전술 명령 화면 이름(계산 안 이름은 그대로)
 function tell3(e,ok){const el=document.getElementById('b3tell');clearTimeout(tell3.tm);if(window.AIM)return;document.querySelectorAll('[data-o3]').forEach(b=>b.classList.remove('cue3'));
@@ -2506,7 +2507,9 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  const info=b.ren.info.render;b.fps.n++;b.fps.t+=dt;if(b.fps.t>=.5){b.fps.txt=innerWidth<760?`${Math.round(b.fps.n/b.fps.t)}fps · ${info.calls}회`:`${Math.round(b.fps.n/b.fps.t)}fps · 그리기 ${info.calls}회 · 삼각형 ${(info.triangles/1000).toFixed(1)}k`;b.fps.n=0;b.fps.t=0;document.getElementById('b3fps').textContent=b.fps.txt;b.calls=info.calls;b.tris=info.triangles}
  b.now=viewT3(b);if(b.reel)return;overlay3(dt);AIM3.tick(b);b.hudT=(b.hudT||0)-dt;if(b.hudT<=0){b.hudT=.15;hud3()}}
 const _p=new T.Vector3();
-function overlay3(dt){const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.clearRect(0,0,W,H);
+/* 글자·검은 띠를 그리는 판의 크기와 배율. 배율은 기억에 기대지 않고 매 장 실제 판 크기에서 다시 구함: 큰 화면(글자판 1.5배)에서 그래픽카드가 한 번 끊겼다 돌아오면 배율이 1로 풀려 왼쪽 위 67%에만 그려지고, 아래 검은 띠가 화면을 가로지름 */
+function fitOv3(){const w=b3cv.clientWidth,h=b3cv.clientHeight,d=Math.min(devicePixelRatio*UZ(),3),W=Math.round(w*d),H=Math.round(h*d);if(b3ov.width!==W||b3ov.height!==H){b3ov.width=W;b3ov.height=H}b3g.setTransform(W/Math.max(1,w),0,0,H/Math.max(1,h),0,0)}
+function overlay3(dt){fitOv3();const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.clearRect(0,0,W,H);
  const scr=p=>{_p.copy(p).project(b.cam);return[(_p.x+1)/2*W,(1-_p.y)/2*H,_p.z<1]};
  g.textAlign='center';b.FL=b.FL.filter(f=>(f.t+=dt)<=.9);
  // 글자 상자를 화면 좌표로 놓고, 먼저 뜬 글자와 겹치면 위로 한 줄씩 올림(머리 위 고장 표시 자리도 피함). 화면 밖으로 나가면 안쪽으로
