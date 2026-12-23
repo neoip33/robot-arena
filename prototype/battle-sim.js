@@ -52,7 +52,7 @@ const C = {
   // 정밀 각도(config 탄종.각도.정밀식): 맞는 각 θ를 뽑아 유효 장갑 = 두께 ÷ cos θ. θ가 30°를 넘으면 튕길 확률이 늘어 70°에서 확정(탄의 ric 배율만큼 늦춰짐). 튕기면 피해 3%
   ang: { on: true, maxDeg: 80, skew: 1.6, ricFrom: 30, ricTo: 70, ricDmg: .03 },
   angle: [[.6, 1], [.3, 1.4], [.1, 0]],   // 정면 / 비스듬 1.4배 / 아주 비스듬 = 철갑탄 튕김
-  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8 },
+  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8, aim: ['body', 'head'], aimCut: .5 },   // aim = 정면에서 골라 쏜 탄도 방패가 대신 받는 부위(다리·무기는 드러남). []로 비우면 예전처럼 비켜 감(총괄 2026-12-23, 윤호가 해 본 뒤 되돌릴 수 있음)
   // 새 조작(create opt.aim, 주소 ?aim=1): 적 노출 부위 타겟을 누르고 탄종을 골라 쏘는 "한 발". 전술 명령·궁극기는 양쪽 모두 없음.
   // 근거: docs/BALANCE.md 31장, tools/balance/ammo-physics.js. 관통은 단면적당 운동 에너지 E/A ∝ mm(다총열 철갑 73mm에 눈금 한 번),
   // 고폭 폭압 관통 ≈ 작약(∝구경³)의 세제곱근, 부식 깎임 ∝ 구경, 방전 ∝ 탄 부피^0.5(표면으로 흩어짐), 소이 ∝ 작약 발열량.
@@ -384,11 +384,12 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   // 맞는 부위 = 전투 화면에서 보이는 면적 비율. 조립 화면이 도트에서 센 값(b.area: 바디·하체·무기·머리·방패)을 그대로 씀
   // 통제 장치(머리) 형태별 피탄 면적 계수 headHitMul(기본 1): 머리 몫만 곱함(TRIAL-v0 15장). 노려 쏠 때도 길이 배율(√)만큼만 머리에 맞고 나머지는 뒤의 바디
   const hm = b.b.headHitMul ?? 1;
-  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, shFront = Math.abs(wrap(angTo(b, a) - b.hT)) <= C.shieldArc, area = area0.map((v, i) => i === 3 ? v * hm : i === 4 && !shFront ? 0 : v),   // 방패는 몸통 정면 ±60° 안에서 쏜 탄만 막음(기획 2팀 TRIAL-WIDE 4장)
+  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, shFront = shieldFront(b, a), area = area0.map((v, i) => i === 3 ? v * hm : i === 4 && !shFront ? 0 : v),   // 방패는 몸통 정면 ±60° 안에서 쏜 탄만 막음(기획 2팀 TRIAL-WIDE 4장)
     P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
   const sum = area.reduce((x, y) => x + y, 0) || 1; u *= sum;
   for (let i = 0, acc = 0; i < area.length; i++) { acc += area[i]; if (u < acc) { part = P5[i]; break; } }
   if (AM) part = AM.part === 'body' || b.hp[AM.part] > 0 ? AM.part : 'body';   // 새 조작: 고른 부위(이미 부서졌으면 바디)
+  if (AM && !ammo.tandem && shFront && aimBlocked(b, part)) part = 'shield';
   const smart = !AM && R() < brain(a).smart;
   if (smart) {   // 좋은 머리: 약해진 칸·고장 직전 부위·방패 없는 곳을 골라 노림
     let best = null, bs = -1;
@@ -425,7 +426,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) {
   // 방패가 가린 부위면 방패가 먼저 받음(정면)
   const covered = !ammo.tandem && (b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield));   // 이중관통탄두는 방패를 뚫음
   if (covered) {
-    const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - C.shield.cut) * (w.kind === '근접' ? 1 : ammo.breaker); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
+    if (AM) { dmg *= aimPhys(w)[AM.ammo].dmg; S.events.push({ t: S.time, type: 'ammoFx', who: bw, part: AM.part, ammo: AM.ammo, fx: 'bounce', dur: 0, val: 0, aim: AM.id, shield: true }); }   // 골라 쏜 탄이 방패에 막힘(화면은 shield로 구분)
+    const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - (AM ? C.shield.aimCut : C.shield.cut)) * (w.kind === '근접' ? 1 : ammo.breaker); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
     damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; return;
   }
   let gaugeMul = 1;
@@ -837,8 +839,11 @@ function addField(key, col, spawn, rule) {
 const AIM_K = { pierce: 'ap', bounce: 'ap', blast: 'he', shock: 'emp', melt: 'acid', heat: 'fire' };
 function aimGunFor(bot, k) { const al = bot.guns.filter(g => bot.hp[g.part] > 0), f = q => al.find(g => q.includes(g.w.kind)); if (k === 'acid' || k === 'fire') return f(['화학']) || f(['대구경', '소구경', '미사일']); return f(['대구경', '소구경', '미사일']) || (k === 'ap' ? f(['근접']) : null) || null; }
 function aimGun(bot, k) { if (k) return aimGunFor(bot, k); return bot.guns.find(g => bot.hp[g.part] > 0) || null; }   // 미사일은 대구경 표(big)로 한 발
+const aimPhys = w => C.aim.phys[w.kind === '소구경' ? 'small' : w.kind === '화학' ? 'chem' : 'big'];
+function aimBlocked(b, part) { return !!b.b.shield && b.hp.shield > 0 && C.shield.aim.includes(part); }
+function shieldFront(b, a) { return Math.abs(wrap(angTo(b, a) - b.hT)) <= C.shieldArc; }
 function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
-  const P = C.aim.phys[w.kind === '소구경' ? 'small' : w.kind === '화학' ? 'chem' : 'big'][AM.ammo], R = S.R, st = a.st.aim || (a.st.aim = { n: 0, by: {}, bounce: 0, detach: 0, stun: 0 });
+  const P = aimPhys(w)[AM.ammo], R = S.R, st = a.st.aim || (a.st.aim = { n: 0, by: {}, bounce: 0, detach: 0, stun: 0 });
   const eff = b.armor[part] * C.side[ev.side].armor * (1 - b.zone[part][ev.cell].c);
   let mul = P.dmg, gauge = 1;
   if (AM.ammo === 'ap' || AM.ammo === 'he') {
@@ -919,14 +924,16 @@ function penChance(pen, eff, angled) {   // 뚫릴 확률(aimEffect와 같은 �
   const A = C.ang, N = 60; let p = 0;
   for (let i = 0; i < N; i++) { const th = A.maxDeg * Math.pow((i + .5) / N, A.skew); if (pen >= eff / Math.cos(th * Math.PI / 180)) p += th > A.ricFrom ? 1 - Math.min(1, (th - A.ricFrom) / (A.ricTo - A.ricFrom)) : 1; }
   return +(p / N).toFixed(3); }
-function aimPreview(S, who, part, k) {   // 화면 미리 보기(확률 없이 정면·지금 거리 기준)
+function aimPreview(S, who, part, k) { const r = previewOf(S, who, part, k), op = S[who === 'A' ? 'B' : 'A']; if (r && aimBlocked(op, part) && shieldFront(op, S[who])) r.shield = true; return r; }   // shield true = 지금 쏘면 방패에 막힘
+function previewOf(S, who, part, k) {   // 화면 미리 보기(확률 없이 정면·지금 거리 기준)
   const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me, k); if (!g) return null; if (g.w.kind === '근접') return { res: 'pen', pen: g.w.pen[0], armor: Math.round(op.armor[part] || 0), dmg: Math.round(g.w.dmg * C.v03.pat.rushDmg) };
-  const P = C.aim.phys[g.w.kind === '소구경' ? 'small' : g.w.kind === '화학' ? 'chem' : 'big'][k], d = dist(me, op), armor = Math.round(op.armor[part] || 0), n = C.aim.burst[g.w.kind] || 1;
+  const P = aimPhys(g.w)[k], d = dist(me, op), armor = Math.round(op.armor[part] || 0), n = C.aim.burst[g.w.kind] || 1;
   if (k === 'ap' || k === 'he') { const pen = Math.round(k === 'ap' ? P.near + (P.far - P.near) * Math.min(1, d / g.w.range) : P.pen), ok = pen >= armor; return { res: ok ? 'pen' : 'bounce', pen, armor, dmg: Math.round(g.w.dmg * (ok ? P.dmg : P.fail) * n), side: sideOf(op, me, part), chance: penChance(pen, armor * C.side[sideOf(op, me, part)].armor, k === 'ap') }; }
   return { res: k === 'emp' ? 'shock' : k === 'acid' ? 'melt' : 'heat', pen: 0, armor, dmg: Math.round(g.w.dmg * P.dmg * n), val: k === 'acid' ? P.mm * n : k === 'fire' ? Math.min(C.aim.burnMax, P.burn * n) : P.stun * n };
 }
 function aimPick(S, who, part) {   // AI가 고르는 탄: 머리=전기, 얇은 부위=고폭, 뚫리면 철갑, 안 뚫리면 부식, 그 밖엔 소이
   const L = aimAmmo(S, who).filter(x => x.ok).map(x => x.k), op = S[who === 'A' ? 'B' : 'A'], pv = k => aimPreview(S, who, part, k);
+  if (aimBlocked(op, part) && shieldFront(op, S[who])) return L.includes('he') ? 'he' : L.includes('ap') ? 'ap' : L[0] || null;   // 방패에 막힐 때는 방패를 많이 깎는 탄
   if (part === 'head' && op.hp.head > 0 && op.t.head <= 0 && L.includes('emp')) return 'emp';
   if (part !== 'head' && L.includes('acid') && op.armor[part] > 90 && S[who].guns.some(g => g.w.kind === '화학' && S[who].hp[g.part] > 0)) return 'acid';
   if (part !== 'body' && L.includes('he') && pv('he').res === 'pen') return 'he';
