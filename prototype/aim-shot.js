@@ -13,8 +13,9 @@
     again: .5, tap: .25,            // 탄 칸이 뜬 직후 이 시간(실제 초) 안의 누름은 원을 연달아 누른 것으로 보고 취소하지 않음 · 탄을 고르지도 않음
     late: .6,                       // 늦은 선택 허용(전투 초)
     size: 64, sizeM: 56, hit: 1.55, ring: 2.2,   // 원 지름(PC/폰) · 누르는 넓이 배율 · 고리 시작 배율
-    side: 28, top: 64, bottom: 110, label: 26,   // 화면 가장자리 여백 · 원 아래 이름표 높이(px)
+    side: 28, top: 64, bottom: 110, label: 26, tip: 46,   // 화면 가장자리 여백 · 원 아래 이름표 높이 · 그 밑 상대 대응 글자 높이(px)
     critKick: [.3, .2], critStop: .14,         // 치명 약점 명중: 흔들림[초, 세기] · 멈칫(초)
+    shiftOut: .1,                               // 엇박자: 고리가 다시 벌어지는 데 걸리는 시간(전투 초)
     good: .5, half: .2 };           // 뚫릴 확률이 이 이상이면 '잘 들음' · '반반', 그 아래는 '튕김'
   const AMMO = {   // 화면 이름·한 일 요약·색. 순서 = 숫자 키 1~5
     ap: ['철갑·경심', '뚫기', '#ffd27a'], he: ['고폭', '부수기', '#ff9a4a'], emp: ['전격', '마비', '#7fc8ff'], acid: ['부식', '녹이기', '#9be36a'], fire: ['화염', '과열', '#ff6a4a'] };
@@ -34,6 +35,10 @@
 #aim3 .aimT.late u{border-color:#5fe0d0}#aim3 .aimT:hover i{background:rgba(242,177,52,.25)}
 #aim3 .aimT.off i,#aim3 .aimT.off u{border-color:#8aa0b4;box-shadow:none;opacity:.6}#aim3 .aimT.off b{color:#b9cad8}
 #aim3 .aimT b{position:absolute;left:50%;top:calc(50% + var(--d)/2 + 4px);transform:translateX(-50%);padding:1px 8px;border-radius:3px;background:rgba(12,19,29,.9);color:#ffd27a;font-size:13px;font-weight:600;white-space:nowrap}
+#aim3 .aimT em{position:absolute;left:50%;top:calc(50% + var(--d)/2 + 29px);transform:translateX(-50%);display:none;padding:3px 9px 4px;border:1px solid var(--rc);border-radius:4px;background:rgba(12,19,29,.94);color:var(--rc);font:700 14px/1.25 'IBM Plex Sans KR',sans-serif;white-space:nowrap;text-align:center;pointer-events:none;animation:aimPop .16s ease-out}
+#aim3 .aimT em small{display:block;font-size:12px;font-weight:600;color:#eef6fc}
+#aim3 .aimT.rd em{display:block}#aim3 .aimT.rd:not(.hit) i,#aim3 .aimT.rd:not(.hit) u{border-color:var(--rc)}#aim3 .aimT.rd i{box-shadow:0 0 0 1px rgba(5,9,15,.75),0 0 16px var(--rc)}
+#aim3 .aimT.rd-guard:not(.crit) i{border-style:double;border-width:6px}
 #aim3 .aimV{position:absolute;inset:0;opacity:0;transition:opacity .12s;background:radial-gradient(ellipse at center,rgba(6,16,28,0) 35%,rgba(6,16,28,.72))}#aim3.slow .aimV{opacity:1}
 #aim3 .aimP{position:absolute;left:0;top:0;display:none}#aim3.slow .aimP{display:block}
 #aim3 .aimP svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;transform:rotate(-90deg)}
@@ -54,7 +59,10 @@
 @media (max-width:760px){#aim3 .aimB{width:80px;height:78px;margin:-39px 0 0 -40px;padding:5px 2px 3px}#aim3 .aimH{bottom:186px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){#aim3 .aimB,#aim3 .aimF{animation-duration:.01s}}`;
 
-  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], boxT = 0, tk = 0, cut = 0, smash = 0, shots = {};
+  /* 마지막 기체의 대응(bossRead). 색은 boss-read.js의 눈빛과 같음 */
+  const READ = { guard: ['방어 태세', '#5fe0d0'], shift: ['엇박자', '#c9adff'], dodge: ['회피 노림', '#f4ffd0'] };
+  const readTip = (k, S) => k === 'guard' ? (melee(S) ? '강타로 깨세요' : '지금은 잘 안 통해요') : k === 'shift' ? '고리를 끝까지 보세요' : '딱 맞춰야 맞아요';
+  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], boxT = 0, tk = 0, cut = 0, smash = 0, shots = {}, dodgeOut = 0;
   const ammoOf = S => RA.SIM.aimAmmo(S, 'A');
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
   const play = (key, o) => window.SND && SND.play && SND.play(key, o);
@@ -79,12 +87,19 @@
   function close(id) { const t = T.get(id); if (!t) return; t.b.remove(); T.delete(id); if (sel && sel.id === id && !sel.keep) release(); }
   function clear() { release(); for (const t of T.values()) t.b.remove(); T.clear(); }
 
+  function bossRead(e, S) {
+    const t = T.get(e.id), r = READ[e.k]; if (!t || !r) return; t.resp = e.k;
+    const m = el('em', '', `${r[0]}<small>${readTip(e.k, S)}</small>`); t.b.style.setProperty('--rc', r[1]); t.b.appendChild(m); t.b.setAttribute('aria-label', `${PART(t.e.part)} 약점 타격, 상대 ${r[0]}`);
+  }
+  /* 엇박자: 고리가 줄다가 다시 벌어짐. 판정 시각(act)도 함께 옮겨 고리와 판정이 늘 같게 */
+  function shift(e) { const t = T.get(e.id); if (!t) return; t.e = Object.assign(t.e, { act: e.act, until: e.until }); t.sh = { t: e.t, by: e.by }; const m = t.b.querySelector('em small'); if (m) m.textContent = '박자가 늦춰졌어요'; }
+
   function press(id) {
     const t = T.get(id), S = S0; if (!t || sel || !S || S.over) return;
     if (!ammoOf(S).some(a => a.ok)) { play('ui.error'); return; }
     const at = RA.B3 && RA.B3.now != null ? RA.B3.now : S.time, pf = Math.abs(at - t.e.act) <= t.e.win;
     const free = fired < CFG.free; rate = free ? 0 : CFG.rate;
-    sel = { id, free, e: t.e, at, pf, t0: performance.now(), x: t.x, y: t.y, keep: true };
+    sel = { id, free, resp: t.resp, e: t.e, at, pf, t0: performance.now(), x: t.x, y: t.y, keep: true };
     if (pf) { const f = el('div', 'aimF'); if (t.e.crit) f.style.cssText = `width:${CFG.size * 1.7}px;height:${CFG.size * 1.7}px;margin:${-CFG.size * .85}px;border:4px solid #ff3d5e;`; f.style.left = (t.px ?? t.x) + 'px'; f.style.top = (t.py ?? t.y) + 'px'; L.appendChild(f); setTimeout(() => f.remove(), 400); }
     play(pf ? 'counter.perfect' : 'ui.scan'); menu();   // 'slow' 표시는 tick이 자리를 잡은 뒤 붙임(앞 자리에서 한 장 번쩍 보이지 않게)
   }
@@ -105,7 +120,7 @@
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
     sel.R = R; sel.hw = m ? 40 : 48; sel.n = Math.max(...list.map(a => KEYS.indexOf(a.k) + 1));
     list.forEach((a, i) => {
-      const hit = a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진해 때리기', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = hit && smashFar(S) ? ['안 닿음', 'bad'] : judge(S, sel.e.part, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; b.disabled = !a.ok;
+      const hit = a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진해 때리기', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = hit && smashFar(S) ? ['안 닿음', 'bad'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['피할 듯', 'bad'] : sel.resp === 'guard' && S.B.guard ? (hit ? ['방어 깨기', 'good'] : ['막힘', 'bad']) : judge(S, sel.e.part, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; b.disabled = !a.ok;
       b.style.cssText = `--c:${A[2]};left:${Math.cos(g) * R}px;top:${Math.sin(g) * R}px;animation-delay:${i * .015}s`;
       b.innerHTML = `<em>${n}</em><strong>${hit ? A[0] : a.name || A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${A[1]}${pv && pv.pen && !hit ? ' ' + pv.pen + 'mm' : ''}</span><span>${a.cd > 0 && a.left > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.left > 0 ? '남은 ' + a.left + '발' : '다 씀'}</span>`;
       const tap = () => { if (sel && performance.now() - sel.t0 >= CFG.tap * 1000) pick(a.k); }; b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); tap(); }); b.addEventListener('click', tap); P.appendChild(b);
@@ -122,10 +137,11 @@
 
   /* 결과 글자. 부위가 부서지면 '무장 파괴!'(counter-ring.js)가 더 큰 소식이라 양보 */
   function result(e, S, g) {
-    const p = PART(e.part), sec = (e.dur || 0).toFixed(1).replace(/\.0$/, ''), pre = g && g.cut ? '상대 동작을 끊음 · ' : g && g.grade === 'perfect' ? '완벽한 순간 · ' : '';
+    const p = PART(e.part), sec = (e.dur || 0).toFixed(1).replace(/\.0$/, ''), pre = g && g.cut ? '상대 동작을 끊음 · ' : g && g.beat ? '회피보다 빨랐음 · ' : g && g.guard ? '' : g && g.grade === 'perfect' ? '완벽한 순간 · ' : '';
     const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${g.arm}mm` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`] }[e.fx];
     if (!T0) return;
     if (e.who === 'A') { note.textContent = `피격 · 내 ${p} ${{ pierce: '관통', bounce: '방어', blast: '폭압', shock: '마비', melt: '부식', heat: '과열' }[e.fx]}`; note.style.display = 'block'; clearTimeout(note.tm); note.tm = setTimeout(() => note.style.display = 'none', 1500); return; }
+    if (g && g.guard) { T0[0] = '방어에 막힘'; T0[1] = `${p} 피해가 크게 줄어듦 · 자세가 풀린 뒤 노리세요`; T0[2] = ' brk'; }
     const crit = g && g.crit && e.fx !== 'bounce'; if (crit) { T0[0] = '치명타! ' + T0[0]; T0[2] = ' brk'; critHit(); }
     setTimeout(() => {
       if (S !== S0 || !window.RING3) return; const brk = S.events.some(x => x.type === 'broken' && x.who === 'B' && Math.abs(x.t - e.t) < .35);
@@ -141,10 +157,14 @@
     for (; ev < S.events.length; ev++) {
       const e = S.events[ev];
       if (e.type === 'aimOpen' && e.who === 'A') open(e);
+      else if (e.type === 'bossRead' && e.who === 'B') bossRead(e, S);
+      else if (e.type === 'aimShift' && e.who === 'A') shift(e);
+      else if (e.type === 'aimDodge' && e.who === 'B') { if (e.ok) { smash = 0; if (window.RING3) RING3.say('회피당함!', '고리가 원에 딱 겹칠 때 누르면 못 피해요', ' brk'); play('stagger'); } else dodgeOut = e.id; }
+      else if (e.type === 'guardBreak' && e.who === 'B') setTimeout(() => S === S0 && window.RING3 && RING3.say('방어 깨짐!', '근접 무기가 자세를 무너뜨림', ' good'), 60);
       else if (e.type === 'aimClose' && e.who === 'A' && e.used === 'ap' && melee(S)) { smash = S.time; if (!(sel && sel.id === e.id)) close(e.id); }
       else if (e.type === 'shot' && e.rush && e.who === 'A' && smash) { smash = 0; if (e.res === 'pen') setTimeout(() => S === S0 && window.RING3 && RING3.say('강타 적중!', `${PART(e.part)}에 온몸을 실은 한 방`), 160); }
       else if (e.type === 'aimClose' && !(sel && sel.id === e.id)) close(e.id);
-      else if (e.type === 'shot' && e.aim && e.who === 'A') { const g = shots[e.aim] || (shots[e.aim] = { t: e.t, grade: e.grade, crit: e.crit, fx: '', dmg: 0, cover: 0, cut, big: e.kind === '대구경' }); cut = 0; if (e.res === 'bounce') { g.pen = e.pen; g.arm = e.armor; } g.dmg += /pen|chem|bounce|block/.test(e.res) ? e.dmg || .1 : 0; if (e.res === 'cover') g.cover++; }
+      else if (e.type === 'shot' && e.aim && e.who === 'A') { const g = shots[e.aim] || (shots[e.aim] = { done: e.dodged ? 1 : 0, beat: dodgeOut === e.aim && e.grade === 'perfect', t: e.t, grade: e.grade, crit: e.crit, fx: '', dmg: 0, cover: 0, cut, big: e.kind === '대구경' }); cut = 0; if (e.guard) g.guard = 1; if (e.res === 'bounce') { g.pen = e.pen; g.arm = e.armor; } g.dmg += /pen|chem|bounce|block/.test(e.res) ? e.dmg || .1 : 0; if (e.res === 'cover') g.cover++; }
       else if (e.type === 'counter' && e.aim && e.who === 'A') cut = 1;
       else if (e.type === 'ammoFx') { const g = shots[e.aim + e.who] || (shots[e.aim + e.who] = { t: e.t }), a = shots[e.aim]; if (a && e.who === 'B') a.fx = e.fx; if (g.fx === e.fx || (g.fx === 'pierce' && e.fx === 'bounce')) continue; g.fx = e.fx; if (e.fx === 'bounce' && e.who === 'B' && a && !a.big) a.wait = e; else { if (a && e.who === 'B') a.wait = null; result(e, S, a); } }   // 소구경 점사는 여러 번 나와도 글자는 한 번, 한 발이라도 뚫으면 튕김은 알리지 않음(점사가 끝날 때까지 기다렸다가 알림)
     }
@@ -164,7 +184,7 @@
     if (now - boxT > 400) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z }; }); }
     const cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
     x = cl(x, h / 2 + CFG.side, W - h / 2 - CFG.side); let low = Hh - h / 2 - CFG.bottom;
-    for (const q of box) if (x + h / 2 > q.l && x - h / 2 < q.r) low = Math.min(low, q.t - d / 2 - CFG.label - 4);
+    for (const q of box) if (x + h / 2 > q.l && x - h / 2 < q.r) low = Math.min(low, q.t - d / 2 - CFG.label - 4 - ([...T.values()].some(t => t.resp) ? CFG.tip : 0));
     return [x, cl(y, h / 2 + CFG.top, low)];
   }
   /* 원 두 개가 겹치면 벌린 뒤 다시 안전한 자리로. 가장자리에 막혀 못 벌어지면 옆으로 비킴 */
@@ -197,9 +217,9 @@
       const list = [...T.values()]; for (const t of list) track(b, t, dt, W, Hh);
       const h = d * CFG.hit; place(list, h, d, W, Hh, now);
       for (const t of list) {
-        const x = t.px, y = t.py, rem = t.e.act - (b.now ?? S.time), g = Math.max(0, Math.min(1, rem / Math.max(.1, t.e.lead)));
+        const x = t.px, y = t.py, nowT = b.now ?? S.time, rem = t.e.act - nowT, back = t.sh ? t.sh.by * Math.max(0, Math.min(1, 1 - (nowT - t.sh.t) / CFG.shiftOut)) : 0, g = Math.max(0, Math.min(1, (rem - back) / Math.max(.1, t.e.lead))), cr = t.e.crit && t.resp !== 'guard';   // 방어 태세에는 치명타가 없음
         t.b.style.display = t.ok && !sel ? '' : 'none'; t.b.style.setProperty('--d', d + 'px'); t.b.style.width = t.b.style.height = h + 'px'; t.b.style.transform = `translate(${x - h / 2}px,${y - h / 2}px)`;
-        t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; t.b.className = 'aimT' + (t.e.crit ? ' crit' : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off'); const lb = ready ? (t.e.crit ? '치명! ' : '') + PART(t.e.part) : '장전 중'; if (t.b.children[2].textContent !== lb) t.b.children[2].textContent = lb;
+        t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; t.b.className = 'aimT' + (cr ? ' crit' : '') + (t.resp ? ' rd rd-' + t.resp : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off'); const lb = ready ? (cr ? '치명! ' : '') + PART(t.e.part) : '장전 중'; if (t.b.children[2].textContent !== lb) t.b.children[2].textContent = lb;
       }
       if (sel) {
         const left = sel.free ? 1 : 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
@@ -211,7 +231,7 @@
         hint.style.display = 'block'; hint.textContent = W < 760 ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `1~${sel.n} 탄 고르기 · Space 취소`;
       }
     },
-    state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), see: +hk.toFixed(2), free: !!(sel && sel.free), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, crit: !!t.e.crit, lead: t.e.lead, x: Math.round(t.x), y: Math.round(t.y) })) }; }
+    state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), see: +hk.toFixed(2), free: !!(sel && sel.free), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, crit: !!t.e.crit, resp: t.resp || '', act: t.e.act, lead: t.e.lead, x: Math.round(t.x), y: Math.round(t.y) })) }; }
   };
   /* 슬로우 중에는 숫자 키와 Space를 먼저 가로챔(그 밖의 Space는 배속 전환) */
   addEventListener('keydown', e => {
