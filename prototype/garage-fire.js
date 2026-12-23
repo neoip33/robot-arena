@@ -61,9 +61,9 @@ export function garageFire({ T, sc, cam, snd, feel, lite }) {
     const t = now - o.t0; if (t < 0) return true; const g = o.g;
     if (o.k === 'shot') { if (g.tips) g.br.position.copy(g.tips[o.n % g.tips.length]); g.g.updateWorldMatrix(true, true); o.S.one(R, g, muz(g), o.c, o.n); return false; }
     if (o.k === 'mace') {   // 치켜들고 .45초 → .18초에 내려치고 → 돌아옴
-      const HIT = window.MaceArm.HIT, k = t < .45 ? .42 * ease(t / .45) : t < .63 ? .42 + (HIT - .42) * (t - .45) / .18 : HIT + (1 - HIT) * clamp((t - .63) / 1);
+      const HIT = window.MaceArm.HIT, ram = g.mace.ram, k = t < .45 ? .42 * ease(t / .45) : t < .63 ? .42 + (HIT - .42) * (t - .45) / .18 : HIT + (1 - HIT) * clamp((t - .63) / 1);
       if (!o.s && t > .4) { o.s = 1; snd('shot.근접'); } g.mace.pose(t >= o.len ? 0 : k, { y: 1.7, limp: 0 });
-      if (!o.h && t > .63) { o.h = 1; feel.recoil(.16); const p = headOf(g); feel.weld(p, 1.1); snd('asm.stomp', { rate: .9 }); }
+      if (!o.h && t > .63) { o.h = 1; feel.recoil(ram ? .3 : .16); const p = headOf(g); feel.weld(p, ram ? 1.6 : 1.1); if (ram) snd('asm.hiss', { rate: .8 }); snd('asm.stomp', { rate: .9 }); }
       return t < o.len; }
     // 방패: 앞으로 밀어 몸 앞을 가렸다가(1초) 제자리로
     if (!o.b) { o.b = g.g.position.clone(); const f = R.guns.find((x, i) => i !== o.i && x.br && !x.mace) || g, z = muz(f), B = R.bd.g, a = B.worldToLocal(z.p.clone()); o.d = B.worldToLocal(z.p.clone().add(z.d)).sub(a).setY(0).normalize(); o.sc = g.g.scale.clone(); snd('asm.arm', { rate: 1.1 }); }

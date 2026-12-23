@@ -39,7 +39,7 @@ export function mountUI(X) {
   const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return '팔이 없어 못 휘두름'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
   async function mount(p, k) {
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.swap) $('gMsg').textContent = '이 바디는 팔이 없어, 휘두르는 무기를 기관포로 바꿔 달았어요';
+    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.swap) $('gMsg').textContent = '이 바디는 팔이 없어, 휘두르는 무기를 유압 브레이커로 바꿔 달았어요';
   }
 
   // ── 집기·내려놓기 ──
@@ -50,7 +50,7 @@ export function mountUI(X) {
       const o = { b, k, i, x: 0, y: 0, w: 0, h: 0 }; return o; });
     say.textContent = TIP(); if (wp && X.noSwing(r, p.name)) say.textContent = NO_ARM; box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
   }
-  const NO_ARM = '포탑형 바디는 팔이 없어 휘두르는 무기를 못 달아요. 인간형 바디에 달아 보세요';
+  const NO_ARM = '포탑형 바디는 팔이 없어 휘두르는 무기를 못 달아요. 유압 브레이커는 달 수 있어요';
   const TIP = () => held.p.part === 'weapon' && X.noSwing(rec(), held.p.name) ? NO_ARM : held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
   const short = n => n.replace(/ (대구경 포|기관포|화학 분사기|분사포|미사일)$/, '');
   function drop(quiet) { if (!held) return; release(true); cur = null; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
