@@ -380,7 +380,7 @@ async function trial3(page, errs, tag) {
   if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
   await page.evaluate(() => document.getElementById('gStart').click());
   if (!await page.waitForFunction(() => document.querySelector('#s3load.on'), null, { timeout: 5000 }).then(() => true, () => false)) return E('불러오기 화면이 안 뜸');
-  if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .st').textContent));
+  if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .s3st').textContent));
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
   if (!k || !/브레이커/.test(k[0]) || !/모아이/.test(k[1]) || !/4족/.test(k[2])) E('기본 팀이 다름: ' + JSON.stringify(k));

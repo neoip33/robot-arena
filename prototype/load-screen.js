@@ -4,24 +4,24 @@
      const L = loadScreen(); L.show(); await L.to(0~1, '하는 일'); L.hide() */
 const CSS = `#s3load{position:fixed;inset:0;z-index:70;display:none;background:#0a1422 linear-gradient(rgba(95,224,208,.045) 1px,transparent 1px) 0 0/48px 48px;color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif}
 #s3load.on{display:block}#s3load.out{opacity:0;transition:opacity .35s ease-out}
-#s3load .in{position:absolute;left:72px;right:72px;bottom:64px;max-width:760px}
-#s3load h2{margin:0 0 6px;font:400 30px/1.2 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:.02em}#s3load .st{margin:0;color:#9db4c2;min-height:1.6em}
-#s3load .bar{position:relative;height:4px;margin:14px 0 10px;background:#1a2d44;overflow:hidden}
-#s3load .bar i{position:absolute;inset:0;background:#f2b134;transform-origin:0 50%;transform:scaleX(0);transition:transform .3s linear}
-#s3load .bar b{position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:s3run 1.5s linear infinite;will-change:transform}@keyframes s3run{from{transform:translateX(-110%)}to{transform:translateX(560%)}}
-#s3load .tip{margin:0;color:#c8d6e2}
-@media (max-width:900px){#s3load .in{left:24px;right:24px;bottom:32px}#s3load h2{font-size:22px}}`;
+#s3load .s3in{position:absolute;left:72px;right:72px;bottom:64px;max-width:760px}
+#s3load h2{margin:0 0 6px;font:400 30px/1.2 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:.02em}#s3load .s3st{margin:0;color:#9db4c2;min-height:1.6em}
+#s3load .s3bar{position:relative;height:4px;margin:14px 0 10px;background:#1a2d44;overflow:hidden}
+#s3load .s3bar i{position:absolute;inset:0;background:#f2b134;transform-origin:0 50%;transform:scaleX(0);transition:transform .3s linear}
+#s3load .s3bar b{position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:s3run 1.5s linear infinite;will-change:transform}@keyframes s3run{from{transform:translateX(-110%)}to{transform:translateX(560%)}}
+#s3load .s3tip{margin:0;color:#c8d6e2}
+@media (max-width:900px){#s3load .s3in{left:24px;right:24px;bottom:32px}#s3load h2{font-size:22px}}`;
 /* 처음 하는 사람이 꼭 알아야 할 것만. 글은 전투 안내(coach.js)와 같은 말 */
 const TIPS = ['적에게 뜬 원을 누르면 시간이 느려져요. 그때 탄을 고르면 약점을 정확히 쏴요.', '탄이 튕기면 다른 탄을 써 보세요. 부식액은 두꺼운 장갑을 녹여요.', '적이 바짝 붙으면 유압 브레이커가 쳐서 밀어내요.', '4족 기체는 건물 벽을 타고 옥상에서 쏴요.'];
 export function loadScreen() {
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
   const el = document.createElement('div'); el.id = 's3load'; el.setAttribute('role', 'status');
-  el.innerHTML = '<div class="in"><h2>출격 준비 중</h2><p class="st"></p><div class="bar"><i></i><b></b></div><p class="tip"></p></div>'; document.body.appendChild(el);
+  el.innerHTML = '<div class="s3in"><h2>출격 준비 중</h2><p class="s3st"></p><div class="s3bar"><i></i><b></b></div><p class="s3tip"></p></div>'; document.body.appendChild(el);
   const q = s => el.querySelector(s); let k = 0, n = 0, timer = 0;
-  const tip = () => { q('.tip').textContent = TIPS[n++ % TIPS.length]; };
+  const tip = () => { q('.s3tip').textContent = TIPS[n++ % TIPS.length]; };
   const paint = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });   // 글이 화면에 나온 뒤 다음 일을 시작
   return { el, get on() { return el.classList.contains('on'); },
-    show() { k = 0; el.classList.remove('out'); el.classList.add('on'); tip(); clearInterval(timer); timer = setInterval(tip, 4200); q('.bar i').style.transform = 'scaleX(0)'; return paint(); },
-    to(v, txt) { k = Math.max(k, Math.min(1, v)); q('.bar i').style.transform = `scaleX(${k.toFixed(3)})`; if (txt) q('.st').textContent = txt; return paint(); },
+    show() { k = 0; el.classList.remove('out'); el.classList.add('on'); tip(); clearInterval(timer); timer = setInterval(tip, 4200); q('.s3bar i').style.transform = 'scaleX(0)'; return paint(); },
+    to(v, txt) { k = Math.max(k, Math.min(1, v)); q('.s3bar i').style.transform = `scaleX(${k.toFixed(3)})`; if (txt) q('.s3st').textContent = txt; return paint(); },
     hide() { clearInterval(timer); el.classList.add('out'); setTimeout(() => el.classList.remove('on', 'out'), 360); } };
 }
