@@ -342,6 +342,9 @@ async function slice2(page, errs, tag) {
     const B = [...document.querySelectorAll('#gSlots button')]; if (B.length !== 4) return '자리가 네 곳이 아님(' + B.length + ')'; B.find(b => b.dataset.slot === '2').click();
     for (let i = 0; i < 200 && __blueprint.get().weapons.length === n; i++) await w(100); const r = __blueprint.get().weapons; __blueprint.set(d); return r.length === n + 1 && r[n].slot === 2 ? '' : '등 오른쪽 자리에 안 붙음 ' + JSON.stringify(r.map(x => x.slot)); });
   if (mt) { errs.push('2탄 장착: ' + mt); return; }
+  // 시험 사격(garage-fire.js): 누르면 쏘기 시작하고, 끝나면 이름표가 돌아와야 함
+  const fr = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 100 && (__feel.busy || !document.getElementById('gFire')); i++) await w(100); for (let i = 0; i < 50 && !__fire.firing; i++) { document.getElementById('gFire').click(); await w(100); } if (!__fire.state()) return '눌러도 안 쏨'; for (let i = 0; i < 300 && __fire.firing; i++) await w(100); return __fire.firing ? '안 끝남' : ''; });
+  if (fr) { errs.push('2탄 시험 사격: ' + fr); return; }
   await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
   await slice2Cam(page, errs); if (errs.length) return;
   const gt = await page.evaluate(() => {   // 이족 걸음(biped-gait.js): 걷기·달리기·옆걸음·후진에서 디딘 발이 땅에 붙어 있고 높이가 그대로인지, 관절을 직접 재서 봄
