@@ -447,9 +447,10 @@ async function slice2(page, errs, tag) {
 /* 전리품 노획(loot.js, 2탄 기본): 상대가 부서지면 예비 칸이 먼저 열리고 부품이 쌓여 있으며, "정비 마치기"를 누르면 교체 창으로 넘어가는지 */
 async function lootPit(page) {
   return page.evaluate(async () => {
-    if (!window.LOOT) return '기본 2탄에서 안 켜짐'; const b = RA.B3, L = document.getElementById('loot'), wait = async (f, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return null; }, veil = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) v.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
-    const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (!b.pit && !b.S.over) b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); return ''; }, 120);
-    if (at === 'end') return ''; if (at !== 'loot') return '상대가 부서져도 예비 칸이 안 열림'; if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
+    if (!window.LOOT) return '기본 2탄에서 안 켜짐'; const C3 = () => { const c = window.COACH3 && COACH3.state(); return c && [c.stop, c.ring, c.cap, c.sheet, c.seen]; }, b = RA.B3, L = document.getElementById('loot'), wait = async (f, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return null; }, veil = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) v.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
+    const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (b.pit) { const p = document.querySelector('#b3pit.open [data-pit]'); if (p) p.click(); }   // 내 기체가 먼저 쓰러졌으면 교체부터
+      else if (!b.S.over) { b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); for (const p in b.S.A.hp) if (!b.S.A.dead) b.S.A.hp[p] = b.S.A.max[p]; } return ''; }, 120);
+    if (at === 'end') return ''; if (at !== 'loot') return '상대가 부서져도 예비 칸이 안 열림 ' + JSON.stringify({ t: +b.S.time.toFixed(1), over: b.S.over, dead: [b.S.A.dead, b.S.B.dead], hp: [b.S.A.hp, b.S.B.hp], cine: b.cine && b.cine.k, pit: !!b.pit, slow: AIM3.slow, aim: AIM3.state().targets.length, coach: C3(), ev: b.S.events.slice(-6).map(e => [+e.t.toFixed(1), e.type, e.who || '', e.res || '']) }); if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
     if (!await wait(() => { if (L.classList.contains('on')) L.querySelector('.no').click(); return document.querySelector('#b3pit.open [data-pit]'); }, 30)) return '정비 마치기를 눌러도 교체 창으로 안 넘어감'; return '';
   });
 }
@@ -458,14 +459,14 @@ async function chemTaste(page) {
   return page.evaluate(async () => {
     const b = RA.B3, S = b.S, C = window.COACH3, W = RA.SIM.C.weapons; if (!window.CHEM3) return '파일을 못 불러옴'; if (!S.A.aim || S.A.guns.length < 2 || S.over || S.A.dead || S.B.dead || b.pit || b.result) return '';
     const g = S.A.guns, old = g.map(x => x.w), arm = S.B.armor.body, last = S.last, hp = S.covers.map(c => c.hp), log = [], tap = e => e && e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), full = () => { for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p]; };
-    C.reset(); C.know('ring', 'menu', 'menu2', 'foe-legs', 'foe-head', 'foe-weapon', 'foe-shield', 'my-legs', 'my-head', 'my-weapon', 'my-shield'); g[0].w = W['컬버린 대구경 포']; g[1].w = W['바이퍼 화학 분사기']; S.A.aim = null; RA.SIM.aimAmmo(S, 'A'); S.B.armor.body = 144; S.last = {}; S.covers.forEach(c => c.hp = 0);
+    C.reset(); C.know('menu', 'menu2', 'foe-legs', 'foe-head', 'foe-weapon', 'foe-shield', 'my-legs', 'my-head', 'my-weapon', 'my-shield'); g[0].w = W['컬버린 대구경 포']; g[1].w = W['바이퍼 화학 분사기']; S.A.aim = null; RA.SIM.aimAmmo(S, 'A'); S.B.armor.body = 144; S.last = {}; S.covers.forEach(c => c.hp = 0);
     const t0 = Date.now(), T0 = S.time; let glue = 0, dry = 0; full(); S.B.t.stick = 2;   // 점착 덩어리와 남은 시간(chem-state.js)도 함께 봄
    
     try {
       while (Date.now() - t0 < 70000) {
-        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); if (!dry && CHEM3.step === 'ap1') { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지
+        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.some(t => t.until > S.time)) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
         if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '다리 묶임')) glue = 1; const st = C.state();
-        if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? glue ? '' : '점착 덩어리가 안 보임' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
+        if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem-ap1' && !st.seen.includes('ring')) return '맛보기 원을 딱 맞게 눌렀는데 기억하지 않음'; if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? glue ? '' : '점착 덩어리가 안 보임' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
         if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; if (CHEM3.step && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
         if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
       }
