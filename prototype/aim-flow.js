@@ -1,16 +1,16 @@
 /* 새 전투 조작(?slice=1&aim=1): 상대 부위의 원을 누르고 → 느려진 동안 탄종을 고른다 (윤호 지시문 2026-12-22 21:41).
    이 파일은 체험판 흐름 쪽만 맡음: 옛 조작(전술 명령·포착 배너·궁극기) 숨기기, 안내 문구, Space 배속, 진 이유·이긴 이유, 조립 화면 탄종 줄.
    원·슬로우·탄종 선택은 2팀 파일, 탄종 수치는 battle-sim.js(SIM.C.aim). 문구는 모두 이 파일 위쪽 TXT에 모아 둠 */
+import './coach.js';   // 처음 하는 사람 안내(약점 원·탄·부위 파괴·보스 대응)
 export const AIM = !!window.AIM;
 
 export const TXT = {
   help: ['정비감독님, 기체 셋이 출격 대기 중이에요. 추천 조립이 끼워져 있어 <b>바로 나가도 돼요.</b>', '부품 카드를 기체에 끌어 붙이면 바뀌어요. <b>하중 막대가 빨개지면</b> 다리가 버티지 못해요.', '전투 중 상대에게 <b>원이 뜨면</b>, 눌러서 <b>탄을 골라</b> 쏘세요.'],
-  tip: { ring: '고리가 <b>원에 겹칠 때</b> 누르세요', slow: '어떤 탄을 쏠까요? 부위마다 <b>잘 듣는 탄</b>이 달라요', ap: '뚫었어요! 두꺼운 장갑엔 <b>철갑탄</b>', he: '떼어 냈어요! 얇은 부위엔 <b>고폭탄</b>', emp: '멈췄어요! 관제 모듈엔 <b>전기탄</b>', bounce: '튕겼어요. 이 부위엔 <b>다른 탄</b>을 골라 보세요',
-    판2: '새 탄: <b>부식탄</b>. 두꺼운 정면을 녹여요', 판3: '새 탄: <b>소이탄</b>. 연사가 빠른 상대를 늦춰요' },
+  tip: { ap: '뚫었어요! 두꺼운 장갑엔 <b>철갑탄</b>', he: '떼어 냈어요! 얇은 부위엔 <b>고폭탄</b>', emp: '멈췄어요! 관제 모듈엔 <b>전기탄</b>', bounce: '튕겼어요. 이 부위엔 <b>다른 탄</b>을 골라 보세요' },
   /* 정찰: '머리 장갑이 벗겨짐' 같은 낡음 문구는 계산이 들어온 뒤 켬(기획 2팀 aim-cards.json) */
   scout: { 판1: ['낡은 순찰 기체 셋입니다.', ['무기가 하나뿐입니다', '무기가 하나뿐입니다', '포가 둘이라 다리가 버거워합니다']], 판2: ['셋 다 캐터필러입니다. 정면이 두껍습니다.', ['포 하나에 기댑니다', '무기가 둘입니다', '포가 둘이지만 관제 모듈이 낡았습니다']], 판3: ['어둑시니가 직접 나옵니다.', ['탄을 쉬지 않고 쏟아냅니다', '빠르게 옆으로 돕니다', '판단이 가장 빠른 기체입니다']] },
   /* 2탄(?slice=2) 정찰: 상대 구성이 달라 따로 둠. garage.js의 S2 상대 표를 바꾸면 여기도 바꿀 것 */
-  scout2: { 판1: ['낡은 순찰 기체 셋입니다. 이족 둘과 4족 하나입니다.', ['무기가 하나뿐입니다', '대시가 없는 대신 포에 맞아도 덜 밀립니다', '포가 둘이라 다리가 버거워합니다']], 판2: ['캐터필러 둘과 4족 하나입니다. 방패와 미사일이 처음 나옵니다.', ['팔 방패로 정면을 가립니다', '포와 기관포를 함께 씁니다', '미사일은 피하기 어렵지만, 관제 모듈이 낡았습니다']], 판3: ['어둑시니가 혼자 나옵니다. 키가 14m입니다.', ['정면 장갑이 아주 두껍습니다. 한 기체에 부식 분사포와 공성 철퇴를 함께 달면 빠릅니다. 라운드가 바뀌어도 수리하지 않습니다']] },
+  scout2: { 판1: ['낡은 순찰 기체 셋입니다. 이족 둘과 4족 하나입니다.', ['무기가 하나뿐입니다', '대시가 없는 대신 포에 맞아도 덜 밀립니다', '포가 둘이라 다리가 버거워합니다']], 판2: ['캐터필러 둘과 4족 하나입니다. 방패와 미사일이 처음 나옵니다.', ['팔 방패로 정면을 가립니다', '포와 기관포를 함께 씁니다', '미사일은 피하기 어렵지만, 관제 모듈이 낡았습니다']], 판3: ['어둑시니가 혼자 나옵니다. 키가 14m입니다.', ['정면 장갑이 아주 두꺼워 그냥 쏘면 튕깁니다. 먼저 부식 분사포로 녹이고, 녹은 곳을 공성 철퇴로 내려치세요. 둘을 한 기체에 함께 달면 빠릅니다. 녹인 장갑은 라운드가 바뀌어도 그대로입니다']] },
   /* 옛 진 이유 카드의 조언을 새 조작 말로 바꾼 것: [카드 제목에 든 말, 조언] */
   tips: [['튕겼', '정면 92mm는 다총열로 뚫기 어려워요. 대구경 포를 달거나 원을 눌러 철갑탄으로 쏘세요.'], ['옆·뒤를', '옆은 64mm, 뒤는 41mm예요. 상대 다리를 먼저 부수거나 빠른 이족으로 맞추세요.'], ['내 장갑을 뚫', '대구경 포는 정면도 뚫어요. 고폭탄으로 상대 포부터 떼어 내세요.'], ['관제 모듈이) 고장', '중장갑 헤드(36mm)는 정찰 헤드(26mm)보다 잘 버텨요.'], ['재장전', '반대쪽에 무기를 하나 더 달면 재장전 동안에도 쏴요.'], ['관제 모듈이) 부서', '관제 모듈이 없으면 거의 못 맞혀요. 중장갑 헤드로 바꿔 보세요.'], ['못 피했', '대구경 탄은 빨라서 피하기 어려워요. 다총열 탄은 이족이 더 잘 피해요.']],
   lose: {
@@ -23,7 +23,7 @@ export const TXT = {
 const KIT = { 판1: ['ap', 'he', 'emp'], 판2: ['ap', 'he', 'emp', 'acid'], 판3: ['ap', 'he', 'emp', 'acid', 'fire'] };
 export const kitOf = (stage, cleared) => /[?&]ammo=all/.test(location.search) || cleared >= 3 ? KIT.판3 : KIT[stage] || KIT.판3;
 const fill = (t, o) => t.replace(/\{(\w)\}/g, (m, k) => o[k]);
-const nameOf = k => { const SIM = RA.SIM, a = SIM.C.aim && SIM.C.aim.ammo[k]; return a ? a.name : '조준탄'; };
+const nameOf = k => (window.AMMO_INFO[k] || { name: '조준탄' }).name;
 
 export const AIM_CSS = `
 #b3d.aim .ords,#b3d.aim #b3tell,#b3d.aim #b3ult{display:none!important}
@@ -78,10 +78,10 @@ export function ammoBox(build, kit) {
   if (!d) { d = document.createElement('div'); d.id = 'gAmmo'; } document.getElementById('gStats').appendChild(d);
   const C = SIM.C, ar = C.arena, dp = C.depth;   // SIM.create는 경기 구역 크기를 기본(40×8.4m)으로 되돌림 → 싸우는 중에 부르면 전장이 쪼그라들므로 꼭 되돌려 놓음
   const L = SIM.aimAmmo(SIM.create(build, build, 1, { aim: true, ult: false, aimKit: kit }), 'A').filter(a => kit.includes(a.k)); C.arena = ar; C.depth = dp;
-  d.innerHTML = `<span>${L.map(a => `<em style="font-style:normal;color:${{ ap: '#4fdcff', he: '#ff9a40', emp: '#b98cff', acid: '#9dff3a', fire: '#ff6a40' }[a.k] || 'inherit'}">${a.name.split('·')[0]}</em><i>${a.max}</i>`).join(' ')}</span><small>골라 쏠 탄 · 발</small>`;
+  d.innerHTML = `<span>${L.map(a => `<em style="font-style:normal;color:${AMMO_INFO[a.k].col}">${AMMO_INFO[a.k].name.replace('탄', '')}</em><i>${a.max}</i>`).join(' ')}</span><small>골라 쏠 탄 · 발</small>`;
 }
 
-/* 전투 중 첫 안내: 그 일이 처음 일어날 때 한 번씩만, 전투는 멈추지 않음 */
+/* 쏜 결과의 뜻: 그 탄이 처음 통하거나 튕겼을 때 한 번씩만, 전투는 멈추지 않음. 누르는 법·새 탄·부위 파괴는 coach.js가 맡음 */
 const told = {}; let S0 = null, ev = 0, now = null;   // now = [열쇠, 끝나는 시각]
 function tipTick() {
   const b = window.RA && RA.B3, S = b && b.S, el = document.getElementById('aimTip');
@@ -89,9 +89,7 @@ function tipTick() {
   const say = (k, ms) => { if (told[k] || !TXT.tip[k]) return; told[k] = 1; now = [k, performance.now() + ms]; };
   if (S !== S0) { S0 = S; ev = 0; now = null; }
   if (b.cine) return;
-  const st = window.__aimStage; if (st !== '판1') say(st, 3500);
-  if (!now && !told.slow && S.time > 1) say('ring', 12000);
-  if (window.AIM3 && AIM3.slow) { if (now && now[0] === 'ring') now = null; say('slow', 4000); }
+  if (window.COACH3 && !COACH3.on) { if (el) el.remove(); ev = S.events.length; now = null; return; }
   for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'ammoFx' && e.who === 'B') { if (e.fx === 'bounce') say('bounce', 2600); else if (e.ammo !== 'he' || brokeBy(S.events, e)) say(e.ammo, 2600); } }
   if (now && performance.now() > now[1]) now = null;
   if (!now) { if (el) el.remove(); return; }

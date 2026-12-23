@@ -69,7 +69,7 @@ const ONLY = [
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'world-map']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -379,7 +379,29 @@ async function slice2(page, errs, tag) {
   // 판2로 이어서: 판1을 이긴 저장 상태로 다시 열어 원 → 탄종 → 사격을 한 번 더
   await page.evaluate(() => { const K = 'robotArena.slice2Team.v1', o = JSON.parse(localStorage.getItem(K) || 'null'); if (o) { o.cleared = 1; o.enemy = '판2'; localStorage.setItem(K, JSON.stringify(o)); } });
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
+  const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
   const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+/* 처음 하는 사람 안내(coach.js): 첫 원에서 고리가 겹치면 멈춰 기다리고, 첫 탄 고르기는 두 장만, 부위가 부서지면 멈춤 카드가 떴다가 누르면 이어지고, 도움말 단추가 전투를 멈춰야 함 */
+async function coach(page) {
+  return page.evaluate(async () => {
+    const b = RA.B3, S = b.S, C = window.COACH3, A = RA.SIM.C.aim, crit = A.target.crit.p, last = S.last; if (!C) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead || !S.A.aim) return '';
+    const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 30000) { clearInterval(h); r(f()); } }, 40); }), gone = () => S !== b.S || S.A.dead || S.B.dead || S.over, tap = e => e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    try {
+      if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
+      S.last = {}; A.target.crit.p = 0; C.reset(); for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p];
+      for (const t of S.A.aim.T) t.until = -9; S.A.aim.last = -99; S.A.aim.next = 0; for (const k in S.A.aim.left) { S.A.aim.left[k] = 3; S.A.aim.cd[k] = 0; }
+      const next = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) tap(v); return false; };
+      if (!await wait(() => gone() || C.state().ring === 'now' || (C.state().stop && next()))) return '첫 원에서 안 기다림 ' + JSON.stringify([C.state(), AIM3.state()]); if (gone()) return '';
+      if (AIM3.time(1) !== 0) return '고리가 겹쳤는데 전투가 안 멈춤'; tap(document.querySelector('#aim3 .aimT'));
+      if (!await wait(() => C.state().cap)) return '첫 탄 고르기 안내가 없음'; const n = document.querySelectorAll('#aim3 .aimB').length; if (n !== 2 && document.querySelector('#aim3 .aimJ.good')) return '첫 탄 고르기가 두 장이 아님(' + n + ')';
+      await new Promise(r => setTimeout(r, 400)); tap(document.querySelector('#aim3 .aimB:not(:disabled)')); if (AIM3.slow) return '안내 중에 탄을 골라도 안 쏨'; if (!C.state().seen.includes('ring')) return '딱 맞게 눌렀는데 기억하지 않음';
+      for (const t of S.A.aim.T) t.until = -9; S.events.push({ t: S.time, type: 'broken', who: 'B', part: 'legs' });
+      if (!await wait(() => gone() || C.state().stop === 'foe-legs' || (C.state().stop && next()))) return '부위가 부서져도 카드가 안 뜸 ' + JSON.stringify(C.state()); if (gone()) return '';
+      const t0 = S.time; await new Promise(r => setTimeout(r, 700)); if (S.time - t0 > .06) return '카드가 떴는데 전투가 안 멈춤'; next(); if (C.state().stop) return '눌러도 카드가 안 닫힘';
+      const h = document.getElementById('b3help'); if (!h || !h.offsetWidth) return '도움말 단추가 안 보임'; h.click(); if (!C.state().sheet || AIM3.time(1) !== 0) return '도움말이 안 열리거나 전투가 안 멈춤'; h.click(); return C.state().sheet ? '도움말이 안 닫힘' : '';
+    } finally { A.target.crit.p = crit; S.last = last; }
+  });
 }
 async function slice2Cam(page, errs) {
   // 타격 순간 확대로 잠깐 잘릴 수 있어, 10초 안에 두 기체가 다시 함께 들어오는지를 봄
@@ -388,6 +410,7 @@ async function slice2Cam(page, errs) {
   if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
 }
 async function aimFlow(page, errs, tag) {
+  await page.evaluate(() => localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true }))).catch(() => {}); await page.reload({ waitUntil: 'load' });   // 처음 안내는 전투를 멈추므로 여기서는 끔. 안내 자체는 coach()가 봄
   const W = page.viewportSize().width, H = page.viewportSize().height;
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('약점 타격: 첫 화면이 준비되지 않음'); return; }
