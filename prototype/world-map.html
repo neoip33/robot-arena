@@ -13,8 +13,10 @@ html,body{margin:0;height:100%;background:#0a1422;overflow:hidden}#wm{position:f
 <script type="module">
 /* 월드맵 시험 화면. 주소 ?done=seoul 이면 서울을 되찾은 상태로 시작, ?test=1 이면 시험용 단추가 보임. 지구본 비교안은 world-globe.html */
 import { createWorldMap } from './world-map.js';
-const q = new URLSearchParams(location.search), PLAY = 'assembly-3d.html?slice=2', $ = i => document.getElementById(i);
-const wm = window.__worldMap = createWorldMap({ el: $('wm'), done: (q.get('done') || '').split(',').filter(Boolean), onSortie: () => { location.href = PLAY; }, onMenu: id => id === 'hangar' && (location.href = 'lobby.html', true) });
+import { inFlow } from './flow.js';
+const q = new URLSearchParams(location.search), PLAY = 'assembly-3d.html?slice=2', FLOW = inFlow(), $ = i => document.getElementById(i);
+const wm = window.__worldMap = createWorldMap({ el: $('wm'), done: (q.get('done') || '').split(',').filter(Boolean), onSortie: () => { if (FLOW) FLOW('sortie'); else location.href = PLAY; }, onMenu: id => id === 'hangar' && (FLOW ? (FLOW('lobby'), true) : (location.href = 'lobby.html', true)) });
+if (q.get('fresh')) wm.ready.then(() => setTimeout(() => q.get('fresh').split(',').forEach(id => wm.reclaim(id)), 500));   // 방금 되찾은 도시: 해방 장면부터
 $('t').hidden = q.get('test') !== '1';
 $('win').onclick = () => { if (wm.view.done.includes('seoul')) wm.set([]); wm.reclaim('seoul'); }; $('zero').onclick = () => wm.set([]);
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
