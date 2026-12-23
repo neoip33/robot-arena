@@ -701,7 +701,7 @@ const SHIELD_SZ={weapon:{h:1.6,d:1,par:'elR',pos:[-.42,-.3,.14],rot:[-.2,-.2,0]}
 function mountShield(k,J,bodyG){const z=SHIELD_SZ[k]||SHIELD_SZ.free,g=makeShield(z.h,z.d);if(z.pos){(z.par==='elR'?J.elR:bodyG).add(g);g.position.fromArray(z.pos);g.rotation.set(...z.rot)}return g}
 function addShield(k){const g=mountShield(k,body.J,body.g);SHIELDS.push(g);return g}
 function syncShield(){SHIELD=SHIELDS.length?'free':null;WT.방패=SIM.C.shield.wt*SHIELDS.length;const el=document.getElementById('shieldInfo');
- if(el)el.textContent=SHIELDS.length?`방패 ${SHIELDS.length}개 · 하나당 무게 10 · 별 1 · 정면 공격 70% 막음`:'방패 없음'}
+ if(el)el.textContent=SHIELDS.length?`방패 ${SHIELDS.length}개 · 하나당 무게 ${SIM.C.shield.wt} · 별 1 · 정면 공격 ${Math.round(SIM.C.shield.cut*100)}% 막음`:'방패 없음'}
 function setShield(k){if(!k){for(const g of SHIELDS)g.parent&&g.parent.remove(g);SHIELDS.length=0}else addShield(k);syncShield();
  if(typeof renderEquip==='function'&&typeof TEAM!=='undefined')renderEquip();else{showStats();setTimeout(updStars)}flash(document.getElementById('pix'))}
 {const bb=document.getElementById('bodyBtns');for(const k in BODY_T){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>setBody(k);bb.appendChild(b)}
@@ -776,7 +776,7 @@ function wTip(key,grade,ammo){const w=SIM.gradeW(key,grade),A=ammo&&w.kind!=='�
   w.pen?['관통',w.kind==='소구경'?`가까이 ${Math.round(w.pen[0]*(A?A.pen:1))} / 멀리 ${Math.round(w.pen[1]*(A?A.pen:1))}mm`:Math.round(w.pen[0]*(A?A.pen:1))+'mm']:['부식',`맞은 칸 장갑 -${Math.round(SIM.C.corrode.pct[Math.round(w.grade*2)-1]*100)}%`],
   w.mag?['탄창',`${w.mag}발 · 재장전 ${w.reload}초`]:null,['사거리',w.range+'m'],['탄속',w.speed?w.speed+'m/초':'-'],['무게',w.wt],['무기 장갑',(w.kind==='근접'?(w.hands===2?80:30):5)+'mm'],['내구도',Math.round(w.hp)],A?['탄',ammo+' · '+AMMO_TXT[ammo]]:null].filter(Boolean);
  return `<b>${WKEYS[key]?WKEYS[key].label:w.name} ${grade}성</b><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`}
-function sTip(){const C=SIM.C.shield;return `<b>방패</b><table><tr><td>장갑</td><td>${C.armor}mm</td></tr><tr><td>막기</td><td>정면 공격 ${C.cut*100}%</td></tr><tr><td>내구도</td><td>바디의 ${C.hpRatio*100}%</td></tr><tr><td>무게</td><td>${C.wt}</td></tr><tr><td>별</td><td>1</td></tr><tr><td>개수</td><td>제한 없음</td></tr></table><small>가린 곳 대신 맞아요. 전투 화면에서 보이는 쪽에 달아야 효과가 있어요.</small>`}
+function sTip(){const C=SIM.C.shield;return `<b>방패</b><table><tr><td>장갑</td><td>${C.armor}mm</td></tr><tr><td>막기</td><td>정면 공격 ${Math.round(C.cut*100)}%</td></tr><tr><td>내구도</td><td>바디의 ${C.hpRatio*100}%</td></tr><tr><td>무게</td><td>${C.wt}</td></tr><tr><td>별</td><td>1</td></tr><tr><td>개수</td><td>제한 없음</td></tr></table><small>가린 곳 대신 맞아요. 전투 화면에서 보이는 쪽에 달아야 효과가 있어요.</small>`}
 const PF={kind:'전체',grade:0};
 function buildPalette(){const pal=document.getElementById('palette');pal.innerHTML='';
  const fb=document.createElement('div');fb.className='pfilter';
@@ -787,7 +787,7 @@ function buildPalette(){const pal=document.getElementById('palette');pal.innerHT
  const items=[];for(const k of Object.keys(WKEYS))for(const g of[1,3,5])items.push({k,g,kind:SIM.C.weapons[k].kind});items.push({k:'방패',g:1,kind:'방패'});
  for(const it of items){if(PF.kind!=='전체'&&it.kind!==PF.kind)continue;if(PF.grade&&it.k!=='방패'&&it.g!==PF.grade)continue;
   const d=document.createElement('div');d.className='card g'+it.g;const label=it.k==='방패'?'방패':`${WKEYS[it.k].label} ${it.g}성`;
-  d.innerHTML=`<img alt="" src="${THUMBS[it.k]||''}"><b>${label}</b><small>${it.k==='방패'?'막기 70% · 무게 10':WKEYS[it.k].sub}</small>`;
+  d.innerHTML=`<img alt="" src="${THUMBS[it.k]||''}"><b>${label}</b><small>${it.k==='방패'?`막기 ${Math.round(SIM.C.shield.cut*100)}% · 무게 ${SIM.C.shield.wt}`:WKEYS[it.k].sub}</small>`;
   d.addEventListener('pointerdown',e=>{hideTip();startDrag(e,{newKey:it.k,grade:it.g,label})});tipOn(d,()=>it.k==='방패'?sTip():wTip(it.k,it.g,'철갑탄'));row.appendChild(d)}}
 // 실제 모습 미리보기: 3D 모델을 따로 찍어 카드 그림으로
 const THUMBS={};
