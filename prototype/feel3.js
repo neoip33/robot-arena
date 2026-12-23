@@ -174,7 +174,7 @@ function rimMat(m){if(!m||m.userData.fRim||!(m.isMeshToonMaterial||m.isMeshStand
 function rimOn(R){R.fRim=1;R.mirror.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(rimMat)})}
 
 /* ═════ 공개 함수 ═════ */
-window.FEEL3={CFG,
+window.FEEL3={CFG,rimMat,   // rimMat: 다른 효과가 기체 재질을 고치기 전에 부름(순서가 섞이면 같은 셰이더를 이름만 달리 또 만듦)
  warm(R){if(CFG.rim.on!==false&&!R.fRim)rimOn(R)},
  /* 발사(muzzleFx 맨 앞에서): 연기·먼지·반동 */
  shot(R,e,mz){const b=window.__B3?window.__B3():null;if(!ready(b))return;if(e.counter&&e.grade==='perfect')perfShot(mz);if(e.kind==='대구경'){heavyFire(R,mz);snd('recoil.대구경',{pan:pan(e.who),delay:.35})}else if(e.kind==='소구경')lightFire(R,mz,rotary(R))},

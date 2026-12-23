@@ -124,7 +124,8 @@ void main() {`;
  if(hxF.a>.01)outgoingLight=mix(outgoingLight,hxF.rgb,hxF.a);
 #include <opaque_fragment>`;
   function patch(m, U) {
-    if (!m || m.userData.hx || !m.isMeshToonMaterial) return; m.userData.hx = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+    if (!m || m.userData.hx || !m.isMeshToonMaterial) return; if (window.FEEL3 && FEEL3.rimMat) FEEL3.rimMat(m);   // 윤곽 빛을 늘 먼저. 라운드마다 순서가 바뀌면 셰이더 4개를 다시 만들며 멈칫함
+    m.userData.hx = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vHx;\nvoid main() {').replace('#include <project_vertex>', `#include <project_vertex>
  {vec4 hw=vec4(transformed,1.);
