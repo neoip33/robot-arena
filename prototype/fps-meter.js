@@ -1,5 +1,5 @@
 /* 속도 숫자판 (주소에 &fps=1, 2026-12-23 최적화 스레드)
-   왼쪽 아래에 지금 속도와 멈칫 기록을 띄움. 윤호가 자기 PC에서 본 숫자를 사진으로 보내면 원인을 가를 수 있게 함.
+   왼쪽 위에 지금 속도와 멈칫 기록을 띄움. 윤호가 자기 PC에서 본 숫자를 사진으로 보내면 원인을 가를 수 있게 함.
    - 초당 장수: 60에 가까우면 부드러움
    - 계산 / 그래픽카드: 한 장에 든 시간. 둘 중 16.7ms를 넘는 쪽이 느린 까닭(그래픽카드 시간은 브라우저가 알려 줄 때만 나옴)
    - 멈칫: 0.08초 넘게 화면이 안 바뀐 순간. 그때 무엇을 하던 중인지, 재질을 새로 만들었는지(재질 +n)도 적음
@@ -7,7 +7,7 @@
 (function () {
   if (!/[?&]fps=1/.test(location.search)) return;
   const el = document.createElement('div'); el.id = 'fpsm';
-  el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;pointer-events:none;background:rgba(5,9,15,.86);border:1px solid #2c4a63;color:#d8e6f2;font:12px/1.5 "IBM Plex Sans KR",sans-serif;padding:6px 10px;white-space:pre;border-radius:3px;font-variant-numeric:tabular-nums';
+  el.style.cssText = 'position:fixed;left:12px;top:92px;z-index:99999;pointer-events:none;background:rgba(5,9,15,.86);border:1px solid #2c4a63;color:#d8e6f2;font:12px/1.5 "IBM Plex Sans KR",sans-serif;padding:6px 10px;white-space:pre;border-radius:3px;font-variant-numeric:tabular-nums';
   const put = () => document.body ? document.body.appendChild(el) : addEventListener('DOMContentLoaded', () => document.body.appendChild(el)); put();
   const M = { stalls: [], n: 0, worst: 0, cpu: 0, cn: 0, gpu: null };
   let last = 0, t0 = 0, progs = 0, prevProgs = 0, c0 = 0, gl = null, ext = null, open = false, waitQ = [], gs = 0, gn = 0, card = '';
