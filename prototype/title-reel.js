@@ -59,8 +59,8 @@
   const ROAD = 103, SHOP = ['shop2', 'shop1', 'shop4', 'shop3'];
   const LIST = [
     { n: 'land', len: () => CFG.len.land + CFG.len.hold, enter(o) { foe(false); for (const c of o.S0.covers) c.hp = c.max; put(o.S0, [92, ROAD + 2], [134, ROAD]); show('B', false); kit.cine({ k: 'entry', w: 'A', sit: 'round_start', len: CFG.len.land }); }, sim: 0, who: 'A' },
-    { n: 'over', cut: 1, len: () => CFG.len.over, enter(o) { show('A', true); show('B', true); put(o.S0, [94, ROAD + 2], [116, ROAD - 1]); }, sim: 1, fov: 40,
-      tick(o, t, once) { if (once('v', .25)) volley('A', '대구경'); if (once('w', 1.35)) volley('A', '대구경'); },
+    { n: 'over', cut: 1, free: 1, len: () => CFG.len.over, enter(o) { show('A', true); show('B', true); put(o.S0, [94, ROAD + 2], [116, ROAD - 1]); }, sim: 1, fov: 40,
+      tick(o, t, once) { for (let i = 0; i < 7; i++) if (once('v' + i, .2 + i * .3)) volley('A', '소구경'); const q = pos('B'); if (once('b1', .45)) kit.boom(V(q.x, 1.9, q.z), .6); if (once('b2', 1.5)) kit.boom(V(q.x - .4, 1.4, q.z + .5), .8); },
       cam(o, t) { const a = o.p.a, c = o.p.b, d = c.clone().sub(a).setY(0).normalize(), s = V(-d.z, 0, d.x), u = t / CFG.len.over; return { pos: a.clone().addScaledVector(d, -3.9 + .5 * u).addScaledVector(s, 1.75).setY(1.75 - .25 * u), look: a.clone().lerp(c, .62).setY(1.75) }; } },
     { n: 'fall', cut: 1, len: () => CFG.len.fall, enter(o) { const c = o.S0.covers.find(c => c.id === SHOP[o.loop % SHOP.length]); o.shop = c; put(o.S0, [c.x + 7, 101], [c.x - 1, 90]); o.S0.A.hL = o.S0.A.hT = -2.2; o.b.slow = .8; }, sim: .4, fov: 44,
       tick(o, t, once) {
@@ -70,14 +70,20 @@
       },
       cam(o, t) { const c = o.shop, [x, z] = kit.w3(c.x, c.y), u = t / CFG.len.fall; return { pos: V(x - 4.6 + 1.1 * u, .75 + .2 * u, z + 11.6 - .8 * u), look: V(x - .3, 2.5 - .4 * u, z + 2) }; } },
     { n: 'run', cut: 1, len: () => CFG.len.run, enter(o) { put(o.S0, [117, ROAD + 1], [144, ROAD]); }, sim: .85, fov: 38, k: 12,
-      tick(o, t, once) { if (once('v', .4)) volley('B', '대구경'); if (once('w', 1)) volley('A', '대구경'); if (once('x', 1.8)) volley('A', '대구경'); },
+      tick(o, t, once) { if (once('v', .4)) volley('B', '대구경'); for (let i = 0; i < 6; i++) if (once('w' + i, .7 + i * .3)) volley('A', '소구경'); },
       cam(o, t) { const a = o.p.a, u = t / CFG.len.run; return { pos: V(a.x + 3.4 - 1.6 * u, .7, a.z + 6.6 - .5 * u), look: V(a.x + .5, 1.7, a.z) }; } },
     { n: 'eyes', cut: 1, len: () => CFG.len.eyes, enter(o) { put(o.S0, [80, ROAD], [108, ROAD + 1]); show('A', false); kit.cine({ k: 'entry', w: 'B', sit: 'round_start', len: CFG.len.eyes, board: 'prowl' }); }, sim: 0, who: 'B' },
     { n: 'boss', cut: 1, len: () => CFG.len.boss + CFG.len.gap, enter(o) { foe(true); put(o.foe.S, [70, ROAD], [106, ROAD + 1]); show('A', false); kit.cine({ k: 'entry', w: 'B', sit: 'round_start', len: CFG.len.boss, board: 'boss', az: [-12, 8] }); }, sim: 0, who: 'B', back: 1.12, mid: 3, end: 1 }];
   /* 발밑 편 고리와 가림 빗금은 경기용 표시라 예고편에서는 끔 */
   function clean(R) { if (R.teamRing) R.teamRing.visible = false; if (!R.xrs) { R.xrs = new Set(); R.mirror.traverse(q => q.userData.xray && R.xrs.add(q.material)); } for (const m of R.xrs) m.visible = false; }
+  /* 카메라와 기체 사이에서 화면을 막는 낮은 엄폐물은 그 장면 동안만 뺌(건물은 그대로) */
+  function unblock(o, pos, look) {
+    const T = pos.constructor, d = look.clone().sub(pos).setY(0), n = d.length(), e = d.normalize(), v = new T();
+    for (const g of kit.covers()) { if (!g.visible || o.hid.includes(g)) continue; g.getWorldPosition(v).sub(pos); const u = v.x * e.x + v.z * e.z, w = Math.abs(v.x * e.z - v.z * e.x); if (u > -1 && u < n * .85 && w < 3.4) { g.visible = false; o.hid.push(g); } }
+  }
+  /* free 장면(넓은 길 한가운데)은 카메라를 자동으로 당기는 장치를 끔. 켜 두면 엄폐물이 걸릴 때마다 어깨 너머와 앞을 오가며 튐 */
   function volley(w, k) { try { kit.fire(w, k); } catch (e) {} }
-  function go(i) { const o = on; el('b3d').style.opacity = 1; if (i >= LIST.length) { i = 0; o.loop++; } o.i = i; o.t = 0; o.fired = {}; o.p = {}; o.held = null; o.b.stop = 0; o.b.shake = 0; o.b.slow = 1; o.b.FX = []; o.b.hc = null; LIST[i].enter(o); }
+  function go(i) { const o = on; for (const g of o.hid || []) g.visible = true; o.hid = []; el('b3d').style.opacity = 1; if (i >= LIST.length) { i = 0; o.loop++; } o.i = i; o.t = 0; o.fired = {}; o.p = {}; o.held = null; o.b.stop = 0; o.b.shake = 0; o.b.slow = 1; o.b.FX = []; o.b.hc = null; LIST[i].enter(o); }
 
   /* 매 화면 처음에: 장면 시계, 어둠, 느린 기기 확인. 돌려주는 값은 이번 화면의 전투 계산 배속 */
   function frame(b, dt) {
@@ -98,7 +104,7 @@
     const o = on, c = b.cam; if (!o || o.b !== b || o.i < 0) return ov; const L = LIST[o.i], tall = innerWidth < innerHeight, W = b.cw || innerWidth, H = b.ch || innerHeight;
     clean(b.R.A); clean(b.R.B);
     for (const [k, w] of [['a', 'A'], ['b', 'B']]) { const q = pos(w); if (!o.p[k]) o.p[k] = q.clone(); else o.p[k].lerp(q, 1 - Math.exp(-dt * (L.k || 7))); }
-    if (L.cam) { ov = L.cam(o, o.t); if (tall) { const v = ov.pos.clone().sub(ov.look); ov.pos.copy(ov.look).addScaledVector(v, 1.45); ov.pos.y = Math.max(.5, ov.pos.y); } c.fov = L.fov; }
+    if (L.cam) { ov = L.cam(o, o.t); unblock(o, ov.pos, ov.look); ov.free = L.free; if (tall) { const v = ov.pos.clone().sub(ov.look); ov.pos.copy(ov.look).addScaledVector(v, 1.45); ov.pos.y = Math.max(.5, ov.pos.y); } c.fov = L.fov; }
     else if (ov) {
       if (tall) { const v = ov.pos.clone().sub(ov.look).multiplyScalar(L.back || 1.2); ov.pos.copy(ov.look).add(v); ov.pos.y = Math.max(.4, ov.pos.y); }   // 폰 세로: 발밑 불똥까지 글자 위로 보이게 물러남
       const e = o.held || (o.held = {}); e.pos = ov.pos.clone(); e.look = ov.look.clone(); e.fov = ENTRY3.CFG.fov; e.t = o.t; }
