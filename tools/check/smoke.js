@@ -40,6 +40,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
+  { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -62,8 +63,9 @@ const ONLY = [
   [/^prototype\/toon-compare\//, ['toon-compare']],
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
+  [/^prototype\/(lobby[\w-]*\.(js|html|css)|hud-menu\.js)$/, ['lobby']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d', 'lobby']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -570,6 +572,17 @@ async function garageSockets(page, errs) {
     return subs >= 2 + R.guns.filter(g => g.g.parent).length ? '' : '서브 파츠가 모자람(' + subs + ')';
   });
   if (ck) errs.push(ck);
+}
+
+// 로비: 기체 세 대가 서고, 편성 카드를 누르면 바뀌고, 글자판이 화면 밖으로 안 나가는지. 폰은 세로면 안내, 가로면 화면
+async function lobbyCheck(page, errs, tag) {
+  if (!(await page.waitForFunction(() => window.__lobby && __lobby.ready, null, { timeout: 60000 }).then(() => true, () => false))) { errs.push('로비가 60초 안에 열리지 않음'); return; }
+  if (tag === 'phone') { if (!(await page.locator('#turnPhone').isVisible())) errs.push('로비: 폰 세로에서 돌려 달라는 안내가 안 보임'); await page.setViewportSize({ width: 844, height: 390 }); if (await page.locator('#turnPhone').isVisible()) errs.push('로비: 폰 가로에서도 안내가 안 사라짐'); }
+  await page.locator('.tabs button').nth(1).click();
+  if (!(await page.waitForFunction(() => __lobby.cur === 1 && __lobby.bots.filter(b => b.root.visible).length === 1, null, { timeout: 60000 }).then(() => true, () => false))) errs.push('로비: 2호를 눌러도 기체가 안 바뀜');
+  await page.locator('.hm button[data-id=versus]').click(); if (!(await page.locator('#msg').textContent())) errs.push('로비: 잠긴 메뉴를 눌러도 안내가 없음');
+  await layoutCheck(page, errs, ['.hm', '.tabs button', '.bl', '#go', '.cap', '#snd'], '로비');
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.tabs .tx, .nm h2, .rw')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)); if (cut.length) errs.push('로비: 글자 잘림 ' + cut.join(' / '));
 }
 
 async function mechaOne(page, errs, tag) {

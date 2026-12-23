@@ -326,6 +326,10 @@
 | 효과음: flipCard.wav — Splashdust (Freesound https://freesound.org/people/Splashdust/sounds/84322/) | reason_flip | CC0 |
 | 효과음: Subterranean Deep Sub-Bass Rumble Drop — brktkrgll (Freesound https://freesound.org/people/brktkrgll/sounds/856174/) | defeat_hit | CC0 |
 
+## 격납고 로비 (2026-12-23)
+
+- `prototype/lobby.html`의 공간, 무늬, 불꽃, 김, 아이콘은 모두 코드로 직접 만들었다. 새로 받은 자료와 유료 생성은 없다. 기체는 `prototype/models/std/`의 기존 부품, 소리는 `assets/sounds/`의 기존 효과음을 그대로 쓴다.
+
 ## 소리에 대해 (2026-12-20 음향팀)
 
 - 소리 파일은 `assets/sounds/`에 있다. 효과음 287개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.

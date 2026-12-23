@@ -1,0 +1,111 @@
+/* 격납고 로비(윤호 기준 그림·지시문 2026-12-23). 공간 lobby-hangar.js, 그림체 lobby-look.js, 기체 lobby-robot.js, 왼쪽 메뉴 hud-menu.js.
+   기체는 조립 화면(?slice=2)에서 저장한 내 팀. 아직 게임 흐름에는 안 이어짐: 격납고·출격은 2탄 조립 화면을 열고, 나머지는 안내만
+   주소 값: &lite=1 가벼운 그림, &still=1 멈춘 그림(사진 비교용), &yaw=도 */
+import * as T from 'three';
+import { RoomEnvironment } from './vendor/three/examples/jsm/environments/RoomEnvironment.js';
+import { buildHangar } from './lobby-hangar.js';
+import { makeLook } from './lobby-look.js';
+import { loadParts, CAP, CLEAR } from './lobby-robot.js';
+import { hudMenu } from './hud-menu.js';
+
+const Q = new URLSearchParams(location.search), still = Q.has('still'), $ = (s, r = document) => r.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const phone = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 520, lite = Q.has('lite') || phone;
+const cv = $('#cv'), loadEl = $('#load'), prog = p => loadEl.style.setProperty('--p', p + '%');
+const GAME = 'assembly-3d.html?slice=2';
+
+// ── 화면 글자 ──
+const EM = '<svg class="em" viewBox="0 0 42 50" aria-hidden="true"><path d="M21 1.5 40 8v20.500L21 48.5 2 28.500V8z" fill="#0d1b29" stroke="currentColor" stroke-width="1.8"/><path d="M21 8.5 26 12v5l-5 3.500L16 17v-5z" fill="currentColor"/><path d="M7 13l6.5 2.500v7.500L21 28l7.5-5V15.500L35 13v13l-6.5 7v-5L21 33l-7.5-5v5L7 26z" fill="currentColor"/><path d="M17.5 35 21 37.5 24.5 35v5L21 43.5 17.5 40z" fill="currentColor"/></svg>';
+const STAR = f => `<svg viewBox="0 0 12 12" aria-hidden="true"><defs><linearGradient id="s${f * 2}"><stop offset="${f}" stop-color="#f2b134"/><stop offset="${f}" stop-color="#2a3d4d"/></linearGradient></defs><path d="M6 .6 7.7 4.200l3.9.5-2.9 2.7.8 3.900L6 9.400l-3.5 1.9.8-3.900L.4 4.700l3.9-.5z" fill="url(#s${f * 2})"/></svg>`;
+const stars = v => { v = Math.round(v * 2) / 2; return Array.from({ length: 5 }, (_, i) => STAR(Math.max(0, Math.min(1, v - i)))).join(''); };
+const bar = (n, v, c = '') => `<div class="br ${c}">${Array.from({ length: n }, (_, i) => `<i class="${v * n >= i + .75 ? 'a' : v * n >= i + .25 ? 'h' : ''}"></i>`).join('')}</div>`;
+const TOPSVG = '<svg viewBox="0 0 1344 82" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1344V50H1090L1050 0H292L250 58 234 72H0z" fill="#0a1422" fill-opacity=".0"/><path d="M0 0H290L236 58 222 71H0z" fill="#0a1422" fill-opacity=".9"/><path d="M290 0 236 58 222 71H0" fill="none" stroke="#37596c"/><path d="M1344 0H1054l44 50H1344z" fill="#0a1422" fill-opacity=".9"/><path d="M1054 0l44 50H1344" fill="none" stroke="#37596c"/><path d="M290 0H1054L1022 33 926 52H418L322 33z" fill="#0a1422" fill-opacity=".72"/><path d="M270 33H384L402 52H440M1074 33H960L942 52H904" fill="none" stroke="#4d7488"/><g fill="#5fe0d0"><path d="M386 38h6l6 9h-6zM396 38h6l6 9h-6zM406 38h6l6 9h-6zM958 38h-6l-6 9h6zM948 38h-6l-6 9h6zM938 38h-6l-6 9h6z"/></g></svg>';
+const GOSVG = '<svg viewBox="0 0 250 84" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc552"/><stop offset=".5" stop-color="#f2a52e"/><stop offset="1" stop-color="#d9821a"/></linearGradient></defs><path d="M0 16V6L6 0H54M196 0h48l6 6v14M250 64v14l-6 6H190M60 84H6l-6-6V62" fill="none" stroke="#ffb640" stroke-width="2.5"/><path d="M14 6H236l8 8V70l-8 8H14l-8-8V14z" fill="url(#gg)" stroke="#ffe0a0" stroke-width="1.5"/><path d="M18 10H232l8 6V68l-8 6H18l-8-6V16z" fill="none" stroke="#9a5a10" stroke-opacity=".55"/><g fill="#fff0c4"><path class="ch" d="M16 28h8l11 14-11 14h-8l11-14z"/><path class="ch" d="M31 28h8l11 14-11 14h-8l11-14z"/><path class="ch" d="M234 28h-8l-11 14 11 14h8l-11-14z"/><path class="ch" d="M219 28h-8l-11 14 11 14h8l-11-14z"/></g></svg>';
+const SPK = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.5-4H4z" fill="currentColor"/>${on ? '<path d="M15 9a4 4 0 0 1 0 6M17.5 6.500a8 8 0 0 1 0 11"/>' : '<path d="m15.5 9.5 5 5m0-5-5 5"/>'}</svg>`;
+
+let msgT = 0; const say = t => { const m = $('#msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), 2400); };
+// ── 소리 ── 첫 누름 뒤에만 남
+const SFX = '../assets/sounds/sfx/mp3/', snd = { on: true, amb: null }; try { snd.on = localStorage.getItem('robotArena.lobbySound') !== '0'; } catch (e) {}
+const play = (n, v = .5) => { if (!snd.on || !snd.amb) return; const a = new Audio(SFX + n + '.mp3'); a.volume = v; a.play().catch(() => {}); };
+function wake() { if (!snd.amb) { snd.amb = new Audio(SFX + 'amb_base_hum.mp3'); snd.amb.loop = true; snd.amb.volume = .28; } if (snd.on && !document.hidden) snd.amb.play().catch(() => {}); else snd.amb.pause(); }
+addEventListener('pointerdown', wake); addEventListener('keydown', wake); document.addEventListener('visibilitychange', () => snd.amb && wake());
+
+async function main() {
+  const ren = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
+  ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.localClippingEnabled = true;
+  await document.fonts.load('600 20px "IBM Plex Sans KR"', '03').catch(() => {}); prog(15);
+  const P = await loadParts(), S = P.S; prog(25);
+  const H = buildHangar({ lite }), L = makeLook(ren, { lite }), cam = new T.PerspectiveCamera(39, 16 / 9, .3, 60); prog(45);
+  const pm = new T.PMREMGenerator(ren), env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
+  const wipe = new T.Plane(new T.Vector3(0, -1, 0), 99);   // 기체를 바꿀 때 위아래로 훑는 면
+  const fix = o => { const m = o.material; if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = .7; m.color.multiplyScalar(1.55); m.roughness = Math.max(.45, m.roughness); if (/^glow_/.test(m.name)) m.emissiveIntensity = 1.1; } m.clippingPlanes = [wipe]; m.clipShadows = true; };
+  const bots = []; let cur = Math.max(0, Math.min(2, S.cur | 0)), n = 0;
+  await Promise.all(S.team.map(async (r, i) => { bots[i] = await P.build(r, fix); bots[i].root.visible = false; prog(45 + ++n * 15); }));
+  for (const b of bots) { b.root.position.y = H.discY; H.turn.add(b.root); }
+
+  // ── 작은 그림(편성 카드·무기 칸): 실제 모델을 한 번씩 찍음 ──
+  const shot = (obj, w, h, dir, fit) => {
+    const sc = new T.Scene(); sc.environment = env; sc.add(new T.HemisphereLight(0xcfe4ee, 0x302a24, 2.6)); const d = new T.DirectionalLight(0xffffff, 4.5); d.position.set(-3, 5, 4); sc.add(d, obj);
+    const b = new T.Box3().setFromObject(obj), c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()); if (fit.top) { c.y = b.max.y - s.y * fit.top; } const k = fit.top ? s.y * fit.zoom : Math.max(s.y * .8, s.z * .96 / (w / h)) * .5, cm = new T.OrthographicCamera(-k * w / h, k * w / h, k, -k, .1, 50); cm.position.copy(c).addScaledVector(dir.normalize(), 12); cm.lookAt(c);
+    ren.setPixelRatio(1); ren.setSize(w, h, false); ren.setClearColor(0, 0); ren.setRenderTarget(null); ren.render(sc, cm); const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(cv, 0, 0); return o; };
+  const face = bots.map(b => { const p = b.root.parent; b.root.visible = true; const c = shot(b.root, 180, 174, new T.Vector3(-.55, .22, 1), { top: .3, zoom: .33 }); b.root.visible = false; p.add(b.root); return c; });
+  const wepPic = {}; for (const r of S.team) for (const w of r.weps) if (!wepPic[w.name]) wepPic[w.name] = shot((await P.get(w.name)).g.clone(true), 138, 144, new T.Vector3(-1, .3, .25), {});
+  const copy = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
+
+  // ── 화면 틀 ──
+  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), clr = Math.min(CLEAR, S.cleared || 0);
+  ui.innerHTML = `<div class="tb">${TOPSVG}<div class="l">${EM}<div class="pg"><p><span>서울 탈환</span><b>${clr}/${CLEAR}</b></p>${bar(CLEAR, clr / CLEAR)}</div></div>
+<div class="cap" title="세 대에 단 부품 별을 모두 더한 값"><p><span>팀 별 상한</span><b>${total}/${CAP}</b></p>${bar(15, total / CAP, total > CAP ? 'bad' : 'am')}</div><button id="snd"></button></div>
+<ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 보기"><span class="im"></span><span class="tx"><b>${i + 1}호</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '하중 초과' : '완성'}</small></span></button></li>`).join('')}</ul>
+<div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
+<button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
+  ui.querySelectorAll('.tabs .im').forEach((e, i) => e.appendChild(face[i]));
+  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { location.href = to; }, 480); };
+  hudMenu({ el: ui, active: 'hangar', locked: ['map', 'supply', 'versus'], onPick(id) { if (id === 'hangar') { play('ui_confirm'); go(GAME); } else { play('ui_error', .35); say({ map: '월드맵은 지금 만들고 있어요', supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
+  $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 별 합계가 ${CAP}성을 넘었어요. 격납고에서 맞춰 주세요`); } play('ui_start', .7); go(GAME); };
+  const sb = () => { $('#snd').innerHTML = SPK(snd.on); $('#snd').setAttribute('aria-label', snd.on ? '소리 끄기' : '소리 켜기'); }; sb(); $('#snd').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('robotArena.lobbySound', snd.on ? '1' : '0'); } catch (e) {} wake(); sb(); };
+  function show(i) {
+    const x = I[i], r = S.team[i]; ui.querySelectorAll('.tabs li').forEach((e, k) => { e.classList.toggle('on', k === i); e.firstChild.classList.toggle('on', k === i); e.firstChild.setAttribute('aria-pressed', k === i); });
+    $('#nm').innerHTML = `<h2><em>${i + 1}호</em>${r.body.replace(/ 바디$/, '')} · ${x.legs.type}</h2><div class="rw ${x.over ? 'bad' : ''}"><span>적재</span>${bar(10, x.load / x.cap, x.over ? 'bad' : 'am')}<b>${x.load}/${x.cap}</b></div><div class="rw"><span>별</span>${bar(10, x.stars / 15)}<b>${x.stars}/15</b></div>`;   // 15 = 한 대에 달 수 있는 가장 비싼 조립
+    const w = $('#wp'); w.innerHTML = ''; for (let k = 0; k < Math.max(3, r.weps.length); k++) { const d = document.createElement('div'); if (r.weps[k]) { d.title = r.weps[k].name; d.appendChild(copy(wepPic[r.weps[k].name])); } else { d.className = 'no'; d.title = '빈 무기 자리'; } w.appendChild(d); }
+  }
+
+  // ── 기체 바꾸기: 청록 빛이 위에서 아래로 훑어 사라지고 다시 올라오며 나타남 ──
+  const ringM = new T.MeshBasicMaterial({ color: new T.Color(.5, 2.6, 2.3), transparent: true, blending: T.AdditiveBlending, depthTest: false, side: T.DoubleSide }), ring = new T.Mesh(new T.RingGeometry(1.5, 1.56, 72).rotateX(-Math.PI / 2), ringM); ring.visible = false; H.fx.add(ring);
+  let sw = null; const top = b => b.box.max.y + H.discY + .15;
+  function select(i, now) { if (i === cur && !now) return; play('ui_click', .5); show(i); P.pick(i); if (now || calm || still) { bots[cur].root.visible = false; cur = i; bots[i].root.visible = true; sw = null; wipe.constant = 99; ring.visible = false; return; } play('hydraulic_1', .4); sw = { from: sw && sw.u >= .5 ? sw.to : cur, to: i, u: 0 }; if (bots[cur] && !bots[sw.from].root.visible) bots[sw.from].root.visible = true; }
+  ui.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) select(+b.dataset.i); };
+  addEventListener('keydown', e => { if ('123'.includes(e.key) && e.key) select(+e.key - 1); });
+
+  // ── 카메라·크기 ── 기준 그림 구도: 눈높이가 가슴께, 발판이 납작한 타원으로 보이는 정면
+  const FOV = 39, D = 8.05, EYE = 1.55; let dist = D, want = D, mx = 0, my = 0, px = 0, py = 0;
+  const frame = b => { const h = b.box.max.y - b.box.min.y; want = D * Math.max(.82, Math.min(1.1, h / 3.3)); };
+  let scale = Math.min(devicePixelRatio, lite ? 1.5 : 2);
+  function size() { const w = innerWidth, h = innerHeight; ren.setPixelRatio(scale); ren.setSize(w, h, false); cam.aspect = w / h; const a = 16 / 9; cam.fov = cam.aspect >= a ? FOV : 2 * Math.atan(Math.tan(FOV / 2 * Math.PI / 180) * a / cam.aspect) * 180 / Math.PI; cam.setViewOffset(w, h, 0, -h * .082, w, h); cam.updateProjectionMatrix(); L.size(Math.round(w * scale), Math.round(h * scale)); }
+  addEventListener('resize', size); size();
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } });
+
+  // ── 돌리기 ── 가만히 두면 천천히 돌고, 끌면 손을 따라 돎
+  let yaw = -(Q.has('yaw') ? +Q.get('yaw') : 27) * Math.PI / 180, vel = 0, hold = null, t = 0; const SPIN = calm ? 0 : .11;   // 한 바퀴 약 57초
+  cv.addEventListener('pointerdown', e => { hold = { x: e.clientX }; vel = 0; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!hold) return; const d = (e.clientX - hold.x) * .008; hold.x = e.clientX; yaw += d; vel = d * 60; }); const off = () => { hold = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', off); cv.addEventListener('pointercancel', off);
+  function step(dt) {
+    t += dt; H.tick(dt, t);
+    if (!hold) { vel += (SPIN - vel) * Math.min(1, dt * 1.6); if (!still) yaw += vel * dt; } H.turn.rotation.y = yaw;
+    if (sw) { sw.u += dt / 1.15; const A = bots[sw.from], B = bots[sw.to]; if (sw.u < .5) wipe.constant = top(A) * (1 - sw.u * 2); else { if (cur !== sw.to || !B.root.visible) { for (const b of bots) b.root.visible = false; cur = sw.to; B.root.visible = true; frame(B); } wipe.constant = top(B) * (sw.u * 2 - 1); } ring.visible = true; ring.position.y = Math.max(.2, wipe.constant); if (sw.u >= 1) { sw = null; wipe.constant = 99; ring.visible = false; play('land', .35); } }
+    const b = bots[cur], br = Math.sin(t * 1.3); b.torso.position.y = b.ty + br * .006; b.neck.rotation.y = still ? 0 : Math.sin(t * .37) * .16 * (Math.sin(t * .11) > -.3 ? 1 : .3);
+    dist += (want - dist) * Math.min(1, dt * 3); px += (mx - px) * Math.min(1, dt * 2); py += (my - py) * Math.min(1, dt * 2);
+    cam.position.set(px * .5 + (still ? 0 : Math.sin(t * .13) * .05), EYE - py * .22, dist); cam.lookAt(px * .2, EYE, -2);
+  }
+  const draw = () => L.render(H.scene, H.fx, cam, H.U);
+  show(cur); bots[cur].root.visible = true; frame(bots[cur]); dist = want;
+  for (const b of bots) b.root.visible = true; await ren.compileAsync(H.scene, cam).catch(() => {}); for (const b of bots) b.root.visible = b === bots[cur];   // 셰이더를 미리 만들어 첫 장이 굳지 않게
+  for (let i = 0; i < 90; i++) H.tick(1 / 30, t += 1 / 30);
+  step(1 / 60); draw(); prog(100); loadEl.classList.add('off');
+
+  // 그리기: 느리면 해상도를 낮춰 매끄러움을 먼저 지킴
+  let last = performance.now(), slow = 0, cnt = 0, stop = false;
+  const loop = now => { if (stop) return; requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); } } };
+  requestAnimationFrame(loop);
+  window.__lobby = { ready: true, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
+}
+main().catch(e => { console.error(e); loadEl.classList.add('err'); $('p', loadEl).textContent = '격납고를 열지 못했어요. 새로 고침해 주세요'; });
