@@ -27,6 +27,7 @@
 - `docs/LESSONS.md` + `docs/lessons/`: 성공 공식·실패 공식. 새 항목은 폴더에 낱개 파일로, 다음 게임 첫날 둘 다 읽음
 - `prototype/garage.js`(주소 `?demo=1`): 데모용 새 조립 화면. Tripo 부품 모델 46종(0.5~2성)은 `prototype/models/`(만드는 법 `tools/models/build-parts.js`). 물리엔진 cannon-es는 부품·잔해 연출에만 쓰고 승패 계산에는 안 씀
 - 체험판 틀(주소 `?slice=1`, 2026-12-22 단기 목표 "작지만 제대로 된 체험판"): 기준(스탠다드) 부품만 씀. 목록·결합 좌표는 `prototype/models/std/std.json`, 모델은 같은 폴더(만들기 `tools/models/build-std.js`). 3D가 아직 없는 하체·머리는 file이 비어 있어 임시 받침으로 보이고, GLB를 넣고 file·sockets만 적으면 바로 끼워짐. 예전 46종은 `?demo=1`에 그대로 남음
+- `prototype/lobby.html`: 격납고 로비 시안(2026-12-23 윤호 기준 그림). 2탄에서 저장한 팀을 읽어 보여 줌. 아직 게임 흐름에 안 이어짐. 왼쪽 메뉴 `hud-menu.js`는 월드맵과 같이 씀
 - 월드맵 화면(2026-12-23 윤호 기준 그림과 지시문): `prototype/world-map.js`·`world-map.css`·`world-holo.js`, 시험 화면 `prototype/world-map.html`. 서울만 열려 있고 아직 게임 흐름과 안 이어짐. 지구본 비교안은 `world-globe.html`. 지도 자료 굽기는 `tools/world-map/`
 - `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
