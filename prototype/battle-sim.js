@@ -854,7 +854,7 @@ function aimOpenT(S, who, part, why, act, until) { const A = aimInit(S, who), fw
   const t = { id: ++S.aimN, who, foe: fw, part, why, lead: +(act - S.time).toFixed(3), act, win: T.win * (crit ? CR.win : 1), until, crit };
   A.last = S.time; A.T.push(t); S.events.push({ t: S.time, type: 'aimOpen', ...t });
   const BS = C.aim.boss, df = S[fw];   // 마지막 기체의 대응: 원이 뜨는 순간 무엇을 할지 보여 줌(눈 불빛·자세 = 화면, 이벤트 bossRead)
-  if (S.last && S.last[fw] && !df.dead && S.time - (df.bossT ?? -99) >= BS.cool && S.R() < (BS.p[gradeOf(df)] || 0)) { const ks = BS.k[df.b.legs === '이족' ? '이족' : '다른']; t.resp = ks[Math.floor(S.R() * ks.length)]; df.bossT = S.time;
+  if (fw === 'B' && S.last && S.last[fw] && !df.dead && S.time - (df.bossT ?? -99) >= BS.cool && S.R() < (BS.p[gradeOf(df)] || 0)) { const ks = BS.k[df.b.legs === '이족' ? '이족' : '다른']; t.resp = ks[Math.floor(S.R() * ks.length)]; df.bossT = S.time;
     S.events.push({ t: S.time, type: 'bossRead', who: fw, id: t.id, k: t.resp });
     if (t.resp === 'guard') { df.guard = { id: t.id, until: t.until + C.aim.target.keep }; S.events.push({ t: S.time, type: 'bossGuard', who: fw, id: t.id, dur: +(df.guard.until - S.time).toFixed(2) }); } }
   return t; }
@@ -925,6 +925,7 @@ function aiAim(S, who) {
   for (const t of A.T) { let p = A.plan[t.id];
     if (!p) { const hand = mode === 'perfect' || mode === 'good' || mode === 'weapon' || mode === 'any' || mode === 'perfany', use = mode === 'weapon' && !GUN_PARTS.includes(t.part) ? 0 : hand ? 1 : AI.use[g] || .8, pf = mode === 'perfect' || mode === 'perfany' ? 1 : hand ? 0 : AI.perfect[g] || .4;   // 재는 손: weapon = 무기 원만 쏨, any = 탄을 아무거나(남은 것 중 무작위), perfany = 딱 맞게 + 아무 탄
       p = A.plan[t.id] = S.R() < use ? { at: S.R() < pf ? t.act : t.act + t.win + S.R() * (t.until - t.act - t.win) } : { skip: 1 }; }
+    if (p.pf == null) p.pf = Math.abs(p.at - t.act) < 1e-9; if (p.pf && t.shifted && !p.adj) { p.at = t.act; p.adj = 1; }   // 딱 맞게 누르는 손은 늦춰진 고리도 보고 맞춤
     if (p.skip || p.done || S.time < p.at) continue;
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
