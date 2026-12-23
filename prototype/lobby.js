@@ -1,5 +1,5 @@
 /* 격납고 로비(윤호 기준 그림·지시문 2026-12-23). 공간 lobby-hangar.js, 그림체 lobby-look.js, 기체 lobby-robot.js, 왼쪽 메뉴 hud-menu.js.
-   기체는 조립 화면(?slice=2)에서 저장한 내 팀. 아직 게임 흐름에는 안 이어짐: 격납고·출격은 2탄 조립 화면을 열고, 나머지는 안내만
+   기체는 조립 화면(?slice=2)에서 저장한 내 팀. 2탄 안에서는 flow.js가 띄움(격납고 → 조립, 출격·월드맵 → 작전 지도). 혼자 열면 주소로 이동
    주소 값: &lite=1 가벼운 그림, &still=1 멈춘 그림(사진 비교용), &yaw=도 */
 import * as T from 'three';
 import { RoomEnvironment } from './vendor/three/examples/jsm/environments/RoomEnvironment.js';
@@ -7,11 +7,12 @@ import { buildHangar } from './lobby-hangar.js';
 import { makeLook } from './lobby-look.js';
 import { loadParts, CAP, CLEAR } from './lobby-robot.js';
 import { hudMenu } from './hud-menu.js';
+import { inFlow } from './flow.js';
 
 const Q = new URLSearchParams(location.search), still = Q.has('still'), $ = (s, r = document) => r.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const phone = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 520, lite = Q.has('lite') || phone;
 const cv = $('#cv'), loadEl = $('#load'), prog = p => loadEl.style.setProperty('--p', p + '%');
-const GAME = 'assembly-3d.html?slice=2';
+const GAME = 'assembly-3d.html?slice=2', FLOW = inFlow();   // 게임 안에서 열렸으면 FLOW(어디로)로 알리고, 혼자 열었으면 주소로 이동
 
 // ── 화면 글자 ──
 const EM = '<svg class="em" viewBox="0 0 42 50" aria-hidden="true"><path d="M21 1.5 40 8v20.500L21 48.5 2 28.500V8z" fill="#0d1b29" stroke="currentColor" stroke-width="1.8"/><path d="M21 8.5 26 12v5l-5 3.500L16 17v-5z" fill="currentColor"/><path d="M7 13l6.5 2.500v7.500L21 28l7.5-5V15.500L35 13v13l-6.5 7v-5L21 33l-7.5-5v5L7 26z" fill="currentColor"/><path d="M17.5 35 21 37.5 24.5 35v5L21 43.5 17.5 40z" fill="currentColor"/></svg>';
@@ -25,7 +26,8 @@ const SPK = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 let msgT = 0; const say = t => { const m = $('#msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), 2400); };
 // ── 소리 ── 첫 누름 뒤에만 남
 const SFX = '../assets/sounds/sfx/mp3/', snd = { on: true, amb: null }; try { snd.on = localStorage.getItem('robotArena.lobbySound') !== '0'; } catch (e) {}
-const play = (n, v = .5) => { if (!snd.on || !snd.amb) return; const a = new Audio(SFX + n + '.mp3'); a.volume = v; a.play().catch(() => {}); };
+// 누름 소리는 게임 쪽에서 냄(이 액자가 바로 치워져도 끊기지 않게)
+const play = (n, v = .5) => { if (!snd.on || !snd.amb) return; const a = new (FLOW ? parent : window).Audio(SFX + n + '.mp3'); a.volume = v; a.play().catch(() => {}); };
 function wake() { if (!snd.amb) { snd.amb = new Audio(SFX + 'amb_base_hum.mp3'); snd.amb.loop = true; snd.amb.volume = .28; } if (snd.on && !document.hidden) snd.amb.play().catch(() => {}); else snd.amb.pause(); }
 addEventListener('pointerdown', wake); addEventListener('keydown', wake); document.addEventListener('visibilitychange', () => snd.amb && wake());
 
@@ -52,16 +54,16 @@ async function main() {
   const copy = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
 
   // ── 화면 틀 ──
-  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), clr = Math.min(CLEAR, S.cleared || 0);
+  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), clr = (S.freed || []).includes('seoul') ? CLEAR : Math.min(CLEAR, S.cleared || 0);
   ui.innerHTML = `<div class="tb">${TOPSVG}<div class="l">${EM}<div class="pg"><p><span>서울 탈환</span><b>${clr}/${CLEAR}</b></p>${bar(CLEAR, clr / CLEAR)}</div></div>
 <div class="cap" title="세 대에 단 부품 별을 모두 더한 값"><p><span>팀 별 상한</span><b>${total}/${CAP}</b></p>${bar(15, total / CAP, total > CAP ? 'bad' : 'am')}</div><button id="snd"></button></div>
 <ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 보기"><span class="im"></span><span class="tx"><b>${i + 1}호</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '하중 초과' : '완성'}</small></span></button></li>`).join('')}</ul>
 <div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
 <button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
   ui.querySelectorAll('.tabs .im').forEach((e, i) => e.appendChild(face[i]));
-  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { location.href = to; }, 480); };
-  hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id === 'map' ? 'world-map.html' : GAME); } else { play('ui_error', .35); say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
-  $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 별 합계가 ${CAP}성을 넘었어요. 격납고에서 맞춰 주세요`); } play('ui_start', .7); go(GAME); };
+  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'map' ? 'world-map.html' : GAME; }, FLOW ? 260 : 480); };
+  hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
+  $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 별 합계가 ${CAP}성을 넘었어요. 격납고에서 맞춰 주세요`); } play('ui_start', .7); go(FLOW ? 'map' : 'hangar'); };
   const sb = () => { $('#snd').innerHTML = SPK(snd.on); $('#snd').setAttribute('aria-label', snd.on ? '소리 끄기' : '소리 켜기'); }; sb(); $('#snd').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('robotArena.lobbySound', snd.on ? '1' : '0'); } catch (e) {} wake(); sb(); };
   function show(i) {
     const x = I[i], r = S.team[i]; ui.querySelectorAll('.tabs li').forEach((e, k) => { e.classList.toggle('on', k === i); e.firstChild.classList.toggle('on', k === i); e.firstChild.setAttribute('aria-pressed', k === i); });
@@ -103,9 +105,10 @@ async function main() {
   step(1 / 60); draw(); prog(100); loadEl.classList.add('off');
 
   // 그리기: 느리면 해상도를 낮춰 매끄러움을 먼저 지킴
-  let last = performance.now(), slow = 0, cnt = 0, stop = false;
-  const loop = now => { if (stop) return; requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); } } };
+  let last = performance.now(), slow = 0, cnt = 0, stop = false, nap = false;
+  const loop = now => { if (stop) return; requestAnimationFrame(loop); if (nap) { last = now; return; } const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); } } };
   requestAnimationFrame(loop);
-  window.__lobby = { ready: true, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
+  window.__lobby = { ready: true, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
+    set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
 }
 main().catch(e => { console.error(e); loadEl.classList.add('err'); $('p', loadEl).textContent = '격납고를 열지 못했어요. 새로 고침해 주세요'; });

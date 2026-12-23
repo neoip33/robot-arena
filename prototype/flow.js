@@ -1,0 +1,37 @@
+/* 2탄 한 흐름(2026-12-23 윤호 "2탄에 다른거 다 적용 언제되?"): 제목 → 로비 → 격납고 조립·월드맵 → 서울 세 판 → 서울 해방.
+   로비(lobby.html)와 월드맵(world-map.html)은 게임 화면을 끄지 않고 그 위에 액자(iframe)로 띄움. 조립 화면과 부품을 다시 받지 않고, 그림 그리는 창(WebGL)은 액자를 닫으면 함께 사라짐.
+   로비는 편성이 그대로면 다시 열 때 새로 만들지 않고 재워 둔 것을 깨움(폰은 기억 공간을 아끼려고 매번 새로). 전투에 들어가면 모두 버림
+     const F = makeFlow({ on: { hangar, sortie } });  F.open('lobby') · F.open('map', { done: ['seoul'], fresh: true }) · F.curtain('글') · F.close()
+   액자 쪽은 inFlow()로 받은 함수로 알림: go('lobby' | 'map' | 'hangar' | 'sortie'). 혼자 열었을 때는 null이라 예전처럼 주소로 이동
+   끄기: &flow=0. 자동 플레이(&coach=0)는 예전 길(제목 → 조립 화면)이 기본이고 &flow=1이면 이 길 */
+const Q = new URLSearchParams(location.search);
+export const FLOW_ON = !!window.S2 && Q.get('flow') !== '0' && (Q.get('coach') !== '0' || Q.get('flow') === '1');
+
+/** 로비·월드맵 쪽: 게임 안에서 열렸으면 알림 함수, 아니면 null */
+export function inFlow() { try { return window.parent !== window && window.parent.__flow ? window.parent.__flow.go : null; } catch (e) { return null; } }   // 다른 주소의 액자 안이면 접근이 막혀 null
+
+const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}#flow.nap{display:block;visibility:hidden;pointer-events:none}
+#flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a1422}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
+
+export function makeFlow({ on }) {
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'flow'; document.body.appendChild(el);
+  let cur = null, fr = null, nap = null, opt = {}; const phone = matchMedia('(pointer:coarse)').matches;
+  const wake = (f, v) => { f.classList.toggle('zz', !v); try { f.contentWindow.__lobby.sleep(!v); return true; } catch (e) { return false; } };
+  // 지금 액자를 치움. 다 열린 로비는 재워 두고, all이면 그것까지 버림
+  const drop = all => { const p = el.querySelector('p'); if (p) p.remove(); if (fr && !all && cur === 'lobby' && !phone && wake(fr, false)) nap = { f: fr, key: opt.key }; else if (fr) fr.remove(); fr = null; if (all) free(); }, free = () => { if (nap) { nap.f.remove(); nap = null; } };
+  const show = v => { el.classList.toggle('on', v); el.classList.toggle('nap', !v && !!nap); document.body.classList.toggle('flowOn', v); };
+  function open(k, o = {}) {
+    drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
+    if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && wake(n.f, true)) { fr = n.f; show(true); fr.contentWindow.focus(); return; } n.f.remove(); }
+    show(true);
+    const done = o.done || [], q = new URLSearchParams(Q.has('lite') ? { lite: 1 } : {}); if (k === 'map') { if (done.length && !o.fresh) q.set('done', done.join(',')); if (o.fresh) q.set('fresh', done.join(',')); }
+    fr = document.createElement('iframe'); fr.title = k === 'map' ? '월드맵' : '로비'; fr.allow = 'autoplay; fullscreen'; fr.src = (k === 'map' ? 'world-map.html' : 'lobby.html') + (q.toString() ? '?' + q : '');
+    fr.onload = () => { try { fr && fr.contentWindow.focus(); } catch (e) {} }; el.appendChild(fr);
+  }
+  const api = { open, close() { drop(); cur = null; show(false); }, curtain(t) { drop(true); cur = 'curtain'; show(true); const p = document.createElement('p'); p.textContent = t; el.appendChild(p); },
+    go(k, a) { on[k](a); }, free, get at() { return cur; }, get frame() { return fr; }, get opt() { return opt; } };
+  // 액자가 떠 있는 동안 뒤의 조립 화면 단축키(ENTER 출격 등)가 눌리지 않게
+  addEventListener('keydown', e => { if (cur) e.stopImmediatePropagation(); }, true);
+  return window.__flow = api;
+}

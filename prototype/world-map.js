@@ -1,6 +1,6 @@
 /* 월드맵: 보수 점령지 작전 지도 — 2026-12-23, 윤호 기준 그림과 "로비 · 월드맵 UI 개편 지시문" 2번
      createWorldMap({ el, done, onSortie(id), onMenu(id) }) → { ready, pick, reclaim, set, view, step, pause, dispose }
-   도시 순서·보스는 docs/CITIES.md, 보상은 docs/CAMPAIGN-FULL.md 4장. 게임 흐름에는 아직 연결하지 않음(onSortie·onMenu로 넘겨주기만 함).
+   도시 순서·보스는 docs/CITIES.md, 보상은 docs/CAMPAIGN-FULL.md 4장. 게임과는 flow.js가 이음(여기서는 onSortie·onMenu로 넘겨주기만 함).
    땅·국경 모양은 Natural Earth, 산맥은 AWS Terrain Tiles로 미리 구운 그림(tools/world-map/, 출처 docs/CREDITS.md) */
 import * as THREE from 'three';
 import { createHolo } from './world-holo.js';

@@ -38,9 +38,10 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
-  { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=1', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&flow=0', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -67,13 +68,13 @@ const ONLY = [
   [/^prototype\/toon-compare\//, ['toon-compare']],
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
-  [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby']],
-  [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map']],
+  [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
+  [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'flow=1']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
   [/^prototype\/hit-lab\.(html|js)$/, ['hit-lab']],
-  [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map']],
+  [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map', 'flow=1']],
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
-  [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
+  [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
   [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
@@ -367,6 +368,27 @@ async function sliceFlow(page, errs) {
   // 6) 판1에서 진 이유 화면을 못 봤으면 판2에서 봄
   if (natural === 'win') { await weaken('my', .3); r = await finish('체험판 판2'); if (!r) return; if (r === 'lose') await lose(); else errs.push('체험판 판2: 내 기체를 약하게 해도 지지 않아 패배 화면을 못 봄'); }
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
+}
+
+// 2탄 한 흐름(flow.js): 제목 → 로비 → 격납고 → 로비 → 월드맵 서울 투입 → 전투가 열리고 액자가 사라짐. 첫 해방 뒤 지도에 서울이 남음. 전투 자체는 '체험판 2탄'이 봄
+async function flowCheck(page, errs, tag) {
+  if (tag === 'phone') await page.setViewportSize({ width: 844, height: 390 }); const E = m => errs.push('한 흐름: ' + m);
+  await page.evaluate(() => { localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true })); Element.prototype.requestFullscreen = undefined; });
+  await page.waitForFunction(() => window.__garageReady && window.__partsAll && window.__flow, null, { timeout: 120000 });
+  // 액자 안 화면이 다 열릴 때까지 기다렸다가 그 틀을 돌려줌
+  const frame = async (k, ready) => { const end = Date.now() + 60000; while (Date.now() < end) { const f = page.frames().find(q => q.url().includes(k)); if (f && await f.evaluate(ready).catch(() => false)) return f; await page.waitForTimeout(200); } E(k + ' 화면이 안 열림'); return null; };
+  const lobby = () => frame('lobby.html', () => !!(window.__lobby && __lobby.ready)), map = () => frame('world-map.html', () => !!(window.__worldMap && __worldMap.view && __worldMap.view.pick)), press = (f, q) => f.evaluate(q => document.querySelector(q).click(), q).catch(() => {});   // 누르는 순간 액자가 사라질 수 있음
+  await page.evaluate(() => document.getElementById('gStart').click());
+  let f = await lobby(); if (!f) return;
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300); if (await page.evaluate(() => document.getElementById('b3d').classList.contains('open'))) return E('로비에서 ENTER를 눌렀는데 뒤의 조립 화면이 출격함');
+  await press(f, '.hm [data-id=hangar]'); if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 5000 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
+  await page.evaluate(() => document.getElementById('gHome').click()); f = await lobby(); if (!f) return;
+  await press(f, '#go'); f = await map(); if (!f) return;
+  if (await f.evaluate(() => __worldMap.view.pick) !== 'seoul') E('월드맵이 서울 작전부터 열리지 않음');
+  await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
+  if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
+  await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
+  if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
 }
 
 // 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
