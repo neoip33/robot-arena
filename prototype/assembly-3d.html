@@ -1169,7 +1169,7 @@ const OLM3=(()=>{const m=new T.MeshBasicMaterial({color:0x111722,side:T.BackSide
  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','mat4 olM=mat4(1.);\n#ifdef USE_BATCHING\n olM=batchingMatrix;\n#endif\n float olV=max(.01,-(modelViewMatrix*(olM*vec4(position,1.))).z)/projectionMatrix[1][1];vec3 transformed=position+normal*(min(.03,olV*OLMAX)/max(1e-5,length((modelMatrix*olM)[0].xyz)));'.replace('OLMAX',OLMAX3.toFixed(5)))};m.customProgramCacheKey=()=>'ol3b';return m})();
 const OLB3=(()=>{const m=OLM3.clone();m.onBeforeCompile=OLM3.onBeforeCompile;m.customProgramCacheKey=OLM3.customProgramCacheKey;m.color.set(0x5a100c);return m})();   // 보스 외곽선(어두운 붉은색)
 const OLG3=new Map(),OLCELL3=.07;
-/* 외곽선용 껍질: 반지름의 7%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남 */
+/* 외곽선용 껍질: 반지름의 7%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남. 크고 얇은 판(팔 방패)은 앞뒤가 한 점으로 합쳐져 껍질이 판을 뚫고 나오므로 std.json의 ol로 더 촘촘하게 */
 function olGeo3(g,cell=OLCELL3){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,I=g.index;if(!g.boundingSphere)g.computeBoundingSphere();const q=Math.max(1e-4,g.boundingSphere.radius*cell),M=new Map(),id=new Uint32Array(P.count),pos=[],cnt=[];
  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=Math.round(x/q)+','+Math.round(y/q)+','+Math.round(z/q);let v=M.get(k);if(v===undefined){v=cnt.length;M.set(k,v);cnt.push(0);pos.push(0,0,0)}id[i]=v;cnt[v]++;pos[v*3]+=x;pos[v*3+1]+=y;pos[v*3+2]+=z}
  for(let v=0;v<cnt.length;v++)for(let a=0;a<3;a++)pos[v*3+a]/=cnt[v];
@@ -1206,7 +1206,7 @@ function glowMat3(R,o){const s=o.material,m=new T.MeshBasicMaterial({map:s.emiss
 function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
  g.traverse(o=>{if(!o.isMesh)return;if(/^glow_/.test(o.material.name)){glowMat3(R,o);o.userData.glbSlot=q;o.layers.enableAll();return}if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team&&!S.p.boss/* 보스는 모델에 칠해 둔 검은색 그대로 */)teamPaint3(m,R.spec.team==='B'?R.spec.livery||'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
- for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry,S.p.boss?.02:OLCELL3),S.p.boss?OLB3:OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
+ for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry,S.p.boss?.02:S.p.ol||OLCELL3),S.p.boss?OLB3:OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
 // 다리 걷기: 모델이 한 덩어리라 꼭짓점을 허리 축으로 흔들어 걸음처럼 보이게 함(왼쪽·오른쪽 반대, 4족은 대각선 짝)
 function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==='4족'?.28:.42;
@@ -1621,15 +1621,21 @@ function reload3(R,part,done){const g=gunOf(R,part);if(!g)return;const p=g.g.loc
 
 /* ── 명중 확인 창: 큰 관통·약점·부위 파괴 때 오른쪽 아래에 맞은 곳을 1.3초 가까이 보여 줌(카메라 하나 더, 그 동안만 그림) ── */
 function hitcam3(w,p,txt,col,force){const b=B3;if(!force&&((b.hc&&b.hc.t<.6)||b.t-(b.hcLast||-9)<3.5))return;b.hcLast=b.t;b.hc={w,p:p.clone(),txt,col,t:0,dur:force?1.8:1.3,brk:!!force}}
+function hcBuf3(b){if(b.hcB)return b.hcB;const rt=new T.WebGLRenderTarget(8,8,{type:T.HalfFloatType,samples:b.ren.getPixelRatio()>1?0:2}),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
+ const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{map:{value:rt.texture}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D map;varying vec2 u;void main(){gl_FragColor=texture2D(map,u);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));m.frustumCulled=false;sc.add(m);return b.hcB={rt,sc,cam,m}}
+/* 싸우는 도중에 셰이더를 새로 만들며 멈칫하지 않게, 라운드를 시작할 때 장면의 재질을 한 번에 준비 */
+function warm3(b){try{const r=b.ren;if(b.useComp&&b.comp){r.setRenderTarget(b.comp.renderTarget2);r.compile(b.scene,b.cam);r.setRenderTarget(null);const B=hcBuf3(b);r.compile(B.sc,B.cam)}else r.compile(b.scene,b.cam)}catch(e){console.warn('셰이더 미리 만들기 실패',e);b.ren.setRenderTarget(null)}}
 function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;if(QUAL3==='낮음'){b.hc=null;return}/* 작은 창은 장면을 한 번 더 그리므로 느린 컴퓨터에서는 뺌(글자·멈칫·흔들림은 그대로) */h.t+=dt;if(h.t>h.dur){b.hc=null;return}
  const W=b3cv.clientWidth,H=b3cv.clientHeight,sl=b3dEl.classList.contains('slice'),iw=Math.round(Math.min(W<500?W*.5:W*.34,sl?216:300)),ih=Math.round(iw*.62);
  // 맞은 로봇의 반대쪽 위 구석에 띄워 로봇을 가리지 않음(대사 창이 있으면 그 아래)
- if(h.side==null){_p.copy(h.p).project(b.cam);h.side=_p.x>0?0:1}const x=h.side?W-iw-10:10,y=sl&&W>=1100?(b.bk&&b.bk.cur.some(c=>c.react)?114:62):10+(b.bk&&b.bk.cur.length?Math.min(70,Math.max(56,H*.11))+8:0);
+ if(h.side==null){_p.copy(h.p).project(b.cam);h.side=_p.x>0?0:1}const x=h.side?W-iw-10:10,y=sl&&W>=760?(b.bk&&b.bk.cur.some(c=>c.react)?114:62):10+(b.bk&&b.bk.cur.length?Math.min(70,Math.max(56,H*.11))+8:0);
  if(!b.hcam){b.hcam=new T.PerspectiveCamera(28,1,.05,60);b.hcam.layers.set(L3)}const c=b.hcam;c.aspect=iw/ih;c.updateProjectionMatrix();
  const R=b.R[h.w],o=R.mirror.position,k=Math.min(1,h.t/.25);c.position.set(h.p.x-(o.x<0?-1:1)*.8,h.p.y+.7,h.p.z+5.4-k*.8);c.lookAt(h.p.x,h.p.y-.2,h.p.z);
  const r=b.ren;const oth=b.R[h.w==='A'?'B':'A'];b.hcHide=[...b.domeObjs.slice(1),...b.covers].filter(o=>o.visible);if(oth.mirror.visible)b.hcHide.push(oth.mirror);for(const o of b.hcHide)o.visible=false;   // 작은 창에는 맞은 로봇과 바닥·불꽃만 그려 그리기 횟수를 줄임
  const U=P3A.material.uniforms,V=P3S.material.uniforms,uS0=U.uS.value,uM0=U.uMax.value,uS1=ih*r.getPixelRatio()/(2*Math.tan(c.fov*Math.PI/360));U.uS.value=V.uS.value=uS1;U.uMax.value=V.uMax.value=ih*r.getPixelRatio()*.2;   // 작은 창 카메라 기준으로 불꽃 점 크기를 다시 계산(안 하면 확대 화면에서 불꽃이 하얀 덩어리로 커짐)
- r.setScissorTest(true);r.setScissor(x,H-y-ih,iw,ih);r.setViewport(x,H-y-ih,iw,ih);r.render(b.scene,c);U.uS.value=V.uS.value=uS0;U.uMax.value=V.uMax.value=uM0;for(const o of b.hcHide||[])o.visible=true;r.setScissorTest(false);r.setViewport(0,0,W,H);
+ const pr=r.getPixelRatio(),B=b.useComp?hcBuf3(b):null,win=()=>{r.setScissorTest(true);r.setScissor(x,H-y-ih,iw,ih);r.setViewport(x,H-y-ih,iw,ih)};
+ // '높음'은 큰 화면과 같은 중간 그림판에 먼저 그림. 화면에 바로 그리면 색 설정이 달라 셰이더 50개를 그 순간 새로 만들어 멈칫했음(개발 4팀이 찾음)
+ if(B){B.rt.setSize(Math.round(iw*pr),Math.round(ih*pr));r.setRenderTarget(B.rt);r.render(b.scene,c);r.setRenderTarget(null);win();r.render(B.sc,B.cam)}else{win();r.render(b.scene,c)}U.uS.value=V.uS.value=uS0;U.uMax.value=V.uMax.value=uM0;for(const o of b.hcHide||[])o.visible=true;r.setScissorTest(false);r.setViewport(0,0,W,H);
  h.box=[x,y,iw,ih]}
 function drawHitcamFrame(g){const h=B3.hc;if(!h||!h.box)return;const[x,y,w,hh]=h.box,a=Math.min(1,(h.dur-h.t)/.2);g.globalAlpha=a;
  g.strokeStyle=h.col;g.lineWidth=2;g.strokeRect(x+.5,y+.5,w-1,hh-1);g.fillStyle='rgba(5,9,15,.85)';g.fillRect(x,y,w,20);
@@ -1785,7 +1791,7 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
 window.RA={P3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},hit3:f=>arrive3(f),fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
 function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');if(LASTPRE&&LASTPRE.onClose)LASTPRE.onClose();
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
- if(b.comp)b.comp.dispose();for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}
+ if(b.comp)b.comp.dispose();if(b.hcB){b.hcB.rt.dispose();b.hcB.m.geometry.dispose();b.hcB.m.material.dispose()}for(const l of b.lp||[])l.dispose();b.ren.renderLists.dispose()}
 let REN3=null;
 let B3speed=1;
 function resize3D(){if(!B3)return;const w=b3cv.clientWidth,h=b3cv.clientHeight;B3.ren.setSize(w,h,false);if(B3.comp){B3.comp.setPixelRatio(B3.ren.getPixelRatio());B3.comp.setSize(w,h)}B3.cam.aspect=w/h;B3.cam.updateProjectionMatrix();
@@ -2110,7 +2116,7 @@ function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(..
  for(const w of['A','B']){const R=b.R[w];S[w].rad=footRad3(R);S[w].wr=footRad3(R,true);R.dead3=false;R.mirror.visible=R.shadow.visible=true;R.pose=null;R.dx=0;R.dz=0;R.dropY=0;R.eyeK=1;R.kb.set(0,0,0)}
  const Q=[];if(newA){b.R.A.mirror.visible=b.R.A.shadow.visible=false;Q.push({k:'entry',w:'A',sit:M.round===1?'round_start':'swap'})}
  if(newB){b.R.B.mirror.visible=b.R.B.shadow.visible=false;Q.push({k:'entry',w:'B',sit:M.round===1?'round_start':'swap'})}
- Q.push({k:'round'});b.Q=Q;b.cine=null;nextCine3();
+ Q.push({k:'round'});b.Q=Q;b.cine=null;warm3(b);nextCine3();
  document.getElementById('b3title').textContent=`${M.round}라운드 · ${a.name} 대 ${e.name}`;ord3();b.ultRdy=false;b.ultWant=false;
  SND.music(M.my.filter(r=>!r.dead).length===1&&M.en.filter(r=>!r.dead).length===1?mus3('final'):mus3('battle'))}
 const CDUR={pit:0,round:1.5,entry:1.6,kill:2.8,final:5.5,next:0,end:0,ult:0};
