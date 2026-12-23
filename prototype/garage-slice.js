@@ -115,7 +115,7 @@ export function sliceGarage(X) {
     const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>★${star}</em></b>`, ...extra }); };
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
     pt('head', R.glb[3], `관제 모듈 · ${window.S2 ? '식별 ' + gradeKo(H) : H.type + ' 성향'}`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${B.stats.정면_유효_mm}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
-    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${koOf(r, i)} · 방패` : `${koOf(r, i)} 무기 · ${{ 근접: '둔기', 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
+    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${koOf(r, i)} · 방패` : `${koOf(r, i)} 무기 · ${{ 근접: BY[w.name].stats.미는힘 ? '밀치기' : '둔기', 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
     const ek = MU ? [0, 1].find(k => slotIdx(r, k) < 0) : r.weps.length < 2 ? r.weps.length : null, e = ek != null && (R.slotAt || [])[ek]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${(MU ? SLOT : SLOT_KO)[ek]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
     $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
@@ -207,7 +207,7 @@ export function sliceGarage(X) {
     if (wide()) { for (const t of ['t1', 't2']) if (el.scrollHeight > el.clientHeight + 1) { el.classList.add(t); } const on = el.querySelector('.sel'); if (on && el.scrollHeight > el.clientHeight + 1) el.scrollTop = on.offsetTop + on.offsetHeight - el.offsetTop - el.clientHeight + 12; }   // 낮은 창: 그림부터 줄이고, 그래도 넘치면 고른 카드의 단추가 보이게 내림
   }
   // 무기 카드의 탄 줄(2탄): 약점 원을 눌렀을 때 이 무기로 쏠 수 있는 탄. 올리거나 누르면 아래 한 줄에 무엇에 좋은지
-  const ammoRow = p => { const L = aimOf(p.family), kit = X.kit(); return `<div class="am">${L.length ? L.map(k => `<i data-a="${k}" style="--c:${AMMO_INFO[k].col}" class="${kit.includes(k) ? '' : 'later'}">${wide() ? AMMO_INFO[k].name.slice(0, -1) : AMMO_INFO[k].name[0]}</i>`).join('') : X.isSh(p.name) ? '앞에서 오는 탄을 막음' : '붙어서 내려침'}</div>`; };
+  const ammoRow = p => { const L = aimOf(p.family), kit = X.kit(); return `<div class="am">${L.length ? L.map(k => `<i data-a="${k}" style="--c:${AMMO_INFO[k].col}" class="${kit.includes(k) ? '' : 'later'}">${wide() ? AMMO_INFO[k].name.slice(0, -1) : AMMO_INFO[k].name[0]}</i>`).join('') : X.isSh(p.name) ? '앞에서 오는 탄을 막음' : p.stats.미는힘 ? '붙은 상대를 밀어냄' : '붙어서 내려침'}</div>`; };
   const line = (col, name, t) => { const h = `<b style="color:${col}">${name}</b> ${t}`; $('gDet').innerHTML = h; if (GD && !wide()) GD.see(h); };
   function see(a) { const k = a.dataset.a, A = AMMO_INFO[k]; document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see')); a.classList.add('see'); line(A.col, A.name, `${A.good}. ${a.classList.contains('later') ? `${AMMO_FROM[k]}부터 쓸 수 있어요.` : '전투에서 약점 원을 누르면 골라 쏴요.'}`); }
   // 과적(2탄): 넘는 순간 짧은 경고음과 함께 게이지가 붉게 깜빡이고 다리가 주저앉음. 겨누기만 해도 미리 보여 줌. 막지는 않음
@@ -226,9 +226,10 @@ export function sliceGarage(X) {
     if (MU) { MU.say(); const box = $('gStats').querySelector('.load.look'), l = load(rec()); if (box) gauge(box, l); strain(l); }   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
     const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < 4 : r[ptab] !== p.name); const at1 = use ? bestAt(r, p) : null; if (use) put(n, p, at1); const l = load(n), who = use ? `${p.name}${eul(p.name)} ${at1 == null ? '달면' : `${SLOT_KO[at1]} 무기와 바꾸면`} ` : '지금 기체는 ';
     if (window.S2 && ptab === 'head' && !l.over) { $('gDet').innerHTML = `${use ? p.name + eul(p.name) + ' 달면 ' : '지금 기체는 '}${spotSay(use ? p : BY[r.head])}`; return; }
-    if (use && MU && ptab === 'weapon' && X.noSwing(r, p.name)) { $('gDet').innerHTML = `<b>${p.name}</b>${eul(p.name) === '을' ? '은' : '는'} 팔로 휘두르는 무기예요. 포탑형 바디에는 팔이 없어 못 달고, 인간형 바디에는 달 수 있어요.`; return; }
+    if (use && MU && ptab === 'weapon' && X.noSwing(r, p.name)) { $('gDet').innerHTML = `<b>${p.name}</b>${eul(p.name) === '을' ? '은' : '는'} 팔로 휘두르는 무기예요. 포탑형 바디에는 팔이 없어 못 달아요. 붙는 상대가 걱정이면 <b>유압 브레이커</b>를 달아 보세요.`; return; }
     if (MU && ptab === 'body' && kindOf(BY[use ? p.name : r.body])) { const q = BY[use ? p.name : r.body], K = kindOf(q); $('gDet').innerHTML = `<b>${q.name}</b> ${K.name}. ${q.pro}. ${q.con}. 무장은 <b>${K.carry}</b>까지 버텨요.${l.over ? ` ${use ? '달면 ' : ''}${f1(l.over)} 넘어 ${l.spdCut ? `속도가 ${Math.round(l.spdCut * 100)}% 떨어져요.` : '조금 무거워요.'}` : ''}`; return; }
     if (l.byBody) { $('gDet').innerHTML = `${who}이 바디가 버티는 무장 무게(${l.carry})를 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어져요.` : '조금 무거워요.'} 가벼운 무기로 바꾸거나 바디를 바꾸면 돌아와요.`; return; }
+    if (use && MU && p.stats.미는힘 && !l.over) { $('gDet').innerHTML = `<b>${p.name}</b>는 가까이 붙은 상대를 쾅 쳐서 <b>7~11m</b> 밀어내요. 자폭 돌진도 넘어뜨려요. 멀리 있는 상대를 쫓아가지는 않아요. 달면 적재량이 <b>${f1(l.load - l.tot)}</b> 남아요.`; return; }
     if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 속도가 그대로예요.`; return; }
     const alt = P3.list.filter(q => q.part === 'legs' && q.name !== n.legs).find(q => !load({ ...n, legs: q.name }).over);
     $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어지고, ` : ''}움직일 때 다리가 상해요. 그래도 장착할 수 있어요.${alt ? ` ${alt.name}(적재 ${alt.stats.적재})와 함께 쓰면 느려지지 않아요.` : ''}`;

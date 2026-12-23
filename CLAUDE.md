@@ -30,7 +30,7 @@
 - `prototype/lobby.html`: 격납고 로비 시안(2026-12-23 윤호 기준 그림). 2탄에서 저장한 팀을 읽어 보여 줌. 왼쪽 메뉴 `hud-menu.js`는 월드맵과 같이 씀
 - 월드맵 화면(2026-12-23 윤호 기준 그림과 지시문): `prototype/world-map.js`·`world-map.css`·`world-holo.js`, 시험 화면 `prototype/world-map.html`. 서울만 열려 있음. 지구본 비교안은 `world-globe.html`. 지도 자료 굽기는 `tools/world-map/`
 - 2탄 한 흐름(2026-12-23): `prototype/flow.js`가 제목 → 로비 → 격납고 조립·월드맵 → 서울 세 판 → 서울 해방을 잇는다. 로비와 월드맵은 게임 위에 액자(iframe)로 뜨고, 혼자 열어도 됨. 끄기 `&flow=0`, 자동 플레이(`&coach=0`)는 예전 길이 기본
-- 바디 유형(2탄, 2026-12-23 윤호): 인간형(로리카, 팔 두 개)·포탑형(모아이)·코어형(알바트로스). 숫자는 `battle-sim.js`의 `C.bodyType`, 팔 동작은 `prototype/body-arm.js`, 설명과 승률은 `docs/BODY-TYPES.md`
+- 바디 유형(2탄, 2026-12-23 윤호): 인간형(로리카, 팔 두 개)·포탑형(모아이)·코어형(알바트로스). 숫자는 `battle-sim.js`의 `C.bodyType`, 팔 동작은 `prototype/body-arm.js`, 설명과 승률은 `docs/BODY-TYPES.md`. 모든 바디에 다는 유압 브레이커(붙은 상대 밀어내기, `prototype/breaker-arm.js`)도 같은 문서
 - `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
 

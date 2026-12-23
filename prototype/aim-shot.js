@@ -133,7 +133,7 @@
   /* 살아 있는 무기가 근접(철퇴)뿐이면 철갑 자리가 돌진해서 때리는 강타가 됨 */
   const melee = S => { const g = S.A.guns.filter(g => S.A.hp[g.part] > 0); return g.length > 0 && g.every(g => g.w.kind === '근접'); };
   /* 방어 태세인 원에서는 포를 함께 달았어도 철갑 자리가 근접 무기 강타가 됨(battle-sim.js aimShot과 같은 조건) */
-  const hasMelee = S => S.A.guns.some(g => g.w.kind === '근접' && S.A.hp[g.part] > 0), breaks = (S, resp) => resp === 'guard' && !!S.B.guard && hasMelee(S);
+  const hasMelee = S => S.A.guns.some(g => g.w.kind === '근접' && !g.w.ram && S.A.hp[g.part] > 0), breaks = (S, resp) => resp === 'guard' && !!S.B.guard && hasMelee(S);
   /* 강타가 돌진으로 닿는 거리(m): 돌진 속도 × 돌진 시간 + 팔 길이 */
   const smashFar = S => { const C = RA.SIM.C; return Math.hypot(S.A.x - S.B.x, S.A.y - S.B.y) > C.v03.pat.rushV * C.aim.smash.t + 4; };
   /* 고리에 딱 맞추지 못하면 빗나갈 수 있음: 맞고 뚫릴 확률이 절반이 안 되면 '잘 들음'이라고 하지 않음. 기관포와 화학탄은 건물에 가려도 못 닿음.

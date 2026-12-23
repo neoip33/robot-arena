@@ -107,7 +107,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const st = p.stats, fam = p.family;
     const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...SIM.C.weapons[TPL[fam]] };
     const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
-    if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.둔기) w.shieldMul = st.둔기.방패피해; }
+    if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.미는힘) w.ram = st.미는힘; if (st.둔기) w.shieldMul = st.둔기.방패피해; }
     else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; if (st.탄속) w.speed = st.탄속; if (st.누적) { w.stack = st.누적; w.stackMax = st.누적최대; } }
     else w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
     if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; if (p.std) Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
@@ -170,9 +170,10 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_HEAD[r.head]) r.head = OLD_HEAD[r.head];
   const OLD_BODY = { '콘도르 바디': '알바트로스 바디', '앙코르 바디': '모아이 바디' };   // 이름 확정(2026-12-23 윤호)
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
-  // 포탑형 바디는 팔이 없어 휘두르는 무기를 못 닮(전투 계산 noSwing). 달려 있으면 같은 자리의 기관포로 바꿔 둠: 유형이 나뉘기 전에 저장한 팀, 설계도, 바디를 갈아 끼울 때. 돌려주는 값 = 바꿨는지
-  const noSwing = (r, n) => !!(window.S2 && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing && BY[n] && BY[n].family === '근접');
-  const fixType = r => { let n = 0; if (r && Array.isArray(r.weps)) for (const w of r.weps) if (noSwing(r, w.name)) { w.name = SM; w.ammo = '철갑탄'; n++; } return n > 0; };
+  // 포탑형 바디는 팔이 없어 휘두르는 무기를 못 닮(전투 계산 noSwing). 달려 있으면 같은 자리의 유압 브레이커로 바꿔 둠: 유형이 나뉘기 전에 저장한 팀, 설계도, 바디를 갈아 끼울 때. 돌려주는 값 = 바꿨는지
+  const HB = '유압 브레이커';
+  const noSwing = (r, n) => !!(window.S2 && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing && BY[n] && BY[n].family === '근접' && !BY[n].stats.미는힘);   // 유압 브레이커는 휘두르지 않고 앞으로 밀어 치므로 포탑형도 닮
+  const fixType = r => { let n = 0; if (r && Array.isArray(r.weps)) for (const w of r.weps) if (noSwing(r, w.name)) { w.name = BY[HB] ? HB : SM; w.ammo = '철갑탄'; n++; } return n > 0; };
   if (S && Array.isArray(S.team)) S.team.forEach(fixType);
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
@@ -604,7 +605,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이기고, 분사포와 철퇴는 한 기체에 함께 달아야 세짐(기획 2팀 측정: 1호에 함께 45%, 다른 기체에 나누면 2~15%) → 맨 앞에서 권함
     const bossB = lookOf(E.team[0]);
     if (bossB) {
-      const ACID = '바이퍼 화학 분사기', MACE = '공성 철퇴', LQ = '4족 하체', SH = '팔 방패', has = (t, f) => t.weps.some(w => BY[w.name].family === f), who = f => S.team.findIndex(t => has(t, f)), both = S.team.findIndex(t => has(t, '화학') && has(t, '근접')), a = who('화학'), m = who('근접');
+      const ACID = '바이퍼 화학 분사기', MACE = '공성 철퇴', LQ = '4족 하체', SH = '팔 방패', has = (t, f) => t.weps.some(w => BY[w.name].family === f && !BY[w.name].stats.미는힘), who = f => S.team.findIndex(t => has(t, f)), both = S.team.findIndex(t => has(t, '화학') && has(t, '근접')), a = who('화학'), m = who('근접');
       const front = `어둑시니의 정면 장갑이 ${BY[bossB.body].stats.정면_유효_mm}mm예요`; let c = null;
       if (both < 0) {
         const ia = a < 0 && m < 0 ? 0 : m >= 0 ? m : a, need = m >= 0 ? ACID : MACE;

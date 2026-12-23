@@ -1,0 +1,39 @@
+{
+"name": "weapon-breaker",
+"title": "유압 브레이커",
+"kind": "weapon",
+"star": 2,
+"class": "근접",
+"source": "breaker_std.py:breaker-std",
+"sockets": {
+"mount": {
+"pos": [
+0,
+0,
+0
+],
+"dir": [
+0,
+0,
+-1
+],
+"radius": 0.175
+}
+},
+"nodes": {
+"shoulder": {
+"axis": "z"
+},
+"elbow": {
+"axis": "z"
+},
+"sled": {
+"axis": "x"
+},
+"bit": {
+"axis": "x"
+}
+},
+"tris": 14000,
+"chunks": 3
+}
