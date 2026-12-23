@@ -39,6 +39,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -348,6 +349,18 @@ async function sliceFlow(page, errs) {
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
 }
 
+// 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
+async function landPhone(page, errs) {
+  await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }); const E = m => errs.push('폰 가로: ' + m);
+  await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; document.getElementById('gStart').click(); }); await page.waitForTimeout(1500);
+  const box = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const c = document.querySelectorAll('#gList .g-pc')[0]; c.scrollIntoView({ block: 'center' }); const r = q => { const b = (q.nodeType ? q : document.querySelector(q)).getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; }; return { side: r('.g-side'), go: r('#gGo'), c: r(c), w: innerWidth, h: innerHeight, land: !!(window.LAND && LAND()) }; });
+  if (!box.land) return E('가로 배치가 안 켜짐'); if (box.side.x < box.w * .45 || box.side.b > box.go.y + 1 || box.go.b > box.h) return E('목록이나 출격 단추 자리가 틀림 ' + JSON.stringify(box));
+  const cd = await page.context().newCDPSession(page), x = (box.c.x + box.c.r) / 2, y = (box.c.y + box.c.b) / 2, t = (type, a, b) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: a, y: b, id: 1 }] });
+  const pull = async (dx, dy) => { await t('touchStart', x, y); for (let i = 1; i <= 8; i++) { await t('touchMove', x + dx * i, y + dy * i); await page.waitForTimeout(40); } const on = await page.evaluate(() => document.querySelector('#gSlots.on') ? 1 : 0); await t('touchEnd'); await page.waitForTimeout(400); return on; };
+  if (await pull(0, 6)) return E('위아래로 밀었는데 부품이 집힘'); if (!(await pull(-12, 1))) return E('왼쪽으로 끌어도 안 집힘');
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600); if (!(await page.evaluate(() => document.querySelector('#turn.on') && window.__b3hold))) E('세로로 들어도 안내가 안 뜨거나 전투가 안 멈춤');
+}
+
 // 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 처음 두 발은 고를 때까지 멈춰 있는지도 봄
 // 체험판 2탄(?slice=2): 약점 타격 흐름에 더해, 따라가는 카메라가 두 기체를 화면 안에 담는지와 버튼 손맛이 켜져 있는지
 async function slice2(page, errs, tag) {
@@ -639,7 +652,7 @@ async function mechaOne(page, errs, tag) {
     {
       const u0 = Date.now();
       // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
-      const ctx = await browser.newContext({ viewport: { width: V.width, height: V.height } });
+      const ctx = await browser.newContext(P.touch ? { viewport: { width: V.height, height: V.width }, hasTouch: true, isMobile: true } : { viewport: { width: V.width, height: V.height } });
       const page = await ctx.newPage();
       // 소프트웨어로 3D를 그리는 검사 기계는 사진 한 장도 오래 걸릴 때가 있음(30초 넘어서 실패한 적 있음)
       page.setDefaultTimeout(90000);
@@ -664,7 +677,7 @@ async function mechaOne(page, errs, tag) {
         const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
         await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
-        if (P.extra && V.tag === 'pc' && !errs.length) await P.extra(page, errs, V.tag);
+        if (P.extra && (P.touch || V.tag === 'pc') && !errs.length) await P.extra(page, errs, V.tag);
       } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
       await ctx.close();
       const ok = !errs.length;

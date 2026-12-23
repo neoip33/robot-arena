@@ -74,13 +74,13 @@ const SHORT = { 소구경: '다총열', 대구경: '대구경' };
 
 export function sliceGarage(X) {
   const { T, SIM, S, BY, P3, cv, cam, sc } = X, $ = id => document.getElementById(id), f1 = v => Math.round(v * 10) / 10;
-  const rec = () => S.team[S.cur], titleOn = () => document.body.classList.contains('titleOn'), wide = () => innerWidth > 900;
+  const rec = () => S.team[S.cur], titleOn = () => document.body.classList.contains('titleOn'), wide = () => innerWidth > 900 || !!(window.LAND && LAND());
   let sel = null, selTab = null;   // 고른 부품(아직 안 붙임)
   // 2탄: 집으면 자리가 빛나는 장착(garage-mount.js). 1탄은 예전 단추 방식 그대로
   let aimA = null, lastT = 0; const MU = window.S2 ? mountUI({ ...X, RA: window.RA, UZ, placed: p => { sel = p.name; if (GD) GD.placed(p.part); }, aimed: a => { aimA = a; if (selTab) det(selTab); } }) : null;
   const kOf = (r, i) => MU ? slotOf(r, i) : i, koOf = (r, i) => MU ? SLOT[slotOf(r, i)] : SLOT_KO[i];
   if (MU) { document.body.classList.add('s2m'); const d = document.createElement('div'); d.id = 'gStats2'; $('gSideBox').appendChild(d); let w0 = wide(); addEventListener('resize', () => { if (wide() !== w0) { w0 = wide(); MU.drop(); hint(); X.renderAll(); } }); }
-  function hint() { if (MU) $('gHint').innerHTML = wide() ? '<b>붙이기</b> 카드를 빛나는 자리로 끌기 · <b>떼기</b> 붙은 무기를 기체 밖으로 끌기' : '<b>위로 끌어</b> 붙이기 · <b>옆으로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기'; }
+  function hint() { if (MU) $('gHint').innerHTML = window.LAND && LAND() ? '<b>왼쪽으로 끌어</b> 붙이기 · <b>위아래로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기' : wide() ? '<b>붙이기</b> 카드를 빛나는 자리로 끌기 · <b>떼기</b> 붙은 무기를 기체 밖으로 끌기' : '<b>위로 끌어</b> 붙이기 · <b>옆으로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기'; }
   hint();
   let setT = null; const GD = MU ? garageGuide({ S, save: X.save, wide, CAP: X.CAP, setTab: k => setT && setT(k) }) : null; if (GD) window.__guide = GD;
 
