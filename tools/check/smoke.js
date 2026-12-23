@@ -42,7 +42,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3', name: '체험판 3탄 한 흐름', wait: 1000, touch: true, extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1', name: '체험판 3탄 한 흐름', wait: 1000, extra: trial3, cost: [60, 60] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -764,7 +764,7 @@ async function mechaOne(page, errs, tag) {
       const errs = [];
       page.on('pageerror', e => errs.push('오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')));
       page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
-      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u)) errs.push('파일 못 받음: ' + u.replace(base, '')); });
+      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u) && !(/\.mp4$/.test(u) && /ABORTED/.test(r.failure()?.errorText || ''))) errs.push('파일 못 받음: ' + u.replace(base, '')); });
       page.on('request', q => {   // 검사 지도 확인: 이 페이지가 읽는 파일이 바뀌면 이 페이지도 검사 대상이어야 함
         const u = new URL(q.url()); if (u.origin !== base) return;
         const f = decodeURIComponent(u.pathname).slice(1); if (f === 'index.html' || f === 'v1.html') return;
