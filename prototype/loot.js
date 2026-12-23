@@ -69,13 +69,13 @@ export function lootUI(X) {
   }
 
   // ── 열기 ──
-  const keepOf = it => ({ part: it.part, name: it.name, hp: it.hp, max: it.max, src: it.src }), save = () => X.spare.set(G.items.map(keepOf));
+  const keepOf = it => ({ part: it.part, name: it.name, hp: it.hp, max: it.max, src: it.src, tag: it.tag }), save = () => X.spare.set(G.items.map(keepOf));
   function open(M, foe, done) {
     const i = !M.my[M.ia].dead ? M.ia : M.my.findIndex(r => !r.dead), items = X.spare.get().map(it => ({ ...it })); let max = null, hp = null, got = 0;
     if (foe) {
       max = SIM.makeBot(foe.build, 0, 1).max; hp = foe.hp || max; const src = { asm: clone(foe.asm), spec: clone(foe.spec), team: 'B' };
       const can = SIM.lootParts ? SIM.lootParts(foe.build, hp) : Object.keys(max).filter(p => p !== 'body' && max[p] > 0 && (hp[p] ?? max[p]) > 0).map(part => ({ part, hp: hp[part] ?? max[part], max: max[part] }));
-      for (const c of can) { const name = c.part === 'legs' || c.part === 'head' ? foe.asm[c.part] : c.part === 'body' ? '' : (foe.asm.weps[wepOf(foe.asm, c.part, isSh)] || {}).name; if (name) { items.push({ part: c.part, name, hp: c.hp, max: c.max, src, wreck: true }); got++; } }
+      for (const c of can) { const name = c.part === 'legs' || c.part === 'head' ? foe.asm[c.part] : c.part === 'body' ? '' : (foe.asm.weps[wepOf(foe.asm, c.part, isSh)] || {}).name; if (name) { items.push({ part: c.part, name, hp: c.hp, max: c.max, src, wreck: true, tag: M.en.indexOf(foe) }); got++; } }
     }
     if (!items.length || i < 0) return false;
     let first = false; try { first = !localStorage.getItem(SEEN); } catch (e) {}
@@ -171,7 +171,8 @@ export function lootUI(X) {
     const it = G.held; if (!it || G.ok) return; const r = G.M.my[G.i], n = graft(G.rec, it, t.k, isSh); aim(null); it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; G.held = null; F.tug(null);
     let o = null; if (t.part) o = objOf(G.R, t.part, G.rec.asm); const old = G.R, out = typeof t.k === 'number' ? old.slotAt[t.k].n.clone().transformDirection(old.bd.g.matrixWorld) : V().set(-.5, t.k === 'head' ? .4 : 0, .8);
     if (o) { G.my.updateMatrixWorld(true); sc.attach(o); G.fall.push({ o, v: out.multiplyScalar(t.k === 'legs' ? 2.6 : 1.7).add(V().set(0, t.k === 'legs' ? .6 : 1.9, .7)), w: V().set(2 + Math.random() * 2, Math.random() * 2, -2.5), t: 0 }); }
-    const was = r.spec; r.asm = n.asm; r.hp = n.hp; Object.assign(r, X.rebuild(n.asm, G.i)); it.o.removeFromParent(); X.taken(G.i, n.asm); const src = { asm: clone(G.rec.asm), spec: clone(was), team: 'A' }; G.items = G.items.filter(x => x !== it); for (const c of n.out) if (c.hp > 0) G.items.push({ ...c, src }); save(); labels(); showMine();
+    const was = r.spec; r.asm = n.asm; r.hp = n.hp; Object.assign(r, X.rebuild(n.asm, G.i)); it.o.removeFromParent(); X.taken(G.i, n.asm); const src = { asm: clone(G.rec.asm), spec: clone(was), team: 'A' }; const wr = it.tag >= 0 && G.M.en[it.tag]; if (wr) wr.hp = { ...(wr.hp || SIM.makeBot(wr.build, 0, 1).max), [it.part]: 0 };   // 떼어 온 무기는 상대가 지원 사격에 못 씀
+    G.items = G.items.filter(x => x !== it); for (const c of n.out) if (c.hp > 0) G.items.push({ ...c, src }); save(); labels(); showMine();
     const wi = typeof t.k === 'number' ? slotIdx(n.asm, t.k) : -1, ob = wi >= 0 ? G.R.guns[wi].g : t.k === 'head' ? G.R.hd : null, ax = wi >= 0 ? G.R.slotAt[t.k].n.clone() : V().set(0, 1, 0);
     G.drop = { ob: ob || G.R.mirror, base: (ob || G.R.mirror).position.clone(), ax, h: wi >= 0 ? .6 : .55, t: 0, kind: wi >= 0 ? 'w' : t.k, wt: BY[it.name].stats.무게 || 60 };
     tabs(); info(); G.ok = `${r.name} ${typeof t.k === 'number' ? SLOT[t.k] : KO[t.k]}에 ${X.short(it.name)}`; el.classList.add('ok'); G.did.push(G.ok); tip.textContent = '붙였어요'; ld.textContent = `${G.ok} · ${loadTxt(G.over)}`; G.okT = 0; for (const x of [it, ...G.items]) for (const [m, c, k] of x.mats || []) { m.emissive.copy(c); m.emissiveIntensity = k; }
