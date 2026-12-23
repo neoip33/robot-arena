@@ -397,6 +397,21 @@ RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',
   'format': 'canPlayType("audio/ogg")가 되면 ogg, 아니면 mp3(사파리). 반복 소리는 Web Audio loop로',
   'distance': '카메라에서 먼 로봇의 소리는 vol × 0.6, 좌우 팬은 화면 x 위치로 -0.6~0.6'}
+# ---- 7단계: 2탄 피탄(묵직한 금속)·바이퍼 화학탄·지원 사격·어둑시니 궤도포 (build_kit7.py, 2026-12-23) ----
+EV.update({
+  'hit.pen.대구경':    v(['hit_metal_1','hit_metal_2','hit_metal_3'], 1.0, .04, 2, note='두꺼운 철판이 우그러지며 뚫림'),
+  'hit.bounce.대구경': v(['hit_clang_1','hit_clang_2','hit_clang_3'], .9, .04, 2, note='깡 울리고 튕겨 나감'),
+  'hit.pen.소구경':    v(['mg_metal_1','mg_metal_2','mg_metal_3','mg_metal_4'], .85, .06, 4, note='기관포 연사. 짧게'),
+  'hit.bounce.소구경': v(['mg_ping_1','mg_ping_2','mg_ping_3','mg_ping_4'], .5, .07, 4),
+  'hit.chem.acid':     v(['chem_hit_acid'], 1.3, .05, 2, note='부식액: 철퍽, 치이익'),
+  'hit.chem.fire':     v(['chem_hit_fire'], 1.0, .05, 2, note='소이액: 화악, 타닥'),
+  'hit.chem.emp':      v(['chem_hit_emp'], 1.4, .05, 2, note='전도 연무: 파지직, 웅 꺼짐'),
+  'hit.chem.slow':     v(['chem_hit_glue'], 1.0, .05, 2, note='점착액: 철퍽, 쩌억'),
+  'shot.화학':         v(['chem_shot_1','chem_shot_2'], .8, .05, 2, note='밸브 철컥 + 뿜기'),
+  'shot.궤도포':       v(['boss_cannon_1','boss_cannon_2'], 1.7, .03, 2, note='어둑시니 궤도포. 우리 포보다 낮고 긺'),
+  'support.call':      v(['support_call'], .8, 0, 1, note='지원 사격 알림이 뜰 때: 무전, 먼 포성'),
+  'support.in':        v(['missile_incoming'], .6, .04, 1, note='지원 포탄이 떨어지기 1초 전부터'),
+})
 # 같은 키 안에서 번갈아 나는 파일끼리 크기를 맞추는 배율(ffmpeg ebur128 순간 최대 음량으로 잰 값의 가운데에 맞춤, 최대 ±8dB). 2026-12-22 소리 점검
 TRIM = {
   'hit.cover': {'debris_3': .82, 'debris_4': .94, 'debris_1': 2.5, 'debris_2': 1.06},

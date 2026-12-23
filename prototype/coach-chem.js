@@ -8,10 +8,10 @@
   'use strict';
   const CFG = { start: .6, settle: 1.25, tries: 4, thick: 130 };   // 시작 뒤 이만큼(전투 초) 지나서 · 쏜 뒤 결과를 모으는 시간 · 빗나가거나 엄폐물에 막히면 다시 해 보는 횟수 · 이보다 두꺼운(mm) 상대에게만 맛보기를 하고 분사기 기체를 먼저 내보냄
   const T = {
-    ap1: ['장갑이 두꺼운 상대예요', '<b>철갑탄</b>이 통하는지 한 발 쏴 봐요'], acid: ['이번엔 화학 무기예요', '<b>부식액</b>으로 같은 곳을 쏴 보세요'], ap2: ['이제 다시 쏴 보세요', '장갑이 얇아졌어요. <b>철갑탄</b>을 한 번 더!'],
+    ap1: ['장갑이 두꺼운 상대예요', '<b>철갑탄</b>이 통하는지 한 발 쏴 봐요'], acid: ['이번엔 화학 무기예요', '<b>부식액</b>으로 같은 곳을 쏴 보세요'], ap2: ['이제 철갑탄을 쏴 보세요', '부식액에 장갑이 녹아 얇아졌어요. 이번엔 <b>철갑탄</b>이 뚫어요!'],
     bounce: (n, m) => ['튕겼어요!', `장갑 <b>${n}mm</b>를 뚫지 못했어요. 이럴 때 화학 무기로 장갑을 녹여요`], near: n => ['가까워서 뚫렸어요', `장갑 <b>${n}mm</b>는 멀리서는 튕겨요. 화학 무기로 녹이면 멀리서도 뚫려요`], swap: (n, m, w) => ['튕겼어요!', `장갑 <b>${n}mm</b>는 멀리서 못 뚫어요. 다음엔 <b>${w}</b>를 내보내 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았어요. 녹은 장갑은 돌아오지 않아요`], pierce: () => ['뚫었어요!', '두꺼운 상대는 <b>녹인 다음 뚫기.</b> 화학 무기와 포를 함께 달면 할 수 있어요'] };
   const AMMO = { ap1: 'ap', acid: 'acid', ap2: 'ap' }, NEXT = { ap1: 'acid', acid: 'ap2' }, C = { ap: '#4fdcff', acid: '#9dff3a' };
-  let S0 = null, step = '', id = 0, shot = null, tries = 0, ev = 0, alone = false, want = null, moved = '';   // alone: 분사기가 없는 기체 · want: 못 뚫은 상대 { ib 번호, mm 바디 장갑 }. 정비 창의 추천에 씀
+  let S0 = null, step = '', id = 0, shot = null, tries = 0, ev = 0, alone = false, want = null, moved = '', mm0 = 0;   // alone: 분사기가 없는 기체 · mm0: 만났을 때의 바디 장갑 · want: 못 뚫은 상대 { ib 번호, mm 바디 장갑 }. 정비 창의 추천에 씀
 
   const kinds = S => S.A.guns.filter(g => S.A.hp[g.part] > 0).map(g => g.w.kind);
   const chance = (S, cut) => { const B = S.B, a = B.armor.body; B.armor.body = Math.max(0, a - cut); const p = RA.SIM.aimPreview(S, 'A', 'body', 'ap'); B.armor.body = a; return p && p.chance != null ? p.chance : null; };
@@ -24,6 +24,8 @@
     if (!k.includes('화학')) return !told && M && holder(M) >= 0 && left('ap') >= 1 && chance(S, 0) < .2 ? 'alone' : '';
     const pv = RA.SIM.aimPreview(S, 'A', 'body', 'acid'); return !!pv && left('ap') >= (told ? 1 : 2) && left('acid') >= 1 && chance(S, 0) < .2 && chance(S, pv.val) > .6 ? 'both' : '';
   }
+  /* 두꺼웠던 상대의 장갑이 이미 녹아 철갑이 뚫리는 상태인지 */
+  const melted = S => mm0 >= CFG.thick && S.B.armor.body < mm0 - 20 && kinds(S).some(x => /구경|미사일/.test(x)) && ((RA.SIM.aimAmmo(S, 'A').find(a => a.k === 'ap') || {}).left || 0) >= 1 && chance(S, 0) > .6;
   function stop(S) { step = ''; id = 0; shot = null; if (S && S.aimNext) S.aimNext = null; }
 
   window.CHEM3 = {
@@ -41,12 +43,13 @@
     fired(target, S) { if (step && target === id) { shot = { id, t: S.time, fx: {}, val: 0, armor: Math.round(S.B.armor.body) }; id = 0; } },
     /* api: { show(카드), done(끝남), busy(다른 카드가 떠 있음) } */
     tick(b, v, api) {
-      const S = b.S; if (S !== S0) { const won = step === 'ap2' && shot && S0 && S0.B.dead; stop(null); S0 = S; tries = 0; ev = 0; if (won) { api.show({ key: 'chem', big: 1, c: '#7ff0b4', t: T.pierce() }); api.done(); return; } }   // 마지막 철갑이 상대를 바로 쓰러뜨리면 다음 라운드 첫머리에 알려 줌
-      if (!step && !shot) { ev = S.events.length; if (api.busy || S.time < CFG.start || S.A.spot === false || v.targets.length || tries > CFG.tries) return; const told = api.seen('chem-ap1'), f = fits(S, b.M, told); if (!f) return; alone = f === 'alone'; step = told ? 'acid' : 'ap1'; return; }
+      const S = b.S; if (S !== S0) { const won = step === 'ap2' && shot && S0 && S0.B.dead; stop(null); S0 = S; mm0 = S.B.armor.body; tries = 0; ev = 0; if (won) { api.show({ key: 'chem', big: 1, c: '#7ff0b4', t: T.pierce() }); api.done(); return; } }   // 마지막 철갑이 상대를 바로 쓰러뜨리면 다음 라운드 첫머리에 알려 줌
+      if (!step && !shot) { ev = S.events.length; if (api.busy || S.time < CFG.start || S.A.spot === false || v.targets.length || tries > CFG.tries) return; const told = api.seen('chem-ap1'); if (melted(S)) { alone = false; step = 'ap2'; return; } const f = fits(S, b.M, told); if (!f) return; alone = f === 'alone'; step = told ? 'acid' : 'ap1'; return; }
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
         if (e.type === 'aimOpen' && e.who === 'A' && e.forced && !shot) id = e.id;
         else if (e.type === 'aimClose' && e.id === id && !e.used) { id = 0; if (++tries > CFG.tries) { stop(S); return; } }   // 안 누르고 지나감
         else if (shot && e.type === 'ammoFx' && e.who === 'B' && e.aim === shot.id) { shot.fx[e.fx] = 1; if (e.fx === 'melt') shot.val += e.val || 0; } }
+      if (!shot && !id && /^(ap1|acid)$/.test(step) && melted(S)) step = 'ap2';   // 평소 원에서 부식액을 먼저 써 버렸으면 튕기는 걸음을 건너뜀
       if (!shot && !id && !S.aimNext && !v.targets.length && (RA.SIM.aimAmmo(S, 'A').find(a => a.k === AMMO[step]) || {}).ok) S.aimNext = 'body';   // 그 탄이 장전된 뒤에만 원을 부름
       if (!shot || S.time - shot.t < CFG.settle || api.busy) return;
       const r = shot, ok = step === 'acid' ? r.fx.melt : r.fx.bounce || r.fx.pierce, kind = r.fx.pierce ? 'pierce' : step === 'acid' ? 'melt' : 'bounce'; shot = null;
