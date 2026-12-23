@@ -36,12 +36,13 @@ function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl =
 const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', HL = '정찰 헤드', HA = '중장갑 헤드', SR = '4연장 미사일', SH = '팔 방패';
 const R_ = (legs, head, ...weps) => ({ legs, body: SB, head, weps }), G_ = (g, r) => Object.assign(r, { grade: g }), W_ = r => Object.assign(r, { worn: .6 }), all = ['ap', 'he', 'emp', 'acid', 'fire'];
 const ENEMY = { 판1: [G_(3, R_(LB, HL, SM)), G_(3, R_(LQ, HL, SM)), G_(3, R_(LB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })),   // garage.js 판1(2026-12-22 난이도 올림). 판3은 garage가 어둑시니 보스 한 대로 바뀜(보스 부품은 별도 파일, 기획 2팀이 잼) → 여기 판3은 예전 구성
-  판2: [R_(LT, HA, SC, SH), R_(LQ, HL, SC, SM), G_(1, R_(LT, HA, SC, SR))], 판3: [R_(LT, HA, SM, SH), G_(5, R_(LQ, HL, SR, SM)), Object.assign(G_(5, R_(LT, HL, SC, SR)), process.env.BIGRAD === '0' ? {} : { rad3: 3.64 })] };   // 판3 기함: 키 14m 어둑시니 모델(개발 1팀, 발밑 반지름 3.64m)
+  판2: [{ ...R_(LT, HA, SC), body: '모아이 바디' }, R_(LQ, HL, SC, SM, SH), G_(1, R_(LT, HA, SC, SR))], 판3: [R_(LT, HA, SM, SH), G_(5, R_(LQ, HL, SR, SM)), Object.assign(G_(5, R_(LT, HL, SC, SR)), process.env.BIGRAD === '0' ? {} : { rad3: 3.64 })] };   // 판3 기함: 키 14m 어둑시니 모델(개발 1팀, 발밑 반지름 3.64m)
 const AMMO = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] }; for (const k in AMMO) AMMO[k].forEach((a, i) => { ENEMY[k][i].aimAmmo = a; });
 ENEMY.판2.forEach(r => { r.worn = +(process.env.E2W || .6); });   // garage.js 판2 낡음 60%(바꿔 보기 E2W)   // 판2 낡음 바꿔 보기
 if (process.env.E1) { const [w, g, k] = process.env.E1.split('/'); ENEMY.판1.forEach(r => { r.worn = +w; r.grade = +g; r.aimAmmo = k.split(','); }); }   // 판1 상대 시험: E1=낡음/판단 단계/탄종(예 .8/3/ap,he)
-const KITS = { 판1: ['ap', 'he', 'emp'], 판2: ['ap', 'he', 'emp', 'acid'], 판3: null };
-const REC = [R_(LB, HA, SM, SM), R_(LT, HA, SC, SM), WIDE ? R_(LQ, HL, SC, SM) : R_(LB, HL, SC, SM)];
+// 판2: garage.js 2탄 판2(2026-12-23 첫 기체 중장갑 모아이, 방패는 둘째)
+const KITS = { 판1: null, 판2: null, 판3: null };   // 2026-12-23: 판마다 주는 탄 없음, 달린 무기가 쏠 수 있는 탄(aim-flow KIT 모두)
+const VP = '바이퍼 화학 분사기', REC = [R_(LB, HA, SM, SM), R_(LT, HA, SC, VP), WIDE ? R_(LQ, HL, SC, SM) : R_(LB, HL, SC, SM)];
 // 하체별 조립(1대1 맞대결·하체 팀). 같은 하체 안에서 가벼운 것 → 화력 떡칠 순
 const BUILDS = { '이족 기관포2': R_(LB, HA, SM, SM), '이족 기관포+방패': R_(LB, HA, SM, SH), '이족 포+기관포': R_(LB, HL, SC, SM), '이족 포2': R_(LB, HL, SC, SC),
   '4족 미사일+기관포': R_(LQ, HL, SR, SM), '4족 포+기관포': R_(LQ, HL, SC, SM), '4족 포+기관포+방패': R_(LQ, HL, SC, SM, SH),
@@ -49,10 +50,11 @@ const BUILDS = { '이족 기관포2': R_(LB, HA, SM, SM), '이족 기관포+방�
 
 //   조작: good = 원마다 맞는 탄, any = 원마다 아무 탄, weapon = 무기 원만 맞는 탄(무기만 노리는 손), hands = 안 누름, perfect = 때까지 딱 맞춤, perfany = 딱 맞게 + 아무 탄
 const N = +process.argv[2] || 60, MODE = process.argv[3] || 'good', WHAT = process.argv[4] || 'all';
-function duel(a, b, ha, hb, seed, last, kit, modeA, modeB) { const s = SIM.create(a, b, seed, { last, map: 'wide', ult: false, quick: true, aim: true, aimKit: kit, aimKitB: modeB ? kit : null });
+let DOPT = null;   // 정비 비교(PIT)에서 지원 사격 대기 기체를 넘김
+function duel(a, b, ha, hb, seed, last, kit, modeA, modeB) { const s = SIM.create(a, b, seed, { last, map: 'wide', ult: false, quick: true, aim: true, aimKit: kit, aimKitB: modeB ? kit : null, support: DOPT && DOPT.support });
   for (const w of ['A', 'B']) { s[w].rad = s[w].b.rad3 || 1.6; s[w].wr = s[w].b.rad3 || 2.2; }   // 3D 발 반지름(assembly-3d footRad3)과 비슷하게
   if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
-  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); SIM.step(s); s._stall = Math.max(s._stall || 0, s.time - (s.lastHurt ?? 0)); }
+  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); if (DOPT && DOPT.support && modeA !== 'hands' && SIM.supportCan(s, 'A') && s.A.spot !== false && (s.time >= C.support.ai.t || s.B.hp.body / s.B.max.body < C.support.ai.body)) SIM.supportFire(s, 'A'); SIM.step(s); s._stall = Math.max(s._stall || 0, s.time - (s.lastHurt ?? 0)); }
   if (!modeB) { STALL.push(s._stall || 0); { const f = s.events.find(e => e.type === 'shot'); FIRST.push(f ? f.t : s.time); if (s.time >= C.maxT - .5) SPOT.cap = (SPOT.cap || 0) + 1; if (process.env.CAPLOG && s.time >= C.maxT - .5 && (SPOT.cl = (SPOT.cl || 0) + 1) <= 12) { const A = s.A, B = s.B, g = x => x.guns.filter(q => x.hp[q.part] > 0).map(q => q.w.kind).join('+') || '-'; const sh = s.events.filter(e => e.type === 'shot' && e.t > s.time - 20); console.error(`cap d=${Math.hypot(A.x - B.x, A.y - B.y).toFixed(0)} legs ${Math.round(A.hp.legs)}/${Math.round(B.hp.legs)} guns ${g(A)} | ${g(B)} lastHurt ${(s.lastHurt ?? 0).toFixed(0)} shots20s A${sh.filter(e => e.who === 'A').length} B${sh.filter(e => e.who === 'B').length} res ${[...new Set(sh.map(e => e.res))].join(',')} hide ${!!A.hide}/${!!B.hide} body ${Math.round(A.hp.body)}/${Math.round(B.hp.body)}`); } const sp = s.events.filter(e => e.type === 'spot'); if (sp.length) { SPOT.n++; if (sp[0].who === 'A' && sp[0].first) SPOT.a++; if (sp[0].first === null) SPOT.same++; } } RING.duel++; RING.t += s.time; for (const e of s.events) if (e.type === 'aimOpen' && e.who === 'A') { RING.n++; if (e.part !== 'body' && e.part !== 'legs' && e.part !== 'head') RING.w++; } }
   return s; }
 const RING = { duel: 0, t: 0, n: 0, w: 0 }, STALL = [], FIRST = [], SPOT = { n: 0, a: 0, same: 0 };   // 내 쪽(A)에 뜬 약점 원: 1대1 대결 수·시간·원 수·그중 무기 원
@@ -61,11 +63,113 @@ function match(TA, TB, seed, kit) { let i = 0, j = 0, ha = null, hb = worn(TB[0]
   while (i < TA.length && j < TB.length && r < 12) { const s = duel(TA[i], TB[j], ha, hb, seed + r * 31, { A: i === TA.length - 1, B: j === TB.length - 1 }, kit, MODE); t += s.time; r++;
     if (s.winner === 'A') { ha = { ...s.A.hp }; j++; hb = worn(TB[j]); } else { hb = { ...s.B.hp }; ha = null; i++; } }
   return { win: j >= TB.length && i < TA.length, t }; }
+// 정비 비교: 게임의 라운드 흐름(assembly-3d pit3)을 따름. 기체마다 내구가 이어지고, 라운드가 끝나면 양쪽이 교체 또는 (o.repair일 때만) 수리
+//   o.lootK = 한 경기(칸)에서 노획할 수 있는 개수, o.sup = 지원 사격을 누가 하나: wait(성한 대기 기체) / dead(부서진 기체) / down(부서졌거나 다리가 부서진 기체, 다리 부서진 기체는 다른 기체가 있으면 안 나감)
+//   상대도 같은 지원 사격 규칙, 상대는 노획 안 하고 게임 AI대로 교체·수리
+const PS = { scrap: 0, got: 0, equip: 0, n: 0, r: 0, t: 0, long: 0, legsOut: 0, legsLong: 0, loot: 0, lootLegs: 0, sup: 0, supDmg: 0, supHit: 0 };
+const mk = r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; if (r.rad3) b.rad3 = r.rad3; return b; };
+const maxOf = x => SIM.makeBot(x.b, 0, 1).max, pct = (x, k) => { const m = maxOf(x), h = x.hp || m; return Math.max(0, h[k] ?? m[k]) / m[k]; };
+const score = x => { const m = maxOf(x), g = ['weapon', 'weapon2'].filter(k => m[k] > 0); return pct(x, 'body') * .5 + pct(x, 'legs') * .2 + g.reduce((a, k) => a + pct(x, k), 0) / (g.length || 1) * .3; };
+const ranged = x => { const m = maxOf(x), h = x.hp || m; return SIM.makeBot(x.b, 0, 1).guns.some(g => g.w.kind !== '근접' && (h[g.part] ?? m[g.part]) > 0); };
+const legsGone = x => x.hp && x.hp.legs <= 0;
+const newTeam = TA => TA.map(r => ({ r: { ...r, weps: [...r.weps] }, b: mk(r), hp: null, dead: false }));
+function fight(my, TB, seed, kit, o) {
+  const en = TB.map(r => ({ r, b: mk(r), hp: r.worn ? { body: mk(r).bodyStat.hp * r.worn } : null, dead: false }));
+  const rep3 = (x, k) => { const m = maxOf(x); if (!x.hp) x.hp = { ...m }; const c = x.hp[k] ?? m[k], lost = m[k] - c; if (lost > 0) x.hp[k] = c + lost * (c <= 0 ? C.repair.broken : C.repair.ratio); };
+  const usable = (T, x) => !x.dead && !(o.sup === 'down' && legsGone(x) && T.some(y => y !== x && !y.dead && !legsGone(y)));
+  const shooter = (T, a) => { const c = T.filter(x => x !== a && ranged(x) && (o.sup === 'wait' ? !x.dead : o.sup === 'dead' ? x.dead : x.dead || legsGone(x))); return c.sort((p, q) => score(q) - score(p))[0]; };
+  const pick = T => T.map((x, k) => [x, k]).filter(([x]) => usable(T, x)).sort((p, q) => score(q[0]) - score(p[0]))[0];
+  let i = pick(my)[1], j = 0, t = 0, r = 0, looted = 0;
+  while (my.some(x => !x.dead) && en.some(x => !x.dead) && r < 15) {
+    const a = my[i], e = en[j], sa = o.sup && shooter(my, a), sb = o.sup && shooter(en, e);
+    DOPT = sa || sb ? { support: { A: sa ? { build: sa.b, hp: sa.hp, name: '지원' } : null, B: sb ? { build: sb.b, hp: sb.hp, name: '상대 지원' } : null } } : null;
+    const legsOut = legsGone(a);
+    const s = duel(a.b, e.b, a.hp, e.hp, seed + r * 31, { A: my.filter(x => !x.dead).length === 1, B: en.filter(x => !x.dead).length === 1 }, kit, MODE); DOPT = null;
+    t += s.time; r++; PS.r++; PS.t += s.time; if (s.time > 85) PS.long++; if (legsOut) { PS.legsOut++; if (s.time > 85) PS.legsLong++; }
+    for (const ev of s.events) if (ev.type === 'support' && ev.who === 'A') { PS.sup++; PS.supDmg += ev.dmg; if (ev.res !== 'miss') PS.supHit++; }
+    a.hp = { ...s.A.hp }; e.hp = { ...s.B.hp }; a.dead = s.A.dead; e.dead = s.B.dead;
+    if (e.dead) { PS.kill = (PS.kill || 0) + 1; if (e.hp.body > 0) PS.bodyLeft = (PS.bodyLeft || 0) + 1; if (s.events.some(v => v.type === 'boomStart' && v.who === 'B')) PS.boomKill = (PS.boomKill || 0) + 1; }
+    if (o.collect && e.dead && !e.r.look) for (const c of SIM.lootParts(e.b, e.hp, !!process.env.SCRAPV)) { const eg = e.r.weps.filter(q => !isSh(q)), gi = GUN_PARTS_I(c.part); if (c.part === 'shield') continue; o.collect.push({ ...c, name: c.part === 'legs' ? e.r.legs : c.part === 'head' ? e.r.head : eg[gi] }); PS.got++; }
+    if (!my.some(x => !x.dead) || !en.some(x => !x.dead)) break;
+    // 노획: 적을 부쉈으면 그 적의 남은 부위 하나를 내 기체(부서진 기체 포함) 같은 부위에, 가장 많이 좋아지는 것. 칸마다 lootK개까지
+    if (looted < (o.lootK || 0) && e.dead && !e.r.look) { let best = null;
+      for (const c of SIM.lootParts(e.b, e.hp)) for (const x of my.filter(x => !x.dead)) { const m = maxOf(x); if (!(m[c.part] > 0)) continue; const gain = (c.hp / c.max - pct(x, c.part)) * (c.part === 'legs' ? 1.3 : c.part === 'head' ? .8 : 1);
+        if (gain > .15 && (!best || gain > best.gain)) best = { gain, c, x }; }
+      if (best) { const { c, x } = best, gi = GUN_PARTS_I(c.part), eg = e.r.weps.filter(n => !isSh(n)), xg = x.r.weps.filter(n => !isSh(n));
+        if (c.part === 'legs') x.r.legs = e.r.legs; else if (c.part === 'head') x.r.head = e.r.head; else if (gi >= 0 && eg[gi] && gi < xg.length) { xg[gi] = eg[gi]; x.r.weps = [...xg, ...x.r.weps.filter(isSh)]; }
+        const old = x.hp || maxOf(x); x.b = mk(x.r); const m2 = maxOf(x); x.hp = { ...m2, ...Object.fromEntries(Object.entries(old).filter(([k]) => k in m2).map(([k, v]) => [k, Math.min(v, m2[k])])) }; x.hp[c.part] = Math.min(m2[c.part], c.hp); (x.loot = x.loot || {})[c.part] = 1; looted++; PS.loot++; if (c.part === 'legs') PS.lootLegs++; } }
+    // 내 정비: 쓰러졌으면(또는 못 쓰게 됐으면) 가장 성한 기체, 바디 35% 아래면 더 성한 기체로 교체, 아니면 (수리 규칙일 때만) 가장 값진 수리
+    const top = pick(my.map(x => x)), cur = my[i];
+    if (!usable(my, cur)) { if (top) i = top[1]; else i = my.findIndex(x => !x.dead); }
+    else if (pct(cur, 'body') < .35 && top && top[1] !== i && score(top[0]) > score(cur) + .15) i = top[1];
+    else if (o.repair || (o.scrap && o.collect && o.collect.length)) { const m = maxOf(cur), h = cur.hp || m, W = { body: 1.5, weapon: 1.1, weapon2: 1.1 }; const fix = Object.keys(m).filter(k => m[k] > 0).map(k => { const c = h[k] ?? m[k]; return { k, g: (m[k] - c) * (c <= 0 ? C.repair.broken : C.repair.ratio) / m[k] * 100 }; }).filter(x => x.g >= 5).sort((p, q) => q.g * (W[q.k] || 1) - p.g * (W[p.k] || 1))[0]; if (fix) { if (o.repair) rep3(cur, fix.k); else { const it = o.collect.sort((p, q) => p.hp - q.hp).pop(); if (!cur.hp) cur.hp = { ...m }; cur.hp[fix.k] = Math.min(m[fix.k], Math.max(0, cur.hp[fix.k] ?? m[fix.k]) + scrapVal(it) * +(process.env.SCRAPK || 1)); PS.scrap++; } } }   // 노획 도시: 예비 칸 부품 하나를 뜯어 수리 1번(가장 낡은 것부터)
+    // 상대 정비(게임 AI): 쓰러졌으면 다음, 바디 35% 아래면 더 성한 기체, 아니면 가장 많이 잃은 부위 수리(보스는 안 함)
+    if (en[j].dead) j = en.findIndex(x => !x.dead); else if (!en[j].r.look) { const m = maxOf(en[j]), h = en[j].hp || m, alt = en.map((x, k) => [x, k]).filter(([x, k]) => !x.dead && k !== j).sort((p, q) => pct(q[0], 'body') - pct(p[0], 'body'))[0];
+      if (h.body / m.body < .35 && alt) j = alt[1]; else if (o.repair) { let bk = null, bl = 0; for (const k in m) { if (!m[k]) continue; const l = (m[k] - (h[k] ?? m[k])) / m[k]; if (l > bl) { bl = l; bk = k; } } if (bk) rep3(en[j], bk); } }
+  }
+  PS.n++; return { win: en.every(x => x.dead) && my.some(x => !x.dead), t }; }
+// PIT=repair|loot|support|both|loot-down… : 체험판 세 판 비교용 이름
+const PITS = { repair: { repair: 1 }, loot: { lootK: 9 }, support: { repair: 1, sup: 'dead' }, both: { lootK: 9, sup: 'dead' }, 'support-down': { repair: 1, sup: 'down' }, 'both-down': { lootK: 9, sup: 'down' }, 'support-wait': { repair: 1, sup: 'wait' } };
+// 도시 한 곳(윤호 12-23 16:09~16:10): 전투 9칸 + 정비소. 정비소에서 전부 수리, 노획 부품 중 멀쩡한 것은 전리품(조합 재료). 노획품은 예비 칸에 모아 두고 칸 사이에 원할 때 닮(보스전에 몰아 써도 됨)
+//   CITY=now: 지금 규칙(경기 안 수리, 칸 사이 잃은 내구 70% 회복·완파 40%로 복귀, 부산 명세)
+//   CITY=loot: 경기 안·칸 사이 수리 없음. 부순 적의 바디 말고 남은 부위가 모두 예비 칸으로(BAG=예비 칸 크기, 0=무제한). USE=now 칸마다 바로 닮 / boss 보스 직전에만 닮. SHOP=정비소가 몇 번째 칸인가(0=없음). SUP=dead|down 지원 사격
+//   지면 그 칸부터, 3대 모두 고친 상태(부산 명세 5장 추천). 예비 칸은 그대로
+if (process.env.CW) for (const kv of process.env.CW.split(',')) { const [st, w] = kv.split(':'); ENEMY[st].forEach(r => { r.worn = +w; }); }   // 도시 칸 상대 낡음 바꿔 보기 CW='판1:.8,판2:.6'
+const CITYF = (process.env.CITYF || '판1,판1,판1,판1,판2,판2,판2,판2,판3').split(',');
+const SLOTK = c => c.part === 'legs' || c.part === 'head' ? c.part : c.part === 'shield' ? 'shield' : 'gun';
+function equipBag(my, bag, o) {   // 예비 칸 부품을 가장 많이 좋아지는 자리에 닮(15%p 넘게 좋아질 때만). 떼어 낸 부품은 버림
+  for (let guard = 0; guard < 12; guard++) { let best = null;
+    bag.forEach((c, bi) => { if (!(c.hp > 0)) return; for (const x of my) { if (x.dead) continue; const m = maxOf(x), slots = SLOTK(c) === 'gun' ? GUN_PARTS_ALL.filter(k => m[k] > 0 && (x.r.weps.filter(n => !isSh(n))[GUN_PARTS_I(k)] ? 1 : 0)) : [c.part].filter(k => m[k] > 0);
+      for (const k of slots) { const g = (c.hp / c.max - pct(x, k)) * (k === 'legs' ? 1.3 : k === 'head' ? .8 : 1); if (g > .15 && (!best || g > best.g)) best = { g, bi, x, k }; } } });
+    if (!best) return; const c = bag.splice(best.bi, 1)[0], x = best.x, k = best.k, gi = GUN_PARTS_I(k), xg = x.r.weps.filter(n => !isSh(n));
+    if (k === 'legs') x.r.legs = c.name; else if (k === 'head') x.r.head = c.name; else if (gi >= 0) { xg[gi] = c.name; x.r.weps = [...xg, ...x.r.weps.filter(isSh)]; }
+    const old = x.hp || maxOf(x); x.b = mk(x.r); const m2 = maxOf(x); x.hp = { ...m2, ...Object.fromEntries(Object.entries(old).filter(([q]) => q in m2).map(([q, v]) => [q, Math.min(v, m2[q])])) }; x.hp[k] = Math.min(m2[k], c.hp); (x.loot = x.loot || {})[k] = 1; PS.equip++; } }
+const SCR = +(process.env.SCRAPR || C.repair.ratio), SCRB = +(process.env.SCRAPB || C.repair.broken);   // 뜯어 수리 한 번의 회복(기본 = 지금 수리 40%·완파 20%)
+const scrapVal = it => Math.max(it.hp, it.max * +(process.env.SCRAPV || 0));   // 뜯은 부품 하나의 수리량: 남은 내구, SCRAPV면 부서졌어도 최대 내구 × SCRAPV
+function scrapFix(my, bag) {   // 칸 사이: 예비 칸 부품을 뜯어 수리. SCRAP=hp(기본): 뜯은 부품의 남은 내구 × SCRAPK 만큼 가장 급한 곳(바디 먼저)을 채움 / SCRAP=act: 지금 수리 1번(40%·완파 20%)
+  const HP = process.env.SCRAP !== 'act', K = +(process.env.SCRAPK || 1);
+  while (bag.length) { let best = null; for (const x of my) { const m = maxOf(x), h = x.hp || m, W = { body: 1.5, weapon: 1.1, weapon2: 1.1 };
+      for (const k of Object.keys(m)) { if (!(m[k] > 0)) continue; const c = Math.max(0, h[k] ?? m[k]), g = (m[k] - c) / m[k] * 100 * (W[k] || 1) * (x.dead && k === 'body' ? 2 : 1); if (g >= 10 && (!best || g > best.g)) best = { g, x, k }; } }
+    if (!best) return; const { x, k } = best, m = maxOf(x); if (!x.hp) x.hp = { ...m }; const c = Math.max(0, x.hp[k] ?? m[k]);
+    bag.sort((p, q) => HP ? p.hp - q.hp : q.hp / q.max - p.hp / p.max); const it = HP ? bag.pop() : bag.pop();
+    x.hp[k] = HP ? Math.min(m[k], c + scrapVal(it) * K) : c + (m[k] - c) * (c <= 0 ? SCRB : SCR); if (x.dead && k === 'body' && x.hp.body > 0) x.dead = false; PS.scrap++; } }
+const GUN_PARTS_ALL = ['weapon', 'weapon2', 'weapon3', 'weapon4'];
+function city(TA, seed, o) { let my = newTeam(TA), bag = [], loss = 0, fights = 0, spoilShop = 0, k = 0, n = 0, got = 0, lostBag = 0, bossBag = 0;
+  const heal = (x, r, rd) => { const m = maxOf(x); if (x.dead) { x.dead = false; x.hp = Object.fromEntries(Object.keys(m).map(q => [q, m[q] * rd])); } else if (x.hp) for (const q in m) { const c = Math.max(0, x.hp[q] ?? m[q]); x.hp[q] = c + (m[q] - c) * r; } };
+  const take = () => { let c = 0; for (const x of my) if (x.loot) { for (const q in x.loot) if ((x.hp ? x.hp[q] : 1) > 0) c++; x.loot = null; } return c; };   // 달고 있는 노획 부품 중 내구가 남은 것
+  const fixAll = () => my.forEach(x => { x.dead = false; x.hp = null; });
+  let shopped = 0;
+  while (k < CITYF.length && loss < 40) { n++;
+    if (o.city === 'loot' && o.shops.includes(k + 1) && shopped !== k + 1) { shopped = k + 1; spoilShop += take(); if (o.use !== 'boss') { spoilShop += bag.filter(c => c.hp > 0).length; bag = []; } fixAll(); }   // 바로 쓰는 쪽은 남은 노획품을 전리품으로, 몰아 쓰는 쪽은 예비 칸에 그대로   // 정비소: 전부 수리, 노획품은 전리품으로
+    if (o.city === 'loot' && o.use !== 'never' && (o.use === 'now' || k === CITYF.length - 1)) { if (k === CITYF.length - 1) bossBag = bossBag || bag.length + 1e-9; equipBag(my, bag, o); if (o.scrap) scrapFix(my, bag); }
+    const tok = CITYF[k].match(/^(판\d)(?:x(\d))?(?:@([\d.]+))?$/), st = tok[1], T = ENEMY[st].slice(0, +(tok[2] || 3)).map(r => tok[3] ? { ...r, worn: +tok[3] } : r), kit = KITS[st];   // 칸 표기: 판1x2@.5 = 판1 상대 앞 2대, 낡음 50%
+    const m = fight(my, T, seed + n * 101, kit, o.city === 'loot' ? { sup: o.sup, collect: bag, scrap: o.scrap && o.use === 'now' } : { repair: 1 }); fights++;
+    if (o.city === 'loot' && o.bag > 0 && bag.length > o.bag) { bag.sort((p, q) => q.hp / q.max - p.hp / p.max); lostBag += bag.length - o.bag; bag.length = o.bag; }
+    if (process.env.CDBG) console.error(`칸${k + 1} ${CITYF[k]} ${m.win ? '승' : '패'} 예비${bag.length} ` + my.map(x => x.dead ? '파괴' : ['body', 'legs', 'weapon', 'weapon2'].map(q => Math.round(pct(x, q) * 100)).join('/')).join(' | '));
+    if (m.win) { k++; if (o.city === 'now') my.forEach(x => heal(x, .7, .4)); }
+    else { loss++; fixAll(); if (process.env.STOP1) break; }   // STOP1=1: 처음 지면 끝(안 지고 끝낼 확률만 잴 때 빠름)   // 진 칸부터, 모두 고친 상태(달고 있던 노획 부품은 그대로)
+  }
+  const end = o.city === 'loot' ? take() + bag.filter(c => c.hp > 0).length : 0;
+  return { done: k >= CITYF.length, loss, fights, spoil: spoilShop + end, spoilShop, shopped: !!shopped, boss: fights >= CITYF.length || k >= CITYF.length - 1, bossBag: Math.round(bossBag) }; }
+const series = (TA, TB, seed, kit, pit) => fight(newTeam(TA), TB, seed, kit, PITS[pit]);
+const GUN_PARTS_I = k => ['weapon', 'weapon2', 'weapon3', 'weapon4'].indexOf(k);
+function runFights(TEAMS) {   // FIGHT=판1x2@.5,판2@.6 : 온전한 팀으로 그 칸 한 경기만 N번(지원 사격 SUP, 수리 있음)
+  for (const tn of (process.env.ONLY || '추천').split(',')) { const key = Object.keys(TEAMS).find(k => k.includes(tn)), out = [];
+    for (const f of process.env.FIGHT.split(',')) { const tok = f.match(/^(판\d)(?:x(\d))?(?:@([\d.]+))?$/), T = ENEMY[tok[1]].slice(0, +(tok[2] || 3)).map(r => tok[3] ? { ...r, worn: +tok[3] } : r); let w = 0, lost = 0;
+      for (let q = 0; q < N; q++) { const my = newTeam(TEAMS[key]), m = fight(my, T, q * 7919 + 5, KITS[tok[1]], process.env.CITY === 'loot' ? { sup: 'dead' } : { repair: 1 }); w += m.win; lost += my.reduce((a, x) => a + (x.dead ? 1 : 1 - pct(x, 'body')), 0) / 3; }
+      out.push(`${f} ${Math.round(w / N * 100)}%·바디 잃음 ${Math.round(lost / N * 100)}%`); }
+    console.log(key, out.join(' | ')); } process.exit(0); }
+function runCity(TEAMS) { const o = { city: process.env.CITY, shop: process.env.SHOP || '6', shops: (process.env.SHOP || '6').split(',').map(Number), lootK: +(process.env.LOOTK ?? 1), sup: process.env.SUP || 'dead', use: process.env.USE || 'now', scrap: process.env.SCRAP !== '0' && process.env.SCRAP !== 'no', bag: +(process.env.BAG || 0) }, rows = [];
+  for (const tn of (process.env.ONLY || '추천').split(',')) { const key = Object.keys(TEAMS).find(k => k.includes(tn)); let done = 0, clean = 0, loss = 0, fights = 0, spoil = 0, shopS = 0, bb = 0, nb = 0, ns = 0, sd = 0; const t0 = PS.t;
+    for (let q = 0; q < N; q++) { const c = city(TEAMS[key], q * 7919 + 5, o); done += c.done; clean += c.loss === 0; loss += c.loss; fights += c.fights; spoil += c.spoil; shopS += c.spoilShop; bb += c.bossBag; nb += c.boss; ns += c.shopped; if (c.done) sd += c.spoil; }
+    rows.push({ 팀: key, 규칙: o.city === 'now' ? '지금(70%)' : `노획(${o.use === 'now' ? '바로' : '보스에 몰아'}${o.bag ? '·예비' + o.bag : ''})·지원${o.sup}·정비소${o.shop || '없음'}`, '보스까지 감%': Math.round(nb / N * 100), '안 지고 끝냄%': Math.round(clean / N * 100), '평균 진 횟수': +(loss / N).toFixed(1), '경기 수': +(fights / N).toFixed(1), '전투 분': +((PS.t - t0) / N / 60).toFixed(0), '전리품(정비소, 간 판)': +(shopS / Math.max(1, ns)).toFixed(1), '전리품(끝낸 판)': clean ? +(sd / clean).toFixed(1) : '-', '보스 앞 예비 칸': +(bb / N).toFixed(1) }); }
+  console.table(rows); console.log(`라운드 ${PS.r}, 85초 넘음 ${PS.long}(${(PS.long / PS.r * 100).toFixed(1)}%), 다리 부서진 채 나감 ${PS.legsOut}(85초 넘음 ${PS.legsLong}), 적 격파 ${PS.kill || 0}(바디 남음 ${PS.bodyLeft || 0}, 자폭 ${PS.boomKill || 0}) · 주운 부품 ${PS.got}·단 것 ${PS.equip}·뜯어 수리 ${PS.scrap}, 지원 사격 ${PS.sup}발·맞음 ${PS.supHit}·피해 ${PS.supDmg}`); process.exit(0); }
 const team = rs => rs.map(r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; if (r.rad3) b.rad3 = r.rad3; return b; });
 const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${l.over ? ` 과적 -${Math.round(l.spdCut * 100)}%` : ''}`; };
 console.log(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
-if (WHAT !== 'duel') { const rows = [], TEAMS = { 추천: REC, '이족 셋(기관포2)': [0, 0, 0].map(() => BUILDS['이족 기관포2']), '4족 셋(포+기관포+방패)': [0, 0, 0].map(() => BUILDS['4족 포+기관포+방패']), '캐터 셋(포2+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+방패']), '캐터 셋(포2+기관포+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+기관포+방패']), '이족 기관포2 혼자': [BUILDS['이족 기관포2']], '캐터 포+기관포 혼자': [BUILDS['캐터 포+기관포']], '4족 포+기관포 혼자': [BUILDS['4족 포+기관포']], '이족 철퇴2 셋': [0, 0, 0].map(() => R_(LB, HA, '공성 철퇴', '공성 철퇴')), '넷 캐터 포+기관포2+방패 셋': [0, 0, 0].map(() => R_(LT, HL, SC, SM, SM, SH)), '넷 4족 포+기관포+미사일+방패 셋': [0, 0, 0].map(() => R_(LQ, HL, SC, SM, SR, SH)), '넷 섞음(이족 기관포2+방패·캐터 포2+기관포+방패·4족 포+기관포+방패)': [R_(LB, HA, SM, SM, SH), R_(LT, HL, SC, SC, SM, SH), R_(LQ, HL, SC, SM, SH)], '이족 철퇴+분사포 셋': [0, 0, 0].map(() => R_(LB, HA, '공성 철퇴', '부식 분사포')) };
-  for (const tn in TEAMS) { if (process.env.ONLY && !process.env.ONLY.split(',').some(o => tn.includes(o))) continue; const row = { 팀: tn, 하중: TEAMS[tn].map(ld).join(' · ') }; for (const e in ENEMY) { if (process.env.STAGES && !process.env.STAGES.split(',').includes(e)) continue; let w = 0, t = 0; for (let k = 0; k < N; k++) { const m = match(team(TEAMS[tn]), team(ENEMY[e]), k * 7919 + 5, KITS[e]); w += m.win; t += m.t; } row[e] = Math.round(w / N * 100); row[e + ' 초'] = Math.round(t / N); } rows.push(row); }
+if (WHAT !== 'duel') { const rows = [], TEAMS = { 추천: REC, '포만(옛 추천)': [R_(LB, HA, SM, SM), R_(LT, HA, SC, SM), WIDE ? R_(LQ, HL, SC, SM) : R_(LB, HL, SC, SM)], '분사기 셋(포+분사기)': [0, 0, 0].map(() => R_(LT, HA, SC, VP)), '이족 셋(기관포2)': [0, 0, 0].map(() => BUILDS['이족 기관포2']), '4족 셋(포+기관포+방패)': [0, 0, 0].map(() => BUILDS['4족 포+기관포+방패']), '캐터 셋(포2+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+방패']), '캐터 셋(포2+기관포+방패)': [0, 0, 0].map(() => BUILDS['캐터 포2+기관포+방패']), '이족 기관포2 혼자': [BUILDS['이족 기관포2']], '캐터 포+기관포 혼자': [BUILDS['캐터 포+기관포']], '4족 포+기관포 혼자': [BUILDS['4족 포+기관포']], '이족 철퇴2 셋': [0, 0, 0].map(() => R_(LB, HA, '공성 철퇴', '공성 철퇴')), '넷 캐터 포+기관포2+방패 셋': [0, 0, 0].map(() => R_(LT, HL, SC, SM, SM, SH)), '넷 4족 포+기관포+미사일+방패 셋': [0, 0, 0].map(() => R_(LQ, HL, SC, SM, SR, SH)), '넷 섞음(이족 기관포2+방패·캐터 포2+기관포+방패·4족 포+기관포+방패)': [R_(LB, HA, SM, SM, SH), R_(LT, HL, SC, SC, SM, SH), R_(LQ, HL, SC, SM, SH)], '이족 철퇴+분사포 셋': [0, 0, 0].map(() => R_(LB, HA, '공성 철퇴', '바이퍼 화학 분사기')) }; if (process.env.FIGHT) runFights(TEAMS); if (process.env.CITY) runCity(TEAMS);
+  for (const tn in TEAMS) { if (process.env.ONLY && !process.env.ONLY.split(',').some(o => tn.includes(o))) continue; const row = { 팀: tn, 하중: TEAMS[tn].map(ld).join(' · ') }; for (const e in ENEMY) { if (process.env.STAGES && !process.env.STAGES.split(',').includes(e)) continue; let w = 0, t = 0; for (let k = 0; k < N; k++) { const m = process.env.PIT ? series(TEAMS[tn], ENEMY[e], k * 7919 + 5, KITS[e], process.env.PIT) : match(team(TEAMS[tn]), team(ENEMY[e]), k * 7919 + 5, KITS[e]); w += m.win; t += m.t; } row[e] = Math.round(w / N * 100); row[e + ' 초'] = Math.round(t / N); } rows.push(row); }
+  if (process.env.PIT) console.log(`정비 ${process.env.PIT}: 라운드 ${PS.r}개(경기당 ${(PS.r / PS.n).toFixed(1)}), 라운드 평균 ${(PS.t / PS.r).toFixed(0)}초, 85초 넘은 라운드 ${PS.long}(${(PS.long / PS.r * 100).toFixed(1)}%), 다리 부서진 채 나간 라운드 ${PS.legsOut}(그중 85초 넘음 ${PS.legsLong}), 노획 ${PS.loot}번(다리 ${PS.lootLegs}), 지원 사격 ${PS.sup}발·피해 ${PS.supDmg}`);
   console.log('판1~3 승률(%) · 경기 시간(초)'); console.table(rows); console.log(`내 쪽 약점 원: 1대1 대결 하나에 ${(RING.n / RING.duel).toFixed(2)}개(분당 ${(RING.n / RING.t * 60).toFixed(2)}개), 그중 무기 원 ${Math.round(RING.w / Math.max(1, RING.n) * 100)}%`); STALL.sort((x, y) => x - y); console.log(`아무도 안 다친 가장 긴 시간: 1대1 대결 중앙값 ${STALL[STALL.length >> 1].toFixed(1)}초, 90% ${STALL[Math.floor(STALL.length * .9)].toFixed(1)}초, 최대 ${STALL[STALL.length - 1].toFixed(1)}초, 25초 넘은 대결 ${STALL.filter(x => x > 25).length}/${STALL.length}`); FIRST.sort((x, y) => x - y); console.log(`첫 사격까지(1대1 대결 시작부터): 중앙값 ${FIRST[FIRST.length >> 1].toFixed(1)}초, 90% ${FIRST[Math.floor(FIRST.length * .9)].toFixed(1)}초 · 시간 다 채운 대결 ${SPOT.cap || 0}/${FIRST.length} · 식별: 내가 먼저 ${SPOT.a}/${SPOT.n}, 동시 ${SPOT.same}/${SPOT.n}`); }
 if (WHAT !== 'stage') { const K = Object.keys(BUILDS), bl = Object.fromEntries(K.map(k => [k, buildOf(BUILDS[k])])), W = {}, T = {}, H = {}; K.forEach(k => { W[k] = 0; T[k] = 0; });
   const M = Math.max(2, Math.round(N / 5));   // 짝마다 판 수(좌우 바꿔 번갈아)
