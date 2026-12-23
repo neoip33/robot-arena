@@ -40,7 +40,7 @@ const C = {
   },
   head: { wt: 5, hp: 60, armor: 15 },
   // 2026-12-20 config/rules.json(밸런스.하체·바디·무기, 탄창, 관통, 상성)에 맞춤. 거리·속도(m, m/초)는 이 2D 경기장 단위라 그대로 둠. 장갑·관통 mm는 3성 기준
-  weaponArmor: { 원거리: 5, 한손: 30, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정)
+  weaponArmor: { 원거리: 5, 한손: 60, 양손: 80 },   // 원거리 무기는 5mm 고정, 근접은 예외(윤호 확정). 한손 30→60: 통쇠 머리라 닿기 전에 부서지지 않게(윤호 2026-12-23, TRIAL-v0 34장)
   weapons: {
     말벌: { name: '말벌', kind: '소구경', wt: 15, hp: 80, dmg: 12, rof: 3, mag: 45, reload: 3, pen: [96, 48], range: 24, speed: 40, acc: .85, pref: 8 },
     대포: { name: '천둥포', kind: '대구경', wt: 50, hp: 80, dmg: 61, rof: .59, mag: 4, reload: 6, pen: [218, 218], range: 60, speed: 120, acc: .8, pref: 30 },
@@ -76,14 +76,14 @@ const C = {
   // 한 발 = 소구경 1초 점사 6발(0.17초 간격), 대구경 1발. max = 1대1마다 다시 차는 발수, cool = 쏜 뒤 기다리는 초
   aim: {
     ammo: { ap: { name: '철갑·경심', max: 3, cool: 5, desc: '두꺼운 정면 장갑을 뚫음. 기관포 경심은 가까울수록 강함' },
-      he: { name: '고폭', max: 2, cool: 8, desc: '얇은 무기·다리를 폭압으로 떼어 냄. 두꺼운 장갑엔 안 들음' },
+      he: { name: '고폭', max: 2, cool: 8, desc: '얇은 무기·다리를 폭압으로 떼어 냄. 두꺼운 장갑도 못 뚫지만 폭압으로 겉을 부숨(피해 30%)' },
       emp: { name: '전도 연무', max: 1, cool: 12, desc: '전기가 통하는 안개로 어디에 맞아도 관제 모듈을 바로 마비(4초). 화학 무기 전용' },
       acid: { name: '부식액', max: 2, cool: 6, desc: '맞은 부위 장갑을 120mm 깎음(경기 끝까지). 다음 철갑이 뚫리게. 화학 무기 전용' },
       fire: { name: '소이액', max: 2, cool: 8, desc: '10초 불붙여 발사 -20%, 재장전 1.3배 느림, 바디 초당 2%. 화학 무기 전용' },
       slow: { name: '점착액', max: 2, cool: 8, desc: '다리에 엉겨 붙어 8초 동안 다리 부서진 것처럼 끌며 걸음(속도 35%), 대시·회피 못 함. 화학 무기 전용' } },
     order: ['ap', 'he', 'acid', 'fire', 'emp', 'slow'],   // 윤호 2026-12-23 16:48 "특수탄은 약점에서 쏠 수 없게, 쓰고 싶으면 무기 칸에 하나라도 넣어라": 포(소구경·대구경·미사일)는 철갑·고폭, 화학 무기는 부식·소이·전도 연무·점착 네 가지(aimGunFor)
-    phys: { chem: { acid: { mm: 120, dmg: 1 }, fire: { burn: 10, dmg: 1 }, emp: { stun: 1, dmg: .6, off: 1 }, slow: { dur: 8, dmg: .6, spd: .35 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2, fail: .1 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
-      big: { ap: { near: 166, far: 118, dmg: 3, fail: .05 }, he: { pen: 18, dmg: 3.4, fail: .1, splash: .35 }, emp: { stun: 1, dmg: .2, off: .25 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
+    phys: { chem: { acid: { mm: 120, dmg: 1 }, fire: { burn: 10, dmg: 1 }, emp: { stun: 1, dmg: .6, off: 1 }, slow: { dur: 8, dmg: .6, spd: .35 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2.6, fail: .3 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
+      big: { ap: { near: 166, far: 118, dmg: 3, fail: .05 }, he: { pen: 18, dmg: 4.5, fail: .3, splash: .5 }, emp: { stun: 1, dmg: .2, off: .25 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
     smash: { t: 3.2, dmg: 1 },
     boss: { p: { 1: .15, 3: .3, 5: .45 }, cool: 6, guard: { cut: .25 }, shift: { at: .5, by: .35 }, k: { 이족: ['dodge', 'shift', 'guard'], 다른: ['guard', 'shift'] } }, burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 10, burnReload: 1.3,   // 마지막 기체의 대응(윤호 2026-12-22 "약점 공격을 무력화·다른 리듬으로 카운터·회피, 마지막 1대가 그 역할"): 원이 뜰 때 판단 단계별 확률 p로 하나를 골라 바로 알림(bossRead). guard=맞아도 피해 ×cut·치명 없음(근접 무기로 치면 깨지고 경직), shift=고리가 반쯤 줄었을 때 by초 늦춰짐, dodge=PERFECT가 아니면 옆으로 대시해 빗나감(이족만)
     target: { crit: { p: .2, lead: .5, win: .6, dmg: 1.8 }, weaponTell: .3, first: 2, gap: 12, every: [5, 7], lead: .65, win: .13, keep: 1.2, open: 2 },   // 타겟: 링이 겹치는 때(act)까지 lead초, ±win이면 PERFECT(빗나감·회피 없음), act+keep까지 받고 keep만큼 더 떠 있음. gap = 앞 원이 뜬 뒤 다음 원까지 최소 초(2026-12-23 불릿 타임: 떠 있는 시간 2.4→3.6초, 대신 덜 자주)
