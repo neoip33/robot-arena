@@ -63,7 +63,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -451,12 +451,27 @@ async function aimFlow(page, errs, tag) {
     const z = RA.SIM.create(b.M.my[0].build, b.M.en[0].build, undefined, { map: b.mapKey }); for (const w of ['A', 'B']) { S[w].x = z[w].x; S[w].y = z[w].y; }   // 등장 장면은 늘 출발 자리에서 나오므로 그 자리에서 잼(싸우던 자리에서 재면 판마다 달라짐)
     b.Q = [{ k: 'entry', w: 'B', sit: 'round_start' }, { k: 'round' }]; b.cine = go({ k: 'entry', w: 'A', sit: 'round_start' });
     const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
-    if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss/.test(seen.B.board)) return '적 콘티가 안 나옴';
+    if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss|spot/.test(seen.B.board)) return '적 콘티가 안 나옴';
     for (const w of ['A', 'B']) if (seen[w].score < 7) return `${w} 카메라 앞이 막힘(${seen[w].score})`;
     const back = await wait(() => gone() || b.cine || !document.getElementById('entry3') && Math.abs(b.cam.fov - b.fov0) < .1 && ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; }));
     return back ? '' : '끝난 뒤 두 기체가 한 화면에 안 들어오거나 화각·이름표가 안 돌아옴';
   });
   if (en) errs.push('등장 장면: ' + en);
+  // 레이더 포착(spot-cut.js, 2탄): 찾기 전에는 적이 안 보이고, 신호가 오면 알림과 짧은 컷이 나온 뒤 적이 보이며 전투로 돌아와야 함
+  const sp = await page.evaluate(async () => {
+    const b = RA.B3, S = b.S; if (!window.S2) return ''; if (!window.SPOT3) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead || (b.R.B.hk || 1) > SPOT3.CFG.tall) return '';
+    const wait = (f, ms = 30000) => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > ms) { clearInterval(h); r(f()); } }, 30); }), gone = () => b !== RA.B3 || S !== b.S || S.over;
+    if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
+    const late = SPOT3.CFG.late, shown = () => b.R.B.mirror.visible; S.A.spot = false; SPOT3.CFG.late = 1e9;
+    try {
+      if (!SPOT3.plan(b, S, [])) return '포착 차례를 안 맡음'; if (!await wait(() => gone() || !shown() && SPOT3.state().mark)) return '찾기 전인데 적이 보이거나 미확인 표시가 없음'; if (gone()) return '';
+      S.A.spot = true; S.events.push({ t: S.time, type: 'spot', who: 'A', foe: 'B', first: true, by: 'radar', lead: .8 });
+      if (!await wait(() => gone() || b.cine && b.cine.board === 'spot' && SPOT3.state().last === 'lead')) return '선제 신호에 알림·컷이 안 나옴'; if (gone()) return '';
+      const len = b.cine.dur; if (len > 1.2) return '포착 컷이 너무 김 ' + len;
+      return await wait(() => gone() || !b.cine && shown() && !SPOT3.state().mark && !document.getElementById('entry3')) ? '' : '포착 컷 뒤 적이 안 보이거나 전투로 안 돌아옴';
+    } finally { SPOT3.CFG.late = late; }
+  });
+  if (sp) errs.push('레이더 포착: ' + sp);
 }
 
 async function garageSockets(page, errs) {
