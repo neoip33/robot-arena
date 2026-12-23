@@ -258,6 +258,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   function finish(b) { unlabel(); if (!st) return; if (st.R.teamRing) st.R.teamRing.visible = true; xray(st.R, true); for (const g of st.hid) g.visible = true; if (st.board === 'titan') hush(1); if (F) { for (const o of [...F.glow, ...F.eye, ...F.mk, F.wave, F.halo, F.bolt]) o.visible = false; if (F.pass) F.pass.enabled = false; } if (st.css) { const cv = document.getElementById('b3cv'); if (cv) cv.style.filter = ''; } st = null; }
 
   window.ENTRY3 = {
+    prep: b => { ready(b); },   // 출격 전 준비: 등장 첫 장에서 재질을 새로 만들지 않게
     CFG, BOARDS,
     bind(k) { kit = k; },
     /* cineTick3의 entry 차례. c 장면, dt 흐른 시간, o:{b,R,x,z,side,K,once} → 카메라 자리 */

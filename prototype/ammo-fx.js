@@ -194,6 +194,7 @@ for (let i = 0; i < n; i++) {   // 몸을 휘감는 번개: 맞은 자리에서 
   }
   window.AMMO3 = { CFG, arrive,
     init(k) { kit = k },
+    warm(R) { robot(R) },   // 맞기 전에 자국용 재질을 미리 입혀 둠
     /* 전투 계산의 ammoFx 이벤트를 그대로 넘기면 됨. 화면 속 탄이 닿는 시간(약 0.06초)만큼 늦게 그림 */
     hit(e) { if (kit) later.push({ t: .06, f: () => draw(e) }) },
     tick(dt) { if (kit) tick(dt) },
