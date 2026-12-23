@@ -1,0 +1,19 @@
+/* 체험판 3탄 화면 글자(2026-12-24 점검): PC에서 11px이던 글을 12~13px로, 흐린 글을 읽히는 밝기로. 2탄은 그대로.
+   다른 화면 파일이 나중에 끼워 넣는 규칙보다 앞서도록 html.s3을 앞에 붙임 */
+html.s3 body.slice .g-bot #gEn button:disabled{opacity:1;color:#8ea2b5;border-color:#24384b}
+html.s3 body.slice .g-bot #gEn button:disabled b{color:#a9bccd}
+html.s3 #b3d.slice .bot h3{flex-wrap:wrap;gap:0 8px}
+html.s3 #b3d.slice .bot h3 small{overflow:visible;text-overflow:clip;white-space:normal;color:#a9bccd}
+@media (min-width:901px){
+  html.s3 .g-top .tabs .m,html.s3 .g-top .tabs small,html.s3 .g-stats small,html.s3 .g-ptabs small,html.s3 .g-pc h4 em,html.s3 .g-pc .ty,html.s3 .g-pc .bg,html.s3 .g-pc .tag,html.s3 .g-pc .pc,html.s3 .g-pc .why,html.s3 .g-card small,html.s3 #gCap,html.s3 #gCo div,html.s3 #gCo em,html.s3 #gHelp small,html.s3 .rs .ty,html.s3 .rs .fx span,html.s3 #b3pit button small{font-size:12px}
+  html.s3 .g-pc .ty,html.s3 .g-top .tabs .m,html.s3 #gCo div,html.s3 .g-stats small{color:#9db1c3}
+  html.s3 .g-pc .r,html.s3 .g-pc .r b{font-size:13px}
+  html.s3 body.slice .g-bot #gEn button{font-size:12px}
+  html.s3 #b3d.slice .bot .side{width:286px}
+  html.s3 #b3d.slice .bot h3 small,html.s3 #b3d.slice .bot .st,html.s3 #b3d.slice .sb{font-size:12.5px}
+  html.s3 #gTitle .ver{font-size:12px}
+}
+/* 폰 가로 관제 모듈 칸: 옆으로 더 있다는 것이 보이게 끝을 흐림 */
+html.s3 body.land .g-equip{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+/* 폰 가로 등장 장면: 정비감독 대사(56~112px)와 레이더 판이 겹치지 않게 아래로 */
+@media (max-height:500px) and (orientation:landscape){html.s3 #spot3{top:122px}}
