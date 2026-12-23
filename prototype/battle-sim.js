@@ -224,13 +224,16 @@ function turnTo(h, goal, maxStep) { const d = wrap(goal - h); return h + Math.ma
 function sideOf(b, a, part) { const h = part === 'legs' ? b.hL : b.hT, rel = Math.abs(wrap(angTo(b, a) - h)) * 180 / Math.PI;
   return rel <= C.side.정면.deg ? '정면' : rel <= C.side.측면.deg ? '측면' : '후면'; }
 const overIt = (a, b, c) => { const h = Math.max(a.b && a.b.tall || 0, b.b && b.b.tall || 0); return h > 0 && (c.tall || 9) < h * .6; };   // 키 큰 기체는 자기 키의 0.6배보다 낮은 건물 위로 쏘고 맞음
+const SLAB = [0, 0];
+function slab(o, dd, lo, hi, t0, t1) {   // 한 축 슬랩: 선분 구간 [t0, t1]과 겹치면 [새 t0, 새 t1], 아니면 null(배열을 새로 만들지 않아 가비지 없음, 최적화 2026-12-23)
+  if (Math.abs(dd) < 1e-9) { if (o < lo || o > hi) return null; SLAB[0] = t0; SLAB[1] = t1; return SLAB; }
+  let u0 = (lo - o) / dd, u1 = (hi - o) / dd; if (u0 > u1) { const q = u0; u0 = u1; u1 = q; }
+  const n0 = t0 > u0 ? t0 : u0, n1 = t1 < u1 ? t1 : u1; if (n0 > n1) return null; SLAB[0] = n0; SLAB[1] = n1; return SLAB; }
 function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그 엄폐물
   const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
   for (const c of S.covers) { if (c.hp <= 0 || overIt(a, b, c)) continue;
     if (c.w) {   // 상자: 선분이 [.15, .92] 구간에서 상자를 지나는지(슬랩 방식)
-      let t0 = .15, t1 = .92; for (const [o, dd, lo, hi] of [[a.x, dx, c.x - c.w / 2, c.x + c.w / 2], [a.y, dy, c.y - c.d / 2, c.y + c.d / 2]]) {
-        if (Math.abs(dd) < 1e-9) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let u0 = (lo - o) / dd, u1 = (hi - o) / dd; if (u0 > u1) [u0, u1] = [u1, u0]; t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); }
-      if (t0 <= t1) return c; continue; }
+      const st = slab(a.x, dx, c.x - c.w / 2, c.x + c.w / 2, .15, .92); if (st === null) continue; if (slab(a.y, dy, c.y - c.d / 2, c.y + c.d / 2, st[0], st[1]) !== null) return c; continue; }
     const t = ((c.x - a.x) * dx + (c.y - a.y) * dy) / L2; if (t < .15 || t > .92) continue;
     const px = a.x + dx * t - c.x, py = a.y + dy * t - c.y; if (px * px + py * py < c.r * c.r) return c; }
   // 도시: 건물 바로 옆(1.5m 안)에 붙어 선 로봇은 쏘는 쪽에 건물이 있으면 건물이 먼저 맞음(뒷줄 건물은 경기 구역 끝이라 뒤로 숨을 자리가 없음)
