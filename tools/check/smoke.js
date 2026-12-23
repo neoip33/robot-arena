@@ -39,7 +39,10 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
+  { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
+  { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -63,7 +66,11 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/(maps|models\/std)\//, ['assembly-3d']],
+  [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map']],
+  [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
+  [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
+  [/^prototype\/models\/std\//, ['assembly-3d', 'world-map']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -77,6 +84,16 @@ const VIEWS = [{ tag: 'pc', width: 1280, height: 720 }, { tag: 'phone', width: 3
 // 404 같은 "Failed to load resource" 콘솔 줄은 주소가 안 나와서 빼고, 아래 '파일 없음' 검사가 주소와 함께 잡는다
 const IGNORE = [/Failed to load resource: the server responded with a status of 404/, /fonts\.googleapis|fonts\.gstatic/i, /net::ERR_(FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TUNNEL_CONNECTION_FAILED|PROXY|BLOCKED|CONNECTION_REFUSED)/i, /favicon/i, /GPU stall|GL Driver Message|WebGL.*performance/i, /AudioContext was not allowed/i];
 const ignorable = s => IGNORE.some(r => r.test(s));
+
+// 월드맵: 서울만 투입할 수 있고, 잠긴 도시는 막혀 있고, 서울을 되찾으면 부산이 다음 작전지가 되는지
+async function worldMap(page, errs) {
+  await page.evaluate(async () => { await __worldMap.ready; await __worldMap.models; });
+  const see = () => page.evaluate(() => ({ h: document.querySelector('.wm-pn h2').textContent, off: document.querySelector('.wm-go').disabled, go: document.querySelector('.wm-go').textContent, v: __worldMap.view, s: ['seoul', 'busan', 'murmansk', 'bergen', 'dome', 'tokyo'].map(__worldMap.stateOf).join() }));
+  let r = await see(); if (!/서울/.test(r.h) || r.off || r.s !== 'open,lock,lock,lock,lock,lock') errs.push('월드맵 첫 상태가 다름: ' + JSON.stringify(r)); if (!r.v.models) errs.push('월드맵 보스 도면·출전 기체를 못 그림');
+  for (const n of ['부산', '도쿄', '무르만스크']) { await page.click(`button[aria-label^="${n}"]`); r = await see(); if (!r.h.includes(n) || !r.off || !/되찾으면 열립니다/.test(r.go)) errs.push(`월드맵 ${n}이 막혀 있지 않음: ` + JSON.stringify(r)); }
+  await page.evaluate(() => { __worldMap.pause(true); __worldMap.reclaim('seoul'); for (let i = 0; i < 90; i++) __worldMap.step(.1); __worldMap.pause(false); });
+  r = await see(); if (r.s !== 'done,open,lock,lock,lock,lock' || !/부산/.test(r.h) || !r.off || r.v.busy) errs.push('서울을 되찾은 뒤 월드맵 상태가 다름: ' + JSON.stringify(r));
+}
 
 // 화면 배치 검사(2026-12-21 윤호 지적 "콘솔 오류만 보지 말고"): 보이는 HUD·배너가 화면 밖으로 잘리는지, 떠오르는 글자끼리 겹치는지
 async function layoutCheck(page, errs, sels, where) {
@@ -330,6 +347,18 @@ async function sliceFlow(page, errs) {
   // 6) 판1에서 진 이유 화면을 못 봤으면 판2에서 봄
   if (natural === 'win') { await weaken('my', .3); r = await finish('체험판 판2'); if (!r) return; if (r === 'lose') await lose(); else errs.push('체험판 판2: 내 기체를 약하게 해도 지지 않아 패배 화면을 못 봄'); }
   console.log(`      체험판 흐름(판1 실제 결과 ${natural === 'win' ? '승리' : '패배'}): ${took.join(' → ')}`);
+}
+
+// 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
+async function landPhone(page, errs) {
+  await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }); const E = m => errs.push('폰 가로: ' + m);
+  await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; document.getElementById('gStart').click(); }); await page.waitForTimeout(1500);
+  const box = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const c = document.querySelectorAll('#gList .g-pc')[0]; c.scrollIntoView({ block: 'center' }); const r = q => { const b = (q.nodeType ? q : document.querySelector(q)).getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; }; return { side: r('.g-side'), go: r('#gGo'), c: r(c), w: innerWidth, h: innerHeight, land: !!(window.LAND && LAND()) }; });
+  if (!box.land) return E('가로 배치가 안 켜짐'); if (box.side.x < box.w * .45 || box.side.b > box.go.y + 1 || box.go.b > box.h) return E('목록이나 출격 단추 자리가 틀림 ' + JSON.stringify(box));
+  const cd = await page.context().newCDPSession(page), x = (box.c.x + box.c.r) / 2, y = (box.c.y + box.c.b) / 2, t = (type, a, b) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: a, y: b, id: 1 }] });
+  const pull = async (dx, dy) => { await t('touchStart', x, y); for (let i = 1; i <= 8; i++) { await t('touchMove', x + dx * i, y + dy * i); await page.waitForTimeout(40); } const on = await page.evaluate(() => document.querySelector('#gSlots.on') ? 1 : 0); await t('touchEnd'); await page.waitForTimeout(400); return on; };
+  if (await pull(0, 6)) return E('위아래로 밀었는데 부품이 집힘'); if (!(await pull(-12, 1))) return E('왼쪽으로 끌어도 안 집힘');
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600); if (!(await page.evaluate(() => document.querySelector('#turn.on') && window.__b3hold))) E('세로로 들어도 안내가 안 뜨거나 전투가 안 멈춤');
 }
 
 // 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 처음 두 발은 고를 때까지 멈춰 있는지도 봄
@@ -623,7 +652,7 @@ async function mechaOne(page, errs, tag) {
     {
       const u0 = Date.now();
       // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
-      const ctx = await browser.newContext({ viewport: { width: V.width, height: V.height } });
+      const ctx = await browser.newContext(P.touch ? { viewport: { width: V.height, height: V.width }, hasTouch: true, isMobile: true } : { viewport: { width: V.width, height: V.height } });
       const page = await ctx.newPage();
       // 소프트웨어로 3D를 그리는 검사 기계는 사진 한 장도 오래 걸릴 때가 있음(30초 넘어서 실패한 적 있음)
       page.setDefaultTimeout(90000);
@@ -648,7 +677,7 @@ async function mechaOne(page, errs, tag) {
         const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
         await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
-        if (P.extra && V.tag === 'pc' && !errs.length) await P.extra(page, errs, V.tag);
+        if (P.extra && (P.touch || V.tag === 'pc') && !errs.length) await P.extra(page, errs, V.tag);
       } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
       await ctx.close();
       const ok = !errs.length;

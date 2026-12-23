@@ -248,7 +248,7 @@
         sel.cx = cx; sel.cy = cy; P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
         V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
         line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;
-        hint.style.display = 'block'; hint.textContent = W < 760 ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 탄 고르기 · Space 취소`;
+        hint.style.display = 'block'; hint.textContent = W < 760 || (window.LAND && LAND()) ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 탄 고르기 · Space 취소`;
       }
     },
     /* 안내(coach.js)가 읽는 것: 뜬 원의 화면 자리와 판정 시각, 고르는 중인 탄 칸의 자리 */
