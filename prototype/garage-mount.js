@@ -31,29 +31,30 @@ export function mountUI(X) {
 
   /** 집은 부품을 k번 자리(무기) 또는 제자리(하체·바디·관제 모듈)에 붙임. 돌려주는 값 = 손맛 연출 */
   function put(r, p, k) {
-    if (p.part !== 'weapon') { r[p.part] = p.name; return { kind: p.part }; }
+    if (p.part !== 'weapon') { r[p.part] = p.name; const swap = p.part === 'body' && X.fixType(r); return { kind: p.part, swap }; }
     fixSlots(r); const N = { name: p.name, ammo: '철갑탄', slot: k };
     if (X.isSh(p.name)) { const o = r.weps.findIndex(w => X.isSh(w.name)); if (o >= 0) { if (r.weps[o].slot === k) return { kind: 'w', i: o }; r.weps.splice(o, 1); } }   // 방패는 하나: 다른 자리에 놓으면 옮겨 감
     const i = slotIdx(r, k); if (i >= 0) r.weps[i] = N; else r.weps.push(N); X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N) };
   }
-  const why = (r, p, k) => { const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
+  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return '팔이 없어 못 휘두름'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
   async function mount(p, k) {
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-    const r = rec(); if (why(r, p, k)) return; drop(); X.bounce(put(r, p, k)); X.placed(p); X.save(); X.renderAll();
+    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.swap) $('gMsg').textContent = '이 바디는 팔이 없어, 휘두르는 무기를 기관포로 바꿔 달았어요';
   }
 
   // ── 집기·내려놓기 ──
   function hold(p, move) {   // move = 이미 붙은 무기를 집은 것(그 번호)
-    drop(true); held = { p, move }; const r = rec(), wp = p.part === 'weapon', ks = wp ? [0, 1, 2, 3].filter(k => R && (R.slotAt || [])[k] && !(move != null && slotOf(r, move) === k)) : [p.part];
+    drop(true); held = { p, move }; if (R && RA.slotUse3) RA.slotUse3(R, p.part === 'weapon' ? p.name : null); const r = rec(), wp = p.part === 'weapon', ks = wp ? [0, 1, 2, 3].filter(k => R && (R.slotAt || [])[k] && !(move != null && slotOf(r, move) === k)) : [p.part];
     B = ks.map((k, n) => { const b = document.createElement('button'), i = wp ? slotIdx(r, k) : -1, no = move == null && why(r, p, k), now = wp ? i < 0 ? '비어 있음' : `지금 ${short(r.weps[i].name)}` : `지금 ${r[p.part]}`; b.innerHTML = `${wp ? SLOT[k] : PART[k]}<small>${no || now}</small>`; b.disabled = !!no; b.dataset.slot = k;
       b.onclick = e => { e.stopPropagation(); if (held && held.move == null) mount(p, k); }; b.onpointerenter = () => { if (!drag && !b.disabled) target(o); }; b.onfocus = () => target(o); box.appendChild(b);
       const o = { b, k, i, x: 0, y: 0, w: 0, h: 0 }; return o; });
-    say.textContent = TIP(); box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
+    say.textContent = TIP(); if (wp && X.noSwing(r, p.name)) say.textContent = NO_ARM; box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
   }
-  const TIP = () => held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
+  const NO_ARM = '포탑형 바디는 팔이 없어 휘두르는 무기를 못 달아요. 인간형 바디에 달아 보세요';
+  const TIP = () => held.p.part === 'weapon' && X.noSwing(rec(), held.p.name) ? NO_ARM : held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
   const short = n => n.replace(/ (대구경 포|기관포|화학 분사기|분사포|미사일)$/, '');
   function drop(quiet) { if (!held) return; release(true); cur = null; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
-  const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on ? '집었어요. 빛나는 자리를 고르세요' : s.dataset.t; });
+  const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on && !c.classList.contains('lock') ? '집었어요. 빛나는 자리를 고르세요' : s.dataset.t; });
   function target(o) { if (aim === o) return; aim = o; for (const q of B) q.b.classList.toggle('t', q === o); if (held && held.move == null) X.aimed(o ? { p: held.p, k: o.k } : null); if (o && held.p.part === 'weapon') X.snd('ui.hover'); }
 
   // ── 반투명 미리 보기: 겨눈 자리에 실제로 붙을 모습. 가까울수록 자리로 빨려 들어감 ──

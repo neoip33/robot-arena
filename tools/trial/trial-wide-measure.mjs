@@ -25,9 +25,9 @@ for (const p of std) if (p.part === 'weapon' && p.family !== '방패') { const s
   if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
   C.weapons[p.name] = w; }
 const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' }, CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
-function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = C.legs[L.type], sh = r.weps.find(isSh), ss = sh && BY[sh].stats, guns = r.weps.filter(n => !isSh(n));
-  return { legs: L.type, body: B.type, weapon: guns[0], weapons: guns.map(n => ({ key: n, grade: 3, ammo: '철갑탄' })), ammo: '철갑탄', shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0,
-    headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: CHIP_DEF[H.type] || '카이팅', prefMul: 1, aimAmmo: r.aimAmmo, area: sh ? [...tl.area.map(a => a * (1 - ss.맞는면적_몫)), ss.맞는면적_몫] : tl.area,
+function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = C.legs[L.type], sh = r.weps.find(isSh), ss = sh && BY[sh].stats, bodyArea = B.stats.앞면적 / BY[SB].stats.앞면적 || 1, cov = sh ? ss.맞는면적_몫 / bodyArea : 0, guns = r.weps.filter(n => !isSh(n));
+  return { legs: L.type, body: B.type, weapon: guns[0], weapons: r.weps.map((n, i) => ({ key: n, grade: 3, ammo: '철갑탄', slot: i })).filter(w => !isSh(w.key)), ammo: '철갑탄', shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0, shieldSlot: sh ? r.weps.indexOf(sh) : undefined, bodyType: process.env.OLDBODY ? undefined : B.bodyType, bodyArea,   // 바디 유형(OLDBODY=1이면 예전 규칙)
+    headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: CHIP_DEF[H.type] || '카이팅', prefMul: 1, aimAmmo: r.aimAmmo, area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
     headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m,
     legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },
     bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm }, headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } }; }
@@ -48,6 +48,9 @@ const BUILDS = { '이족 기관포2': R_(LB, HA, SM, SM), '이족 기관포+방�
   '4족 미사일+기관포': R_(LQ, HL, SR, SM), '4족 포+기관포': R_(LQ, HL, SC, SM), '4족 포+기관포+방패': R_(LQ, HL, SC, SM, SH),
   '캐터 포+기관포': R_(LT, HA, SC, SM), '캐터 포2': R_(LT, HA, SC, SC), '캐터 포2+방패': R_(LT, HA, SC, SC, SH), '캐터 포2+기관포+방패': R_(LT, HA, SC, SC, SM, SH) };
 
+// 바디 유형 비교: TYPES=이족(또는 4족, 캐터필러) → 같은 하체에 세 바디 × 같은 무장 넷을 맞붙임. 예: TYPES=이족 node tools/trial/trial-wide-measure.mjs 30 good duel
+if (process.env.TYPES) { for (const k in BUILDS) delete BUILDS[k]; const L = { 이족: LB, '4족': LQ, 캐터필러: LT }[process.env.TYPES];
+  for (const [t, b] of [['인간형', SB], ['포탑형', '모아이 바디'], ['코어형', '알바트로스 바디']]) for (const [n, w] of [['기관포2', [SM, SM]], ['포+기관포', [SC, SM]], ['포2', [SC, SC]], ['포+방패', [SC, SH]]]) BUILDS[t + ' ' + n] = { ...R_(L, HA, ...w), body: b }; }
 //   조작: good = 원마다 맞는 탄, any = 원마다 아무 탄, weapon = 무기 원만 맞는 탄(무기만 노리는 손), hands = 안 누름, perfect = 때까지 딱 맞춤, perfany = 딱 맞게 + 아무 탄
 const N = +process.argv[2] || 60, MODE = process.argv[3] || 'good', WHAT = process.argv[4] || 'all';
 let DOPT = null;   // 정비 비교(PIT)에서 지원 사격 대기 기체를 넘김
@@ -192,4 +195,4 @@ if (WHAT !== 'stage') { const K = Object.keys(BUILDS), bl = Object.fromEntries(K
     const s = duel(bl[a], bl[b], null, null, q * 7919 + i * 31 + j, { A: true, B: true }, null, MODE, MODE); T[a]++; T[b]++; const win = s.winner === 'A' ? a : b; W[win]++;
     const la = a.split(' ')[0], lb = b.split(' ')[0]; if (la !== lb) { const key = [la, lb].sort().join(' 대 '); H[key] = H[key] || {}; H[key][win.split(' ')[0]] = (H[key][win.split(' ')[0]] || 0) + 1; } }
   console.log(`1대1 맞대결(서로 ${MODE}, 짝마다 ${M}판): 조립별 전체 승률`); console.table(K.map(k => ({ 조립: k, 하중: ld(BUILDS[k]), 승률: Math.round(W[k] / T[k] * 100) })).sort((x, y) => y.승률 - x.승률));
-  console.log('하체끼리(다른 하체 조립끼리만 센 승률 %)'); console.table(Object.entries(H).map(([k, v]) => { const [p, q] = k.split(' 대 '), n = (v[p] || 0) + (v[q] || 0); return { 짝: k, [p]: Math.round((v[p] || 0) / n * 100), [q]: Math.round((v[q] || 0) / n * 100) }; })); }
+  console.log(process.env.TYPES ? '바디 유형끼리(승률 %)' : '하체끼리(다른 하체 조립끼리만 센 승률 %)'); console.table(Object.entries(H).map(([k, v]) => { const [p, q] = k.split(' 대 '), n = (v[p] || 0) + (v[q] || 0); return { 짝: k, [p]: Math.round((v[p] || 0) / n * 100), [q]: Math.round((v[q] || 0) / n * 100) }; })); }

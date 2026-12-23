@@ -17,7 +17,7 @@
     burst: .5,                                              // 이 시간 안에 같은 부위를 또 맞으면(소구경 점사) 작게
   };
   const K = { acid: 1, hole: 2, scratch: 3, soot: 4, heat: 5 }, KEEP = { 1: 3, 5: 3, 4: 2, 2: 1, 3: 0 };
-  const SLOT = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
+  const SLOT = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4', 'ring', 'armR', 'armL'];
   const V = (x, y, z) => new T.Vector3(x, y, z), rnd = () => Math.random() - .5;
   let kit = null, B = null, later = [], last = {};
   const qk = () => CFG.q[kit.Q] ?? 1;

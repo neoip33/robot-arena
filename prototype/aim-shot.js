@@ -26,10 +26,10 @@
     fire: { name: '소이액', col: '#ff6a40', use: '불붙이기', good: '불을 붙여 상대가 느리게 쏴요', long: '불을 붙여 피해를 주고, 상대가 <b>느리게 쏘게</b> 해요. 쉬지 않고 쏘는 상대에게 좋아요' },
     emp: { name: '전도 연무', col: '#b98cff', use: '조준 마비', good: '관제 모듈을 잠깐 마비시켜요', long: '어디에 맞혀도 상대의 <b>관제 모듈</b>이 4초 동안 마비돼 조준이 흐려져요' },
     slow: { name: '점착액', col: '#e8d24a', use: '다리 묶기', good: '다리에 엉겨 붙어 느려져요', long: '다리에 <b>엉겨 붙어</b> 8초 동안 아주 느리게 움직여요. 빠르게 달아나는 상대를 잡기 좋아요' } };   // 2026-12-23 윤호: 화학탄 넷은 바이퍼 화학 분사기에서만(battle-sim aimGunFor)
-  window.PART_INFO = { body: { name: '바디', broke: '쓰러짐. 이걸 부수면 이겨요', tag: '부수면 쓰러짐' }, legs: { name: '하체', broke: '느려짐', tag: '부수면 느려짐' }, head: { name: '관제 모듈', broke: '조준이 흐려지고 느리게 쏨', tag: '부수면 조준 흐려짐' }, weapon: { name: '무기', broke: '그 무기를 못 쏨', tag: '부수면 못 쏨' }, shield: { name: '방패', broke: '막아 주지 못함', tag: '부수면 못 막음' } };
+  window.PART_INFO = { body: { name: '바디', broke: '쓰러짐. 이걸 부수면 이겨요', tag: '부수면 쓰러짐' }, legs: { name: '하체', broke: '느려짐', tag: '부수면 느려짐' }, head: { name: '관제 모듈', broke: '조준이 흐려지고 느리게 쏨', tag: '부수면 조준 흐려짐' }, weapon: { name: '무기', broke: '그 무기를 못 쏨', tag: '부수면 못 쏨' }, shield: { name: '방패', broke: '막아 주지 못함', tag: '부수면 못 막음' }, ring: { name: '포탑 링', broke: '포탑이 거의 안 돌아감', tag: '부수면 포탑이 굳음' } };
   const AMMO = Object.fromEntries(Object.entries(INFO).map(([k, a]) => [k, [a.name, a.use, a.col]]));
-  const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'];
-  const PART = p => /^weapon/.test(p) ? '무기' : { body: '바디', legs: '하체', head: '관제 모듈', shield: '방패' }[p] || p;
+  const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4', 'ring', 'armR', 'armL'];
+  const PART = p => /^weapon/.test(p) ? '무기' : { body: '바디', legs: '하체', head: '관제 모듈', shield: '방패', ring: '포탑 링', armR: '오른팔', armL: '왼팔' }[p] || p;
   const css = `
 #aim3{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
 #b3d.cinema #aim3,#b3d:has(#b3end.open) #aim3,#b3d:has(#b3pit.open) #aim3{display:none}
