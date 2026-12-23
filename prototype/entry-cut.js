@@ -165,7 +165,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
 
   /* 막히지 않는 카메라 자리: 기체 앞쪽 후보 각도를 차례로 재서 건물·엄폐물에 안 걸리는 첫 자리. 길 한쪽이 막히면 반대쪽 도로변으로 넘어감 */
   function place(s, D, y, look) {
-    let best = null, bs = -1; for (const a0 of CFG[s.board].az || CFG.az) { const a = a0 * Math.PI / 180, d = V(s.side * Math.cos(a), 0, Math.sin(a)), pos = V(s.x, y, s.z).addScaledVector(d, D * s.K); let v = 0;
+    let best = null, bs = -1; for (const a0 of s.c.az || CFG[s.board].az || CFG.az) { const a = a0 * Math.PI / 180, d = V(s.side * Math.cos(a), 0, Math.sin(a)), pos = V(s.x, y, s.z).addScaledVector(d, D * s.K); let v = 0;
       for (const [q, h, w] of [[0, look, 3], [0, .7, 2], [0, 2.9, 2], [-s.side * 2.4 * s.room, 1.4, 1]]) { const L = V(s.x + q, h, s.z), g = kit.guard ? kit.guard({ pos: pos.clone(), look: L }).pos : pos; v += w * (g.distanceTo(pos) < .12 ? 1 : .5 * g.distanceTo(L) / pos.distanceTo(L)); }
       if (v > bs + .05) { bs = v; best = pos; s.az = a0; } if (v > 7.9) break; } s.eye = best; s.score = +bs.toFixed(2);
     const hk = s.R.hk || 1, ray = new T.Ray(best.clone()), hp = V(0, 0, 0), blocks = b => [-1, 1].some(q => { const t = V(s.x, .4, s.z + q * .8 * hk), l = t.distanceTo(best); ray.direction.subVectors(t, best).normalize(); return ray.intersectBox(b, hp) && hp.distanceTo(best) < l; });   // 발을 가리는 엄폐물도
@@ -196,7 +196,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
     play(c, dt, o) {
       const { b, R } = o; ready(b); if (!st || st.c !== c) {
         finish(b); const w = c.w, s = st = { c, b, R, w, x: o.x, z: o.z, side: o.side, legs: R.quad ? '4족' : R.spec.legsKo || R.spec.legs, K: b.cam.aspect < 1 ? 1.75 : 1, wide: b.cam.aspect < 1 ? .1 : 1, dir: V(o.side, 0, 0), v: 0, u: -1, rise: 0 }; b.fov0 = b.fov0 || b.cam.fov;
-        c.board = s.board = choose(w, R); s.B = BOARDS[s.board]; s.room = room(s); const C = CFG[s.board]; place(s, C.dist, C.y, C.look || 1.7);
+        c.board = s.board = BOARDS[c.board] ? c.board : choose(w, R); s.B = BOARDS[s.board]; s.room = room(s); const C = CFG[s.board]; place(s, C.dist, C.y, C.look || 1.7);
         const J = R.legJ; if (J && J.ankle_L) { R.mirror.updateMatrixWorld(true); R.ankY = R.ankY ?? Math.min(...['ankle_L', 'ankle_R'].map(n => J[n].o.getWorldPosition(V(0, 0, 0)).y)) - R.mirror.position.y; }
       }
       xray(R, false); if (R.teamRing) R.teamRing.visible = false;   // 발밑 편 고리와 가림 빗금은 등장이 끝난 뒤에

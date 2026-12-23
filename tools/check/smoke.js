@@ -39,6 +39,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=2', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=1', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
@@ -177,6 +178,17 @@ async function battleShot(page, name) {
   await page.screenshot({ path: path.join(OUT, name), timeout: 60000 }).catch(() => {});   // 사진은 참고용
 }
 
+// 2탄 제목 예고편(title-reel.js): 스스로 켜지고, 출격 준비를 누르면 바로 꺼지고, 그 뒤 진짜 전투가 예고편 흔적 없이 열려야 함
+async function titleReel(page, errs) {
+  const until = (f, ms) => page.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
+  if (!await until(() => window.REEL3 && REEL3.on && REEL3.state().T > .5, 90000)) { errs.push('제목 예고편이 켜지지 않음'); return; }
+  if (!await page.locator('#gTitle.on #gStart').isVisible().catch(() => false)) errs.push('예고편 중에 제목 버튼이 안 보임');
+  await page.click('#gStart', { timeout: 30000 }).catch(() => errs.push('예고편 중에 출격 준비가 안 눌림'));
+  if (!await until(() => !REEL3.on && !RA.B3 && !document.body.classList.contains('titleOn'), 20000)) { errs.push('출격 준비를 눌러도 예고편이 안 꺼짐'); return; }
+  await until(() => !document.querySelector('#gGo').disabled, 60000); await page.evaluate(() => document.querySelector('#gGo').click());
+  if (!await until(() => RA.B3 && !RA.B3.reel && RA.B3.S && RA.B3.S.time > .3, 90000)) errs.push('예고편 뒤에 전투가 안 열림');
+  else if (await page.evaluate(() => { const d = document.getElementById('b3d'); return d.classList.contains('reel') || d.style.opacity !== ''; })) errs.push('전투 화면에 예고편 흔적이 남음');
+}
 // 체험판 흐름: 제목 → 조립(카드 그림, 끌어 붙이기) → 출격 → 판1을 끝까지 → 승리 보급 / 패배 진 이유 카드 → 판2 열림
 async function sliceFlow(page, errs) {
   const t0 = Date.now(), took = [], mark = k => took.push(`${k} ${Math.round((Date.now() - t0) / 1000)}초`);
@@ -414,6 +426,7 @@ async function aimFlow(page, errs, tag) {
     const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 45000) { clearInterval(h); r(f()); } }, 40); }), gone = () => b !== RA.B3 || S !== b.S || S.over;
     if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
     const go = c => { c.t = 0; c.at = performance.now(); c.dur = 1.6; c.fired = {}; return c; }, seen = {};
+    const z = RA.SIM.create(b.M.my[0].build, b.M.en[0].build, undefined, { map: b.mapKey }); for (const w of ['A', 'B']) { S[w].x = z[w].x; S[w].y = z[w].y; }   // 등장 장면은 늘 출발 자리에서 나오므로 그 자리에서 잼(싸우던 자리에서 재면 판마다 달라짐)
     b.Q = [{ k: 'entry', w: 'B', sit: 'round_start' }, { k: 'round' }]; b.cine = go({ k: 'entry', w: 'A', sit: 'round_start' });
     const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
     if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss/.test(seen.B.board)) return '적 콘티가 안 나옴';
