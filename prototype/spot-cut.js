@@ -4,7 +4,7 @@
    계산에 포착이 아직 없으면(S.A.spot이 없음) 우리 기체 출격 바로 뒤에 짧은 등장과 알림만 이어서 보여 줌.
    assembly-3d.html startRound3이 plan()을, entry-cut.js tick이 tick()을 부름 */
 (function () {
-  const CFG = { len: .95, hold: 1.7, tall: 1.4, late: 6 };   // 짧은 등장 길이(초) · 알림이 떠 있는 시간(초) · 이보다 큰 기체는 보스 컷 · 이만큼(전투 초) 지나도 신호가 없으면 그냥 드러냄
+  const CFG = { len: .95, hold: 1.7, tall: 1.4, late: 6, read: .9 };   // 짧은 등장 길이(초) · 알림이 떠 있는 시간(초) · 이보다 큰 기체는 보스 컷 · 이만큼(전투 초) 지나도 신호가 없으면 그냥 드러냄 · 경계 알림을 읽을 시간(초, 이보다 빨리 역탐지하면 다음 알림이 기다림)
   const TXT = {
     lead: ['레이더 포착', '선제', '#5fe0d0', '먼저 찾았습니다. 자리를 잡고 먼저 쏩니다'],
     warn: ['경계', '피탐지', '#ff7a68', '상대가 먼저 찾았습니다. 기습에 대비하세요'],
@@ -21,12 +21,12 @@
 @keyframes spotIn{from{opacity:0;transform:translate(-50%,-10px)}}@keyframes spotTurn{to{transform:rotate(360deg)}}@keyframes spotBlink{to{opacity:.35}}
 @media (max-width:760px){#spot3{top:190px;gap:10px;padding:7px 14px 8px 9px}#spot3 svg{width:36px;height:36px}#spot3 b{font-size:19px}#spot3 em{font-size:13px;vertical-align:2px}#spot3 span{font-size:13px}}
 @media (prefers-reduced-motion:reduce){#spot3 .spotS,#spotQ i{animation:none}}`;
-  let kit = null, S0 = null, ev = 0, wait = null, box = null, tm = 0, mark = null, plain = null, last = '';
+  let kit = null, S0 = null, ev = 0, wait = null, box = null, tm = 0, mark = null, plain = null, last = '', next = null;
   const host = () => document.getElementById('b3d'), near = S => Math.round(Math.hypot(S.A.x - S.B.x, S.A.y - S.B.y));
   function style() { if (!style.on) { style.on = 1; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css })); } }
-  function clear() { if (box) { box.remove(); box = null; } if (mark) { mark.remove(); mark = null; } }
+  function clear() { next = null; if (box) { box.remove(); box = null; } if (mark) { mark.remove(); mark = null; } }
   function say(k, S) {
-    const t = TXT[k], h = host(); if (!t || !h) return; style(); if (box) box.remove(); last = k;
+    const t = TXT[k], h = host(); if (!t || !h) return; if (box && last === 'warn' && k !== 'warn' && CFG.hold - tm < CFG.read) { next = k; return; } next = null; style(); if (box) box.remove(); last = k;
     box = document.createElement('div'); box.id = 'spot3'; box.setAttribute('role', 'status'); box.style.setProperty('--c', t[2]);
     box.innerHTML = `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke-width="1.5"/><circle cx="22" cy="22" r="11" stroke-width="1" opacity=".55"/><path class="spotS" d="M22 22V2A20 20 0 0 1 36.1 7.9Z" fill="currentColor" stroke="none" opacity=".5"/><circle cx="30" cy="14" r="3" fill="currentColor" stroke="none"/></svg><div><b>${t[0]}<em>${t[1]}</em></b><span>${k === 'warn' ? '' : near(S) + 'm · '}${t[3]}</span></div>`;
     h.appendChild(box); tm = CFG.hold; if (kit) kit.snd(k === 'warn' ? 'forecast' : 'ui.confirm', { vol: .9 });
@@ -51,6 +51,7 @@
       const S = b.S; if (!S || !this.on) return; const c = b.cine; if (S !== S0) { S0 = S; ev = 0; plain = null; clear(); }
       if (box && (tm -= dt) <= 0) { const o = box; box = null; o.classList.add('spotOut'); setTimeout(() => o.remove(), 220); }
       if (c && c.board === 'spot' && !wait && plain !== c && S.A.spot === undefined) { plain = c; say('plain', S); }
+      if (next && (!box || CFG.hold - tm >= CFG.read)) say(next, S);
       let go = null; for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type !== 'spot') continue; if (e.who === 'A') { go = e; say(e.by === 'flash' || e.by === 'hit' ? e.by : e.first === true ? 'lead' : e.first === false ? 'late' : 'same', S); } else if (e.first === true) say('warn', S); }
       if (wait && wait.S === S) {
         const end = S.over || S.B.dead || b.result; if (end) { show(b, true); wait = null; }
