@@ -95,7 +95,7 @@
   /* 첫 약점 원 */
   function endRing() { if (ring) { ring.card.remove(); ring = null; } }
   function ringTick(b, v) {
-    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp && (st.seen.ring ? chem(t.id) : true)); if (!t || v.slow) { endRing(); return; }
+    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp && (t.act > v.now || chem(t.id)) && (st.seen.ring ? chem(t.id) : true)); if (!t || v.slow) { endRing(); return; }   // 이미 겹친 때가 지난 평소 원에서는 새로 가르치지 않음("지금이에요!"에 눌러도 딱 맞지 않으므로)
     if (!ring) { const card = el('div', 'cCard'); L.appendChild(card); ring = { id: t.id, card, step: '', hit: 0, rate: CFG.ring }; }
     const rem = t.act - v.now, step = rem <= t.win * .4 ? 'now' : 'ring';
     if (step !== ring.step) { ring.step = step; const X = step === 'ring' && chem(ring.id) ? window.CHEM3.text() : T[step]; ring.card.style.setProperty('--c', chem(ring.id) ? window.CHEM3.color() : ''); ring.card.innerHTML = `<h4>${X[0]}</h4><p>${X[1]}</p>`; const f = el('div', 'cFt', '<span></span>'); f.appendChild(offBtn()); ring.card.appendChild(f); if (step === 'now') { ring.hit = performance.now(); snd('weak.chance', { rate: 1.2 }); } }
@@ -125,7 +125,7 @@
     only(list, j, id) {
       good = true; const one = live() && chem(id) && window.CHEM3.ammo(id); if (one) return list.filter(a => a.k === one); if (!live()) return list;
       const ok = list.filter(a => a.ok), q = a => { const v = j(a) || []; return v[2] || v[1]; }; hid = ok.length > 0 && ok.every(a => q(a) === 'block'); missed = !hid && ok.some(a => { const v = (j(a) || [])[2]; return v && v !== 'block'; }); if (st.seen.menu) return list; good = ok.some(a => q(a) === 'good'); if (ok.length < 3 || !good) return list; const V = { good: 2, half: 1, bad: 0 }, s = ok.map(a => [V[q(a)] ?? 1, a]).sort((a, b) => b[0] - a[0]), two = [s[0][1], s[s.length - 1][1]]; return s[0][0] === s[s.length - 1][0] ? ok.slice(0, 2) : list.filter(a => two.includes(a)); },
-    fired(pf, id) { if (!live()) return; if (chem(id)) { window.CHEM3.fired(id, S0); return; } if (pf) seen('ring'); if (hid) { seen('hid'); return; } if (missed && !st.seen.early) { seen('early'); return; } if (!good) return; if (st.seen.menu) seen('menu2'); seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
+    fired(pf, id) { if (!live()) return; if (pf) seen('ring'); if (chem(id)) { window.CHEM3.fired(id, S0); return; } if (hid) { seen('hid'); return; } if (missed && !st.seen.early) { seen('early'); return; } if (!good) return; if (st.seen.menu) seen('menu2'); seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
     tick(b, idle) {
       if (!setup()) return; const S = b.S, now = performance.now(); if (S !== S0) { clear(); S0 = S; ev = 0; ammoSaid = false; }
       if (idle) { if (stop || ring || cap) clear(); for (; ev < S.events.length; ev++); return; }
