@@ -863,8 +863,8 @@ function aimStep(S, who, dt) {
   const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], T = C.aim.target;
   for (const k in A.cd) A.cd[k] -= dt;
   // 점사 대기열: 소구경 6발을 0.17초 간격으로
-  while (A.q.length && A.q[0].t <= S.time + 1e-9) { const s = A.q.shift(), g = aimGun(me, s.ammo); if (!g || me.dead || op.dead) { A.q.length = 0; break; }
-    if (s.dodged) { S.events.push({ t: S.time, type: 'shot', who, gun: g.part, aim: s.id, ammo: s.ammo, grade: s.grade, res: 'miss', dodged: true }); continue; }   // 피한 점사는 빗나감
+  while (A.q.length && A.q[0].t <= S.time + 1e-9) { const s = A.q.shift(), g = (s.gun && me.guns.find(q => q.part === s.gun && me.hp[q.part] > 0)) || aimGun(me, s.ammo); if (!g || me.dead || op.dead) { A.q.length = 0; break; }
+    if (s.dodged) { S.events.push({ t: S.time, type: 'shot', who, gun: g.part, kind: g.w.kind, aim: s.id, ammo: s.ammo, grade: s.grade, res: 'miss', dodged: true }); continue; }   // 피한 점사는 빗나감
     if (g.w.kind === '근접') { me.pat = { ph: 'act', kind: 'rush', t: C.aim.smash.t, part: s.part, smash: s.grade, hit: false, next: 0, n: me.pat.n }; continue; }
     S._aim = s; const n0 = S.events.length; shoot(S, me, op, who, fw, g.w); S._aim = null;
     const ev = S.events[n0]; if (ev && ev.type === 'shot') Object.assign(ev, { gun: g.part, aim: s.id, ammo: s.ammo, grade: s.grade }); }
@@ -882,7 +882,7 @@ function aimStep(S, who, dt) {
     aimOpenT(S, who, p, 'open', S.time + T.lead, S.time + T.lead + T.keep); }
 }
 function aimShot(S, who, o) {
-  if (!S.aim || S.over) return false; const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], t = A.T.find(x => x.id === o.id), k = o.ammo, g = aimGun(me, k);
+  if (!S.aim || S.over) return false; const A = aimInit(S, who), me = S[who], fw = who === 'A' ? 'B' : 'A', op = S[fw], t = A.T.find(x => x.id === o.id), k = o.ammo, mg = t && t.resp === 'guard' && op.guard && k === 'ap' && me.guns.find(q => q.w.kind === '근접' && me.hp[q.part] > 0), g = mg || aimGun(me, k);   // 방어 태세 원에 철갑 자리 = 근접 무기가 있으면 강타로 깸(포를 같이 달아도)
   if (!t || !g || !(k in A.left) || A.left[k] <= 0 || A.cd[k] > 0 || A.q.length || S.time > t.until + C.aim.target.keep) return false;
   const at = o.at == null ? S.time : o.at, grade = Math.abs(at - t.act) <= t.win ? 'perfect' : 'good';
   A.left[k]--; A.cd[k] = C.aim.ammo[k].cool; A.T.splice(A.T.indexOf(t), 1); S.events.push({ t: S.time, type: 'aimClose', id: t.id, who, used: k });
@@ -896,7 +896,7 @@ function aimShot(S, who, o) {
       S.events.push({ t: S.time, type: 'boost', who: fw, k: 'dash', dur: B.dur, dx: +Math.cos(pa).toFixed(3), dy: +Math.sin(pa).toFixed(3) }); }
     S.events.push({ t: S.time, type: 'aimDodge', who: fw, id: t.id, ok: dodged }); }   // ok:false = 딱 맞춰서 회피를 뚫음
   if (t.resp === 'guard' && op.guard) { if (g.w.kind === '근접' || g.w.shieldMul) { op.guard = null; S.events.push({ t: S.time, type: 'guardBreak', who: fw, id: t.id }); stagger(S, op, fw, '방어 깨짐'); } else guard = true; }   // 철퇴 같은 근접 무기는 방어 태세를 바로 깨고 경직(기획 2팀·윤호)
-  for (let i = 0; i < n; i++) A.q.push({ t: S.time + i * C.aim.gap, who, id: t.id, part, ammo: k, grade, crit: t.crit && !guard, dodged, guard });
+  for (let i = 0; i < n; i++) A.q.push({ t: S.time + i * C.aim.gap, who, id: t.id, part, ammo: k, grade, crit: t.crit && !guard, dodged, guard, gun: mg ? mg.part : undefined });
   aimStep(S, who, 0); return true;
 }
 function penChance(pen, eff, angled) {   // 뚫릴 확률(aimEffect와 같은 식: 맞는 각도에 따라 두꺼워지고 튕김). 난수를 쓰지 않아 전투 결과에 영향 없음

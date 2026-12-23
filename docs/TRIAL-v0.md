@@ -1005,7 +1005,7 @@
 - 누가: 그 편의 마지막 기체만(create opt.last, 2탄 화면이 이미 넘김). 판1·2 셋째, 판3 어둑시니.
 - 언제: 내 약점 원이 그 기체에 뜰 때, 판단 단계별 확률 `C.aim.boss.p` {1: .15, 3: .3, 5: .45}, 한 번 쓰면 `cool` 6초 쉼. 원이 뜨는 순간 무엇을 할지 바로 보여 줌(이벤트 `bossRead{who, id, k}`) → 미리 보고 대처할 수 있어야 함.
 - 세 가지(`k`):
-  - `guard` 방어 태세: 그 원이 닫힐 때까지 골라 쏜 탄 피해 ×`guard.cut` .25, 치명 약점 없음. 이벤트 `bossGuard{who, id, dur}`, 끝 `bossGuardEnd{who}`, 맞은 shot에 `guard: true`. **근접 무기(철퇴 등 둔기 포함)로 치면 바로 깨지고 경직**: `guardBreak{who, id}` + `stagger{why:'방어 깨짐'}`.
+  - `guard` 방어 태세: 그 원이 닫힐 때까지 골라 쏜 탄 피해 ×`guard.cut` .25, 치명 약점 없음. 철갑 자리를 누르면 근접 무기가 살아 있을 때 포보다 근접 강타가 먼저 나감(PR 222, 개발 2팀 확인). 이벤트 `bossGuard{who, id, dur}`, 끝 `bossGuardEnd{who}`, 맞은 shot에 `guard: true`. **근접 무기(철퇴 등 둔기 포함)로 치면 바로 깨지고 경직**: `guardBreak{who, id}` + `stagger{why:'방어 깨짐'}`.
   - `shift` 다른 리듬: 고리가 반쯤(`shift.at` .5) 줄었을 때 `shift.by` .35초 늦춰짐. 이벤트 `aimShift{who, id, act, until, by}` → 화면은 그 원의 고리 시간을 새 act로 바꿔 그림. 처음 리듬대로 누르면 PERFECT를 놓침.
   - `dodge` 회피(이족만, 다른 하체는 guard·shift 중): PERFECT가 아니면 옆으로 대시(`boost` 이벤트)하고 그 점사는 빗나감(shot `res:'miss', dodged:true`). 이벤트 `aimDodge{who, id, ok}`, ok:false = 딱 맞춰서 회피를 뚫음.
 - 60판, 판2/판3 승률(%), 판3은 재기 도구의 예전 3대 구성(어둑시니는 기획 2팀이 다시 잼):
