@@ -469,8 +469,9 @@ async function aimFlow(page, errs, tag) {
     const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
     if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss|titan|spot/.test(seen.B.board)) return '적 콘티가 안 나옴';
     for (const w of ['A', 'B']) if (seen[w].score < 7) return `${w} 카메라 앞이 막힘(${seen[w].score})`;
-    const back = await wait(() => gone() || b.cine || !document.getElementById('entry3') && Math.abs(b.cam.fov - b.fov0) < .1 && ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; }));
-    return back ? '' : '끝난 뒤 두 기체가 한 화면에 안 들어오거나 화각·이름표가 안 돌아옴';
+    const fv = () => window.S2 && window.CAM2 && CAM2.fov() || b.fov0;   // 2탄 PC는 거리에 따라 화각이 바뀜(follow-cam.js)
+    const back = await wait(() => gone() || b.cine || !document.getElementById('entry3') && Math.abs(b.cam.fov - fv()) < .1 && ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; }));
+    return back ? '' : `끝난 뒤 두 기체가 한 화면에 안 들어오거나 화각·이름표가 안 돌아옴(화각 ${b.cam.fov.toFixed(1)}, 전투 화각 ${fv().toFixed(1)}, 원래 ${b.fov0}, 이름표 ${!!document.getElementById('entry3')}, 자리 ${['A', 'B'].map(w => { const v = b.R[w].mirror.position.clone().setY(1).project(b.cam); return v.x.toFixed(2) + ',' + v.y.toFixed(2); }).join(' / ')})`;
   });
   if (en) errs.push('등장 장면: ' + en);
   // 레이더 포착(spot-cut.js, 2탄): 찾기 전에는 적이 안 보이고, 신호가 오면 알림과 짧은 컷이 나온 뒤 적이 보이며 전투로 돌아와야 함
