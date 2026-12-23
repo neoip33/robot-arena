@@ -242,8 +242,8 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     if (!wdrag.on) { if (Math.hypot(e.clientX - wdrag.x, e.clientY - wdrag.y) < 8) return; wdrag.on = true; if (SG && SG.mu) SG.mu.hold(BY[w.name], wdrag.i); wdrag.z = gn.g.getWorldPosition(new T.Vector3()).project(cam).z; offTag.firstChild.src = thumbOf(w.name); }
     const oe = document.elementFromPoint(e.clientX, e.clientY), over = oe === cv || !!(oe && oe.closest('#gSlots')), own = o => { const q = slotOf(o); return q != null && q !== qOf(r, wdrag.i); };
     const h = over && hitOf(e, o => slotOf(o) === 0), par = gn.g.parent; par.updateMatrixWorld(true);
-    const tk = SG && SG.mu ? SG.mu.aimAt(e.clientX, e.clientY, 52) : null; wdrag.k = tk ? tk.k : null;   // 다른 자리 가까이: 그 자리로 달라붙음
-    if (tk) { const q = robot.slotAt[tk.k]; wdrag.at = null; gn.g.position.copy(q.p).addScaledVector(q.n, .15); }
+    const tk = SG && SG.mu ? SG.mu.aimAt(e.clientX, e.clientY, 64) : null; wdrag.k = tk ? tk.k : null;   // 다른 자리 가까이: 그 자리로 달라붙음
+    if (tk) wdrag.at = null;   // 자리로 끌려가는 움직임은 garage-mount.js magnet()
     else if (h) { const p = par.worldToLocal(h.point.clone()), n = h.face.normal.clone().transformDirection(h.object.matrixWorld).transformDirection(new T.Matrix4().copy(par.matrixWorld).invert()).normalize();
       wdrag.at = { p: p.toArray().map(x => +x.toFixed(4)), n: n.toArray().map(x => +x.toFixed(4)), rot: 0 }; gn.g.position.copy(p).addScaledVector(n, .15); }
     else { const q = ndc(e); wdrag.at = null; gn.g.position.copy(par.worldToLocal(new T.Vector3(q.x, q.y, wdrag.z).unproject(cam))); }
@@ -630,7 +630,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수

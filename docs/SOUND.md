@@ -554,4 +554,14 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 - 자리가 없으면 0.35초 넘게 울린 같은 소리를 줄여 끄고 새 소리를 냄
 - `SND.musicNext(역할)`: 한 번짜리 곡이 끝난 뒤 이어서. `SND.warm(키, 역할)`: 첫 클릭 전에 파일만 미리 받기
 - 배정표의 `trim`: 같은 키에서 번갈아 나는 파일끼리 크기를 맞추는 배율(sound_map.py의 TRIM)
-- 처음에 안 받는 키(nation, yokai, gacha, merge, crowd, amb, base, ai, tree)는 처음 부를 때 받으므로 첫 번째는 소리가 안 남. 화면에 연결할 때 `sound3.js`의 LATER에서 뺄 것
+- 처음에 안 받는 키(nation, yokai, gacha, merge, crowd, amb, base, ai, tree)는 처음 부를 때 받으므로 첫 번째는 소리가 안 남. 화면에 연결할 때 `sound3.js`의 LATER에서 뺄 것(빠뜨리면 `checks.js`의 '화면이 부르는 소리'가 잡음)
+
+## 17. 2탄 어둑시니 등장·격납고 장착 소리 (2026-12-23)
+
+점검: `node tools/sound/play_check.js 폴더 --part=4`(장착) · `--part=5`(판3 등장). 크기는 재생 기록과 녹음 파일의 숫자로 맞췄고, 사람이 들어 본 확인은 따로 필요함.
+
+- 등장 순서: 으르렁(음악은 1/4로) → 발소리 둘(둘째가 큼) → 천둥(포성 hc_fire_1 + 느린 폭발음) → 심장·조준음만 남는 고요 → 포효(가장 큼) + 천둥. 숫자는 `entry-cut.js`의 `BOARDS.titan`
+- 등장 컷 소리는 기체가 화면 가운데이므로 좌우로 치우치지 않게 함
+- 배정표의 `skip`: 파일 앞 조용한 부분을 건너뛰는 초(sound_map.py의 SKIP). 포효 2번은 앞이 0.75초 비어 있었음
+- `SND.play`의 `dur`(이만큼 울리고 줄어듦), `SND.fade(키, 초)`(울리는 소리를 줄여 끔)
+- 장착: 무기·관제 모듈에도 짧은 '쿵'을 깖(무거울수록 큼, `garage-feel.js`). 용접 불꽃과 떼는 소리는 거의 안 들려서 키움

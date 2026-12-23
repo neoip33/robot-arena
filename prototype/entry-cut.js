@@ -95,6 +95,10 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
     for (const f of at) for (let i = num(n * dt / at.length); i-- > 0;) { const w = Math.random(), k = w < .72 ? rnd(.55, 1.55) : rnd(.1, .6), y = w < .72 ? rnd(.1, 1.5) : rnd(1.5, 4.6); line(f.clone().addScaledVector(s, rnd(-.16, .16)), dir.clone().multiplyScalar(v * k + 1).addScaledVector(s, (w < .72 ? rnd(-2.2, 2.2) : rnd(-3.4, 3.4)) * (.5 + v / 12)).setY(y * (.6 + v / 14)), rnd(.25, .7), rnd(.006, .017), rnd(.05, .11), Math.random() < .7 ? HOT : GOLD, 8); }
     for (let i = num(n * .05 * dt); i-- > 0;) { const f = at[Math.floor(Math.random() * at.length)]; line(f.clone(), dir.clone().multiplyScalar(v * rnd(.9, 1.7) + 2).addScaledVector(s, rnd(-1.6, 1.6)).setY(rnd(.6, 2.6)), rnd(.4, .75), rnd(.012, .024), .12, HOT, 6); }   // 카메라 앞까지 날아오는 굵은 불똥
   }
+  /* 천둥: 찢어지는 첫 소리(포성)와 낮게 끌리는 울림(폭발음을 느리게)을 겹침. 발소리(land)와 구별되게 */
+  const thunder = (k, dur) => { kit.snd('shot.대구경', { file: 'hc_fire_1', rate: .85, vol: .5 * k, dur: .15 }); kit.snd('explode.large', { file: 'explosion_large_2', rate: .6, vol: .4 * k, dur }); };
+  /* 보스 등장 동안 음악을 낮춤. 끝나면 finish가 되돌림 */
+  const hush = v => { if (window.SND && SND.duck) SND.duck(v); };
   /* 번개 한 줄기: 하늘에서 기체 뒤쪽으로. 굵은 줄기 하나와 옆 가지 둘 */
   function strike(s, off) {
     const H = s.R.hk || 1, A = F.bolt.geometry.attributes.position, base = V(s.x, 0, s.z).addScaledVector(s.away, 9 * H).addScaledVector(s.right, off * H); let n = 0;
@@ -111,7 +115,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
         const C = CFG.slide, R = s.R, cat = s.legs === '캐터필러', quad = s.legs === '4족', land = cat ? 0 : quad ? .24 : C.land, stop = quad ? .72 : C.stop, L = (quad ? 2.6 : cat ? 7 : C.len) * s.room, u = (t - land) / (stop - land), x = u < 0 ? L + (land - t) * L * 2.6 : L * Math.pow(1 - cl(u), 2.3);
         s.v = u < 0 ? 0 : 2.3 * L / (stop - land) * Math.pow(1 - cl(u), 1.3); s.u = u; R.dx = -s.side * x; R.dropY = u < 0 ? (quad ? 5 : 3.6) * Math.pow((land - t) / land, .8) : 0; R.rolling = cat && t < .5; s.rise = sm((t - stop + .12) / (C.rise - stop)); R.eyeK = t < stop ? .25 : cl((t - stop) / .12);
         if (s.once('land', land)) { kit.snd('land', { vol: 1 }); kit.snd('hit.cover', { vol: .5 }); s.b.shake = .3; const p = R.mirror.position.clone().setY(0); p.x = s.x + R.dx; crown(p, quad ? 1.35 : 1, s.away); if (window.BLAST3) BLAST3.smash(p.clone().setY(.1), quad ? .6 : .4, .2); }
-        if (s.once('stop', stop)) { kit.snd('prop.clang', { vol: .6 }); kit.snd('asm.hiss', { vol: .6 }); }
+        if (s.once('stop', stop)) { kit.snd('asm.clamp', { vol: 1, rate: .85 }); kit.snd('asm.hiss', { vol: .6 }); }
       },
       fx(s, t, dt) {
         const C = CFG.slide, R = s.R, k = cl(s.v / 9), at = feet(R, s.dir); F.glow.forEach((g, i) => { const f = at[i]; g.visible = !!f && k > .03; if (f) { g.position.copy(f).setY(.16); const z = (.7 + 1.1 * k) * rnd(.85, 1.15); g.scale.set(z * 1.5, z, 1); g.material.opacity = .2 * Math.sqrt(k); } });
@@ -193,11 +197,11 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   BOARDS.titan = { LEN: 3,
     move(s, t) {
       const C = CFG.titan, R = s.R, [a, b] = C.steps, H = R.hk || 1, go = sm((t - a + .2) / .24) * .5 + sm((t - b + .24) / .28) * .5; R.dropY = 0; R.dx = -s.side * 1.9 * s.room * (1 - go); R.rolling = t < b; R.eyeK = t < C.eyes ? 0 : 1;
-      if (s.once('rise', 0)) kit.snd('yokai.growl', { vol: .8 });
-      C.steps.forEach((q, i) => { if (s.once('s' + i, q)) { kit.snd('land', { vol: .9 }); kit.snd('explode.large', { vol: .22 + .16 * i }); s.b.shake = .34 + .16 * i; const f = feet(R, s.dir); f.forEach((p, k) => (k + i) % 2 || crown(p, 1.1 + .25 * i, s.away)); if (window.BLAST3) BLAST3.smash(f[0].clone().setY(.1), .6, .22); } });
-      if (s.once('b1', C.bolt)) { strike(s, s.wide < 1 ? -1.3 : -1.9); kit.snd('explode.large', { vol: .55 }); s.b.shake = .2; for (let i = num(26); i-- > 0;) mist(V(s.x, rnd(.4, 3) * H, s.z).addScaledVector(s.away, rnd(2, 4) * H).addScaledVector(s.right, rnd(-4, 4) * H), V(rnd(-.4, .4), rnd(.1, .5), rnd(-.4, .4)), rnd(3.4, 6), rnd(1, 1.6), .5, 0); }
-      if (s.once('core', C.eyes - .3)) kit.snd('ai.core', { vol: .9 }); if (s.once('eyes', C.eyes)) { kit.snd('ai.lock', { vol: 1 }); kit.snd('ult.start', { vol: .5 }); }
-      if (s.once('roar', C.roar)) { kit.snd('yokai.roar', { vol: 1 }); kit.snd('land', { vol: 1 }); strike(s, 2.3); s.b.shake = .75; for (const p of feet(R, s.dir)) crown(p, 1.5, s.away); if (window.BLAST3) BLAST3.smash(V(s.x, .1, s.z).addScaledVector(s.dir, 1.2), 1, .3);
+      if (s.once('rise', 0)) { hush(.25); kit.snd('yokai.growl', { vol: 1 }); }
+      C.steps.forEach((q, i) => { if (s.once('s' + i, q)) { kit.snd('land', { vol: .65 + .25 * i, rate: .8, offset: .06 }); kit.snd('explode.large', { file: 'explosion_large_4', rate: .75, vol: .2 + .12 * i, dur: .3 }); s.b.shake = .34 + .16 * i; const f = feet(R, s.dir); f.forEach((p, k) => (k + i) % 2 || crown(p, 1.1 + .25 * i, s.away)); if (window.BLAST3) BLAST3.smash(f[0].clone().setY(.1), .6, .22); } });
+      if (s.once('b1', C.bolt)) { strike(s, s.wide < 1 ? -1.3 : -1.9); thunder(1, .12); s.b.shake = .2; for (let i = num(26); i-- > 0;) mist(V(s.x, rnd(.4, 3) * H, s.z).addScaledVector(s.away, rnd(2, 4) * H).addScaledVector(s.right, rnd(-4, 4) * H), V(rnd(-.4, .4), rnd(.1, .5), rnd(-.4, .4)), rnd(3.4, 6), rnd(1, 1.6), .5, 0); }
+      if (s.once('core', C.eyes - .3)) kit.snd('ai.core', { vol: 1 }); if (s.once('eyes', C.eyes)) { kit.snd('ai.lock', { vol: 1 }); kit.snd('ult.start', { vol: .16, dur: .3 }); }
+      if (s.once('roar', C.roar)) { if (window.SND && SND.fade) SND.fade('yokai.growl', .06); kit.snd('yokai.roar', { vol: 2.2, file: 'yokai_roar_3' }); kit.snd('land', { vol: 1, rate: .8, offset: .06 }); thunder(1, .5); strike(s, 2.3); s.b.shake = .75; for (const p of feet(R, s.dir)) crown(p, 1.5, s.away); if (window.BLAST3) BLAST3.smash(V(s.x, .1, s.z).addScaledVector(s.dir, 1.2), 1, .3);
         F.P.forEach(o => { const d = V(o.p.x - s.x, 0, o.p.z - s.z).normalize(); o.v.addScaledVector(d, 9); });   // 포효에 물안개가 밖으로 밀려남
         for (let i = num(260); i-- > 0;) { const q = rnd(0, 6.28), v = rnd(4, 13); line(V(s.x + Math.cos(q) * 1.2 * H, rnd(.1, .7), s.z + Math.sin(q) * 1.2 * H), V(Math.cos(q) * v, rnd(1, 6), Math.sin(q) * v), rnd(.5, 1.1), rnd(.012, .026), .06, Math.random() < .6 ? RED : HOT, 7); } }
     },
@@ -251,7 +255,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   }
   function unlabel() { if (!txt) return; const t = txt; txt = null; t.classList.add('entryOut'); setTimeout(() => t.remove(), 180); }
   const xray = (R, on) => { for (const m of R.xrs || (R.xrs = (() => { const q = new Set(); R.mirror.traverse(o => o.userData.xray && q.add(o.material)); return q; })())) m.visible = on; };   // 가림 빗금 재질
-  function finish(b) { unlabel(); if (!st) return; if (st.R.teamRing) st.R.teamRing.visible = true; xray(st.R, true); for (const g of st.hid) g.visible = true; if (F) { for (const o of [...F.glow, ...F.eye, ...F.mk, F.wave, F.halo, F.bolt]) o.visible = false; if (F.pass) F.pass.enabled = false; } if (st.css) { const cv = document.getElementById('b3cv'); if (cv) cv.style.filter = ''; } st = null; }
+  function finish(b) { unlabel(); if (!st) return; if (st.R.teamRing) st.R.teamRing.visible = true; xray(st.R, true); for (const g of st.hid) g.visible = true; if (st.board === 'titan') hush(1); if (F) { for (const o of [...F.glow, ...F.eye, ...F.mk, F.wave, F.halo, F.bolt]) o.visible = false; if (F.pass) F.pass.enabled = false; } if (st.css) { const cv = document.getElementById('b3cv'); if (cv) cv.style.filter = ''; } st = null; }
 
   window.ENTRY3 = {
     CFG, BOARDS,
