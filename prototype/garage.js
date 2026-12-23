@@ -113,6 +113,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' };
   const CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
   const codeLegs = t => t === '캐터필러' ? '캐터필러' : '이족';
+  const CAP = window.S2 ? 45 : 33;   // 팀 별 합계 상한. 2탄 45 = 가장 비싼 조립 세 대(한 대 15성: 하체 2 + 바디 2.5 + 관제 모듈 2.5 + 무기 네 개 8)까지 들어감. 대가는 하중이 맡음(2026-12-23 윤호 "별 합계가 너무 타이트해, 무기를 여러 종류 달기 힘들네")
   const starsOf = r => [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].reduce((s, n) => s + (BY[n] ? BY[n].star : 0), 0);
   function buildOf(r) {
     const boss = lookOf(r); if (boss) r = { ...r, legs: boss.legs, body: boss.body, head: boss.head, weps: boss.weps.map(n => ({ name: n, ammo: '철갑탄' })) };   // 보스는 수치도 보스 부품(boss.json, docs/TRIAL-WIDE.md 6장)
@@ -441,10 +442,10 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     const tot = S.team.reduce((s, x) => s + starsOf(x), 0);
     $('gName').textContent = `${S.cur + 1}호 · ${L.name} · ${B.name} · ${H.name}`;
     const cell = (v, k, bad) => `<div class="${bad ? 'bad' : ''}"><b>${v}</b><small>${k}</small></div>`;
-    $('gStats').innerHTML = cell(`${starsOf(r)}성`, `팀 합계 ${tot} / 33`, tot > 33) + cell(`${ld.tot} / ${ld.load}`, ld.over > 0 ? `과적: 속도 -${Math.round(ld.spdCut * 100)}%` : '무게 / 적재량', ld.over > 0)
+    $('gStats').innerHTML = cell(`${starsOf(r)}성`, `팀 합계 ${tot} / ${CAP}`, tot > CAP) + cell(`${ld.tot} / ${ld.load}`, ld.over > 0 ? `과적: 속도 -${Math.round(ld.spdCut * 100)}%` : '무게 / 적재량', ld.over > 0)
       + cell(B.stats.정면_유효_mm + 'mm', '바디 정면 장갑') + cell(`${B.stats.내구도}·${L.stats.내구도}·${H.stats.내구도}`, '내구도 바디·하체·관제') + cell(fmt(L.stats.속도), `속도 · ${L.type}`);
     if (SG) SG.stats(); if (AIM) ammoBox(b, kitOf(S.enemy, S.cleared));
-    const over = tot > 33; $('gGo').disabled = over; $('gMsg').textContent = over ? `팀 별 합계가 ${tot}성이에요. 33성 이하로 맞춰 주세요` : SLICE && !S.fought && !S.cleared && JSON.stringify(S.team) === JSON.stringify(DEF) ? '추천 기체 3대가 준비됐어요. 바로 출격해도 돼요 ▶' : ''; $('gMsg').classList.toggle('ok', !over);
+    const over = tot > CAP; $('gGo').disabled = over; $('gMsg').textContent = over ? `팀 별 합계가 ${tot}성이에요. ${CAP}성 이하로 맞춰 주세요` : SLICE && !S.fought && !S.cleared && JSON.stringify(S.team) === JSON.stringify(DEF) ? '추천 기체 3대가 준비됐어요. 바로 출격해도 돼요 ▶' : ''; $('gMsg').classList.toggle('ok', !over);
   }
   function renderBottom() {
     if (SG) return SG.bottom(ENEMIES, BONUS);   // 작전 지도: 서울 3판. 앞 판을 이겨야 다음 칸이 열림
@@ -592,7 +593,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ CAP, isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수

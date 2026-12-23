@@ -1170,7 +1170,7 @@ const OLM3=(()=>{const m=new T.MeshBasicMaterial({color:0x111722,side:T.BackSide
  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','mat4 olM=mat4(1.);\n#ifdef USE_BATCHING\n olM=batchingMatrix;\n#endif\n float olV=max(.01,-(modelViewMatrix*(olM*vec4(position,1.))).z)/projectionMatrix[1][1];vec3 transformed=position+normal*(min(.03,olV*OLMAX)/max(1e-5,length((modelMatrix*olM)[0].xyz)));'.replace('OLMAX',OLMAX3.toFixed(5)))};m.customProgramCacheKey=()=>'ol3b';return m})();
 const OLB3=(()=>{const m=OLM3.clone();m.onBeforeCompile=OLM3.onBeforeCompile;m.customProgramCacheKey=OLM3.customProgramCacheKey;m.color.set(0x5a100c);return m})();   // 보스 외곽선(어두운 붉은색)
 const OLG3=new Map(),OLCELL3=.07;
-/* 외곽선용 껍질: 반지름의 7%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남 */
+/* 외곽선용 껍질: 반지름의 7%보다 가까운 점을 하나로 합치고 납작해진 삼각형을 버려 가볍게(로봇 삼각형의 절반이 외곽선이었음). 색·무늬가 없는 검은 껍질이라 티가 안 남. 크고 얇은 판(팔 방패)은 앞뒤가 한 점으로 합쳐져 껍질이 판을 뚫고 나오므로 std.json의 ol로 더 촘촘하게 */
 function olGeo3(g,cell=OLCELL3){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);const P=g.attributes.position,I=g.index;if(!g.boundingSphere)g.computeBoundingSphere();const q=Math.max(1e-4,g.boundingSphere.radius*cell),M=new Map(),id=new Uint32Array(P.count),pos=[],cnt=[];
  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=Math.round(x/q)+','+Math.round(y/q)+','+Math.round(z/q);let v=M.get(k);if(v===undefined){v=cnt.length;M.set(k,v);cnt.push(0);pos.push(0,0,0)}id[i]=v;cnt[v]++;pos[v*3]+=x;pos[v*3+1]+=y;pos[v*3+2]+=z}
  for(let v=0;v<cnt.length;v++)for(let a=0;a<3;a++)pos[v*3+a]/=cnt[v];
@@ -1207,7 +1207,7 @@ function glowMat3(R,o){const s=o.material,m=new T.MeshBasicMaterial({map:s.emiss
 function glbClone3(R,name,q){const S=P3.src[name];const g=(P3.toon&&S.gt?S.gt:S.g).clone(true),tint=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),cols=[],ol=[];
  g.traverse(o=>{if(!o.isMesh)return;if(/^glow_/.test(o.material.name)){glowMat3(R,o);o.userData.glbSlot=q;o.layers.enableAll();return}if(P3.toon){const src=o.material;o.material=new T.MeshToonMaterial({map:src.map,gradientMap:GRAD3,color:src.map?new T.Color(1.45,1.45,1.5).multiplyScalar(R.spec.team?1.22:1):src.color.clone().multiplyScalar(R.spec.team?1.5:1.25)});ol.push(o)}else o.material=o.material.clone();const m=o.material;if(P3.toon&&R.spec.team&&!S.p.boss/* 보스는 모델에 칠해 둔 검은색 그대로 */)teamPaint3(m,R.spec.team==='B'?R.spec.livery||'enemy':'ally',{clone:false});else m.color.multiply(tint);if(P3.env&&!P3.toon){m.envMap=P3.env;m.envMapIntensity=.75}m.emissive=new T.Color(0);
   o.userData.glbSlot=q;o.layers.enableAll();cols.push([m,m.color.clone(),m.roughness]);R.glbMats.push(m)});
- for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry,S.p.boss?.02:OLCELL3),S.p.boss?OLB3:OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
+ for(const o of ol){const e=new T.Mesh(olGeo3(o.geometry,S.p.boss?.02:S.p.ol||OLCELL3),S.p.boss?OLB3:OLM3);e.userData.outline=1;e.layers.enableAll();o.add(e)}
  return{g,S,cols,name,slot:q}}
 // 다리 걷기: 모델이 한 덩어리라 꼭짓점을 허리 축으로 흔들어 걸음처럼 보이게 함(왼쪽·오른쪽 반대, 4족은 대각선 짝)
 function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==='4족'?.28:.42;
