@@ -147,19 +147,25 @@ function city(TA, seed, o) { let my = newTeam(TA), bag = [], loss = 0, fights = 
   const heal = (x, r, rd) => { const m = maxOf(x); if (x.dead) { x.dead = false; x.hp = Object.fromEntries(Object.keys(m).map(q => [q, m[q] * rd])); } else if (x.hp) for (const q in m) { const c = Math.max(0, x.hp[q] ?? m[q]); x.hp[q] = c + (m[q] - c) * r; } };
   const take = () => { let c = 0; for (const x of my) if (x.loot) { for (const q in x.loot) if ((x.hp ? x.hp[q] : 1) > 0) c++; x.loot = null; } return c; };   // 달고 있는 노획 부품 중 내구가 남은 것
   const fixAll = () => my.forEach(x => { x.dead = false; x.hp = null; });
-  let shopped = 0;
+  const shopFix = () => { if (process.env.KEEPLOOT) return fixAll(); my = newTeam(TA); };   // 정비소: 전부 수리하고 처음 조립(내 부품)으로 되돌림. 사람은 낡은 노획품을 떼고 제 부품을 다시 단다고 봄
+  let shopAt = null, shopBag = '[]', back = 0, shopped = 0, snap = null, tries = 0, stuck = 0, bossTry = 0, bossWin1 = -1;
+  const save = () => JSON.stringify({ my: my.map(x => ({ r: x.r, hp: x.hp, dead: x.dead, loot: x.loot })), bag });
+  const load = j => { const d = JSON.parse(j); my.forEach((x, i) => { const s0 = d.my[i]; x.r = s0.r; x.b = buildOf(s0.r); x.hp = s0.hp; x.dead = s0.dead; x.loot = s0.loot; }); bag = d.bag; };   // RETRY=snap: 지면 그 칸에 들어갈 때 상태로 다시(칸마다 자동 저장)
   while (k < CITYF.length && loss < 40) { n++;
-    if (o.city === 'loot' && o.shops.includes(k + 1) && shopped !== k + 1) { shopped = k + 1; spoilShop += take(); if (o.use !== 'boss') { spoilShop += bag.filter(c => c.hp > 0).length; bag = []; } fixAll(); }   // 바로 쓰는 쪽은 남은 노획품을 전리품으로, 몰아 쓰는 쪽은 예비 칸에 그대로   // 정비소: 전부 수리, 노획품은 전리품으로
+    if (o.city === 'loot' && o.shops.includes(k + 1) && shopped !== k + 1) { shopped = k + 1; shopAt = k; spoilShop += take(); if (o.use !== 'boss') { spoilShop += bag.filter(c => c.hp > 0).length; bag = []; } shopFix(); shopBag = JSON.stringify(bag); }   // 바로 쓰는 쪽은 남은 노획품을 전리품으로, 몰아 쓰는 쪽은 예비 칸에 그대로   // 정비소: 전부 수리, 노획품은 전리품으로
     if (o.city === 'loot' && o.use !== 'never' && (o.use === 'now' || k === CITYF.length - 1)) { if (k === CITYF.length - 1) bossBag = bossBag || bag.length + 1e-9; equipBag(my, bag, o); if (o.scrap) scrapFix(my, bag); }
+    if (process.env.RETRY === 'snap' && tries === 0) snap = save(); if (k === CITYF.length - 1) bossTry++;
     const tok = CITYF[k].match(/^(판\d)(?:x(\d))?(?:@([\d.]+))?$/), st = tok[1], T = ENEMY[st].slice(0, +(tok[2] || 3)).map(r => tok[3] ? { ...r, worn: +tok[3] } : r), kit = KITS[st];   // 칸 표기: 판1x2@.5 = 판1 상대 앞 2대, 낡음 50%
     const m = fight(my, T, seed + n * 101, kit, o.city === 'loot' ? { sup: o.sup, collect: bag, scrap: o.scrap && o.use === 'now' } : { repair: 1 }); fights++;
     if (o.city === 'loot' && o.bag > 0 && bag.length > o.bag) { bag.sort((p, q) => q.hp / q.max - p.hp / p.max); lostBag += bag.length - o.bag; bag.length = o.bag; }
     if (process.env.CDBG) console.error(`칸${k + 1} ${CITYF[k]} ${m.win ? '승' : '패'} 예비${bag.length} ` + my.map(x => x.dead ? '파괴' : ['body', 'legs', 'weapon', 'weapon2'].map(q => Math.round(pct(x, q) * 100)).join('/')).join(' | '));
-    if (m.win) { k++; if (o.city === 'now') my.forEach(x => heal(x, .7, .4)); }
+    if (k === CITYF.length - 1 && bossWin1 < 0) bossWin1 = m.win;
+    if (m.win) { k++; tries = 0; if (o.city === 'now') my.forEach(x => heal(x, .7, .4)); }
+    else if (process.env.RETRY === 'snap') { loss++; tries++; if (tries >= +(process.env.TRYMAX || 5)) { if (process.env.BACK && shopAt != null) { back++; tries = 0; k = shopAt; my = newTeam(TA); bag = JSON.parse(shopBag); shopped = 0; continue; } stuck = 1; break; } load(snap); }   // BACK=1: 같은 칸을 TRYMAX번 지면 마지막 정비소(전부 수리)로 돌아가 거기서부터   // 같은 칸을 TRYMAX번 지면 막힘(그 상태로는 못 넘음)
     else { loss++; fixAll(); if (process.env.STOP1) break; }   // STOP1=1: 처음 지면 끝(안 지고 끝낼 확률만 잴 때 빠름)   // 진 칸부터, 모두 고친 상태(달고 있던 노획 부품은 그대로)
   }
   const end = o.city === 'loot' ? take() + bag.filter(c => c.hp > 0).length : 0;
-  return { done: k >= CITYF.length, loss, fights, spoil: spoilShop + end, spoilShop, shopped: !!shopped, boss: fights >= CITYF.length || k >= CITYF.length - 1, bossBag: Math.round(bossBag) }; }
+  return { back, stuck, bossTry, bossWin1, done: k >= CITYF.length, loss, fights, spoil: spoilShop + end, spoilShop, shopped: !!shopped, boss: fights >= CITYF.length || k >= CITYF.length - 1, bossBag: Math.round(bossBag) }; }
 const series = (TA, TB, seed, kit, pit) => { const o = { ...PITS[pit] }; if (o.stash) { const b = STASH[seed] || (STASH[seed] = []); b.forEach(c => { c.hp = c.max; }); o.collect = b; PS.bagIn = (PS.bagIn || 0) + b.length; } return fight(newTeam(TA), TB, seed, kit, o); };
 const GUN_PARTS_I = k => ['weapon', 'weapon2', 'weapon3', 'weapon4'].indexOf(k);
 function runFights(TEAMS) {   // FIGHT=판1x2@.5,판2@.6 : 온전한 팀으로 그 칸 한 경기만 N번(지원 사격 SUP, 수리 있음)
@@ -169,9 +175,9 @@ function runFights(TEAMS) {   // FIGHT=판1x2@.5,판2@.6 : 온전한 팀으로 �
       out.push(`${f} ${Math.round(w / N * 100)}%·바디 잃음 ${Math.round(lost / N * 100)}%`); }
     console.log(key, out.join(' | ')); } process.exit(0); }
 function runCity(TEAMS) { const o = { city: process.env.CITY, shop: process.env.SHOP || '6', shops: (process.env.SHOP || '6').split(',').map(Number), lootK: +(process.env.LOOTK ?? 1), sup: process.env.SUP || 'dead', use: process.env.USE || 'now', scrap: process.env.SCRAP !== '0' && process.env.SCRAP !== 'no', bag: +(process.env.BAG || 0) }, rows = [];
-  for (const tn of (process.env.ONLY || '추천').split(',')) { const key = Object.keys(TEAMS).find(k => k.includes(tn)); let done = 0, clean = 0, loss = 0, fights = 0, spoil = 0, shopS = 0, bb = 0, nb = 0, ns = 0, sd = 0; const t0 = PS.t;
-    for (let q = 0; q < N; q++) { const c = city(TEAMS[key], q * 7919 + 5, o); done += c.done; clean += c.loss === 0; loss += c.loss; fights += c.fights; spoil += c.spoil; shopS += c.spoilShop; bb += c.bossBag; nb += c.boss; ns += c.shopped; if (c.done) sd += c.spoil; }
-    rows.push({ 팀: key, 규칙: o.city === 'now' ? '지금(70%)' : `노획(${o.use === 'now' ? '바로' : '보스에 몰아'}${o.bag ? '·예비' + o.bag : ''})·지원${o.sup}·정비소${o.shop || '없음'}`, '보스까지 감%': Math.round(nb / N * 100), '안 지고 끝냄%': Math.round(clean / N * 100), '평균 진 횟수': +(loss / N).toFixed(1), '경기 수': +(fights / N).toFixed(1), '전투 분': +((PS.t - t0) / N / 60).toFixed(0), '전리품(정비소, 간 판)': +(shopS / Math.max(1, ns)).toFixed(1), '전리품(끝낸 판)': clean ? +(sd / clean).toFixed(1) : '-', '보스 앞 예비 칸': +(bb / N).toFixed(1) }); }
+  for (const tn of (process.env.ONLY || '추천').split(',')) { const key = Object.keys(TEAMS).find(k => k.includes(tn)); let bk = 0, stk = 0, bT = 0, bW = 0, bN = 0, done = 0, clean = 0, loss = 0, fights = 0, spoil = 0, shopS = 0, bb = 0, nb = 0, ns = 0, sd = 0; const t0 = PS.t;
+    for (let q = 0; q < N; q++) { const c = city(TEAMS[key], q * 7919 + 5, o); stk += c.stuck; bk += c.back; bT += c.bossTry; if (c.bossWin1 >= 0) { bN++; bW += c.bossWin1; } done += c.done; clean += c.loss === 0; loss += c.loss; fights += c.fights; spoil += c.spoil; shopS += c.spoilShop; bb += c.bossBag; nb += c.boss; ns += c.shopped; if (c.done) sd += c.spoil; }
+    rows.push({ 팀: key, 규칙: o.city === 'now' ? '지금(70%)' : `노획(${o.use === 'now' ? '바로' : '보스에 몰아'}${o.bag ? '·예비' + o.bag : ''})·지원${o.sup}·정비소${o.shop || '없음'}`, '보스까지 감%': Math.round(nb / N * 100), '보스 만남%': Math.round(bN / N * 100), '끝냄%': Math.round(done / N * 100), '막힘%': Math.round(stk / N * 100), '정비소로 돌아감(평균)': +(bk / N).toFixed(1), '보스 첫 판 승%': bN ? Math.round(bW / bN * 100) : '-', '보스 도전 수': bN ? +(bT / bN).toFixed(1) : '-', '안 지고 끝냄%': Math.round(clean / N * 100), '평균 진 횟수': +(loss / N).toFixed(1), '경기 수': +(fights / N).toFixed(1), '전투 분': +((PS.t - t0) / N / 60).toFixed(0), '전리품(정비소, 간 판)': +(shopS / Math.max(1, ns)).toFixed(1), '전리품(끝낸 판)': clean ? +(sd / clean).toFixed(1) : '-', '보스 앞 예비 칸': +(bb / N).toFixed(1) }); }
   console.table(rows); console.log(`라운드 ${PS.r}, 85초 넘음 ${PS.long}(${(PS.long / PS.r * 100).toFixed(1)}%), 다리 부서진 채 나감 ${PS.legsOut}(85초 넘음 ${PS.legsLong}), 적 격파 ${PS.kill || 0}(바디 남음 ${PS.bodyLeft || 0}, 자폭 ${PS.boomKill || 0}) · 주운 부품 ${PS.got}·단 것 ${PS.equip}·뜯어 수리 ${PS.scrap}, 지원 사격 ${PS.sup}발·맞음 ${PS.supHit}·피해 ${PS.supDmg}`); process.exit(0); }
 const team = rs => rs.map(r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; if (r.rad3) b.rad3 = r.rad3; return b; });
 const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${l.over ? ` 과적 -${Math.round(l.spdCut * 100)}%` : ''}`; };
