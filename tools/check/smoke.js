@@ -45,6 +45,7 @@ const PAGES = [
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
+  { url: '/prototype/hit-lab.html', name: '피탄 효과 비교', wait: 2000, extra: hitLab, cost: [60, 12] },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
   { url: '/prototype/toon-compare/index.html', name: '전투 화풍 비교', wait: 15000 },
@@ -69,11 +70,12 @@ const ONLY = [
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
+  [/^prototype\/hit-(lab\.html|lab\.js|fx\.js)$/, ['hit-lab']],
   [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map']],
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
-  [/^prototype\/models\/std\//, ['assembly-3d', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
+  [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -208,6 +210,20 @@ async function titleReel(page, errs) {
   await until(() => !document.querySelector('#gGo').disabled, 60000); await page.evaluate(() => document.querySelector('#gGo').click());
   if (!await until(() => RA.B3 && !RA.B3.reel && RA.B3.S && RA.B3.S.time > .3, 90000)) errs.push('예고편 뒤에 전투가 안 열림');
   else if (await page.evaluate(() => { const d = document.getElementById('b3d'); return d.classList.contains('reel') || d.style.opacity !== ''; })) errs.push('전투 화면에 예고편 흔적이 남음');
+}
+// 피탄 효과 비교: 시안 네 가지 × 경우 여덟 가지가 오류 없이 돌고, 시안을 고르면 새 효과가 실제로 그려지는지
+async function hitLab(page, errs) {
+  if (!await page.waitForFunction(() => window.__labReady, null, { timeout: 120000 }).then(() => true, () => false)) { errs.push('피탄 효과 비교 화면이 안 열림: ' + await page.evaluate(() => document.body.innerText.slice(0, 80))); return; }
+  // 화면 그리기는 멈추고 시간만 넘김(검사 기계에서 32가지를 다 그리면 몇 분 걸림)
+  const bad = await page.evaluate(() => {
+    const A = LAB, out = [], b = RA.B3, r = b.ren, draw = r.render, cp = b.comp && b.comp.render, now = performance.now.bind(performance), raf = window.requestAnimationFrame; let t = now(), q = [];
+    window.requestAnimationFrame = f => (q.push(f), q.length); performance.now = () => t; r.render = () => {}; if (cp) b.comp.render = () => {}; A.L.loop = false;
+    return new Promise(done => raf(() => raf(() => {
+      const step = () => { t += 1000 / 30; const L = q; q = []; for (const f of L) f(t); };
+      A.STYLES.forEach((s, i) => A.CASES.forEach((c, j) => { A.pick(i, j); let top = 0; for (let n = 0; n < 60; n++) { step(); const h = HITFX.stats(); top = Math.max(top, h ? h.fx : 0); } if (A.L.t < 1) out.push(s.n + ' ' + c.n + ': 시간이 안 감'); else if ((s.k === 'base') !== (top === 0)) out.push(s.n + ' ' + c.n + ': ' + (top ? '지금 게임에 시안 효과가 섞임' : '효과가 안 그려짐')); }));
+      window.requestAnimationFrame = raf; performance.now = now; r.render = draw; if (cp) b.comp.render = cp; for (const f of q) raf(f); done(out);
+    })));
+  }); errs.push(...bad);
 }
 // 체험판 흐름: 제목 → 조립(카드 그림, 끌어 붙이기) → 출격 → 판1을 끝까지 → 승리 보급 / 패배 진 이유 카드 → 판2 열림
 async function sliceFlow(page, errs) {
@@ -396,7 +412,26 @@ async function slice2(page, errs, tag) {
   await page.evaluate(() => { const K = 'robotArena.slice2Team.v1', o = JSON.parse(localStorage.getItem(K) || 'null'); if (o) { o.cleared = 1; o.enemy = '판2'; localStorage.setItem(K, JSON.stringify(o)); } });
   await page.reload({ waitUntil: 'load' }); await aimFlow(page, errs, '2b-' + tag); if (errs.length) return;
   const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
+  const cm = await chemTaste(page); if (cm) { errs.push('화학 무기 맛보기: ' + cm); return; }
   const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+}
+/* 화학 무기 맛보기(coach-chem.js): 두꺼운 장갑 앞에서 철갑 → 부식액 → 철갑을 차례로 하나씩만 고르게 하고, 튕김·녹음·뚫림을 실제 결과로 알려 주는지. 포·분사기와 144mm 장갑을 넣어 흐름만 봄 */
+async function chemTaste(page) {
+  return page.evaluate(async () => {
+    const b = RA.B3, S = b.S, C = window.COACH3, W = RA.SIM.C.weapons; if (!window.CHEM3) return '파일을 못 불러옴'; if (!S.A.aim || S.A.guns.length < 2 || S.over || S.A.dead || S.B.dead || b.pit || b.result) return '';
+    const g = S.A.guns, old = g.map(x => x.w), arm = S.B.armor.body, last = S.last, hp = S.covers.map(c => c.hp), log = [], tap = e => e && e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), full = () => { for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p]; };
+    C.reset(); C.know('ring', 'menu', 'menu2', 'foe-legs', 'foe-head', 'foe-weapon', 'foe-shield', 'my-legs', 'my-head', 'my-weapon', 'my-shield'); g[0].w = W['컬버린 대구경 포']; g[1].w = W['바이퍼 화학 분사기']; S.A.aim = null; RA.SIM.aimAmmo(S, 'A'); S.B.armor.body = 144; S.last = {}; S.covers.forEach(c => c.hp = 0);
+    const t0 = Date.now();
+    try {
+      while (Date.now() - t0 < 70000) {
+        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); const st = C.state();
+        if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? '' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
+        if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; if (CHEM3.step && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
+        if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
+      }
+      return '70초 안에 안 끝남 ' + JSON.stringify([log, CHEM3.step, C.state().ring]);
+    } finally { g.forEach((x, i) => x.w = old[i]); S.B.armor.body = arm; S.last = last; S.covers.forEach((c, i) => c.hp = hp[i]); }
+  });
 }
 /* 처음 하는 사람 안내(coach.js): 첫 원에서 고리가 겹치면 멈춰 기다리고, 첫 탄 고르기는 두 장만, 부위가 부서지면 멈춤 카드가 떴다가 누르면 이어지고, 도움말 단추가 전투를 멈춰야 함 */
 async function coach(page) {

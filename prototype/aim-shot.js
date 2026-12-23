@@ -24,7 +24,7 @@
     he: { name: '고폭탄', col: '#ff9a40', use: '얇은 곳 부수기', good: '무기처럼 얇은 부위를 부숴요' },
     acid: { name: '부식액', col: '#9dff3a', use: '장갑 녹이기', good: '장갑을 녹여 다음 탄이 뚫려요', long: '두꺼운 장갑을 <b>녹여요.</b> 한 번 녹은 곳은 다음 탄이 잘 뚫려요' },
     fire: { name: '소이액', col: '#ff6a40', use: '불붙이기', good: '불을 붙여 상대가 느리게 쏴요', long: '불을 붙여 피해를 주고, 상대가 <b>느리게 쏘게</b> 해요. 쉬지 않고 쏘는 상대에게 좋아요' },
-    emp: { name: '전도 연무', col: '#b98cff', use: '조준 마비', good: '관제 모듈을 잠깐 마비시켜요' },
+    emp: { name: '전도 연무', col: '#b98cff', use: '조준 마비', good: '관제 모듈을 잠깐 마비시켜요', long: '<b>관제 모듈</b>에 맞히면 4초 동안 조준이 흐려져요. 다른 곳에는 효과가 적어요' },
     slow: { name: '점착액', col: '#e8d24a', use: '다리 묶기', good: '다리에 엉겨 붙어 느려져요', long: '다리에 <b>엉겨 붙어</b> 4초 동안 느리게 움직여요. 빠른 이족을 잡기 좋아요' } };   // 2026-12-23 윤호: 화학탄 넷은 바이퍼 화학 분사기에서만(battle-sim aimGunFor)
   window.PART_INFO = { body: { name: '바디', broke: '쓰러짐. 이걸 부수면 이겨요', tag: '부수면 쓰러짐' }, legs: { name: '하체', broke: '느려짐', tag: '부수면 느려짐' }, head: { name: '관제 모듈', broke: '조준이 흐려지고 느리게 쏨', tag: '부수면 조준 흐려짐' }, weapon: { name: '무기', broke: '그 무기를 못 쏨', tag: '부수면 못 쏨' }, shield: { name: '방패', broke: '막아 주지 못함', tag: '부수면 못 막음' } };
   const AMMO = Object.fromEntries(Object.entries(INFO).map(([k, a]) => [k, [a.name, a.use, a.col]]));
@@ -120,6 +120,7 @@
     if (pv.chance != null) return pv.chance >= CFG.good ? G : pv.chance >= CFG.half ? ['반반', 'half'] : ['튕김', 'bad'];
     if (a === 'emp') return !(B.hp.head > 0) ? X : part !== 'head' ? ['효과 적음', 'bad'] : B.t.head > 0 ? N : G;   // 관제 모듈이 아닌 곳은 마비가 4분의 1만 쌓여 한 발로는 안 멈춤(C.aim.phys.emp.off)
     if (a === 'acid') { if (!(pv.armor > 0)) return X; const p = RA.SIM.aimPreview(S, 'A', part, 'ap'); return p && p.chance < CFG.good ? G : N; }   // 장갑 녹이기는 철갑이 잘 안 뚫는 두꺼운 곳에서 값을 함
+    if (a === 'slow') return B.t.ice > 2 || !(B.hp.legs > 0) ? N : G;   // 다리가 이미 부서졌으면 더 늦춰도 이득이 적음
     return B.t.burn >= RA.SIM.C.aim.burnMax - 1 ? N : G;
   }
   /* 살아 있는 무기가 근접(철퇴)뿐이면 철갑 자리가 돌진해서 때리는 강타가 됨 */
@@ -136,13 +137,13 @@
   /* 원 이름표의 색 점: 지금 이 부위에 '잘 들음'인 탄 */
   const dots = (S, part) => ammoOf(S).filter(a => a.ok && !(a.k === 'ap' && melee(S)) && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
   function menu() {
-    const S = S0, all = ammoOf(S), list = COACH ? COACH.only(all, a => verdict(S, a.k)) : all, m = L.clientWidth < 760, R = m ? 98 : 120, mm = armorOf(S, sel.e.part);
+    const S = S0, all = ammoOf(S), list = COACH ? COACH.only(all, a => verdict(S, a.k), sel.id) : all, m = L.clientWidth < 760, R = m ? 98 : 120, mm = armorOf(S, sel.e.part);
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
     sel.R = R; sel.hw = m ? 40 : 48; sel.keys = list.map(a => KEYS.indexOf(a.k) + 1);
     list.forEach((a, i) => {
       const brk = a.k === 'ap' && breaks(S, sel.resp), hit = brk || a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진해 때리기', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = verdict(S, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; b.disabled = !a.ok;
       b.style.cssText = `--c:${A[2]};left:${Math.cos(g) * R}px;top:${Math.sin(g) * R}px;animation-delay:${i * .015}s`;
-      b.innerHTML = `<em>${n}</em><strong>${A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${A[1]}</span><span>${a.cd > 0 && a.left > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.left > 0 ? '남은 ' + a.left + '발' : '다 씀'}</span>`;
+      b.innerHTML = `<em>${n}</em><strong>${A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${a.k === 'acid' && pv && pv.val && pv.armor > 0 ? `장갑 -${Math.round(Math.min(pv.val, pv.armor))}mm` : A[1]}</span><span>${a.cd > 0 && a.left > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.left > 0 ? '남은 ' + a.left + '발' : '다 씀'}</span>`;
       const tap = () => { if (sel && performance.now() - sel.t0 >= CFG.tap * 1000) pick(a.k); }; b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); tap(); }); b.addEventListener('click', tap); P.appendChild(b);
     });
   }
@@ -151,16 +152,16 @@
     if (!a || !a.ok || !sel.keys.includes(KEYS.indexOf(ammo) + 1)) { play('ui.error'); return; }
     const s = sel; if (ammo === 'ap' && breaks(S0, s.resp)) smashId = s.id; const ok = RA.SIM.aimShot(S0, 'A', { id: s.id, part: s.e.part, ammo, at: s.at });
     if (!ok) { play('ui.error'); release(); return; }
-    play('ui.confirm'); fired++; if (COACH) COACH.fired(s.pf); release(); close(s.id);
+    play('ui.confirm'); fired++; if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
   }
   function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; line.style.display = 'none'; }
 
   /* 결과 글자. 부위가 부서지면 '무장 파괴!'(counter-ring.js)가 더 큰 소식이라 양보 */
   function result(e, S, g) {
     const p = PART(e.part), sec = (e.dur || 0).toFixed(1).replace(/\.0$/, ''), pre = g && g.cut ? '상대 동작을 끊음 · ' : g && g.beat ? '회피보다 빨랐음 · ' : g && g.guard ? '' : g && g.grade === 'perfect' ? '완벽한 순간 · ' : '';
-    const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${g.arm}mm` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`] }[e.fx];
+    const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${g.arm}mm` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`], stick: ['다리가 묶임!', `${sec}초 동안 느리게 움직임`, ' good'] }[e.fx];
     if (!T0) return;
-    if (e.who === 'A') { note.textContent = `피격 · 내 ${p} ${{ pierce: '관통', bounce: '방어', blast: '폭압', shock: '마비', melt: '부식', heat: '과열' }[e.fx]}`; note.style.display = 'block'; clearTimeout(note.tm); note.tm = setTimeout(() => note.style.display = 'none', 1500); return; }
+    if (e.who === 'A') { note.textContent = `피격 · 내 ${p} ${{ pierce: '관통', bounce: '방어', blast: '폭압', shock: '마비', melt: '부식', heat: '과열', stick: '점착' }[e.fx]}`; note.style.display = 'block'; clearTimeout(note.tm); note.tm = setTimeout(() => note.style.display = 'none', 1500); return; }
     if (g && g.guard) { T0[0] = '방어에 막힘'; T0[1] = `${p} 피해가 크게 줄어듦 · 자세가 풀린 뒤 노리세요`; T0[2] = ' brk'; }
     const crit = g && g.crit && e.fx !== 'bounce'; if (crit) { T0[0] = '치명타! ' + T0[0]; T0[2] = ' brk'; critHit(); }
     setTimeout(() => {
@@ -253,12 +254,12 @@
       }
     },
     /* 안내(coach.js)가 읽는 것: 뜬 원의 화면 자리와 판정 시각, 고르는 중인 탄 칸의 자리 */
-    view() { const b = RA.B3, ready = S0 && ammoOf(S0).some(a => a.ok); return { now: b.now ?? b.S.time, slow: !!sel, targets: [...T.values()].filter(t => t.px != null).map(t => ({ id: t.e.id, ok: t.ok, ready, resp: t.resp, act: t.e.act, win: t.e.win, x: t.px, y: t.py })), sel: sel && sel.cx != null ? { x: sel.cx, y: sel.cy, R: sel.R } : null }; },
+    view() { const b = RA.B3, ready = S0 && ammoOf(S0).some(a => a.ok); return { now: b.now ?? b.S.time, slow: !!sel, targets: [...T.values()].filter(t => t.px != null).map(t => ({ id: t.e.id, ok: t.ok, ready, resp: t.resp, act: t.e.act, win: t.e.win, x: t.px, y: t.py })), sel: sel && sel.cx != null ? { id: sel.id, x: sel.cx, y: sel.cy, R: sel.R } : null }; },
     state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), see: +hk.toFixed(2), free: !!(sel && sel.free), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, crit: !!t.e.crit, resp: t.resp || '', act: t.e.act, lead: t.e.lead, x: Math.round(t.x), y: Math.round(t.y) })) }; }
   };
   /* 슬로우 중에는 숫자 키와 Space를 먼저 가로챔(그 밖의 Space는 배속 전환) */
   addEventListener('keydown', e => {
-    if (!sel) return; const n = /^(Digit|Numpad)([1-5])$/.exec(e.code);
+    if (!sel) return; const n = /^(Digit|Numpad)([1-6])$/.exec(e.code);
     if (n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pick(KEYS[+n[2] - 1]); }
     else if (e.code === 'Space' || e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); play('ui.back'); release(); }
   }, true);

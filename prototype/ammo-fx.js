@@ -1,7 +1,7 @@
 /* 탄종별 착탄 연출 — 개발 3팀, 2026-12-22 (윤호 "전 탄종 공학 계산 + 약점 슬로우 타격" 지시문)
    전투 계산(battle-sim.js)이 내는 ammoFx 이벤트 하나를 받아 그린다. 승패 계산은 건드리지 않는다.
      AMMO3.hit({who:맞은 쪽 'A'|'B', part:'body'|'legs'|'weapon'|'head'…, ammo:'ap'|'he'|'emp'|'acid'|'fire',
-                fx:'pierce'|'bounce'|'blast'|'shock'|'melt'|'heat', dur:초, val:수치})
+                fx:'pierce'|'bounce'|'blast'|'shock'|'melt'|'heat'|'stick', dur:초, val:수치})
    그리기 횟수를 늘리지 않는 방법: 얼룩·녹음·달아오름·표면 전기는 기체 재질 셰이더 안에서 칠하고(메쉬를 붙이지 않음),
    불꽃·파편은 이미 있는 점 묶음과 인스턴스 묶음을 쓴다. 새 메쉬는 번개 줄기 묶음 하나뿐이고 전기가 흐를 때만 보인다.
    시간은 모두 전투 화면 시간(dt)을 따라가므로 슬로우 모션이면 함께 느려진다 */
@@ -99,7 +99,7 @@ void main() {`;
 
   /* ── 불꽃·연기 ── */
   const add = o => kit.part3(kit.A, { g: 0, t: 0, ...o }), smoke = o => kit.part3(kit.S, { g: 0, t: 0, ...o });
-  const C = { hot: [[1, .95, .7], [1, .45, .08]], fire: [[1, .82, .36], [.95, .22, .04]], blue: [[.85, .95, 1], [.2, .5, 1]], acid: [[.75, 1, .45], [.2, .6, .1]], dust: [[.62, .58, .5], [.42, .4, .36]] };
+  const C = { hot: [[1, .95, .7], [1, .45, .08]], fire: [[1, .82, .36], [.95, .22, .04]], blue: [[.85, .95, 1], [.2, .5, 1]], acid: [[.75, 1, .45], [.2, .6, .1]], glue: [[1, .9, .4], [.62, .5, .08]], dust: [[.62, .58, .5], [.42, .4, .36]] };
   function spray(p, dir, n, sp, col, size, life, g = -9) { for (let i = count(n); i-- > 0;) { const s = sp * (.4 + Math.random()); add({ x: p.x, y: p.y, z: p.z, vx: dir.x * s + rnd() * sp * .8, vy: dir.y * s + Math.random() * sp * .55, vz: dir.z * s + rnd() * sp * .8, g, life: life * (.6 + Math.random() * .6), size: size * (.7 + Math.random() * .6), col }) } }
 
   /* ② 고폭: 폭압 고리 → 가까운 장갑판이 뜯겨 날아감 → 바닥 먼지 고리 */
@@ -143,6 +143,10 @@ void main() {`;
     }
     if (e.ammo === 'acid') {
       const s = spot(R, q, p, K.acid, CFG.acid.r * (ok ? 1 : .6)); s.wet = CFG.acid.wet; spray(p, back, 20 * k, 2.8, C.acid, .11, .5); return kit.snd('hit.chem', e.who)
+    }
+    if (e.ammo === 'slow') {   // 점착액: 맞은 자리에서 튀고, 묶여 있는 동안 다리에서 끈끈하게 늘어져 떨어짐
+      spray(p, back, 20 * k, 2.6, C.glue, .13, .6); if (ok && !rep) for (let t = .3; t < (e.dur || 4); t += .3) later.push({ t, f: () => { if (R.dead3 || b !== kit.B) return; const l = kit.partPoint(R, 1); l.x += rnd() * .8; l.z += rnd() * .8; spray(l, V(0, -.3, 0), 5, .7, C.glue, .15, .75, -3) } });
+      return kit.snd('hit.chem', e.who)
     }
     if (e.ammo === 'fire') {
       const d = ok ? e.dur || CFG.fire.dur : 1, s = spot(R, q, p, K.heat, CFG.fire.r); s.life = s.t + d + .8; s.dur = d; s.burn = d;
