@@ -480,7 +480,7 @@ async function coach(page) {
     const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 30000) { clearInterval(h); r(f()); } }, 40); }), gone = () => S !== b.S || S.A.dead || S.B.dead || S.over, tap = e => e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
     try {
       if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
-      S.last = {}; A.target.crit.p = 0; C.reset(); for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p];
+      S.last = {}; A.target.crit.p = 0; C.reset(); C.know('chem'); /* 두꺼운 상대면 화학 맛보기 원이 먼저 떠서 첫 원 안내와 섞임. 그것은 chemTaste()가 따로 봄 */ for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p];
       for (const t of S.A.aim.T) t.until = -9; S.A.aim.last = -99; S.A.aim.next = 0; for (const k in S.A.aim.left) { S.A.aim.left[k] = 3; S.A.aim.cd[k] = 0; }
       const next = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) tap(v); return false; };
       if (!await wait(() => gone() || C.state().ring === 'now' || (C.state().stop && next()))) return '첫 원에서 안 기다림 ' + JSON.stringify([C.state(), AIM3.state()]); if (gone()) return '';
