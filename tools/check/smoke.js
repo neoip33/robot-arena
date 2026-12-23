@@ -366,7 +366,8 @@ async function aimFlow(page, errs, tag) {
         if (hud.length || r.left < L.left + 27 || r.right > L.right - 27 || r.top < L.top + 63) return { bad: '화면 가장자리·내구도 칸과 겹침 ' + JSON.stringify([hud, r.left | 0, r.top | 0, r.right | 0, L.width | 0, L.height | 0]) };
         const d = b.children[0].getBoundingClientRect().width, hit = document.elementFromPoint(x + d * .6, y);
         if (!hit || hit.closest('.aimT') !== b) return { bad: hit ? hit.id || hit.className || hit.tagName : '없음' };
-        hit.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x + d * .6, clientY: y })); return { part: b.dataset.part, slow: AIM3.slow, n: document.querySelectorAll('#aim3 .aimB').length, time: RA.B3.S.time };
+        hit.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x + d * .6, clientY: y })); const slow = AIM3.slow; document.getElementById('b3cv').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, clientY: y }));   // 바로 이어 한 번 더
+        return { part: b.dataset.part, slow, dbl: AIM3.slow, n: document.querySelectorAll('#aim3 .aimB').length, time: RA.B3.S.time };
       }).catch(() => null);
       if (got) return got; await page.waitForTimeout(150);
     }
@@ -382,6 +383,8 @@ async function aimFlow(page, errs, tag) {
   let a = await press(); if (!a) { if (!errs.length) errs.push('약점 타격: 2분 동안 원이 안 뜸'); return; }
   if (a.bad) { errs.push('약점 타격: 원을 다른 것이 가림(' + a.bad + ')'); return; }
   if (!a.slow || a.n < 1) { errs.push(`약점 타격: 눌러도 슬로우·탄종 선택이 안 뜸(탄종 ${a.n}칸)`); return; }
+  // 원을 연달아 두 번 눌러도 취소되지 않아야 함(2026-12-23 윤호 "발동이 잘 안 되네": 두 번째 누름이 '다른 곳 누름'으로 읽혀 바로 닫혔음)
+  if (a.dbl === false) errs.push('약점 타격: 원을 두 번 누르면 바로 취소됨');
   await page.screenshot({ path: path.join(OUT, `aim-${tag}.png`), timeout: 60000 }).catch(() => {});
   // 탄 카드마다 잘 들음·튕김 표시, 숫자 안내는 가진 탄까지만. 처음 두 발은 시간이 지나도 취소되지 않고 전투가 멈춰 있어야 함
   const card = await page.evaluate(() => ({ j: [...document.querySelectorAll('#aim3 .aimB')].map(b => (b.querySelector('.aimJ') || {}).textContent || ''), n: document.querySelectorAll('#aim3 .aimB').length, hint: document.querySelector('#aim3 .aimH').textContent }));
