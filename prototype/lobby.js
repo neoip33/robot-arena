@@ -60,7 +60,7 @@ async function main() {
 <button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
   ui.querySelectorAll('.tabs .im').forEach((e, i) => e.appendChild(face[i]));
   const go = to => { $('#fade').classList.add('on'); setTimeout(() => { location.href = to; }, 480); };
-  hudMenu({ el: ui, active: 'hangar', locked: ['map', 'supply', 'versus'], onPick(id) { if (id === 'hangar') { play('ui_confirm'); go(GAME); } else { play('ui_error', .35); say({ map: '월드맵은 지금 만들고 있어요', supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
+  hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id === 'map' ? 'world-map.html' : GAME); } else { play('ui_error', .35); say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
   $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 별 합계가 ${CAP}성을 넘었어요. 격납고에서 맞춰 주세요`); } play('ui_start', .7); go(GAME); };
   const sb = () => { $('#snd').innerHTML = SPK(snd.on); $('#snd').setAttribute('aria-label', snd.on ? '소리 끄기' : '소리 켜기'); }; sb(); $('#snd').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('robotArena.lobbySound', snd.on ? '1' : '0'); } catch (e) {} wake(); sb(); };
   function show(i) {

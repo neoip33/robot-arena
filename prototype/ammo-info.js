@@ -2,7 +2,7 @@
    효과의 근거는 battle-sim.js C.aim.ammo, aimGunFor(어느 무기가 쏘는지), C.headDead·C.move.bipedDrag(부서지면) */
 export const AMMO_INFO = window.AMMO_INFO || {
   ap: { name: '철갑탄', col: '#4fdcff', good: '두꺼운 장갑을 뚫어요' },
-  he: { name: '고폭탄', col: '#ff9a40', good: '무기·다리처럼 얇은 부위를 부숴요' },
+  he: { name: '고폭탄', col: '#ff9a40', good: '무기처럼 얇은 부위를 부숴요' },
   emp: { name: '전기탄', col: '#b98cff', good: '관제 모듈을 잠깐 마비시켜요' },
   acid: { name: '부식탄', col: '#9dff3a', good: '장갑을 녹여 다음 탄이 뚫려요' },
   fire: { name: '소이탄', col: '#ff6a40', good: '불을 붙여 상대가 느리게 쏴요' } };
