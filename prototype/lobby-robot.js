@@ -6,14 +6,13 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mate, WEAPON_SLOTS } from './sockets.js';
+import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
 
 const HEAD_K = .7, HEAD_WT = 5, SHIELD_WT = 10;   // assembly-3d.html STD_HEAD, garage.js headStat.wt, battle-sim.js C.shield.wt
 const CARRY = { humanoid: 130, turret: 180, core: 50 };   // 바디가 버티는 무장 무게(battle-sim.js C.bodyType의 carry)
 const ownArm = p => p.family === '근접';   // 자기 관절 팔이 달린 무기는 어깨에 바로(assembly-3d.html ownArm3)
-const KEY = 'robotArena.slice2Team.v1', LB = '이족 하체', SB = '로리카 바디', HA = '중장갑 헤드', SC = '컬버린 대구경 포', SM = '다총열 기관포';
-const mk = (legs, body, head, ...w) => ({ legs, body, head, weps: w.map(name => ({ name })) });
-const DEF = [mk(LB, SB, HA, SM, SM), mk('캐터필러 하체', SB, HA, SC, SM), mk(LB, SB, '정찰 헤드', SC, SM)];   // garage.js 2탄 추천 조립과 같음
+const KEY = TEAM_KEY, DEF = defTeam();   // 저장 열쇠와 추천 팀은 team-default.js
 export const CAP = 45, CLEAR = 3;   // 팀 별 상한(garage.js CAP), 서울 판 수
 
 export async function loadParts() {
