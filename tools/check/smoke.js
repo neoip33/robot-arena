@@ -40,7 +40,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=2&flow=0', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
@@ -202,7 +202,7 @@ async function battleShot(page, name) {
   await page.screenshot({ path: path.join(OUT, name), timeout: 60000 }).catch(() => {});   // 사진은 참고용
 }
 
-// 2탄 제목 예고편(title-reel.js): 스스로 켜지고, 출격 준비를 누르면 바로 꺼지고, 그 뒤 진짜 전투가 예고편 흔적 없이 열려야 함
+// 2탄 제목 예고편(title-reel.js): 스스로 켜지고, 출격 준비를 누르면 바로 꺼지고, 그 뒤 진짜 전투가 예고편 흔적 없이 열려야 함 (검사용 브라우저는 재질을 뒤에서 못 만들어 원래 예고편을 안 켜므로 &heat=1로 켬)
 async function titleReel(page, errs) {
   const until = (f, ms) => page.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
   if (!await until(() => window.REEL3 && REEL3.on && REEL3.state().T > .5, 90000)) { errs.push('제목 예고편이 켜지지 않음'); return; }
