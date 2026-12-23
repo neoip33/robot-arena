@@ -685,7 +685,7 @@
   },
   {
    "id": "std-body-light",
-   "name": "콘도르 바디",
+   "name": "알바트로스 바디",
    "part": "body",
    "type": "경량",
    "star": 2.5,
@@ -767,7 +767,7 @@
   },
   {
    "id": "std-body-heavy",
-   "name": "앙코르 바디",
+   "name": "모아이 바디",
    "part": "body",
    "type": "중장갑",
    "star": 2.5,
