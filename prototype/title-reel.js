@@ -31,7 +31,7 @@
 
   function able() {
     if (FORCE === '0' || !window.S2 || !window.ENTRY3 || !kit) return false; if (FORCE) return true;
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches || kit.level() > 1) return false;   // 화질이 '높음'·'보통'으로 도는 기기만
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || kit.level() > 1 || kit.slowGL && kit.slowGL()) return false;   // 화질이 '높음'·'보통'으로 도는 기기만
     try { if (Date.now() < +localStorage.getItem(KEY)) return false; } catch (e) {} return true;
   }
   /* 제목이 떠 있고 부품이 준비된 뒤 garage.js가 부름. o = { map, variant, make } (make는 내 1호, 적 보통 기체, 어둑시니를 돌려줌) */
