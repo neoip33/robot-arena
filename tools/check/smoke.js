@@ -342,8 +342,8 @@ async function slice2(page, errs, tag) {
     const B = [...document.querySelectorAll('#gSlots button')]; if (B.length !== 4) return '자리가 네 곳이 아님(' + B.length + ')'; B.find(b => b.dataset.slot === '2').click();
     for (let i = 0; i < 200 && __blueprint.get().weapons.length === n; i++) await w(100); const r = __blueprint.get().weapons; __blueprint.set(d); return r.length === n + 1 && r[n].slot === 2 ? '' : '등 오른쪽 자리에 안 붙음 ' + JSON.stringify(r.map(x => x.slot)); });
   if (mt) { errs.push('2탄 장착: ' + mt); return; }
-  // 처음 온 사람 안내(garage-guide.js)와 무기 카드의 탄 표시: 안내가 떠 있고, 건너뛰면 부위 설명으로 바뀌고, 탄을 누르면 설명이 나와야 함
-  const gd = await page.evaluate(() => { const q = s => document.querySelector(s); if (!window.__guide) return '안내 없음'; while (__guide.state.note) q('#gGuide button').click(); if (__guide.state.at < 0) return '첫 안내가 안 뜸'; [...document.querySelectorAll('#gGuide button')].pop().click(); if (__guide.state.at >= 0) return '건너뛰기가 안 됨';
+  // 처음 온 사람 안내(garage-guide.js)와 무기 카드의 탄 표시: 제목을 지나면(여기서는 직접 부름) 안내가 뜨고, 건너뛰면 부위 설명으로 바뀌고, 탄을 누르면 설명이 나와야 함
+  const gd = await page.evaluate(() => { const q = s => document.querySelector(s); if (!window.__guide) return '안내 없음'; while (__guide.state.note) q('#gGuide button').click(); if (__guide.state.at < 0) __guide.start(); if (__guide.state.at < 0) return '첫 안내가 안 뜸'; [...document.querySelectorAll('#gGuide button')].pop().click(); if (__guide.state.at >= 0) return '건너뛰기가 안 됨';
     q('#gPT [data-k=weapon]').click(); const i = q('.am [data-a=he]'); if (!i) return '탄 표시 없음'; i.click(); return /고폭탄/.test(q('#gDet').textContent) ? '' : '탄 설명이 안 나옴: ' + q('#gDet').textContent; });
   if (gd) { errs.push('2탄 격납고 안내: ' + gd); return; }
   // 시험 사격(garage-fire.js): 누르면 쏘기 시작하고, 끝나면 이름표가 돌아와야 함
