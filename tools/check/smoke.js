@@ -45,6 +45,7 @@ const PAGES = [
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
+  { url: '/prototype/hit-lab.html', name: '피탄 효과 비교', wait: 2000, extra: hitLab, cost: [60, 12] },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
   { url: '/prototype/toon-compare/index.html', name: '전투 화풍 비교', wait: 15000 },
@@ -69,11 +70,12 @@ const ONLY = [
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
+  [/^prototype\/hit-(lab\.html|lab\.js|fx\.js)$/, ['hit-lab']],
   [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map']],
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe']],
-  [/^prototype\/models\/std\//, ['assembly-3d', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d']],
+  [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -208,6 +210,20 @@ async function titleReel(page, errs) {
   await until(() => !document.querySelector('#gGo').disabled, 60000); await page.evaluate(() => document.querySelector('#gGo').click());
   if (!await until(() => RA.B3 && !RA.B3.reel && RA.B3.S && RA.B3.S.time > .3, 90000)) errs.push('예고편 뒤에 전투가 안 열림');
   else if (await page.evaluate(() => { const d = document.getElementById('b3d'); return d.classList.contains('reel') || d.style.opacity !== ''; })) errs.push('전투 화면에 예고편 흔적이 남음');
+}
+// 피탄 효과 비교: 시안 네 가지 × 경우 여덟 가지가 오류 없이 돌고, 시안을 고르면 새 효과가 실제로 그려지는지
+async function hitLab(page, errs) {
+  if (!await page.waitForFunction(() => window.__labReady, null, { timeout: 120000 }).then(() => true, () => false)) { errs.push('피탄 효과 비교 화면이 안 열림: ' + await page.evaluate(() => document.body.innerText.slice(0, 80))); return; }
+  // 화면 그리기는 멈추고 시간만 넘김(검사 기계에서 32가지를 다 그리면 몇 분 걸림)
+  const bad = await page.evaluate(() => {
+    const A = LAB, out = [], b = RA.B3, r = b.ren, draw = r.render, cp = b.comp && b.comp.render, now = performance.now.bind(performance), raf = window.requestAnimationFrame; let t = now(), q = [];
+    window.requestAnimationFrame = f => (q.push(f), q.length); performance.now = () => t; r.render = () => {}; if (cp) b.comp.render = () => {}; A.L.loop = false;
+    return new Promise(done => raf(() => raf(() => {
+      const step = () => { t += 1000 / 30; const L = q; q = []; for (const f of L) f(t); };
+      A.STYLES.forEach((s, i) => A.CASES.forEach((c, j) => { A.pick(i, j); let top = 0; for (let n = 0; n < 60; n++) { step(); const h = HITFX.stats(); top = Math.max(top, h ? h.fx : 0); } if (A.L.t < 1) out.push(s.n + ' ' + c.n + ': 시간이 안 감'); else if ((s.k === 'base') !== (top === 0)) out.push(s.n + ' ' + c.n + ': ' + (top ? '지금 게임에 시안 효과가 섞임' : '효과가 안 그려짐')); }));
+      window.requestAnimationFrame = raf; performance.now = now; r.render = draw; if (cp) b.comp.render = cp; for (const f of q) raf(f); done(out);
+    })));
+  }); errs.push(...bad);
 }
 // 체험판 흐름: 제목 → 조립(카드 그림, 끌어 붙이기) → 출격 → 판1을 끝까지 → 승리 보급 / 패배 진 이유 카드 → 판2 열림
 async function sliceFlow(page, errs) {
