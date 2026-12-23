@@ -10,6 +10,7 @@
     see: .5, seeEase: .25,          // 원이 떠 있는 동안 배속 · 느려지고 돌아오는 데 걸리는 시간(실제 초)
     rate: .08, pick: 4, ease: .12,  // 탄 고르는 동안 배속 · 고르는 시간(실제 초) · 느려지는 데 걸리는 시간
     free: 2,                        // 처음 이만큼(발)은 완전히 멈추고 시간 제한 없이 기다림
+    again: .5, tap: .25,            // 탄 칸이 뜬 직후 이 시간(실제 초) 안의 누름은 원을 연달아 누른 것으로 보고 취소하지 않음 · 탄을 고르지도 않음
     late: .6,                       // 늦은 선택 허용(전투 초)
     size: 64, sizeM: 56, hit: 1.55, ring: 2.2,   // 원 지름(PC/폰) · 누르는 넓이 배율 · 고리 시작 배율
     side: 28, top: 64, bottom: 110, label: 26,   // 화면 가장자리 여백 · 원 아래 이름표 높이(px)
@@ -107,7 +108,7 @@
       const hit = a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진해 때리기', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = hit && smashFar(S) ? ['안 닿음', 'bad'] : judge(S, sel.e.part, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; b.disabled = !a.ok;
       b.style.cssText = `--c:${A[2]};left:${Math.cos(g) * R}px;top:${Math.sin(g) * R}px;animation-delay:${i * .015}s`;
       b.innerHTML = `<em>${n}</em><strong>${hit ? A[0] : a.name || A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${A[1]}${pv && pv.pen && !hit ? ' ' + pv.pen + 'mm' : ''}</span><span>${a.cd > 0 && a.left > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.left > 0 ? '남은 ' + a.left + '발' : '다 씀'}</span>`;
-      b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); pick(a.k); }); b.addEventListener('click', () => pick(a.k)); P.appendChild(b);
+      const tap = () => { if (sel && performance.now() - sel.t0 >= CFG.tap * 1000) pick(a.k); }; b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); tap(); }); b.addEventListener('click', tap); P.appendChild(b);
     });
   }
   function pick(ammo) {
@@ -160,7 +161,7 @@
 
   /* 원의 가운데가 있어도 되는 자리: 화면 가장자리 여백 안쪽 + 아래 내구도 칸(#b3hudA·B)과 겹치지 않는 높이 */
   function safe(x, y, h, d, W, Hh, now) {
-    if (now - boxT > 400) { boxT = now; const o = L.getBoundingClientRect(); box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: q.left - o.left, r: q.right - o.left, t: q.top - o.top }; }); }
+    if (now - boxT > 400) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z }; }); }
     const cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
     x = cl(x, h / 2 + CFG.side, W - h / 2 - CFG.side); let low = Hh - h / 2 - CFG.bottom;
     for (const q of box) if (x + h / 2 > q.l && x - h / 2 < q.r) low = Math.min(low, q.t - d / 2 - CFG.label - 4);
@@ -204,7 +205,7 @@
         const left = sel.free ? 1 : 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
         if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); if (left <= 0 && window.RING3) RING3.say('시간 초과', `${CFG.pick}초 안에 탄을 골라 주세요`, ' brk'); return; }
         const mx = sel.R + sel.hw + 6, my = sel.R + 48, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - (W < 760 ? 100 : 30), t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
-        P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
+        sel.cx = cx; sel.cy = cy; P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
         V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
         line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;
         hint.style.display = 'block'; hint.textContent = W < 760 ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `1~${sel.n} 탄 고르기 · Space 취소`;
@@ -218,5 +219,11 @@
     if (n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pick(KEYS[+n[2] - 1]); }
     else if (e.code === 'Space' || e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); play('ui.back'); release(); }
   }, true);
-  addEventListener('pointerdown', e => { if (sel && !e.target.closest('#aim3 button')) { play('ui.back'); release(); } }, true);
+  /* 다른 곳을 누르면 취소. 단, 원을 빠르게 두 번 누르거나 탄 칸 사이를 누른 것은 취소로 보지 않음(윤호 2026-12-23 "발동이 잘 안 되네") */
+  addEventListener('pointerdown', e => {
+    if (!sel || e.target.closest('#aim3 button') || performance.now() - sel.t0 < CFG.again * 1000) return;
+    const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1;   // 큰 화면에서는 화면 전체가 확대되어(1.25배 등) 마우스 자리와 단위가 다름
+    if (sel.cx != null && Math.hypot((e.clientX - o.left) / z - sel.cx, (e.clientY - o.top) / z - sel.cy) < sel.R + sel.hw) return;
+    play('ui.back'); release();
+  }, true);
 })();
