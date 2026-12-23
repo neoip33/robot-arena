@@ -16,15 +16,17 @@ export const MOUNT_CSS = `
 #garage #gSlots button:disabled{border-color:#4a5f70;color:#8aa0b4;box-shadow:none;cursor:not-allowed}#gSlots button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #gSlots p{position:absolute;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:14px;background:rgba(8,20,30,.92);color:#bff2ff;font-size:13px;white-space:nowrap}
 .g-pc.held{border-color:#7fe8ff!important;box-shadow:0 0 0 2px #7fe8ff,0 0 22px rgba(127,232,255,.45)!important}.g-pc .say{margin-top:8px;font-size:12px;color:#7fe8ff}.g-pc:not(.held) .say{color:#8aa0b4}
-body.gHold #gArmBox{visibility:hidden}#gGhost{transition:opacity .1s}#gGhost.snap{opacity:.25}`;
+body.gHold #gArmBox{visibility:hidden}#gGhost{transition:opacity .08s}#gGhost.snap{opacity:0}`;
 
 export function mountUI(X) {
   const { T, S, BY, P3, cv, cam, RA } = X, $ = id => document.getElementById(id), UZ = X.UZ;
   const box = document.createElement('div'); box.id = 'gSlots'; box.innerHTML = '<svg aria-hidden="true"></svg><p></p>'; cv.parentNode.appendChild(box);
   const svg = box.children[0], say = box.children[1], rec = () => S.team[S.cur], wide = () => innerWidth > 900;
-  let held = null, R = null, B = [], aim = null, near = 1, ghost = null, veil = null, gk = null, gd = .6, drag = null, noClick = -1e9;
+  let held = null, R = null, B = [], aim = null, ghost = null, veil = null, gk = null, gd = .6, drag = null, noClick = -1e9;
   // 자리 고리: 묶어서 한 번만 만들고 돌려 씀. 몸에 가려도 보이게
   const RG = [0, 1, 2, 3].map(() => { const g = new T.Group(), m = o => new T.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: o, toneMapped: false, depthTest: false, depthWrite: false, side: T.DoubleSide }); g.add(new T.Mesh(new T.TorusGeometry(.24, .02, 8, 40), m(.95)), new T.Mesh(new T.CircleGeometry(.24, 40), m(.18))); g.traverse(o => { o.layers.enableAll(); o.renderOrder = 8; }); g.visible = false; return g; });
+  // 자석 밀당(윤호 2026-12-23): 가까이 가면 파지직하며 끌려가고, 마우스를 뒤로 빼면 끌림을 이기고 떨어져 나옴. 손을 놓기 전에는 붙지 않음
+  const MAG = { reach: 150, phone: 105, out: 1.18, pow: 1.7, w: 30, z: .42 }, mq = new T.Vector3(), mv = new T.Vector3(), mt = new T.Vector3(), wa = new T.Vector3(), wb = new T.Vector3(); let mOn = null, mU = 1, cur = null, zap = 0, lock = false;
   const v = new T.Vector3(), Z = new T.Vector3(0, 0, 1);
 
   /** 집은 부품을 k번 자리(무기) 또는 제자리(하체·바디·관제 모듈)에 붙임. 돌려주는 값 = 손맛 연출 */
@@ -50,7 +52,7 @@ export function mountUI(X) {
   }
   const TIP = () => held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
   const short = n => n.replace(/ (대구경 포|기관포|분사포|미사일)$/, '');
-  function drop(quiet) { if (!held) return; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
+  function drop(quiet) { if (!held) return; release(true); cur = null; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
   const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on ? '집었어요. 빛나는 자리를 고르세요' : s.dataset.t; });
   function target(o) { if (aim === o) return; aim = o; for (const q of B) q.b.classList.toggle('t', q === o); if (held && held.move == null) X.aimed(o ? { p: held.p, k: o.k } : null); if (o && held.p.part === 'weapon') X.snd('ui.hover'); }
 
@@ -73,16 +75,33 @@ export function mountUI(X) {
     svg.innerHTML = s; say.style.left = cx + 'px';
   }
   function frame(dt, tt) {
-    if (!held || !R) return; place();
+    if (!held || !R) return; place(); magnet(dt);
     if (held.p.part === 'weapon') { B.forEach(o => { const g = RG[o.k]; if (!o.b.disabled) { if (g.parent !== R.bd.g) { R.bd.g.add(g); g.position.copy(R.slotAt[o.k].p).addScaledVector(R.slotAt[o.k].n, .03); g.quaternion.setFromUnitVectors(Z, R.slotAt[o.k].n); } g.visible = true; g.scale.setScalar(o === aim ? 1.35 + Math.sin(tt * 12) * .1 : 1 + Math.sin(tt * 5) * .06); g.children[1].material.opacity = o === aim ? .5 : .18; } });
       showGhost(aim && held.move == null ? aim.k : null);
-      if (ghost) { gd += ((drag ? .04 + near * .5 : .12 + Math.sin(tt * 4) * .05) - gd) * Math.min(1, dt * 16); ghost.position.copy(ghost.userData.p).addScaledVector(ghost.userData.n, gd); } }
+      if (ghost && !cur) { gd += (.12 + Math.sin(tt * 4) * .05 - gd) * Math.min(1, dt * 16); ghost.position.copy(ghost.userData.p).addScaledVector(ghost.userData.n, gd); } }
   }
+  // 마우스 자리를 자석 깊이의 공간 점으로 바꾸고, 가까울수록 그 거리를 더 많이 줄임(u=1 그대로, u=.5면 약 .3배). 용수철로 따라가 살짝 지나쳤다 돌아옴
+  function magnet(dt) {
+    const o = cur && aim, wp = held.p.part === 'weapon'; if (!o) { if (mOn != null) release(); return; }
+    const u = Math.min(1, mU), k = 1 - u, z = UZ(), obj = held.move != null ? R.guns[held.move] && R.guns[held.move].g : ghost;
+    if (wp) R.bd.g.localToWorld(wa.copy(R.slotAt[o.k].p)); else (o.k === 'legs' ? R.lg.g : o.k === 'head' ? R.hd : R.bd.g).getWorldPosition(wa);
+    const c = cv.getBoundingClientRect(); wb.copy(wa).project(cam); wb.set((cur.x - c.left) / c.width * 2 - 1, 1 - (cur.y - c.top) / c.height * 2, wb.z).unproject(cam).sub(wa).clampLength(0, 1.6).multiplyScalar(u ** (MAG.pow - 1)).add(wa);
+    if (wp) { R.bd.g.worldToLocal(mt.copy(wb)).sub(R.slotAt[o.k].p).addScaledVector(R.slotAt[o.k].n, .05 + u * .12);
+      if (mOn !== o.k) { mq.copy(mt).multiplyScalar(1.15); mv.set(0, 0, 0); mOn = o.k; lock = false; X.snd('asm.arm', { rate: 1.4, vol: .5 }); }
+      for (let n = 3, h = Math.min(.05, dt) / 3; n--;) { mv.addScaledVector(mt, MAG.w * MAG.w * h).addScaledVector(mq, -MAG.w * MAG.w * h).multiplyScalar(Math.max(0, 1 - 2 * MAG.z * MAG.w * h)); mq.addScaledVector(mv, h); }
+      if (obj) { const j = k * .012; obj.position.copy(R.slotAt[o.k].p).add(mq); obj.position.x += (Math.random() - .5) * j; obj.position.y += (Math.random() - .5) * j; wb.copy(R.slotAt[o.k].p).add(mq); R.bd.g.localToWorld(wb); } }
+    else { mOn = o.k; if (drag && drag.im) { drag.pull = u ** MAG.pow; drag.sx = c.left + o.x * z; drag.sy = c.top + o.y * z; ghostAt(); } if (u >= 1) { X.feel && X.feel.tug(null); return; } }
+    if (!X.feel) return; X.feel.arc(dt, wa, wb, k); X.feel.tug(wp ? mt.copy(R.slotAt[o.k].n) : null, k);
+    zap -= dt; if (zap <= 0) { zap = .32 - k * .2 + Math.random() * .06; X.snd('asm.weld', { rate: 1.5 + k * .5 + Math.random() * .2, vol: .12 + k * .22 }); }
+    if (!lock && u < .22) { lock = true; X.snd('asm.ratchet', { rate: 1.2, vol: .6 }); try { drag && drag.touch && navigator.vibrate && navigator.vibrate(12); } catch (e) {} } else if (lock && u > .45) { lock = false; X.snd('asm.lever', { rate: 1.3, vol: .5 }); }   // 다 들어가면 '착', 도로 빼면 '툭'
+  }
+  function release(quiet) { if (mOn == null) return; const w = typeof mOn === 'number'; mOn = null; lock = false; if (X.feel) { X.feel.tug(null); if (w && !quiet) X.feel.letGo(); } }
+  function ghostAt() { const d = drag, z = UZ(), x = d.cx, y = d.cy, f = d.pull ?? 1; d.im.style.transform = `translate(${(d.sx == null ? x : d.sx + (x - d.sx) * f) / z}px,${(d.sy == null ? y : d.sy + (y - d.sy) * f) / z}px)`; }
   /** 화면 좌표에서 가장 가까운 자리. 고리나 글자판에서 reach 안이면 그 자리로 달라붙음 */
   function aimAt(cx, cy, reach) {
     const c = cv.getBoundingClientRect(), z = UZ(), x = (cx - c.left) / z, y = (cy - c.top) / z; let best = null, bd = 1e9;
-    if (x >= 0 && y >= 0 && x <= c.width / z && y <= c.height / z) for (const o of B) { if (o.b.disabled) continue; const dx = Math.max(o.tx - x, 0, x - o.tx - o.w), dy = Math.max(o.ty - y, 0, y - o.ty - o.h), d = Math.min(Math.hypot(o.x - x, o.y - y), Math.hypot(dx, dy)); if (d < bd) { bd = d; best = o; } }
-    if (bd > reach) best = null; near = Math.min(1, bd / reach); target(best); return best;
+    if (x >= 0 && y >= 0 && x <= c.width / z && y <= c.height / z) for (const o of B) { if (o.b.disabled) continue; const dx = Math.max(o.tx - x, 0, x - o.tx - o.w), dy = Math.max(o.ty - y, 0, y - o.ty - o.h), r = Math.hypot(o.x - x, o.y - y), d = dx || dy ? r : Math.min(r, reach * .5); const e = o === aim ? d / MAG.out - 6 : d; if (e < bd) { bd = e; best = o; } }
+    if (bd > reach) best = null; bd = Math.max(0, bd); reach = Math.min(reach, 999); if (best) { mU = typeof best.k === 'number' ? bd / reach : Math.min(1, Math.hypot(best.x - x, best.y - y) / 170); cur = { x: cx, y: cy }; } else cur = null; target(best); return best;
   }
 
   // ── 카드에서 끌기. 폰은 위로, PC와 태블릿은 아무 쪽(손가락이면 옆)으로 8칸 움직이면 집힘 ──
@@ -90,8 +109,7 @@ export function mountUI(X) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.on) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) < 8) return; if (drag.touch && (wide() ? Math.abs(dx) < Math.abs(dy) : -dy < Math.abs(dx))) { drag = null; return; }
       drag.on = true; hold(drag.p); const im = document.createElement('img'); im.id = 'gGhost'; im.alt = ''; im.src = X.thumbOf(drag.p.name); document.body.appendChild(im); drag.im = im; X.snd('asm.arm'); }
-    drag.im.style.transform = `translate(${e.clientX / UZ()}px,${(e.clientY - (drag.touch ? 46 : 0)) / UZ()}px)`;
-    drag.at = aimAt(e.clientX, e.clientY - (drag.touch ? 46 : 0), drag.p.part === 'weapon' ? 130 : 1e4); drag.im.classList.toggle('snap', !!drag.at && drag.p.part === 'weapon');   // 손가락은 부품을 가리므로 그림을 손끝 위에 띄움
+    drag.at = aimAt(e.clientX, e.clientY - (drag.touch ? 46 : 0), drag.p.part === 'weapon' ? wide() ? MAG.reach : MAG.phone : 1e4); drag.cx = e.clientX; drag.cy = e.clientY - (drag.touch ? 46 : 0); if (!drag.at) drag.sx = drag.sy = null; ghostAt(); drag.im.classList.toggle('snap', !!drag.at && drag.p.part === 'weapon');   // 손가락은 부품을 가리므로 그림을 손끝 위에 띄움
   });
   const end = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return; d.im.remove(); noClick = performance.now(); if (e.type === 'pointerup' && d.at) mount(d.p, d.at.k); else drop(); };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
