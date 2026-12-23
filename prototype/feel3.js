@@ -118,12 +118,12 @@ function heavyFire(R,mz){const p=mz.p,d=mz.d.clone();d.y*=.3;d.normalize();const
  // 포구에서 말려 오르는 잔연 10덩이(1.1 위로)
  for(let i=0;i<5;i++)puff(p.clone().addScaledVector(d,.2+R01()*.3),V((R01()-.5)*.3,1.6+R01()*.8,(R01()-.5)*.3),(.09+R01()*.06)*K,1.1,{delay:.2+i*.04,grow:2.6,drag:1.4,rise:.15,er0:.16,er1:.5});
  // 바닥 먼지: 포구 아래 앞쪽 부채꼴(225°) 12덩이(FX-SPEC 26), 무릎 아래 높이에서 0.9초 안에 사라짐 + 발밑 뒤로 밀린 14덩이
- const g0=V(p.x,0,p.z).addScaledVector(d,1),a0=Math.atan2(d.z,d.x);
+ const ey=R.ey||0,g0=V(p.x,ey,p.z).addScaledVector(d,1),a0=Math.atan2(d.z,d.x);
  for(let i=0;i<12;i++){const a=a0+(i/12-.5)*3.93,dir=V(Math.cos(a),0,Math.sin(a)),rr=.4+R01()*.8,s=.14*(.6+R01()*.7)*K;
-  puff(g0.clone().addScaledVector(dir,rr).setY(s*.5),dir.multiplyScalar(2.2+R01()*2.6),s,.55+R01()*.3,{pal:1,flat:.85,wide:1.25,drag:2.6,rise:.1,er0:.16,er1:.4,op:.8,grow:2.2,delay:.03+R01()*.05})}
+  puff(g0.clone().addScaledVector(dir,rr).setY(ey+s*.5),dir.multiplyScalar(2.2+R01()*2.6),s,.55+R01()*.3,{pal:1,flat:.85,wide:1.25,drag:2.6,rise:.1,er0:.16,er1:.4,op:.8,grow:2.2,delay:.03+R01()*.05})}
  for(let i=0;i<8;i++){const a=R01()*6.28,dir=V(Math.cos(a),0,Math.sin(a)),s=.13*(.6+R01()*.7)*K;
-  puff(V(base.x,s*.5,base.z).addScaledVector(dir,.3+R01()*.5),dir.multiplyScalar(1.2+R01()).addScaledVector(d,-2.2),s,.5+R01()*.3,{pal:1,flat:.85,wide:1.25,drag:3,rise:.05,er0:.16,er1:.4,op:.8,delay:.05})}
- scorch(g0.clone().addScaledVector(d,.3),d,.9*K);
+  puff(V(base.x,ey+s*.5,base.z).addScaledVector(dir,.3+R01()*.5),dir.multiplyScalar(1.2+R01()).addScaledVector(d,-2.2),s,.5+R01()*.3,{pal:1,flat:.85,wide:1.25,drag:3,rise:.05,er0:.16,er1:.4,op:.8,delay:.05})}
+ if(!ey)scorch(g0.clone().addScaledVector(d,.3),d,.9*K);
  // 몸 반동 시작(pose에서 씀)
  R.fk={t:0};kick(...CFG.shake.fire)}
 function lightFire(R,mz,rot){const p=mz.p;R.fh=(R.fh||0)+.22;R.fLast=F.b.t;R.fMz={off:p.clone().sub(R.mirror.position),d:mz.d.clone()};

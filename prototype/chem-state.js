@@ -56,10 +56,10 @@
       }
     },
     /** 떠오르는 숫자가 피해 갈 자리를 boxes에 넣음 */
-    boxes(b, scr, W, out) { for (const w of ['A', 'B']) { const L = show(b, w); if (!L.length) continue; const R = b.R[w], [x, y] = scr(R.mirror.position.clone().setY(.4 + 3.3 * (R.hk || 1))); out.push(at(b, w, x, y, W, L.length)); } },
+    boxes(b, scr, W, out) { for (const w of ['A', 'B']) { const L = show(b, w); if (!L.length) continue; const R = b.R[w], [x, y] = scr(R.mirror.position.clone().setY((R.ey || 0) + .4 + 3.3 * (R.hk || 1))); out.push(at(b, w, x, y, W, L.length)); } },
     draw(g, b, scr, W) {
       for (const w of ['A', 'B']) {
-        const L = show(b, w); if (!L.length) continue; const R = b.R[w], [x, y, ok] = scr(R.mirror.position.clone().setY(.4 + 3.3 * (R.hk || 1))); if (ok === false) continue; const q = at(b, w, x, y, W, L.length); g.save(); g.textBaseline = 'alphabetic';
+        const L = show(b, w); if (!L.length) continue; const R = b.R[w], [x, y, ok] = scr(R.mirror.position.clone().setY((R.ey || 0) + .4 + 3.3 * (R.hk || 1))); if (ok === false) continue; const q = at(b, w, x, y, W, L.length); g.save(); g.textBaseline = 'alphabetic';
         L.forEach(([n, c, s, k], i) => {
           const y0 = q.y0 + i * (CFG.h + 3); g.fillStyle = 'rgba(8,14,22,.86)'; g.fillRect(q.x0, y0, CFG.w, CFG.h); g.fillStyle = c; g.fillRect(q.x0, y0, 3, CFG.h); if (s > 0) g.fillRect(q.x0 + 3, y0 + CFG.h - 2, (CFG.w - 3) * Math.min(1, k), 2);
           g.font = '600 12px "IBM Plex Sans KR",sans-serif'; g.textAlign = 'left'; g.fillText(n, q.x0 + 8, y0 + 13); if (s > 0) { g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(Math.ceil(s) + '초', q.x1 - 5, y0 + 13); }

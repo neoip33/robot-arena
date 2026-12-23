@@ -208,12 +208,13 @@ export function makeWarCity(THREE, K, opt = {}) {
   const crater = (D, x, z, r, y) => { D.quad([x - r, y, z + r * .9], [x + r, y, z + r * .9], [x + r, y, z - r * .9], [x - r, y, z - r * .9], 'crater', undefined, [.55, .6, .7]); };
   // 움직이는 것(불꽃 일렁임, 연기 기둥): 카메라를 보는 판. tick(초)
   // 불꽃·연기 판은 모두 한 덩어리로 그림(2026-12-23, 판마다 따로 그리면 연기 기둥 하나에 8번). 자리·크기만 매번 고쳐 적고, 먼 판부터 겹치게 줄을 세움
-  const FXN = 320, fxs = []; let FX = null;
+  const SMOKE_MAX = .3, FXN = 320, fxs = []; let FX = null;
   function fxPlane(p, name, x, y, z, w, h, col) { const G = new Geo(); G.quad([-.5, 0, 0], [.5, 0, 0], [.5, 1, 0], [-.5, 1, 0], name, undefined, col);
     if (!FX) { const g = new THREE.BufferGeometry(), at = (n) => new THREE.BufferAttribute(new Float32Array(FXN * 4 * n), n); g.setAttribute('position', at(3)); g.setAttribute('normal', at(3)); g.setAttribute('uv', at(2)); g.setAttribute('color', at(3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(FXN * 6), 1)); g.setDrawRange(0, 0);
       FX = new THREE.Mesh(g, fxM); FX.name = 'fx'; FX.frustumCulled = false; FX.renderOrder = 3; FX.userData.keep = true; FX.onBeforeRender = (r, s, cam) => { FX.userData.eye = FX.worldToLocal(cam.getWorldPosition(FX.userData.eye || new V())); }; p.add(FX); }
     const i = fxs.length, A = FX.geometry.attributes, src = G.mesh(fxM).geometry; if (i >= FXN) return { set() {} }; for (const k of ['normal', 'uv', 'color']) { A[k].array.set(src.attributes[k].array, i * 4 * A[k].itemSize); A[k].needsUpdate = true; }
     const f = { p, i, ix: Array.from(src.index.array), P: src.attributes.position, c: new V(), m: null, set(x, y, z, w, h) { if (!f.m) { FX.parent.updateWorldMatrix(true, false); p.updateWorldMatrix(true, false); f.m = p === FX.parent ? new THREE.Matrix4() : new THREE.Matrix4().copy(FX.parent.matrixWorld).invert().multiply(p.matrixWorld); }
+      const eye = FX.userData.eye; if (eye && name === 'smoke') { const u = SMOKE_MAX * f.c.set(x, y + h / 2, z).applyMatrix4(f.m).distanceTo(eye) / Math.max(w, h, 1e-3); if (u < 1) { y += h * (1 - u) / 2; w *= u; h *= u; } }   // 카메라 바로 앞의 연기가 화면을 까맣게 덮지 않게, 거리의 이 몫보다 크게 보이는 판은 줄임
       for (let k = 0; k < 4; k++) { pv.set(x + f.P.getX(k) * w, y + f.P.getY(k) * h, z).applyMatrix4(f.m); A.position.setXYZ(i * 4 + k, pv.x, pv.y, pv.z); } f.c.set(x, y, z).applyMatrix4(f.m); A.position.needsUpdate = true; } };
     fxs.push(f); f.set(x, y, z, w, h); fxSort(); return f; }
   function fxSort() { if (!FX) return; const e = FX.userData.eye, I = FX.geometry.index; if (e) for (const f of fxs) f.d = f.c.distanceToSquared(e); const L = e ? fxs.slice().sort((a, b) => b.d - a.d) : fxs; let n = 0; for (const f of L) for (const k of f.ix) I.array[n++] = f.i * 4 + k; I.needsUpdate = true; FX.geometry.setDrawRange(0, n); }
