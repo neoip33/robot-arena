@@ -168,7 +168,7 @@
 
   /* 결과 글자. 부위가 부서지면 '무장 파괴!'(counter-ring.js)가 더 큰 소식이라 양보 */
   function result(e, S, g) {
-    const p = PART(e.part), sec = (e.dur || 0).toFixed(1).replace(/\.0$/, ''), pre = g && g.cut ? '상대 동작을 끊음 · ' : g && g.beat ? '회피보다 빨랐음 · ' : g && g.guard ? '' : g && g.grade === 'perfect' ? '완벽한 순간 · ' : '';
+    const p = PART(e.fx === 'shock' ? 'head' : e.part), sec = (e.dur || 0).toFixed(1).replace(/\.0$/, ''), pre = g && g.cut ? '상대 동작을 끊음 · ' : g && g.beat ? '회피보다 빨랐음 · ' : g && g.guard ? '' : g && g.grade === 'perfect' ? '완벽한 순간 · ' : '';
     const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm > 300 ? `${p}에 너무 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${armorOf(S, e.part)}mm${g.arm > armorOf(S, e.part) + 2 ? `(비스듬히 맞아 ${g.arm}mm)` : ''}` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`], stick: ['다리가 묶임!', `${sec}초 동안 느리게 움직임`, ' good'] }[e.fx];
     if (!T0) return;
     if (e.who === 'A') { note.textContent = `피격 · 내 ${p} ${{ pierce: '관통', bounce: '방어', blast: '폭압', shock: '마비', melt: '부식', heat: '과열', stick: '점착' }[e.fx]}`; note.style.display = 'block'; clearTimeout(note.tm); note.tm = setTimeout(() => note.style.display = 'none', 1500); return; }
