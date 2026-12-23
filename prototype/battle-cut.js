@@ -173,7 +173,7 @@
       if (c && M && !c.fired.cutLen) { c.fired.cutLen = 1; const G = CFG.again, n = b.cutN || (b.cutN = {}), k = c.k; n[k] = (n[k] || 0) + 1;
         if (c.k === 'final' && c.won) c.dur = G.final;
         if (c.k === 'round' && window.SPOT3 && SPOT3.state().wait) { c.dur = G.round[0]; c.go = G.round[1]; }   // 적을 찾기 전에는 곧바로 수색으로 이어지게 짧게
-        if (n[k] > 1) { if (c.k === 'entry') { if (c.board !== 'boss' && c.board !== 'spot') c.dur = G.entry; } else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
+        if (n[k] > 1) { if (c.k === 'entry') { if (!/boss|titan|spot/.test(c.board)) c.dur = G.entry; } else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
       if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
       if (b !== b0) { b0 = b; clear(); el.classList.remove('cutLose'); requestAnimationFrame(() => requestAnimationFrame(gateOpen)); }
       if (c && (c.k === 'kill' || c.k === 'final') && !c.fired.cutClean) { c.fired.cutClean = 1; b.FX = []; b.hc = null; }   // 계산이 멈춘 동안 탄 줄기와 약점 확대창이 허공에 굳어 있던 것 치움
