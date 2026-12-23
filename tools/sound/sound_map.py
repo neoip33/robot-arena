@@ -267,7 +267,7 @@ EV.update({
   "files": [
    "asm_weld"
   ],
-  "vol": 0.55,
+  "vol": 1.6,
   "pitch": 0.05,
   "max": 2,
   "note": "용접 불꽃"
@@ -361,7 +361,7 @@ EV.update({
   "files": [
    "part_detach"
   ],
-  "vol": 0.7,
+  "vol": 1.3,
   "pitch": 0.06,
   "max": 2,
   "note": "부품 떼기"
@@ -409,6 +409,13 @@ TRIM = {
   'cover.dust': {'dust_settle_2': .8, 'dust_settle': 2.2},
 }
 for _k, _t in TRIM.items(): EV[_k]['trim'] = _t
+# 파일 앞의 조용한 부분을 건너뛰는 초. 화면에서 닿는 순간과 소리가 터지는 순간을 맞춤(0.02초 칸으로 잰 크기 기준). 2026-12-23 소리 점검
+SKIP = {
+  'asm.drop': {'asm_drop_heavy': .1}, 'asm.clamp': {'asm_clamp': .1}, 'asm.twist': {'asm_twist': .05}, 'asm.weld': {'asm_weld': .16}, 'asm.detach': {'part_detach': .06},
+  'yokai.roar': {'yokai_roar_1': .3, 'yokai_roar_2': .75, 'yokai_roar_3': .5}, 'yokai.growl': {'yokai_growl': .08}, 'ai.core': {'ai_core_heartbeat': .14}, 'ai.lock': {'ai_lock': .12},
+  'explode.large': {'explosion_large_3': .07},
+}
+for _k, _t in SKIP.items(): EV[_k]['skip'] = _t
 def main():
     names = sorted({f for e in EV.values() for f in e['files']})
     for n in names: assert os.path.exists(R + f'sfx/ogg/{n}.ogg'), n

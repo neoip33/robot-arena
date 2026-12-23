@@ -31,12 +31,12 @@ function sparks(p,d,n,col,v=5){for(let i=0;i<n;i++)line(p.clone().add(V(rnd(-.6,
 
 function read(b){const S=b.S;if(S!==S0){S0=S;ev=0;on={A:null,B:null}}
  for(;ev<S.events.length;ev++){const e=S.events[ev],w=e.who;
-  if(e.type==='bossRead'&&b.R[w]){on[w]={id:e.id,k:e.k,t:0,hit:0,hop:0};snd('forecast',{pan:pan(b,w),rate:e.k==='guard'?.8:e.k==='dodge'?1.25:1});if(e.k==='guard')snd('shield',{pan:pan(b,w),vol:.7})}
+  if(e.type==='bossRead'&&b.R[w]){on[w]={id:e.id,k:e.k,t:0,hit:0,hop:0};snd('forecast',{pan:pan(b,w),rate:e.k==='guard'?.8:e.k==='dodge'?1.25:1});if(e.k==='guard')snd('hydraulic',{pan:pan(b,w),vol:1.2,rate:.8})}
   else if(e.type==='aimShift'){const m=on[other(w)];if(m&&m.id===e.id){m.hop=1;snd('tell',{pan:pan(b,other(w)),rate:1.2})}}
   else if(e.type==='aimClose'){const m=on[other(w)];if(m&&m.id===e.id&&m.k!=='guard')on[other(w)]=null}   // 방어 태세는 원이 닫혀도 bossGuardEnd까지
   else if(e.type==='bossGuardEnd')on[w]=null;
   else if(e.type==='guardBreak'&&b.R[w]){on[w]=null;const d=toFoe(b,w);sparks(at(b,w).clone().addScaledVector(d,1.1).setY(1.7),d.clone().negate(),46,COL.guard,6);snd('broken',{pan:pan(b,w)});if(window.FEEL3&&FEEL3.kick)FEEL3.kick(.25,.16)}
-  else if(e.type==='shot'&&e.guard){const f=other(w),m=on[f];if(m)m.hit=1;if(b.R[f]){const d=toFoe(b,f);sparks(at(b,f).clone().addScaledVector(d,1.2).setY(1.7),d,5,COL.guard);snd('block',{pan:pan(b,f),vol:.6})}}}}
+  else if(e.type==='shot'&&e.guard){const f=other(w),m=on[f];if(m)m.hit=1;if(b.R[f]){const d=toFoe(b,f);sparks(at(b,f).clone().addScaledVector(d,1.2).setY(1.7),d,5,COL.guard);snd('hit.block',{pan:pan(b,f),vol:.6})}}}}
 
 window.BOSS3={CFG,
  busy:w=>!!on[w],

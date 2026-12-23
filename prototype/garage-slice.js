@@ -18,7 +18,7 @@ body.slice #gArmBox{right:476px!important;top:14px!important}
 body.slice .g-stats{left:16px;right:auto;bottom:14px;display:flex;gap:8px}
 body.slice .g-stats div{min-width:104px;height:68px;box-sizing:border-box;padding:8px 12px;border-color:var(--ln);border-radius:6px;background:var(--pn)}
 body.slice .g-stats b{font-size:17px;font-weight:400}body.slice .g-stats b span{font-size:13px;color:var(--mu)}
-body.slice .g-stats .load{width:236px}.g-stats .load p{position:relative;height:6px;margin:5px 0 3px;border-radius:3px;background:#1c2c3c;overflow:hidden}.g-stats .load p i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:linear-gradient(90deg,#7fe8ff,#9ff0ff)}.g-stats .load.bad p i{background:#ff5a4a}
+body.slice .g-stats .load{width:236px}.g-stats .load p{position:relative;height:6px;margin:5px 0 3px;border-radius:3px;background:#1c2c3c;overflow:hidden}.g-stats .load p i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:linear-gradient(90deg,#7fe8ff,#9ff0ff)}.g-equip .cur button.on[style*='--am']{border-color:var(--am);color:var(--am);box-shadow:inset 0 0 10px color-mix(in srgb,var(--am) 35%,transparent)}body.gHold #gFire{visibility:hidden}#gCo,#gLines{transition:opacity .15s}body.gFiring #gCo,body.gFiring #gLines{opacity:0}.g-stats .load.bad p i{background:#ff5a4a}.g-stats .load.over p i{animation:heavy 1.5s ease-in-out infinite}.g-stats .load.warn{animation:heavyWarn .25s ease-out 4;border-color:#ff5a4a!important}@keyframes heavy{50%{opacity:.45}}@keyframes heavyWarn{0%{background:rgba(255,90,74,.5)}}
 body.slice .g-side{position:absolute;right:16px;top:14px;bottom:14px;width:440px;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:6px;background:var(--pn);overflow:hidden}
 body.slice .g-ptabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 4px;flex:1 1 auto;white-space:nowrap;font-size:14px;font-weight:600;color:var(--mu)}body.slice .g-ptabs button.on{color:#e3ecf4}
 .g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
@@ -197,10 +197,18 @@ export function sliceGarage(X) {
     det(ptab); el.classList.remove('t1', 't2'); if (MU && !wide()) { el.scrollLeft = keepX ? sx : 0; }
     if (wide()) { for (const t of ['t1', 't2']) if (el.scrollHeight > el.clientHeight + 1) { el.classList.add(t); } const on = el.querySelector('.sel'); if (on && el.scrollHeight > el.clientHeight + 1) el.scrollTop = on.offsetTop + on.offsetHeight - el.offsetTop - el.clientHeight + 12; }   // 낮은 창: 그림부터 줄이고, 그래도 넘치면 고른 카드의 단추가 보이게 내림
   }
+  // 과적(2탄): 넘는 순간 짧은 경고음과 함께 게이지가 붉게 깜빡이고 다리가 주저앉음. 겨누기만 해도 미리 보여 줌. 막지는 않음
+  let heavy = null;
+  function strain(l, look) {
+    if (!X.feel) return; const o = l.over > 0 ? l.over / l.load : 0, was = heavy && heavy.cur === S.cur ? heavy.o : null, box = $('gStats').querySelector('.load'); const low = X.feel.state.sit; X.feel.load(o); heavy = { cur: S.cur, o };
+    if (box) { box.classList.toggle('look', !!look); if (look) gauge(box, l); box.classList.toggle('over', o > 0); if (o > 0 && was === 0) { box.classList.add('warn'); setTimeout(() => box.classList.remove('warn'), 1000); } }
+    if (o > 0 && was === 0 && low < .04) X.snd('asm.buzzer', { vol: .55, rate: 1.25 });
+  }
+  const gauge = (box, l) => { box.classList.toggle('bad', l.over > 0); box.innerHTML = `<b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · ${l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : '속도 그대로'}` : `${f1(l.load - l.tot)} 남음`}</small>`; };
   function det(ptab) {
     if (aimA) {   // 겨눈 자리에 놓으면 하중이 얼마가 되는지
-      const n = clone(rec()); MU.put(n, aimA.p, aimA.k); const l = load(n), at = typeof aimA.k === 'number' ? `${SLOT[aimA.k]}에 ` : ''; $('gDet').innerHTML = `${at}<b>${aimA.p.name}</b>${eul(aimA.p.name)} 달면 하중 <b>${f1(l.tot)} / ${f1(l.load)}</b>${l.over ? l.spdCut ? ` · 무거워서 속도 -${Math.round(l.spdCut * 100)}%` : ' · 조금 무거움' : ''}`; MU.say(`하중 ${f1(l.tot)} / ${f1(l.load)}${l.over ? l.spdCut ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : ' · 조금 무거움' : ''}`); return; }
-    if (MU) MU.say();   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
+      const n = clone(rec()); MU.put(n, aimA.p, aimA.k); const l = load(n); strain(l, true); const at = typeof aimA.k === 'number' ? `${SLOT[aimA.k]}에 ` : ''; $('gDet').innerHTML = `${at}<b>${aimA.p.name}</b>${eul(aimA.p.name)} 달면 하중 <b>${f1(l.tot)} / ${f1(l.load)}</b>${l.over ? l.spdCut ? ` · 무거워서 속도 -${Math.round(l.spdCut * 100)}%` : ' · 조금 무거움' : ''}`; MU.say(`하중 ${f1(l.tot)} / ${f1(l.load)}${l.over ? l.spdCut ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : ' · 조금 무거움' : ''}`); return; }
+    if (MU) { MU.say(); const box = $('gStats').querySelector('.load.look'), l = load(rec()); if (box) gauge(box, l); strain(l); }   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
     const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < 4 : r[ptab] !== p.name); const at1 = use ? bestAt(r, p) : null; if (use) put(n, p, at1); const l = load(n), who = use ? `${p.name}${eul(p.name)} ${at1 == null ? '달면' : `${SLOT_KO[at1]} 무기와 바꾸면`} ` : '지금 기체는 ';
     if (window.S2 && ptab === 'head' && !l.over) { $('gDet').innerHTML = `${use ? p.name + eul(p.name) + ' 달면 ' : '지금 기체는 '}${spotSay(use ? p : BY[r.head])}`; return; }
     if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 속도가 그대로예요.`; return; }
@@ -210,7 +218,7 @@ export function sliceGarage(X) {
   const eul = s => (s.charCodeAt(s.length - 1) - 44032) % 28 ? '을' : '를';
   function stats() {
     const r = rec(), l = load(r), L = BY[r.legs], B = BY[r.body], sp = L.stats.속도 * (1 - l.spdCut), cell = (b, k) => `<div><b>${b}</b><small>${k}</small></div>`;
-    $('gStats').innerHTML = `<div class="load${l.over ? ' bad' : ''}"><b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · ${l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : '속도 그대로'}` : `${f1(l.load - l.tot)} 남음`}</small></div>` + cell(`${B.stats.정면_유효_mm}<span>mm</span>`, '바디 정면 장갑') + cell(B.stats.내구도, '바디 내구도') + cell(f1(sp), `속도 · ${sp >= 16 ? '빠름' : sp >= 11 ? '보통' : '느림'}`);
+    $('gStats').innerHTML = `<div class="load${l.over && X.feel ? ' over' : ''}"></div>` + cell(`${B.stats.정면_유효_mm}<span>mm</span>`, '바디 정면 장갑') + cell(B.stats.내구도, '바디 내구도') + cell(f1(sp), `속도 · ${sp >= 16 ? '빠름' : sp >= 11 ? '보통' : '느림'}`); gauge($('gStats').querySelector('.load'), l);
   }
   function bottom(ENEMIES, BONUS) {
     const ks = Object.keys(ENEMIES), clr = S.cleared || 0; $('gEn').innerHTML = '';
