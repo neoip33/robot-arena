@@ -157,7 +157,7 @@
     /* 머리 위 이름과 바디 내구도(1호 청록, 상대 빨강). 판정 글자가 이 자리를 피하도록 boxes에 자리를 적어 둠 */
     plates(g, b, scr, boxes) {
       if (b.cine || b.result || !b.M || !document.getElementById('b3d').classList.contains('slice')) return;
-      for (const w of ['A', 'B']) { const B = b.S[w], R = b.R[w]; if (B.dead || R.dead3 || !B.max) continue;
+      for (const w of ['A', 'B']) { const B = b.S[w], R = b.R[w]; if (B.dead || R.dead3 || !B.max || w === 'B' && window.SPOT3 && SPOT3.state().wait) continue;
         const p = R.mirror.position.clone(); p.y = .4 + 3.3 * (R.hk || 1); const [x, y, ok] = scr(p); if (!ok) continue; const col = w === 'A' ? '#7fe8ff' : RED, nm = (w === 'A' ? b.M.my[b.M.ia] : b.M.en[b.M.ib]).name, k = Math.max(0, Math.min(1, B.hp.body / B.max.body));
         g.font = '600 12px "IBM Plex Sans KR",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#05090f'; g.strokeText(nm, x, y - 9); g.fillStyle = col; g.fillText(nm, x, y - 9);
         g.fillStyle = '#05090f'; g.fillRect(x - 27, y - 6, 54, 5); g.fillStyle = col; g.fillRect(x - 26, y - 5, 52 * k, 3); boxes.push({ x0: x - 40, x1: x + 40, y0: y - 22, y1: y + 4 }); }
@@ -172,7 +172,8 @@
       const el = document.getElementById('b3d'), c = b.cine, M = b.M;
       if (c && M && !c.fired.cutLen) { c.fired.cutLen = 1; const G = CFG.again, n = b.cutN || (b.cutN = {}), k = c.k; n[k] = (n[k] || 0) + 1;
         if (c.k === 'final' && c.won) c.dur = G.final;
-        if (n[k] > 1) { if (c.k === 'entry') { if (c.board !== 'boss') c.dur = G.entry; } else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
+        if (c.k === 'round' && window.SPOT3 && SPOT3.state().wait) { c.dur = G.round[0]; c.go = G.round[1]; }   // 적을 찾기 전에는 곧바로 수색으로 이어지게 짧게
+        if (n[k] > 1) { if (c.k === 'entry') { if (!/boss|titan|spot/.test(c.board)) c.dur = G.entry; } else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
       if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
       if (b !== b0) { b0 = b; clear(); el.classList.remove('cutLose'); requestAnimationFrame(() => requestAnimationFrame(gateOpen)); }
       if (c && (c.k === 'kill' || c.k === 'final') && !c.fired.cutClean) { c.fired.cutClean = 1; b.FX = []; b.hc = null; }   // 계산이 멈춘 동안 탄 줄기와 약점 확대창이 허공에 굳어 있던 것 치움
