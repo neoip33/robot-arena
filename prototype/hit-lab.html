@@ -15,7 +15,7 @@
   const G = Storage.prototype.getItem, S = Storage.prototype.setItem, mine = k => /^robotArena/.test(k);
   Storage.prototype.getItem = function (k) { return mine(k) ? (k in mem ? mem[k] : null) : G.call(this, k); };
   Storage.prototype.setItem = function (k, v) { if (mine(k)) mem[k] = String(v); else S.call(this, k, v); };
-  const u = new URLSearchParams(location.search); u.set('slice', '2'); u.set('reel', '1'); history.replaceState(null, '', '?' + u);
+  const u = new URLSearchParams(location.search); u.set('slice', '2'); u.set('reel', '1'); u.set('heat', '1')/* 재질을 뒤에서 못 만드는 브라우저(파이어폭스)에서도 이 화면은 전장을 끝까지 준비해야 함 */; history.replaceState(null, '', '?' + u);
   const PATCH = [
     ['<script type="module" src="title-reel.js"><\/script>', '<script type="module" src="hit-lab.js"><\/script>'],
     ['function arrive3(f){', 'function arrive3(f){if(window.HITFX&&HITFX.style!=="mix"&&HITFX.take(f))return;'],
