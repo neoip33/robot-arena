@@ -426,6 +426,7 @@ async function aimFlow(page, errs, tag) {
     const wait = f => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > 45000) { clearInterval(h); r(f()); } }, 40); }), gone = () => b !== RA.B3 || S !== b.S || S.over;
     if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
     const go = c => { c.t = 0; c.at = performance.now(); c.dur = 1.6; c.fired = {}; return c; }, seen = {};
+    const z = RA.SIM.create(b.M.my[0].build, b.M.en[0].build, undefined, { map: b.mapKey }); for (const w of ['A', 'B']) { S[w].x = z[w].x; S[w].y = z[w].y; }   // 등장 장면은 늘 출발 자리에서 나오므로 그 자리에서 잼(싸우던 자리에서 재면 판마다 달라짐)
     b.Q = [{ k: 'entry', w: 'B', sit: 'round_start' }, { k: 'round' }]; b.cine = go({ k: 'entry', w: 'A', sit: 'round_start' });
     const done = await wait(() => { const e = ENTRY3.state(); if (e && b.cine && b.cine.w) seen[b.cine.w] = e; return gone() || !b.cine; }); if (gone()) return '';
     if (!done) return '45초가 지나도 안 끝남'; if (!seen.A || seen.A.board !== 'slide') return '내 기체 콘티가 안 나옴'; if (!seen.B || !/prowl|boss/.test(seen.B.board)) return '적 콘티가 안 나옴';
