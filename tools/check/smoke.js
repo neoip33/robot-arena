@@ -448,8 +448,8 @@ async function slice2(page, errs, tag) {
 async function lootPit(page) {
   return page.evaluate(async () => {
     if (!window.LOOT) return '기본 2탄에서 안 켜짐'; const b = RA.B3, L = document.getElementById('loot'), wait = async (f, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return null; }, veil = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) v.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
-    const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (!b.pit && !b.S.over) b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); return ''; }, 120);
-    if (at === 'end') return ''; if (at !== 'loot') return '상대가 부서져도 예비 칸이 안 열림'; if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
+    const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (!b.pit && !b.S.over) b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); return ''; }, 240);   // 검사 넷이 함께 돌면 전투 10초에 실제 80초가 넘게 걸려 넉넉히
+    if (at === 'end') return ''; if (at !== 'loot') return `상대가 부서져도 예비 칸이 안 열림(전투 ${b.S.time.toFixed(1)}초, ${b.M.round}라운드, 끝 ${b.S.over}, 정비 ${!!b.pit}, 이긴 쪽 ${b.S.winner}, 멈춤 ${window.COACH3 ? JSON.stringify(COACH3.state()) : ''}, 고르는 중 ${!!(window.AIM3 && AIM3.slow)}, 우리 ${JSON.stringify(b.S.A.hp)}, 상대 ${JSON.stringify(b.S.B.hp)}, 최근 ${b.S.events.slice(-6).map(e => e.type + (e.who || '') + (e.res || '') + (e.part || '')).join(' ')})`; if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
     if (!await wait(() => { if (L.classList.contains('on')) L.querySelector('.no').click(); return document.querySelector('#b3pit.open [data-pit]'); }, 30)) return '정비 마치기를 눌러도 교체 창으로 안 넘어감'; return '';
   });
 }
@@ -484,9 +484,9 @@ async function coach(page) {
       for (const t of S.A.aim.T) t.until = -9; S.A.aim.last = -99; S.A.aim.next = 0; for (const k in S.A.aim.left) { S.A.aim.left[k] = 3; S.A.aim.cd[k] = 0; }
       const next = () => { const v = document.querySelector('#coach3 .cVeil'); if (v) tap(v); return false; };
       if (!await wait(() => gone() || C.state().ring === 'now' || (C.state().stop && next()))) return '첫 원에서 안 기다림 ' + JSON.stringify([C.state(), AIM3.state()]); if (gone()) return '';
-      if (AIM3.time(1) !== 0) return '고리가 겹쳤는데 전투가 안 멈춤'; tap(document.querySelector('#aim3 .aimT'));
+      if (AIM3.time(1) !== 0) return '고리가 겹쳤는데 전투가 안 멈춤'; const hit = document.querySelector('#aim3 .aimT.hit') || document.querySelector('#aim3 .aimT'), ring0 = JSON.stringify([hit.className, document.querySelectorAll('#aim3 .aimT').length, AIM3.state()]); tap(hit);
       if (!await wait(() => C.state().cap)) return '첫 탄 고르기 안내가 없음'; const n = document.querySelectorAll('#aim3 .aimB').length; if (n !== 2 && document.querySelector('#aim3 .aimJ.good')) return '첫 탄 고르기가 두 장이 아님(' + n + ')';
-      await new Promise(r => setTimeout(r, 400)); tap(document.querySelector('#aim3 .aimB:not(:disabled)')); if (AIM3.slow) return '안내 중에 탄을 골라도 안 쏨'; if (!C.state().seen.includes('ring')) return '딱 맞게 눌렀는데 기억하지 않음';
+      await new Promise(r => setTimeout(r, 400)); tap(document.querySelector('#aim3 .aimB:not(:disabled)')); if (AIM3.slow) return '안내 중에 탄을 골라도 안 쏨'; if (!C.state().seen.includes('ring')) return '딱 맞게 눌렀는데 기억하지 않음 ' + ring0;
       for (const t of S.A.aim.T) t.until = -9; S.events.push({ t: S.time, type: 'broken', who: 'B', part: 'legs' });
       if (!await wait(() => gone() || C.state().stop === 'foe-legs' || (C.state().stop && next()))) return '부위가 부서져도 카드가 안 뜸 ' + JSON.stringify(C.state()); if (gone()) return '';
       const t0 = S.time; await new Promise(r => setTimeout(r, 700)); if (S.time - t0 > .06) return '카드가 떴는데 전투가 안 멈춤'; next(); if (C.state().stop) return '눌러도 카드가 안 닫힘';
