@@ -52,7 +52,7 @@ const C = {
   // 정밀 각도(config 탄종.각도.정밀식): 맞는 각 θ를 뽑아 유효 장갑 = 두께 ÷ cos θ. θ가 30°를 넘으면 튕길 확률이 늘어 70°에서 확정(탄의 ric 배율만큼 늦춰짐). 튕기면 피해 3%
   ang: { on: true, maxDeg: 80, skew: 1.6, ricFrom: 30, ricTo: 70, ricDmg: .03 },
   angle: [[.6, 1], [.3, 1.4], [.1, 0]],   // 정면 / 비스듬 1.4배 / 아주 비스듬 = 철갑탄 튕김
-  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .7 },
+  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8 },
   // 새 조작(create opt.aim, 주소 ?aim=1): 적 노출 부위 타겟을 누르고 탄종을 골라 쏘는 "한 발". 전술 명령·궁극기는 양쪽 모두 없음.
   // 근거: docs/BALANCE.md 31장, tools/balance/ammo-physics.js. 관통은 단면적당 운동 에너지 E/A ∝ mm(다총열 철갑 73mm에 눈금 한 번),
   // 고폭 폭압 관통 ≈ 작약(∝구경³)의 세제곱근, 부식 깎임 ∝ 구경, 방전 ∝ 탄 부피^0.5(표면으로 흩어짐), 소이 ∝ 작약 발열량.
@@ -64,7 +64,7 @@ const C = {
       acid: { name: '부식', max: 2, cool: 6, desc: '맞은 부위 장갑을 깎음(경기 끝까지). 다음 철갑이 뚫리게' },
       fire: { name: '소이', max: 2, cool: 8, desc: '불붙여 발사 -20%, 재장전 1.3배 느림, 바디 초당 2%' } },
     order: ['ap', 'he', 'emp', 'acid', 'fire'],
-    phys: { chem: { acid: { mm: 45, dmg: .6 }, fire: { burn: 5, dmg: .6 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2, fail: .1 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
+    phys: { chem: { acid: { mm: 70, dmg: .6 }, fire: { burn: 5, dmg: .6 } }, small: { ap: { near: 109, far: 36, dmg: 1.6, fail: .05 }, he: { pen: 5, dmg: 2, fail: .1 }, emp: { stun: .25, dmg: .2, off: .25 }, acid: { mm: 3, dmg: .3 }, fire: { burn: 2, dmg: .5 } },
       big: { ap: { near: 166, far: 118, dmg: 3, fail: .05 }, he: { pen: 18, dmg: 3.4, fail: .1, splash: .35 }, emp: { stun: 1, dmg: .2, off: .25 }, acid: { mm: 12, dmg: .3 }, fire: { burn: 5, dmg: .5 } } },
     smash: { t: 3.2, dmg: 1 },
     boss: { p: { 1: .15, 3: .3, 5: .45 }, cool: 6, guard: { cut: .25 }, shift: { at: .5, by: .35 }, k: { 이족: ['dodge', 'shift', 'guard'], 다른: ['guard', 'shift'] } }, burst: { 소구경: 6, 대구경: 1 }, gap: .17, burnMax: 6, burnReload: 1.3,   // 마지막 기체의 대응(윤호 2026-12-22 "약점 공격을 무력화·다른 리듬으로 카운터·회피, 마지막 1대가 그 역할"): 원이 뜰 때 판단 단계별 확률 p로 하나를 골라 바로 알림(bossRead). guard=맞아도 피해 ×cut·치명 없음(근접 무기로 치면 깨지고 경직), shift=고리가 반쯤 줄었을 때 by초 늦춰짐, dodge=PERFECT가 아니면 옆으로 대시해 빗나감(이족만)
@@ -80,7 +80,7 @@ const C = {
   bodyMove: { 경량: 1.05, 표준: 1, 중장갑: .8 },
   dodgeK: 4, dodgeMax: .7,
   zones: 3,                                     // 부위마다 3칸(위·가운데·아래). 맞은 칸의 장갑으로 관통 계산
-  corrode: { pct: [.10, .13, .16, .19, .22, .26, .30, .35, .40, .50], cells: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], hold: 6, regen: .05 },   // 화학 등급별 약화%·칸 수, 6초 뒤 초당 5%p 회복
+  corrode: { pct: [.15, .20, .25, .30, .35, .40, .45, .50, .55, .60], cells: [1, 1, 2, 2, 2, 3, 3, 3, 3, 3], hold: 10, regen: .05 },   // 화학 등급별 약화%·칸 수, 6초 뒤 초당 5%p 회복
   orders: { uses: 3, dur: 4 },
   // v0.3 (docs/COMBAT-ACTION.md 8장): 머리 성향 칩·패턴 분석 카운터·경직·궁극기 게이지와 조합 궁극기. 숫자는 제안
   // 감사 지시 1번(2026-12-22): 목표 거리에서도 계속 돎. orbit=최고 속도의 몇 배로 채울지, flip=초당 도는 방향 바꿀 확률(캐터필러 flipT),
