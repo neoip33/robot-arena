@@ -105,12 +105,15 @@ export function mountUI(X) {
     if (bd > reach) best = null; bd = Math.max(0, bd); reach = Math.min(reach, 999); if (best) { mU = typeof best.k === 'number' ? bd / reach : Math.min(1, Math.hypot(best.x - x, best.y - y) / 170); cur = { x: cx, y: cy }; } else cur = null; target(best); return best;
   }
 
+  const onTag = (cx, cy) => { const c = cv.getBoundingClientRect(), z = UZ(), x = (cx - c.left) / z, y = (cy - c.top) / z; return B.some(o => !o.b.disabled && x >= o.tx && x <= o.tx + o.w && y >= o.ty && y <= o.ty + o.h); };
+
   // ── 카드에서 끌기. 폰은 위로, PC와 태블릿은 아무 쪽(손가락이면 옆)으로 8칸 움직이면 집힘 ──
   addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.on) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) < 8) return; if (drag.touch && (wide() ? Math.abs(dx) < Math.abs(dy) : -dy < Math.abs(dx))) { drag = null; return; }
       drag.on = true; hold(drag.p); const im = document.createElement('img'); im.id = 'gGhost'; im.alt = ''; im.src = X.thumbOf(drag.p.name); document.body.appendChild(im); drag.im = im; X.snd('asm.arm'); }
-    drag.at = aimAt(e.clientX, e.clientY - (drag.touch ? 46 : 0), drag.p.part === 'weapon' ? wide() ? MAG.reach : MAG.phone : 1e4); drag.cx = e.clientX; drag.cy = e.clientY - (drag.touch ? 46 : 0); if (!drag.at) drag.sx = drag.sy = null; ghostAt(); drag.im.classList.toggle('snap', !!drag.at && drag.p.part === 'weapon');   // 손가락은 부품을 가리므로 그림을 손끝 위에 띄움
+    const lift = drag.touch && !onTag(e.clientX, e.clientY) ? 46 : 0;   // 손끝이 자리 글자판 위면 그 자리를 고른 것
+    drag.at = aimAt(e.clientX, e.clientY - lift, drag.p.part === 'weapon' ? wide() ? MAG.reach : MAG.phone : 1e4); drag.cx = e.clientX; drag.cy = e.clientY - (drag.touch ? 46 : 0); if (!drag.at) drag.sx = drag.sy = null; ghostAt(); drag.im.classList.toggle('snap', !!drag.at && drag.p.part === 'weapon');   // 손가락은 부품을 가리므로 그림을 손끝 위에 띄움
   });
   const end = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return; d.im.remove(); noClick = performance.now(); if (e.type === 'pointerup' && d.at) mount(d.p, d.at.k); else drop(); };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
