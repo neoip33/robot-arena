@@ -1626,6 +1626,10 @@ function hcBuf3(b){if(b.hcB)return b.hcB;const rt=new T.WebGLRenderTarget(8,8,{t
  const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{map:{value:rt.texture}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D map;varying vec2 u;void main(){gl_FragColor=texture2D(map,u);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));m.frustumCulled=false;sc.add(m);return b.hcB={rt,sc,cam,m}}
 /* 싸우는 도중에 셰이더를 새로 만들며 멈칫하지 않게, 라운드를 시작할 때 장면의 재질을 한 번에 준비 */
 function warm3(b){try{const r=b.ren;if(b.useComp&&b.comp){r.setRenderTarget(b.comp.renderTarget2);r.compile(b.scene,b.cam);r.setRenderTarget(null);const B=hcBuf3(b);r.compile(B.sc,B.cam)}else r.compile(b.scene,b.cam)}catch(e){console.warn('셰이더 미리 만들기 실패',e);b.ren.setRenderTarget(null)}}
+/* 위와 같지만 그래픽카드가 뒤에서 만드는 동안 기다림(제목 예고편용, 화면이 굳지 않음) */
+async function warmA3(b,dead){const r=b.ren,seen=new Set(),L=[];b.scene.traverse(o=>{for(const m of[].concat(o.material||[]))if(!seen.has(m)){seen.add(m);L.push(o)}});
+ try{for(const o of L){if(dead())return;const n=r.info.programs.length;if(b.useComp&&b.comp)r.setRenderTarget(b.comp.renderTarget2);r.compile(o,b.cam,b.scene);r.setRenderTarget(null);if(r.info.programs.length===n)continue;   // 이미 있는 재질
+  const P=r.info.programs.slice(n);for(let i=0;i<200&&!dead()&&P.some(p=>!p.isReady());i++)await new Promise(q=>setTimeout(q,8));await new Promise(q=>requestAnimationFrame(q))}}catch(e){console.warn('셰이더 미리 만들기 실패',e);r.setRenderTarget(null)}}
 function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;if(QUAL3==='낮음'){b.hc=null;return}/* 작은 창은 장면을 한 번 더 그리므로 느린 컴퓨터에서는 뺌(글자·멈칫·흔들림은 그대로) */h.t+=dt;if(h.t>h.dur){b.hc=null;return}
  const W=b3cv.clientWidth,H=b3cv.clientHeight,sl=b3dEl.classList.contains('slice'),iw=Math.round(Math.min(W<500?W*.5:W*.34,sl?216:300)),ih=Math.round(iw*.62);
  // 맞은 로봇의 반대쪽 위 구석에 띄워 로봇을 가리지 않음(대사 창이 있으면 그 아래)
@@ -1764,7 +1768,10 @@ async function open3D(pre){const reel=!!(pre&&pre.reel);if(pre&&!reel)while(OPEN
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
  let map=null;if(MAPS3[MAP3].mod){OPENING3=true;const g3=document.getElementById('go3d'),t0=g3.textContent;g3.textContent='경기장 불러오는 중…';
-  try{map=await loadMap3(MAP3,pre&&pre.variant)}catch(e){console.error(e);MAPFAIL3=true;map=null}finally{OPENING3=false;g3.textContent=t0}if(reel&&pre.dead())return}
+  try{map=await loadMap3(MAP3,pre&&pre.variant)}catch(e){console.error(e);MAPFAIL3=true;map=null}finally{OPENING3=reel;g3.textContent=t0}if(reel&&pre.dead()){OPENING3=false;return}}
+ if(reel)try{return await build3(pre,map,reel)}finally{OPENING3=false}return build3(pre,map,reel)}
+/* 전장과 기체로 한 판을 차림. 제목 예고편(reel)은 단추가 굳지 않게 단계마다 쉬어 가며 차리고, 도중에 출격을 누르면 그 자리에서 치움 */
+async function build3(pre,map,reel){const off=async()=>{await new Promise(r=>setTimeout(r));if(!pre.dead())return false;if(B3&&B3.reel)close3D();return true};if(reel&&await off())return;
  // 맞는 확률(보이는 면적)은 도트 전투와 같은 방법으로 셈. 내 3대와 상대 3대를 한 번씩 찍음
 let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  TEAM[CUR]=snapBuild();my=TEAM.map((t,i)=>{loadBuild(t);const sp=snapSprite();return{name:(i+1)+'호',spec:b3Spec(t),build:{...buildOf(t),area:sp.area},hp:null,dead:false}});loadBuild(TEAM[CUR]);
@@ -1787,8 +1794,8 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  const shots=makeShots();for(const k in shots)scene.add(shots[k]);
  B3={S:null,scene,cam,ren,R:{A:null,B:null},covers:[],chunks:[],shots,beam,FX:[],FL:[],evIdx:0,acc:0,speed:B3speed,t:0,last:performance.now(),shake:0,cx:0,hw:9,slow:1,
   cine:null,Q:[],reel,dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
- PROPS3=[];JOLT3.clear();SCORCH3=null;if(map&&(MAP3==='city'||MAP3==='seoul')){scorchInit3(scene);props3Init(map,scene)}
- AUTOQ3=!LV3.pick;if(map&&MAP3==='seoul'){if(window.WET3){WET3.city(map,scene);if(window.FEEL3&&FEEL3.rim)FEEL3.rim(.42);lights[0].intensity=2.05}bakeMap3(map,cityL)}if(!reel){if(AUTOQ3&&LV3.fps>=55&&LV3.lv>LV3.top)LV3.lv--;LV3.fps=0}QUAL3=LAD3[LV3.lv][0];if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);startRound3();resize3D();ord3();TICK3=performance.now();cancelAnimationFrame(RAF3);RAF3=requestAnimationFrame(tick3D)}
+ PROPS3=[];JOLT3.clear();SCORCH3=null;if(map&&(MAP3==='city'||MAP3==='seoul')){scorchInit3(scene);props3Init(map,scene)}if(reel&&await off())return;
+ AUTOQ3=!LV3.pick;if(map&&MAP3==='seoul'){if(window.WET3){WET3.city(map,scene);if(window.FEEL3&&FEEL3.rim)FEEL3.rim(.42);lights[0].intensity=2.05}if(reel&&await off())return;bakeMap3(map,cityL);if(reel&&await off())return}if(!reel){if(AUTOQ3&&LV3.fps>=55&&LV3.lv>LV3.top)LV3.lv--;LV3.fps=0}QUAL3=LAD3[LV3.lv][0];if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}SND.init();SND.speed=B3speed;SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open');setupFx3();setQual3(QUAL3);if(reel&&await off())return;startRound3();resize3D();ord3();if(reel){if(await off())return;pre.prep();if(await off())return;await warmA3(B3,pre.dead);if(await off())return}TICK3=performance.now();cancelAnimationFrame(RAF3);RAF3=requestAnimationFrame(tick3D)}
 window.RA={P3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},hit3:f=>arrive3(f),fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
 function close3D(){if(!B3)return;const b=B3;B3=null;const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';SND.stopLoops();SND.stopMusic();edgeMat.visible=true;document.getElementById('b3d').classList.remove('open');if(LASTPRE&&LASTPRE.onClose)LASTPRE.onClose();
  b.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();m.dispose()}}});
@@ -2117,7 +2124,7 @@ function startRound3(){const b=B3,M=b.M;if(b.S&&M.round){(M.rs=M.rs||[]).push(..
  for(const w of['A','B']){const R=b.R[w];S[w].rad=footRad3(R);S[w].wr=footRad3(R,true);R.dead3=false;R.mirror.visible=R.shadow.visible=true;R.pose=null;R.dx=0;R.dz=0;R.dropY=0;R.eyeK=1;R.kb.set(0,0,0)}
  const Q=[];if(newA){b.R.A.mirror.visible=b.R.A.shadow.visible=false;Q.push({k:'entry',w:'A',sit:M.round===1?'round_start':'swap'})}
  if(newB){b.R.B.mirror.visible=b.R.B.shadow.visible=false;Q.push({k:'entry',w:'B',sit:M.round===1?'round_start':'swap'})}
- Q.push({k:'round'});b.Q=Q;b.cine=null;warm3(b);nextCine3();
+ Q.push({k:'round'});b.Q=Q;b.cine=null;if(!b.reel)warm3(b);nextCine3();
  document.getElementById('b3title').textContent=`${M.round}라운드 · ${a.name} 대 ${e.name}`;ord3();b.ultRdy=false;b.ultWant=false;
  SND.music(M.my.filter(r=>!r.dead).length===1&&M.en.filter(r=>!r.dead).length===1?mus3('final'):mus3('battle'))}
 const CDUR={pit:0,round:1.5,entry:1.6,kill:2.8,final:5.5,next:0,end:0,ult:0};
@@ -2425,12 +2432,12 @@ function foe3(i){const b=B3,M=b.M,e=M.en[i],S=SIM.create(M.my[0].build,e.build,u
 window.REEL3&&REEL3.bind({covers:()=>Object.values(B3.map.covers).filter(c=>c.group&&c.def&&!/^shop|build/.test(c.def.id||c.def.type)).map(c=>c.group),open:open3D,close:close3D,B:()=>B3,foe:foe3,w3,k:SC3,V:(x,y,z)=>new T.Vector3(x,y,z),level:()=>SOFT3?9:LV3.lv,cine:q=>{B3.Q=[q];nextCine3();B3.cine.fired.cutLen=1/* 두 번째부터 짧아지는 규칙(battle-cut.js)을 건너뜀 */},boom:(p,r)=>{boom3(p.x,p.y,p.z,r,'대구경')},
  fire:(w,kind)=>{const S=B3.S,g=S[w].guns.find(g=>g.w.kind===kind)||S[w].guns[0],o=S[w==='A'?'B':'A'],a=S[w];S.events.push({t:S.time,arrive:S.time+.1,type:'shot',who:w,kind,gun:g.part,res:'pen',part:'body',dmg:40,from:a.x,fromY:a.y,to:o.x})}});
 window.ENTRY3&&ENTRY3.bind({partPoint,light:light3,bark:bark3,guard:camGuard3,boxes:camBoxes3,covers:()=>B3.map?Object.values(B3.map.covers).map(c=>c.group).filter(Boolean):B3.covers||[],snd:(k,o)=>{const c=B3&&B3.cine;SND.play(k,{pan:c?pan3(c.w):0,...o})},guns:w=>B3.S[w].guns.map(g=>g.w.name).join(' + ')});
-function tick3D(now){cancelAnimationFrame(RAF3);if(!B3)return;RAF3=requestAnimationFrame(tick3D);TICK3=performance.now();
- try{if(frame3D(now)===false){cancelAnimationFrame(RAF3);RAF3=0}ERR3=0}
+function tick3D(now){cancelAnimationFrame(RAF3);if(!B3)return;RAF3=requestAnimationFrame(tick3D);TICK3=performance.now();if(B3.reel&&window.REEL3&&REEL3.wait(B3))return;
+ try{if(frame3D(now)===false){cancelAnimationFrame(RAF3);RAF3=0}else if(B3&&B3.reel&&window.REEL3)REEL3.drawn(B3);ERR3=0}
  catch(e){const m=String(e&&e.message||e);if(!ERRS3.has(m)){ERRS3.add(m);window.reportError?reportError(e):console.error(e)}
   if(++ERR3>=3&&B3){ERR3=0;if(B3.cine)dropCine3();toast3('화면 오류가 있어 장면을 건너뛰었어요 · '+m.slice(0,40),1)}}}
 function dropCine3(){const b=B3,c=b.cine;b.cine=null;b.slow=1;b3cv.style.filter='';try{endCine3(c)}catch(e){}if(!b.cine)nextCine3()}
-setInterval(()=>{const b=B3;if(!b||document.hidden||window.__b3hold||b3endEl.classList.contains('open'))return;const c=b.cine,t=performance.now();
+setInterval(()=>{const b=B3;if(!b||OPENING3||document.hidden||window.__b3hold||b3endEl.classList.contains('open'))return;const c=b.cine,t=performance.now();
  if(c&&c.at&&t-c.at>9000+(c.dur||0)*1000)c.skip=true;
  if(TICK3&&t-TICK3>2500)tick3D(t)},1000);
 /* 계산은 0.05초에 한 걸음이라 슬로우(0.5배속)에서는 0.1초, 탄 고르기(0.08배속)에서는 0.6초에 한 번만 움직임.
