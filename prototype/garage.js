@@ -183,6 +183,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gHome').onclick = () => { if (SLICE) return title(); if (window.RA_CLIENT) window.RA_CLIENT.home(); else location.href = '../index.html'; };
   // 격납고 첫 방문 안내 세 줄(TRIAL-v0 9-2): 한 번만, 아무 곳이나 누르면 닫힘(누른 것은 그대로 먹힘)
   function firstHelp() {
+    if (SG && SG.guide) return SG.guide.start();   // 2탄은 한 번에 하나씩 짚어 주는 안내(garage-guide.js)
     const hk = AIM ? 'helpedAim' : 'helped'; if (S[hk]) return; S[hk] = 1; save();
     const d = document.createElement('div'); d.id = 'gHelp'; d.innerHTML = AIM ? TXT.help.map(t => `<p>${t}</p>`).join('') + '<small>아무 데나 누르면 닫혀요</small>' : '<p>정비감독님, 기체 셋이 출격 대기 중이에요. 추천 조립이 끼워져 있어 <b>바로 나가도 돼요.</b></p><p>부품 카드를 기체에 끌어 붙이면 바뀌어요. <b>하중 막대가 빨개지면</b> 다리가 버티지 못해요.</p><p>지면 <b>진 이유</b>가 나와요. 가리킨 칸을 바꿔 다시 나가면 돼요.</p><small>아무 데나 누르면 닫혀요</small>'; document.body.appendChild(d);
     const off = () => { d.remove(); removeEventListener('pointerdown', off, true); removeEventListener('keydown', off, true); }; setTimeout(() => { addEventListener('pointerdown', off, true); addEventListener('keydown', off, true); }, 0);
@@ -354,7 +355,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
 
   // 부품 사진(한 번만 찍음)
   // 부품 사진: 모델을 받는 대로 한 장씩 찍어 카드에 채움(받기 전에는 빈 칸)
-  const THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   const r2 = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r2.setSize(160, 160); const e2 = RA.envFor3(r2);
   const s2 = new T.Scene(); { const d2 = new T.DirectionalLight(0xffffff, 2.2); d2.position.set(-3, 5, 4); s2.add(d2, new T.AmbientLight(0xffffff, .5)); }
   const c2 = new T.PerspectiveCamera(28, 1, .01, 100);
@@ -428,7 +429,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
     if (SLICE && ptab !== 'weapon') return;
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
-      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
+      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });
@@ -636,7 +637,7 @@ body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
