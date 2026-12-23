@@ -38,6 +38,8 @@ const ready=b=>{if(!b||!b.scene||!b.S)return false;if(!F||F.b!==b)setup(b,window
 function put(o,n,p,dir,sx,sy,col,a){F.q.setFromUnitVectors(UP,dir);F.s.set(sx,sy,sx);F.M.compose(p,F.q,F.s);o.setMatrixAt(n,F.M);const A=o.userData.a.array;A[n*4]=col[0];A[n*4+1]=col[1];A[n*4+2]=col[2];A[n*4+3]=a}
 const up=(o,k)=>{o.count=k;o.instanceMatrix.needsUpdate=true;o.userData.a.needsUpdate=true};
 /* 노즐 불꽃 하나 = 주황 겉불꽃 + 시안 심지. 기체마다 8칸을 매 화면 새로 채움 */
+/* 등에 추진기가 달린 바디(thruster_L·R 노드, 콘도르)는 그 자리에서 불꽃이 나옴. 없는 바디는 등 가운데 */
+function thruster(R,q){if(R.thrOf!==R.bd.g){R.thrOf=R.bd.g;R.thr=['L','R'].map(k=>R.bd.g.getObjectByName('thruster_'+k)||null)}return R.thr[q<0?0:1]}
 function flame(p,dir,len,r){const k=rnd(.82,1.15);put(F.fl,F.nf++,p,dir,r,len*k,OR,.7);put(F.fl,F.nf++,p,dir,r*.72,len*.6*k,CY,1)}
 function line(p,v,o){if(F.L.length>=CFG.max)F.L.shift();F.L.push({p:p.clone(),v,t:0,life:o.life,w:o.w,len:o.len,g:o.g||0,col:o.col,a:o.a||1,dir:o.dir||null})}
 const puff=(...a)=>window.FEEL3&&FEEL3.puff&&FEEL3.puff(...a);
@@ -101,7 +103,7 @@ window.MOVE3={CFG,
   if(R.teamRing){const g=R.teamRing,q=R.mirror;q.updateMatrix();g.matrixAutoUpdate=false;g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
   if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2,z=F.b.cam?Math.max(1,Math.min(CFG.far.max,F.b.cam.position.distanceTo(p)/CFG.far.from)):1;m.z=z;
    R.mirror.updateMatrixWorld(true);const J=R.legJ;   // 노즐은 등 뒤 좌우와 두 발목: 몸이 돌거나 기울어도 붙어 있게 관절 자리에서 바로 읽음
-   for(const q of[-1,1]){flame(R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z,.2*z);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z,.12*z)}
+   for(const q of[-1,1]){const th=thruster(R,q);flame(th?th.getWorldPosition(V(0,0,0)):R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z,.2*z);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z,.12*z)}
    if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03)*z,len:rnd(.9,2.1)*z,dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
  /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
  line,

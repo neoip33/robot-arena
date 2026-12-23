@@ -2392,7 +2392,7 @@ function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};ov=camSides
   for(const b of bx){if(b.containsPoint(look))continue;if(_ray.intersectBox(b,_hit)){const d=_hit.distanceTo(look);if(d<bd){bd=d;best=b}}}
   if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else{pos.y=Math.max(pos.y,best.max.y+.9)}}
  return{pos,look}}
-function camera3(dt,ov){const c=B3.cam,st=stdCam3();if(ov)ov=camGuard3(ov);B3.shake=Math.max(0,B3.shake-dt);const s=B3.shake*.25,jit=()=>(Math.random()-.5)*s;
+function camera3(dt,ov){const c=B3.cam,st=stdCam3();if(ov&&!ov.free)ov=camGuard3(ov);B3.shake=Math.max(0,B3.shake-dt);const s=B3.shake*.25,jit=()=>(Math.random()-.5)*s;
  if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;B3.cz=st.cz;window.FEEL3&&FEEL3.cam(c,B3,dt,true);viewCut3(c,ov.look);if(window.S2){CAM2.reset();fogAt3(0)}return}
  if(window.S2){const S=B3.S,k=CAM2.tick(c,w3(S.A.x,S.A.y),w3(S.B.x,S.B.y),dt,{asp:st.asp,tv:st.tv,sc3:SC3,rh:3.3*Math.max(B3.R.A.hk||1,B3.R.B.hk||1),half:[SIM.C.arena/2*SC3,SIM.C.depth/2*SC3],slow:window.AIM3&&AIM3.slow});B3.hw=k.hw;B3.cx=k.x;B3.cz=k.z;c.position.x+=jit();c.position.y+=jit();fogAt3(CAM2.now.d);window.FEEL3&&FEEL3.cam(c,B3,dt,false,new T.Vector3(k.x,k.y,k.z));viewCut3(c);if(B3.map&&B3.map.setBlock){const e=w=>B3.R[w].mirror.position.clone().setY(1.2*(B3.R[w].hk||1));B3.map.setBlock(c.position,[e('A'),e('B')],dt)}return}
  const a=1-Math.exp(-dt*2.5);B3.hw+=(st.hw-B3.hw)*a;B3.cx+=(st.cx-B3.cx)*a;B3.cz=(B3.cz||0)+(st.cz-(B3.cz||0))*a;const d=B3.hw/(st.tv*st.asp)+.8,el=15*Math.PI/180;
@@ -2422,7 +2422,7 @@ AIM3.bind({partPoint});
 /* 제목 화면 예고편(title-reel.js)이 엔진을 부르는 손잡이 */
 function foe3(i){const b=B3,M=b.M,e=M.en[i],S=SIM.create(M.my[0].build,e.build,undefined,{map:b.mapKey,quick:true}),R=addRobot3({...e.spec,team:'B'});for(const[w,q]of[['A',b.R.A],['B',R]]){S[w].rad=footRad3(q);S[w].wr=footRad3(q,true)}
  R.dead3=false;R.pose=null;R.dx=R.dz=R.dropY=0;R.eyeK=1;R.kb.set(0,0,0);R.mirror.visible=R.shadow.visible=false;return{S,R}}
-window.REEL3&&REEL3.bind({open:open3D,close:close3D,B:()=>B3,foe:foe3,w3,k:SC3,V:(x,y,z)=>new T.Vector3(x,y,z),level:()=>SOFT3?9:LV3.lv,cine:q=>{B3.Q=[q];nextCine3();B3.cine.fired.cutLen=1/* 두 번째부터 짧아지는 규칙(battle-cut.js)을 건너뜀 */},boom:(p,r)=>{boom3(p.x,p.y,p.z,r,'대구경')},
+window.REEL3&&REEL3.bind({covers:()=>Object.values(B3.map.covers).filter(c=>c.group&&c.def&&!/^shop|build/.test(c.def.id||c.def.type)).map(c=>c.group),open:open3D,close:close3D,B:()=>B3,foe:foe3,w3,k:SC3,V:(x,y,z)=>new T.Vector3(x,y,z),level:()=>SOFT3?9:LV3.lv,cine:q=>{B3.Q=[q];nextCine3();B3.cine.fired.cutLen=1/* 두 번째부터 짧아지는 규칙(battle-cut.js)을 건너뜀 */},boom:(p,r)=>{boom3(p.x,p.y,p.z,r,'대구경')},
  fire:(w,kind)=>{const S=B3.S,g=S[w].guns.find(g=>g.w.kind===kind)||S[w].guns[0],o=S[w==='A'?'B':'A'],a=S[w];S.events.push({t:S.time,arrive:S.time+.1,type:'shot',who:w,kind,gun:g.part,res:'pen',part:'body',dmg:40,from:a.x,fromY:a.y,to:o.x})}});
 window.ENTRY3&&ENTRY3.bind({partPoint,light:light3,bark:bark3,guard:camGuard3,boxes:camBoxes3,covers:()=>B3.map?Object.values(B3.map.covers).map(c=>c.group).filter(Boolean):B3.covers||[],snd:(k,o)=>{const c=B3&&B3.cine;SND.play(k,{pan:c?pan3(c.w):0,...o})},guns:w=>B3.S[w].guns.map(g=>g.w.name).join(' + ')});
 function tick3D(now){cancelAnimationFrame(RAF3);if(!B3)return;RAF3=requestAnimationFrame(tick3D);TICK3=performance.now();
