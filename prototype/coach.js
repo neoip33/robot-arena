@@ -17,10 +17,13 @@
     delay: .5, late: 8 };     // 부위가 부서진 뒤 카드까지(폭발이 보이게) · 이만큼(실제 초) 못 띄우면 버림
   const T = {
     ring: ['약점이 보여요', '고리가 줄어들어요. <b>원에 딱 겹칠 때</b>까지 기다리세요'], now: ['지금이에요!', '<b>원을 누르세요.</b> 겹칠 때 누르면 빗나가지 않아요'],
+    hid: '상대가 건물에 가려져 있어요. 지금 쏘면 <b class="r">건물에 막혀요.</b> 취소하고 다음 원을 노리세요',
+    early: '고리가 딱 겹치지 않아서 <b>빗나가기 쉬워요.</b> 다음엔 겹칠 때 눌러 보세요',
     menu: '<b class="g">잘 들음</b>이라고 적힌 탄을 고르세요. <b class="r">튕김</b>은 장갑에 막혀요', none: '여기는 두꺼워서 지금 탄으로는 잘 안 뚫려요. 다음엔 이름 옆에 <b>색 점</b>이 있는 원을 노리세요', menu2: '탄마다 잘 듣는 부위가 달라요. 원 이름 옆의 <b>색 점</b>이 잘 듣는 탄이에요',
     foe: { weapon: ['상대 무기를 부쉈어요', '그 무기는 이제 못 쏴요. 무기를 다 잃은 기체는 <b>달려들어 자폭</b>하니 조심하세요'], legs: ['상대 하체를 부쉈어요', '이제 <b>느리게만</b> 움직여요. 달아나거나 달려들기 어려워요'], head: ['상대 관제 모듈을 부쉈어요', '조준이 흐려져서 탄이 <b>자주 빗나가고</b>, 쏘는 속도도 느려져요'], shield: ['상대 방패를 부쉈어요', '막아 주던 것이 없어졌어요. 이제 탄이 <b>몸에 바로</b> 맞아요'] },
     my: { weapon: ['내 무기가 부서졌어요', '그 무기로는 더 못 쏴요. 남은 무기로 싸워요'], legs: ['내 하체가 부서졌어요', '<b>느려져서</b> 피하기 어려워요. 상대 무기부터 부수면 덜 맞아요'], head: ['내 관제 모듈이 부서졌어요', '조준이 흐려졌어요. 원을 눌러 쏘는 탄으로 만회하세요'], shield: ['내 방패가 부서졌어요', '이제 탄이 몸에 바로 맞아요'] },
     boss: { guard: ['방어 태세 · 청록 눈빛', '지금 쏘면 피해가 크게 줄어요. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['엇박자 · 보라 눈빛', '고리가 줄다가 <b>한 번 다시 벌어져요.</b> 끝까지 보고 누르세요'], dodge: ['회피 노림 · 흰 눈빛', '조금이라도 어긋나면 피해요. 고리가 <b>딱 겹칠 때만</b> 맞아요'] },
+    support: n => ['지원 사격을 쓸 수 있어요', `부서진 <b>${n}</b>에 성한 무기가 남아 뒤에서 한 번 쏴 줘요. 급할 때 누르세요`],
     off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
   const css = `
 #coach3{position:absolute;inset:0;z-index:9;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
@@ -46,7 +49,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (x) {} };
   const seen = k => { if (!st.seen[k]) { st.seen[k] = 1; save(); } };
   const live = () => Q !== '0' && !st.off;
-  let L = null, S0 = null, ev = 0, queue = [], stop = null, ring = null, cap = '', capEl = null, sheet = null, ammoSaid = false, good = true;   // good: 지금 고르는 원에 잘 듣는 탄이 있는지(없으면 다음 원에서 다시 가르침)
+  let L = null, S0 = null, ev = 0, queue = [], stop = null, ring = null, cap = '', capEl = null, sheet = null, ammoSaid = false, good = true, missed = false, hid = false;   // good: 지금 고르는 원에 잘 듣는 탄이 있는지(없으면 다음 원에서 다시 가르침)
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
   const snd = (k, o) => window.SND && SND.play && SND.play(k, o);
   const partKey = p => /^weapon/.test(p) ? 'weapon' : p, IDX = { body: 0, legs: 1, weapon: 2, head: 3, shield: 4, weapon2: 5, weapon3: 6, weapon4: 7 };
@@ -65,7 +68,11 @@
   function beside(card, x, y, gap) {
     const W = L.clientWidth, H = L.clientHeight, w = card.offsetWidth, h = card.offsetHeight, cl = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v)); let cx, cy;
     if (x + gap + w < W - 16) { cx = x + gap; cy = y - h / 2; } else if (x - gap - w > 16) { cx = x - gap - w; cy = y - h / 2; } else { cx = x - w / 2; cy = y + gap + h < H - 190 ? y + gap : y - gap - h; }
-    card.style.transform = `translate(${cl(cx, 14, W - w - 14)}px,${cl(cy, 64, H - h - (W < 760 ? 180 : 24))}px)`;
+    cx = cl(cx, 14, W - w - 14); cy = cl(cy, 64, H - h - (W < 760 ? 180 : 24));
+    // 적 발견 알림(spot-cut.js)을 덮지 않게 그 아래로. 내리면 원을 가리거나 자리가 없으면 원 반대쪽 옆으로
+    const n = document.getElementById('spot3'); if (n) { const q = n.getBoundingClientRect(), o = L.getBoundingClientRect(), z = o.width / W || 1, l = (q.left - o.left) / z - 8, r = (q.right - o.left) / z + 8, b = (q.bottom - o.top) / z + 8;
+      if (cx < r && cx + w > l && cy < b) { const at = [[cx, b], [r, cy], [l - w, cy], [x - w / 2, y + gap]].map(([u, v]) => [cl(u, 14, W - w - 14), v]).find(([u, v]) => !(u < r && u + w > l && v < b) && v + h < H - 14 && !(x > u - gap * .6 && x < u + w + gap * .6 && y > v - gap * .6 && y < v + h + gap * .6)); if (at) [cx, cy] = at; } }
+    card.style.transform = `translate(${cx}px,${cy}px)`;
   }
   function spot(b, who, part) { const v = b.R[who] && AIM3.partAt(b.R[who], IDX[part] ?? 0); if (!v) return null; v.project(b.cam); return v.z < 1 && Math.abs(v.x) < .96 && Math.abs(v.y) < .9 ? [(v.x + 1) / 2 * L.clientWidth, (1 - v.y) / 2 * L.clientHeight] : null; }
 
@@ -108,7 +115,7 @@
   function shut() { if (sheet) { sheet.remove(); sheet = null; snd('ui.back'); } }
 
   window.COACH3 = {
-    CFG, get on() { return live(); }, help,
+    CFG, get on() { return live(); }, help, off,
     reset() { clear(); window.CHEM3 && window.CHEM3.reset(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
     know(...k) { k.forEach(seen); },   // 이미 아는 것으로 표시(검사용)
     /* 전투 배속 상한. null이면 간섭 안 함 */
@@ -116,8 +123,9 @@
     get hold() { return !!(stop || sheet); },   // 이 동안 조준 화면은 누름과 숫자 키를 받지 않음
     /* 첫 탄 고르기에서 보여 줄 탄: 가장 잘 듣는 것 하나와 가장 안 듣는 것 하나. j = 탄마다 good·half·bad */
     only(list, j, id) {
-      good = true; const one = live() && chem(id) && window.CHEM3.ammo(id); if (one) return list.filter(a => a.k === one); if (!live() || st.seen.menu) return list; const ok = list.filter(a => a.ok); good = ok.some(a => (j(a) || [])[1] === 'good'); if (ok.length < 3 || !good) return list; const V = { good: 2, half: 1, bad: 0 }, s = ok.map(a => [V[(j(a) || [])[1]] ?? 1, a]).sort((a, b) => b[0] - a[0]), two = [s[0][1], s[s.length - 1][1]]; return s[0][0] === s[s.length - 1][0] ? ok.slice(0, 2) : list.filter(a => two.includes(a)); },
-    fired(pf, id) { if (!live()) return; if (chem(id)) { window.CHEM3.fired(id, S0); return; } if (pf) seen('ring'); if (!good) return; if (st.seen.menu) seen('menu2'); seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
+      good = true; const one = live() && chem(id) && window.CHEM3.ammo(id); if (one) return list.filter(a => a.k === one); if (!live()) return list;
+      const ok = list.filter(a => a.ok), q = a => { const v = j(a) || []; return v[2] || v[1]; }; hid = ok.length > 0 && ok.every(a => q(a) === 'block'); missed = !hid && ok.some(a => { const v = (j(a) || [])[2]; return v && v !== 'block'; }); if (st.seen.menu) return list; good = ok.some(a => q(a) === 'good'); if (ok.length < 3 || !good) return list; const V = { good: 2, half: 1, bad: 0 }, s = ok.map(a => [V[q(a)] ?? 1, a]).sort((a, b) => b[0] - a[0]), two = [s[0][1], s[s.length - 1][1]]; return s[0][0] === s[s.length - 1][0] ? ok.slice(0, 2) : list.filter(a => two.includes(a)); },
+    fired(pf, id) { if (!live()) return; if (chem(id)) { window.CHEM3.fired(id, S0); return; } if (pf) seen('ring'); if (hid) { seen('hid'); return; } if (missed && !st.seen.early) { seen('early'); return; } if (!good) return; if (st.seen.menu) seen('menu2'); seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
     tick(b, idle) {
       if (!setup()) return; const S = b.S, now = performance.now(); if (S !== S0) { clear(); S0 = S; ev = 0; ammoSaid = false; }
       if (idle) { if (stop || ring || cap) clear(); for (; ev < S.events.length; ev++); return; }
@@ -129,13 +137,15 @@
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
         if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
         else if (e.type === 'bossRead' && e.who === 'B' && T.boss[e.k]) add({ key: 'boss-' + e.k, boss: e.id, t: T.boss[e.k], c: { guard: '#5fe0d0', shift: '#c9adff', dodge: '#f4ffd0' }[e.k] }); }
+      const go = !st.seen.support && S.time > 2.5 && S.A.spot !== false && S.sup && S.sup.A && document.querySelector('#supGo.on');   // 지원 사격 단추(support-fire.js)가 처음 뜬 때
+      if (go) add({ key: 'support', c: '#7fe8ff', t: T.support(S.sup.A.name), el: go });
       queue = queue.filter(q => now - q.born < CFG.late * 1000 && (!q.boss || now - q.born < 1500 || v.targets.some(t => t.id === q.boss)));   // 원은 이벤트보다 몇 프레임 늦게 그려지므로 바로 버리지 않음
       // 원이 떠 있거나 탄을 고르는 중에는 다른 카드로 끊지 않음(상대의 대응은 그 원 이야기라 바로)
       const i = queue.findIndex(q => q.boss ? !v.slow && v.targets.some(t => t.id === q.boss) : !v.slow && !v.targets.length && now - q.born > CFG.delay * 1000);
-      if (i >= 0) { const q = queue.splice(i, 1)[0]; if (q.boss) { const t = v.targets.find(t => t.id === q.boss); let l = [t.x, t.y]; q.at = () => { const n = AIM3.view().targets.find(t => t.id === q.boss); return l = n ? [n.x, n.y] : l; }; q.gap = 96; } show(b, q); return; }
+      if (i >= 0) { const q = queue.splice(i, 1)[0]; if (q.boss) { const t = v.targets.find(t => t.id === q.boss); let l = [t.x, t.y]; q.at = () => { const n = AIM3.view().targets.find(t => t.id === q.boss); return l = n ? [n.x, n.y] : l; }; q.gap = 96; } if (q.el) { const w = q.el.offsetWidth, h = q.el.offsetHeight, x = L.clientWidth / 2, y = q.el.offsetTop + h / 2; q.at = () => [x, y]; q.gap = L.clientWidth > 760 ? w / 2 + 20 : h / 2 + 16; } show(b, q); return; }
       if (live() && !st.seen.chem && window.CHEM3) window.CHEM3.tick(b, v, { show: q => show(b, q), done: () => seen('chem'), seen: k => !!st.seen[k], busy: !!queue.length || v.slow });
       if (stop) return; if (!st.seen.ring || v.targets.some(t => chem(t.id))) ringTick(b, v); else endRing();
-      setCap(v.slow ? chem(v.sel && v.sel.id) ? '' : !good ? T.none : !st.seen.menu ? T.menu : !st.seen.menu2 ? T.menu2 : '' : '');
+      setCap(v.slow ? chem(v.sel && v.sel.id) ? window.CHEM3.cap() : hid && !st.seen.hid ? T.hid : missed && !st.seen.early ? T.early : !good ? T.none : !st.seen.menu ? T.menu : !st.seen.menu2 ? T.menu2 : '' : '');
       if (capEl && v.sel) { const h = capEl.offsetHeight, w = capEl.offsetWidth, top = v.sel.y - v.sel.R - 56 - h; capEl.style.transform = `translate(${Math.max(14, Math.min(L.clientWidth - w - 14, v.sel.x - w / 2))}px,${top > 62 ? top : Math.min(L.clientHeight - h - 8, v.sel.y + v.sel.R + 52)}px)`; }
     },
     state() { return { on: live(), stop: stop && stop.key, ring: ring && ring.step, cap, sheet: !!sheet, seen: Object.keys(st.seen) }; }
