@@ -9,7 +9,7 @@
 (function () {
   const T = window.THREE; if (!T) return;
   const CFG = {
-    max: 900, plates: 70, spots: 6, q: { 높음: 1, 보통: .65, 낮음: .35 }, thin: .0036,
+    max: 900, plates: 70, spots: 6, skin: 260, q: { 높음: 1, 보통: .65, 낮음: .35 }, thin: .0036,
     metal: { stop: .13, push: .62, plates: 9, sparks: 58 }, toon: { stop: .1, push: .42 }, real: { stop: .05, push: .16, smoke: 2.6 },
   };
   const V = (x, y, z) => new T.Vector3(x, y, z), R = Math.random, S = () => R() - .5, cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -138,7 +138,7 @@ void main() {`;
   function robot(R0) {
     let X = R0.hfx; if (X) return X; const vs = () => Array.from({ length: N }, () => new T.Vector4());
     X = R0.hfx = { spots: [], fl: 0, flL: 1, flc: [1, 1, 1], x: 0, v: 0, a: 0, av: 0, d: V(1, 0, 0), k: 120, c: 13, jit: 0, eye: 0, chk: 0, U: { hxN: { value: 0 }, hxI: { value: Array.from({ length: N }, () => new T.Matrix4()) }, hxS: { value: vs() }, hxT: { value: vs() }, hxF: { value: new T.Vector4() } } };
-    patchAll(R0, X); return X;
+    patchAll(R0, X); skins(R0); return X;
   }
   function patchAll(R0, X) { X.chk = 1; R0.mirror.traverse(o => { if (o.isMesh && !o.userData.outline || o.userData.bat) for (const m of [].concat(o.material)) patch(m, X.U); }); }
 
@@ -185,11 +185,27 @@ void main() {`;
     if (X.spots.length >= N) X.spots.splice(X.spots.reduce((b, q, i) => KEEP[q.kind] < KEEP[X.spots[b].kind] ? i : b, 0), 1); X.spots.push(s); return s;
   }
 
-  /* 탄이 실제로 닿는 겉면을 찾음(부위 한가운데가 아니라) */
-  const rc = new T.Raycaster();
+  /* 탄이 실제로 닿는 겉면을 찾음(부위 한가운데가 아니라). 삼각형을 모두 훑으면 한 발에 몇 ms씩 걸려 연사 때 끊기므로,
+     모양마다 겉면 점을 넓이에 맞춰 한 번만 뽑아 두고(자리 3 + 방향 3) 탄 길에 가장 가까운 앞쪽 점을 고름 */
+  const SKIN = new WeakMap(), _i4 = new T.Matrix4(), _o = V(0, 0, 0), _d = V(0, 0, 0);
+  function skin(g) {
+    let L = SKIN.get(g); if (L) return L; const P = g.attributes.position, I = g.index, n = Math.floor((I ? I.count : P.count) / 3), at = i => I ? I.getX(i) : i, sum = new Float32Array(n), a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), tri = i => { a.fromBufferAttribute(P, at(i * 3)); b.fromBufferAttribute(P, at(i * 3 + 1)).sub(a); c.fromBufferAttribute(P, at(i * 3 + 2)).sub(a); };
+    let all = 0; for (let i = 0; i < n; i++) { tri(i); all += b.cross(c).length(); sum[i] = all; }
+    const m = all > 0 ? Math.min(CFG.skin, n * 3) : 0; L = new Float32Array(m * 6);
+    for (let k = 0, i = 0; k < m; k++) { const to = (k + .5) / m * all; while (i < n - 1 && sum[i] < to) i++; tri(i); let u = (k * .7548777) % 1, v = (k * .5698403) % 1; if (u + v > 1) { u = 1 - u; v = 1 - v; } a.addScaledVector(b, u).addScaledVector(c, v); b.cross(c).normalize(); L.set([a.x, a.y, a.z, b.x, b.y, b.z], k * 6); }
+    SKIN.set(g, L); return L;
+  }
+  const solid = m => m.geometry && m.geometry.attributes.position && !m.userData.outline;
+  function skins(R0) { for (let q = 0; q < 8; q++) for (const m of kit.slotMeshes(R0, q)) if (solid(m)) skin(m.geometry); }
+  function touch(ms, from, d, c) {
+    let best = 1e9, bm = null, bk = 0, bL = null; const far = from.distanceTo(c.p);
+    for (const m of ms) { if (!solid(m)) continue; const L = skin(m.geometry); m.updateWorldMatrix(true, false); _i4.copy(m.matrixWorld).invert(); _o.copy(from).applyMatrix4(_i4); _d.copy(d).transformDirection(_i4); const s = m.matrixWorld.getMaxScaleOnAxis(), ox = _o.x, oy = _o.y, oz = _o.z, dx = _d.x, dy = _d.y, dz = _d.z;
+      for (let k = 0; k < L.length; k += 6) { const x = L[k] - ox, y = L[k + 1] - oy, z = L[k + 2] - oz, h = x * dx + y * dy + z * dz, w = (x * x + y * y + z * z - h * h) * s * s * 16 + (h * s - far) * 2; if (w < best) { best = w; bm = m; bk = k; bL = L; } } }   // 길에서 0.25 벗어난 것과 0.5 더 깊은 것을 같게 봄
+    if (!bm) return false; c.p.set(bL[bk], bL[bk + 1], bL[bk + 2]).applyMatrix4(bm.matrixWorld); c.n.set(bL[bk + 3], bL[bk + 4], bL[bk + 5]).transformDirection(bm.matrixWorld); if (c.n.dot(d) > 0) c.n.negate(); c.node = bm; return true;
+  }
   function contact(f, j = 0) {
     const R0 = kit.B.R[f.tw], q = Math.max(0, ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4'].indexOf(f.e.part)), to = f.to.clone().add(V(S() * j, S() * j * 1.5, S() * j)), d = to.clone().sub(f.from).normalize(), c = { R: R0, w: f.tw, q, e: f.e, d, p: to.clone(), n: d.clone().negate(), node: null };
-    rc.set(f.from, d); rc.near = 0; rc.far = 200; for (const L of [[q], [0, 1, 3]]) { const H = []; for (const s of L) for (const m of kit.slotMeshes(R0, s)) if (m.geometry && !m.userData.outline) m.raycast(rc, H); if (H.length) { H.sort((a, b) => a.distance - b.distance); const h = H[0], n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (n.dot(d) > 0) n.negate(); c.p = h.point.clone(); c.n = n; c.node = h.object; break; } }
+    touch(kit.slotMeshes(R0, q), f.from, d, c) || touch(kit.slotMeshes(R0, 0), f.from, d, c);
     if (!c.node) { c.node = kit.slotMeshes(R0, q)[0] || null; }
     if (c.n.dot(d) > -.25) c.n.addScaledVector(d, -.6).normalize(); c.rf = d.clone().addScaledVector(c.n, -2 * d.dot(c.n)); if (f.e.res === 'bounce') c.rf.multiplyScalar(.7).addScaledVector(d, .45); c.rf.add(V(0, f.e.res === 'bounce' ? .55 : .2, 0)); if (f.e.res === 'bounce') c.rf.y = Math.max(c.rf.y, .3); c.rf.normalize(); c.back = d.clone().negate(); c.c = c.p.clone().addScaledVector(c.n, .12).addScaledVector(F.f, .35); c.foot = R0.mirror.position.clone(); return c;
   }
@@ -208,14 +224,14 @@ void main() {`;
       for (let i = cnt(5); i-- > 0;) smoke(c.p, V(S() * 1.2, .8 + R(), S()), .3 + R() * .2, 1 + R() * .5, { col: [.16, .15, .16], a: .6, delay: .04 + R() * .08 });
       floorDust(c, 10, 2.6, [.34, .32, .30]);
       emit(1.5, (dt, e) => { for (e.acc += dt * 26 * qk() * (1 - e.t / 1.5); e.acc > 1; e.acc--) put(K.spark, s.wp.clone().addScaledVector(s.wn, .08), .9, { v: s.wn.clone().multiplyScalar(.6 + R()).add(V(S() * 1.1, R() * .8, S() * .8)), g: -10, s0: .05, len: .05, col: HOT, hold: .7, z: 8 }); }, { delay: .08 });   // 구멍에서 뚝뚝 떨어지는 쇳물
-      kit.snd('hit.pen', c.w); kit.snd('hitstop.heavy', c.w); kit.snd('explode.small', c.w);
+      kit.snd('hitstop.heavy', c.w);   // 쇳소리는 assembly-3d.html의 hitSnd3가 냄
     },
     ric(c, big) {
       if (!big) { if (R() < .5) spot(c, D.gouge, .16, { along: 1 }); sparks(c.c, c.rf, 7, 17, .38, { w: .032, life: .4, len: .06, col: R() < .5 ? PALE : GOLD }); push(c, .012, .004); return; }
       spot(c, D.gouge, .6, { along: 1 }); kit.stop3(.07); push(c, .26, .13, 110, 12); kick(.12, .13); kit.light3(c.c, 0xffd9a0, 30, .14); glow(c.p, GOLD, .8, 1.1, .25);
       put(K.flash, c.c, .07, { s0: 1.7, col: PALE, z: 7, hold: .5 }); sparks(c.c, c.rf, 46, 24, .34, { w: .06, life: .8, len: .08, col: null }); sparks(c.c, c.rf, 10, 9, 1, { w: .045, life: .7 }); plates(c, 3, 7, .26);
       put(K.spark, c.c, .5, { v: c.rf.clone().multiplyScalar(26), g: -6, s0: .16, len: .09, a: 1.6, col: PALE, hold: .8, z: 8 });   // 튕겨 나가는 탄
-      kit.snd('hit.bounce', c.w); kit.snd('hitstop.heavy', c.w);
+      kit.snd('hitstop.heavy', c.w, { vol: .6 });   // 튕김은 '깡'이 앞에 나오게 쿵은 작게
     },
     he(c) {
       spot(c, D.soot, 1.05, { st: 0 }); spot(c, D.crater, .42, { k: .9 }); kit.stop3(.15); push(c, .95, .42, 70, 9); kick(.22, .3); kit.light3(c.c, 0xff8a30, 45, .4); glow(c.p, HOT, 1.2, 2.2, .45);
@@ -229,7 +245,7 @@ void main() {`;
       for (let i = cnt(26); i-- > 0;) put(K.drop, c.c, .5 + R() * .5, { v: cone(c.rf, 1.4).multiplyScalar(2 + R() * 5), g: -12, s0: .06 + R() * .08, len: .045, col: [.16, .42, .05], hold: .8, z: 5 });
       emit(3, (dt, e) => { for (e.acc += dt * 11 * qk(); e.acc > 1; e.acc--) { const p = s.wp.clone().add(V(S() * .7, S() * .5, 0)).addScaledVector(s.wn, .1); smoke(p, V(S() * .3, 1 + R() * .6, 0), .13, .9, { col: [.34, .40, .26], a: .5, grow: 3 }); if (R() < .5) put(K.drop, p.setY(p.y - .5), .7, { v: V(0, -.6, 0), g: -8, s0: .07, len: .09, col: [.18, .45, .06], hold: .9 }); if (R() < .2) sparks(p, s.wn, 2, 3, 1, { w: .03, life: .3 }); } });
       later(.7, () => { const q = { ...c, p: s.wp.clone(), n: s.wn }; plates(q, 3, 2.4, .32, { heat: 0 }); }); later(1.5, () => plates({ ...c, p: s.wp.clone(), n: s.wn }, 2, 1.8, .26, { heat: 0 }));   // 녹아 헐거워진 판이 떨어짐
-      kit.snd('hit.chem', c.w); kit.snd('elem.corrode', c.w);
+      kit.snd('elem.corrode', c.w, { dur: 2.5 });
     },
     emp(c) {
       const s = spot(c, D.volt, 1.5, { st: 0 }), X = robot(c.R); kit.stop3(.08); push(c, .2, .16); X.jit = 1.1; X.eye = 1.3; kit.light3(c.c, 0x6fb4ff, 40, .25); glow(c.p, BLUE, 1.1, 1.5, .4); put(K.flash, c.c, .1, { s0: 2.6, col: [.4, .7, 1], z: 7, hold: .5 }); sparks(c.c, c.rf, 20, 12, 1.2, { col: [.45, .72, 1], life: .5 });
@@ -337,6 +353,7 @@ void main() {`;
   function broke(w, q, p) { const M = SET[style], R0 = kit && kit.B && kit.B.R[w]; if (!M || !M.brk || !R0 || !on()) return false; const O = kit.B.R[w === 'A' ? 'B' : 'A'], d = R0.mirror.position.clone().sub(O.mirror.position).setY(0).normalize(), n = d.clone().negate().addScaledVector(F.f, .6).normalize(); M.brk({ R: R0, w, q, d, p: p.clone(), n, rf: n.clone().add(V(0, .4, 0)).normalize(), back: d.clone().negate(), c: p.clone().addScaledVector(F.f, .5), foot: R0.mirror.position.clone(), e: {} }); return true; }
 
   /* ── 매 화면 ── */
+  const sendN = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; };   // 쓴 만큼만 그래픽카드로 보냄
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _s = V(1, 1, 1), _c = V(0, 0, 0);
   function tick(dt) {
     if (!kit || !kit.B || style === 'base' && !F || !on()) return; const b = F.b;
@@ -353,7 +370,7 @@ void main() {`;
     if (dt > 0) F.E = F.E.filter(e => { e.t += dt; if (e.t < 0) return true; e.f(dt, e); return !e.once && e.t < e.life; });
     // 장갑 조각
     let m = 0; const H = F.iH.array; F.P = F.P.filter(o => { o.t += dt; if (o.t > o.life) return false; if (!o.rest) { o.v.y -= 12 * dt; o.p.addScaledVector(o.v, dt); o.q.premultiply(_q.setFromAxisAngle(o.w, o.sp * dt)); const fl = o.s * .18; if (o.p.y < fl) { o.p.y = fl; if (o.b++ < 2 && Math.abs(o.v.y) > 1.4) { o.v.y *= -.34; o.v.x *= .55; o.v.z *= .55; o.sp *= .6; if (style !== 'toon' && o.s > .16) sparks(o.p, V(0, 1, 0), 2, 3, .9, { w: .03, life: .3 }); } else o.rest = 1; } } _m.compose(o.p, o.q, _s.setScalar(o.s * Math.min(1, (o.life - o.t) / .4))); F.pl.setMatrixAt(m, _m); H[m * 4] = o.col[0]; H[m * 4 + 1] = o.col[1]; H[m * 4 + 2] = o.col[2]; H[m * 4 + 3] = o.heat * Math.exp(-o.t / o.cool); m++; return true; });
-    F.pl.count = F.po.count = m; F.pl.visible = F.po.visible = m > 0 || F.warm > 0; if (m) { F.pl.instanceMatrix.needsUpdate = true; F.iH.needsUpdate = true; }
+    F.pl.count = F.po.count = m; F.pl.visible = F.po.visible = m > 0 || F.warm > 0; if (m) { sendN(F.pl.instanceMatrix, m * 16); sendN(F.iH, m * 4); }
     // 불꽃·연기·선: 순서(z)대로 한 묶음에 적음
     const A = F.fx.geometry.attributes, P = A.iP.array, W = A.iV.array, Z = A.iS.array, C = A.iC.array; let n = 0;
     F.L = F.L.filter(q => { q.t += dt; if (q.t < 0) return true; if (q.t >= q.life) return false; if (q.v && dt > 0) { if (q.drag) q.v.multiplyScalar(Math.exp(-dt * q.drag)); q.v.y += q.g * dt; q.p.addScaledVector(q.v, dt); if (q.k === K.spark && q.p.y < .04) { q.p.y = .05; q.v.y = Math.abs(q.v.y) * q.bnc; q.v.x *= .7; q.v.z *= .7; } if (q.k === K.drop && q.p.y < .04) return false; } if (q.bk) q.p.addScaledVector(F.f, -q.bk * dt); q.rot += q.roll * dt; return true; });
@@ -362,7 +379,7 @@ void main() {`;
       if (q.k === K.spark || q.k === K.drop) { l = q.len * Math.min(1, .2 + q.t * 14); ax = q.v; p = _c.copy(q.p).addScaledVector(q.v, -l); if (q.k === K.drop) { const vl = q.v.length(); l = Math.max(q.s0 * 1.5, l * vl) / (vl || 1); } else w = q.s0 * (1 - .55 * f); } else if (q.ax1) l = q.len + (q.ax1 - q.len) * e;
       P[i] = p.x; P[i + 1] = p.y; P[i + 2] = p.z; P[i + 3] = q.k; if (ax) { W[i] = ax.x * l; W[i + 1] = ax.y * l; W[i + 2] = ax.z * l; } else W[i] = W[i + 1] = W[i + 2] = 0; W[i + 3] = q.seed;
       Z[i] = w; Z[i + 1] = q.y != null ? q.y : z * q.asp; Z[i + 2] = f; Z[i + 3] = a; const c = q.col, d = q.c1, g = d ? Math.min(1, f * 2.6) : 0; C[i] = d ? c[0] + (d[0] - c[0]) * g : c[0]; C[i + 1] = d ? c[1] + (d[1] - c[1]) * g : c[1]; C[i + 2] = d ? c[2] + (d[2] - c[2]) * g : c[2]; C[i + 3] = q.rot; }
-    F.fx.geometry.instanceCount = n; F.fx.visible = n > 0 || F.warm > 0; if (F.warm > 0) F.warm--; F.n = n; if (n) for (const k of ['iP', 'iV', 'iS', 'iC']) A[k].needsUpdate = true;
+    F.fx.geometry.instanceCount = n; F.fx.visible = n > 0 || F.warm > 0; if (F.warm > 0) F.warm--; F.n = n; if (n) for (const k of ['iP', 'iV', 'iS', 'iC']) sendN(A[k], n * 4);
   }
   // 탄종 연출(ammo-fx.js)과 겹치지 않게: 시안은 모두 끄고, 섞기는 금속으로 그린 탄만 끔
   const ah = window.AMMO3 && AMMO3.hit, drawn = e => { const L = kit && kit.B && kit.B.S ? kit.B.S.events : []; for (let i = L.length - 1; i >= 0 && L[i].t > e.t - 1; i--) if (L[i].type === 'shot' && L[i].aim === e.aim && L[i].who !== e.who) return mine(L[i]); return false; };

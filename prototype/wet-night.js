@@ -54,14 +54,18 @@ void main(){vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz
   }
   function tick(dt) { if (!W) return; W.U.t.value = W.t = (W.t + dt) % 500; const c = W.b.cam; W.U.uC.value.set(c.position.x, 0, 0) }
   const P = new T.Plane(), CP = new T.Vector4(), QV = new T.Vector4(), LK = new T.Vector3(), SZ = new T.Vector2();
+  // 노면에 안 비쳐도 티가 안 나는 것: 길바닥에 깔린 어두운 소품(거리·잔해의 불투명 조각)과 userData.noMirror를 단 것. 간판·불빛·기체·폭발·건물 벽은 비침
+  function dull(b) { if (W.dull) return W.dull; const L = W.dull = [], G = b.map.groups; b.map.root.traverse(o => { if (o.userData.noMirror) L.push(o) }); for (const g of [G.street, G.detail]) if (g) g.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && !m.transparent && (m.isMeshToonMaterial || o.userData.bk && o.userData.bk.M.isMeshToonMaterial)) L.push(o) }); return L }
   function mirror(b) {
-    if (!W || W.b !== b || !W.floor) return; const c = b.cam, m = W.cam, r = b.ren; if (c.position.y < .15 || WET3.mirrorOff) { W.floor.visible = false; return } W.floor.visible = true;
+    if (!W || W.b !== b || !W.floor) return; const c = b.cam, m = W.cam, r = b.ren; if (c.position.y < .15 || WET3.mirrorOff) { W.floor.visible = false; W.fresh = 0; return } W.floor.visible = true;
+    // 거울 그림은 두 장에 한 번만 새로 그림(물결에 흐려져 티가 안 남). 비추는 자리(tm)는 그림을 그린 때의 카메라 것을 그대로 씀. 카메라가 홱 바뀐 장면(컷)은 바로 새로 그림
+    if (W.fresh && !W.odd && W.at.distanceTo(c.position) < 1.2 && W.look.angleTo(c.quaternion) < .12) { W.odd = 1; return } W.odd = 0; W.fresh = 1; (W.at ||= new T.Vector3()).copy(c.position); (W.look ||= new T.Quaternion()).copy(c.quaternion);
     r.getDrawingBufferSize(SZ); const w = Math.max(64, Math.round(SZ.x * CFG.res)), h = Math.max(64, Math.round(SZ.y * CFG.res)); if (W.rt.width !== w || W.rt.height !== h) W.rt.setSize(w, h);
     c.updateMatrixWorld(); LK.set(0, 0, -1).applyQuaternion(c.quaternion).add(c.position); m.position.set(c.position.x, -c.position.y, c.position.z); m.up.set(0, 1, 0); m.lookAt(LK.x, -LK.y, LK.z); m.near = c.near; m.far = 60; m.projectionMatrix.copy(c.projectionMatrix); m.updateMatrixWorld(); 
     W.M.tm.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
     // 바닥 아래는 잘라 냄(비스듬한 앞 자르기 면)
     P.setComponents(0, 1, 0, -.02).applyMatrix4(m.matrixWorldInverse); CP.set(P.normal.x, P.normal.y, P.normal.z, P.constant); const e = m.projectionMatrix.elements; QV.set((Math.sign(CP.x) + e[8]) / e[0], (Math.sign(CP.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); CP.multiplyScalar(2 / CP.dot(QV)); e[2] = CP.x; e[6] = CP.y; e[10] = CP.z + 1; e[14] = CP.w; m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
-    const G = b.map.groups, hide = [G.ground, G.sky, G.backdrop, G.edge, G.water, G.channel, W.rain, W.drop, W.floor, ...(b.R.A ? [b.R.A.shadow] : []), ...(b.R.B ? [b.R.B.shadow] : [])].filter(o => o && o.visible); for (const o of hide) o.visible = false;
+    const G = b.map.groups, hide = [G.ground, G.sky, G.backdrop, G.edge, G.water, G.channel, W.rain, W.drop, W.floor, ...dull(b), ...(b.R.A ? [b.R.A.shadow] : []), ...(b.R.B ? [b.R.B.shadow] : [])].filter(o => o && o.visible); for (const o of hide) o.visible = false;
     const rt = r.getRenderTarget(), bg = b.scene.background; b.scene.background = null; r.setRenderTarget(W.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(b.scene, m); r.setRenderTarget(rt); b.scene.background = bg; for (const o of hide) o.visible = true;
   }
   window.WET3 = { CFG, tone, city, setup, tick, mirror, stats: () => W && { rain: W.rain.geometry.instanceCount, mirror: !!W.floor } };
