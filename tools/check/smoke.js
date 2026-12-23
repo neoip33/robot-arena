@@ -335,6 +335,13 @@ async function sliceFlow(page, errs) {
 // 약점 타격(?slice=1&aim=1): 전투를 열고 → 원이 뜨면 가장자리를 눌러 슬로우 → 1번 탄 → 한 발이 나가고 배속 복귀. 처음 두 발은 고를 때까지 멈춰 있는지도 봄
 // 체험판 2탄(?slice=2): 약점 타격 흐름에 더해, 따라가는 카메라가 두 기체를 화면 안에 담는지와 버튼 손맛이 켜져 있는지
 async function slice2(page, errs, tag) {
+  // 장착 방식(garage-mount.js): 무기 카드를 누르면 자리 네 곳이 뜨고, 빈 등 자리를 누르면 그 자리에 하나 더 붙어야 함
+  await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }).catch(() => {});
+  const mt = await page.evaluate(async () => {
+    const d = __blueprint.get(), n = d.weapons.length, w = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll('#gPT button')[3].click(); await w(100); [...document.querySelectorAll('#gList .g-pc')].find(c => /부식 분사포/.test(c.textContent)).click(); await w(300);
+    const B = [...document.querySelectorAll('#gSlots button')]; if (B.length !== 4) return '자리가 네 곳이 아님(' + B.length + ')'; B.find(b => b.dataset.slot === '2').click();
+    for (let i = 0; i < 200 && __blueprint.get().weapons.length === n; i++) await w(100); const r = __blueprint.get().weapons; __blueprint.set(d); return r.length === n + 1 && r[n].slot === 2 ? '' : '등 오른쪽 자리에 안 붙음 ' + JSON.stringify(r.map(x => x.slot)); });
+  if (mt) { errs.push('2탄 장착: ' + mt); return; }
   await aimFlow(page, errs, '2-' + tag); if (errs.length) return;
   await slice2Cam(page, errs); if (errs.length) return;
   const gt = await page.evaluate(() => {   // 이족 걸음(biped-gait.js): 걷기·달리기·옆걸음·후진에서 디딘 발이 땅에 붙어 있고 높이가 그대로인지, 관절을 직접 재서 봄
