@@ -55,7 +55,7 @@ void main(){vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz
   function tick(dt) { if (!W) return; W.U.t.value = W.t = (W.t + dt) % 500; const c = W.b.cam; W.U.uC.value.set(c.position.x, 0, 0) }
   const P = new T.Plane(), CP = new T.Vector4(), QV = new T.Vector4(), LK = new T.Vector3(), SZ = new T.Vector2();
   function mirror(b) {
-    if (!W || W.b !== b || !W.floor) return; const c = b.cam, m = W.cam, r = b.ren; if (c.position.y < .15) { W.floor.visible = false; return } W.floor.visible = true;
+    if (!W || W.b !== b || !W.floor) return; const c = b.cam, m = W.cam, r = b.ren; if (c.position.y < .15 || WET3.mirrorOff) { W.floor.visible = false; return } W.floor.visible = true;
     r.getDrawingBufferSize(SZ); const w = Math.max(64, Math.round(SZ.x * CFG.res)), h = Math.max(64, Math.round(SZ.y * CFG.res)); if (W.rt.width !== w || W.rt.height !== h) W.rt.setSize(w, h);
     c.updateMatrixWorld(); LK.set(0, 0, -1).applyQuaternion(c.quaternion).add(c.position); m.position.set(c.position.x, -c.position.y, c.position.z); m.up.set(0, 1, 0); m.lookAt(LK.x, -LK.y, LK.z); m.near = c.near; m.far = 60; m.projectionMatrix.copy(c.projectionMatrix); m.updateMatrixWorld(); 
     W.M.tm.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);

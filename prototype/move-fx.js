@@ -91,6 +91,7 @@ function track(R,B,m,dt,lean){const C=CFG.track,vx=B.vx||0,vz=B.vy||0,ax=(vx-m.v
   if(Math.random()<dt*(5+v*3)){const s=Math.random()<.5?-1:1,dx=vx/v,dz=vz/v,p=R.mirror.position;puff(V(p.x-dx*1.1-dz*.6*s,.14,p.z-dz*1.1+dx*.6*s),V(-dx*1.4,rnd(.4,.9),-dz*1.4),rnd(.12,.19),rnd(.6,.95),{pal:1,flat:.75,wide:1.25,drag:2.4,rise:.1,er0:.18,er1:.45,op:.6,grow:2.3})}}}
 
 window.MOVE3={CFG,
+ prep(b){if(!F||F.b!==b)setup(b,window.FEEL3&&FEEL3.L3||5)},   // 추진 불꽃을 출격 준비 때 미리 만들어 둠
  /* FEEL3.pose에서: pose3가 정한 자세 위에 덧붙임 */
  pose(R,dt){const b=window.__B3?window.__B3():null;if(!ready(b))return;const w=b.R.A===R?'A':'B',B=b.S[w];if(!B)return;
   const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null});
