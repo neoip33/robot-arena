@@ -87,7 +87,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 #gTitle .foot{position:absolute;left:72px;bottom:22px;font-size:12px;color:#7f93a8}#gTitle .ver{position:absolute;right:28px;bottom:22px;font:11px 'Orbit',sans-serif;color:#7f93a8}
 #gTitle .em{position:absolute;inset:0;overflow:hidden}#gTitle .em i{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffb060;box-shadow:0 0 8px #ff8a30;animation:emb linear infinite;opacity:0}
 @keyframes emb{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh);opacity:0}}
-@media (max-width:900px){body.titleOn .g-view canvas{left:0;width:100%;height:58%}#gTitle{background:linear-gradient(0deg,rgba(6,10,18,.96) 42%,rgba(6,10,18,0) 66%)}#gTitle .tbox{left:22px;top:auto;bottom:24px;transform:none}#gTitle h1{font-size:44px}#gTitle .eng{font-size:11px;letter-spacing:.4em}#gTitle .lore{margin-bottom:16px;font-size:13px}#gTitle .mn{width:100%;height:46px}#gTitle .mn.go{height:52px}#gTitle .sub2{width:100%}#gTitle .foot,#gTitle .ver{display:none}#gTitle .tag{right:12px;top:12px}}`;
+@media (max-width:900px){body.titleOn .g-view canvas{left:0;width:100%;height:58%}#gTitle{background:linear-gradient(0deg,rgba(6,10,18,.96) 42%,rgba(6,10,18,0) 66%)}#gTitle .tbox{left:22px;top:auto;bottom:24px;transform:none}#gTitle h1{font-size:44px}#gTitle .eng{font-size:11px;letter-spacing:.4em}#gTitle .lore{margin-bottom:16px;font-size:13px}#gTitle .mn{width:100%;height:46px}#gTitle .mn.go{height:52px}#gTitle .sub2{width:100%}#gTitle .foot,#gTitle .ver{display:none}#gTitle .tag{right:12px;top:12px}}${window.S2 ? `
+/* 2탄 제목 뒤 그림은 예고편 첫 장면(기체까지 그림에 있음)이라 격납고 기체는 숨김 */
+body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn .g-view{background-image:url(scenes/v2/title-m.jpg)}}` : ''}`;
   if (SLICE) { await P3.loadStd(true); for (const p of P3.list) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const lookOf = r => r.look && P3.by[r.look.body] ? r.look : null;   // 보스 모델 목록을 못 받으면 원래 부품 모습으로
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name), ...(lookOf(r) ? [r.look.legs, r.look.body, r.look.head, ...r.look.weps] : [])] : [];   // look = 보스 전용 겉모습(수치는 원래 부품)
@@ -156,6 +158,8 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 옛 저장: 관제 모듈 이름이 바뀜(2026-12-22)
   const OLD_HEAD = { '렌즈형 머리': HL, '장갑형 머리': HA };
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_HEAD[r.head]) r.head = OLD_HEAD[r.head];
+  const OLD_BODY = { '콘도르 바디': '알바트로스 바디', '앙코르 바디': '모아이 바디' };   // 이름 확정(2026-12-23 윤호)
+  if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
@@ -181,6 +185,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const off = () => { d.remove(); removeEventListener('pointerdown', off, true); removeEventListener('keydown', off, true); }; setTimeout(() => { addEventListener('pointerdown', off, true); addEventListener('keydown', off, true); }, 0);
   }
   // 체험판 첫 화면: 제목·한 줄 배경·시작 (뒤에 조립 화면이 흐리게 보임)
+  let reel = null;   // 제목 화면 예고편을 켜는 함수(부품을 받은 뒤 정해짐)
   function title() {
     let t = $('gTitle'); if (!t) { t = document.createElement('div'); t.id = 'gTitle'; document.body.appendChild(t); }
     const n = S.cleared || 0, ks = Object.keys(ENEMIES), all = n >= ks.length;
@@ -194,8 +199,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 <button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
 <span class="foot">체험판 · 서울 탈환 ${ks.length}판</span><span class="ver">DEMO v0.3</span>`;
     t.classList.add('on'); document.body.classList.add('titleOn');
-    const close = () => { t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; bgm('slice_hangar'); firstHelp(); };
+    const close = () => { window.REEL3 && REEL3.stop(); t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; bgm('slice_hangar'); firstHelp(); };
     const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
+    if (reel) reel();
     if (window.SND && SND.warm) SND.warm(['ui.start', 'ui.click'], ['slice_title', 'slice_hangar']);
     addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
     $('gStart').onclick = () => { try { window.SND && (SND.init(), SND.play('ui.start')); } catch (e) {} if (all) { S.cleared = 0; S.enemy = ks[0]; save(); renderAll(); } close(); };
@@ -325,7 +331,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
       if (SG) SG.frame(robot, tt, yaw, !!ASMG);
       // 격납고 부담 줄이기: 움직임이 작은 화면이라 초당 30번만 그리고, 그래도 밀리면 해상도를 낮춤
       gN++; if (now - gT > 2000) { if (gT && SLICE && document.visibilityState === 'visible' && gN / (now - gT) * 1000 < 22 && ren.getPixelRatio() > 1) ren.setPixelRatio(Math.max(1, ren.getPixelRatio() - .5)); gT = now; gN = 0; }
-      if (!SLICE || pts.size || now - gD > 30) { gD = now; ren.render(sc, cam); } placeArmTags();
+      if (!SLICE || pts.size || now - gD > (onT && window.S2 ? 500 : 30)) { gD = now; ren.render(sc, cam); } placeArmTags();
     }
     requestAnimationFrame(frame);
   })(last);
@@ -549,8 +555,11 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
     const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `성향 칩 · ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지 카이팅'])[1]}` : PART(k, T0);
     if (!rs.length) rs.push({ slot: 'order', ia: li, title: `${li + 1}호가 ${r.round}라운드에 먼저 쓰러졌어요`, tip: '예고가 뜨면 테두리가 겹치는 순간 추천 버튼을 눌러 끊으세요. 성향을 바꾸면 싸우는 거리가 달라져요.', hint: '성향 바꾸기' });   // 너무 빨리 져서 기록이 모자라도 한 장은 보여 줌
     if (AIM) { const c = aimLose(AW); rs.forEach(x => { x.title = plain(x.title); x.tip = plain(x.tip); }); if (c) rs.splice(rs[0].slot === 'legs' && /과적/.test(rs[0].title) ? 1 : 0, 0, { ...c, ia: li }); rs.length = Math.min(3, rs.length); r.rec = { ...r.rec, aim: AW }; }
+    // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이김(TRIAL-WIDE 6장) → 팀에 없는 쪽(녹이는 분사포·부수는 철퇴)을 맨 앞에서 권함. 92mm를 말하는 보통 무기 조언은 보스와 안 맞으므로 뺌
+    const bossB = lookOf(E.team[0]), fam = k => S.team.some(t => t.weps.some(w => BY[w.name].family === k)), miss = bossB ? [['화학', '부식 분사포'], ['근접', '공성 철퇴']].filter(([k]) => !fam(k)).map(x => x[1]) : [];
+    if (miss.length) { const keep = rs.filter(x => x.slot !== 'weapon'); rs.length = 0; rs.push({ slot: 'weapon', ia: li, pic: miss[0], title: `어둑시니의 정면 장갑이 ${BY[bossB.body].stats.정면_유효_mm}mm예요`, tip: miss.length > 1 ? '부식 분사포로 녹이고, 공성 철퇴로 붙어서 부수세요. 세 대에 나눠 달아도 돼요.' : miss[0] === '공성 철퇴' ? '녹인 장갑은 다음 라운드에도 남아요. 공성 철퇴로 붙어서 부수면 더 빨라요.' : '부식 분사포로 먼저 녹이면 철퇴와 포가 더 깊이 들어가요.', hint: `${miss[0]} 달기` }, ...keep.slice(0, 2)); }
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
-    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
+    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
     be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=retry]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
@@ -596,6 +605,9 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
   // 화면이 뜬 뒤 뒤에서: 우리 팀 나머지 → 고른 상대 팀 → 남은 부품 전부
   P3.loadAll([...S.team.flatMap(partsOf), ...ENEMIES[S.enemy].team.flatMap(partsOf)]).then(() => { window.__partsAll = true; return P3.needToon([...S.team, ...ENEMIES[S.enemy].team].flatMap(partsOf)); }).catch(() => {});
   if (SLICE && RA.preMap3) RA.preMap3(SLICE_MAP);
+  reel = () => { if (!window.REEL3 || !BOSS) return; const N = ENEMIES.판1.team[0], Z = ENEMIES.판3.team[0], bot = (r, k) => ({ name: '', spec: { ...specOf(r), livery: LIVERY[k] }, build: buildOf(r), hp: null, dead: false });   // 제목 화면 예고편(title-reel.js): 내 1호, 순찰 이족, 어둑시니
+    P3.needToon([S.team[0], N, Z].flatMap(partsOf)).then(() => REEL3.ready({ map: SLICE_MAP, variant: '판3', make: () => ({ my: [bot(S.team[0])], en: [bot(N, '판1'), bot(Z, '판3')] }) })).catch(e => console.warn('예고편 준비 실패', e)); };
+  if (document.body.classList.contains('titleOn')) setTimeout(reel, 400);
   window.__gunAt = i => { const c = cv.getBoundingClientRect(), v = new T.Box3().setFromObject(robot.guns[i].g).getCenter(new T.Vector3()).project(cam); return [c.left + (v.x + 1) / 2 * c.width, c.top + (1 - v.y) / 2 * c.height]; };   // 검사용: 붙은 무기의 화면 자리
   window.__gspec = i => specOf(S.team[i]); window.__gcam = (y, p, d) => { yaw = y; pitch = p; dist = d; auto = false; }; window.__garageReady = true;
 }
