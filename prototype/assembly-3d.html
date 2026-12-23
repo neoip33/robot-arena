@@ -2470,9 +2470,12 @@ function viewCut3(c,foc){const b=B3;if(!b.map||!b.map.setViewCut||!b.R.A||!b.R.B
 let AUTOQ3=true;
 /* 배경이 검게 그려지는 기기를 위한 안전장치(2026-12-22 윤호 "낮음에서 배경이 검게 사라짐", 시험 환경에서는 재현 안 됨): 화질을 바꾼 뒤 열 번째 화면을 한 번 찍어 보고,
  절반 넘게 새까마면 구운 재질 대신 원래 재질로 되돌리고 먼 배경도 켬. darkRatio3: 화면 세 줄에서 새까만 점의 비율(0~1) */
-function darkRatio3(){const g=B3.ren.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight,px=new Uint8Array(w*4);let k=0;for(const y of[.45,.6,.75]){g.readPixels(0,Math.floor(h*y),w,1,g.RGBA,g.UNSIGNED_BYTE,px);for(let i=0;i<w*4;i+=4)if(Math.max(px[i],px[i+1],px[i+2])<12)k++}return k/(w*3)}
-function darkCheck3(){const b=B3;if(!b.map)return;const no=b.noBake||!b.map.baked||QUAL3==='높음';if(no&&b.dark!==null){b.dkn=0;return}/* 되돌릴 것이 없으면 화면을 읽지 않음(읽는 순간 멈칫함). 화면 검사가 dark를 null로 비워 두면 그때는 잼 */b.dark=darkRatio3();if(b.dark<.5||no){b.dkn=0;return}if(!b.dkn){b.dkn=1;b.dk=10;return}   // 장면이 잠깐 어두운 것일 수 있어 두 번 이어서 검을 때만 되돌림
- b.noBake=1;bakeSet3(b.map.root,false);b.map.groups.backdrop.visible=true;b.dk=10;console.warn('배경이 검게 그려져 원래 재질로 되돌림',QUAL3,b.dark.toFixed(2))}
+/* 점은 그래픽카드가 한가할 때 받아 옴(그 자리에서 기다리면 0.1초 넘게 화면이 굳음): 먼저 복사만 시켜 두고, 끝났다는 표시가 오면 셈 */
+function darkRatio3(done){const g=B3.ren.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight,n=w*4,buf=g.createBuffer();g.bindBuffer(g.PIXEL_PACK_BUFFER,buf);g.bufferData(g.PIXEL_PACK_BUFFER,n*3,g.STREAM_READ);[.45,.6,.75].forEach((y,i)=>g.readPixels(0,Math.floor(h*y),w,1,g.RGBA,g.UNSIGNED_BYTE,n*i));g.bindBuffer(g.PIXEL_PACK_BUFFER,null);
+ const sync=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();const wait=()=>{const r=g.isContextLost()?g.WAIT_FAILED:g.clientWaitSync(sync,0,0);if(r===g.TIMEOUT_EXPIRED)return setTimeout(wait,30);if(r!==g.WAIT_FAILED){const px=new Uint8Array(n*3);g.bindBuffer(g.PIXEL_PACK_BUFFER,buf);g.getBufferSubData(g.PIXEL_PACK_BUFFER,0,px);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);let k=0;for(let i=0;i<n*3;i+=4)if(Math.max(px[i],px[i+1],px[i+2])<12)k++;done(k/(w*3))}g.deleteSync(sync);g.deleteBuffer(buf)};setTimeout(wait,30)}
+function darkCheck3(){const b=B3,map=b.map,q=QUAL3;if(!map)return;const no=b.noBake||!map.baked||q==='높음';if(no&&b.dark!==null){b.dkn=0;return}/* 되돌릴 것이 없으면 화면을 읽지 않음. 화면 검사가 dark를 null로 비워 두면 그때는 잼 */
+ darkRatio3(v=>{if(B3!==b||b.map!==map||QUAL3!==q)return;b.dark=v;if(v<.5||no){b.dkn=0;return}if(!b.dkn){b.dkn=1;b.dk=10;return}   // 장면이 잠깐 어두운 것일 수 있어 두 번 이어서 검을 때만 되돌림
+ b.noBake=1;bakeSet3(map.root,false);map.groups.backdrop.visible=true;b.dk=10;console.warn('배경이 검게 그려져 원래 재질로 되돌림',q,v.toFixed(2))})}
 function autoQual3(){const b=B3,now=performance.now(),a=b.aq||(b.aq={v:[],last:now,t:now+1500});const d=now-a.last;a.last=now;if(!AUTOQ3||document.hidden||window.__b3hold||b.reel)return;if(b.cine&&/^(kill|final|ult)$/.test(b.cine.k)){a.v=[];a.t=now+1200;return}   // 큰 장면 중에는 화질을 바꾸지 않음(바꾸면 재질을 모두 다시 준비해 그 순간 화면이 굳음)
  if(d<2000)a.v.push(d);if(now<a.t||a.v.length<8)return;
  const m=a.v.sort((x,y)=>x-y)[a.v.length>>1],fps=1000/m;a.v=[];a.t=now+1200;LV3.fps=Math.round(fps);if(fps>=(innerWidth<760?28:42)||LV3.lv>=LAD3.length-1){saveLv3();return}

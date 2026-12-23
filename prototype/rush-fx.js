@@ -15,7 +15,7 @@ const V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),RED=[2.2,
 let F=null,ui=null,S0=null,ev=0;
 const css=`#rush3{position:absolute;inset:0;z-index:5;pointer-events:none;display:none;font-family:'IBM Plex Sans KR',sans-serif;text-align:center}
 #rush3.on{display:block}#b3d.cinema #rush3,#b3d:has(#b3end.open) #rush3,#b3d:has(#b3pit.open) #rush3{display:none}
-#rush3 .rushV{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 52%,rgba(150,8,8,.5));opacity:var(--k,.5)}
+#rush3 .rushV{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 52%,rgba(150,8,8,.5));opacity:var(--k,.5);will-change:opacity}
 #rush3 .rushB{position:absolute;left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;padding:8px 22px 9px;border:2px solid #ff4a3a;border-radius:6px;background:rgba(38,8,10,.92);color:#fff}
 #rush3 .rushB b{display:block;font:700 26px/1.25 'IBM Plex Sans KR',sans-serif;color:#ff7a68}#rush3 .rushB span{display:block;margin-top:2px;font-size:15px;font-weight:600}#rush3 .rushB em{font-style:normal;color:#ffd27a}
 #rush3 .rushB{transition:opacity .15s}#b3d:has(#ring3 .tx) #rush3 .rushB,#b3d:has(#ring3 .tx) #aimTip{opacity:0}/* 큰 타격 글자가 뜬 1.4초 동안은 자리를 비켜 줌 */

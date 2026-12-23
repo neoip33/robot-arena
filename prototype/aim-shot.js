@@ -37,7 +37,7 @@
 #aim3 .aimT i,#aim3 .aimT u{position:absolute;left:50%;top:50%;border-radius:50%;box-sizing:border-box}
 #aim3 .aimT i{width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border:2px solid #f2b134;background:radial-gradient(circle,rgba(242,177,52,0) 45%,rgba(242,177,52,.2));box-shadow:0 0 0 1px rgba(5,9,15,.75),0 0 12px rgba(242,177,52,.45)}
 #aim3 .aimT i::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(5,9,15,.7)}
-#aim3 .aimT u{width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border:2px solid #ffe2a0}
+#aim3 .aimT u{width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border:2px solid #ffe2a0;will-change:transform}
 #aim3 .aimT.hit i{border-color:#fff;box-shadow:0 0 0 1px rgba(5,9,15,.75),0 0 20px rgba(255,255,255,.75)}#aim3 .aimT.hit u{border-color:#fff}
 #aim3 .aimT.crit i{border:3px solid #ff3d5e;background:radial-gradient(circle,rgba(255,61,94,.05) 40%,rgba(255,61,94,.38));box-shadow:0 0 0 1px rgba(5,9,15,.75),0 0 22px rgba(255,61,94,.85)}#aim3 .aimT.crit u{border:3px solid #ff8a9c}#aim3 .aimT.crit b{background:#7a1226;color:#fff}
 #aim3 .aimT.crit.hit i,#aim3 .aimT.crit.hit u{border-color:#fff}
@@ -49,9 +49,9 @@
 #aim3 .aimT em small{display:block;font-size:12px;font-weight:600;color:#eef6fc}
 #aim3 .aimT.rd em{display:block}#aim3 .aimT.rd:not(.hit) i,#aim3 .aimT.rd:not(.hit) u{border-color:var(--rc)}#aim3 .aimT.rd i{box-shadow:0 0 0 1px rgba(5,9,15,.75),0 0 16px var(--rc)}
 #aim3 .aimT.rd-guard:not(.crit) i{border-style:double;border-width:6px}
-#aim3 .aimV{position:absolute;inset:0;opacity:0;transition:opacity .12s;background:radial-gradient(ellipse at center,rgba(6,16,28,0) 35%,rgba(6,16,28,.72))}#aim3.slow .aimV{opacity:1}
-#aim3 .aimP{position:absolute;left:0;top:0;display:none}#aim3.slow .aimP{display:block}
-#aim3 .aimP svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;transform:rotate(-90deg)}
+#aim3 .aimV{position:absolute;left:0;top:0;opacity:0;transition:opacity .12s;will-change:transform,opacity}#aim3.slow .aimV{opacity:1}
+#aim3 .aimP{position:absolute;left:0;top:0;display:none;will-change:transform}#aim3.slow .aimP{display:block}
+#aim3 .aimP svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;transform:rotate(-90deg);will-change:transform}
 #aim3 .aimC{position:absolute;left:-38px;top:-38px;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center;background:rgba(12,19,29,.82);color:#fff;font-size:15px;font-weight:700;line-height:1.2}
 #aim3 .aimC small{display:block;font-size:12px;font-weight:600;color:#ffd27a}
 #aim3 .aimB{position:absolute;box-sizing:border-box;width:96px;height:80px;margin:-40px 0 0 -48px;padding:6px 4px 4px;border:1px solid var(--c);border-radius:6px;background:rgba(12,19,29,.94);color:#eef6fc;font:600 13px/1.2 'IBM Plex Sans KR',sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation;text-align:center;animation:aimPop .12s ease-out backwards}
@@ -60,11 +60,11 @@
 #aim3 .aimB strong{display:block;font-size:14px;color:var(--c)}#aim3 .aimB span{display:block;font-size:12px;color:#b9cad8}
 #aim3 .aimB .aimJ{margin:1px auto 2px;padding:0 6px;width:max-content;border-radius:3px;font-size:13px;font-weight:700;line-height:18px}#aim3 .aimJ.good{background:#1f6b4a;color:#c9ffe2}#aim3 .aimJ.half{background:#5d4a17;color:#ffe2a0}#aim3 .aimJ.bad{background:#6b2424;color:#ffc9c2}
 #aim3 .aimB:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.8)}
-#aim3 .aimL{position:absolute;left:0;top:0;height:1px;background:#f2b134;transform-origin:0 0;display:none}
+#aim3 .aimL{position:absolute;left:0;top:0;width:100px;height:1px;background:#f2b134;transform-origin:0 0;display:none;will-change:transform}
 #aim3 .aimH,#aim3 .aimN{position:absolute;left:50%;transform:translateX(-50%);display:none;padding:5px 12px;border-radius:4px;background:rgba(12,19,29,.92);border:1px solid #2c4a63;color:#eef6fc;font-size:14px;font-weight:600;text-align:center;white-space:nowrap}
 #aim3 .aimH{bottom:24px}#aim3 .aimN{top:150px;border-color:#ff5a4a;color:#ffb0a6}
 #aim3 .aimF{position:absolute;border:2px solid #fff;border-radius:50%;width:64px;height:64px;margin:-32px;animation:aimOut .35s ease-out forwards}
-#aim3 .aimX{position:absolute;inset:0;box-shadow:inset 0 0 90px 24px rgba(255,61,94,.6);animation:aimFade .45s ease-out forwards}@keyframes aimFade{to{opacity:0}}
+#aim3 .aimX{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,61,94,0) 58%,rgba(255,61,94,.6));will-change:opacity;animation:aimFade .45s ease-out forwards}@keyframes aimFade{to{opacity:0}}
 @keyframes aimPop{from{opacity:0;scale:.5}}@keyframes aimOut{to{scale:2;opacity:0}}
 @media (max-width:760px){#aim3 .aimB{width:80px;height:78px;margin:-39px 0 0 -40px;padding:5px 2px 3px}#aim3 .aimH{bottom:186px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){#aim3 .aimB,#aim3 .aimF{animation-duration:.01s}}`;
@@ -81,8 +81,15 @@
   function setup() {
     if (L) return true; const st = document.getElementById('b3stage'); if (!st) return false;
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
-    L = el('div', ''); L.id = 'aim3'; V = el('div', 'aimV'); P = el('div', 'aimP'); line = el('div', 'aimL'); hint = el('div', 'aimH'); note = el('div', 'aimN'); note.setAttribute('aria-live', 'polite');
+    L = el('div', ''); L.id = 'aim3'; V = el('canvas', 'aimV'); P = el('div', 'aimP'); line = el('div', 'aimL'); hint = el('div', 'aimH'); note = el('div', 'aimN'); note.setAttribute('aria-live', 'polite');
     L.append(V, line, P, hint, note); st.appendChild(L); return true;
+  }
+  /* 화면이 바뀐 글자판만 다시 칠하게: 같은 값이면 쓰지 않음(한 장마다 다시 쓰면 큰 화면에서 통째로 다시 칠함) */
+  const put = (e, k, v) => { const c = e._p || (e._p = {}); if (c[k] !== v) { c[k] = v; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.style.setProperty(k, v); } };
+  /* 고르는 동안 둘레를 어둡게: 작은 그림(화면의 16분의 1) 한 장을 한 번만 그려 두고 자리만 옮김. 화면의 두 배 크기라 어디로 옮겨도 가장자리가 안 비침 */
+  function shade(W, Hh, R) {
+    const key = [W, Hh, R].join(); if (V._k === key) return; V._k = key; const w = V.width = Math.ceil(W / 8), h = V.height = Math.ceil(Hh / 8), g = V.getContext('2d'), q = g.createRadialGradient(w / 2, h / 2, R * .9 / 16, w / 2, h / 2, R * 3.2 / 16); V.style.width = W * 2 + 'px'; V.style.height = Hh * 2 + 'px';
+    q.addColorStop(0, 'rgba(6,16,28,0)'); q.addColorStop(1, 'rgba(6,16,28,.66)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
   }
   const armorOf = (S, part) => Math.round((S.B.armor && S.B.armor[part]) || 0);
   const alive = (S, part) => !S.B.dead && (part === 'body' || S.B.hp[part] > 0);
@@ -157,7 +164,7 @@
     if (!ok) { play('ui.error'); release(); return; }
     play('ui.confirm'); fired++; if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
   }
-  function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; line.style.display = 'none'; }
+  function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; put(line, 'display', 'none'); put(hint, 'display', 'none'); }
 
   /* 결과 글자. 부위가 부서지면 '무장 파괴!'(counter-ring.js)가 더 큰 소식이라 양보 */
   function result(e, S, g) {
@@ -234,7 +241,7 @@
       if (!COACH && window.COACH3) COACH = window.COACH3; if (COACH) COACH.tick(b, !!off);
       k += (sel ? 1 : -1) * dt / CFG.ease; k = Math.max(0, Math.min(1, k));
       const hov = !off && !sel && [...T.values()].some(t => t.ok) && ammoOf(S).some(a => a.ok); hk = Math.max(0, Math.min(1, hk + (hov ? 1 : -1) * dt / CFG.seeEase));
-      read(S); hint.style.display = 'none'; if (off) { clear(); return; }
+      read(S); if (off) { clear(); return; }
       const ready = T.size && ammoOf(S).some(a => a.ok), gun = S.A.guns.some(g => S.A.hp[g.part] > 0); if (!gun && (sel || T.size)) clear();   // 쏠 무기가 부서지면 원도 치움
       for (const w of ['A', 'B']) if (k > 0 && b.R[w].flash > 0) b.R[w].flash = Math.max(0, b.R[w].flash - dt * k);   // 느린 동안 피격 번쩍임이 몇 배로 늘어져 로봇이 하얗게 보이지 않게
       const W = L.clientWidth, Hh = L.clientHeight, d = W < 760 ? CFG.sizeM : CFG.size;
@@ -243,17 +250,18 @@
       const h = d * CFG.hit; place(list, h, d, W, Hh, now);
       for (const t of list) {
         const x = t.px, y = t.py, nowT = b.now ?? S.time, rem = t.e.act - nowT, back = t.sh ? t.sh.by * Math.max(0, Math.min(1, 1 - (nowT - t.sh.t) / CFG.shiftOut)) : 0, g = Math.max(0, Math.min(1, (rem - back) / Math.max(.1, t.e.lead))), cr = t.e.crit && t.resp !== 'guard';   // 방어 태세에는 치명타가 없음
-        t.b.style.display = t.ok && !sel ? '' : 'none'; t.b.style.setProperty('--d', d + 'px'); t.b.style.width = t.b.style.height = h + 'px'; t.b.style.transform = `translate(${x - h / 2}px,${y - h / 2}px)`;
-        t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; t.b.className = 'aimT' + (cr ? ' crit' : '') + (t.resp ? ' rd rd-' + t.resp : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off'); if (now - (t.lbT || 0) > 350) { t.lbT = now; const lb = ready ? (cr ? '치명! ' : '') + PART(t.e.part) + (t.resp === 'guard' ? '' : dots(S, t.e.part)) + `<small>${PART_INFO[/^weapon/.test(t.e.part) ? 'weapon' : t.e.part].tag}</small>` : '장전 중'; if (t.lb !== lb) t.b.children[2].innerHTML = t.lb = lb; }
+        put(t.b, 'display', t.ok && !sel ? 'grid' : 'none'); put(t.b, '--d', d + 'px'); put(t.b, 'width', h + 'px'); put(t.b, 'height', h + 'px'); if (sel) continue;   // 고르는 동안 원은 안 보이므로 자리도 안 옮김
+        t.b.style.transform = `translate(${x - h / 2}px,${y - h / 2}px)`;
+        t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; put(t.b, 'class', 'aimT' + (cr ? ' crit' : '') + (t.resp ? ' rd rd-' + t.resp : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off')); if (now - (t.lbT || 0) > 350) { t.lbT = now; const lb = ready ? (cr ? '치명! ' : '') + PART(t.e.part) + (t.resp === 'guard' ? '' : dots(S, t.e.part)) + `<small>${PART_INFO[/^weapon/.test(t.e.part) ? 'weapon' : t.e.part].tag}</small>` : '장전 중'; if (t.lb !== lb) t.b.children[2].innerHTML = t.lb = lb; }
       }
       if (sel) {
         const left = sel.free ? 1 : 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
         if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); if (left <= 0 && window.RING3) RING3.say('시간 초과', `${CFG.pick}초 안에 탄을 골라 주세요`, ' brk'); return; }
         const mx = sel.R + sel.hw + 6, my = sel.R + 48, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - (W < 760 ? 100 : 30), t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
         sel.cx = cx; sel.cy = cy; P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
-        V.style.background = `radial-gradient(circle at ${cx}px ${cy}px,rgba(6,16,28,0) ${sel.R * .9}px,rgba(6,16,28,.66) ${sel.R * 3.2}px)`;
-        line.style.display = r > 50 ? 'block' : 'none'; line.style.width = r + 'px'; line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad)`;
-        hint.style.display = 'block'; hint.textContent = W < 760 || (window.LAND && LAND()) ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 탄 고르기 · Space 취소`;
+        shade(W, Hh, sel.R); V.style.transform = `translate(${cx - W}px,${cy - Hh}px)`;
+        put(line, 'display', r > 50 ? 'block' : 'none'); line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${r / 100})`;
+        put(hint, 'display', 'block'); put(hint, 'text', W < 760 || (window.LAND && LAND()) ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 탄 고르기 · Space 취소`);
       }
     },
     /* 안내(coach.js)가 읽는 것: 뜬 원의 화면 자리와 판정 시각, 고르는 중인 탄 칸의 자리 */
