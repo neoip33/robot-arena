@@ -7,7 +7,7 @@ import { widePlan } from '../../prototype/maps/seoul-real/city-plan.js';
 const require = createRequire(import.meta.url), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), R = p => path.join(ROOT, p);
 const SIM = require(process.env.SIM_PATH || R('prototype/battle-sim.js')), C = SIM.C, WIDE = process.env.LOAD === 'wide';
 if (process.env.CSET) for (const kv of process.env.CSET.split(';')) { const [k, v] = kv.split('='), ks = k.split('.'); let o = C; ks.slice(0, -1).forEach(q => { o = o[q]; }); o[ks[ks.length - 1]] = JSON.parse(v); }   // 숫자 바꿔 보기: CSET='spot.cruise=1;spot.first={"acc":0,"pen":1}'
-const STD0 = JSON.parse(fs.readFileSync(R('prototype/models/std/std.json'), 'utf8')), std = [...STD0.parts, ...(STD0.melee8 || [])], BY = {};
+const STD0 = JSON.parse(fs.readFileSync(R('prototype/models/std/std.json'), 'utf8')), std = [...STD0.parts], BY = {};
 { const ob = STD0.parts.find(p => p.name === '유압 브레이커'); if (ob) std.push({ ...ob, name: '옛 유압 브레이커', stats: { 피해: 28, 발사간격: 2.8, 사거리: 3.5, 손: '한손', 관통_mm: 220, 무게: 36, 무기내구도: 160, 무기장갑_mm: 60, 미는힘: 700 } }); }   // 비교용(PR 353까지의 밀어내기 브레이커)   // 근접 8종(모델 없는 6종은 melee8)
 const ARMK = .1195;   // 장갑 막대 안: 정면 유효 1mm × 앞면적 1당 무게(로리카 기본 92mm가 무게 24의 60%가 되게). 모든 바디 같은 값
 const WMUL = +(process.env.WMUL || 1);
