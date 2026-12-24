@@ -29,3 +29,5 @@ html.s3 #gTitle .sub2 button:disabled{opacity:1;color:#8296a9;border-color:#2238
 /* 폰 가로 등장 장면: 정비감독 대사(56~112px)와 레이더 판이 겹치지 않게 아래로 */
 @media (max-height:500px) and (orientation:landscape){html.s3 #spot3{top:122px}}
 html.s3 body.land.slice #gEq{max-height:108px;overflow-y:auto}
+/* 3탄은 인물 대사가 없어 대사 단추도 숨김 */
+html.s3 body #b3d #b3bark{display:none!important}
