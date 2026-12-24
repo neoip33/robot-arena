@@ -766,6 +766,7 @@ function stepBot(S, a, b, aw, bw, dt) {
             an.auto = u < P[0] ? 'perfect' : u < P[0] + P[1] ? 'good' : 'miss'; } }
         if (an.ring && an.auto && S.time >= an.ring.act) { anchorGrade(S, a, aw, an.auto); an.auto = null; } } }
     else if (an.ph === 'off') { an.t -= dt; if (an.t <= 0) { a.anchor = null; a.anchorCD = AC.cool; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'free' }); } }
+    if (a.anchor && a.anchor.ph === 'on') { const rd = rg.filter(g => g.ammo > 0 && !(g.reloadT > 0)).length; if (rd !== a.anchor.ready) { a.anchor.ready = rd; S.events.push({ t: S.time, type: 'anchorReady', who: aw, ready: rd, total: rg.length }); } }   // 기준 그림의 "6/6 준비": 박힌 동안 장전된 원거리 무기 수가 바뀔 때마다
     const wl = !!(a.anchor && a.anchor.ph === 'on' && shAlive(a) >= 2); if (wl !== !!a.wall) { a.wall = wl; S.events.push({ t: S.time, type: 'wall', who: aw, on: wl ? 1 : 0, hp: Math.round(a.hp.shield), max: Math.round(a.max.shield) }); } }   // 방패 벽: 박힌 동안 방패 두 개를 앞에 맞물림
   a.mode = mode;
   if (wall) a.boost = null; else if (onRoof(a)) roofWalk(S, a, b, dt, spd); else {
