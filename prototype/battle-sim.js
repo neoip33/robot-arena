@@ -147,7 +147,8 @@ const C = {
   rubble: { on: 1, minTall: 4, spread: 1.25, block: .6, move: { 이족: .55, '4족': 1, 캐터필러: .35 } },
   spot: { same: [1.5, 2], up: [.5, 1], down: [2, 3], g2: 120, g3: 180, first: { acc: .1, pen: 1.1 }, wary: .6, cruise: 1.9, near: 1.1, spawn: [55, 85], margin: 8, clear: 5 },   // 윤호 2026-12-23 12시 지시문(넓은 전장만): 식별 등급(build.senseGrade, 없으면 탐지 거리 g2·g3로 1~3) 차이로 먼저 알아봄. 동급 same초, 우위 up초·열세 down초(상대가 쏘거나 내가 맞으면 바로). 알아보기 전엔 안 쏘고 wary배 느린 경계 이동, 알아본 뒤 첫 교전 거리(pref×near)까지 cruise배 순항. 먼저 알아본 쪽 첫 발 명중 +first.acc·관통 ×first.pen. 출발 자리는 라운드마다 무작위, 두 기체 거리 spawn m
   loot: { min: .05, parts: ['legs', 'head', 'weapon', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6', 'shield'] },   // 노획(주소 loot=1, 윤호 2026-12-23 "1번"): 부순 적 기체에서 바디 말고 내구가 남은 부위를 하나 골라 내 기체 같은 부위에 붙임(남은 내구 그대로). 부품 갈아 끼우기는 화면(garage) 몫
-  support: { acc: .55, volley: 3, delay: 1.2, gap: .15, hit: { body: .5, legs: .3, head: .2 }, ai: { t: 15, body: .6 } },   // 지원 사격(윤호 "4번", 12-23 16:07 "못 쓰는 호기를 지원포격으로"): 싸울 수 없게 된 내 기체(누가 쏠지는 화면·측정이 opt.support로 넘김)가 라운드마다 한 번, 원거리 무기 한 번 분량을 전장 밖에서 쏨. 명중 = 무기 명중 × acc, delay초 뒤부터 gap초 간격으로 닿음. AI는 ai.t초가 지나거나 상대 바디가 ai.body 아래면 씀. volley 3 = 라운드당 피해 약 22(윤호 12-23 "가" 안, 1이면 8로 연출뿐)
+  support: { acc: .55, volley: 3, delay: 1.2, gap: .15, hit: { body: .5, legs: .3, head: .2 }, ai: { t: 15, body: .6 }, ammo: 0, he: .8, chemDmg: .6, autoA: 0 },   // autoA: 시험장에서 내 쪽도 저절로 쏨(단추 없을 때)
+    // 화학탄 효과는 한 발에 약점 원의 1/6(분사 6발 × 3묶음 ≈ 약점 원 3번). ammo(시험, 0=꺼짐, 윤호 12-24 "지원사격에서 가지고 있는 무기의 탄약을 고르게"): 쏘기 전 탄 고르기. 포·기관포·미사일 = ap(지금 그대로)·he(관통 없이 피해 × he, 중장갑 상대용), 화학 = acid·fire·emp·slow(약점 원 화학 효과, 피해 × chemDmg). 그 기체에 남은 무기의 탄만. 상대 AI도 상대를 보고 고름   // 지원 사격(윤호 "4번", 12-23 16:07 "못 쓰는 호기를 지원포격으로"): 싸울 수 없게 된 내 기체(누가 쏠지는 화면·측정이 opt.support로 넘김)가 라운드마다 한 번, 원거리 무기 한 번 분량을 전장 밖에서 쏨. 명중 = 무기 명중 × acc, delay초 뒤부터 gap초 간격으로 닿음. AI는 ai.t초가 지나거나 상대 바디가 ai.body 아래면 씀. volley 3 = 라운드당 피해 약 22(윤호 12-23 "가" 안, 1이면 8로 연출뿐)
   spawnWide: 65,   // 넓은 전장(폭 120m 이상)에 출발 자리가 없으면 가운데서 이만큼(m) 떨어져 마주봄(윤호 지시문 60~70m)
   guideDodge: .33, shieldArc: Math.PI / 3,   // 미사일 유도(회피 0.33배만, 거리 명중 감소 없음), 방패가 막는 몸통 정면 각(±60°)   // 거리에 따른 명중: × (1 - 거리/accFall). 넓은 맵 기준으로 다시 잼
   engageLong: true,
@@ -236,12 +237,22 @@ function wep(bot) { return bot.hp.weapon > 0 ? bot.w : C.weapons.박치기; }
 function brain(bot) { return C.headGrade[bot.t.head > 0 || bot.hp.head <= 0 ? 1 : (bot.b.headGrade || 3)]; }
 function supGuns(sp) { const bot = makeBot(sp.build, 0, 1), hp = sp.hp || bot.max; return bot.guns.filter(g => g.w.kind !== '근접' && (hp[g.part] ?? bot.max[g.part]) > 0).map(g => g.w); }   // 부서진 기체도 남은 원거리 무기로 쏨
 function supportCan(S, who) { const sp = S.sup && S.sup[who]; return !!(sp && !sp.used && !S.over && !S[who].dead && supGuns(sp).length); }   // 지원 사격 가능한가(라운드마다 한 번, 근접만 남으면 못 함)
-function supportFire(S, who) {   // 지원 사격: 대기 기체의 원거리 무기 한 번 분량이 전장 밖에서 날아와 맞음. 발마다 이벤트 support{who, name, kind, part, res, dmg, arrive}
+function supportAmmo(S, who) { const sp = S.sup && S.sup[who]; if (!sp) return []; const ks = new Set(); for (const w of supGuns(sp)) for (const k of (w.kind === '화학' ? CHEM_K : ['ap', 'he'])) ks.add(k); return [...ks]; }   // 이 지원 기체가 쏠 수 있는 탄
+function supportPick(S, who) { const ks = supportAmmo(S, who), tg = S[who === 'A' ? 'B' : 'A'], sp = S.sup[who], guns = supGuns(sp);   // 상대 AI의 탄 고르기: 관통이 모자라면 고폭·부식, 방패면 부식, 아니면 소이
+  const pen = Math.max(0, ...guns.filter(w => w.pen).map(w => w.pen[1])), arm = tg.armor.body || 0, shield = (tg.armor.shield || 0) > 0 && tg.hp.shield > 0;
+  if (ks.includes('acid') && (shield || pen < arm)) return 'acid'; if (ks.includes('he') && pen < arm) return 'he'; if (ks.includes('fire') && !ks.includes('ap')) return 'fire'; return ks.includes('ap') ? 'ap' : ks[0] || null; }
+function supChem(S, b, q) { const P = C.aim.phys.chem[q.ammo], part = q.part; if (!P) return;   // 지원 사격 화학탄이 닿았을 때: 약점 원 화학 효과와 같은 숫자(한 발마다)
+  if (q.ammo === 'acid') { const cut = Math.min(b.armor[part] || 0, P.mm / 6); b.armor[part] -= cut; q.fx = 'melt'; q.fxVal = Math.round(cut); }
+  else if (q.ammo === 'fire') { b.t.burn = Math.min(C.aim.burnMax, (b.t.burn || 0) + P.burn / 6); q.fx = 'heat'; }
+  else if (q.ammo === 'slow') { b.t.stick = Math.min(C.aim.burnMax, (b.t.stick || 0) + P.dur / 6); b.boost = null; q.fx = 'stick'; }
+  else if (q.ammo === 'emp' && b.hp.head > 0) { b.empG = (b.empG || 0) + P.stun / 6 * (part === 'head' ? 1 : P.off ?? 1); if (b.empG >= .999) { b.empG = 0; b.t.head = C.headStun.dur; q.fx = 'shock'; S.events.push({ t: S.time, type: 'weak', who: q.foe, part: 'head', txt: '전기 마비(지원 사격)' }); } } }
+function supportFire(S, who, ammo) {   // 지원 사격: 대기 기체의 원거리 무기 한 번 분량이 전장 밖에서 날아와 맞음. 발마다 이벤트 support{who, name, kind, part, res, dmg, arrive}
   if (!supportCan(S, who)) return false; const sp = S.sup[who], SU = C.support, foe = who === 'A' ? 'B' : 'A', tg = S[foe], R = S.R; sp.used = true; let n = 0;
-  for (const w of supGuns(sp)) { const shots = C.aim.burst[w.kind] || (w.kind === '미사일' ? (w.mag || 1) : 1);
+  const AMO = SU.ammo ? (ammo || (who === 'B' ? supportPick(S, who) : null)) : null;
+  for (const w of supGuns(sp)) { const am = AMO && (w.kind === '화학' ? CHEM_K : ['ap', 'he']).includes(AMO) ? AMO : null, P = am && CHEM_K.includes(am) ? C.aim.phys.chem[am] : null; const shots = C.aim.burst[w.kind] || (w.kind === '미사일' ? (w.mag || 1) : 1);
     for (let i = 0; i < shots * SU.volley; i++) { const r = R(), part = r < SU.hit.body ? 'body' : r < SU.hit.body + SU.hit.legs && tg.hp.legs > 0 ? 'legs' : tg.hp.head > 0 ? 'head' : 'body';
-      const hit = R() < (w.acc || .8) * SU.acc, pen = w.pen ? w.pen[1] : 0, arm = tg.armor[part] || 0, ok = !w.pen || pen >= arm, dmg = hit ? Math.round(w.dmg * (ok ? 1 : C.ammo.철갑탄.fail)) : 0;
-      const q = { t: S.time, type: 'support', who, foe, name: sp.name || '', kind: w.kind, part, res: !hit ? 'miss' : ok ? 'pen' : 'bounce', dmg, arrive: +(S.time + SU.delay + n * SU.gap).toFixed(3) }; n++;
+      const hit = R() < (w.acc || .8) * SU.acc, pen = w.pen ? w.pen[1] : 0, arm = tg.armor[part] || 0, ok = am === 'he' || P || !w.pen || pen >= arm, dmg = hit ? Math.round(w.dmg * (am === 'he' ? SU.he : P ? SU.chemDmg : ok ? 1 : C.ammo.철갑탄.fail)) : 0;
+      const q = { t: S.time, type: 'support', who, foe, name: sp.name || '', kind: w.kind, part, res: !hit ? 'miss' : P ? 'chem' : ok ? 'pen' : 'bounce', dmg, arrive: +(S.time + SU.delay + n * SU.gap).toFixed(3) }; if (am) q.ammo = am; n++;
       S.events.push(q); S.supQ.push(q); } }
   S.supQ.sort((a, b) => a.arrive - b.arrive); return true; }
 function lootParts(build, hp, all) {   // 노획할 수 있는 부위: 바디 말고 내구가 C.loot.min(5%) 넘게 남은 것(개발 4팀: 1% 안 남은 부품이 0%로 보이며 붙음) [{part, hp, max}]. all이면 부서진 것(hp 0, 뜯어 수리 재료로만)도
@@ -996,7 +1007,7 @@ function step(S) {
   if (!S.time && C.rubble.on && S.covers) for (const c of S.covers) if (c.hp <= 0 && c.max !== 0) coverRubble(S, c);   // 앞 라운드에 무너진 건물(화면이 hp를 이어 줌)은 잔해로 시작
   const dt = C.dt; S.time += dt;
   S.hurtAcc = (S.hurtAcc || 0) * Math.exp(-dt / C.move.stall);   // 최근 약 stall초 동안 받은 피해 합(양쪽)
-  while (S.supQ.length && S.supQ[0].arrive <= S.time + 1e-9) { const q = S.supQ.shift(), tg = S[q.foe]; if (!tg.dead && q.res !== 'miss' && q.dmg > 0) damagePart(S, tg, q.part, q.dmg, q.foe, 1, 0); }
+  while (S.supQ.length && S.supQ[0].arrive <= S.time + 1e-9) { const q = S.supQ.shift(), tg = S[q.foe]; if (!tg.dead && q.res !== 'miss' && q.dmg > 0) damagePart(S, tg, q.part, q.dmg, q.foe, 1, 0); if (!tg.dead && q.res === 'chem') supChem(S, tg, q); }
   const P0 = [S.A.x, S.A.y, S.B.x, S.B.y]; stepBot(S, S.A, S.B, 'A', 'B', dt); stepBot(S, S.B, S.A, 'B', 'A', dt);
   [S.A, S.B].forEach((q, i) => { if (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.vx) && Number.isFinite(q.vy)) return; q.x = Number.isFinite(q.x) ? q.x : P0[i * 2]; q.y = Number.isFinite(q.y) ? q.y : P0[i * 2 + 1]; q.vx = q.vy = 0; q.boost = null;   // 자리·속도가 숫자가 아니게 되면 그 걸음만 되돌림(화면·소리가 멈추지 않게), 원인 찾기용 이벤트
     if (!S.nanAt) { S.nanAt = S.time; S.events.push({ t: S.time, type: 'nanFix', who: i ? 'B' : 'A', legs: q.b.legs, spot: q.spot, mode: q.anchor ? 'anchor' : q.roof ? 'roof' : q.shove ? 'shove' : '' }); if (typeof console !== 'undefined') console.warn('battle-sim: 자리 NaN 되돌림', i ? 'B' : 'A', q.b.legs, S.time.toFixed(2)); } });
@@ -1087,7 +1098,7 @@ function aiUlt(S, who) {
 
 /* AI의 이동 지시: 재장전 중에 상대가 가까우면 "벌려라", 근접이면 "붙어라" */
 function aiOrders(S, who) {
-  if (S.sup && S.sup[who] && who === 'B' && supportCan(S, who)) { const me = S[who], op = S[who === 'A' ? 'B' : 'A'], AI = C.support.ai; if (me.spot !== false && (S.time >= AI.t || op.hp.body / op.max.body < AI.body)) supportFire(S, who); }   // 상대는 스스로 지원 사격
+  if (S.sup && S.sup[who] && (who === 'B' || C.support.autoA) && supportCan(S, who)) { const me = S[who], op = S[who === 'A' ? 'B' : 'A'], AI = C.support.ai; if (me.spot !== false && (S.time >= AI.t || op.hp.body / op.max.body < AI.body)) supportFire(S, who, C.support.ammo ? supportPick(S, who) : undefined); }   // 상대는 스스로 지원 사격
   { const me = S[who]; if (!me.dead && !me.boomUsed && !armed(me)) {   // 무기를 다 잃음: 마지막 기체면 잠깐 뒤 자폭 돌진, 아니면 박치기로 달려듦(긴급 철수는 아직 없음)
     me.unarmedT = me.unarmedT == null ? S.time : me.unarmedT; if (S.time - me.unarmedT >= C.boom.aiDelay) selfDestruct(S, who); } }   // 2026-12-22 윤호 지시문: 무기가 다 부서지면 뜸 들이지 않고 바로 자폭 돌진(예전엔 마지막 기체만 1초 뒤, 아니면 박치기)
   if (S.aim) return aiAim(S, who);   // 새 조작: 전술 명령·궁극기 대신 골라 쏘기
@@ -1300,7 +1311,7 @@ function aiAim(S, who) {
     if (p.skip || p.done || S.time < p.at) continue;
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
-const API = { C, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, lootParts, onRoof, offGround, coverBetween };
+const API = { C, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
