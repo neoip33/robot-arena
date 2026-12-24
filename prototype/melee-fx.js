@@ -8,6 +8,9 @@ const CFG={
  axe:   {in:[1.2,.45],out:[1.72,1.2], col:[.9,.93,1], a:.5, keep:.14,stop:1.25,shake:1.15,sparks:1.1,say:'찍었다!'},
  mace:  {in:[.7,.7],  out:[1.42,1.38],col:[.85,.82,.78],a:.32,keep:.14,stop:1.6,shake:1.5,sparks:1.3,say:'철퇴 직격!'},
  plasma:{in:[.8,.8],  out:[1.2,1.22], col:[.2,1,.82], a:.4, keep:.1, stop:.35,shake:.35,sparks:.3,push:.15,say:'장갑 용해!'},
+ lance:  {stop:1.5,shake:1.5,sparks:1.5,push:1.5,say:'꿰뚫었다!'},
+ halberd:{in:[1.5,.1],out:[2.62,-.35],col:[.9,.93,1],a:.5,keep:.15,stop:1.2,shake:1.15,sparks:1.1,say:'갈랐다!'},
+ sweep:  {in:[1.1,0],out:[2.5,-.55],col:[1,.55,.18],a:.62,keep:.24,stop:1,shake:1.1,sparks:1.2,say:'휩쓸었다!'},
  ram:   {stop:1,shake:1,sparks:1,say:'밀어냈다!'}};
 const N=28,V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),PL=[.25,1,.8],WH=[1,1,.95],OR=[1.2,.6,.15];
 const line=(p,v,o)=>window.MOVE3&&MOVE3.line(p,v,o),puff=(...a)=>window.FEEL3&&FEEL3.puff&&FEEL3.puff(...a);
@@ -17,7 +20,7 @@ function ribbon(b,g){if(g.rib&&g.ribB===b)return g.rib;const G=new T.BufferGeome
  const m=new T.Mesh(G,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,forceSinglePass:true}));m.frustumCulled=false;m.renderOrder=6;m.layers.set(window.FEEL3&&FEEL3.L3||5);b.scene.add(m);
  g.ribB=b;g.rib={m,G,P,C,L:[],g,b};live.push(g.rib);return g.rib}
 /* 휘두르는 동안 한 화면에 여러 번 불러도 됨(빠른 칼도 자취가 꺾이지 않게) */
-function trail(b,g){const c=CFG[g.mace.style];if(!c||!c.out)return;const r=ribbon(b,g),e=g.mace.parts.elbow;e.updateWorldMatrix(true,false);
+function trail(b,g){const c=CFG[g.mace.style];if(!c||!c.out)return;const r=ribbon(b,g),e=g.mace.two?g.g:g.mace.parts.elbow;e.updateWorldMatrix(true,false);
  r.L.push({i:V(c.in[0],c.in[1],0).applyMatrix4(e.matrixWorld),o:V(c.out[0],c.out[1],0).applyMatrix4(e.matrixWorld),t:0});if(r.L.length>N)r.L.shift()}
 /* 녹은 자리: 무기가 떨어진 뒤에도 상대 몸에 붙어 청록으로 달아올랐다가 주황 쇳물로 식으며 흘러내림 */
 function melt(dt){melts=melts.filter(m=>(m.t-=dt)>0&&!m.R.dead3&&m.R.mirror.parent);for(const m of melts){if(!m.R.mirror.visible)continue;const u=m.t/m.T,p=m.R.mirror.position.clone().add(m.off);m.n+=dt*(20+60*u);for(;m.n>=1;m.n--){const hot=Math.random()<u;
@@ -31,7 +34,11 @@ function hit(f,p,d,pen){const st=f.gn&&f.gn.mace.style,s=V(-d.z,0,d.x);
  if(st==='sword'){   // 베인 자리에 달아오른 긴 금, 불똥이 베는 쪽으로
   const v=f.gn.sv<0?-1:1,c=s.clone().multiplyScalar(-v*.7).add(V(0,-.7,0)).normalize();line(p.clone().addScaledVector(c,1.1),V(0,0,0),{life:.26,w:.09,len:2.2,dir:c,col:OR,a:1});line(p.clone().addScaledVector(c,.9),V(0,0,0),{life:.14,w:.04,len:1.8,dir:c,col:WH,a:1});
   for(let i=0;i<16;i++)line(p.clone().addScaledVector(c,rnd(-.8,.8)),c.clone().multiplyScalar(rnd(5,12)).addScaledVector(d,rnd(-3,2)).add(V(0,rnd(0,4),0)),{life:rnd(.2,.45),w:.035,len:.08,g:18,col:OR})}
- else if(st==='axe'){  // 갈라지며 큰 조각이 위로 튐
+ else if(st==='lance'||st==='halberd'&&f.gn.hb==='thrust'){   // 꿰뚫고 뒤로 빠져나가는 줄기와 고리
+  const n=st==='lance'?26:14;for(let i=0;i<n;i++)line(p.clone().addScaledVector(d,rnd(.2,1)),d.clone().multiplyScalar(rnd(9,22)).add(V(rnd(-2.5,2.5),rnd(-1.5,3),rnd(-2.5,2.5))),{life:rnd(.2,.5),w:rnd(.04,.09),len:.09,g:9,col:i%3?OR:WH});line(p.clone().addScaledVector(d,1.2),V(0,0,0),{life:.18,w:st==='lance'?.3:.16,len:st==='lance'?4:2.6,dir:d.clone(),col:WH,a:1});if(pen&&window.FEEL3&&FEEL3.shards)FEEL3.shards(p,d.clone(),st==='lance'?12:6)}
+ else if(st==='sweep'){   // 옆으로 길게 갈라진 금, 불똥이 베는 쪽(왼쪽)으로
+  const o=window.__B3&&window.__B3(),sg=o&&o.R[f.e.who].mirror.scale.x<0?-1:1,c=s.clone().multiplyScalar(-sg);line(p.clone(),V(0,0,0),{life:.28,w:.11,len:3.4,dir:c,col:OR,a:1});line(p.clone(),V(0,0,0),{life:.15,w:.05,len:3,dir:c,col:WH,a:1});for(let i=0;i<30;i++)line(p.clone().addScaledVector(c,rnd(-1.2,1)),c.clone().multiplyScalar(rnd(6,17)).addScaledVector(d,rnd(-2,3)).add(V(0,rnd(0,4),0)),{life:rnd(.22,.5),w:.045,len:.085,g:16,col:i%4?OR:WH})}
+ else if(st==='axe'||st==='halberd'){  // 갈라지며 큰 조각이 위로 튐
   line(p.clone().add(V(0,1,0)),V(0,0,0),{life:.16,w:.12,len:2,dir:V(0,1,0),col:WH,a:1});if(pen&&window.FEEL3&&FEEL3.shards)FEEL3.shards(p,V(-d.x*.3,.9,-d.z*.3),9)}
  else if(st==='plasma'){const b=window.__B3&&window.__B3(),R=b&&b.R[f.tw];if(R&&pen){if(melts.length>3)melts.shift();melts.push({R,off:p.clone().sub(R.mirror.position),t:1.1,T:1.1,n:0,g:0})}}
  else if(st==='mace'){ // 바닥까지 울림
@@ -44,6 +51,10 @@ function burn(b,g,tg,dt){const e=g.mace.parts.elbow,p=V(1.25,1.27,0).applyMatrix
  if(Math.random()<.12)puff(p.clone(),V(rnd(-.4,.4),rnd(1,2),rnd(-.4,.4)),rnd(.14,.22),rnd(.5,.8),{pal:2,grow:2,drag:2,er0:.18,er1:.45,op:.5})}
  window.BLAST3&&BLAST3.glow&&(g.bg=(g.bg||0)-dt)<=0&&(g.bg=.07,BLAST3.glow(p,PL,1.1,1.7,.12))}
 /* 지금 날이 있는 자리(바깥 끝에서 조금 안쪽) */
-function tip(g){const c=CFG[g.mace.style],e=g.mace.parts.elbow;e.updateWorldMatrix(true,false);return V(c.in[0]+(c.out[0]-c.in[0])*.75,c.in[1]+(c.out[1]-c.in[1])*.75,0).applyMatrix4(e.matrixWorld)}
-window.MELEE3={CFG,trail,tip,tick,hit,burn};
+function tip(g){if(g.mace.two){const m=g.mace.parts.mace;m.updateWorldMatrix(true,false);return m.getWorldPosition(V(0,0,0))}const c=CFG[g.mace.style],e=g.mace.parts.elbow;e.updateWorldMatrix(true,false);return V(c.in[0]+(c.out[0]-c.in[0])*.75,c.in[1]+(c.out[1]-c.in[1])*.75,0).applyMatrix4(e.matrixWorld)}
+/* 양손 무기의 뒤쪽 분사: 무기 뒤로 뿜는 불줄기(랜스는 크게) */
+function jet(g,k,dt){const j=g.mace.parts.elbow,m=g.mace.parts.mace;j.updateWorldMatrix(true,false);m.updateWorldMatrix(true,false);const p=j.getWorldPosition(V(0,0,0)),d=p.clone().sub(g.mace.style==='lance'?m.getWorldPosition(V(0,0,0)):g.g.getWorldPosition(V(0,0,0))).normalize(),L=g.mace.style==='lance'?1:.5;if(g.mace.style!=='lance')d.set(0,1,0);
+ for(const[w,l,c]of[[.42,1.9,OR],[.2,1.2,WH]])line(p.clone().addScaledVector(d,l*L*k*.5),V(0,0,0),{life:.05,w:w*L*k*rnd(.8,1.15),len:l*L*k*rnd(.85,1.15),dir:d.clone(),col:c,a:.95});
+ for(let i=Math.round(dt*90*k*L);i-->0;)line(p.clone(),d.clone().multiplyScalar(rnd(5,12)).add(V(rnd(-1.4,1.4),rnd(-1.2,1.2),rnd(-1.4,1.4))),{life:rnd(.16,.36),w:.045,len:.06,g:3,col:OR});if(L===1&&Math.random()<dt*22*k)puff(p.clone().addScaledVector(d,.8),d.clone().multiplyScalar(rnd(2,4)),rnd(.16,.26),rnd(.4,.7),{pal:2,grow:2.4,drag:3,er0:.15,er1:.45,op:.55})}
+window.MELEE3={CFG,trail,tip,tick,hit,burn,jet};
 })();

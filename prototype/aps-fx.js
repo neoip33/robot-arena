@@ -38,7 +38,7 @@ function event(e){const b=B3();if(!b||!b.R)return;const R=b.R[e.who];if(!R)retur
 function launch(q){const m=q.m,d=q.d;q.fired=1;line(m.clone().addScaledVector(d,.45),V(0,0,0),{life:.14,w:.34,len:.9,dir:d,col:CY,a:1});line(m.clone().addScaledVector(d,.3),V(0,0,0),{life:.12,w:.16,len:.6,dir:d,col:WH,a:1});
  window.BLAST3&&BLAST3.glow(m,CY,.5,1,.2);snd('shot.소구경',{vol:.9});snd('counter.ring',{vol:.7})}
 /* ③ 공중 폭발: 호박색 불꽃과 파편(피해 없음) */
-function burst(f){const p=f.to,i=low()?1:0,k=CFG.burst[i],back=f.from.clone().sub(p).normalize();
+function burst(f){const p=f.to,i=low()?1:0,k=CFG.burst[i],back=f.from.clone().sub(p).normalize();if(window.BOOM3&&BOOM3.air(p,back))return;
  if(window.BLAST3){BLAST3.boom(p,1.5*k);BLAST3.glow(p,AM,1.2,2.6*k,.3)}
  for(let j=0;j<CFG.frag[i];j++){const a=rnd(0,6.283),h=rnd(-.4,1),sp=rnd(4,13),v=V(Math.cos(a)*sp,h*sp*.7,Math.sin(a)*sp).addScaledVector(back,-rnd(0,6));line(p.clone(),v,{life:rnd(.25,.7),w:j%3?.05:.12,len:j%3?.09:.02,g:16,col:j%3?(j%2?AM:WH):GR,a:1})}
  for(let j=0;j<(i?3:8);j++)puff(p.clone().add(V(rnd(-.4,.4),rnd(-.3,.3),rnd(-.4,.4))),V(rnd(-1.5,1.5),rnd(-.3,1.2),rnd(-1.5,1.5)),rnd(.16,.3),rnd(.6,1),{pal:j<3?2:1,grow:2.2,drag:3,er0:.16,er1:.45,op:.75});
