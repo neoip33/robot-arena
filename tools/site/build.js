@@ -31,6 +31,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
   fs.writeFileSync(f, t.replace('/*BUILD*/null', JSON.stringify({ sha: sha.slice(0, 7) || 'local', at }))); }
 
 const PLAYS = [
+  ['prototype/lab.html', '전투 시험장', '열면 바로 1대1 전투. 기체·상대·거리·날씨를 고르고, 대시·히트스톱 같은 손맛을 막대로 바꿔 보고, 느리게 다시 볼 수 있어요. 개발 확인용이에요.'],
   ['prototype/assembly-3d.html?slice=3', '체험판 3탄 · 서울 탈환', '팔 달린 인간형, 포탑형, 벽을 타는 4족으로 시작해요. 준비는 처음 한 번에 몰아서 하고, 그 뒤로는 덜 끊기게 고친 판이에요.', true],
   ['prototype/assembly-3d.html?slice=1', '체험판 · 서울 탈환', '기체 3대를 조립해 서울 도심 3판(순찰조 → 종지기 → 어둑시니)을 3D 전멸전으로 돌파해요. 지면 진 이유, 이기면 보급 하나를 골라요.', true],
   ['prototype/assembly-3d.html?slice=2', '체험판 2탄', '원을 눌러 약점을 쏘는 새 조작을 처음 넣은 판. 3탄과 비교해 보라고 남겨 뒀어요.', true],

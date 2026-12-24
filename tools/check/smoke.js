@@ -43,6 +43,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
   { url: '/prototype/assembly-3d.html?slice=3&flow=1', name: '체험판 3탄 한 흐름', wait: 1000, extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [45, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -373,6 +374,19 @@ async function sliceFlow(page, errs) {
 
 // 2탄 한 흐름(flow.js): 제목 → 로비 → 격납고 → 로비 → 월드맵 서울 투입 → 전투가 열리고 액자가 사라짐. 첫 해방 뒤 지도에 서울이 남음. 전투 자체는 '체험판 2탄'이 봄
 // 체험판 3탄: 제목에서는 굽지 않고, 시작을 누르면 불러오기 화면 하나가 끝까지 찬 뒤 로비가 열림. 새 저장 자리와 새 기본 팀인지도 봄. 그다음은 2탄과 같은 길
+// 전투 시험장(docs/LAB.md): 바로 전투가 시작되고, 기체를 바꾸면 다시 시작하고, '방금 장면'이 같은 자리로 돌아오는지
+async function labCheck(page, errs) {
+  const E = m => errs.push('시험장: ' + m), wait = (f, t = 90000) => page.waitForFunction(f, null, { timeout: t }).then(() => true, () => false);
+  if (!await wait(() => window.LAB && LAB.ready)) return E('전투가 안 시작됨');
+  if (!await wait(() => LAB.stepN > 40)) return E('전투 계산이 안 흐름');
+  await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
+  if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음');
+  const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
+  const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
+  if (!await wait(() => !LAB.replaying)) return E('방금 장면이 안 끝남');
+  const b = await at(); if (b[0] - a[0] > 8 || Math.abs(b[1] - a[1]) > 8 || Math.abs(b[2] - a[2]) > 8) E('방금 장면이 다른 전투가 됨: ' + JSON.stringify([a, b]));
+}
+
 async function trial3(page, errs, tag) {
   const E = m => errs.push('3탄: ' + m); await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; });
   if (!await page.waitForFunction(() => window.__titleReady, null, { timeout: 60000 }).then(() => true, () => false)) return E('제목이 안 뜸');
