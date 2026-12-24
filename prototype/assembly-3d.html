@@ -2581,7 +2581,7 @@ function autoQual3(){const b=B3,now=performance.now(),a=b.aq||(b.aq={v:[],last:n
  if(d<2000)a.v.push(d);if(now<a.t||a.v.length<8)return;
  // 가장 긴 5%(한 번 뚝 멈춘 것)만 빼고 평균. 가운데값은 60장과 30장이 섞여 끊겨 보여도 60장으로 읽혀 화질을 안 내렸음
  const v=a.v.sort((x,y)=>x-y),n=Math.max(1,v.length-Math.ceil(v.length*.05));let m=0;for(let i=0;i<n;i++)m+=v[i]/n;const fps=1000/m;a.v=[];a.t=now+1200;LV3.fps=Math.round(fps);
- if(fps>=(innerWidth<760?28:52)){a.bad=0;saveLv3();return}if(++a.bad<2&&fps>25)return;a.bad=0;a.t=now+1800;LV3.fps=0;
+ if(fps>=(innerWidth<760||window.S3&&matchMedia('(pointer:coarse)').matches?28:52)){a.bad=0;saveLv3();return}if(++a.bad<2&&fps>25)return;a.bad=0;a.t=now+1800;LV3.fps=0;
  if(QUAL3==='낮음'){if(LV3.lv<LAD3.length-1){LV3.lv++;LV3.top=Math.max(LV3.top,LV3.lv);applyPx3()}saveLv3();return}
  const l=LV3.lite||0;if(l>=3){b.wantQ=true;return}LV3.lite=fps<25?3:l+1;if(LV3.lite===3&&fps<25)b.wantQ=true;saveLv3();applyLite3();if(!l)toast3('부드럽게 보이도록 화질을 맞췄어요',1)}
 function toast3(s,small){B3.toast={s,t:0,small:!!small}}   // small: 화질 자동 조절 알림은 구석에 작은 글씨로 2초(가운데 띠는 전투를 가림)
