@@ -17,12 +17,15 @@
     turn: 24,                          // 두 기체가 앞뒤로 늘어서면 카메라가 옆으로 도는 최대 각도(도)
     k: { pos: 4.6, dist: 2.1, el: 1.6, turn: .9 },   // 따라가는 빠르기(1초당). 도는 것이 가장 느려야 어지럽지 않음
     focus: { look: .16, dolly: .93, k: 9 },         // 약점 타격 슬로우: 상대 쪽으로 옮기는 몫, 거리 배수. 고르는 시간이 4초로 길어져(2026-12-23) 내 기체가 화면 밖으로 잘리지 않을 만큼만
+    punch: { deg: 3.2, t: .5, cool: .9 },   // 부스터가 불붙는 순간 화각이 잠깐 넓어졌다 돌아옴(속도감)
     maxD: [74, 150] };                 // 가장 멀리 물러나는 거리(칸): PC, 폰 세로(출발 거리 85m에서도 두 기체가 들어오는 값)
   const D2R = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, sm = k => k * k * (3 - 2 * k);
-  let s = null, hand = null;   // hand: 등장 장면에서 이어 받은 카메라(entry-cut.js)
+  let s = null, hand = null, pt = 9, last = 0;
+  const kick = () => pt < CFG.punch.t ? CFG.punch.deg * Math.sin(Math.PI * Math.sqrt(pt / CFG.punch.t)) : 0;   // hand: 등장 장면에서 이어 받은 카메라(entry-cut.js)
   window.CAM2 = { CFG,
     reset() { s = null; },
-    fov() { return s && s.fv || 0; },   // 지금 전투 화각(도). 폰 세로와 컷이 나오는 동안은 0 = 원래 화각을 씀
+    punch() { const n = performance.now(); if (n - last > CFG.punch.cool * 1000) { last = n; pt = 0; } },
+    fov() { return s && s.fv ? s.fv + kick() : 0; },   // 지금 전투 화각(도). 폰 세로와 컷이 나오는 동안은 0 = 원래 화각을 씀
     /* 연출이 끝난 자리(pos, look, fov)에서 T초에 걸쳐 전투 자리로 옮겨 감. to = 전투 화각 */
     from(o) { hand = { ...o, t: 0 }; },
     /* c 카메라, a·b 두 기체 자리 [x,z](칸), o:{asp,tv(세로 반각 탄젠트),sc3,rh 기체 키(칸),ey:[a,b] 발 높이(칸, 옥상),half:[x,z] 경기장 반폭(칸),slow} → 바라보는 점 {x,y,z} */
@@ -50,7 +53,7 @@
       s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
       s.f += ((o.slow ? 1 : 0) - s.f) * e(CFG.focus.k);
       const f = s.f, lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el);   // 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
-      const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); if (s.fv && !hand && Math.abs(c.fov - s.fv) > .001) { c.fov = s.fv; c.updateProjectionMatrix(); }
+      const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); pt += dt; const fk = s.fv ? s.fv + kick() : 0; if (fk && !hand && Math.abs(c.fov - fk) > .001) { c.fov = fk; c.updateProjectionMatrix(); }
       if (hand) { const u = cl((hand.t += dt) / hand.T, 0, 1), k = u * u * (3 - 2 * u), q = c.position.clone(), L = hand.look.clone().set(mix(hand.look.x, lx, k), mix(hand.look.y, ly + up, k), mix(hand.look.z, lz, k)); c.position.lerpVectors(hand.pos, q, k); c.lookAt(L); c.fov = mix(hand.fov, s.fv || hand.to, k); c.updateProjectionMatrix(); if (u >= 1) hand = null; }
       this.now = { m: +m.toFixed(1), d: +d.toFixed(1), el: +(s.el / D2R).toFixed(1), az: +(s.az / D2R).toFixed(1), robot: +(o.rh / (2 * o.tv * d)).toFixed(3), f: +f.toFixed(2) };
       return { x: lx, y: ly + up, z: lz, hw: d * o.tv * o.asp }; } };

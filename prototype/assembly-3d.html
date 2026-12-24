@@ -1625,8 +1625,9 @@ function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,ric:0,shell:0,mis:0
 /* 명중 지점: 관통=탄 방향으로 뜨거운 주황 불꽃+구멍 빛, 튕김=하얀 불꽃과 튕겨 나가는 탄, 막음=파란 고리, 화학=속성 색 튐 */
 function arrive3(f){window.FEEL3&&FEEL3.hit(f);window.CITY3&&CITY3.land(f);const e=f.e,p=f.to,dir=f.to.clone().sub(f.from).normalize();const big=e.kind==='대구경'||e.kind==='미사일';hitSnd3(f,big);
  if(f.thru){burst3(f.thru.x,f.thru.y,f.thru.z,big?24:8,'debris');smoke3(f.thru.x,f.thru.y,f.thru.z,0,.5,1.2);if(big)float3(f.tw,'건물 관통','#f2b134',1,f.thru.clone().add(new T.Vector3(0,.8,0)))}
- if(e.res==='miss'||e.res==='dodge'){if(e.res==='dodge')float3(f.tw,'빗나감','#9a90b0',0);if(e.kind==='대구경'||e.kind==='미사일'){const g=p.clone().addScaledVector(dir,3);g.y=.1;boom3(g.x,.3,g.z,.6,e.kind);scorch3(g.x,g.z,.75);props3Blast(g,1.1,2.2)}
+ if(e.res==='miss'||e.res==='dodge'){if(window.MOVE3&&MOVE3.near&&MOVE3.near(f)&&e.res==='dodge')float3(f.tw,'회피!','#7fe8ff',1);if(e.kind==='대구경'||e.kind==='미사일'){const g=p.clone().addScaledVector(dir,3);g.y=.1;boom3(g.x,.3,g.z,.6,e.kind);scorch3(g.x,g.z,.75);props3Blast(g,1.1,2.2)}
   else if(e.kind!=='근접'){const g=p.clone().addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),1+Math.random()*3);scorch3(g.x,g.z,.13);smoke3(g.x,.05,g.z,0,.12,.5);props3Blast(g,.35,.8)}return}   // 빗나간 탄은 상대 뒤 바닥에 탄흔
+ if(e.kind==='근접'&&(e.res==='pen'||e.res==='bounce'||e.res==='block'||e.res==='shield'))window.MOVE3&&MOVE3.smash&&MOVE3.smash(f);
  if(e.res==='cover'){carJolt3(e.cover,big?1:.22,dir);chips3(p,dir,big?12:2);burst3(p.x,p.y,p.z,e.kind==='대구경'?20:6,'debris');for(let i=0;i<3;i++)smoke3(p.x,p.y,p.z,0,.25,.6);if(e.kind==='대구경'||e.kind==='미사일'){boom3(p.x,p.y,p.z,.8,'대구경');if(p.y<.9)scorch3(p.x,p.z,.6);props3Blast(p,1,2)}return}
  if(e.side&&e.side!=='정면'&&(e.res==='pen'||e.res==='bounce'||e.res==='chem'))float3(f.tw,e.side+'!','#ff9a1f',1);
  const mx=window.HITFX&&HITFX.take(f);   // 2탄: 포의 관통·튕김과 부식은 hit-fx.js가 그림(밀림·멈칫 포함). 숫자·소리·대사는 아래 그대로
