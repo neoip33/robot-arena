@@ -332,7 +332,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
 <script src="support-fire.js"></script><!-- 지원 사격 단추(2탄) -->
 <script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
-<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="biped-gait.js"></script><!-- 이족 걸음 -->
+<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="biped-gait.js"></script><!-- 이족 걸음 --><script src="outrig.js"></script><!-- 캐터필러 앵커 지지대 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="chem-state.js"></script><!-- 화학탄이 걸려 있는 동안: 이름 옆 남은 시간, 점착 덩어리 -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
@@ -1261,6 +1261,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
   // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
+  R.outrig=ty==='캐터필러'&&window.Outrig?Outrig.bind(G.g):null;
   const J={};G.g.traverse(o=>{if(/^(hip|knee|ankle)_[LR]$/.test(o.name))J[o.name]={o,z:o.rotation.z}});
   if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0};if(ty==='이족'&&window.BipedGait)R.gait=BipedGait.bind(G.g)}else if(ty==='4족'&&window.QuadGait&&(R.quad=QuadGait.bind(G.g)));else if(ty!=='캐터필러')legSwing3(R,G,ty)}
  R.bd.g.position.set(0,waistY,0);
@@ -1304,9 +1305,9 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
  const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:2.2,화학:1.35},CAP={근접:1.85};   // LEN=길이, CAP=단면(폭·높이) 상한. 근접은 날이 넓어 상한 .75에 먼저 걸리므로 따로 둠
  (R.spec.equip||[]).forEach((e,i)=>{const gn=R.guns[i];if(!gn||!P3.src[e.key])return;const p=P3.by[e.key],q=p.family==='방패'?4:i?4+i:2,G=glbClone3(R,e.key,q),S=G.S,sz=S.box.getSize(new T.Vector3());
   const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
-  let sp,sn;const slot=SK.WEAPON_SLOTS[(e.slot??i)%4];
+  let sp,sn;const SL=SK.slotsOf(BS),sk=e.slot??i,slot=SL[sk%SL.length];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
-  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(i>=4)sp.y+=sz.y*k*1.05*Math.floor(i/4);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
+  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(sk>=SL.length)sp.y+=sz.y*k*1.05*Math.floor(sk/SL.length);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
   else{const bb=slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2;sp=R.bd.g.worldToLocal([new T.Vector3(bc.x-hw,bc.y,bc.z),new T.Vector3(bc.x+hw,bc.y,bc.z),new T.Vector3(bc.x-hw*.45,bb.max.y,bc.z),new T.Vector3(bc.x+hw*.45,bb.max.y,bc.z)][i%4]);sn=[new T.Vector3(-1,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,1,0)][i%4]}
   const saved=sock3(e.key);let mt=saved._src==='찍음'&&saved.mount_point?{...saved.mount_point}:null;
   let mir=false;if(mt&&new T.Vector3().fromArray(mt.n).dot(sn)>0){if(p.boss);else if(std)mir=true;else mt={p:[-mt.p[0],mt.p[1],mt.p[2]],n:[-mt.n[0],mt.n[1],mt.n[2]]}}   // 반대쪽에 붙이면 좌우 뒤집기(기준 부품은 모델 자체를 거울로)
@@ -1328,7 +1329,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   gn.mace=window.MaceArm&&window.S2?MaceArm.bind(G.g)||BreakerArm.bind(G.g):null;   // 공성 철퇴: 관절 팔이 있는 모델만 잡힘
   gn.tips=saved.muzzles?saved.muzzles.map(m=>gn.g.worldToLocal(G.g.localToWorld(V3(m.p))).add(new T.Vector3(0,0,-.8))):null});   // 발사구가 여럿이면 쏠 때마다 돌아가며
  if(R.arms)R.arms.forEach(A=>A&&BodyArm.hang(A));   // 가만히 설 때는 팔을 늘어뜨림(전투에서는 BodyArm.tick이 자세를 잡음)
- R.slotK=kb;R.slotAt=BS?SK.WEAPON_SLOTS.map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
+ R.slotK=kb;R.slotAt=BS?SK.slotsOf(BS).map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
  slotUse3(R,null);
  R.root.updateMatrixWorld(true);R.slotCache={};
  R.hk=1;if(P.body&&P3.by[P.body]&&P3.by[P.body].boss){R.hk=new T.Box3().setFromObject(R.root).getSize(new T.Vector3()).y/3.3;const N=n=>R.glb[1]&&R.glb[1].g.getObjectByName(n);R.glide=['L','R'].map((d,i)=>[['track_',1],['armor_shin_',.8],['armor_calf_',.8],['armor_knee_',.4],['armor_thigh_',.15]].map(([n,k])=>({o:N(n+d),k:i?-k:k}))).flat().filter(g=>g.o).map(g=>({...g,x:g.o.position.x}))}}   // hk = 보통 기체(3.3칸)의 몇 배 키인가: 이름표·글자·카메라 높이에 곱함
@@ -1974,6 +1975,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  if(R.radar&&b.hp.head>0)R.radar.rotation.y=t*2.2;   // 정찰 헤드의 도는 레이더
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
  if(R.quad)quad3(R,b,yL,side,dt);
+ if(R.outrig)R.outrig.set(Outrig.amount(b.anchor));   // 앵커 록: 지지대 펴고 접기
  if(R.guns.some(g=>g.mace))mace3(R,b,dt);if(R.slideT>0)slide3(R,b,dt);
  if(R.arms){const S=B3.S,foe=S.A===b?S.B:S.A,yF=loc(Math.atan2(foe.y-b.y,foe.x-b.x)),eq=R.spec.equip||[];BodyArm.tick(R.arms,{dt,t,mv,foeYaw:yF-yT-(R.bd.g.rotation.y-wrap(yT-yL)),near:Math.hypot(foe.x-b.x,foe.y-b.y)<9,dead:b.dead,calm:!!b.cruise||S.over,
   gun(k){const i=eq.findIndex((e,i)=>(e.slot??i)%4===k&&!e.at);if(i<0||!R.guns[i])return null;if((P3.by[eq[i].key]||{}).family==='방패')return{shield:true,live:b.hp.shield>0};const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);return s&&{live:b.hp[s.part]>0,jam:s.jam>0,reload:s.reloadT>0}}})}

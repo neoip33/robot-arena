@@ -392,8 +392,9 @@ async function trial3(page, errs, tag) {
   if (!await page.waitForFunction(() => window.__titleReady, null, { timeout: 60000 }).then(() => true, () => false)) return E('제목이 안 뜸');
   const t = await page.evaluate(() => ({ ver: document.querySelector('#gTitle .ver').textContent, early: !!window.__garageReady || !!RA.B3, vid: !!document.getElementById('gTitleV') }));
   if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
-  await page.evaluate(() => document.getElementById('gStart').click());
-  if (!await page.waitForFunction(() => document.querySelector('#s3load.on'), null, { timeout: 5000 }).then(() => true, () => false)) return E('불러오기 화면이 안 뜸');
+  // 화면이 뜨는지는 페이지 안에서 바로 기록: 검사를 여러 개 함께 돌리면 뒤이은 무거운 준비에 밀려 밖에서 5초 안에 못 물어보는 때가 있었음
+  await page.evaluate(() => { const t0 = performance.now(); new MutationObserver((l, o) => { if (document.querySelector('#s3load.on')) { window.__s3on = performance.now() - t0; o.disconnect(); } }).observe(document.body, { subtree: true, childList: true, attributes: true }); document.getElementById('gStart').click(); });
+  if (!await page.waitForFunction(() => window.__s3on != null && window.__s3on < 5000, null, { timeout: 30000, polling: 200 }).then(() => true, () => false)) return E('불러오기 화면이 안 뜸');
   if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .s3st').textContent));
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });

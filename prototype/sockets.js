@@ -12,6 +12,8 @@ import * as T from 'three';
 export const INSET = 0.025;      // 소켓을 표면 안쪽으로 넣는 비율(부품 높이 대비) → 겹침 = 두 부품 INSET 합
 export const NAMES = { legs: ['waist_socket'], body: ['waist_mount', 'neck_socket', 'arm_R', 'arm_L', 'back_R', 'back_L'], head: ['neck_mount'], weapon: ['mount_point'], shield: ['mount_point'] };
 export const WEAPON_SLOTS = ['arm_R', 'arm_L', 'back_R', 'back_L'];   // 무기 1~4번이 붙는 바디 소켓 순서
+// 지붕 받침이 있는 바디(포탑형 모아이): 1·2 옆, 3·4 지붕, 5·6 아래 보조(캐터필러에 올렸을 때)
+export const slotsOf = sk => sk && sk.roof_R ? ['arm_R', 'arm_L', 'roof_R', 'roof_L', 'aux_R', 'aux_L'] : WEAPON_SLOTS;
 
 /** 그룹 안 모든 꼭짓점(그룹 기준 좌표). 많으면 고르게 솎음 */
 export function verts(group, max = 40000) {
