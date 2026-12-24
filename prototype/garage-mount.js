@@ -2,7 +2,7 @@
    - PC: 카드를 기체로 끌기, 또는 카드를 누르고 빛나는 자리를 누르기
    - 폰: 카드 줄은 옆으로 밀면 넘어가고, 위로 끌면 집힘(스크롤과 안 부딪힘). 누르고 → 자리 누르기도 같음
    무기마다 붙은 자리 번호(w.slot 0 오른팔·1 왼팔·2 등 오른쪽·3 등 왼쪽)를 저장함. 없으면 예전처럼 목록 순서 = 자리 */
-export const SLOT = ['오른팔', '왼팔', '등 오른쪽', '등 왼쪽'];
+export const SLOT = ['오른팔', '왼팔', '등 오른쪽', '등 왼쪽', '차체 오른쪽', '차체 왼쪽'];   // 5·6번은 캐터필러+포탑형만
 const PART = { legs: '하체 자리', body: '바디 자리', head: '관제 모듈 자리' };
 export const slotOf = (r, i) => r.weps[i].slot ?? i;
 export const slotIdx = (r, k) => r.weps.findIndex((w, i) => slotOf(r, i) === k);
@@ -24,7 +24,7 @@ export function mountUI(X) {
   const svg = box.children[0], say = box.children[1], rec = () => S.team[S.cur], wide = () => innerWidth > 900 || !!(window.LAND && LAND());
   let held = null, R = null, B = [], aim = null, ghost = null, veil = null, gk = null, gd = .6, drag = null, noClick = -1e9;
   // 자리 고리: 묶어서 한 번만 만들고 돌려 씀. 몸에 가려도 보이게
-  const RG = [0, 1, 2, 3].map(() => { const g = new T.Group(), m = o => new T.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: o, toneMapped: false, depthTest: false, depthWrite: false, side: T.DoubleSide }); g.add(new T.Mesh(new T.TorusGeometry(.24, .02, 8, 40), m(.95)), new T.Mesh(new T.CircleGeometry(.24, 40), m(.18))); g.traverse(o => { o.layers.enableAll(); o.renderOrder = 8; }); g.visible = false; return g; });
+  const RG = [0, 1, 2, 3, 4, 5].map(() => { const g = new T.Group(), m = o => new T.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: o, toneMapped: false, depthTest: false, depthWrite: false, side: T.DoubleSide }); g.add(new T.Mesh(new T.TorusGeometry(.24, .02, 8, 40), m(.95)), new T.Mesh(new T.CircleGeometry(.24, 40), m(.18))); g.traverse(o => { o.layers.enableAll(); o.renderOrder = 8; }); g.visible = false; return g; });
   // 자석 밀당(윤호 2026-12-23): 가까이 가면 파지직하며 끌려가고, 마우스를 뒤로 빼면 끌림을 이기고 떨어져 나옴. 손을 놓기 전에는 붙지 않음
   const MAG = { reach: 150, phone: 105, out: 1.18, pow: 1.7, w: 30, z: .42 }, mq = new T.Vector3(), mv = new T.Vector3(), mt = new T.Vector3(), wa = new T.Vector3(), wb = new T.Vector3(); let mOn = null, mU = 1, cur = null, zap = 0, lock = false;
   const v = new T.Vector3(), Z = new T.Vector3(0, 0, 1);
@@ -44,7 +44,7 @@ export function mountUI(X) {
 
   // ── 집기·내려놓기 ──
   function hold(p, move) {   // move = 이미 붙은 무기를 집은 것(그 번호)
-    drop(true); held = { p, move }; if (R && RA.slotUse3) RA.slotUse3(R, p.part === 'weapon' ? p.name : null); const r = rec(), wp = p.part === 'weapon', ks = wp ? [0, 1, 2, 3].filter(k => R && (R.slotAt || [])[k] && !(move != null && slotOf(r, move) === k)) : [p.part];
+    drop(true); held = { p, move }; if (R && RA.slotUse3) RA.slotUse3(R, p.part === 'weapon' ? p.name : null); const r = rec(), wp = p.part === 'weapon', ks = wp ? [0, 1, 2, 3, 4, 5].filter(k => R && k < X.wepMax(r) && (R.slotAt || [])[k] && !(move != null && slotOf(r, move) === k)) : [p.part];
     B = ks.map((k, n) => { const b = document.createElement('button'), i = wp ? slotIdx(r, k) : -1, no = move == null && why(r, p, k), now = wp ? i < 0 ? '비어 있음' : `지금 ${short(r.weps[i].name)}` : `지금 ${r[p.part]}`; b.innerHTML = `${wp ? SLOT[k] : PART[k]}<small>${no || now}</small>`; b.disabled = !!no; b.dataset.slot = k;
       b.onclick = e => { e.stopPropagation(); if (held && held.move == null) mount(p, k); }; b.onpointerenter = () => { if (!drag && !b.disabled) target(o); }; b.onfocus = () => target(o); box.appendChild(b);
       const o = { b, k, i, x: 0, y: 0, w: 0, h: 0 }; return o; });

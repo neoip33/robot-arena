@@ -25,7 +25,7 @@ body.slice .g-side{position:absolute;right:16px;top:14px;bottom:14px;width:440px
 body.slice .g-ptabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 4px;flex:1 1 auto;white-space:nowrap;font-size:14px;font-weight:600;color:var(--mu)}body.slice .g-ptabs button.on{color:#e3ecf4}
 .g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
 #gHint{padding:9px 14px;font-size:12px;color:#8aa0b4;border-bottom:1px solid rgba(44,74,99,.5)}#gHint b{color:#e3ecf4;font-weight:600}
-body.slice .g-equip{min-height:0;padding:7px 14px}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
+body.slice .g-equip{min-height:0;padding:7px 14px;max-height:190px;overflow-y:auto;flex:none}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
 body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2:not(.hd) .ty:not(.on){display:none}#gList.t2 .g-pc .r{line-height:1.3}
 .g-pc{position:relative;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;text-align:left}
 .g-pc:hover{border-color:#5f87a5}.g-pc:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
@@ -70,7 +70,7 @@ body.s2m .g-pc .bd{padding:3px 9px 7px}body.s2m .g-pc h4{font-size:13px;white-sp
 body.s2m #gDet{order:1;padding:7px 0;min-height:36px}body.s2m .g-equip{order:2;padding:6px 12px}body.s2m #gStats2{order:3;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:4px 12px 10px}body.s2m #gStats2 div{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;background:rgba(14,24,36,.92)}body.s2m #gStats2 b{display:block;font:400 16px 'Orbit',sans-serif}body.s2m #gStats2 small{color:#8aa0b4;font-size:11px}}`;
 
 const ICON = { legs: '<path d="M7 3v8l-2 9h5M17 3v8l2 9h-5"/>', body: '<path d="M5 7l7-4 7 4v8l-7 5-7-5z"/>', head: '<rect x="6" y="6" width="12" height="11" rx="2"/><circle cx="12" cy="11" r="2.4"/>', weapon: '<path d="M3 10h13v4H3zM16 11h5M16 13h5M6 14v4"/>' };
-const SLOT_KO = ['오른쪽', '왼쪽', '등 오른쪽', '등 왼쪽'];
+const SLOT_KO = ['오른쪽', '왼쪽', '등 오른쪽', '등 왼쪽', '차체 오른쪽', '차체 왼쪽'];
 const ROLE = { 저격수: '저격형', 돌격대장: '돌격형', 사냥꾼: '추적형', 해체자: '해체형', 유격대: '유격형' };
 const SHORT = { 소구경: '다총열', 대구경: '대구경' };
 

@@ -503,7 +503,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       b.onclick = async () => {
         if (ptab === 'weapon' && r.weps.length >= wepMax(r)) return;
         if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-        if (ptab === 'weapon') { r.weps.push({ name: p.name, ammo: '철갑탄' }); BOUNCE = { kind: 'w', i: r.weps.length - 1 }; }
+        if (ptab === 'weapon') { fixSlots(r); r.weps.push({ name: p.name, ammo: '철갑탄', slot: [0, 1, 2, 3, 4, 5].find(k => !r.weps.some(w => w.slot === k)) }); BOUNCE = { kind: 'w', i: r.weps.length - 1 }; }
         else { r[ptab] = p.name; BOUNCE = { kind: ptab }; }
         save(); renderAll();
       };
@@ -707,7 +707,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ wepMax, foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   if (PREP3 && document.body.classList.contains('titleOn')) {   // 3탄 제목: 파일만 받아 두고, 화면에 그리는 일은 시작을 누른 뒤에

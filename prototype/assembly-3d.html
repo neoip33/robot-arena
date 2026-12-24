@@ -1306,7 +1306,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
   let sp,sn;const slot=SK.WEAPON_SLOTS[(e.slot??i)%4];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
-  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(i>=4)sp.y+=sz.y*k*1.05*Math.floor(i/4);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
+  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);const sl=e.slot??i;if(sl>=4)sp.y+=sz.y*k*1.05*Math.floor(sl/4);const A=sl<4&&R.arms&&R.arms[sl];if(A&&!A.gun){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
   else{const bb=slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2;sp=R.bd.g.worldToLocal([new T.Vector3(bc.x-hw,bc.y,bc.z),new T.Vector3(bc.x+hw,bc.y,bc.z),new T.Vector3(bc.x-hw*.45,bb.max.y,bc.z),new T.Vector3(bc.x+hw*.45,bb.max.y,bc.z)][i%4]);sn=[new T.Vector3(-1,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,1,0)][i%4]}
   const saved=sock3(e.key);let mt=saved._src==='찍음'&&saved.mount_point?{...saved.mount_point}:null;
   let mir=false;if(mt&&new T.Vector3().fromArray(mt.n).dot(sn)>0){if(p.boss);else if(std)mir=true;else mt={p:[-mt.p[0],mt.p[1],mt.p[2]],n:[-mt.n[0],mt.n[1],mt.n[2]]}}   // 반대쪽에 붙이면 좌우 뒤집기(기준 부품은 모델 자체를 거울로)
@@ -1328,7 +1328,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   gn.mace=window.MaceArm&&window.S2?MaceArm.bind(G.g)||BreakerArm.bind(G.g):null;   // 공성 철퇴: 관절 팔이 있는 모델만 잡힘
   gn.tips=saved.muzzles?saved.muzzles.map(m=>gn.g.worldToLocal(G.g.localToWorld(V3(m.p))).add(new T.Vector3(0,0,-.8))):null});   // 발사구가 여럿이면 쏠 때마다 돌아가며
  if(R.arms)R.arms.forEach(A=>A&&BodyArm.hang(A));   // 가만히 설 때는 팔을 늘어뜨림(전투에서는 BodyArm.tick이 자세를 잡음)
- R.slotK=kb;R.slotAt=BS?SK.WEAPON_SLOTS.map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
+ R.slotK=kb;R.slotAt=BS?SK.WEAPON_SLOTS.map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;if(R.slotAt)for(const k of[4,5]){const a=R.slotAt[k-4];R.slotAt[k]=a&&{p:a.p.clone().setY(a.p.y+.55*kb),n:a.n.clone()}}   /* 5·6번(차체 자리)은 1·2번 위에 쌓음 */   // 빈 무기 자리 표시용(바디 기준)
  slotUse3(R,null);
  R.root.updateMatrixWorld(true);R.slotCache={};
  R.hk=1;if(P.body&&P3.by[P.body]&&P3.by[P.body].boss){R.hk=new T.Box3().setFromObject(R.root).getSize(new T.Vector3()).y/3.3;const N=n=>R.glb[1]&&R.glb[1].g.getObjectByName(n);R.glide=['L','R'].map((d,i)=>[['track_',1],['armor_shin_',.8],['armor_calf_',.8],['armor_knee_',.4],['armor_thigh_',.15]].map(([n,k])=>({o:N(n+d),k:i?-k:k}))).flat().filter(g=>g.o).map(g=>({...g,x:g.o.position.x}))}}   // hk = 보통 기체(3.3칸)의 몇 배 키인가: 이름표·글자·카메라 높이에 곱함
