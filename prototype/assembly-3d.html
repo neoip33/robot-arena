@@ -2014,6 +2014,9 @@ function mace3(R,b,dt){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A']
   if(g.swing!=null)g.mcU=0;
   g.limp=(g.limp||0)+((s.jam>0||b.dead?1:0)-(g.limp||0))*Math.min(1,dt*5);
   const r=M.pose(k,{y:Math.max(1.4,Math.min(2.4,1.7*(tg.hk||1))),limp:g.limp>.02?g.limp:0});R.bd.g.rotation.x+=r.lean*.13;
+  /* 한손 유압 창: 찌르는 순간 실린더 옆 김 자리(steam_0·1)에서 압력 김이 옆으로 뿜고, 되돌아오는 동안 가늘게 샘 */
+  if(M.ram){if(r.hit)g.stT=.42;if(g.stT>0){g.stT-=dt;if(!g.stN)g.stN=['steam_0','steam_1'].map(n=>g.g.getObjectByName(n)).filter(Boolean);const u=Math.max(0,g.stT/.42),low=window.__b3&&window.__b3.Q==='낮음',c=M.parts.elbow.getWorldPosition(new T.Vector3()),e=M.parts.mace.getWorldPosition(new T.Vector3()).sub(c).normalize();
+   for(const o of g.stN){const p=o.getWorldPosition(new T.Vector3()),d=p.clone().sub(c);d.addScaledVector(e,-d.dot(e));if(d.lengthSq()<1e-4)d.set(0,1,0);d.normalize();for(let n=0;n<(low?1:u>.6?3:1);n++){const v=(3+Math.random()*4)*(.3+u);part3(P3S,{x:p.x,y:p.y,z:p.z,vx:d.x*v-e.x*v*.35,vy:d.y*v+.5,vz:d.z*v-e.z*v*.35,g:0,t:0,life:.28+Math.random()*.22,size:.24+.14*u,grow:2.2,col:[[1,1,1],[.86,.91,.94]],a:.85*(.35+.65*u)})}}}}
   if(r.boost>.05){const p=M.parts.elbow.getWorldPosition(new T.Vector3());for(let n=0;n<2;n++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*1.5,vy:1.5+Math.random()*2,vz:(Math.random()-.5)*1.5,g:0,t:0,life:.16,size:.34*r.boost,grow:-.8,col:COLS.fire});light3(p,0xff7a30,7*r.boost,.05)}})}
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */
 function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
