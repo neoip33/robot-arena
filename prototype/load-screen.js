@@ -3,7 +3,7 @@
    움직이는 줄은 CSS transform이라 계산이 바쁜 동안에도 계속 움직임
      const L = loadScreen(); L.show(); await L.to(0~1, '하는 일'); L.hide() */
 const CSS = `#s3load{position:fixed;inset:0;z-index:70;display:none;background:#0a1422 linear-gradient(rgba(95,224,208,.045) 1px,transparent 1px) 0 0/48px 48px;color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif}
-#s3load.on{display:block}#s3load.out{opacity:0;transition:opacity .35s ease-out}
+#s3load.on{display:block}html:has(#s3load.on) #uiHit{visibility:hidden}#s3load.out{opacity:0;transition:opacity .35s ease-out}
 #s3load .s3in{position:absolute;left:72px;right:72px;bottom:64px;max-width:760px}
 #s3load h2{margin:0 0 6px;font:400 30px/1.2 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:.02em}#s3load .s3st{margin:0;color:#9db4c2;min-height:1.6em}
 #s3load .s3bar{position:relative;height:4px;margin:14px 0 10px;background:#1a2d44;overflow:hidden}
