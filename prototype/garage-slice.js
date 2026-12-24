@@ -1,6 +1,7 @@
 /* 체험판(?slice=1) 격납고 조립 화면. 디자인 시안 v2(slice-ui/v2/조립화면.png, UI-SPEC 5장)를 옮긴 것.
    garage.js가 상태(팀·부품)와 3D 기체를 들고 있고, 여기는 격납고 배경·지시선·부품 카드·막대만 그린다.
    수치는 모두 전투 계산(SIM.C.weapons, SIM.loadOf)과 부품 데이터에서 읽는다(시안의 예시 숫자는 쓰지 않음) */
+import { keyHTML } from './win-key.js';
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
 import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf } from './ammo-info.js';
@@ -79,7 +80,7 @@ export function sliceGarage(X) {
   const rec = () => S.team[S.cur], titleOn = () => document.body.classList.contains('titleOn'), wide = () => innerWidth > 900 || !!(window.LAND && LAND());
   let sel = null, selTab = null;   // 고른 부품(아직 안 붙임)
   // 2탄: 집으면 자리가 빛나는 장착(garage-mount.js). 1탄은 예전 단추 방식 그대로
-  let aimA = null, lastT = 0; const MU = window.S2 ? mountUI({ ...X, RA: window.RA, UZ, placed: p => { sel = p.name; if (GD) GD.placed(p.part); }, aimed: a => { aimA = a; if (selTab) det(selTab); } }) : null;
+  let aimA = null, lastT = 0; const MU = window.S2 ? mountUI({ ...X, RA: window.RA, UZ, placed: p => { sel = p.name; if (GD) GD.placed(p.part); }, twoHand: () => GD && GD.twoHand(), aimed: a => { aimA = a; if (selTab) det(selTab); } }) : null;
   const kOf = (r, i) => MU ? slotOf(r, i) : i, koOf = (r, i) => MU ? SLOT[slotOf(r, i)] : SLOT_KO[i];
   if (MU) { document.body.classList.add('s2m'); const d = document.createElement('div'); d.id = 'gStats2'; $('gSideBox').appendChild(d); let w0 = wide(); addEventListener('resize', () => { if (wide() !== w0) { w0 = wide(); MU.drop(); hint(); X.renderAll(); } }); }
   function hint() { if (MU) $('gHint').innerHTML = window.LAND && LAND() ? '<b>왼쪽으로 끌어</b> 붙이기 · <b>위아래로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기' : wide() ? '<b>붙이기</b> 카드를 빛나는 자리로 끌기 · <b>떼기</b> 붙은 무기를 기체 밖으로 끌기' : '<b>위로 끌어</b> 붙이기 · <b>옆으로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기'; }
@@ -276,11 +277,12 @@ export const RESULT_CSS = `
 @media (prefers-reduced-motion:reduce){#b3end .rs .card{animation:none}}`;
 
 export const recHTML = c => `<div class="rsRec"><div><b>${Math.round(c.dealt)}</b>준 피해</div><div><b>${Math.round(c.taken)}</b>받은 피해</div>${c.aim ? `<div><b>${c.aim.n - c.aim.bounce} / ${c.aim.n}</b>조준 명중</div>` : `<div><b>${c.cnt} / ${Math.max(c.cnt, c.fore)}</b>카운터 성공</div>`}<div><b>${c.weak}</b>약점 적중</div></div>`;
+const S3 = () => !!window.S3;   // 3탄 결과 화면: 승패 요인 한 줄을 맨 위에, 단추는 크게(win-key.js KEY_CSS)
 export const whyHTML = t => t ? `<div class="why"><b>먹힌 설계</b>${t}</div>` : '';
-export const loseHTML = (sub, rec, cards) => `<div class="rs"><h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
+export const loseHTML = (sub, rec, cards, key) => `<div class="rs">${S3() ? keyHTML(key, false) : ''}<h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
 <div class="cards" style="--n:${cards.length || 1}">${cards.map((c, i) => `<button class="card" data-i="${i}" style="--i:${i}"><div class="no">진 이유 ${i + 1}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.title}</h4><p>${c.tip}</p><div class="ev">${c.ev}</div><div class="fx">${c.go}<span>${c.hint}</span></div></div></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
-<div class="row"><button class="go" data-a="retry">같은 판 다시<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 고치기<kbd>G</kbd></button></div></div>`;
-export const supplyHTML = (sub, why, cards) => `<div class="rs sup">${whyHTML(why)}<h3 class="win">보급</h3><div class="esub">${sub}</div>
+<div class="row"><button class="go" data-a="retry">${S3() ? '다시 싸우기' : '같은 판 다시'}<kbd>ENTER</kbd></button><button class="alt" data-a="garage">${S3() ? '격납고로' : '격납고에서 고치기'}<kbd>G</kbd></button></div></div>`;
+export const supplyHTML = (sub, why, cards) => `<div class="rs sup">${S3() ? keyHTML(why, true) : whyHTML(why)}<h3 class="win">보급</h3><div class="esub">${sub}</div>
 <div class="cards">${cards.map((c, i) => `<button class="card" data-b="${c.k}" style="--i:${i};--g:${c.col}"><div class="ty">${c.ty}${c.gr ? `<i class="${c.top ? 'on' : ''}">${c.gr}</i>` : ''}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.t}</h4><div class="op">${c.d}</div><div class="sts">${c.rows.map(([k, a, b]) => `<div class="st">${k}<b>${a} → <em>${b}</em></b></div>`).join('')}</div><div class="pk">고르기<kbd>${i + 1}</kbd></div></div></button>`).join('')}</div>
 <div class="esub" style="margin-top:16px">지금 우리 팀과 비교한 값이에요 · 보급은 다음 판에만 쓰여요</div>
-<div class="row"><button class="go" data-a="next">다음 상대 보기<kbd>ENTER</kbd></button><button class="alt" data-a="garage">격납고에서 손보기<kbd>G</kbd></button></div></div>`;
+<div class="row"><button class="go" data-a="next">다음 상대 보기<kbd>ENTER</kbd></button>${S3() ? '<button class="alt" data-a="refight">다시 싸우기</button>' : ''}<button class="alt" data-a="garage">${S3() ? '격납고로' : '격납고에서 손보기'}<kbd>G</kbd></button></div></div>`;
