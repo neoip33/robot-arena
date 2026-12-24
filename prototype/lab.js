@@ -11,6 +11,7 @@ const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
   ['4족 저격', LQ, SB, HL, SC],
   ['캐터필러 화력', LT, SB, HA, SC, SC, SM, SM],
   ['브레이커', LB, SB, HA, HB, SM],
+  ['캐터필러+모아이 무기 6', LT, TB, HA, SC, SC, SC, SM, SM, SM],
 ];
 
 /* ── 켜고 끄기·조절 막대 목록. 새 시스템은 LAB.addToggle / LAB.addSlider 한 줄로 더함(docs/LAB.md) ──
@@ -31,7 +32,10 @@ addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: t
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
 addToggle({ id: 'cuts', label: '등장 장면 보기', value: false });
 addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false });
-addToggle({ id: 'anchor', label: '앵커 록 → 사격 통제 → 강철 폭우', ready: () => false });
+/* 앵커 록: C.anchor.near(이 거리 안이면 안 박음)를 아주 크게 하면 꺼짐 */
+{ let kept = null;
+  addToggle({ id: 'anchor', label: '앵커 록(캐터필러)', ready: e => !!C(e).anchor, get: () => kept === null, set: (e, v) => { if (!v && kept === null) { kept = C(e).anchor.near; C(e).anchor.near = 1e9; } else if (v && kept !== null) { C(e).anchor.near = kept; kept = null; } } }); }
+addToggle({ id: 'hand', label: '사격 통제 직접 누르기', ready: e => !!(C(e).anchor && e.SIM.anchorHit), value: true });
 addToggle({ id: 'booster', label: '부스터 부품', ready: () => false });
 
 /* 하체별 대시 숫자(battle-sim.js C.boost.dodge · melee). group = 접어 두는 묶음 이름 */
@@ -49,6 +53,8 @@ for (const [f, label, unit, min, max, step] of [['stay', '붙어 있는 시간',
   addSlider({ id: 'melee_' + f, group: '근접 대시 · 공통', label, unit, min, max, step, ready: e => !!C(e).boost.melee, get: e => C(e).boost.melee[f], set: (e, v) => { C(e).boost.melee[f] = v; } });
 addSlider({ id: 'dashV', group: '거리 맞추기 대시(이족)', label: '속도', unit: 'm/s', min: 4, max: 40, step: 1, get: e => C(e).boost.dash.v, set: (e, v) => { C(e).boost.dash.v = v; } });
 addSlider({ id: 'dashT', group: '거리 맞추기 대시(이족)', label: '시간', unit: '초', min: .15, max: 1.2, step: .05, get: e => C(e).boost.dash.dur, set: (e, v) => { C(e).boost.dash.dur = v; }, note: e => `한 번에 ${(C(e).boost.dash.v * C(e).boost.dash.dur).toFixed(1)}m` });
+for (const [id, label, unit, min, max, step, at, f] of [['set', '지지대 박는 시간', '초', 0, 3, .1, a => a, 'set'], ['every', '타이밍 원 간격', '초', 1, 12, .5, a => a.ctl, 'every'], ['win', '완벽 판정 폭(앞뒤)', '초', .03, .4, .01, a => a.ctl, 'win'], ['sdur', '강철 폭우 시간', '초', 1, 8, .5, a => a.storm, 'dur'], ['srof', '강철 폭우 발사 속도', '배', 1, 6, .5, a => a.storm, 'rof']])
+  addSlider({ id: 'anchor_' + id, group: '앵커 록 · 강철 폭우', label, unit, min, max, step, ready: e => !!C(e).anchor, get: e => at(C(e).anchor)[f], set: (e, v) => { at(C(e).anchor)[f] = v; } });
 addSlider({ id: 'rushV', label: '근접 돌진 속도', unit: 'm/s', min: 5, max: 45, step: 1, get: e => C(e).v03.pat.rushV, set: (e, v) => { C(e).v03.pat.rushV = v; } });
 addSlider({ id: 'stop', label: '히트스톱', unit: '초', min: 0, max: .25, step: .01, ready: e => !!e.win.FEEL3, get: e => e.win.FEEL3.CFG.hitstop, set: (e, v) => { e.win.FEEL3.CFG.hitstop = v; } });
 { let base = null, k = 1;
@@ -80,6 +86,10 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:400px}body.land #lab.
 #labTag{position:absolute;left:18px;top:58px;color:#7f93a8;font-size:11px;text-shadow:0 1px 3px #000}
 #labMsg{position:absolute;left:50%;top:64px;transform:translateX(-50%);padding:5px 14px;border:1px solid #f2b134;border-radius:4px;background:rgba(10,20,34,.92);color:#f2b134;white-space:nowrap;display:none}
 #b3close{display:none!important}
+#lab #labRing{position:absolute;left:18px;top:45%;width:96px;height:96px;border-radius:50%;padding:0;pointer-events:auto;touch-action:none;border:2px solid #f2b134;color:#f2b134;font-weight:600}#lab #labRing[hidden]{display:none}
+#labRing i{position:absolute;inset:-2px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
+#labAnchor{position:absolute;left:18px;top:80px;color:#f2b134;font-weight:600;text-shadow:0 1px 3px #000}
+body.land #lab.open #labAnchor{top:112px}
 body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:400px}body.land #lab.open #labBar{left:calc((100% - 400px)/2)}body.land #labPan input[type=range]{height:44px}
 `;
 
@@ -87,15 +97,16 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, win: window };
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '' });
-  function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, weps: [0, 1, 2, 3].map(k => w[k] || '') }; }
+  function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def();
   const V = await import('./maps/seoul-real/seoul-real-variants.js');
 
   // 부품 조합 → 게임의 기체. 포탑형은 휘두르는 무기를 못 달아 브레이커로 바꿈(조립 화면과 같은 규칙)
+  const wepMax = r => SIM.wepSlots(BY[r.body].stats, BY[r.legs].stats);   // 무기 칸: 캐터필러+포탑형이면 6
   const rig = r => {
     const turret = (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing;
-    let w = r.weps.filter(n => BY[n]).map(n => turret && BY[n].family === '근접' && !BY[n].stats.미는힘 ? HB : n);
-    if (!w.some(n => !isSh(n))) w = [SM, ...w].slice(0, 4);
+    let w = r.weps.slice(0, wepMax(r)).filter(n => BY[n]).map(n => turret && BY[n].family === '근접' && !BY[n].stats.미는힘 ? HB : n);
+    if (!w.some(n => !isSh(n))) w = [SM, ...w].slice(0, wepMax(r));
     w.sort((a, b) => isSh(a) - isSh(b));
     return { legs: r.legs, body: r.body, head: r.head, weps: w.map(name => ({ name, ammo: '철갑탄' })) };
   };
@@ -134,7 +145,7 @@ export async function startLab(X) {
 
   // 사람이 누른 조작(탄 쏘기·지원·자폭·명령)을 적어 두어야 '다시 보기'가 같은 장면이 됨
   const SIM0 = {}; let replayCall = false;
-  for (const fn of ['aimShot', 'order', 'supportFire', 'selfDestruct', 'ult']) {
+  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult']) {
     SIM0[fn] = SIM[fn];
     SIM[fn] = (S, ...args) => { const live = RA.B3 && S === RA.B3.S; if (live && replay && !replayCall && args[0] !== 'B') return false; if (live && !replay && !replayCall && args[0] !== 'B') log.push({ n: stepN, fn, args }); return SIM0[fn](S, ...args); };
   }
@@ -143,6 +154,7 @@ export async function startLab(X) {
     map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', seed, simOpt: simOpt(), onStep,
     onStart: (S, b) => {
       place(S);
+      S.anchorUI = { A: on('hand') };
       if (cfg.mode === 'still') hold(S);
       stepN = 0;
       if (replay) {   // 다시 보기: 화면 없이 그 앞까지 계산만 돌린 뒤 천천히 보여 줌
@@ -178,7 +190,7 @@ export async function startLab(X) {
   // ── 화면 ──
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const ui = document.createElement('div'); ui.id = 'lab';
-  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><div id="labMsg"></div><div id="labTag"></div>`;
+  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div>`;
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s);
   $('#labTag').textContent = buildTag().replace(/^3탄/, '시험장');
@@ -201,7 +213,7 @@ export async function startLab(X) {
     const r = cfg[key], q = rig(r), l = SIM.loadOf(buildOf(q));
     return `<h3>${title}</h3><div class="row">${PRESETS.map((p, i) => `<button data-pre="${key}:${i}">${p[0]}</button>`).join('')}</div>`
       + [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈']].map(([k, n]) => `<label>${n}<select data-part="${key}:${k}">${opts(parts(k), r[k])}</select></label>`).join('')
-      + [0, 1, 2, 3].map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon'), r.weps[i], '없음')}</select></label>`).join('')
+      + Array.from({ length: wepMax(r) }, (_, i) => i).map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon'), r.weps[i], '없음')}</select></label>`).join('')
       + `<p>무게 ${Math.round(l.tot)} / 적재 ${l.load}${l.over > 0 ? ` · 과적 속도 -${Math.round(l.spdCut * 100)}%` : ''}</p>`;
   }
   const num = (s, v) => +v.toFixed(s.step < 1 ? 2 : 0);
@@ -246,17 +258,29 @@ export async function startLab(X) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = fromPreset(+i); restart(); }
     else if (d.imm !== undefined) { cfg.immortal = !cfg.immortal; restart(); }
-    else if (d.tg) { const t = TOGGLES.find(x => x.id === d.tg), v = !(t.get ? t.get(env) : t.value); if (t.set) t.set(env, v); else t.value = v; if (t.again) restart(); else render(); }
+    else if (d.tg) { const t = TOGGLES.find(x => x.id === d.tg), v = !(t.get ? t.get(env) : t.value); if (t.set) t.set(env, v); else t.value = v; if (t.id === 'hand' && RA.B3) RA.B3.S.anchorUI = { A: v }; if (t.again) restart(); else render(); }
     else if (d.copy !== undefined) { const s = text(), box = pan.querySelector('[data-text]'); const show = () => { box.hidden = false; box.value = s; box.focus(); box.select(); msg('아래 글을 길게 눌러 복사해 주세요', 4); };
       if (navigator.clipboard) navigator.clipboard.writeText(s).then(() => msg('복사했어요. 채팅에 붙여 넣으면 돼요', 3), show); else show(); }
     else if (d.reset !== undefined) location.reload();
   });
+  // 앵커 록 상태 글과 사격 통제 단추(전투 화면에 아직 연출이 없어 시험장이 보여 줌)
+  const ring = $('#labRing'), note = $('#labAnchor'), GRADE = { perfect: '완벽! 강철 폭우', good: '좋음 · 명중 상승', miss: '빗나감' };
+  ring.onpointerdown = e => { e.preventDefault(); if (!RA.B3 || replay || paused) return; const g = SIM.anchorHit(RA.B3.S, 'A'); if (g) msg(GRADE[g], 1.5); };
+  const watch = () => {
+    const S = RA.B3 && RA.B3.S, A = S && !S.over && S.A, an = A && A.anchor, r = an && an.ring;
+    ring.hidden = !(r && S.anchorUI && S.anchorUI.A && !replay);
+    if (!ring.hidden) ring.firstChild.style.transform = `scale(${1 + Math.max(0, r.act - S.time) / SIM.C.anchor.ctl.lead})`;
+    const say = (bot, name) => bot && bot.anchor ? `${name}: ${bot.storm > 0 ? '강철 폭우!' : { set: '지지대 박는 중', on: '앵커 록', off: '지지대 푸는 중' }[bot.anchor.ph]}` : '';
+    const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대')].filter(Boolean).join(' · ') : '';
+    if (note.textContent !== t) note.textContent = t;
+    requestAnimationFrame(watch);
+  };
   // 등장 장면을 끄면 바로 넘김
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
   window.LAB = { addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   SIM.C.maxT = 900;   // 시험장은 90초 시간 끝이 없음
-  skip();
+  skip(); watch();
   await restart();
   defaults = {}; for (const s of SLIDERS) if (!s.ready || s.ready(env)) defaults[s.id] = num(s, s.get(env));
   marks(); window.LAB.ready = true;
