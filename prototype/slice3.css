@@ -28,8 +28,10 @@ html.s3 body.land.slice #gEq{flex-wrap:wrap;overflow:visible}
 html.s3 #gTitle .sub2 button:disabled{opacity:1;color:#8296a9;border-color:#22384f}
 /* 폰 가로 등장 장면: 정비감독 대사(56~112px)와 레이더 판이 겹치지 않게 아래로 */
 @media (max-height:500px) and (orientation:landscape){html.s3 #spot3{top:122px}}
-html.s3 body.land.slice #gEq{max-height:108px;overflow-y:auto}
+/* 셋째 칩이 반쯤 걸쳐 보여 "더 있음"을 알림 */
+html.s3 body.land.slice #gEq{max-height:132px;overflow-y:auto}
 /* 3탄은 인물 대사가 없어 대사 단추도 숨김 */
 html.s3 body #b3d #b3bark{display:none!important}
 /* 터치 기기의 전투 단추는 40px 이상 */
-@media (pointer:coarse){html.s3 body #b3d.slice .top button{min-height:40px;min-width:40px}}
+/* 폰 가로는 화면이 약 0.83배로 줄어 48px이어야 실제 40px */
+@media (pointer:coarse){html.s3 body #b3d.slice .top button{min-height:48px;min-width:48px}}
