@@ -159,3 +159,36 @@ def shield_wall(P):
         for s_,y in((-.55,1.15),(-.20,1.05),(-.45,-.18)):
             a=V(.10,.12 if y>0 else -.02,.16); b=L(s_,y,.56); m=a+(b-a)*.55; d=unit(b-a)
             P.cyl(a,m,.050,'dark'); P.cyl(m,b,.030,'steel'); P.ring(m,-.02,.056,.036,'brass',axis=d); P.disc(b-d*.03,d,.068,.045,'metal')
+
+# 유압 브레이커: 회색 쇠 위에 남색 덧판 + 호박색 테 + 청록 빛 선 (tools/models/breaker/breaker_std.py 좌표)
+@fpart('weapon-breaker')
+def breaker_plates(P):
+    import pl
+    K=.86; ZC,UL,UA,A0=.52,.60,-122,-10
+    S0=V(0,0,ZC); DU=V(math.cos(math.radians(UA)),math.sin(math.radians(UA)),0); SD=V(DU[1],-DU[0],0); SD=SD if SD[0]<0 else -SD; E0=S0+DU*UL
+    def side(q,z,n,o,u,v,line=None,gold=True):
+        n=V(n); c2=np.mean(np.array(q,float),0); c=V(o)+V(u)*c2[0]+V(v)*c2[1]+n*z
+        B=basis(n,v); uu,vv=V(u),V(v)
+        qq=[[(uu*(x-c2[0])+vv*(y-c2[1]))@B[0],(uu*(x-c2[0])+vv*(y-c2[1]))@B[1]] for x,y in q]
+        pl.tile(P,c,n,v,qq,.040,bolt=.012,gold=gold,mat='paint',m2='paint2',slot_=True)
+    with P.at(S(K,K,K)):
+        with P.on('fix_sled',(.6,0,.3)):
+            with P.at(T(*E0),R(Z,A0)):
+                for s_ in(1,-1):
+                    side([[.48,-.19],[.55,-.24],[.93,-.24],[1.01,-.17],[1.01,.07],[.94,.14],[.55,.14],[.48,.08]],.238,(0,0,s_),(0,0,0),X,Y)
+                    glow(P,(.74,-.045,s_*.304),V(s_,0,0),Y,V(0,0,s_),.30,.026)
+                P.ring((.715,0,0),.300,.108,.030,'amber',axis=Y,r0=.09); glow(P,(.715,.215,.118),X,Y,Z,.14,.022)
+        d,sd=DU,SD; a=S0+d*.225; L=UL-.34
+        with P.on('fix_upper',a+d*.1):
+            for s_ in(1,-1):
+                n=V(0,0,s_)
+                side([[-.07,-.19],[L+.03,-.16],[L+.03,.09],[.22,.17],[-.07,.17]],.200,n,a,d,sd)
+                c=a+d*.10-sd*.02+n*.268; glow(P,c,d,np.cross(n,d),n,.17,.024)
+        with P.on('fix_upper',a+d*.1):   # 어깨 바깥 육각 덮개와 앞 덩어리 옆판
+            n=Z
+            hexq=[[.205*math.cos(math.radians(60*i)),.205*math.sin(math.radians(60*i))] for i in range(6)]
+            side(hexq,.232,n,S0,X,Y)
+            glow(P,S0+V(0,0,.300),X,Y,Z,.15,.026)
+        with P.on('fix_sled',(.6,0,.3)):
+            with P.at(T(*E0),R(Z,A0)):
+                for s_ in(1,-1): side([[1.045,-.145],[1.20,-.135],[1.20,.175],[1.09,.205],[1.045,.17]],.222,(0,0,s_),(0,0,0),X,Y)
