@@ -562,6 +562,7 @@ async function aimFlow(page, errs, tag) {
   const W = page.viewportSize().width, H = page.viewportSize().height;
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('약점 타격: 첫 화면이 준비되지 않음'); return; }
+  await page.evaluate(() => { if (window.RA && RA.SIM && RA.SIM.C.sensor) RA.SIM.C.sensor.mode = 'timer'; }).catch(() => {});   // 이 검사는 슬로우·원 누르기 화면만 봄. 서로 찾는 시간(센서 포착, TRIAL-v0 41장)은 계산 검사가 잼
   await page.click('#gStart').catch(() => {}); await page.click('#gGo');
   if (!(await page.locator('#b3d.open').waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false))) { errs.push('약점 타격: 전투가 열리지 않음'); return; }
   await page.evaluate(() => document.querySelector('[data-q3="낮음"]').click());

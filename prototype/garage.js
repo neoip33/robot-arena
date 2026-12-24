@@ -134,7 +134,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       // 방패: 맞는 면적의 일부(맞는면적_몫)를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, bodyType: B.bodyType, bodyArea, ...SHB, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄', slot: slotNo(r, w) })), ammo: r.weps[0].ammo || '철갑탄',
       extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
-      headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m, aps: H.stats.능동방어 ? 1 : 0,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
+      headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m, aps: H.stats.능동방어 ? 1 : 0, sensePen: H.stats.가림뚫기, rangeMul: H.stats.사거리_배율,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
