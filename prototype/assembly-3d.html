@@ -658,7 +658,7 @@ function showStats(){const q=loadInfo();LOAD_R=q.r;
  document.getElementById('stats').innerHTML=
  `<div class="st">속도<em>${q.L.spd}${q.spd?` (-${q.spd}%)`:''}</em></div>`+
  `<div class="st${q.r?' warn':''}">하중<em>${q.tot} / ${q.L.load}</em><div class="bar"><i class="${q.r?'over':''}" style="width:${Math.min(100,q.tot/q.L.load*100)}%"></i></div></div>`+
- `<div class="st${q.r?' warn':''}">${q.r?`과적: 약점 노출 ×${q.expo.toFixed(2)}, 자체 파손 초당 ${q.self.toFixed(1)}%`:'과적 없음'}</div>`;
+ `<div class="st${q.r?' warn':''}">${q.r?`과적: 약점 노출 ×${q.expo.toFixed(2)}, ${q.self>0?`자체 파손 초당 ${q.self.toFixed(1)}%`:'하체 닳지 않음'}`:'과적 없음'}</div>`;
  const left=q.L.load-q.tot;
  document.getElementById('rec').innerHTML=q.r?`<b>추천</b> 적재량을 ${q.over} 넘었어요. 이대로도 출전할 수 있지만, 약점이 더 잘 드러나고 움직일 때 다리가 스스로 상해요. ${legKey==='이족'?'캐터필러로 바꾸거나 ':''}짐을 줄이는 걸 추천해요.`
   :left<10?`<b>추천</b> 여유가 ${left}뿐이에요. 무거운 무기를 달면 과적이 돼요.`:`<b>추천</b> 균형이 좋아요. 적재 여유 ${left}.`;

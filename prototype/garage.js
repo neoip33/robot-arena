@@ -104,7 +104,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name), ...(lookOf(r) ? [r.look.legs, r.look.body, r.look.head, ...r.look.weps] : [])] : [];   // look = 보스 전용 겉모습(수치는 원래 부품)
 
   // ── 부품 수치 → 전투 계산 단위 ──
-  const isSh = n => !!BY[n] && BY[n].family === '방패', gunsOf = r => r.weps.filter(w => !isSh(w.name)), shLast = r => { r.weps.sort((a, b) => isSh(a.name) - isSh(b.name)); };   // 방패는 무기 자리를 하나 쓰지만 쏘지 않으므로 목록 맨 뒤에 둠(무기 번호와 전투 계산의 총 번호를 맞춤)
+  const isSh = n => !!BY[n] && BY[n].family === '방패', shMax = r => r && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).arm ? 2 : 1,   // 방패 개수: 팔 달린 인간형은 팔마다 하나씩 두 개(윤호 2026-12-24), 나머지 하나
+    gunsOf = r => r.weps.filter(w => !isSh(w.name)), shLast = r => { r.weps.sort((a, b) => isSh(a.name) - isSh(b.name)); };   // 방패는 무기 자리를 하나 쓰지만 쏘지 않으므로 목록 맨 뒤에 둠(무기 번호와 전투 계산의 총 번호를 맞춤)
   const qOf = (r, i) => r.weps[i] && isSh(r.weps[i].name) ? 4 : i ? 4 + i : 2;   // 무기 번호 → 부위 번호(assembly-3d.html DSLOT)
   const TPL = { 소구경: '말벌', 대구경: '대포', 근접: '검', 화학: '부식포' };
   for (const p of [...P3.list, ...(P3.boss || [])]) if (p.part === 'weapon' && p.family !== '방패') {
@@ -129,10 +130,10 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const slotNo = (r, w) => w.slot ?? r.weps.indexOf(w);   // 0 오른팔 1 왼팔 2 등 오른쪽 3 등 왼쪽
   function buildOf(r) {
     const boss = lookOf(r); if (boss) r = { ...r, legs: boss.legs, body: boss.body, head: boss.head, weps: boss.weps.map(n => ({ name: n, ammo: '철갑탄' })) };   // 보스는 수치도 보스 부품(boss.json, docs/TRIAL-WIDE.md 6장)
-    const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type], sh = r.weps.find(w => isSh(w.name)), ss = sh && BY[sh.name].stats, bodyArea = B.stats.앞면적 && B.bodyType ? B.stats.앞면적 / AREA0 : 1, cov = sh ? ss.맞는면적_몫 / bodyArea : 0;   // 같은 방패라도 덩치가 크면 덮는 몫이 작아짐
+    const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = SIM.C.legs[L.type], shs = r.weps.filter(w => isSh(w.name)), sh = shs[0], bodyArea = B.stats.앞면적 && B.bodyType ? B.stats.앞면적 / AREA0 : 1, SHB = SIM.shieldBuild(shs.map(w => BY[w.name].stats), bodyArea, shs.map(w => slotNo(r, w))), cov = sh ? 1 - Math.pow(1 - Math.min(1, SHB.shieldCov), shs.length) : 0;   // 같은 방패라도 덩치가 크면 덮는 몫이 작아짐
       // 방패: 맞는 면적의 일부(맞는면적_몫)를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
-    return { legs: L.type, body: B.type, weapon: r.weps[0].name, bodyType: B.bodyType, bodyArea, shieldSlot: sh ? slotNo(r, sh) : undefined, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄', slot: slotNo(r, w) })), ammo: r.weps[0].ammo || '철갑탄',
-      shield: sh ? 'free' : null, shields: sh ? ss.sim_shields : 0, extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
+    return { legs: L.type, body: B.type, weapon: r.weps[0].name, bodyType: B.bodyType, bodyArea, ...SHB, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄', slot: slotNo(r, w) })), ammo: r.weps[0].ammo || '철갑탄',
+      extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
       headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
       bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm },
@@ -707,7 +708,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔어요'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + e.message; } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, shMax, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   if (PREP3 && document.body.classList.contains('titleOn')) {   // 3탄 제목: 파일만 받아 두고, 화면에 그리는 일은 시작을 누른 뒤에
