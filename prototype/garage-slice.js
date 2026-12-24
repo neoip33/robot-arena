@@ -142,7 +142,7 @@ export function sliceGarage(X) {
   function put(r, p, at) {   // at: 바꿀 무기 번호(없으면 빈 자리에 추가, 자리가 없으면 첫 무기와 교체). 돌려주는 값 = 손맛 연출
     if (p.part !== 'weapon') { r[p.part] = p.name; return { kind: p.part }; }
     const sh = X.isSh(p.name), N = { name: p.name, ammo: '철갑탄' };
-    if (sh) { const n = r.weps.filter(w => X.isSh(w.name)).length, o = r.weps.findIndex(w => X.isSh(w.name)); if (o >= 0 && n >= (X.shMax ? X.shMax(r) : 1)) return { kind: 'w', i: o };   // 방패 개수 한도(인간형 둘) if (at != null && X.gunsOf(r).length < 2) at = null; }   // 방패는 하나, 쏠 무기는 하나 남김
+    if (sh) { const n = r.weps.filter(w => X.isSh(w.name)).length, o = r.weps.findIndex(w => X.isSh(w.name)); if (o >= 0 && n >= (X.shMax ? X.shMax(r) : 1)) return { kind: 'w', i: o }; if (at != null && X.gunsOf(r).length < 2) at = null; }   // 방패 개수 한도(인간형 둘), 쏠 무기는 하나 남김
     if (at == null && r.weps.length < 4) r.weps.push(N); else r.weps[at || 0] = N;
     X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N) };
   }
