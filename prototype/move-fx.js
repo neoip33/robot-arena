@@ -62,7 +62,7 @@ function landFx(R,m,d){const p=R.mirror.position,L=CFG.land;m.land=0;
 /* 모든 하체 공통: 출발 터짐, 지나간 자리 빛 띠, 멈출 때 미끄러짐. 이족의 자세는 biped()가 따로 */
 /* 이족 하체의 노즐 6개: 뿜는 방향은 파일 좌표(앞, 위, -옆). L은 옆 부호가 반대 */
 const NOZ=[['hip_L',-.70,-.55,.45],['hip_R',-.70,-.55,-.45],['calf_L',-.81,-.50,.30],['calf_R',-.81,-.50,-.30],['calf2_L',-.24,-.52,.82],['calf2_R',-.24,-.52,-.82]];
-function nozzles(R){if(R.nzOf!==R.legJ){R.nzOf=R.legJ;R.nz=NOZ.map(n=>{const o=R.root.getObjectByName('thrust_'+n[0]);return o&&{o,v:V(n[1],n[2],n[3]).normalize()}}).filter(Boolean)}return R.nz}
+function nozzles(R){if(!R.nz||R.nzOf!==R.legJ){R.nzOf=R.legJ;R.nz=NOZ.map(n=>{const o=R.root.getObjectByName('thrust_'+n[0]);return o&&{o,v:V(n[1],n[2],n[3]).normalize()}}).filter(Boolean)}return R.nz}
 function jets(R,d,z,bl){const C=CFG.nozzle,nz=nozzles(R);for(const n of nz){const e=n.v.clone().transformDirection(n.o.matrixWorld),a=Math.max(0,-(e.x*d.x+e.z*d.z)),p=n.o.getWorldPosition(V(0,0,0));
   e.addScaledVector(d,-.5).normalize();flame(p,e,C.len*(.45+C.aim*a)*z*bl,C.r*(.7+.6*a)*z)}
  return nz.length>0}
@@ -140,6 +140,7 @@ window.MOVE3={CFG,
   else if(k==='캐터필러')track(R,B,m,dt,lean);
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
   if(!(k==='이족'&&(B.drag||B.hp.legs<=0))&&!B.dead)rush(R,B,m,dt,lean);
+  window.SHFX&&SHFX.pose(R,B,dt);
   if(window.RUSH3&&(B.boom||R.ru))RUSH3.pose(R,B,w,dt,lean);   // 자폭 돌진 자세·붉은 점멸(rush-fx.js)
   if(window.BOSS3&&(R.br||BOSS3.busy(w)))BOSS3.pose(R,B,w,dt,lean);   // 마지막 기체의 방어 태세·엇박자·회피 자세(boss-read.js)
   R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;window.ROOF3&&ROOF3.tilt(R,B);if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
@@ -166,7 +167,7 @@ window.MOVE3={CFG,
   if(pen){window.FEEL3&&FEEL3.shards&&FEEL3.shards(p,d,C.shards);R.reel=1}else R.reel=Math.max(R.reel||0,.5);
   R.kb&&R.kb.addScaledVector(d,C.push*k);
   if(pen&&window.RING3&&!RING3.state()&&b.t-(F.saidT??-9)>C.cool){F.saidT=b.t;RING3.say(f.ram?'밀어냈다!':f.mace?'철퇴 직격!':'근접 직격!',(e.dmg?'피해 '+Math.round(e.dmg)+' · ':'')+'휘청임',' brk')}},
- tick(b,dt){if(!ready(b))return;window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
+ tick(b,dt){if(!ready(b))return;window.SHFX&&SHFX.tick(b);window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
    else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
   up(F.ln,n)},
