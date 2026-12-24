@@ -130,6 +130,9 @@ const C = {
   // 보이는 거리 = 탐지 거리 × (1 − 가림 + 모듈의 가림뚫기)(0~1). 가림 = 사선의 건물 occ.wall(낮은 엄폐물은 occ.low) + 먼지·연기 occ.dust + 날씨 occ[S.weather]. 보이는 거리 안에 식별 시간(same/up/down)만큼 있으면 포착,
   // 놓친 채 lose초 지나면 다시 미탐지(lost, 마지막 본 자리만 앎). 출발은 서로 건물에 가려진 자리 spawn m. 쏘면 섬광으로, 맞으면 바로 드러남(그대로). 관제 모듈이 마비되면 가림뚫기 0
   sensor: { mode: 'sensor', occ: { wall: 1, low: .45, dust: .5, rain: .15, night: .25, fog: .4 }, pen: .3, stunDet: .5, lose: 2, spawn: [70, 120], search: 18, dust: { cover: [9, 7], blast: [.6, 3] } },
+  // 무너진 건물 = 잔해(윤호 2026-12-24 "건물이 무너져 길이 막히고, 그 막힌 길은 4족에게 유리해지고"): 키 minTall m 이상 건물이 무너지면 자리(spread배 넓게 흩어짐)에 잔해가 남음. 잔해는 안 부서지고 낮은 엄폐(맞을 확률 block, 센서 가림 occ.low),
+  // 위를 지나갈 때 하체별 속도 move(4족은 다리로 디디고 넘음, 이족은 발 디딜 곳을 고르며 느려짐, 캐터필러는 궤도가 걸려 크게 느려짐). 옥상·공중에서는 잔해 위로 쏨
+  rubble: { on: 1, minTall: 4, spread: 1.25, block: .6, move: { 이족: .55, '4족': 1, 캐터필러: .35 } },
   spot: { same: [1.5, 2], up: [.5, 1], down: [2, 3], g2: 120, g3: 180, first: { acc: .1, pen: 1.1 }, wary: .6, cruise: 1.9, near: 1.1, spawn: [55, 85], margin: 8, clear: 5 },   // 윤호 2026-12-23 12시 지시문(넓은 전장만): 식별 등급(build.senseGrade, 없으면 탐지 거리 g2·g3로 1~3) 차이로 먼저 알아봄. 동급 same초, 우위 up초·열세 down초(상대가 쏘거나 내가 맞으면 바로). 알아보기 전엔 안 쏘고 wary배 느린 경계 이동, 알아본 뒤 첫 교전 거리(pref×near)까지 cruise배 순항. 먼저 알아본 쪽 첫 발 명중 +first.acc·관통 ×first.pen. 출발 자리는 라운드마다 무작위, 두 기체 거리 spawn m
   loot: { min: .05, parts: ['legs', 'head', 'weapon', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6', 'shield'] },   // 노획(주소 loot=1, 윤호 2026-12-23 "1번"): 부순 적 기체에서 바디 말고 내구가 남은 부위를 하나 골라 내 기체 같은 부위에 붙임(남은 내구 그대로). 부품 갈아 끼우기는 화면(garage) 몫
   support: { acc: .55, volley: 3, delay: 1.2, gap: .15, hit: { body: .5, legs: .3, head: .2 }, ai: { t: 15, body: .6 } },   // 지원 사격(윤호 "4번", 12-23 16:07 "못 쓰는 호기를 지원포격으로"): 싸울 수 없게 된 내 기체(누가 쏠지는 화면·측정이 opt.support로 넘김)가 라운드마다 한 번, 원거리 무기 한 번 분량을 전장 밖에서 쏨. 명중 = 무기 명중 × acc, delay초 뒤부터 gap초 간격으로 닿음. AI는 ai.t초가 지나거나 상대 바디가 ai.body 아래면 씀. volley 3 = 라운드당 피해 약 22(윤호 12-23 "가" 안, 1이면 8로 연출뿐)
@@ -235,14 +238,21 @@ function spotNow(S, a, b, aw, by) { if (a.spot !== false || a.dead) return; a.sp
   a.spotAt = S.time; a.spotFirst = first === true; a.cruise = true; S.events.push({ t: S.time, type: 'spot', who: aw, foe: aw === 'A' ? 'B' : 'A', first, by, lead: +((first ? Math.max(S.time, b.spotT) - S.time : (b.spotAt ?? S.time) - S.time)).toFixed(2) }); }   // 처음 알아본 순간(개발 2팀 이름). first true=선제·false=나중·null=동시, by radar|flash|hit, lead=상대보다 몇 초 빨랐나(음수=늦음)
 function canSee(S, a, b) {   // 센서 포착: 탐지 거리 × (1 − 가림 + 가림뚫기)
   const K = C.sensor, sn = senseOf(a), stun = a.t.head > 0, pen = stun ? 0 : a.b.sensePen ?? K.pen, d = dist(a, b); let O = 0;
-  const c = coverBetween(S, a, b); if (c) O += coverBlock(c) >= 1 ? K.occ.wall : K.occ.low;
+  const c = coverBetween(S, a, b); if (c) O += coverBlock(c) >= 1 ? K.occ.wall : K.occ.low; else if (rubbleBetween(S, a, b)) O += K.occ.low;
   if (S.dust) for (const u of S.dust) { if (S.time > u.until) continue; const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((u.x - a.x) * dx + (u.y - a.y) * dy) / L2)); if (Math.hypot(a.x + dx * t - u.x, a.y + dy * t - u.y) < u.r) { O += K.occ.dust; break; } }
   if (S.weather && K.occ[S.weather]) O += K.occ[S.weather];
   return d <= sn.det * (stun ? K.stunDet : 1) * Math.max(0, Math.min(1, 1 - O + pen)); }
 function ghostOf(S, a, b) {   // 못 본 상대 대신 쫓을 자리. 계산 함수에 넘길 때 다른 값은 진짜 상대 것(읽기만), 자리만 바꿈
   let p = a.last; if (!p || Math.hypot(p.x - a.x, p.y - a.y) < 6) { if (a.last) a.last = null; if (!a.search || Math.hypot(a.search.x - a.x, a.search.y - a.y) < 8) { const K = C.sensor.search; a.search = { x: C.arena / 2 + (S.R() * 2 - 1) * K * 2, y: C.depth / 2 + (S.R() * 2 - 1) * K }; } p = a.search; }
   const g = Object.create(b); g.x = p.x; g.y = p.y; g.vx = 0; g.vy = 0; return g; }
-function coverDust(S, c) { const D = C.sensor.dust.cover; addDust(S, c.x, c.y, Math.max(D[0], (c.w || c.r * 2) * .6), D[1]); }   // 무너진 건물·엄폐물 자리에 먼지
+function coverDust(S, c) { const D = C.sensor.dust.cover; addDust(S, c.x, c.y, Math.max(D[0], (c.w || c.r * 2) * .6), D[1]);
+  coverRubble(S, c); }
+function coverRubble(S, c) { const K = C.rubble; if (K.on && c.w && (c.block == null || c.block >= 1) && (c.tall || 3) >= K.minTall && !(S.rubble && S.rubble.includes(c))) { c.rubble = { w: c.w * K.spread, d: c.d * K.spread }; (S.rubble || (S.rubble = [])).push(c); S.events.push({ t: S.time, type: 'rubble', id: c.id, x: c.x, y: c.y, w: +c.rubble.w.toFixed(1), d: +c.rubble.d.toFixed(1) }); } }   // 큰 건물은 잔해로 남음
+function rubbleAt(S, x, y) { if (S.rubble) for (const c of S.rubble) if (Math.abs(x - c.x) < c.rubble.w / 2 && Math.abs(y - c.y) < c.rubble.d / 2) return c; return null; }
+function rubbleBetween(S, a, b) {   // 사선이 잔해 위를 낮게 지나면 그 잔해(옥상·공중이면 위로 넘어감)
+  if (!S.rubble || a.elev > 0 || b.elev > 0) return null; const dx = b.x - a.x, dy = b.y - a.y;
+  for (const c of S.rubble) { const st = slab(a.x, dx, c.x - c.rubble.w / 2, c.x + c.rubble.w / 2, .15, .92); if (st === null) continue; if (slab(a.y, dy, c.y - c.rubble.d / 2, c.y + c.rubble.d / 2, st[0], st[1]) !== null && !rubbleAt(S, a.x, a.y) && !rubbleAt(S, b.x, b.y)) return c; }   // 잔해 속에 선 쪽은 잔해 너머로 쏘고 맞음(가림 아님)
+  return null; }   // 무너진 건물·엄폐물 자리에 먼지
 function addDust(S, x, y, r, dur) { (S.dust || (S.dust = [])).push({ x, y, r, until: S.time + dur }); if (S.dust.length > 24) S.dust = S.dust.filter(u => S.time <= u.until); S.events.push({ t: S.time, type: 'dust', x: +x.toFixed(1), y: +y.toFixed(1), r: +r.toFixed(1), dur }); }
 function senseOf(a) { const k = (a.hp.head <= 0 ? C.headDead.sense : 1) * (onRoof(a) ? C.roof.see : 1); return { det: (a.b.detect || C.sense.detect) * k, fall: (a.b.accFall || C.accFall) * k }; }   // 관제 모듈 형태별 탐지 거리·먼 거리 명중 감소 거리
 function headMul(bot, k) { return (bot.hp.head <= 0 ? C.headDead[k] : 1) * (bot.t.head > 0 ? C.headStun[k] : 1); }
@@ -568,7 +578,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
     S.events.push({ t: S.time, type: 'aps', who: bw, foe: aw, kind: w.kind, ok: ok ? 1 : 0, at: +(S.time + travel * k).toFixed(3), x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, left: b.aps.n, ammo: b.aps.left });
     if (ok) { ev.res = 'intercept'; ev.arrive = S.time + travel * k; return; } }
   let passMul = 1;
-  if (ranged) { const c = coverBetween(S, a, b); const CR = S.rule === 'city' ? CITY_RULE[w.kind] || { b: 1, p: 0 } : null;
+  if (ranged) { const c0 = coverBetween(S, a, b), rb = !c0 && rubbleBetween(S, a, b); if (rb && R() < C.rubble.block) { ev.res = 'cover'; ev.cover = rb.id; ev.rubble = 1; ev.dmg = ev.coverDmg = 0; return; }   // 잔해가 대신 맞음(안 부서짐)
+    const c = c0; const CR = S.rule === 'city' ? CITY_RULE[w.kind] || { b: 1, p: 0 } : null;
     const blk = c ? coverBlock(c) : 1;
     if (c && (!CR || ((blk >= 1 || R() < blk) && !(CR.over && R() < CR.over)))) {   // 엄폐물이 대신 맞음(도시: 낮은 엄폐물은 일부만 가리고, 미사일은 절반이 위로 넘어감)
     const cd = w.dmg * (CR ? CR.b : w.kind === '대구경' ? 2 : w.kind === '화학' ? 1.5 : 1) * (a.storm > 0 ? C.anchor.storm.cover : 1); c.hp = Math.max(0, c.hp - cd); ev.cover = c.id; ev.coverDmg = cd;
@@ -753,7 +764,8 @@ function stepBot(S, a, b, aw, bw, dt) {
     return; }
   if (a.ultCharge > 0) { a.ultCharge -= dt; a.vx = a.vy = 0; a.moving = false; a.hT = turnTo(a.hT, angTo(a, b), Math.PI * dt); if (a.ultCharge <= 0) ultHit(S, aw); return; }   // 조준 포격: 1.5초 동안 서서 조준
   const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? C.move.bipedDrag : C.v03.legBroken) : 1, stop = a.t.leg > 0 ? 0 : 1;   // 이족 완파 = 다리를 끌며 느리게(윤호 2026-12-22 결정, 예전 0)
-  const bm = (a.T && a.T.move) || C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1) * (pk === 'gap' || pk === 'mag' ? C.move.patSlow : 1) * (a.t.recoil > 0 ? C.recoilSlow : 1) * (a.spot === false ? C.spot.wary : a.cruise ? C.spot.cruise : a.roof && a.roof.ph === 'go' ? C.roof.sprint : 1);
+  const rbm = S.rubble && !offGround(a) && !(a.elev > 0) && rubbleAt(S, a.x, a.y) ? C.rubble.move[a.b.legs] ?? 1 : 1; a.inRubble = rbm < 1;   // 잔해 위
+  const bm = (a.T && a.T.move) || C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * rbm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1) * (pk === 'gap' || pk === 'mag' ? C.move.patSlow : 1) * (a.t.recoil > 0 ? C.recoilSlow : 1) * (a.spot === false ? C.spot.wary : a.cruise ? C.spot.cruise : a.roof && a.roof.ph === 'go' ? C.roof.sprint : 1);
   const toE = angTo(a, b), away = toE + Math.PI;
   // 어디로 갈지(목표 지점) 고르기
   let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
@@ -935,6 +947,7 @@ function stepBot(S, a, b, aw, bw, dt) {
 function step(S) {
   if (S.over) return;
   if (!S.time) { armReady(S.A); armReady(S.B); }
+  if (!S.time && C.rubble.on && S.covers) for (const c of S.covers) if (c.hp <= 0 && c.max !== 0) coverRubble(S, c);   // 앞 라운드에 무너진 건물(화면이 hp를 이어 줌)은 잔해로 시작
   const dt = C.dt; S.time += dt;
   S.hurtAcc = (S.hurtAcc || 0) * Math.exp(-dt / C.move.stall);   // 최근 약 stall초 동안 받은 피해 합(양쪽)
   while (S.supQ.length && S.supQ[0].arrive <= S.time + 1e-9) { const q = S.supQ.shift(), tg = S[q.foe]; if (!tg.dead && q.res !== 'miss' && q.dmg > 0) damagePart(S, tg, q.part, q.dmg, q.foe, 1, 0); }
