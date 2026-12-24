@@ -31,3 +31,5 @@ html.s3 #gTitle .sub2 button:disabled{opacity:1;color:#8296a9;border-color:#2238
 html.s3 body.land.slice #gEq{max-height:108px;overflow-y:auto}
 /* 3탄은 인물 대사가 없어 대사 단추도 숨김 */
 html.s3 body #b3d #b3bark{display:none!important}
+/* 터치 기기의 전투 단추는 40px 이상 */
+@media (pointer:coarse){html.s3 body #b3d.slice .top button{min-height:40px;min-width:40px}}
