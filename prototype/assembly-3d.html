@@ -2018,10 +2018,12 @@ function slide3(R,b,dt){R.slideT-=dt;if(b.dead||!b.shove||b.shove.t<0||Math.hypo
 const f3touch=(g,tg)=>window.MELEE3&&g.landed&&!tg.dead3&&tg.mirror.visible;   // 플라즈마: 실제로 맞았을 때만 지짐
 /* 양손 무기의 내딛기(화면만): 계산은 치자마자 뒤로 빠지지만 큰 무기는 아직 휘두르는 중이라, 치는 동안 기체 그림을 날이 닿는 거리에 두고 상체를 상대에게 고정했다가 놓아줌.
    돌려주는 y = 상체가 상대를 보는 각(다리 기준). 계산의 자리·판정은 그대로 */
+const was2=g=>g.swing<=0;
 function step2(R,b,foe,tg,M,k,g,dt){const m=R.mirror,p=m.position,q=tg.mirror.position,dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,H=MaceArm.HIT;
- const on=g.swing==null?0:k<H?Math.max(0,(k-.42)/(H-.42)):1-Math.max(0,Math.min(1,((k-H)/(1-H)-.38)/.45)),w=on*on*(3-2*on);R.plant=g.swing==null?0:k<H?1:w;
- if(w>0){const go=Math.max(-.7,Math.min(1.9,l-M.reach))*w;p.x+=dx/l*go;p.z+=dz/l*go;m.rotation.x*=1-.85*w;m.rotation.z*=1-.85*w;R.bd.g.rotation.x*=1-w;R.bd.g.rotation.z*=1-w}
- const y0=R.bd.g.rotation.y,near=g.swing!=null?1:Math.min(1,k/.2),yF=Math.atan2(dx*(m.scale.x<0?-1:1),dz)-m.rotation.y-R.root.rotation.y;let d=yF-y0;d=Math.atan2(Math.sin(d),Math.cos(d));return{y:y0+d*near}}
+ const on=g.swing==null?0:k<H?Math.max(0,(k-.42)/(H-.42)):1-Math.max(0,Math.min(1,((k-H)/(1-H)-.38)/.45)),w=on*on*(3-2*on);R.plant=g.swing==null?0:k<H?1:w;if(g.swing==null||g.l0==null||was2(g))g.l0=l;   // 한 손 무기는 휘두르기 시작한 거리를 지킴
+
+ if(w>0){const go=(M.two?Math.max(-.7,Math.min(1.9,l-M.reach)):Math.max(0,Math.min(1.9,l-g.l0)))*w;p.x+=dx/l*go;p.z+=dz/l*go;m.rotation.x*=1-.85*w;m.rotation.z*=1-.85*w;R.bd.g.rotation.x*=1-w;R.bd.g.rotation.z*=1-w}
+ const y0=R.bd.g.rotation.y,near=g.swing!=null?1:Math.min(1,k/.2),yF=Math.atan2(dx*(m.scale.x<0?-1:1),dz)-m.rotation.y-R.root.rotation.y;let d=yF-y0;d=Math.atan2(Math.sin(d),Math.cos(d));if(!M.two){if(Math.abs(d)>.25)R.bd.g.rotation.y=y0+(d-Math.sign(d)*.25)*w;return null}/* 한 손: 스쳐 지나가며 쳐도 상체가 상대를 보게 */return{y:y0+d*near}}
 function mace3(R,b,dt,t){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A'];
  R.guns.forEach((g,i)=>{const M=g.mace;if(!M||!g.g.visible)return;const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);if(!s||b.hp[s.part]<=0)return;
   const W=swing3(g,s),kOf=t=>t<W.dn?.42+(MaceArm.HIT-.42)*Math.max(0,t)/W.dn:Math.min(1,MaceArm.HIT+(1-MaceArm.HIT)*(t-W.dn)/W.back),was=g.swing;
@@ -2030,7 +2032,7 @@ function mace3(R,b,dt,t){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A
   else{const near=!b.dead&&!S.over&&Math.hypot(foe.x-b.x,foe.y-b.y)<MACE_NEAR+(b.rad||2)+(foe.rad||2),want=near&&b.pat&&b.pat.ph&&b.pat.kind==='rush'?.42:near?.42*(1-Math.max(0,Math.min(1,s.cd/W.lift))):0;g.mcU=(g.mcU||0)+Math.max(-dt*.9,Math.min(dt*Math.max(1.4,.6/W.lift),want-(g.mcU||0)));k=g.mcU}
   if(g.swing!=null)g.mcU=0;
   g.limp=(g.limp||0)+((s.jam>0||b.dead?1:0)-(g.limp||0))*Math.min(1,dt*5);
-  const PO={y:Math.max(1.4,Math.min(2.4,1.7*(tg.hk||1))),limp:g.limp>.02?g.limp:0,v:g.sv||1,m:g.swing!=null?g.hb:b.hbT?'chop':'thrust',rush:b.boost&&b.boost.k==='dash'&&!b.boost.dodge?1:0,t};let hitN=false;const st2=M.two?step2(R,b,foe,tg,M,k,g,dt):null,turn=r=>{if(st2)R.bd.g.rotation.y=st2.y-r.phi};
+  const PO={y:Math.max(1.4,Math.min(2.4,1.7*(tg.hk||1))),limp:g.limp>.02?g.limp:0,v:g.sv||1,m:g.swing!=null?g.hb:b.hbT?'chop':'thrust',rush:b.boost&&b.boost.k==='dash'&&!b.boost.dodge?1:0,t};let hitN=false;const st2=M.two?step2(R,b,foe,tg,M,k,g,dt):(window.MELEE3&&MELEE3.feel&&M.style&&step2(R,b,foe,tg,M,k,g,dt),null),turn=r=>{if(st2)R.bd.g.rotation.y=st2.y-r.phi};
   if(window.MELEE3&&was!=null&&g.swing!=null&&dt>0&&g.swing<W.dn+W.back*.32&&M.style)for(let i=1;i<=4;i++){const q=M.pose(kOf(was+dt*i/4),PO);turn(q);if(q.hit){hitN=true;g.hitP=MELEE3.tip(g)}MELEE3.trail(B3,g)}   // 빠른 칼도 자취가 매끈하게: 한 화면을 네 걸음으로
   const r=M.pose(k,PO);turn(r);if(r.hit&&!g.hitP)g.hitP=M.parts.mace.getWorldPosition(new T.Vector3());r.hit=r.hit||hitN;R.bd.g.rotation.x+=r.lean*.13*(st2?Math.cos(st2.y):1);if(M.two){R.bd.J.neck.rotation.y=r.phi;for(const o of R.guns)if(o!==g&&!o.arm&&!o.mace)o.g.rotation.y=r.phi}   // 양손: 몸통만 틀고 머리와 등 무기는 상대를 봄
   if(r.tw)R.bd.g.rotation.y+=r.tw*.3*(g.g.position.x<0?-1:1);
@@ -2235,7 +2237,7 @@ function scorch3(x,z,r){const S=SCORCH3;if(!S)return;const k=r*(.8+Math.random()
  S.i=(S.i+1)%90;S.n=Math.min(90,S.n+1);S.m.count=S.n;S.m.instanceMatrix.needsUpdate=true}
 function props3Init(map,scene){const tm=c=>new T.MeshToonMaterial({color:c,gradientMap:GRAD3});
  // 드럼통(높이 0.9m·지름 0.6m): 빨강은 연료가 든 통이라 큰 포탄에 터짐. 자리는 앞 인도 쪽·뒷줄 건물 옆(로봇이 지나가며 밀 수 있는 곳)
- const spots=(map.props&&map.props.drums)||[[-12.3,4.3,1],[-11.7,4.55,0],[-12.85,4.7,0],[14.6,-4.7,1],[15.2,-4.4,0],[-14.6,-4.7,0],[-15.15,-4.45,1],[.6,4.4,1],[1.2,4.65,0]];
+ const spots=[...((map.props&&map.props.drums)||[])].concat(map.props&&map.props.drums?[]:[[-12.3,4.3,1],[-11.7,4.55,0],[-12.85,4.7,0],[14.6,-4.7,1],[15.2,-4.4,0],[-14.6,-4.7,0],[-15.15,-4.45,1],[.6,4.4,1],[1.2,4.65,0]]);if(window.BOOM3)spots.push(...BOOM3.drums(map))   // 화끈한 폭발(시험장): 건물·차 곁에 연료통;
  const cv=document.createElement('canvas');cv.width=8;cv.height=64;const cg=cv.getContext('2d');cg.fillStyle='#fff';cg.fillRect(0,0,8,64);cg.fillStyle='#8a8a8a';for(const y of[17,40])cg.fillRect(0,y,8,4);cg.fillStyle='#c0c0c0';cg.fillRect(0,0,8,3);cg.fillRect(0,61,8,3);   // 테두리 띠(색은 통 색에 곱함)
  const rib=new T.CanvasTexture(cv),geo=new T.CylinderGeometry(.3,.3,.9,14).translate(0,.45,0);rib.colorSpace=T.SRGBColorSpace;
  for(const[x,z,red]of spots){const g=new T.Group(),body=new T.Mesh(geo,new T.MeshToonMaterial({color:red?0xa8302a:0x2e5288,map:rib,gradientMap:GRAD3}));g.add(body);
