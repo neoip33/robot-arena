@@ -1,5 +1,5 @@
 """양손 근접 무기 셋(윤호 2026-12-24 도면 A안): 할버드·랜스·바디시. 무료 Blender 코드, 유료 생성 0.
-팔 없이 무기만. 원점 = 오른손(뒷손) 자리, 무기 끝 +x, 날이 내려치는 쪽 -y, 단위 = 바디 폭 1. 길이는 기체 키와 비슷하게(3.0~3.3).
+팔 없이 무기만. 원점 = 오른손(뒷손) 자리, 무기 끝 +x, 날이 내려치는 쪽 -y, 단위 = 바디 폭 1. 길이는 기체 키의 1.3배쯤(4.0~4.3).
 손 자리 빈 노드 grip_R·grip_L, 분사 자리 thruster_0 은 finish.cjs 가 GRIP 표로 넣음. 움직이는 노드: pile(랜스 말뚝, +x 로 0~.45), neck(바디시 날 목, z축 회전)"""
 from ext import *; import kit
 import melee_std as M
@@ -7,8 +7,9 @@ from melee_std import X,Y,Z,slot,clevis,cyl2,slab,sec
 from onehand import both,rimmed,tube,sides,bolts,slits,hazard
 class Draw:
     """도면 화소 → 무기 좌표. up=세로로 그린 도면(왼쪽이 날 = -y), 아니면 가로로 그린 도면(왼쪽이 끝)"""
-    def __init__(s,k,c,end,hand,up=True): s.k,s.c,s.end,s.up=k,c,end,up; s.o=0; s.o=s(*hand)[0]
-    def __call__(s,a,b): return ((s.end-b)*s.k-s.o,(a-s.c)*s.k) if s.up else ((s.end-a)*s.k-s.o,(s.c-b)*s.k)
+    def __init__(s,k,c,end,hand,up=True,cut=0,ext=0): s.k,s.c,s.end,s.up,s.cut,s.ext=k,c,end,up,cut,ext; s.o=0; s.o=s(*hand)[0]
+    # cut 보다 끝 쪽은 ext 만큼 앞으로: 자루만 길어지고 날 크기와 손 자리는 그대로(윤호 2026-12-24 "양손무기 길이 더 길게해")
+    def __call__(s,a,b): return ((s.end-b)*s.k-s.o+s.ext*(b<s.cut),(a-s.c)*s.k) if s.up else ((s.end-a)*s.k-s.o+s.ext*(a<s.cut),(s.c-b)*s.k)
     def q(s,p): return [list(s(a,b)) for a,b in p]
 def shaft(P,x0,x1,r,mat='dark',n=8):
     c=[(x,r*math.cos(2*math.pi*(i+.5)/n)/math.cos(math.pi/n),r*math.sin(2*math.pi*(i+.5)/n)/math.cos(math.pi/n)) for x in(x0,x1) for i in range(n)]; P.hull(c,mat,.006)
@@ -28,6 +29,12 @@ def serrate(pts,n,d,inside):
     p=np.array(pts,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; at=lambda t:np.array([np.interp(t*L[-1],L,p[:,k]) for k in(0,1)]); o=[]
     for i in range(n): c=at((i+.80)/n); v=np.array(inside)-c; o+=[list(at(i/n)),list(at((i+.62)/n)),list(c+v/np.linalg.norm(v)*d)]
     return o+[list(p[-1])]
+def longshaft(P,x0,x1,r,ring,mat):
+    """길어진 자루 구간: 고리 둘, 세로 홈과 빛줄, 옆 유압관"""
+    L=x1-x0
+    for t in(.34,.70): clampring(P,x0+L*t-.045,x0+L*t+.045,ring,mat)
+    for a,b in((.04,.28),(.40,.64),(.76,.97)): sides(P,lambda s,n:(P.box((x0+L*(a+b)/2,0,s*r),(L*(b-a)*.86,.050,.014),'metal',.004),P.box((x0+L*(a+b)/2,0,s*(r+.006)),(L*(b-a)*.55,.016,.010),'cyan',.002)))
+    P.cyl((x0+.02,r*1.12,0),(x1-.02,r*1.12,0),.022,'steel',12)
 def loft(P,D,st,mat,bev=.004):
     """st: (화소 끝 방향 위치, 반폭 y, 반폭 z) 마름모 단면을 이은 창날"""
     vs=[];fs=[]
@@ -36,7 +43,7 @@ def loft(P,D,st,mat,bev=.004):
         for j in range(4): a,b=4*i+j,4*i+(j+1)%4; fs.append([a,b,b+4,a+4])
     n=4*len(st); fs+=[[0,3,2,1],[n-4,n-3,n-2,n-1]]; P.raw(vs,fs,mat,bev,smooth=False)
 def halberd(P):
-    D=Draw(.0065,323,628,(323,523)); q,k=D.q,D.k; x=lambda b:D(323,b)[0]
+    D=Draw(.0065,323,628,(323,523),True,396,1.0); q,k=D.q,D.k; x=lambda b:D(323,b)[0]; longshaft(P,x(396.1),x(395.9),.080,.110,'amber')
     shaft(P,x(585),x(338),.080); shaft(P,x(338),x(205),.085,'metal')
     for a,b in((350,392),): sides(P,lambda s,n:P.box(((x(a)+x(b))/2,0,s*.080),(abs(x(a)-x(b)),.045,.014),'metal',.004))
     for a,b in((416,476),(496,551)): wrap(P,x(b),x(a),.088,7)
@@ -64,11 +71,15 @@ def halberd(P):
     for a,b in(((346,228),(398,240)),((358,276),(398,256))): cyl2(P,(*D(*a),0),(*D(*b),0),.046,.55,Z,'amber')
     P.hose([(*D(342,284),.03),(*D(364,290),.05),(*D(360,316),.04),(*D(338,322),.02)],.026,'rubber',seg=8,sub=4)
 def lance(P):
-    D=Draw(.0044,1000,1103,(962,1000),False); q,k=D.q,D.k; x=lambda a:D(a,1000)[0]; r=lambda p:p*k
+    D=Draw(.0044,1000,1103,(962,1000),False,716,.95); q,k=D.q,D.k; x=lambda a:D(a,1000)[0]; r=lambda p:p*k
     tube(P,x(1050),x(690),r(32),'dark'); tube(P,x(688),x(645),r(40),'metal')
     for a in range(0,360,60):                                                                                           # 완충 봉 여섯
         with P.at(R(X,a)): P.cyl((x(800),r(43),0),(x(690),r(43),0),r(6.5),'chrome',14); P.cyl((x(800),r(43),0),(x(772),r(43),0),r(10),'metal',14); P.cyl((x(704),r(43),0),(x(688),r(43),0),r(10),'amber',14)
     for a,m in((669,'amber'),(646,'amber')): P.lathe((x(a+18),0,0),X,ch([(.10,0),(r(64),0),(r(70),r(4)),(r(70),r(14)),(r(64),r(18)),(.10,r(18))],.004),m,40); P.ring((0,0,0),x(a+9),r(70.5),r(5),'metal',r(50),axis=X)
+    n0,n1=x(716.1),x(715.9)                                                                                             # 길어진 목: 겹겹이 끼운 포신, 완충 고리 둘
+    tube(P,n0-.05,n0+.50,r(38),'paint'); tube(P,n0+.45,n1-.02,r(35),'metal')
+    for t in(.30,.66): P.lathe((n0+(n1-n0)*t-.045,0,0),X,ch([(.10,0),(r(56),0),(r(60),r(4)),(r(60),.075),(r(56),.09),(.10,.09)],.004),'amber',36); P.ring((0,0,0),n0+(n1-n0)*t,r(60.5),r(4),'metal',r(48),axis=X)
+    sides(P,lambda s,n:[P.box((n0+(n1-n0)*t,0,s*r(37)),(.17,.045,.016),'cyan',.002) for t in(.12,.48,.84)])
     # 몸통
     P.hull(sec(x(995),-r(46),r(50),r(44),r(14))+sec(x(985),-r(54),r(58),r(52),r(16))+sec(x(790),-r(54),r(58),r(52),r(16))+sec(x(776),-r(44),r(48),r(42),r(14)),'paint',.012)
     for a in(778,985): P.hull(sec(x(a+7),-r(58),r(62),r(56),r(18))+sec(x(a-3),-r(58),r(62),r(56),r(18)),'metal',.006)
@@ -81,7 +92,7 @@ def lance(P):
             P.box((*D(948,1003),r(56)),(r(40),r(38),r(18)),'metal',.010); P.box((*D(948,1003),r(66)),(r(26),r(9),.010),'cyan',.002)
             P.hose([(*D(818,1040),r(75)),(*D(826,1058),r(72)),(*D(848,1058),r(70)),(*D(856,1040),r(75))],.024,'rubber',seg=8,sub=4); P.hose([(*D(890,1052),r(48)),(*D(930,1056),r(56)),(*D(966,1040),r(56)),(*D(975,1020),r(46))],.020,'rubber',seg=8,sub=4)
     drive(1,None); drive(-1,None)
-    for s in(1,-1): both(P,q([(703,948),(705,938),(755,917),(803,917),(806,932),(775,946),(722,956)]),.030,'amber',.006,z0=s*r(20)-(.03 if s>0 else -.03)) if s>0 else None
+    for s in(1,-1): both(P,q([(720,948),(722,938),(755,917),(803,917),(806,932),(775,946),(726,956)]),.030,'amber',.006,z0=s*r(20)-(.03 if s>0 else -.03)) if s>0 else None
     P.bolt((*D(790,926),r(20)),Z,.022); P.bolt((*D(790,926),-r(20)),(0,0,-1),.022)
     def tank(a0,a1,b,rr,mat,cap):
         c=D(a1,b); L=(a1-a0)*k; P.lathe((c[0],c[1],0),X,[(.004,0),(rr*.6,.012),(rr*.92,.05),(rr,.09),(rr,L-.09),(rr*.92,L-.05),(rr*.6,L-.012),(.004,L)],cap,26); P.lathe((c[0]+.10,c[1],0),X,ch([(rr*.8,0),(rr*1.05,0),(rr*1.05,L-.20),(rr*.8,L-.20)],.006),mat,26)
@@ -117,7 +128,7 @@ def lance(P):
             with P.at(R(X,a)): P.box((x(1080),r(33),0),(r(34),r(5),r(5)),'dark',.003)
         P.disc((x(1066),0,0),(-1,0,0),r(17),.010,'cyan',seg=20)
 def bardiche(P):
-    D=Draw(.0063,839,1934,(839,1806)); q,k=D.q,D.k; x=lambda b:D(839,b)[0]
+    D=Draw(.0063,839,1934,(839,1806),True,1652,1.0); q,k=D.q,D.k; x=lambda b:D(839,b)[0]; longshaft(P,x(1652.1),x(1651.9),.068,.100,'metal')
     shaft(P,x(1900),x(1596),.068,'metal')
     for b in(1630,1748,1862): sides(P,lambda s,n:P.box((x(b),0,s*.068),(.12,.035,.012),'dark',.003))
     for o in(0,113):
@@ -126,7 +137,7 @@ def bardiche(P):
     clampring(P,x(1600),x(1582),.115,'metal'); clampring(P,x(1902),x(1890),.095,'metal'); shaft(P,x(1930),x(1900),.120,'paint'); shaft(P,x(1934),x(1928),.085,'metal'); slits(P,(x(1915),0),.120,(1,0),.09,.018,3,.045,55)
     for a in(819,859): both(P,q([(a-5,1902),(a+5,1902),(a+5,1922),(a-5,1922)]),.045,'amber',.006)
     P.ring((0,0,0),x(1896),.105,.030,'amber',.07,axis=X)
-    P.hose([(*D(850,1592),.03),(*D(864,1606),.05),(*D(858,1626),.06),(*D(832,1640),.09),(*D(826,1656),.08)],.022,'rubber',seg=8,sub=4); P.hose([(*D(840,1842),.085),(*D(852,1855),.10),(*D(860,1872),.07),(*D(858,1892),.03)],.022,'rubber',seg=8,sub=4)
+    P.hose([(*D(850,1592),.03),(*D(864,1606),.05),(*D(858,1626),.06),(*D(832,1640),.09),(*D(830,1650),.05)],.022,'rubber',seg=8,sub=4); P.hose([(*D(840,1842),.085),(*D(852,1855),.10),(*D(860,1872),.07),(*D(858,1892),.03)],.022,'rubber',seg=8,sub=4)
     # 유압 목
     both(P,q([(822,1562),(862,1562),(862,1580),(854,1584),(824,1584)]),.115,'metal',.010); z=rimmed(P,q([(823,1563),(861,1563),(861,1581),(823,1581)]),.110,'amber',.024,.012); bolts(P,[D(829,1572),D(855,1572)],z,.014)
     both(P,q([(822,1552),(832,1544),(846,1544),(852,1554),(850,1566),(824,1566)]),.060,'metal',.008); c=D(838,1557); sides(P,lambda s,n:slot(P,(*c,s*.118),n,.085,.32)); P.cyl((*c,-.12),(*c,.12),.060,'steel',20)

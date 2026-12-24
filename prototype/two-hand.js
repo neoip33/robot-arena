@@ -27,7 +27,7 @@
     const hR = rel(gR), hL = rel(gL), probe = new (T().Object3D)(); (gR.parent || root).add(probe); probe.position.copy(gR.position).add(new V3(1, 0, 0)); probe.updateMatrix(); const ax = rel(probe).sub(hR).normalize(); probe.position.copy(gR.position).add(new V3(0, 1, 0)); probe.updateMatrix(); const ay = rel(probe).sub(hR).normalize(); probe.parent.remove(probe);
     const M4 = () => new (T().Matrix4)(), base = new (T().Quaternion)().setFromRotationMatrix(M4().makeBasis(ax, ay, new V3().crossVectors(ax, ay))).invert();   // root 축 → (+x 끝, +y 등)
     root.scale.setScalar(kb); root.quaternion.copy(base); root.position.copy(hR.clone().applyQuaternion(base).multiplyScalar(-kb));   // 무기 묶음(gn.g)의 원점 = 뒷손
-    const grip = hL.clone().sub(hR).applyQuaternion(base), LEN = { lance: 2.46, halberd: 2.63, bardiche: 2.3 }[name], tip = new (T().Object3D)(); tip.position.copy(new V3(LEN, name === 'lance' ? .47 : name === 'bardiche' ? -.8 : -.1, 0).multiplyScalar(kb)); gn.g.add(tip);
+    const grip = hL.clone().sub(hR).applyQuaternion(base), LEN = { lance: 3.41, halberd: 3.63, bardiche: 3.3 }[name], tip = new (T().Object3D)(); tip.position.copy(new V3(LEN, name === 'lance' ? .47 : name === 'bardiche' ? -.8 : -.1, 0).multiplyScalar(kb)); gn.g.add(tip);
     const jet = new (T().Object3D)(); jet.position.copy(new V3(name === 'lance' ? -.62 : LEN * .7, name === 'lance' ? .47 : 0, 0).multiplyScalar(kb)); gn.g.add(jet);
     const p0 = pile ? pile.position.clone() : null, n0 = neck ? neck.rotation.z : 0, dirP = pile ? new V3(1, 0, 0) : null;
     const lift0 = K.thrust, style = name === 'lance' ? 'lance' : name === 'bardiche' ? 'sweep' : 'halberd'; let last = 0, cur = null, phi = 0, rushK = 0;
@@ -59,7 +59,7 @@
       if (pile) pile.position.copy(p0).addScaledVector(dirP, .45 * push); if (neck) neck.rotation.z = n0 + (Z.arc && k > .42 ? -.12 * push : 0);
       place(P, aim); cur = P; return { hit, boost, lean, tw: 0, touch: 0, phi };
     }
-    const api = { two: true, reach: ({ lance: 2.85, halberd: 2.7, bardiche: 2.2 }[name]) * kb + .3,   // 맞는 순간 기체 가운데에서 상대 가운데까지
+    const api = { two: true, reach: ({ lance: 3.8, halberd: 3.7, bardiche: 3.2 }[name]) * kb + .3,   // 맞는 순간 기체 가운데에서 상대 가운데까지
       style, name, HIT, dn: lift0.dn, back: lift0.back, lift: lift0.lift, pose, reset() { last = 0; pose(0); }, parts: { shoulder: gn.g, elbow: jet, mace: tip }, cur: () => cur };
     const S = K[style] || K.thrust; api.dn = S.dn; api.back = S.back; api.lift = S.lift; return api;
   }
