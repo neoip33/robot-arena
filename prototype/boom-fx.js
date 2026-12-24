@@ -28,7 +28,7 @@
   const COL = [[.52, .50, .47], [.42, .41, .40], [.46, .24, .18], [.36, .19, .15], [.30, .32, .36]];   // 콘크리트·벽돌·철판(밤 톤으로 미리 어둡게)
   const Q = () => (window.__b3 && window.__b3.Q) || '높음', kq = () => CFG.k[Q()] || .75;
   const line = (p, v, o) => window.MOVE3 && MOVE3.line(p, v, o), puff = (...a) => window.FEEL3 && FEEL3.puff && FEEL3.puff(...a);
-  const boom = (p, r) => window.BLAST3 && BLAST3.boom(p, r, { wide: 1 }), snd = (k, o) => window.SND && SND.play(k, o);
+  const boom = (p, r, solo) => window.BLAST3 && BLAST3.boom(p, r, { wide: 1, solo }), snd = (k, o) => window.SND && SND.play(k, o);
   let W = null; const m4 = new T.Matrix4(), q4 = new T.Quaternion(), eu = new T.Euler(), v1 = V(0, 0, 0), v2 = V(0, 0, 0), cl = new T.Color();
 
   function init(b) {
@@ -52,7 +52,7 @@
       W.L.push({ p: V(p.x + S() * wide, Math.max(.1, p.y + S() * wide * .8), p.z + S() * wide), v: V(out.x * a + S() * spd * .9, rnd(.4, 1.1) * spd * .75, out.z * a + S() * spd * .9), sx: s * rnd(.8, 1.5), sy: s * rnd(.25, .6), sz: s * rnd(.6, 1.1), a: rnd(0, 6), b: rnd(0, 6), w: S() * 14, c, t: 0, r: 0 });
     }
   }
-  function dustFall(p, out, n, size, hz) { for (let i = Math.round(n * kq() * hz); i-- > 0;) puff(p.clone().add(V(S() * size, S() * size * .6, S() * size)), V(out.x * rnd(.4, 2.2) + S(), rnd(-1.4, .5), out.z * rnd(.4, 2.2) + S()), rnd(.16, .34) * Math.sqrt(size), rnd(.9, 1.7), { pal: 2, grow: 2.3, drag: 2.2, er0: .2, er1: .5, op: .6 * hz }); }
+  function dustFall(p, out, n, size, hz, pal = 2) { for (let i = Math.round(n * kq() * hz); i-- > 0;) puff(p.clone().add(V(S() * size, S() * size * .6, S() * size)), V(out.x * rnd(.4, 2.2) + S(), rnd(-1.4, .5), out.z * rnd(.4, 2.2) + S()), rnd(.16, .34) * Math.sqrt(size), rnd(.9, 1.7), { pal, grow: 2.3, drag: 2.2, er0: .2, er1: .5, op: (pal === 1 ? .8 : .6) * hz }); }
   function fire(p, k = 1, life = CFG.burn) { if (W.fires.length >= (CFG.fires[Q()] || 6)) W.fires.shift(); W.fires.push({ p: p.clone(), k, t: 0, L: life, n: 0, s: 0 }); }
 
   /* 건물 벽이 터짐: 폭발 → 조각과 유리 → 흘러내리는 먼지 → 남는 불 */
@@ -82,6 +82,8 @@
     if (miss || e.res === 'cover') { const g = V(p.x, .15, p.z); slabs(g, V(0, 0, 0), 8 * big, .11, 3.6, .5); if (Math.random() < .5) fire(g, .7, 3.5); }   // 파인 노면 조각과 남는 불
   }
 
+  /* 건물이 다 내려앉은 순간: 사방으로 밀려나는 먼지, 바닥에 깔리는 조각 */
+  function ground(b, g, hx, hz) { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, d = V(Math.cos(a), 0, Math.sin(a)); dustFall(g.clone().addScaledVector(d, Math.max(hx, hz)), d.multiplyScalar(2), 3, 1.6, haze(b, g), 1); } slabs(g, V(0, 0, 0), 30, .24, 4.2, hx * 1.4); window.FEEL3 && FEEL3.kick && FEEL3.kick(.4, .3); snd('explode.small', { vol: .8 }); }
   /* 엄폐물 단계가 바뀔 때(전투 계산이 정한 그대로) 터짐을 더함 */
   function stages(b) {
     if (W.S !== b.S) { W.S = b.S; W.stage = {}; W.last = {}; }
@@ -91,7 +93,8 @@
       if (TALL.has(ty) && ty !== 'container') {
         const n = s === 3 ? 5 : s === 2 ? 2 : 1, H0 = Math.max(H, s === 3 ? 3 : 1.5);
         for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(0, 1), out = V(Math.cos(a), 0, Math.sin(a)), q = V(x + out.x * hx * .9, H0 * (1 - .8 * i / n) * rnd(.7, 1), z + out.z * hz * .9); later(.02 + i * .14, () => wall(b, q, out, s === 3 ? 1.35 : .9)); }   // 무너질 때는 위에서부터 아래로 이어 터짐
-        if (s === 3) later(.62, () => { const g = V(x, .5, z); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, d = V(Math.cos(a), 0, Math.sin(a)); dustFall(g.clone().addScaledVector(d, Math.max(hx, hz)), d.multiplyScalar(2), 3, 1.3, haze(b, g)); } slabs(g, V(0, 0, 0), 30, .24, 4.2, hx * 1.4); window.FEEL3 && FEEL3.kick && FEEL3.kick(.4, .3); snd('explode.small', { vol: .8 }); });
+        const fx = s === 3 && window.FALL3 && FALL3.busy(c.id);   // 층째 내려앉는 중이면 바닥 먼지와 조각은 다 내려앉는 순간에(FALL3가 ground를 부름)
+        if (s === 3 && !fx) later(.62, () => ground(b, V(x, .5, z), hx, hz));
       } else if (F && s === 3) { const g = V(x, .6, z); boom(g, 1.25 * F); slabs(g, V(0, 0, 0), 16 * F, .14, 5, .8); fire(g, 1.2 * F, 8); later(.22, () => { boom(V(x + S() * hx, .9, z + S() * hz), .8 * F); snd('explode.small', { vol: .8 }); }); burning(g, 4, 5); window.FEEL3 && FEEL3.kick && FEEL3.kick(.22, .2); }
     }
   }
@@ -100,10 +103,10 @@
 
   function air(p, back) {
     const b = ready(); if (!b) return false; const A = CFG.air, k = Q() === '낮음' ? .72 : 1;
-    boom(p, A.r * k); if (window.BLAST3) BLAST3.glow(p, FIRE, 1.4, 4.5 * k, .45);
+    boom(p, A.r * k, 1); if (window.BLAST3) BLAST3.glow(p, FIRE, 1.4, 4.5 * k, .45);
     burning(p, A.debris, 6.5);
     for (let i = Math.round(60 * kq()); i-- > 0;) { const a = rnd(0, 6.283), h = rnd(-.7, 1), sp = rnd(6, 17); line(p.clone(), V(Math.cos(a) * sp, h * sp * .8, Math.sin(a) * sp), { life: rnd(.3, .9), w: i % 4 ? .05 : .11, len: i % 4 ? .09 : .03, g: 13, col: i % 2 ? GOLD : FIRE }); }
-    for (const d of [.1, .2]) later(d, () => { const q = p.clone().add(V(S() * 1.6, S() * 1.2, S() * 1.2)).addScaledVector(back, rnd(.3, 1.1)); boom(q, 1.05 * k); snd('explode.small', { vol: .8 }); });   // 탄두와 추진제가 이어 터짐
+    for (const d of [.1, .2]) later(d, () => { const q = p.clone().add(V(S() * 1.6, S() * 1.2, S() * 1.2)).addScaledVector(back, rnd(.3, 1.1)); boom(q, 1.05 * k, 1); snd('explode.small', { vol: .8 }); });   // 탄두와 추진제가 이어 터짐
     b.stop = Math.max(b.stop || 0, A.stop); window.FEEL3 && FEEL3.kick && FEEL3.kick(...A.shake); snd('explode.small', { vol: 1 }); return true;
   }
   function drum(p) { const b = ready(); if (!b) return; const g = V(p.x, .5, p.z); boom(g, 1.25); slabs(g, V(0, 0, 0), 7, .09, 5, .3); burning(g, 4, 5); fire(V(p.x, .1, p.z), 1, 6); b.shake = Math.max(b.shake || 0, .2); }
@@ -132,5 +135,5 @@ function drums(map) {
       return true;
     });
   }
-  window.BOOM3 = { CFG, on: /[?&](lab|boom)=1\b/.test(location.search), prep() { ready(); }, land, air, drum, drums, tick, stats: () => W && { slabs: W.L.length, fires: W.fires.length, queue: W.q.length } };
+  window.BOOM3 = { CFG, ground, dust: (p, out, n, s) => W && dustFall(p, out, n, s, haze(W.b, p), 1), chunks: (p, n, s) => W && slabs(p, V(0, 0, 0), n, s, 3, .8), on: /[?&](lab|boom)=1\b/.test(location.search), prep() { ready(); }, land, air, drum, drums, tick, stats: () => W && { slabs: W.L.length, fires: W.fires.length, queue: W.q.length } };
 })();
