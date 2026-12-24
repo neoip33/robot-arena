@@ -735,7 +735,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (SEN) { const see = canSee(S, a, b);
     if (a.spot === false) { a.seeT = see ? (a.seeT || 0) + dt : 0; if (a.seeT >= a.spotT) spotNow(S, a, b, aw, 'sensor'); }
     else if (see) { a.lostT = 0; a.last = { x: b.x, y: b.y }; }
-    else if ((a.lostT = (a.lostT || 0) + dt) > C.sensor.lose && !(S.time - (a.hitAt ?? -9) < C.sensor.lose)) { a.spot = false; a.seeT = 0; a.lostT = 0; a.last = { x: b.x, y: b.y }; a.cruise = false; S.events.push({ t: S.time, type: 'lost', who: aw, foe: bw, x: +b.x.toFixed(1), y: +b.y.toFixed(1) }); } }
+    else if ((a.lostT = (a.lostT || 0) + dt) > C.sensor.lose && !(S.time - (a.hitAt ?? -9) < C.sensor.lose) && !(a.aim && a.aim.T.length) && !(S.aimNext && a === S.A)) {   // 약점 원이 떠 있거나 맛보기 원을 부르는 동안은 조준 중이라 안 놓침 a.spot = false; a.seeT = 0; a.lostT = 0; a.last = { x: b.x, y: b.y }; a.cruise = false; S.events.push({ t: S.time, type: 'lost', who: aw, foe: bw, x: +b.x.toFixed(1), y: +b.y.toFixed(1) }); } }
   else if (a.spot === false && S.time >= a.spotT) spotNow(S, a, b, aw, 'radar');
   if (SEN && a.spot === false) b = ghostOf(S, a, b);   // 못 본 상대: 마지막 본 자리(없으면 가운데 쪽 수색 지점)를 향해 움직임
   if (a.spot !== false) patStep(S, a, b, aw, bw, dt);   // 알아보기 전엔 예비 동작·돌진 없음
@@ -956,7 +956,9 @@ function step(S) {
   const dt = C.dt; S.time += dt;
   S.hurtAcc = (S.hurtAcc || 0) * Math.exp(-dt / C.move.stall);   // 최근 약 stall초 동안 받은 피해 합(양쪽)
   while (S.supQ.length && S.supQ[0].arrive <= S.time + 1e-9) { const q = S.supQ.shift(), tg = S[q.foe]; if (!tg.dead && q.res !== 'miss' && q.dmg > 0) damagePart(S, tg, q.part, q.dmg, q.foe, 1, 0); }
-  stepBot(S, S.A, S.B, 'A', 'B', dt); stepBot(S, S.B, S.A, 'B', 'A', dt);
+  const P0 = [S.A.x, S.A.y, S.B.x, S.B.y]; stepBot(S, S.A, S.B, 'A', 'B', dt); stepBot(S, S.B, S.A, 'B', 'A', dt);
+  [S.A, S.B].forEach((q, i) => { if (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.vx) && Number.isFinite(q.vy)) return; q.x = Number.isFinite(q.x) ? q.x : P0[i * 2]; q.y = Number.isFinite(q.y) ? q.y : P0[i * 2 + 1]; q.vx = q.vy = 0; q.boost = null;   // 자리·속도가 숫자가 아니게 되면 그 걸음만 되돌림(화면·소리가 멈추지 않게), 원인 찾기용 이벤트
+    if (!S.nanAt) { S.nanAt = S.time; S.events.push({ t: S.time, type: 'nanFix', who: i ? 'B' : 'A', legs: q.b.legs, spot: q.spot, mode: q.anchor ? 'anchor' : q.roof ? 'roof' : q.shove ? 'shove' : '' }); if (typeof console !== 'undefined') console.warn('battle-sim: 자리 NaN 되돌림', i ? 'B' : 'A', q.b.legs, S.time.toFixed(2)); } });
   if (S.aim) for (const w of ['A', 'B']) aimStep(S, w, dt);
   if (S.A.dead || S.B.dead || S.time >= C.maxT) {
     S.over = true;
