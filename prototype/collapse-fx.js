@@ -60,10 +60,10 @@
   function hold(b, c) {
     if (!on() || !c.w) return false; if (SS !== b.S) { SS = b.S; seen.clear(); } let q = seen.get(c.id); if (!q) { seen.set(c.id, { hp: c.hp, t: -1 }); return false; }
     const now = b.S.time; if (c.hp < q.hp) { q.hp = c.hp; if (q.t <= now) for (const f of b.FX) if (f.t1 > now && !f.done && (f.e.cover === c.id || f.e.blast && f.e.blast.covers.includes(c.id))) q.t = Math.max(q.t, f.t1); }
-    if (q.t <= now) return false; for (const w of ['A', 'B']) { const r = b.S[w].roof; if (r && r.ph === 'fall' && r.c === c) { q.t = -1; return false; } } return true;
+    if (q.t <= now) return false; for (const w of ['A', 'B']) { const r = b.S[w].roof; if (r && (r.ph === 'fall' || r.ph === 'down') && r.c === c) { q.t = -1; return false; } } return true;
   }
   /* 떨어질 쪽: 옥상에서 추락하는 4족이 있으면 그쪽, 없으면 앞쪽(길 쪽) */
-  function aim(F) { const c = F.c; if (c) for (const w of ['A', 'B']) { const q = F.b.S[w] && F.b.S[w].roof; if (q && q.ph === 'fall' && (q.c === c || q.id === c.id) && q.x1 != null) { const v = V(q.x1 - c.x, 0, q.y1 - c.y); if (v.lengthSq() > .1) return v.normalize().applyQuaternion(F.holder.quaternion.clone().invert()); } } return null; }
+  function aim(F) { const c = F.c; if (c) for (const w of ['A', 'B']) { const q = F.b.S[w] && F.b.S[w].roof; if (q && (q.ph === 'fall' || q.ph === 'down') && (q.c === c || q.id === c.id) && q.x1 != null) { const v = V(q.x1 - c.x, 0, q.y1 - c.y); if (v.lengthSq() > .1) return v.normalize().applyQuaternion(F.holder.quaternion.clone().invert()); } } return null; }
   const world = (F, x, y, z) => F.holder.localToWorld(V(x, y, z));
   function dust(F, p, out, n, s) { if (!window.BOOM3) return; BOOM3.dust(p, out, n, s); }
   function drop(F) { F.b.scene && F.holder.parent && F.holder.parent.remove(F.holder); F.holder.traverse(o => { if (o.isMesh) { for (const n in o.geometry.attributes) o.geometry.deleteAttribute(n); o.geometry.dispose(); } }); if (F.live) { F.mc.group.scale.y = F.sy; F.live = 0; } }
