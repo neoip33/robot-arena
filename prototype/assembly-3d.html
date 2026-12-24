@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','shield-wall.js','shield-fx.js','anchor-fx.js','aps-fx.js','sense-fx.js','melee-fx.js','chem-state.js','rush-fx.js','boss-read.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','shield-wall.js','shield-fx.js','anchor-fx.js','aps-fx.js','sense-fx.js','melee-fx.js','boom-fx.js','two-hand.js','stealth-fx.js','chem-state.js','rush-fx.js','boss-read.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload',/slice=[23]/.test(location.search)?(innerWidth<=innerHeight?'scenes/v2/title-m.jpg':/slice=3/.test(location.search)?'scenes/v3/title.jpg':'scenes/v2/title.jpg'):'scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -350,6 +350,9 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="anchor-fx.js"></script><!-- 캐터필러 앵커 록·사격 통제·강철 폭우 화면 -->
 <script type="module" src="aps-fx.js"></script><!-- 능동 방어 모듈 요격 화면 -->
 <script type="module" src="melee-fx.js"></script><!-- 근접무기별 휘두르는 자취·닿는 순간 -->
+<script type="module" src="stealth-fx.js"></script><!-- 스텔스 몸: 위장막, 드러나는 순간, 회피 잔상 -->
+<script type="module" src="two-hand.js"></script><!-- 양손 근접무기(랜스·할버드·바디시)를 두 손으로 쥐고 휘두르기 -->
+<script type="module" src="boom-fx.js"></script><!-- 화끈한 폭발·건물 파괴(시험장에서만 켜짐, 윤호 확인 대기) -->
 <script type="module" src="sense-fx.js"></script><!-- 센서 포착: 놓친 상대 실루엣·먼지 구름 -->
 <script type="module">
 'use strict';
@@ -1246,7 +1249,8 @@ function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==
 const KIND3={legs:'legs',body:'body',head:'head',weapon:'weapon'};
 function sock3(name){const S=P3.src[name];if(S.sk)return S.sk;const p=S.p,saved=P3.sockJSON&&P3.sockJSON[p.file];
  S.V=S.V||SK.verts(S.g);const auto=SK.autoSockets(KIND3[p.part]||'weapon',S.V);S.sk={...auto,...(saved||{})};S.sk._src=saved?'찍음':'자동';return S.sk}
-const ownArm3=n=>!!(n&&P3.by[n]&&P3.by[n].family==='근접'&&P3.by[n].stats.손!=='양손');   // 자기 관절 팔이 달린 무기
+const two3=n=>!!(n&&P3.by[n]&&(P3.by[n].stats||{}).손==='양손');   // 두 손으로 쥐는 무기(two-hand.js)
+const ownArm3=n=>!!(n&&P3.by[n]&&P3.by[n].family==='근접'&&!two3(n));   // 자기 관절 팔이 달린 무기
 /** 무기 자리 점을 그 무기가 실제로 붙을 곳으로: 인간형이면 아래팔 받침, 자기 팔이 달린 무기면 어깨 */
 function slotUse3(R,name){if(!R.slotAt||!R.armSock)return;for(const k of[0,1]){const a=R.slotAt[k],s=R.armSock[k];if(!a)continue;if(ownArm3(name)||!name&&R.arms&&!R.arms[k])a.p.copy(s);else a.p.fromArray(BodyArm.hand(s,k?1:-1,R.slotK))}}
 function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.glb={};R.glbMats=[];R.glow=null;R.sock=[];R.rings=[];R.asmW=[];R.root.updateMatrixWorld(true);
@@ -1314,7 +1318,7 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
   let sp,sn;const SL=SK.slotsOf(BS),sk=e.slot??i,slot=SL[sk%SL.length];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
-  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(sk>=SL.length)sp.y+=sz.y*k*1.05*Math.floor(sk/SL.length);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
+  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(sk>=SL.length)sp.y+=sz.y*k*1.05*Math.floor(sk/SL.length);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun&&!two3(e.key)){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
   else{const bb=slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2;sp=R.bd.g.worldToLocal([new T.Vector3(bc.x-hw,bc.y,bc.z),new T.Vector3(bc.x+hw,bc.y,bc.z),new T.Vector3(bc.x-hw*.45,bb.max.y,bc.z),new T.Vector3(bc.x+hw*.45,bb.max.y,bc.z)][i%4]);sn=[new T.Vector3(-1,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,1,0)][i%4]}
   const saved=sock3(e.key);let mt=saved._src==='찍음'&&saved.mount_point?{...saved.mount_point}:null;
   let mir=false;if(mt&&new T.Vector3().fromArray(mt.n).dot(sn)>0){if(p.boss);else if(std)mir=true;else mt={p:[-mt.p[0],mt.p[1],mt.p[2]],n:[-mt.n[0],mt.n[1],mt.n[2]]}}   // 반대쪽에 붙이면 좌우 뒤집기(기준 부품은 모델 자체를 거울로)
@@ -1333,9 +1337,9 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
    let sd=new T.Vector3(0,0,-1).addScaledVector(sn,-sn.z);if(sd.lengthSq()<.04)sd=new T.Vector3(0,-1,0).addScaledVector(sn,-sn.y);sd.normalize().applyQuaternion(iq);
    const ma=SK.mountArm(nl,Lp+.03,r,sd,CM,AM);ma.position.copy(nl).multiplyScalar(-.03);sub(gn.g,ma,'w'+i)}
   G.g.updateMatrixWorld(true);const mz=saved.muzzle,tip=gn.g.worldToLocal(G.g.localToWorld(mz?V3(mz.p):new T.Vector3(S.box.getCenter(new T.Vector3()).x,S.box.getCenter(new T.Vector3()).y,S.box.max.z)));/* 포구: 찍어 둔 좌표가 있으면 그대로 */gn.br.position.set(tip.x,tip.y,tip.z-.8);gn.baseRz=0;
-  gn.mace=window.MaceArm&&window.S2?MaceArm.bind(G.g,p.file)||BreakerArm.bind(G.g):null;   // 공성 철퇴: 관절 팔이 있는 모델만 잡힘
+  gn.mace=window.MaceArm&&window.S2?two3(e.key)&&window.TwoHand&&TwoHand.bind(G.g,p.file,gn,R,kb)||MaceArm.bind(G.g,p.file)||BreakerArm.bind(G.g):null;if(gn.mace&&gn.mace.two){gn.mace.pose(0);keep(G,gn.g)}   // 공성 철퇴: 관절 팔이 있는 모델만 잡힘
   gn.tips=saved.muzzles?saved.muzzles.map(m=>gn.g.worldToLocal(G.g.localToWorld(V3(m.p))).add(new T.Vector3(0,0,-.8))):null});   // 발사구가 여럿이면 쏠 때마다 돌아가며
- if(R.arms)R.arms.forEach(A=>A&&BodyArm.hang(A));   // 가만히 설 때는 팔을 늘어뜨림(전투에서는 BodyArm.tick이 자세를 잡음)
+ if(R.arms)R.arms.forEach(A=>A&&BodyArm.hang(A));for(const g of R.guns)if(g.mace&&g.mace.two)g.mace.pose(0);   // 가만히 설 때는 팔을 늘어뜨림(전투에서는 BodyArm.tick이 자세를 잡음)
  R.slotK=kb;R.slotAt=BS?SK.slotsOf(BS).map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
  slotUse3(R,null);
  R.root.updateMatrixWorld(true);R.slotCache={};
@@ -1632,8 +1636,9 @@ function shots3(dt){const S=B3.S,X=B3.shots,n={core:0,glow:0,ric:0,shell:0,mis:0
 /* 명중 지점: 관통=탄 방향으로 뜨거운 주황 불꽃+구멍 빛, 튕김=하얀 불꽃과 튕겨 나가는 탄, 막음=파란 고리, 화학=속성 색 튐 */
 function arrive3(f){if(f.e.res==='intercept'){window.APS3&&APS3.burst(f);return}   // 능동 방어가 공중에서 떨어뜨림: 본체에는 아무것도 안 닿음
  if(f.e.storm){window.ANC3&&ANC3.hit(f);if(f.e.res==='miss'||f.e.res==='dodge')return}
- window.FEEL3&&FEEL3.hit(f);window.CITY3&&CITY3.land(f);const e=f.e,p=f.to,dir=f.to.clone().sub(f.from).normalize();const big=e.kind==='대구경'||e.kind==='미사일';hitSnd3(f,big);
+ window.FEEL3&&FEEL3.hit(f);window.CITY3&&CITY3.land(f);window.BOOM3&&BOOM3.land(f);const e=f.e,p=f.to,dir=f.to.clone().sub(f.from).normalize();const big=e.kind==='대구경'||e.kind==='미사일';hitSnd3(f,big);
  if(f.thru){burst3(f.thru.x,f.thru.y,f.thru.z,big?24:8,'debris');smoke3(f.thru.x,f.thru.y,f.thru.z,0,.5,1.2);if(big)float3(f.tw,'건물 관통','#f2b134',1,f.thru.clone().add(new T.Vector3(0,.8,0)))}
+ if(e.res==='decoy'){const s=window.STEALTH3&&STEALTH3.hit(f);if(s)float3(e.who,s,'#7ff0e4',1,p.clone().add(new T.Vector3(0,2.2,0)));if(e.kind==='대구경'||e.kind==='미사일'){const g=p.clone().addScaledVector(dir,2.5);boom3(g.x,.3,g.z,.6,e.kind);scorch3(g.x,g.z,.75)}return}
  if(e.res==='miss'||e.res==='dodge'){if(window.MOVE3&&MOVE3.near&&MOVE3.near(f)&&e.res==='dodge')float3(f.tw,'회피!','#7fe8ff',1);if(e.kind==='대구경'||e.kind==='미사일'){const g=p.clone().addScaledVector(dir,3);g.y=.1;boom3(g.x,.3,g.z,.6,e.kind);scorch3(g.x,g.z,.75);props3Blast(g,1.1,2.2)}
   else if(e.kind!=='근접'){const g=p.clone().addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),1+Math.random()*3);scorch3(g.x,g.z,.13);smoke3(g.x,.05,g.z,0,.12,.5);props3Blast(g,.35,.8)}return}   // 빗나간 탄은 상대 뒤 바닥에 탄흔
  if(e.kind==='근접'&&(e.res==='pen'||e.res==='bounce'||e.res==='block'||e.res==='shield'))window.MOVE3&&MOVE3.smash&&MOVE3.smash(f);
@@ -1978,7 +1983,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  if(R.stagT>0){R.stagT=Math.max(0,R.stagT-dt);const k=Math.sin(Math.PI*R.stagT/SIM.C.v03.stag);R.bd.g.rotation.x-=.32*k;R.bd.g.position.y-=.12*k}
  R.spin=Math.max(0,R.spin-dt);for(const g of R.guns){g.br.rotation.z+=R.spin>0?dt*28:0;if(g.bar)g.bar.rotation.x+=R.spin>0?dt*30:0}
  for(const g of R.guns)if(g.kick>0&&g.base){g.kick=Math.max(0,g.kick-dt*3.2);const k=g.kick,off=k>.85?(1-k)/.15:Math.pow(k/.85,2);g.g.position.copy(g.base).addScaledVector(g.kdir,off*.32)}
- R.reel=Math.max(0,(R.reel||0)-dt*2.2);if(R.reel>0){R.bd.g.rotation.x+=-Math.sin(R.reel*Math.PI)*.28;R.bd.g.rotation.z=Math.sin(R.reel*9)*.06*R.reel}
+ R.reel=Math.max(0,(R.reel||0)-dt*2.2);if(R.reel>0){R.bd.g.rotation.x+=-Math.sin(R.reel*Math.PI)*.28*(R.reelP||1);R.bd.g.rotation.z=Math.sin(R.reel*9)*.06*R.reel}
  for(const f of R.bd.J.flames){const k=.75+Math.random()*.35+(mv?.4:0);f.scale.set(1,k,1);f.position.y=.39-.25*k}
  R.flash=Math.max(0,R.flash-dt);R.toonV.emissive.setScalar(R.flash>0?.55*R.flash/.08:0);
  if(R.glbMats){const e=R.flash>0?.45*R.flash/.08:0;if(e!==R.glbE){R.glbE=e;for(const m of R.glbMats)m.emissive.setScalar(e)}}
@@ -1986,7 +1991,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
  if(R.quad)quad3(R,b,yL,side,dt);
  if(R.outrig)R.outrig.set(Outrig.amount(b.anchor));   // 앵커 록: 지지대 펴고 접기
- if(R.guns.some(g=>g.mace))mace3(R,b,dt);if(R.slideT>0)slide3(R,b,dt);
+ if(R.guns.some(g=>g.mace))mace3(R,b,dt,t);if(R.slideT>0)slide3(R,b,dt);
  if(R.arms){const S=B3.S,foe=S.A===b?S.B:S.A,yF=loc(Math.atan2(foe.y-b.y,foe.x-b.x)),eq=R.spec.equip||[];BodyArm.tick(R.arms,{dt,t,mv,foeYaw:yF-yT-(R.bd.g.rotation.y-wrap(yT-yL)),near:Math.hypot(foe.x-b.x,foe.y-b.y)<9,dead:b.dead,calm:!!b.cruise||S.over,
   gun(k){const i=eq.findIndex((e,i)=>(e.slot??i)%4===k&&!e.at);if(i<0||!R.guns[i])return null;if((P3.by[eq[i].key]||{}).family==='방패')return{shield:true,live:b.hp.shield>0};const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);return s&&{live:b.hp[s.part]>0,jam:s.jam>0,reload:s.reloadT>0}}})}
  if(R.glide)glide3(R,t,mv,dt);
@@ -2011,7 +2016,13 @@ function slide3(R,b,dt){R.slideT-=dt;if(b.dead||!b.shove||b.shove.t<0||Math.hypo
  if(Math.random()<dt*46*k)part3(P3S,{x:p.x+(Math.random()-.5)*1.3,y:.12,z:p.z+(Math.random()-.5)*.8,vx:(Math.random()-.5)*.8,vy:.5+Math.random()*.5,vz:(Math.random()-.5)*.8,g:0,t:0,life:.7+Math.random()*.4,size:.4,grow:1.5,col:[[.6,.58,.54],[.36,.36,.37]],a:.45});
  if(Math.random()<dt*30*k)burst3(p.x+(Math.random()-.5)*1.1,.1,p.z+(Math.random()-.5)*.6,3,'spark')}
 const f3touch=(g,tg)=>window.MELEE3&&g.landed&&!tg.dead3&&tg.mirror.visible;   // 플라즈마: 실제로 맞았을 때만 지짐
-function mace3(R,b,dt){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A'];
+/* 양손 무기의 내딛기(화면만): 계산은 치자마자 뒤로 빠지지만 큰 무기는 아직 휘두르는 중이라, 치는 동안 기체 그림을 날이 닿는 거리에 두고 상체를 상대에게 고정했다가 놓아줌.
+   돌려주는 y = 상체가 상대를 보는 각(다리 기준). 계산의 자리·판정은 그대로 */
+function step2(R,b,foe,tg,M,k,g,dt){const m=R.mirror,p=m.position,q=tg.mirror.position,dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,H=MaceArm.HIT;
+ const on=g.swing==null?0:k<H?Math.max(0,(k-.42)/(H-.42)):1-Math.max(0,Math.min(1,((k-H)/(1-H)-.38)/.45)),w=on*on*(3-2*on);R.plant=g.swing==null?0:k<H?1:w;
+ if(w>0){const go=Math.max(-.7,Math.min(1.9,l-M.reach))*w;p.x+=dx/l*go;p.z+=dz/l*go;m.rotation.x*=1-.85*w;m.rotation.z*=1-.85*w;R.bd.g.rotation.x*=1-w;R.bd.g.rotation.z*=1-w}
+ const y0=R.bd.g.rotation.y,near=g.swing!=null?1:Math.min(1,k/.2),yF=Math.atan2(dx*(m.scale.x<0?-1:1),dz)-m.rotation.y-R.root.rotation.y;let d=yF-y0;d=Math.atan2(Math.sin(d),Math.cos(d));return{y:y0+d*near}}
+function mace3(R,b,dt,t){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A'];
  R.guns.forEach((g,i)=>{const M=g.mace;if(!M||!g.g.visible)return;const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);if(!s||b.hp[s.part]<=0)return;
   const W=swing3(g,s),kOf=t=>t<W.dn?.42+(MaceArm.HIT-.42)*Math.max(0,t)/W.dn:Math.min(1,MaceArm.HIT+(1-MaceArm.HIT)*(t-W.dn)/W.back),was=g.swing;
   if(g.swing!=null){g.swing+=dt;if(g.swing>W.dn+W.back)g.swing=null}
@@ -2019,14 +2030,15 @@ function mace3(R,b,dt){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A']
   else{const near=!b.dead&&!S.over&&Math.hypot(foe.x-b.x,foe.y-b.y)<MACE_NEAR+(b.rad||2)+(foe.rad||2),want=near&&b.pat&&b.pat.ph&&b.pat.kind==='rush'?.42:near?.42*(1-Math.max(0,Math.min(1,s.cd/W.lift))):0;g.mcU=(g.mcU||0)+Math.max(-dt*.9,Math.min(dt*Math.max(1.4,.6/W.lift),want-(g.mcU||0)));k=g.mcU}
   if(g.swing!=null)g.mcU=0;
   g.limp=(g.limp||0)+((s.jam>0||b.dead?1:0)-(g.limp||0))*Math.min(1,dt*5);
-  const PO={y:Math.max(1.4,Math.min(2.4,1.7*(tg.hk||1))),limp:g.limp>.02?g.limp:0,v:g.sv||1};let hitN=false;
-  if(window.MELEE3&&was!=null&&g.swing!=null&&dt>0&&g.swing<W.dn+W.back*.32&&M.style)for(let i=1;i<=4;i++){if(M.pose(kOf(was+dt*i/4),PO).hit){hitN=true;g.hitP=MELEE3.tip(g)}MELEE3.trail(B3,g)}   // 빠른 칼도 자취가 매끈하게: 한 화면을 네 걸음으로
-  const r=M.pose(k,PO);if(r.hit&&!g.hitP)g.hitP=M.parts.mace.getWorldPosition(new T.Vector3());r.hit=r.hit||hitN;R.bd.g.rotation.x+=r.lean*.13;if(r.tw)R.bd.g.rotation.y+=r.tw*.3*(g.g.position.x<0?-1:1);
+  const PO={y:Math.max(1.4,Math.min(2.4,1.7*(tg.hk||1))),limp:g.limp>.02?g.limp:0,v:g.sv||1,m:g.swing!=null?g.hb:b.hbT?'chop':'thrust',rush:b.boost&&b.boost.k==='dash'&&!b.boost.dodge?1:0,t};let hitN=false;const st2=M.two?step2(R,b,foe,tg,M,k,g,dt):null,turn=r=>{if(st2)R.bd.g.rotation.y=st2.y-r.phi};
+  if(window.MELEE3&&was!=null&&g.swing!=null&&dt>0&&g.swing<W.dn+W.back*.32&&M.style)for(let i=1;i<=4;i++){const q=M.pose(kOf(was+dt*i/4),PO);turn(q);if(q.hit){hitN=true;g.hitP=MELEE3.tip(g)}MELEE3.trail(B3,g)}   // 빠른 칼도 자취가 매끈하게: 한 화면을 네 걸음으로
+  const r=M.pose(k,PO);turn(r);if(r.hit&&!g.hitP)g.hitP=M.parts.mace.getWorldPosition(new T.Vector3());r.hit=r.hit||hitN;R.bd.g.rotation.x+=r.lean*.13*(st2?Math.cos(st2.y):1);if(M.two){R.bd.J.neck.rotation.y=r.phi;for(const o of R.guns)if(o!==g&&!o.arm&&!o.mace)o.g.rotation.y=r.phi}   // 양손: 몸통만 틀고 머리와 등 무기는 상대를 봄
+  if(r.tw)R.bd.g.rotation.y+=r.tw*.3*(g.g.position.x<0?-1:1);
   if(r.touch&&f3touch(g,tg))MELEE3.burn(B3,g,tg,dt);
   /* 한손 유압 창: 찌르는 순간 실린더 옆 김 자리(steam_0·1)에서 압력 김이 옆으로 뿜고, 되돌아오는 동안 가늘게 샘 */
   if(M.ram){if(r.hit)g.stT=.42;if(g.stT>0){g.stT-=dt;if(!g.stN)g.stN=['steam_0','steam_1'].map(n=>g.g.getObjectByName(n)).filter(Boolean);const u=Math.max(0,g.stT/.42),low=window.__b3&&window.__b3.Q==='낮음',c=M.parts.elbow.getWorldPosition(new T.Vector3()),e=M.parts.mace.getWorldPosition(new T.Vector3()).sub(c).normalize();
    for(const o of g.stN){const p=o.getWorldPosition(new T.Vector3()),d=p.clone().sub(c);d.addScaledVector(e,-d.dot(e));if(d.lengthSq()<1e-4)d.set(0,1,0);d.normalize();for(let n=0;n<(low?1:u>.6?3:1);n++){const v=(3+Math.random()*4)*(.3+u);part3(P3S,{x:p.x,y:p.y,z:p.z,vx:d.x*v-e.x*v*.35,vy:d.y*v+.5,vz:d.z*v-e.z*v*.35,g:0,t:0,life:.28+Math.random()*.22,size:.24+.14*u,grow:2.2,col:[[1,1,1],[.86,.91,.94]],a:.85*(.35+.65*u)})}}}}
-  if(r.boost>.05){const p=M.parts.elbow.getWorldPosition(new T.Vector3());for(let n=0;n<2;n++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*1.5,vy:1.5+Math.random()*2,vz:(Math.random()-.5)*1.5,g:0,t:0,life:.16,size:.34*r.boost,grow:-.8,col:COLS.fire});light3(p,0xff7a30,7*r.boost,.05)}})}
+  if(M.two){if(r.boost>.05&&window.MELEE3)MELEE3.jet(g,r.boost,dt)}else if(r.boost>.05){const p=M.parts.elbow.getWorldPosition(new T.Vector3());for(let n=0;n<2;n++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*1.5,vy:1.5+Math.random()*2,vz:(Math.random()-.5)*1.5,g:0,t:0,life:.16,size:.34*r.boost,grow:-.8,col:COLS.fire});light3(p,0xff7a30,7*r.boost,.05)}})}
 /* 파손 단계가 바뀌면 원본 조각에 도트 전투와 같은 파손(setDamage)을 입히고 다시 합침 */
 function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
  lv.forEach((l,q)=>{if(q===0)l=Math.min(l,1);if(l===R.lv[q])return;const was=R.lv[q];if(R.undo[q])R.undo[q]();R.undo[q]=l?setDamage(q,l,false,R):null;R.lv[q]=l;ch=true;glbDamage3(R,q,l,was);
@@ -2072,15 +2084,16 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    const gi=Math.max(0,SIM.GUN_PARTS.indexOf(e.gun||'weapon')),wk=(sh.spec.equip[gi]||{}).key;if(e.kind==='화학'){e.elem={emp:'전기',acid:'부식',fire:'화염',slow:'점착'}[e.ammo]||(SIM.C.weapons[wk]||{}).elem||'부식';B3.shots.glob.material.color.set(ELEM_COL[e.elem]||ELEM_COL.부식)}
    if(e.res==='cover'){to=coverPos3(e.cover,tg,from,e.wall3&&e.part==='legs')}
    else if(e.res==='miss'){to=partPoint(tg,0).add(new T.Vector3(0,(Math.random()-.3)*1.6,(Math.random()-.5)*1.4))}
+   else if(e.res==='decoy'&&window.STEALTH3)to=STEALTH3.aim(e);   // 스텔스 잔상에 속은 탄: 잔상 자리로
    else if(e.res==='dodge'){to=partPoint(tg,0).add(new T.Vector3(0,.4,Math.random()<.5?-.9:.9))}
    else{to=partPoint(tg,hitQ3(e));if(e.res==='block'&&tg.arms)for(const A of tg.arms)if(A)A.blockT=.55}   // 막는 순간 방패 든 팔을 앞으로 밀어 냄
    sh.recoil=e.kind==='대구경'?.35:e.kind==='근접'?0:.06;sh.spin=.25;muzzleFx(sh,e,mz);{const pn=pan3(e.who),q=window.FEEL3&&FEEL3.quietShot(sh,e);if(!q)SND.play(wk==='어둑시니 궤도포'?'shot.궤도포':'shot.'+e.kind,{pan:pn});if(e.kind==='소구경'&&!q&&(sh.nCas=(sh.nCas||0)+1)%3===0)SND.play('casing.소구경',{pan:pn,delay:.25});if(e.kind==='대구경')SND.play('casing.대구경',{pan:pn,delay:.4})}
    let far3=null;const mi=e.res==='miss'||e.res==='dodge';if(mi&&e.blast){const[bx3,bz3]=w3(e.blast.x,e.blast.y);to=far3=new T.Vector3(bx3,.15+(e.blast.z||0)*SC3,bz3)}   // 폭발탄은 빗나가면 계산이 정한 자리 바닥에서 터짐(탄과 폭발이 같은 곳)
    else if(mi&&window.CITY3&&(far3=CITY3.miss(e,from,to)))to=far3;   // 빗나간 탄이 뒤쪽 건물에 맞음
    if(e.storm&&e.res==='miss'&&!far3&&e.x!=null){const[sx,sz]=w3(e.x,e.y);to=far3=new T.Vector3(sx,.15,sz)}   // 화망의 빗나간 발은 계산이 정한 바닥 자리에
-   const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover'&&!far3)f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
+   const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.res==='decoy')far3=to;if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover'&&!far3)f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일')f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));
-   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);gn.sv=-(gn.sv||-1);gn.hitP=null;gn.landed=e.res!=='miss'&&e.res!=='dodge';/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts;f.ram=gn.mace.ram;f.gn=gn}}B3.FX.push(f);if(e.storm)window.ANC3&&ANC3.shot(e,sh,gn,mz)}
+   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);gn.sv=-(gn.sv||-1);gn.hitP=null;gn.hb=e.halberd||(gn.hb==='thrust'?'chop':'thrust');gn.landed=e.res!=='miss'&&e.res!=='decoy'&&e.res!=='dodge';/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts;f.ram=gn.mace.ram;f.gn=gn}}B3.FX.push(f);if(e.storm)window.ANC3&&ANC3.shot(e,sh,gn,mz)}
  else if(e.type==='shove'){const R=B3.R[e.who];if(e.len>.5)R.slideT=SIM.C.shove.t+SIM.C.shove.wait}
  else if(e.type==='aps'){window.APS3&&APS3.event(e)}
  else if(e.type==='support')support3(e);
@@ -2167,7 +2180,7 @@ function addRobot3(spec){const R=makeRobot3D(spec);B3.scene.add(R.mirror);teamRi
 const sh=new T.Mesh(new T.CircleGeometry(.9,24),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.45,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.01;sh.layers.set(L3);B3.scene.add(sh);R.shadow=sh;R.eyeK=1;batchRobot3(R);
  if(B3.mapKey!=='dome'){window.FEEL3&&FEEL3.warm&&FEEL3.warm(R);window.HITFX&&HITFX.warm(R);window.AMMO3&&AMMO3.warm&&AMMO3.warm(R)}return R}   // 맞은 자국·윤곽 빛 재질을 처음부터 입혀 둠(첫 피격 때 새로 만들며 멈칫하던 것)
 /* 싸우는 도중에 처음 나오는 것(부서진 조각·잔해·빈 탄창·떨어지는 외벽)의 재질을 보이지 않게 한 개씩 넣어 두어 출격 준비 때 함께 만들어지게 함 */
-function warmKit3(b){const g=new T.Group(),geo=new T.BoxGeometry(.1,.1,.1);g.visible=false;shm3();for(const m of[SHM3[0],rubbleMat3(),new T.MeshLambertMaterial({color:0x3a3f52}),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),new T.MeshBasicMaterial({transparent:true,opacity:0,side:T.BackSide,depthWrite:false})/* 약점 테두리(feel3 chanceOn) */])g.add(new T.Mesh(geo,m));b.scene.add(g);window.MOVE3&&MOVE3.prep&&MOVE3.prep(b);if(window.CHEMST){b.GRAD=GRAD3;CHEMST.prep(b)}window.ENTRY3&&ENTRY3.prep&&ENTRY3.prep(b);if(window.BLAST3&&BLAST3.prep&&B3===b)BLAST3.prep();if(b.map&&window.CITY3&&CITY3.prep)CITY3.prep()}
+function warmKit3(b){const g=new T.Group(),geo=new T.BoxGeometry(.1,.1,.1);g.visible=false;shm3();for(const m of[SHM3[0],rubbleMat3(),new T.MeshLambertMaterial({color:0x3a3f52}),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),new T.MeshBasicMaterial({transparent:true,opacity:0,side:T.BackSide,depthWrite:false})/* 약점 테두리(feel3 chanceOn) */])g.add(new T.Mesh(geo,m));b.scene.add(g);window.MOVE3&&MOVE3.prep&&MOVE3.prep(b);if(window.CHEMST){b.GRAD=GRAD3;CHEMST.prep(b)}window.ENTRY3&&ENTRY3.prep&&ENTRY3.prep(b);if(window.BLAST3&&BLAST3.prep&&B3===b)BLAST3.prep();if(b.map&&window.CITY3&&CITY3.prep)CITY3.prep();window.BOOM3&&BOOM3.prep()}
 /* ── 기체 그리기 묶기(2026-12-22, 3팀): 전투 기체 한 대는 조각 70여 개 + 외곽선 70여 개라 그리기가 150회 가까이 듦. 재질이 같은 조각을 BatchedMesh 하나로 그려 10회 안팎으로 줄임.
  원래 조각은 그대로 두고(파손·분리·광선 검사가 씀) 층(layers)만 비워 안 그림. 매 화면 자리·보임·색을 옮겨 적고, 떨어져 나간 조각은 묶음에서 빠져 원래대로 그려짐 ── */
 const BGEO3=new Map();
@@ -2231,7 +2244,7 @@ function propKnock3(P,dir,pow){if(P.st===2&&P.kind==='lamp')return;const d=new T
 // 폭발·탄 착지: 반경 안 소품을 바깥으로 날림. 빨간 드럼통은 큰 폭발에 터짐
 function props3Blast(p,rad,pow){if(B3&&B3.map)for(const id in B3.map.covers){const mc=B3.map.covers[id];if(mc.def.type!=='car'||mc.stage>=3)continue;const q=mc.group.getWorldPosition(new T.Vector3()),dd=Math.hypot(q.x-p.x,q.z-p.z);if(dd<rad+2.1*SC3)carJolt3(id,Math.min(1.2,pow*.45*(1-dd/(rad+2.1*SC3))),new T.Vector3(q.x-p.x,0,q.z-p.z))}
  for(const P of PROPS3){const px=P.kind==='lamp'?P.x:P.o.position.x,pz=P.kind==='lamp'?P.z:P.o.position.z,dd=Math.hypot(px-p.x,pz-p.z);if(dd>rad+P.r)continue;
-  const k=pow*(1-.5*dd/(rad+P.r));if(P.kind==='drum'&&P.red&&!P.boomed&&pow>=2){P.boomed=1;setTimeout(()=>{if(!B3)return;const q=P.o.position;SND.play('coverBroken.drums',{pan:q.x/((SIM.C.arena/2)*SC3)});boom3(q.x,q.y+.15,q.z,.55,'대구경');scorch3(q.x,q.z,.55);for(let i=0;i<5;i++)smoke3(q.x,q.y+.2,q.z,1,.35,2);P.o.traverse(o=>{if(o.material&&o.material.color)o.material.color.multiplyScalar(.35)});propKnock3(P,new T.Vector3(Math.random()-.5,0,Math.random()-.5),2.6)},120+Math.random()*200)}
+  const k=pow*(1-.5*dd/(rad+P.r));if(P.kind==='drum'&&P.red&&!P.boomed&&pow>=2){P.boomed=1;setTimeout(()=>{if(!B3)return;const q=P.o.position;SND.play('coverBroken.drums',{pan:q.x/((SIM.C.arena/2)*SC3)});boom3(q.x,q.y+.15,q.z,.55,'대구경');window.BOOM3&&BOOM3.drum(q);scorch3(q.x,q.z,.55);for(let i=0;i<5;i++)smoke3(q.x,q.y+.2,q.z,1,.35,2);P.o.traverse(o=>{if(o.material&&o.material.color)o.material.color.multiplyScalar(.35)});propKnock3(P,new T.Vector3(Math.random()-.5,0,Math.random()-.5),2.6)},120+Math.random()*200)}
   propKnock3(P,new T.Vector3(px-p.x,0,pz-p.z),k)}}
 function props3Tick(dt){if(!PROPS3.length||!B3||!B3.S)return;const G=9.8*SC3,S=B3.S;
  for(const w of['A','B']){const R=B3.R[w],bot=S[w];if(!R||R.dead3||!R.mirror.visible)continue;const rp=R.mirror.position,rr=(bot.rad||SIM.C.botR)*SC3,sp=Math.hypot(bot.vx||0,bot.vy||0)*SC3;   // 로봇이 지나가며 밂
@@ -2655,7 +2668,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  b.now=viewT3(b);const back3=blend3(b);try{   // 여기부터 카메라까지는 계산 걸음 사이를 이은 자리로 그림
  for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
- shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.CHEMST&&CHEMST.tick(b,fdt);window.BLAST3&&BLAST3.tick(fdt);window.HITFX&&HITFX.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
+ shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.CHEMST&&CHEMST.tick(b,fdt);window.BLAST3&&BLAST3.tick(fdt);window.HITFX&&HITFX.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);window.BOOM3&&BOOM3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
  b.bloomDip=Math.max(0,(b.bloomDip||0)-dt);if(b.bloom){b.bloom.threshold=b.map?.9:.82;b.bloom.strength=(c&&(c.k==='kill'||c.k==='final'||c.k==='ult'&&c.fired.boom))||b.bloomDip>0?.2:b.map?.42:.85;if(b.map)b.bloom.radius=b.bloomDip>0?.12:.35}   // 큰 폭발 직후와 맵(밝은 창문이 많음)에서는 빛 번짐을 낮춰 화면이 하얗게 날아가지 않게   // 큰 폭발 때 빛 번짐으로 화면이 하얗게 날아가지 않게
  autoQual3();   // 그리기 전에 부를 것: 화질을 바꾸면 화면 크기가 다시 잡혀 비워지므로, 그린 뒤에 부르면 한 장이 새까맣게 나감

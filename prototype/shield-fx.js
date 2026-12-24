@@ -29,7 +29,9 @@ function hit(f){const b=window.__B3&&window.__B3();if(!b||b.cine)return;const R=
   for(let i=0;i<8;i++){const a=i/8*6.283+.2,dir=s.clone().multiplyScalar(Math.cos(a)).add(V(0,Math.sin(a),0)).normalize();
     line(p.clone().addScaledVector(dir,arm*.55),V(0,0,0),{life:.14,w:(i%2?.05:.09)*(hv?1.3:1),len:arm*(i%2?.6:1),dir,col:cy?CY:WH,a:.95})}   // 맞은 자리의 별 모양 섬광
   window.FEEL3&&FEEL3.puff&&FEEL3.puff(p.clone().addScaledVector(back,.25),back.clone().multiplyScalar(rnd(1,2.2)),rnd(.1,.16),.5,{pal:2,grow:2,drag:4,er0:.14,er1:.42,op:.6});
-  R.kb&&R.kb.addScaledVector(d,CFG.recoil[hv?1:0]);if(R.arms)for(const A of R.arms)if(A)A.jolt=Math.max(A.jolt||0,hv?1:.45);R.shk=1;
+  R.kb&&R.kb.addScaledVector(d,CFG.recoil[hv?1:0]);if(R.arms)for(const A of R.arms)if(A)A.jolt=Math.max(A.jolt||0,hv?1:.45);R.shk=Math.max(R.shk||0,hv||e.kind==='근접'?1:.45);R.shD=d;
+  if(strong()&&e.kind==='근접'){for(let i=0;i<26;i++){const a=rnd(0,6.283),v=s.clone().multiplyScalar(Math.cos(a)).add(V(0,Math.sin(a),0));line(p.clone().addScaledVector(v,.2),v.multiplyScalar(rnd(7,16)).addScaledVector(back,rnd(1,5)),{life:rnd(.16,.36),w:.05,len:.09,g:9,col:i%3?WH:OR})}   // 근접을 막음: 방패 면을 따라 사방으로 튀는 불꽃
+    window.FEEL3&&FEEL3.kick&&FEEL3.kick(.14,.18)}
   if(hv){window.FEEL3&&FEEL3.kick&&FEEL3.kick(...CFG.shake);b.stop=Math.max(b.stop||0,CFG.stop)}}
 
 /* 방패 두 장: 무기 묶음 안의 'shield' 노드를 품은 것(팔 방패 모델) */
@@ -38,7 +40,11 @@ function front(R,B,dt){pair(R);if(R.shN!==1||!R.guns.some(g=>g.mace&&g.mace.ram)
   const b=window.__B3(),F=b.R[R===b.R.A?'B':'A'],p=R.mirror.position,q=F&&F.mirror.position,want=!B.dead&&q&&!F.dead3&&Math.hypot(p.x-q.x,p.z-q.z)<CFG.front.near?1:0;let k=R.frK||0;if(!want&&k<=0)return;
   k=Math.max(0,Math.min(1,k+(want?1:-1)*CFG.front.rate*Math.max(0,dt)));R.frK=k;R.mirror.updateMatrixWorld(true);
   ShieldWall.dock(R.shP[0],null,R.mirror,Math.atan2(Math.cos(B.hT),Math.sin(B.hT)),k*k*(3-2*k),{dist:CFG.front.dist,scale:R.hk||1,off:CFG.front.off,drop:.2})}
-function pose(R,B,dt){if(!window.ShieldWall||!B)return;if(!R.wallK&&!B.wall)front(R,B,dt);const want=B.wall&&!B.dead?1:0;let k=R.wallK||0;if(!want&&k<=0)return;
+/* 맞은 방패가 덜덜 떨림(시험장에서만): 방패 조각만 제자리에서 흔들고, 끝나면 원래 자리로 */
+const strong=()=>window.MELEE3&&MELEE3.feel;
+function rattle(R,dt){if(!(R.shk>0))return;if(!strong()){R.shk=0;return}if(R.shR!==R.root){R.shR=R.root;R.shS=[];R.root&&R.root.traverse(o=>{if(o.name==='shield')R.shS.push({o,p:o.position.clone(),q:o.quaternion.clone()})})}
+  R.shk=Math.max(0,R.shk-dt*2.6);const k=R.shk*R.shk;for(const s of R.shS){s.o.position.copy(s.p);s.o.quaternion.copy(s.q);if(k>0){const t=R.shk*46;s.o.position.x+=Math.sin(t)*.09*k;s.o.position.y+=Math.sin(t*1.3)*.06*k;s.o.rotateX(Math.sin(t*.9)*.2*k);s.o.rotateZ(Math.cos(t*1.1)*.14*k)}}}
+function pose(R,B,dt){rattle(R,dt);if(!window.ShieldWall||!B)return;if(!R.wallK&&!B.wall)front(R,B,dt);const want=B.wall&&!B.dead?1:0;let k=R.wallK||0;if(!want&&k<=0)return;
   const P=pair(R);if(!P)return;k=Math.max(0,Math.min(1,k+(want?1:-1)*CFG.wall.rate*Math.max(0,dt)));R.wallK=k;
   R.mirror.updateMatrixWorld(true);const hk=R.hk||1;ShieldWall.dock(P[0],P[1],R.mirror,Math.atan2(Math.cos(B.hT),Math.sin(B.hT)),k*k*(3-2*k),{dist:CFG.wall.dist,scale:hk});
   if(want&&k>=1&&!R.wallSaid){R.wallSaid=1;const b=window.__B3(),p=R.mirror.position;for(let i=0;i<22;i++){const a=rnd(0,6.283);line(V(p.x+Math.cos(a)*1.1,(R.ey||0)+.08,p.z+Math.sin(a)*1.1),V(Math.cos(a)*rnd(2,6),rnd(.6,3),Math.sin(a)*rnd(2,6)),{life:rnd(.2,.4),w:.03,len:.08,g:14,col:i%3?OR:WH})}

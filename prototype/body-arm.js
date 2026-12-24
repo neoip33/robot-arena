@@ -15,13 +15,15 @@
     const S = g.getObjectByName('shoulder'), E = g.getObjectByName('elbow'); if (!S || !E) return null;
     const s0 = S.rotation.z, e0 = E.rotation.z; g.scale.set(sd > 0 ? -kb : kb, kb, kb); g.position.copy(sock); g.rotation.set(0, 0, ROLL * sd, 'YZX');
     const A = { g, sock: sock.clone(), sd, kb, gun: null, a: 0, p: 0, y: 0, blockT: 0, jolt: 0,
-      set(a, p, y) { S.rotation.z = s0 + a; E.rotation.z = e0 + p - a; g.rotation.y = y; const n = A.gun; if (n) { n.g.position.fromArray(hand(A.sock, sd, kb, a, p, y)); n.g.rotation.set(-p, y, n.g.rotation.z, 'YXZ'); } } };
+      bend(a, p) { S.rotation.z = s0 + a; E.rotation.z = e0 + p - a; },   // 두 손으로 쥘 때(two-hand.js): 굽힘만 정하고 어깨 방향은 부르는 쪽이
+      set(a, p, y) { A.bend(a, p); g.rotation.set(0, y, ROLL * sd, 'YZX'); const n = A.gun; if (n) { n.g.position.fromArray(hand(A.sock, sd, kb, a, p, y)); n.g.rotation.set(-p, y, n.g.rotation.z, 'YXZ'); } } };
     return A;
   }
   /** 매 장면: st = { dt, t, mv 걷는 중, foeYaw 몸통 앞에서 상대까지의 각, near 붙음, dead, calm 상대를 아직 못 찾음, gun(k) → { shield, live, jam, reload } 또는 null } */
   function tick(arms, st) {
     for (let k = 0; k < arms.length; k++) {
-      const A = arms[k]; if (!A || !A.g.parent) continue; const w = st.gun(k), walk = st.mv ? Math.sin(st.t * 7 + (k ? 0 : Math.PI)) : 0;
+      const A = arms[k]; if (!A || !A.g.parent) continue; if (A.live2) { A.live2 = false; continue; }   // 이번 화면에 양손 무기가 이미 움직임
+      const w = st.gun(k), walk = st.mv ? Math.sin(st.t * 7 + (k ? 0 : Math.PI)) : 0;
       A.blockT = Math.max(0, A.blockT - st.dt); A.jolt = Math.max(0, A.jolt - st.dt * 9);
       const on = w && w.live && !st.dead, q = st.dead ? LIMP : !on ? st.near ? FIST : REST : w.jam ? LIMP : w.shield ? A.blockT > 0 ? BLOCK : st.calm ? REST : GUARD : st.calm ? REST : w.reload ? RELOAD : AIM;
       const free = q === REST || q === LIMP, sw = walk * (q === REST ? .16 : .03), rate = 1 - Math.exp(-st.dt * (q === BLOCK ? 22 : 7));
