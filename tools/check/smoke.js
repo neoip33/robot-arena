@@ -635,7 +635,8 @@ async function aimFlow(page, errs, tag) {
         B.k = { 이족: [k], 다른: [k] }; for (const t of S.A.aim.T) t.until = -9; if (!await wait(() => gone() || !AIM3.state().targets.length && !BOSS3.state().on)) { bad = k + ' 앞의 원이 안 닫힘'; break; } if (gone()) break;
         S.B.bossT = -99; S.A.aim.last = -99; S.A.aim.next = 0;
         if (!await wait(() => gone() || pick() && BOSS3.state().on === k && BOSS3.state().k > .3 && (S.B.hp.head <= 0 || BOSS3.state().eye))) { bad = k + ' 신호가 안 나옴 ' + JSON.stringify([AIM3.state().targets, BOSS3.state()]); break; } if (gone()) break;
-        const e = document.querySelector('#aim3 .aimT.rd em'); if (pick() && !(e && e.offsetWidth)) { bad = k + ' 글자가 안 보임'; break; }
+        // 글자(.rd)는 AIM3의 다음 화면 갱신 때 붙음. 신호 직후에 바로 읽으면 느린 기기에서 아직 없어 기다려서 확인
+        const label = () => { const e = document.querySelector('#aim3 .aimT.rd em'); return e && e.offsetWidth; }; if (!await wait(() => gone() || !pick() || label())) { bad = k + ' 글자가 안 보임'; break; } if (gone()) break;
         if (k === 'shift') { const id = S.events.filter(e => e.type === 'bossRead').pop().id, ok = await wait(() => { const s = S.events.find(e => e.type === 'aimShift' && e.id === id), t = AIM3.state().targets.find(t => t.id === id); return gone() || s && (!t || Math.abs(t.act - s.act) < .001); }); if (!ok) { bad = '엇박자인데 고리 시각이 안 바뀜'; break; } }
       }
       if (!bad) { for (const t of S.A.aim.T) t.until = -9; if (!await wait(() => gone() || !BOSS3.state().on && !BOSS3.state().eye)) bad = '원이 닫혀도 눈빛이 안 꺼짐'; }
