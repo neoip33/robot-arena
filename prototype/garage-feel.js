@@ -62,6 +62,11 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
     snd('asm.clamp', { rate, vol: 1.6 });
     if (kind === 'head') snd('asm.twist', { delay: .1 }); else snd('asm.bolt', { delay: .12 }); snd('asm.weld', { delay: .02 });
   }
+  /** 무기를 단 뒤 한 번 더: 양손 무기면 두 칸이 잠기는 철컥-철컥-쿵, 방패와 미는 한손 창이 함께면 한 벌로 맞물리는 소리. r = 지금 편성, name = 방금 단 부품 */
+  function lock(r, name, BY) {
+    const st = n => (BY[n] || {}).stats || {}, shield = n => (BY[n] || {}).family === '방패', spear = n => st(n).미는힘 && st(n).손 !== '양손', L = r.weps.map(w => w.name);
+    if (st(name).손 === '양손') snd('asm.lockTwo', { delay: .16 }); else if ((shield(name) || spear(name)) && L.some(shield) && L.some(spear)) snd('asm.pair', { delay: .16 });
+  }
   function load(over) { const w = over > 0 ? Math.min(SAG.max, SAG.min + over * SAG.per) : 0; if (w > sit + .03 && w > want) { shake = .5; snd('asm.hiss', { rate: .8, vol: .7 }); } want = w; }
   function off() { kick(-DEEP.off); snd('asm.detach'); }
 
@@ -77,5 +82,5 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
     else if (R.quad) { const D = .1; R.quad.state.crouch = Math.min(1.4, low / D); R.root.position.y = R.quad.step(1e-4, { crouch: Math.min(1.4, low / D) }); done = 1; }
     B.position.y += -up - (done ? 0 : low * .55); B.position.x = b.x + side.x * x * .5 + lean.x; B.position.z = b.z + side.z * x * .5 + lean.z; B.rotation.z = b.rz - side.x * x * .35 - lean.x * .5; B.rotation.x = b.rx + x * .22 + sit * .22 + (shake ? Math.sin(shake * 70) * shake * .012 : 0);   // 버티느라 앞으로 조금 숙이고, 막 넘었을 때 한 번 부르르 떪
   }
-  return { hit, off, recoil: (depth, dir) => kick(depth, dir), load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SET.some(s => s.L.length) || glowT < .13; }, get state() { return { x, sit, want, n: SET.map(s => s.L.length) }; } };
+  return { hit, lock, off, recoil: (depth, dir) => kick(depth, dir), load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SET.some(s => s.L.length) || glowT < .13; }, get state() { return { x, sit, want, n: SET.map(s => s.L.length) }; } };
 }

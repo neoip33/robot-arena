@@ -371,7 +371,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (!BNC.hit && t >= HITT) { BNC.hit = true; const R = robot; R.root.updateMatrixWorld(true);
       const at = BNC.kind === 'legs' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'body' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'head' ? R.hd.getWorldPosition(new T.Vector3()) : BNC.o.getWorldPosition(new T.Vector3());
       window.__bounceN = (window.__bounceN || 0) + 1;
-      if (FEEL) { sparks(at, lowQ() ? 8 : 18); const r = S.team[S.cur], p = BY[BNC.kind === 'w' ? r.weps[BNC.i].name : r[BNC.kind]]; FEEL.hit(BNC.kind, at, { wt: p.stats.무게 || (p.part === 'legs' ? 60 : 8), dir: BNC.kind === 'w' ? BNC.ax : null }); }
+      if (FEEL) { sparks(at, lowQ() ? 8 : 18); const r = S.team[S.cur], p = BY[BNC.kind === 'w' ? r.weps[BNC.i].name : r[BNC.kind]]; FEEL.hit(BNC.kind, at, { wt: p.stats.무게 || (p.part === 'legs' ? 60 : 8), dir: BNC.kind === 'w' ? BNC.ax : null }); if (BNC.kind === 'w') FEEL.lock(r, r.weps[BNC.i].name, BY); }
       else { sparks(at); SND3('asm.clamp'); if (BNC.kind === 'w') SND3('asm.bolt'); } }
     const kind = BNC.kind; if (t >= END) BNC = null; return kind === 'body' ? off : 0;
   }
