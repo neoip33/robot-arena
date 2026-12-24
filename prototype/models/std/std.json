@@ -256,6 +256,7 @@
     "약점게이지_배율": 1.55
    },
    "toon": "head-scout-toon.glb",
+   "obs": { "file": "head-scout-turret.glb", "toon": "head-scout-turret-toon.glb" },
    "fwd": "x",
    "sockets": {
     "neck_mount": {
@@ -299,6 +300,7 @@
     "피탄_계수": 0.45, "탐지_m": 90, "식별등급": 1, "명중감소_m": 160
    },
    "toon": "head-heavy-toon.glb",
+   "obs": { "file": "head-heavy-turret.glb", "toon": "head-heavy-turret-toon.glb" },
    "fwd": "x",
    "sockets": {
     "neck_mount": {
@@ -345,6 +347,7 @@
     "판단_상한": 3
    },
    "toon": "head-core-toon.glb",
+   "obs": { "file": "head-core-turret.glb", "toon": "head-core-turret-toon.glb" },
    "fwd": "x",
    "sockets": {
     "neck_mount": {
