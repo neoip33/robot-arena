@@ -653,7 +653,7 @@ async function aimFlow(page, errs, tag) {
     if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
     const late = SPOT3.CFG.late, shown = () => b.R.B.mirror.visible, bs = S.B.spot; S.A.spot = false; S.A.spotT = 1e9; if (bs !== undefined) { S.B.spot = false; S.B.spotT = 1e9; } SPOT3.CFG.late = 1e9;   // 계산이 진짜로 다시 알아보지 않게(상대가 쏘면 총구 섬광으로 알아봄) 둘 다 잠시 못 알아본 상태로
     try {
-      if (!SPOT3.plan(b, S, [])) return '포착 차례를 안 맡음'; if (!await wait(() => gone() || !shown() && SPOT3.state().mark)) return '찾기 전인데 적이 보이거나 미확인 표시가 없음'; if (gone()) return '';
+      if (!SPOT3.plan(b, S, [])) return '포착 차례를 안 맡음'; if (!await wait(() => gone() || !shown() && SPOT3.state().mark)) return `찾기 전인데 적이 보이거나 미확인 표시가 없음(찾음 ${S.A.spot}, 장면 ${b.cine && (b.cine.board || b.cine.k)}, ${JSON.stringify(SPOT3.state())}, 새 신호 ${JSON.stringify(S.events.filter(e => e.type === 'spot').slice(-2))})`; if (gone()) return '';
       S.A.spot = true; S.events.push({ t: S.time, type: 'spot', who: 'A', foe: 'B', first: true, by: 'radar', lead: .8 });
       if (!await wait(() => gone() || b.cine && b.cine.board === 'spot' && SPOT3.state().last === 'lead')) return '선제 신호에 알림·컷이 안 나옴'; if (gone()) return '';
       const len = b.cine.dur; if (len > 1.2) return '포착 컷이 너무 김 ' + len;
