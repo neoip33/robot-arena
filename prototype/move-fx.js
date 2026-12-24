@@ -159,15 +159,15 @@ window.MOVE3={CFG,
   for(let i=0;i<C.n;i++)line(V(p.x+s.x*side*(C.gap+rnd(0,.5))+d.x*rnd(.2,2.6),y+rnd(-.35,.35),p.z+s.z*side*(C.gap+rnd(0,.5))+d.z*rnd(.2,2.6)),V(0,0,0),{life:rnd(.26,.46),w:i?rnd(.03,.06):.13,len:rnd(1.8,3.6),dir:d.clone(),col:i%3?WH:CY,a:.85});
   if(b.t-(R.nearT??-9)<C.cool)return false;R.nearT=b.t;return true},
  /* 근접 무기가 닿는 순간(arrive3): 멈칫, 흔들림, 불꽃 부채, 바닥 충격 고리, 파편, 밀림, 큰 글자 */
- smash(f){const b=F&&F.b;if(!b||b.cine)return;const R=b.R[f.tw];if(!R)return;const C=CFG.smash,e=f.e,pen=e.res==='pen',p=f.to,d=f.to.clone().sub(f.from);d.y=0;if(d.lengthSq()<.01)d.set(1,0,0);d.normalize();const s=V(-d.z,0,d.x),k=pen?1:.55;
-  b.stop=Math.max(b.stop||0,C.stop*k);window.FEEL3&&(FEEL3.kick(C.shake[0],C.shake[1]*k),pen&&FEEL3.zoom&&FEEL3.zoom(p));
-  for(let i=0;i<C.sparks*k;i++){const a=rnd(-1.5,1.5),sp=rnd(5,15);line(p.clone(),V(d.x*Math.cos(a)*sp+s.x*Math.sin(a)*sp,rnd(-2,8),d.z*Math.cos(a)*sp+s.z*Math.sin(a)*sp),{life:rnd(.18,.45),w:.038,len:.085,g:16,col:i%3?OR:WH})}
+ smash(f){const b=F&&F.b;if(!b||b.cine)return;const R=b.R[f.tw];if(!R)return;const C=CFG.smash,e=f.e,pen=e.res==='pen',p=f.to,d=f.to.clone().sub(f.from);d.y=0;if(d.lengthSq()<.01)d.set(1,0,0);d.normalize();const s=V(-d.z,0,d.x),k=pen?1:.55,ms=f.gn&&f.gn.mace&&(f.gn.mace.style||'ram'),W=ms&&window.MELEE3&&MELEE3.CFG[ms]||{stop:1,shake:1,sparks:1};   // 무기별 묵직함
+  b.stop=Math.max(b.stop||0,C.stop*k*W.stop);window.MELEE3&&MELEE3.hit(f,p,d,pen);window.FEEL3&&(FEEL3.kick(C.shake[0]*Math.min(1.3,W.shake),C.shake[1]*k*W.shake),pen&&FEEL3.zoom&&FEEL3.zoom(p));
+  for(let i=0;i<C.sparks*k*W.sparks;i++){const a=rnd(-1.5,1.5),sp=rnd(5,15);line(p.clone(),V(d.x*Math.cos(a)*sp+s.x*Math.sin(a)*sp,rnd(-2,8),d.z*Math.cos(a)*sp+s.z*Math.sin(a)*sp),{life:rnd(.18,.45),w:.038,len:.085,g:16,col:i%3?OR:WH})}
   for(let i=0;i<8;i++){const a=i/8*6.28,v=V(Math.cos(a),Math.sin(a)*.6,Math.sin(a*2)*.3).normalize();line(p.clone().addScaledVector(v,1.1*k),V(0,0,0),{life:.13,w:.07*k,len:1.1*k,dir:s.clone().multiplyScalar(Math.cos(a)).add(V(0,Math.sin(a),0)).normalize(),col:WH,a:.9})}   // 닿은 자리에서 뻗는 섬광 살(빛 번쩍임 대신 짧은 선)
   const g=R.mirror.position.clone().setY((R.ey||0)+.1);for(let i=0;i<C.ring;i++){const a=i/C.ring*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(g.clone().addScaledVector(v,.8),v.multiplyScalar(rnd(4.5,6.5)*k),rnd(.11,.18),rnd(.4,.6),{pal:1,flat:.5,wide:1.45,drag:4.2,rise:.05,er0:.18,er1:.45,op:.7,grow:2.2})}
   if(pen){window.FEEL3&&FEEL3.shards&&FEEL3.shards(p,d,C.shards);R.reel=1}else R.reel=Math.max(R.reel||0,.5);
-  R.kb&&R.kb.addScaledVector(d,C.push*k);
-  if(pen&&window.RING3&&!RING3.state()&&b.t-(F.saidT??-9)>C.cool){F.saidT=b.t;RING3.say(f.ram?'밀어냈다!':f.mace?'철퇴 직격!':'근접 직격!',(e.dmg?'피해 '+Math.round(e.dmg)+' · ':'')+'휘청임',' brk')}},
- tick(b,dt){if(!ready(b))return;window.SHFX&&SHFX.tick(b);window.ANC3&&ANC3.tick(b,dt);window.APS3&&APS3.tick(b,dt);window.ROOF3&&ROOF3.aim&&ROOF3.aim(b,dt);window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
+  R.kb&&R.kb.addScaledVector(d,C.push*k*(W.push??1));
+  if(pen&&window.RING3&&!RING3.state()&&b.t-(F.saidT??-9)>(ms==='sword'?3:C.cool)){F.saidT=b.t;RING3.say(W.say||'근접 직격!',(e.dmg?'피해 '+Math.round(e.dmg)+' · ':'')+'휘청임',' brk')}},
+ tick(b,dt){if(!ready(b))return;window.SHFX&&SHFX.tick(b);window.ANC3&&ANC3.tick(b,dt);window.APS3&&APS3.tick(b,dt);window.MELEE3&&MELEE3.tick(b,dt);window.ROOF3&&ROOF3.aim&&ROOF3.aim(b,dt);window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
    else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
   up(F.ln,n)},

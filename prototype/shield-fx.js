@@ -10,6 +10,7 @@ const CFG={
  cyan:3,                  // 이만큼 막을 때마다 한 번 청록 섬광
  recoil:[.1,.3],          // 든 팔과 몸이 밀리는 거리(보통, 큰 탄)
  shake:[.16,.14],stop:.07,// 큰 탄만: 흔들림[초, 세기], 멈칫
+ front:{rate:4,dist:.95,off:.02,near:9}, // 방패 한 장 + 유압 창: 상대가 near(m) 안이면 방패를 몸 앞에 세우고 그 옆으로 찌름
  wall:{rate:3.5,dist:1.3} // 방패 벽: 세우는 빠르기(1초당), 몸 앞 거리(기체 크기 배율 곱함)
 };
 const V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a);
@@ -33,7 +34,11 @@ function hit(f){const b=window.__B3&&window.__B3();if(!b||b.cine)return;const R=
 
 /* 방패 두 장: 무기 묶음 안의 'shield' 노드를 품은 것(팔 방패 모델) */
 function pair(R){if(R.shOf!==R.root||R.shN==null||R.shN<2){R.shOf=R.root;const out=[];R.root&&R.root.traverse(o=>{if(o.name==='shield'&&o.parent&&o.parent.getObjectByName('latch_1'))out.push(o.parent)});R.shP=out.slice(0,2);R.shN=R.shP.length}return R.shN===2?R.shP:null}
-function pose(R,B,dt){if(!window.ShieldWall||!B)return;const want=B.wall&&!B.dead?1:0;let k=R.wallK||0;if(!want&&k<=0)return;
+function front(R,B,dt){pair(R);if(R.shN!==1||!R.guns.some(g=>g.mace&&g.mace.ram))return;if(!(B.hp.shield>0)){R.frK=0;return}
+  const b=window.__B3(),F=b.R[R===b.R.A?'B':'A'],p=R.mirror.position,q=F&&F.mirror.position,want=!B.dead&&q&&!F.dead3&&Math.hypot(p.x-q.x,p.z-q.z)<CFG.front.near?1:0;let k=R.frK||0;if(!want&&k<=0)return;
+  k=Math.max(0,Math.min(1,k+(want?1:-1)*CFG.front.rate*Math.max(0,dt)));R.frK=k;R.mirror.updateMatrixWorld(true);
+  ShieldWall.dock(R.shP[0],null,R.mirror,Math.atan2(Math.cos(B.hT),Math.sin(B.hT)),k*k*(3-2*k),{dist:CFG.front.dist,scale:R.hk||1,off:CFG.front.off,drop:.2})}
+function pose(R,B,dt){if(!window.ShieldWall||!B)return;if(!R.wallK&&!B.wall)front(R,B,dt);const want=B.wall&&!B.dead?1:0;let k=R.wallK||0;if(!want&&k<=0)return;
   const P=pair(R);if(!P)return;k=Math.max(0,Math.min(1,k+(want?1:-1)*CFG.wall.rate*Math.max(0,dt)));R.wallK=k;
   R.mirror.updateMatrixWorld(true);const hk=R.hk||1;ShieldWall.dock(P[0],P[1],R.mirror,Math.atan2(Math.cos(B.hT),Math.sin(B.hT)),k*k*(3-2*k),{dist:CFG.wall.dist,scale:hk});
   if(want&&k>=1&&!R.wallSaid){R.wallSaid=1;const b=window.__B3(),p=R.mirror.position;for(let i=0;i<22;i++){const a=rnd(0,6.283);line(V(p.x+Math.cos(a)*1.1,(R.ey||0)+.08,p.z+Math.sin(a)*1.1),V(Math.cos(a)*rnd(2,6),rnd(.6,3),Math.sin(a)*rnd(2,6)),{life:rnd(.2,.4),w:.03,len:.08,g:14,col:i%3?OR:WH})}
