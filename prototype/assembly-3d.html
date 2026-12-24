@@ -1212,7 +1212,7 @@ P3.need=names=>Promise.all(withArm3(names).filter(n=>n&&P3.by[n]&&P3.by[n].file)
   const dir=p.boss?'models/boss/':p.std?'models/std/':'models/parts/',[w]=await Promise.all([load(dir+p.file),p.arm&&P3.need([p.arm]),p.obsName&&P3.need([p.obsName])]);   // 팔까지 온 뒤에야 바디를 받은 것으로 침(팔 없이 먼저 서지 않게)
   P3.src[p.name]={g:w,gt:null,box:new T.Box3().setFromObject(w),p,loadToon:p.std&&p.toon?()=>load(dir+p.toon):null};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
 /* 체험판 기준(스탠다드) 부품: models/std/std.json. file이 없는 부품은 임시(코드로 그린 받침). slice=true면 부품 목록을 기준 부품만으로 바꿈(예전 46개는 숨김, 지우지 않음) */
-P3.loadStd=async slice=>{if(!P3.std){const d=await(await fetch('models/std/std.json')).json();P3.std=d.parts;
+P3.loadStd=async slice=>{if(!P3.std){const d=await(await fetch('models/std/std.json')).json();if(/[?&]lab\b/.test(location.search))for(const p of d.melee8||[]){const m={랜스:'lance',할버드:'halberd',바디시:'bardiche'}[p.name];if(m&&!p.file)Object.assign(p,{file:`melee-${m}.glb`,toon:`melee-${m}-toon.glb`,sockets:{mount_point:{p:[0,-.12,0],n:[0,1,0],w:.35},muzzle:{p:[0,0,3],n:[0,0,1]}}});if(!d.parts.some(q=>q.name===p.name))d.parts.push(p)}/* 시험장에서만: 아직 부품 목록에 없는 근접 무기까지(윤호 2026-12-24 "검토는 시험장부터") */P3.std=d.parts;
   if(!window.S2)d.parts=P3.std=d.parts.filter(p=>p.slice!==2);/* 2탄 전용 부품(4족·미사일·방패) */if(window.S2)for(const p of d.arms||[]){p.std=true;P3.by[p.name]=p}for(const p of d.parts){p.std=true;if(!window.S2){delete p.bodyType;delete p.arm}/* 바디 유형(인간형·포탑형·코어형)은 2탄부터 */if(window.S2&&p.stats2)Object.assign(p.stats,p.stats2);if(window.S2&&/[?&]load=wide/.test(location.search)&&p.stats.적재_넓게)p.stats.적재=p.stats.적재_넓게;/* 비교판 &load=wide: 하체별 적재량 격차를 넓힘(이족 80·4족 115·캐터필러 170), docs/TRIAL-v0.md 24장 *//* 2탄(200×120m)에서만 바뀌는 숫자, docs/TRIAL-WIDE.md 2장 */P3.by[p.name]=p;if(p.file&&p.sockets)P3.sockJSON[p.file]=p.sockets;/* 포탑형 바디에 얹으면 머리 대신 관측 장비 모습(2탄부터, 이름·수치는 같음) */if(window.S2&&p.obs){p.obsName=p.name+' (포탑)';P3.by[p.obsName]={...p,name:p.obsName,file:p.obs.file,toon:p.obs.toon,obs:null,obsName:null};P3.sockJSON[p.obs.file]=p.sockets}}}
  if(window.S2&&!P3.boss){P3.boss=await fetch('models/boss/boss.json').then(r=>r.json()).then(d=>d.parts).catch(()=>[]);for(const p of P3.boss){p.std=p.boss=true;P3.by[p.name]=p;P3.sockJSON[p.file]=p.sockets;if(window.S3&&p.stats3)Object.assign(p.stats,p.stats3)/* 3탄 보스 숫자(docs/TRIAL-3.md) */}}   // 2탄 보스 겉모습(부품 목록에는 안 나옴). 수치는 원래 부품 것을 그대로 씀(garage.js LOOK)
  if(slice)P3.list=P3.std;return P3.std};
@@ -1246,7 +1246,7 @@ function legSwing3(R,G,type){const U=R.legU||(R.legU={value:0});const amp=type==
 const KIND3={legs:'legs',body:'body',head:'head',weapon:'weapon'};
 function sock3(name){const S=P3.src[name];if(S.sk)return S.sk;const p=S.p,saved=P3.sockJSON&&P3.sockJSON[p.file];
  S.V=S.V||SK.verts(S.g);const auto=SK.autoSockets(KIND3[p.part]||'weapon',S.V);S.sk={...auto,...(saved||{})};S.sk._src=saved?'찍음':'자동';return S.sk}
-const ownArm3=n=>!!(n&&P3.by[n]&&P3.by[n].family==='근접');   // 자기 관절 팔이 달린 무기
+const ownArm3=n=>!!(n&&P3.by[n]&&P3.by[n].family==='근접'&&P3.by[n].stats.손!=='양손');   // 자기 관절 팔이 달린 무기
 /** 무기 자리 점을 그 무기가 실제로 붙을 곳으로: 인간형이면 아래팔 받침, 자기 팔이 달린 무기면 어깨 */
 function slotUse3(R,name){if(!R.slotAt||!R.armSock)return;for(const k of[0,1]){const a=R.slotAt[k],s=R.armSock[k];if(!a)continue;if(ownArm3(name)||!name&&R.arms&&!R.arms[k])a.p.copy(s);else a.p.fromArray(BodyArm.hand(s,k?1:-1,R.slotK))}}
 function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.glb={};R.glbMats=[];R.glow=null;R.sock=[];R.rings=[];R.asmW=[];R.root.updateMatrixWorld(true);
