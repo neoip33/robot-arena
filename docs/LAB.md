@@ -16,6 +16,7 @@ addToggle({ id: 'anchor', label: '앵커 록', get: e => e.SIM.C.anchor.on, set:
 addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, max: 3, step: .1, get: e => e.SIM.C.anchor.t, set: (e, v) => { e.SIM.C.anchor.t = v; } });
 ```
 
+- 막대에 `group: '이름'`을 주면 그 이름으로 접어 두는 묶음이 됨
 - `get`/`set`은 게임이 실제로 읽는 값을 가리킬 것(시험장 안에 사본을 두지 않음). 그림 값은 `e.win.FEEL3.CFG`처럼 그 파일의 `CFG`
 - 경기를 만들 때만 읽는 값이면 `again: true`(누르면 다시 시작). `SIM.create`의 옵션이면 `lab.js`의 `simOpt()`에 더함
 - 사람이 누르는 새 조작(`SIM.무엇(S, 'A', …)`)이 생기면 '방금 장면'이 같도록 `lab.js`의 조작 이름 목록에 더함
