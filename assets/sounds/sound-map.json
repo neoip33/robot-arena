@@ -2076,6 +2076,183 @@
    "pitch": 0.04,
    "max": 1,
    "note": "지원 포탄이 떨어지기 1초 전부터"
+  },
+  "swing.sword": {
+   "files": [
+    "swing_sword"
+   ],
+   "vol": 0.55,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "도검 휘두름"
+  },
+  "swing.axe": {
+   "files": [
+    "swing_axe"
+   ],
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "도끼 휘두름"
+  },
+  "swing.mace": {
+   "files": [
+    "swing_mace"
+   ],
+   "vol": 0.8,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "공성 철퇴 휘두름"
+  },
+  "swing.plasma": {
+   "files": [
+    "swing_plasma"
+   ],
+   "vol": 0.5,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "플라즈마 절단기 휘두름"
+  },
+  "swing.spear": {
+   "files": [
+    "swing_spear"
+   ],
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "유압 창 휘두름"
+  },
+  "swing.lance": {
+   "files": [
+    "swing_lance"
+   ],
+   "vol": 0.9,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "랜스 휘두름"
+  },
+  "swing.halberd": {
+   "files": [
+    "swing_halberd"
+   ],
+   "vol": 0.75,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "할버드 휘두름"
+  },
+  "swing.bardiche": {
+   "files": [
+    "swing_bardiche"
+   ],
+   "vol": 0.75,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "바디시 휘두름"
+  },
+  "hit.melee.sword": {
+   "files": [
+    "melee_sword_1",
+    "melee_sword_2"
+   ],
+   "vol": 1.25,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "도검 맞음"
+  },
+  "hit.melee.axe": {
+   "files": [
+    "melee_axe_1",
+    "melee_axe_2"
+   ],
+   "vol": 0.9,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "도끼 맞음"
+  },
+  "hit.melee.mace": {
+   "files": [
+    "melee_mace_1",
+    "melee_mace_2"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "공성 철퇴 맞음"
+  },
+  "hit.melee.plasma": {
+   "files": [
+    "melee_plasma"
+   ],
+   "vol": 1.3,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "플라즈마 절단기 맞음"
+  },
+  "hit.melee.spear": {
+   "files": [
+    "melee_spear_1",
+    "melee_spear_2"
+   ],
+   "vol": 0.9,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "유압 창 맞음"
+  },
+  "hit.melee.lance": {
+   "files": [
+    "melee_lance_1",
+    "melee_lance_2"
+   ],
+   "vol": 1.0,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "랜스 맞음"
+  },
+  "hit.melee.halberd": {
+   "files": [
+    "melee_halberd_chop"
+   ],
+   "vol": 0.95,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "할버드 내려치기"
+  },
+  "hit.melee.halberd.thrust": {
+   "files": [
+    "melee_halberd_thrust"
+   ],
+   "vol": 0.95,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "할버드 찌르기"
+  },
+  "hit.melee.bardiche": {
+   "files": [
+    "melee_bardiche_1",
+    "melee_bardiche_2"
+   ],
+   "vol": 1.35,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "바디시 맞음"
+  },
+  "asm.lockTwo": {
+   "files": [
+    "asm_lock_two"
+   ],
+   "vol": 1.0,
+   "pitch": 0,
+   "max": 1,
+   "note": "양손 무기가 두 칸을 잠금"
+  },
+  "asm.pair": {
+   "files": [
+    "asm_pair"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "방패와 한손 창이 한 벌로 맞물림"
   }
  }
 }
