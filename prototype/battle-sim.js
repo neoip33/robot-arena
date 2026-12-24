@@ -20,6 +20,8 @@ const C = {
   //   see = 탐지·먼 거리 명중 거리 배율, range = 사거리 배율, walk = 옥상에서 게걸음 속도 배율, sprint = 벽으로 달려갈 때 배율, blockT = 사선이 이만큼(초) 막히면 옥상을 찾음, lost = 옥상에서 사선이 이만큼 없으면 내려옴, cool = 내려온 뒤 다시 오르기까지 초
   //   fallAt = 건물 내구가 이 비율 아래면 옥상이 무너짐(화면의 '위층 붕괴' 단계와 같은 값), bld = 옥상에 상대가 있을 때 그 건물이 폭발에 더 받는 배율, wall = 벽·난간에 막힌 탄이 건물에 주는 배율, bash = 근접 무기로 벽을 칠 때 배율
   //   fall = 추락 때 하체 최대 내구의 몇 배(10m 기준), stun = 추락 뒤 못 움직이는 초
+  // 4족 점프(시험, on 0, 윤호 12-24 "4족에 점프를 넣어 주면, 지형은 혼자 다 씹어 먹게"): 자리를 옮기는 점프. over m 이하 막힌 것 넘기, 트인 곳에서 맞으면 가던 쪽으로 뛰어 건너기(open), 벽 오르기를 점프 한 번으로(roof, dur초), 서 있던 건물이 무너지면 뛰어내려 추락 피해 없음(safe)
+  jump4: { on: 0, v: 13, dur: 1, h: 5, cd: 5, over: 5, open: 1, roof: 1, safe: 1 },
   roof: { on: true, seek: 0, h: [6, 11], reach: 24, away: 20, v: 12, edge: .35, see: 1.6, range: 1.15, walk: 2.4, sprint: 1.6, blockT: 1, lost: 7, cool: 5, goMax: 9, fallAt: .33, bld: .3, wall: .3, bash: 3, fall: .12, stun: .8, aim: 4 },
   shove: { t: .55, wait: .1, grip: .2, trip: 2.2 },   // 유압 브레이커 밀치기: 밀리는 거리 = 무기의 미는 힘 ÷ 맞은 기체 무게(하체 포함, knockRes도 곱함). 친 쪽도 같은 힘을 되받아 grip 몫만큼 밀림(가벼운 기체일수록 많이). t = 미끄러지는 초, wait = 정이 닿기까지, trip = 자폭 돌진 중에 맞으면 넘어져 있는 초
   knockRes: { '4족': .5 },   // 넉백 저항: 4족은 네 발로 버텨 밀리는 거리가 절반(윤호 2026-12-23)
@@ -359,8 +361,8 @@ function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공�
   q.t += dt; const c = q.c;
   if (q.ph === 'go') { if (a.hp.legs <= 0 || a.boom || a.t.stick > 0 || q.t > K.goMax || c.hp < c.max * .5 || dist(b, { x: q.hx, y: q.hy }) < 9 || !armed(a)) { a.roof = null; a.roofCD = K.cool * .5; return false; }
     if (Math.hypot(a.x - q.hx - q.nx * q.r, a.y - q.hy - q.ny * q.r) > 1 || a.t.stag > 0 || a.pat.ph === 'act') return false;
-    q.ph = 'up'; q.t = 0; q.x0 = a.x; q.y0 = a.y; q.H = c.tall; q.dur = K.edge * 2 + Math.max(.3, (q.H - q.r * 1.7) / K.v); a.boost = null; a.st.climbs = (a.st.climbs || 0) + 1; S.events.push({ t: S.time, type: 'climb', who: aw, id: c.id, h: q.H, dur: +q.dur.toFixed(2) }); }
-  if (q.ph !== 'fall' && c.hp <= c.max * K.fallAt) { if (q.ph === 'down') { q.ph = 'fall'; } else roofDrop(S, a, b, aw, 'fall'); }   // 건물이 무너짐
+    q.ph = 'up'; q.t = 0; q.x0 = a.x; q.y0 = a.y; q.H = c.tall; q.dur = K.edge * 2 + Math.max(.3, (q.H - q.r * 1.7) / K.v); if (C.jump4.on && C.jump4.roof) { q.dur = Math.min(q.dur, C.jump4.dur); q.jump = 1; } a.boost = null; a.st.climbs = (a.st.climbs || 0) + 1; S.events.push({ t: S.time, type: 'climb', who: aw, id: c.id, h: q.H, dur: +q.dur.toFixed(2), ...(q.jump ? { jump: 1 } : {}) }); }
+  if (q.ph !== 'fall' && c.hp <= c.max * K.fallAt) { if (q.ph === 'down') { q.ph = 'fall'; } else roofDrop(S, a, b, aw, C.jump4.on && C.jump4.safe && a.hp.legs > 0 ? 'down' : 'fall'); }   // 건물이 무너짐
   if (q.ph === 'on') { a.elev = c.tall; a.pitch = 0; a.st.roofT = (a.st.roofT || 0) + dt; const far = a.guns.every(g => a.hp[g.part] <= 0 || dist(a, b) > g.w.range * K.range * 2.2);
     q.lost = far || coverBetween(S, a, b) ? (q.lost || 0) + dt : 0; const stall = S.time > C.move.stall && S.time - (S.lastHurt ?? 0) > C.move.stall && q.t > C.move.stall;
     if (!(q.lost > K.lost || stall || a.hp.legs <= 0 || !armed(a) || a.boom)) return false; if (a.t.stag > 0) return false; roofDrop(S, a, b, aw, 'down'); }
@@ -883,8 +885,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.boostCD > 0) a.boostCD -= dt;
   const MB = MW && a.hp.legs > 0 && alive.some(g => chaseW(g.w)) ? C.boost.melee : null, reach = MB ? Math.max(...alive.filter(g => chaseW(g.w)).map(g => g.w.range)) + minGap(a, b) : 0;   // 근접 부스터
   if (MB) { if (d <= reach + MB.gap) a.mClose = (a.mClose || 0) + dt; else if (!a.mOut) a.mClose = 0; }
-  const DG = C.boost.dodge[a.b.legs];
-  if (!a.boost && !a.anchor && (LM.dash || MB || DG) && a.hp.legs > 0 && !(a.t.stick > 0) && !(a.boostCD > 0) && spd > 0) {
+  const DG = C.boost.dodge[a.b.legs], J4 = C.jump4.on && a.b.legs === '4족' && !a.roof ? C.jump4 : null;
+  if (!a.boost && !a.anchor && (LM.dash || MB || DG || J4) && a.hp.legs > 0 && !(a.t.stick > 0) && !(a.boostCD > 0) && spd > 0) {
     const ug = b.guns.find(g => b.hp[g.part] > 0 && g.w.kind !== '근접' && g.ammo > 0 && !(g.reloadT > 0) && g.cd <= dt * 2 && d <= g.w.range * 2.2);
     let k = null, dx = 0, dy = 0;
     if (ug && S.R() < (MB ? MB.read : DG ? DG.read : C.boost.read) * brain(a).dodge) { const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * a.zdir; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음
@@ -892,10 +894,11 @@ function stepBot(S, a, b, aw, bw, dt) {
     else if (MB && a.mOut) { a.mOut = false; a.mClose = 0; if (d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); } }   // 쉬는 시간이 끝나면 다시 붙음
     else if (MB && d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); }
     else if (LM.dash && mode === '거리' && Math.abs(d - pref) > C.boost.gap) { const s1 = d > pref ? 1 : -1; k = 'dash'; dx = Math.cos(toE) * s1; dy = Math.sin(toE) * s1; }
-    else if (a.blockT >= C.move.blockWin && LM.hop) { const n = Math.hypot(vx, vy) || 1, c = S.covers.find(c => c.hp > 0 && (c.tall || 9) <= C.boost.hopOver && Math.hypot(c.x - a.x, c.y - a.y) < (c.r || 2) + (a.rad || C.botR) + 2.5);
+    else if (J4 && J4.open && S.time - (a.hitAt ?? -9) < 1 && (vx || vy) && !coverBetween(S, a, b)) { const n = Math.hypot(vx, vy); k = 'hop'; dx = vx / n; dy = vy / n; }   // 4족 점프: 트인 곳에서 맞기 시작하면 가던 쪽으로 뛰어 건넘
+    else if (a.blockT >= C.move.blockWin && (LM.hop || J4)) { const n = Math.hypot(vx, vy) || 1, c = S.covers.find(c => c.hp > 0 && (c.tall || 9) <= (J4 ? J4.over : C.boost.hopOver) && Math.hypot(c.x - a.x, c.y - a.y) < (c.r || 2) + (a.rad || C.botR) + 2.5);
       if (c) { k = 'hop'; dx = vx / n; dy = vy / n; a.blockT = 0; } }
-    if (k) { const dg = a.dodgeDash ? 1 : 0, B = k === 'dash' && MB ? (MB.legs[a.b.legs] || C.boost.dash) : k === 'dash' && dg && DG ? DG : C.boost[k]; a.dodgeDash = 0; a.boost = { k, t: 0, dur: B.dur, dx, dy, h: 0, v: B.v, ...(MB ? { melee: 1 } : {}), ...(dg ? { dodge: 1 } : {}) }; a.boostCD = B.cd; if (dg) decoyOf(S, a, b, aw, bw); S.events.push({ t: S.time, type: 'boost', who: aw, k, dur: B.dur, dx: +dx.toFixed(3), dy: +dy.toFixed(3), v: B.v, legs: a.b.legs, ...(MB ? { melee: 1, out: a.mOut ? 1 : 0 } : {}), ...(dg ? { dodge: 1 } : {}) }); } }
-  if (a.boost) { const B = a.boost, P = B.v ? B : C.boost[B.k]; B.t += dt; vx = B.dx * P.v; vy = B.dy * P.v; B.h = B.k === 'hop' ? 4 * P.h * (B.t / B.dur) * (1 - B.t / B.dur) : 0;
+    if (k) { const dg = a.dodgeDash ? 1 : 0, B = k === 'dash' && MB ? (MB.legs[a.b.legs] || C.boost.dash) : k === 'dash' && dg && DG ? DG : k === 'hop' && J4 ? J4 : C.boost[k]; a.dodgeDash = 0; a.boost = { k, t: 0, dur: B.dur, dx, dy, h: 0, v: B.v, ...(k === 'hop' && J4 ? { hh: J4.h, jump: 1 } : {}), ...(MB ? { melee: 1 } : {}), ...(dg ? { dodge: 1 } : {}) }; a.boostCD = B.cd; if (dg) decoyOf(S, a, b, aw, bw); S.events.push({ t: S.time, type: 'boost', who: aw, k, dur: B.dur, dx: +dx.toFixed(3), dy: +dy.toFixed(3), v: B.v, legs: a.b.legs, ...(k === 'hop' && J4 ? { jump: 1, h: J4.h } : {}), ...(MB ? { melee: 1, out: a.mOut ? 1 : 0 } : {}), ...(dg ? { dodge: 1 } : {}) }); } }
+  if (a.boost) { const B = a.boost, P = B.v ? B : C.boost[B.k]; B.t += dt; vx = B.dx * P.v; vy = B.dy * P.v; B.h = B.k === 'hop' ? 4 * (B.hh || P.h) * (B.t / B.dur) * (1 - B.t / B.dur) : 0;
     if (B.t >= B.dur) { if (B.k === 'hop') S.events.push({ t: S.time, type: 'land', who: aw }); a.boost = null; } }
   // 엄폐물 모서리에 끼었으면(막힌 시간이 쌓이면) 잠깐 옆으로 비켜 돌아감
   if (a.blockT >= C.move.blockWin && !(a.detourT > 0)) { a.detourT = C.move.detour; a.detourS = S.R() < .5 ? 1 : -1; a.blockT = 0; }
