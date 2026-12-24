@@ -43,6 +43,9 @@ addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e)
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
 addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3탄은 꺼짐)', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
+/* 미사일 탄막(윤호 12-24 "탄막으로 가자, 지형을 박살내야"): 부품 숫자(std.json 4연장 미사일)를 메모리에서 바꿈, '적용 후 다시' 필요 */
+{ const MS = '4연장 미사일', st = e => e.BY[MS].stats; for (const [id, label, key, unit, min, max, step] of [['msN', '한 번에 쏘는 발수', '일제사격_발', '발', 4, 16, 1], ['msGap', '발 사이 간격', '일제사격_간격', '초', .1, 1.5, .05], ['msRl', '재장전', '재장전초', '초', 4, 14, .5], ['msDmg', '발당 피해', '피해', '', 5, 40, 1], ['msCov', '건물·엄폐물 피해 배율', '엄폐물피해_배율', '배', 1, 6, .25]])
+  addSlider({ id, group: '미사일 탄막', label, unit, min, max, step, build: true, ready: e => !!e.BY[MS], get: e => st(e)[key] ?? 1, set: (e, v) => { st(e)[key] = v; if (key === '일제사격_발') st(e).탄창 = v; } }); }
 addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
 addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
