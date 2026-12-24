@@ -21,3 +21,4 @@
 
 - turret.py: 포탑형 바디에 얹을 때의 관제 모듈 겉모습(관측 장비 3종). std.json의 obs로 연결. 만들기는 다른 부품과 같고(run.sh turret obs-scout 7000), 전투용은 lighten-battle .7 뒤 gain.mjs 1.25.
 - outrig.py: 캐터필러 앵커 지지대 4개(접은 자세). run.sh outrig outrig 8000 .15 1 512 뒤 merge/graft.mjs로 legs-tracked(-toon)에 `^outrig_(mount_)?[FB][LR]$` 노드를 옮겨 붙임. 펴는 동작은 prototype/outrig.js.
+- mounts.py: 모아이 무기 받침 6곳과 뒤 옆구리 약점(body-heavy에 graft `^(mount_(arm|roof|aux)_[LR]|weak_flank_[LR])$`). boost.py: 이족 골반 포드·종아리 노즐(legs-biped에 graft `^boost_(hip|calf|damper)_[LR]$`). 불꽃 자리 노드 thrust_hip_L/R, thrust_calf_L/R, thrust_calf2_L/R.
