@@ -33,7 +33,7 @@ function trail(b,g){const c=CFG[g.mace.style];if(!c||!c.out)return;const r=ribbo
  r.L.push({i:V(c.in[0],c.in[1],0).applyMatrix4(e.matrixWorld),o:V(c.out[0],c.out[1],0).applyMatrix4(e.matrixWorld),t:0});if(r.L.length>N)r.L.shift()}
 /* 녹은 자리: 무기가 떨어진 뒤에도 상대 몸에 붙어 청록으로 달아올랐다가 주황 쇳물로 식으며 흘러내림 */
 function melt(dt){melts=melts.filter(m=>(m.t-=dt)>0&&!m.R.dead3&&m.R.mirror.parent);for(const m of melts){if(!m.R.mirror.visible)continue;const u=m.t/m.T,p=m.R.mirror.position.clone().add(m.off);m.n+=dt*(20+60*u);for(;m.n>=1;m.n--){const hot=Math.random()<u;
- line(p.clone().add(V(rnd(-.3,.3),rnd(-.35,.2),rnd(-.3,.3))),V(rnd(-.6,.6),rnd(-1.5,.6),rnd(-.6,.6)),{life:rnd(.4,.8),w:rnd(.07,.14),len:.05,g:9,col:hot?PL:OR});if(Math.random()<(feelOn?.22:.1))puff(p.clone(),V(rnd(-.5,.5),rnd(1.2,2.6),rnd(-.5,.5)),rnd(.14,.24),rnd(.5,feelOn?1.2:.8),{pal:feelOn?4:2,grow:2,drag:2,er0:.18,er1:.45,op:.45})}
+ line(p.clone().add(V(rnd(-.3,.3),rnd(-.35,.2),rnd(-.3,.3))),V(rnd(-.6,.6),rnd(-1.5,.6),rnd(-.6,.6)),{life:rnd(.4,.8),w:rnd(.07,.14),len:.05,g:9,col:hot?PL:OR});if(Math.random()<(feelOn?.4:.1))puff(p.clone(),V(rnd(-.5,.5),rnd(1.2,2.6),rnd(-.5,.5)),feelOn?rnd(.24,.4):rnd(.14,.22),rnd(.5,feelOn?1.2:.8),{pal:feelOn?4:2,grow:2,drag:2,er0:.18,er1:.45,op:.45})}
  if((m.g-=dt)<=0&&window.BLAST3&&BLAST3.glow){m.g=.08;BLAST3.glow(p,u>.45?PL:OR,.9,1.5*u+.3,.14)}}}
 function tick(b,dt){melt(dt);for(let k=live.length-1;k>=0;k--){const r=live[k];if(r.b!==b||!r.g.g.parent){r.m.removeFromParent();r.G.dispose();r.m.material.dispose();r.g.rib=null;live.splice(k,1);continue}
  const c=CFG[r.g.mace.style];r.L=r.L.filter(p=>(p.t+=dt)<c.keep+dt);const n=r.L.length;r.m.visible=n>1;if(n<2){r.L.length=0;continue}
