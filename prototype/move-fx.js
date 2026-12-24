@@ -83,14 +83,14 @@ function skid(R,m,dt,lean){const C=CFG.skid,k=style(R).skid;m.sk=Math.max(0,Math
  if(dt>0&&m.sk<.7){for(const q of[-1,1]){if(Math.random()<dt*46)line(V(p.x+s.x*.35*q+d.x*.3,.06,p.z+s.z*.35*q+d.z*.3),V(d.x*rnd(2,6)+s.x*q*rnd(0,2),rnd(.5,2.6),d.z*rnd(2,6)+s.z*q*rnd(0,2)),{life:rnd(.14,.32),w:.026,len:.07,g:14,col:OR});
    if(Math.random()<dt*16)puff(V(p.x+s.x*.4*q+d.x*.5,.12,p.z+s.z*.4*q+d.z*.5),V(d.x*rnd(1,3),rnd(.3,.8),d.z*rnd(1,3)),rnd(.11,.18),rnd(.45,.7),{pal:1,flat:.65,wide:1.3,drag:2.8,er0:.18,er1:.45,op:.65,grow:2.2})}}}
 /* 부스터를 켠 동안과 끝난 직후 */
-function rush(R,B,m,dt,lean){const o=B.boost;if(!m.sd)m.sd=V(1,0,0);
+function rush(R,B,m,dt,lean){const o=R.plant>.3&&B.boost&&B.boost.k==='dash'?null:B.boost;/* 양손 무기를 휘두르는 동안(R.plant)은 물러나는 대시를 그리지 않음 */if(!m.sd)m.sd=V(1,0,0);
  if(o&&o.k==='dash'){const d=m.sd.set(o.dx||0,0,o.dy||0);if(d.lengthSq()<.01)d.set(Math.cos(B.hL),0,Math.sin(B.hL));d.normalize();
   if(!m.ro||o.t<m.rt-1e-3){m.bt=0;m.tp=null;burst(R,d)}m.ro=1;m.rt=o.t;m.bt+=dt;m.sk=1;trail(R,m,d);
   if(R.spec.legs!=='이족'){const S=style(R);lean.addScaledVector(d,CFG.dash.lean*S.lean);if(R.spec.legs==='4족')R.bd.g.position.y-=S.sink;else R.mirror.position.y+=Math.sin(F.b.t*31)*.015;m.fire={d,hop:false}}}
  else if(m.ro){m.ro=0;m.tp=null;m.sk=0;snd('land',{pan:pan(R),vol:.45})}
  if(!o&&m.sk<1)skid(R,m,dt,lean)}
 
-function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=B.boost;
+function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=R.plant>.3&&B.boost&&B.boost.k==='dash'?null:B.boost;
  const G=R.glide?null:R.gait,lk=G&&!o?G.state.free:1;R.crouch=0;   // 발을 땅에 디디는 하체(biped-gait.js): 대시가 끝나면 다리 자세는 바로 걸음에 맡기고, 주저앉기는 무릎을 굽혀서
  const leg=(hip,knee,ank,sp=0)=>{hip*=lk;knee*=lk;ank*=lk;sp*=lk;if(J)for(const s of['L','R']){J['hip_'+s].o.rotation.z+=hip+(s==='L'?sp:-sp);if(J['knee_'+s])J['knee_'+s].o.rotation.z+=knee;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z+=ank}};
  const on=o?1:0;m.bo+=(on-m.bo)*Math.min(1,dt*(on?16:7));

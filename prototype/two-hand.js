@@ -14,7 +14,7 @@
       rest: [34, -.34, -.02, .52, 8, 24, 0], up: [64, -.42, .08, .34, 0, 8, 0], hit: [6, -.24, .12, .82, 0, null, 0] },
     chop: { dn: .16, back: .8, lift: .5, lean: 1.1,
       rest: [34, -.34, -.02, .52, 8, 24, 0], up: [28, -.24, .62, .46, -6, 118, 0], hit: [14, -.20, -.02, .70, 0, null, 0], end: [8, -.18, -.16, .68, 2, -20, 0] },
-    sweep: { dn: .2, back: .85, lift: .6, lean: .5, arc: 1,
+    sweep: { dn: .17, back: .85, lift: .6, lean: .5, arc: 1,
       rest: [40, -.34, -.04, .52, -8, 22, 30], up: [98, -.36, .06, .50, -62, 6, 84], hit: [52, -.32, -.02, .60, 0, -3, 90], end: [-34, -.26, .02, .58, 100, 2, 92] },
   };
   const mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t), cl = (v, a, b) => Math.max(a, Math.min(b, v)), mixA = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -59,7 +59,8 @@
       if (pile) pile.position.copy(p0).addScaledVector(dirP, .45 * push); if (neck) neck.rotation.z = n0 + (Z.arc && k > .42 ? -.12 * push : 0);
       place(P, aim); cur = P; return { hit, boost, lean, tw: 0, touch: 0, phi };
     }
-    const api = { two: true, style, name, HIT, dn: lift0.dn, back: lift0.back, lift: lift0.lift, pose, reset() { last = 0; pose(0); }, parts: { shoulder: gn.g, elbow: jet, mace: tip }, cur: () => cur };
+    const api = { two: true, reach: ({ lance: 2.85, halberd: 2.7, bardiche: 2.2 }[name]) * kb + .3,   // 맞는 순간 기체 가운데에서 상대 가운데까지
+      style, name, HIT, dn: lift0.dn, back: lift0.back, lift: lift0.lift, pose, reset() { last = 0; pose(0); }, parts: { shoulder: gn.g, elbow: jet, mace: tip }, cur: () => cur };
     const S = K[style] || K.thrust; api.dn = S.dn; api.back = S.back; api.lift = S.lift; return api;
   }
   G.TwoHand = { bind, HIT, K };
