@@ -25,7 +25,8 @@ const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0
  [0xdfe5ec,0xa9b4c3,0x5f6b7c,.62],   // 0 연기
  [0xcfc7b6,0xaaa191,0x8c8476,.85],   // 1 먼지
  [0xffd99a,0xf2a55a,0x9a5a3a,.62],   // 2 불빛 받은 연기
- [0xc3cad3,0x98a2af,0x6c7685,.7]];  // 3 파손 연기: 검정 대신 옅은 회색(기체를 가리지 않게, 윤호 지적)
+ [0xc3cad3,0x98a2af,0x6c7685,.7],   // 3 파손 연기: 검정 대신 옅은 회색(기체를 가리지 않게, 윤호 지적)
+ [0xb9fff0,0x4fd6b4,0x1f7f72,.7]];  // 4 플라즈마에 녹은 장갑의 청록 연기
 let F=null;   // 이 경기의 상태(B3가 바뀌면 새로 만듦)
 
 /* ── 만화풍 연기 재질: 인스턴스마다 (찢김, 불투명, 씨앗, 색표) ── */
@@ -37,7 +38,7 @@ float fbm(vec3 p){return vn(p)*.62+vn(p*2.03)*.38;}`;   // 잡음 2겹(느린 �
 function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
  return new T.ShaderMaterial({transparent:true,depthWrite:true,
   uniforms:{cL:{value:c(0)},cM:{value:c(1)},cD:{value:c(2)},rim:{value:PAL.map(p=>p[3])},Ld:{value:new T.Vector3(.45,.8,.4).normalize()}},
-  vertexShader:`attribute vec4 iA;uniform vec3 cL[4],cM[4],cD[4];uniform float rim[4];
+  vertexShader:`attribute vec4 iA;uniform vec3 cL[5],cM[5],cD[5];uniform float rim[5];
    varying vec3 vW,vN,vL,qL,qM,qD;varying float vEr,vOp,vRim;
    void main(){int k=int(iA.w+.5);qL=cL[k];qM=cM[k];qD=cD[k];vRim=rim[k];vEr=iA.x;vOp=iA.y;
     mat4 mm=modelMatrix*instanceMatrix;vec4 w=mm*vec4(position,1.);vW=w.xyz;vL=position+iA.z*vec3(3.1,7.7,5.3);vN=normalize(mat3(mm)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,

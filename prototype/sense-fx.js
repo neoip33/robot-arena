@@ -25,7 +25,7 @@ function reset(){undress();uncloak('A');uncloak('B');hideTag();clouds=[];hid=fal
 const CL={A:null,B:null};let clMat=null;
 function uncloak(w){const c=CL[w];if(!c)return;for(const[o,s]of c.map){if(o.material===clMat)o.material=s.m;o.visible=s.v}CL[w]=null}
 function cloak(b,w){const R=b.R[w],bot=b.S[w];if(!bot||!R||!bot.hid||bot.dead||R.dead3||b.cine||b.S.over||w==='B'&&b.S.A.spot===false){uncloak(w);return}
- if(CL[w]&&CL[w].R!==R)uncloak(w);const c=CL[w]||(CL[w]={R,map:new Map()});clMat=clMat||new T.MeshBasicMaterial({color:0x5fe0d0,transparent:true,opacity:.3});clMat.opacity=.26+.06*Math.sin(b.S.time*5);
+ if(CL[w]&&CL[w].R!==R)uncloak(w);const c=CL[w]||(CL[w]={R,map:new Map()});clMat=clMat||window.STEALTH3&&STEALTH3.mat()||new T.MeshBasicMaterial({color:0x5fe0d0,transparent:true,opacity:.3});clMat.opacity=.26+.06*Math.sin(b.S.time*5);
  R.mirror.traverse(o=>{if(!o.isMesh||o.userData.team||o.material===clMat)return;if(!c.map.has(o))c.map.set(o,{m:o.material,v:o.visible});else c.map.get(o).m=o.material;if(o.userData.xray||o.material&&o.material.side===T.BackSide){o.visible=false;return}o.material=clMat})}
 function tick(b,dt){const S=b&&b.S;if(!S||!b.R||!b.R.B){return}if(S!==S0){reset();S0=S;ev=0}
  for(;ev<S.events.length;ev++){const e=S.events[ev];
@@ -35,7 +35,7 @@ function tick(b,dt){const S=b&&b.S;if(!S||!b.R||!b.R.B){return}if(S!==S0){reset(
  /* 먼지 구름: 그 자리에서 몇 초 동안 피어오르다 걷힘 */
  if((acc+=dt)>=CFG.every){acc=0;const low=window.__b3&&window.__b3.Q==='낮음';clouds=clouds.filter(c=>S.time<c.until);
   for(const c of clouds){const[x,z]=w3(c.x,c.y),r=c.r*.41,n=c.thick?(low?7:10):CFG.dust[low?1:0],k=c.thick?(low?2.6:1.8):1,left=Math.min(1,(c.until-S.time)/2);for(let i=0;i<n;i++){const a=rnd(0,6.283),d=Math.sqrt(Math.random())*r;puff(new T.Vector3(x+Math.cos(a)*d,rnd(.3,1.6),z+Math.sin(a)*d),new T.Vector3(rnd(-.3,.3),rnd(.15,.6),rnd(-.3,.3)),rnd(.28,.5)*k,rnd(1,1.6)*k,{pal:c.thick?0:1,grow:1.6,drag:1.2,er0:.16,er1:.42,op:.55*left})}}}
- cloak(b,'A');cloak(b,'B');
+ cloak(b,'A');cloak(b,'B');window.STEALTH3&&STEALTH3.tick(b,dt);
  /* 못 보는 상대: 마지막으로 본 자리의 실루엣 */
  const A=S.A,B=S.B,R=b.R.B,hide=A.spot===false&&!B.dead&&!R.dead3&&!b.cine&&!S.over,waiting=window.SPOT3&&SPOT3.state().wait;
  if(!hide||waiting){if(hid){undress();hideTag();if(!R.dead3&&!waiting&&!b.cine)R.mirror.visible=R.shadow.visible=true;hid=false}return}
