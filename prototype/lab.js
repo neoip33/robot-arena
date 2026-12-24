@@ -40,6 +40,9 @@ addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false })
   addToggle({ id: 'anchor', label: '앵커 록(캐터필러)', ready: e => !!C(e).anchor, get: () => kept === null, set: (e, v) => { if (!v && kept === null) { kept = C(e).anchor.near; C(e).anchor.near = 1e9; } else if (v && kept !== null) { C(e).anchor.near = kept; kept = null; } } }); }
 addToggle({ id: 'hand', label: '사격 통제 직접 누르기', ready: e => !!(C(e).anchor && e.SIM.anchorHit), value: true });
 addToggle({ id: 'shieldLegs', label: '골라 쏜 하체 탄은 방패 밑으로', ready: e => !!(C(e).shield && 'aimLegs' in C(e).shield), get: e => !C(e).shield.aimLegs, set: (e, v) => { C(e).shield.aimLegs = v ? 0 : 1; } });
+/* 능동 방어: 관제 모듈 stats 능동방어(지금은 중장갑 헤드만)를 0으로 두면 꺼짐. 기체를 만들 때 읽어 다시 시작함 */
+{ let kept = null; const heads = e => Object.values(e.BY).filter(p => p.part === 'head' && p.stats.능동방어);
+  addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }
 addToggle({ id: 'booster', label: '부스터 부품', ready: () => false });
 
 /* 하체별 대시 숫자(battle-sim.js C.boost.dodge · melee). group = 접어 두는 묶음 이름 */
@@ -64,6 +67,8 @@ for (const [id, label, unit, min, max, step, at, f] of [['set', '지지대 박�
   for (const [id, label, unit, min, max, step, key] of [['cut', '방패가 막는 비율', '', 0, 1, .01, '막는_비율'], ['hp', '방패 내구', '', 50, 1000, 10, '내구도'], ['cov', '방패가 덮는 몫', '', .1, 1, .02, '맞는면적_몫'], ['mm', '방패 장갑', 'mm', 0, 300, 5, '장갑_mm']])
     addSlider({ id: 'shield_' + id, group: '방패', label, unit, min, max, step, build: true, ready: e => !!e.BY[SH], get: e => st(e)[key], set: (e, v) => { base = base || { hp: st(e).내구도, n: st(e).sim_shields }; st(e)[key] = v; if (key === '내구도') st(e).sim_shields = base.n * v / base.hp; } }); }
 addSlider({ id: 'wall', group: '방패', label: '방패 벽이 막는 몫(앵커 록)', unit: '', min: 0, max: 1, step: .01, ready: e => !!(C(e).anchor && C(e).anchor.wall), get: e => C(e).anchor.wall.cov, set: (e, v) => { C(e).anchor.wall.cov = v; } });
+for (const [f, label, unit, min, max, step, build] of [['charges', '장전 발 수(연달아)', '발', 1, 6, 1, true], ['ammo', '한 판 통 수', '발', 1, 40, 1, true], ['recharge', '한 발 다시 채우는 시간', '초', .5, 20, .5], ['p', '요격 성공 확률', '', 0, 1, .05], ['arc', '정면 좌우 각', '°', 15, 180, 5], ['minD', '이보다 가까우면 못 막음', 'm', 0, 30, 1]])
+  addSlider({ id: 'aps_' + f, group: '능동 방어', label, unit, min, max, step, build, ready: e => !!C(e).aps, get: e => C(e).aps[f], set: (e, v) => { C(e).aps[f] = v; } });
 addSlider({ id: 'rushV', label: '근접 돌진 속도', unit: 'm/s', min: 5, max: 45, step: 1, get: e => C(e).v03.pat.rushV, set: (e, v) => { C(e).v03.pat.rushV = v; } });
 addSlider({ id: 'stop', label: '히트스톱', unit: '초', min: 0, max: .25, step: .01, ready: e => !!e.win.FEEL3, get: e => e.win.FEEL3.CFG.hitstop, set: (e, v) => { e.win.FEEL3.CFG.hitstop = v; } });
 { let base = null, k = 1;
