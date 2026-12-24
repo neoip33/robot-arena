@@ -1,11 +1,12 @@
 /* 공성 철퇴 휘두르기 (weapon-mace.glb 의 shoulder·elbow·mace 노드를 움직임. 화면 전용, 승패 계산과 무관)
    const m=MaceArm.bind(무기 GLB 루트);  매 화면마다 const r=m.pose(k,{y:맞힐 높이(월드 y)})
    k=0 쉬는 자세 → .42 머리 위로 치켜듦 → .55 맞는 순간(MaceArm.HIT) → 1 다시 쉬는 자세. 쉬는 동안은 pose(0).
+   도검·도끼·플라즈마 절단기(melee-*.glb)도 노드 이름이 같아 그대로 움직임
    돌려주는 값: hit = 이번 호출에서 맞는 순간을 지났는지(한 번만 true), boost = 분사구 불꽃 세기 0~1, lean = 몸통을 숙이면 좋은 정도 -1~1
    다리 고장처럼 팔이 고장 나면 pose(0,{limp:1}) 로 늘어뜨림 */
 (function(G){
 const REST=[-5,45],UP=[80,118],LIMP=[-8,-2];   // [윗팔, 아래팔] 각도(도, 앞이 0, 위가 +)
-const L1=.629,L2=1.535,HIT=.55,D=Math.PI/180;    // 어깨~팔꿈치, 팔꿈치~쇠머리 가운데(바디 폭 1 기준)
+const L1=.629,L2=1.49,HIT=.55,D=Math.PI/180;    // 어깨~팔꿈치, 팔꿈치~쇠머리 가운데(바디 폭 1 기준)
 const mix=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function bind(root){
   const s=root.getObjectByName('shoulder'),e=root.getObjectByName('elbow'),m=root.getObjectByName('mace');if(!s||!e||!m)return null;

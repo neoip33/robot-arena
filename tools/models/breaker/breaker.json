@@ -32,9 +32,13 @@
 },
 "bit": {
 "axis": "x"
-}
+},
+"spike": {},
+"steam_0": {},
+"steam_1": {}
 },
 "tris": 14000,
+"toon_clean": 0.15,
 "chunks": 3,
-"toon_gain": 0.62
+"toon_gain": 1
 }

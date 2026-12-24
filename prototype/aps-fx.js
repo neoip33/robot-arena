@@ -28,13 +28,14 @@ function event(e){const b=B3();if(!b||!b.R)return;const R=b.R[e.who];if(!R)retur
  if(f&&w){const dx=f.to.x-f.from.x,dz=f.to.z-f.from.z,L2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,((w[0]-f.from.x)*dx+(w[1]-f.from.z)*dz)/L2));P=V(w[0],f.from.y+(f.to.y-f.from.y)*u,w[1])}
  else if(f)P=f.from.clone().lerp(f.to,.8);else if(w)P=V(w[0],2.5,w[1]);else return;
  if(f&&e.ok){f.aps=1;f.to=P.clone();f.t1=Math.max(f.t0+.02,e.at);f.off=null;f.thru=null;if(f.ctrl)f.ctrl=f.from.clone().lerp(P,.5).add(V(0,2,0))}
- else if(f)f.aps=1;
+ else if(f){f.aps=1;if(f.e.arrive>f.t0)f.t1=Math.max(f.t1,f.e.arrive)}   // 못 막은 탄도 계산과 같은 빠르기로 날아와, 요격탄과 스친 뒤에 맞음
  const N=nodes(R),t0=vis(R,N[0].t),t1=vis(R,N[1].t),side=t0&&t1&&t1.getWorldPosition(V(0,0,0)).distanceTo(P)<t0.getWorldPosition(V(0,0,0)).distanceTo(P)?1:0,n=N[side],tu=side?t1:t0;
  if(tu){const q=tu.parent.worldToLocal(P.clone()).sub(tu.position);n.aim=Math.atan2(-q.z,q.x);n.hold=.9}   // 파일 +x가 앞, rotation.y + 는 R 쪽
  const mu=vis(R,n.m),m=mu?mu.getWorldPosition(V(0,0,0)):head(R),to=e.ok?P:P.clone().add(V(rnd(-1.2,1.2),rnd(.8,1.8),rnd(-1.2,1.2)));
- if(live.length>=CFG.max)live.shift();live.push({R,m,to,ok:!!e.ok,t:0,t0:b.S.time,at:Math.max(b.S.time+.08,e.at!=null?e.at:b.S.time+.18),who:e.who,left:e.left});
- /* ① 발사 섬광 */
- const d=to.clone().sub(m).normalize();line(m.clone().addScaledVector(d,.45),V(0,0,0),{life:.14,w:.34,len:.9,dir:d,col:CY,a:1});line(m.clone().addScaledVector(d,.3),V(0,0,0),{life:.12,w:.16,len:.6,dir:d,col:WH,a:1});
+ const d=to.clone().sub(m).normalize(),at=Math.max(b.S.time+.08,e.at!=null?e.at:b.S.time+.18),bt=b.S[e.who].b,re=bt&&bt.apsReact!=null?bt.apsReact:C&&C.aps&&C.aps.react||0,go=Math.max(b.S.time,Math.min(at-.08,(e.t!=null?e.t:b.S.time)+re));   // 반응 시간 동안 발사기가 먼저 돌고, 그 뒤에 쏨
+ if(live.length>=CFG.max)live.shift();live.push({R,m,to,ok:!!e.ok,t:0,t0:go,at,d,fired:0,who:e.who,left:e.left})}
+/* ① 발사 섬광 */
+function launch(q){const m=q.m,d=q.d;q.fired=1;line(m.clone().addScaledVector(d,.45),V(0,0,0),{life:.14,w:.34,len:.9,dir:d,col:CY,a:1});line(m.clone().addScaledVector(d,.3),V(0,0,0),{life:.12,w:.16,len:.6,dir:d,col:WH,a:1});
  window.BLAST3&&BLAST3.glow(m,CY,.5,1,.2);snd('shot.소구경',{vol:.9});snd('counter.ring',{vol:.7})}
 /* ③ 공중 폭발: 호박색 불꽃과 파편(피해 없음) */
 function burst(f){const p=f.to,i=low()?1:0,k=CFG.burst[i],back=f.from.clone().sub(p).normalize();
@@ -47,7 +48,7 @@ const P2=V(0,0,0);
 function place(b,el,pos){const cv=b.ren.domElement;P2.copy(pos).project(b.cam);el.style.display=P2.z>1?'none':'';el.style.left=(cv.offsetLeft+(P2.x+1)/2*cv.clientWidth)+'px';el.style.top=(cv.offsetTop+(1-P2.y)/2*cv.clientHeight)+'px'}
 function tick(b,dt){if(!b||!b.S||!b.R)return;
  /* ② 요격탄: 청록 빛 꼬리 */
- for(let i=live.length-1;i>=0;i--){const q=live[i];const u=Math.min(1,Math.max(0,(b.S.time-q.t0)/(q.at-q.t0))),at=q.m.clone().lerp(q.to,u),d=q.to.clone().sub(q.m),L=d.length();d.normalize();const tail=Math.min(L*u,3.2);
+ for(let i=live.length-1;i>=0;i--){const q=live[i];if(b.S.time<q.t0)continue;if(!q.fired)launch(q);const u=Math.min(1,Math.max(0,(b.S.time-q.t0)/(q.at-q.t0))),at=q.m.clone().lerp(q.to,u),d=q.to.clone().sub(q.m),L=d.length();d.normalize();const tail=Math.min(L*u,3.2);
   if(tail>.05){line(at.clone().addScaledVector(d,-tail/2),V(0,0,0),{life:.06,w:.34,len:tail,dir:d,col:CY,a:1});line(at.clone().addScaledVector(d,-tail*.2),V(0,0,0),{life:.06,w:.15,len:tail*.4,dir:d,col:WH,a:1})}
   if(u>=1){if(!q.ok){line(q.to.clone(),d.clone().multiplyScalar(30),{life:.3,w:.1,len:.06,col:CY,a:.8});q.miss=1}q.done=(q.done||0)+dt;if(q.done>1.1||q.miss)live.splice(i,1);
    if(q.miss){q.R.apsSay={t:1.2,txt:'요격 실패',cls:'no'}}else if(!q.said){q.said=1;q.R.apsSay={t:1.4,txt:'요격!'+(q.left!=null?' · 남은 '+q.left:''),cls:''}}}}
