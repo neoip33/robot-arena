@@ -14,12 +14,13 @@
   const at = R => R.mirror.position, rnd = k => (Math.random() - .5) * k;
   window.ROOF3 = { CFG,
     init(k) { kit = k; const X = k.T; q = new X.Quaternion(); ax = new X.Vector3(); n = new X.Vector3(); up = new X.Vector3(0, 1, 0); },
-    tilt(R, B) { const p = B.pitch || 0, r = B.roof; if (!q || p < .001 || !r) return; n.set(r.nx, 0, r.ny); ax.crossVectors(up, n).normalize(); R.mirror.quaternion.premultiply(q.setFromAxisAngle(ax, p * Math.PI / 2)); },
-    ring(R, B) { return B.pitch > .02 ? null : (B.roof && B.roof.ph === 'on' ? R.ey || 0 : 0); },
-    gait(R, B, dt) { const r = B.roof; if (!r || r.ph !== 'up') { R.ey0 = null; return null; } const y = R.ey || 0, v = R.ey0 == null || !(dt > 0) ? 0 : (y - R.ey0) / dt; R.ey0 = y;
+    tilt(R, B) { const p = window.QJUMP3 && QJUMP3.leap(B) ? 0 : B.pitch || 0, r = B.roof; if (!q || p < .001 || !r) return; n.set(r.nx, 0, r.ny); ax.crossVectors(up, n).normalize(); R.mirror.quaternion.premultiply(q.setFromAxisAngle(ax, p * Math.PI / 2)); },
+    ring(R, B) { if (window.QJUMP3 && QJUMP3.leap(B)) return 0; return B.pitch > .02 ? null : (B.roof && B.roof.ph === 'on' ? R.ey || 0 : 0); },
+    gait(R, B, dt) { const r = B.roof; if (!r || r.ph !== 'up' || r.jump) { R.ey0 = null; return null; } const y = R.ey || 0, v = R.ey0 == null || !(dt > 0) ? 0 : (y - R.ey0) / dt; R.ey0 = y;
       if (kit && B.pitch > .6 && Math.random() < dt * CFG.dust) { const p = at(R); kit.burst3(p.x + rnd(1.6), y + rnd(1.2), p.z + rnd(1.6) * (r.nx ? 1 : .2), 1, 'debris'); kit.smoke3(p.x + rnd(1.6), y - .8, p.z + r.ny * .2, 0, .3, .7); }
       return Math.max(0, Math.min(3, v)); },
     event(e) { if (!kit) return; const b = kit.B, R = b.R[e.who]; if (!R) return; const p = at(R), y = R.ey || 0, puffs = (k, s, h) => { for (let i = 0; i < k; i++) { const a = i / k * 6.283; kit.smoke3(p.x + Math.cos(a) * s, h + .15, p.z + Math.sin(a) * s, 0, .42, .9); } };
+      if (window.QJUMP3 && QJUMP3.event(e)) return;   // 4족 점프는 먼지·소리를 따로 냄
       if (e.type === 'climb') { puffs(6, .9, 0); kit.snd('push', e.who, { vol: .8 }); }
       else if (e.type === 'roofOn') { puffs(8, 1.1, e.h * kit.SC3); kit.snd('land', e.who, { vol: .6 }); b.shake = Math.max(b.shake, CFG.shake.on); kit.float3(e.who, '옥상 점거!', CFG.col.on, 1); }
       else if (e.type === 'roofFall') { puffs(12, 1.4, y); kit.burst3(p.x, y, p.z, 20, 'debris'); kit.snd('cover.dust', e.who, {}); b.shake = Math.max(b.shake, CFG.shake.land); }

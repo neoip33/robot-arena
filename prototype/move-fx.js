@@ -140,6 +140,7 @@ window.MOVE3={CFG,
   else if(k==='캐터필러')track(R,B,m,dt,lean);
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
   if(!(k==='이족'&&(B.drag||B.hp.legs<=0))&&!B.dead)rush(R,B,m,dt,lean);
+  window.QJUMP3&&k==='4족'&&!B.dead&&QJUMP3.pose(R,B,dt,lean);   // 4족 점프(quad-jump.js)
   window.SHFX&&SHFX.pose(R,B,dt);
   if(window.RUSH3&&(B.boom||R.ru))RUSH3.pose(R,B,w,dt,lean);   // 자폭 돌진 자세·붉은 점멸(rush-fx.js)
   if(window.BOSS3&&(R.br||BOSS3.busy(w)))BOSS3.pose(R,B,w,dt,lean);   // 마지막 기체의 방어 태세·엇박자·회피 자세(boss-read.js)
