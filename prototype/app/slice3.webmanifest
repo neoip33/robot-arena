@@ -1,0 +1,43 @@
+{
+ "id": "/prototype/slice3",
+ "name": "로봇 투기장 · 서울 탈환",
+ "short_name": "서울 탈환",
+ "description": "기체 3대를 조립해 서울을 되찾는 자동 전투",
+ "lang": "ko",
+ "start_url": "../assembly-3d.html?slice=3",
+ "scope": "../",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#0a1422",
+ "theme_color": "#0a1422",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
