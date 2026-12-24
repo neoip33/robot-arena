@@ -130,6 +130,9 @@ const CSS = `
 #labBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto;white-space:nowrap}
 #lab.open #labBar{left:calc((100% - 340px)/2)}
 #labBar button{min-width:48px;height:42px;margin:0}
+@media (max-width:1019px){body:not(.land) #labBar [data-b^=r][data-b$="1"],body:not(.land) #labBar [data-b="r.25"],body:not(.land) #labBar [data-b="r.5"]{display:none}body:not(.land) #labBar [data-b=speed]{display:block}}
+@media (max-width:1359px){body.labOpen:not(.land) #labBar [data-b^=r][data-b$="1"],body.labOpen:not(.land) #labBar [data-b="r.25"],body.labOpen:not(.land) #labBar [data-b="r.5"]{display:none}body.labOpen:not(.land) #labBar [data-b=speed]{display:block}}
+#labGpu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,84vw);padding:16px 18px;border:1px solid #f2b134;border-radius:4px;background:rgba(9,18,31,.97);pointer-events:auto}#labGpu[hidden]{display:none}#labGpu b{color:#f2b134;font-size:15px}#labGpu p{margin:8px 0}#labGpu small{display:block;color:#8ea6ba;word-break:break-all}#labGpu button{margin:10px 8px 0 0}#lab.open #labGpu{left:calc((100% - 340px)/2)}body.land #lab.open #labGpu{left:calc((100% - min(340px,46vw))/2)}
 body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.land #lab.open #labBar{top:54px;bottom:auto}
 #labPan{position:absolute;right:0;top:0;bottom:0;width:340px;max-width:100%;box-sizing:border-box;flex-direction:column;background:rgba(9,18,31,.96);border-left:1px solid #2c4a63;pointer-events:auto;display:none}
 #lab.open #labPan{display:flex}
@@ -251,6 +254,7 @@ export async function startLab(X) {
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
     onClose: () => { if (!closing) { open(true); msg('전투를 닫았어요. 다시 시작을 눌러 주세요'); } },
+    onFrame: b => look(b),
     timeScale: () => paused ? 0 : replay ? .5 * rate : rate,
     progress: (t, k) => loading(t, k),
   });
@@ -266,7 +270,7 @@ export async function startLab(X) {
       if (quick) RA.restart3(pre());
       else { loading('전장 짓는 중', .08); await new Promise(r => setTimeout(r, 30)); closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
       msg(replay ? '다시 보기 (절반 빠르기)' : '', replay ? 0 : 1);
-    } catch (e) { console.error(e); msg('못 열었어요: ' + (e.message || e)); }
+    } catch (e) { console.error(e); if (/webgl/i.test(e.message || e)) gpuNote('이 브라우저에서 3D를 켜지 못했어요'); else msg('못 열었어요: ' + (e.message || e)); }
     loading(); busy = false; render();
   }
   function restart() { if (busy) return; live = copy(cfg); replay = null; log = []; seed = 1 + Math.floor(Math.random() * 1e9); paused = false; return start(); }
@@ -276,7 +280,7 @@ export async function startLab(X) {
   // ── 화면 ──
   const st = document.createElement('style'); st.textContent = CSS + KEY_CSS; document.head.appendChild(st);
   const ui = document.createElement('div'); ui.id = 'lab';
-  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="speed">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div><div id="labLoad" hidden><b></b><u><i></i></u><small></small></div>`;
+  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="speed">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div><div id="labGpu" hidden></div><div id="labLoad" hidden><b></b><u><i></i></u><small></small></div>`;
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s);
   $('#labTag').textContent = buildTag().replace(/^3탄/, '시험장');
@@ -387,6 +391,28 @@ export async function startLab(X) {
     if (note.textContent !== t) note.textContent = t;
     requestAnimationFrame(watch);
   };
+  // 3D가 안 그려질 때 검은 화면 대신 안내. 2초마다 그림을 아주 작게 줄여 비었는지 봄(윤호 2026-12-24 엣지 검은 화면)
+  const gpuBox = $('#labGpu'), eye = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); eye.canvas.width = 24; eye.canvas.height = 12;
+  let blank = 0, eyeT = 0, lostT = 0, watched = null, dismissed = false;
+  function card() { try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return 'WebGL 꺼짐'; const x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)), l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return n; } catch (e) { return String(e.message || e); } }
+  function gpuNote(title) {
+    if (dismissed) return; const b = RA.B3, edge = /Edg\//.test(navigator.userAgent);
+    gpuBox.innerHTML = `<b></b><p>${edge ? '엣지 설정 → 시스템 및 성능' : '브라우저 설정 → 시스템'}에서 "가능한 경우 그래픽 가속 사용"을 켜고 브라우저를 다시 열어 주세요. 이미 켜져 있으면 새로고침해 주세요.</p><small></small><button class="go" data-re>새로고침</button><button data-x>닫기</button>`;
+    gpuBox.querySelector('b').textContent = title; gpuBox.querySelector('small').textContent = `${card()} · 화질 ${window.__b3 ? window.__b3.Q : '-'}${b && b.useComp ? ' · 빛 번짐' : ''}`;
+    gpuBox.querySelector('[data-re]').onclick = () => location.reload(); gpuBox.querySelector('[data-x]').onclick = () => { dismissed = true; gpuBox.hidden = true; }; gpuBox.hidden = false;
+  }
+  function look(b) {   // 게임이 한 장을 그린 바로 뒤에 불림(그 뒤로는 브라우저가 그림판을 비워 읽을 수 없음)
+    const cv = b.ren.domElement;
+    if (cv !== watched) { watched = cv;
+      cv.addEventListener('webglcontextlost', () => { clearTimeout(lostT); msg('그래픽이 끊겨서 되살리는 중…'); lostT = setTimeout(() => { msg(''); gpuNote('그래픽카드 연결이 끊겨 3D를 그릴 수 없어요'); }, 5000); });
+      cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); gpuBox.hidden = true; msg('그래픽을 되살렸어요', 2); }); }
+    const now = performance.now(); if (busy || b.hold || b.cine || paused || document.hidden || b.ren.getContext().isContextLost() || now - eyeT < 2000) return; eyeT = now;
+    eye.clearRect(0, 0, 24, 12); eye.drawImage(cv, 0, 0, 24, 12); const d = eye.getImageData(0, 0, 24, 12).data; let a = 0, lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { a += d[i + 3]; const v = Math.max(d[i], d[i + 1], d[i + 2]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (a > 0 && hi - lo > 2) { blank = 0; if (!lostT || gpuBox.dataset.b) gpuBox.hidden = true; delete gpuBox.dataset.b; return; }
+    if (++blank < 2) return;   // 한 번은 그림이 지워진 틈일 수 있음
+    if (blank === 2 && b.useComp) { b.useComp = false; console.warn('화면이 비어 빛 번짐을 끔'); return; }   // 먼저 빛 번짐을 끄고 그려 봄
+    if (blank >= 4 && gpuBox.hidden) { gpuBox.dataset.b = 1; gpuNote('3D 화면이 그려지지 않고 있어요'); }
+  }
   // 등장 장면을 끄면 바로 넘김
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 

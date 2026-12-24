@@ -36,7 +36,7 @@
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.3);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz*vec2(3.7,15.)-vec2(t*.2,0.)),pd=smoothstep(.36,.62,n(w.xz*vec2(.42,.8)+7.)*.7+n(w.xz*vec2(1.4,2.7))*.3);   // pd = 물이 고인 자리
  float jx=((a-.5)*.009+(b-.5)*.007)*(1.1-.6*pd),st=mix(.040,.012,pd);vec3 c=vec3(0.);float W=0.;for(int i=0;i<7;i++){float f=float(i)/6.-.5,g=1.-abs(f)*1.2;c+=min(texture2D(map,u+vec2(jx*(1.+f),(f+(b-.5)*.5)*st*2.)).rgb,vec3(3.))*g;W+=g;}c/=W;
- float l=max(c.r,max(c.g,c.b)),br=mix(.55+.75*smoothstep(.35,.65,b*.6+a*.4),1.,pd*.6);vec3 V=normalize(cameraPosition-w);float fr=mix(.42,1.,pow(1.-V.y,2.));
+ float l=max(c.r,max(c.g,c.b)),br=mix(.55+.75*smoothstep(.35,.65,b*.6+a*.4),1.,pd*.6);vec3 V=normalize(cameraPosition-w);float fr=mix(.42,1.,pow(max(0.,1.-V.y),2.));
  float e=smoothstep(1.,.75,abs(w.x-uC.x)/30.)*k*fr*br*mix(.55,1.,pd);gl_FragColor=vec4(c*(.75+.65*smoothstep(.12,.7,l))*e,.30*pd*k);   // 물이 고인 곳은 노면이 더 어두움
  #include <colorspace_fragment>
 }`;
