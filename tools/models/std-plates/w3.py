@@ -59,3 +59,29 @@ def acid_rim(P):
 def mace_rim(P):
     d=unit(V(.707,.707,0)); tip=V(1.712,1.031,.506)
     with P.on('fix_mace',(1.8,.83,.5)): P.ring(tip-d*.19,0,.225,.034,'amber',axis=d)
+
+# 미사일 날개: 어제 날개 모양(graft.js 가 옮겨 붙임) 겉면에 겹판·볼트·빛을 더해 민짜가 안 되게
+@also('weapon-missile')
+def missile_fins(P):
+    for node,z,q in(('armor_pod_fin',.585,[(-.20,.262),(-.36,.318),(-.62,.425),(-.52,.215),(-.40,.085)]),
+                    ('armor_pod_finb',.145,[(-.14,.270),(-.26,.345),(-.45,.405),(-.36,.235)])):
+        c=np.array(q).mean(0)
+        with P.on(node,(c[0],c[1],z)):
+            pl.tile(P,(c[0],c[1],z),Z,Y,[[x-c[0],y-c[1]] for x,y in q],.030,cut=-.55,off=.02,deco=('vent','2hazard'),bolt=.010,gold=True)
+
+# 방패: 둘레에 호박색 테, 위에 뾰족 볏 둘, 아래쪽 빗금 띠 → 전투 거리에서 윤곽이 읽히게
+@also('weapon-shield')
+def shield_crest(P):
+    X_=lambda z: float(np.interp(z,[0,.25,.82,1.0],[.610,.592,.405,.325]))
+    F=lambda y,z: V(X_(z)+.012,y,z)
+    edges=[('armor_RT',(.60,.012),(1.085,.255)),('armor_RB',(.06,.012),(.60,.012)),('armor_RB',(-.36,.210),(.06,.012)),
+           ('armor_LT',(.60,.985),(1.085,.780)),('armor_LB',(.06,.985),(.60,.985)),('armor_LB',(-.36,.815),(.06,.985))]
+    for node,a,b in edges:
+        with P.on(node,tuple(F(*a))): trim(P,F(*a),F(*b),V(1,0,.2),.050,.028)
+    for node,z in(('armor_RT',.33),('armor_LT',.67)):
+        with P.on(node,(X_(z),1.1,z)):
+            pl.tile(P,(X_(z)-.004,1.135,z),unit(V(.93,0,.36)),Y,[[-.075,-.075],[.075,-.075],[.050,.045],[0,.190],[-.050,.045]],.045,deco=(),bolt=.011,gold=True)
+    for node,z in(('armor_RB',.33),('armor_LB',.66)):
+        with P.on(node,(X_(z),-.27,z)):
+            for k in(-1,0,1):
+                zz=z+k*.075; P.beam(V(X_(zz)+.022,-.315,zz-.025),V(X_(zz)+.022,-.235,zz+.025),.030,.014,'amber',.002,up=(1,0,.2))
