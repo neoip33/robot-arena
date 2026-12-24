@@ -52,29 +52,39 @@ const stormGuns=(R,B)=>(R.guns||[]).map((g,i)=>({g,w:(B.guns&&B.guns[i]&&B.guns[
 function veil(b){let v=b.ancVeil;if(!v){v=b.ancVeil=document.createElement('div');v.className='ancVeil';v.append(document.createElement('i'));if(!css.parentNode)document.head.append(css)}if(v.parentNode!==host(b))host(b).append(v);return v}
 function flash(b,a){const v=veil(b),i=v.firstChild,cv=b.ren.domElement;i.getAnimations&&i.getAnimations().forEach(x=>x.cancel());i.animate&&i.animate([{opacity:a},{opacity:0}],{duration:260,easing:'ease-out'})}
 function start(b,R,B,w){const n=stormGuns(R,B).length;if(!n)return;
- R.st={t:0,k:0,n,q:[],end:0};const C=CFG.storm;b.stop=Math.max(b.stop||0,C.freeze);veil(b).classList.add('on');
+ R.st={t:0,k:0,n,q:[],end:0,real:!!B.stormQ,seen:-1};const C=CFG.storm;b.stop=Math.max(b.stop||0,C.freeze);veil(b).classList.add('on');
  say('강철 폭우!',(w==='A'?'':'상대 ')+n+'/'+n+'문 · '+n*C.salvos+'발',' brk');snd('ult.riser',{vol:.8});slam(R,B)}
 /* 한 번의 일제 사격: 모든 포가 함께(세어지도록 문마다 0.035초씩 어긋남) */
-function salvo(b,R,B,E,k){const C=CFG.storm,p=C.power[k],guns=stormGuns(R,B);
- guns.forEach((q,i)=>R.st.q.push({type:'fire',at:R.st.t+i*.035,q,k}));
+function salvo(b,R,B,E,k){stormGuns(R,B).forEach((q,i)=>R.st.q.push({type:'fire',at:R.st.t+i*.035,q,k}));wave(b,R,k)}
+function wave(b,R,k){const C=CFG.storm,p=C.power[k];
  R.recoil=Math.max(R.recoil||0,.22*p);R.fk={t:0};kick(C.shake[0],C.shake[1]*p);window.CAM2&&CAM2.punch&&CAM2.punch();flash(b,.22*p);
  for(const d of[0,.06])snd('shot.대구경',{delay:d,vol:Math.min(1,.7*p)});snd('recoil.대구경',{delay:.12});snd('casing.대구경',{delay:.3});
  /* 발밑 먼지 고리: 쏠 때마다 더 넓게 */
  const c=R.mirror.position,m=lite()?10:22;for(let i=0;i<m;i++){const a=i/m*6.283+rnd(0,.2),v=V(Math.cos(a),0,Math.sin(a));puff(V(c.x,(R.ey||0)+.1,c.z).addScaledVector(v,1.2*(R.hk||1)),v.multiplyScalar(rnd(4,6.5)*p),rnd(.14,.24)*p,rnd(.5,.85),{pal:1,flat:.55,wide:1.4,drag:3.4,er0:.18,er1:.45,op:.75,grow:2.3})}}
-function fire(b,R,B,E,it){const C=CFG.storm,p=C.power[it.k],g=it.q.g,m=muzzle(R,B,g),mis=it.q.w.kind==='미사일';
- const hk=E.hk||1,c=E.mirror.position,ey=E.ey||0,hit=Math.random()<C.hit,a=rnd(0,6.283),r=hit?rnd(0,.5):rnd(C.spread[0],C.spread[1]);
- const to=V(c.x+Math.cos(a)*r*hk,hit?c.y+rnd(1.2,2.8)*hk:ey+.1,c.z+Math.sin(a)*r*hk),T0=mis?C.arcT:C.flyT,gr=mis?C.arcG:2;
- const d=to.clone().sub(m.p),v=d.clone().divideScalar(T0);v.y+=gr*T0/2;const dir=v.clone().normalize(),s=V(-dir.z,0,dir.x).normalize();
- if(BL()){BL().muzzle(m.p,dir,true)}
- /* 포구 폭풍: 앞으로 긴 화염, 제퇴기 양옆, 감싸는 포연 */
+/* 포구 폭풍: 앞으로 긴 화염, 제퇴기 양옆, 감싸는 포연, 탄피, 포신 후퇴. m={p:포구, f:포 방향} */
+function blastAt(g,m,dir,p){const s=V(-dir.z,0,dir.x).normalize();
+ if(BL())BL().muzzle(m.p,dir,true);
  const len=3.2*p;BL()&&BL().glow(m.p.clone().addScaledVector(dir,.8),OR,.5,1.3*p,.22);line(m.p.clone().addScaledVector(dir,len/2),V(0,0,0),{life:.13,w:.56*p,len,dir,col:OR,a:1});line(m.p.clone().addScaledVector(dir,len*.3),V(0,0,0),{life:.13,w:.24*p,len:len*.6,dir,col:WH,a:1});
  for(const q of[-1,1])line(m.p.clone().addScaledVector(s,q*.7*p),V(0,0,0),{life:.11,w:.16,len:1.3*p,dir:s,col:WH,a:.95});
  for(let i=0;i<(lite()?2:5);i++)puff(m.p.clone().addScaledVector(dir,rnd(.3,1.4)),V(dir.x*rnd(1,4)+s.x*rnd(-2,2),rnd(.2,1.6),dir.z*rnd(1,4)+s.z*rnd(-2,2)),rnd(.16,.3)*p,rnd(.6,1),{pal:i?1:2,grow:2.2,drag:4,er0:.14,er1:.42,op:.7});
- line(m.p.clone().addScaledVector(m.f,-1),V(s.x*rnd(2,4),rnd(2,4.5),s.z*rnd(2,4)),{life:rnd(.5,.8),w:.07,len:.012,g:16,col:[1.1,.8,.25],a:1});   // 탄피
+ line(m.p.clone().addScaledVector(m.f,-1),V(s.x*rnd(2,4),rnd(2,4.5),s.z*rnd(2,4)),{life:rnd(.5,.8),w:.07,len:.012,g:16,col:[1.1,.8,.25],a:1})}
+/* 화면만의 탄(계산이 발마다 탄을 주지 않는 판) */
+function fire(b,R,B,E,it){const C=CFG.storm,p=C.power[it.k],g=it.q.g,m=muzzle(R,B,g),mis=it.q.w.kind==='미사일';
+ const hk=E.hk||1,c=E.mirror.position,ey=E.ey||0,hit=Math.random()<C.hit,a=rnd(0,6.283),r=hit?rnd(0,.5):rnd(C.spread[0],C.spread[1]);
+ const to=V(c.x+Math.cos(a)*r*hk,hit?c.y+rnd(1.2,2.8)*hk:ey+.1,c.z+Math.sin(a)*r*hk),T0=mis?C.arcT:C.flyT,gr=mis?C.arcG:2;
+ const d=to.clone().sub(m.p),v=d.clone().divideScalar(T0);v.y+=gr*T0/2;const dir=v.clone().normalize();
+ blastAt(g,m,dir,p);
  /* 날아가는 탄: 굵은 호박색 꼬리 + 하얀 심 */
  line(m.p.clone(),v.clone(),{life:T0,w:.24*p,len:.07,g:gr,col:OR,a:1});line(m.p.clone(),v.clone(),{life:T0,w:.09*p,len:.035,g:gr,col:WH,a:1});
  if(g.base||g.g.position){g.base=g.base||g.g.position.clone();const par=g.g.parent,u=par.worldToLocal(m.p.clone()),o=par.worldToLocal(m.p.clone().addScaledVector(m.f,-1));g.kdir=o.sub(u).normalize();g.kick=1}
  R.st.q.push({type:'land',at:R.st.t+T0,to,hit,k:it.k,dir,hk,mis,m0:m.p,v,gr,t0:R.st.t})}
+/* 계산의 화망 탄(shot.storm = 그 무기의 몇 번째 발): 쏠 때 포구 폭풍, 닿을 때 흙기둥·불꽃. 탄과 포신 후퇴는 본래 사격 화면이 그림 */
+function shot(e,R,gn,mz){const st=R&&R.st;if(!st||!gn||!mz)return;const k=Math.min(CFG.storm.salvos,e.storm)-1;
+ if(k>st.seen){st.seen=k;wave(window.__B3(),R,k)}
+ blastAt(gn,{p:mz.p.clone(),f:mz.d.clone()},mz.d.clone(),CFG.storm.power[k])}
+function hit(f){const b=window.__B3&&window.__B3();if(!b||!b.R)return;const R=b.R[f.e.who],E=b.R[f.tw];if(!R||!E)return;const k=Math.min(CFG.storm.salvos,f.e.storm)-1,dir=f.to.clone().sub(f.from).normalize(),ok=f.e.res!=='miss'&&f.e.res!=='dodge';
+ land(b,R,E,{to:f.to.clone(),hit:ok,k,dir});const st=R.st;if(!st)return;if(!st.boom3&&k===CFG.storm.salvos-1){st.boom3=1;finale(b,R,E)}else if(st.wv!==k){st.wv=k;impact(E,k)}}
+function impact(E,k){const c=E.mirror.position;BL()&&BL().blast(V(c.x,.1,c.z),(1.7+.55*k)*(E.hk||1));kick(.2,.12*CFG.storm.power[k]);snd('explode.large',{vol:.55+.15*k})}
 function land(b,R,E,it){const C=CFG.storm,p=C.power[it.k],q=it.to,B3=BL();
  if(it.hit){if(B3){B3.boom(q,.55*p);B3.pierce(q,it.dir,.9,0)}window.FEEL3&&FEEL3.shards&&FEEL3.shards(q,it.dir.clone().negate(),lite()?4:10)}
  else{if(B3)B3.boom(q.clone().setY(q.y+.4),.45*p);
@@ -90,10 +100,11 @@ function cool(R,B,dt,heat){for(const q of stormGuns(R,B)){const m=muzzle(R,B,q.g
   if(Math.random()<dt*7*heat)puff(m.p.clone().addScaledVector(m.f,-rnd(0,.5)),V(rnd(-.15,.15),rnd(.9,1.6),rnd(-.15,.15)),rnd(.07,.12),rnd(.7,1.1),{pal:2,op:.75,grow:2.6,drag:1.4,rise:.3,er0:.18,er1:.5})}}
 function stormTick(b,dt,R,B,E,w){const st=R.st,C=CFG.storm;if(!st)return;st.t+=dt;
  if(!E){R.st=null;veil(b).classList.remove('on');return}
- if(st.k<C.salvos&&st.t>=C.first+st.k*C.gap&&B.anchor&&!B.dead){salvo(b,R,B,E,st.k);st.k++}
+ if(st.real){if(!B.stormQ&&!(B.storm>0))st.k=C.salvos}
+ else if(st.k<C.salvos&&st.t>=C.first+st.k*C.gap&&B.anchor&&!B.dead){salvo(b,R,B,E,st.k);st.k++}
  const due=st.q.filter(q=>q.at<=st.t);st.q=st.q.filter(q=>q.at>st.t);
  for(const q of due){if(q.type==='fire'){if(!B.dead&&!R.dead3)fire(b,R,B,E,q)}else{land(b,R,E,q);
-    if(!st.boom3&&q.k===C.salvos-1){st.boom3=1;finale(b,R,E)}else if(st.wave!==q.k){st.wave=q.k;const c=E.mirror.position;BL()&&BL().blast(V(c.x,.1,c.z),(1.7+.55*q.k)*(E.hk||1));kick(.2,.12*C.power[q.k]);snd('explode.large',{vol:.55+.15*q.k})}}}
+    if(!st.boom3&&q.k===C.salvos-1){st.boom3=1;finale(b,R,E)}else if(st.wave!==q.k){st.wave=q.k;impact(E,q.k)}}}
  for(const q of st.q)if(q.type==='land'&&q.mis){const u=st.t-q.t0;if(Math.random()<dt*24){const at=q.m0.clone().addScaledVector(q.v,u);at.y-=q.gr*u*u/2;puff(at,V(0,.4,0),rnd(.1,.16),rnd(.5,.8),{pal:1,grow:2.2,drag:2,er0:.14,er1:.42,op:.65})}}   // 솟았다 내리꽂는 미사일의 연기 꼬리
  if(st.k>=C.salvos||!B.anchor||B.dead){if(!st.q.length){st.end+=dt;veil(b).classList.remove('on');if(!B.dead&&!R.dead3)cool(R,B,dt,Math.max(0,1-st.end/C.cool));if(st.end>=C.cool)R.st=null}}}
 
@@ -116,5 +127,5 @@ function tick(b,dt){if(!b||!b.R||!b.S)return;const S=b.S,live=!b.cine&&!S.over;
  if(!show){if(ring){ring.style.display='none';ring.done=0;ring.rid=null}return}
  const el=ringEl();if(el.rid!==r.id){el.rid=r.id;el.done=0}if(el.done){el.style.display='none';return}
  if(el.parentNode!==host(b))host(b).append(el);if(place(el,b,b.R.B.mirror.position,2.1*(b.R.B.hk||1))){const lead=window.RA.SIM.C.anchor.ctl.lead;el.firstChild.style.transform=`scale(${(1+Math.max(0,r.act-S.time)/lead*1.4).toFixed(3)})`}}
-window.ANC3={CFG,tick};
+window.ANC3={CFG,tick,shot,hit};
 })();
