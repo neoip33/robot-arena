@@ -48,7 +48,7 @@
     const SHY = .26;   // 자세 표의 y=0 이 허리에서 이만큼 위(명치)
     function pose(k, o = {}) {
       k = cl(k, 0, 1); const hit = last < HIT && k >= HIT; last = k; const Z = style === 'halberd' ? K[o.m === 'chop' ? 'chop' : 'thrust'] : K[style]; api.dn = Z.dn; api.back = Z.back; api.lift = Z.lift;
-      let aim = 4; if (o.y != null) { gn.g.updateWorldMatrix(true, false); const m = gn.g.matrixWorld.elements; aim = Math.asin(cl((o.y - m[13]) / (LEN * kb * 1.05), -.35, .4)) / D - (name === 'lance' ? 3 : 0); }
+      let aim = 4; if (o.y != null) { gn.g.updateWorldMatrix(true, false); const m = gn.g.matrixWorld.elements; aim = Math.asin(cl((o.y - m[13]) / (LEN * kb * 1.05), name === 'lance' ? -.2 : -.35, .4)) / D - (name === 'lance' ? 3 : 0); }
       const fix = P => P[5] == null ? [...P.slice(0, 5), aim, P[6]] : P, rest = fix(Z.rest), up = fix(Z.up), H = fix(Z.hit), E = Z.end ? fix(Z.end) : H; let P, lean = 0, boost = 0, push = 0;
       if (k < .42) { const t = sm(k / .42); P = mixA(rest, up, t); lean = -.45 * t; }
       else if (k < HIT) { const t = (k - .42) / (HIT - .42), q = Z.arc ? t : t * t; P = mixA(up, H, q); lean = mix(-.45, 1, q); boost = name === 'lance' ? 1 : Math.min(1, t * 2) * .7; push = q; }
