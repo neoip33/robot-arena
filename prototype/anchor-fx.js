@@ -6,7 +6,12 @@ const T=window.THREE;if(!T)return;
 const CFG={feet:[1.45,1.3],       // 지지대가 박히는 자리(앞뒤, 좌우)
  sparks:22,debris:6,ring:14,      // 박힐 때 발 하나당 불꽃·자갈, 먼지 고리
  glow:12,                         // 앵커 록 중 무기 청록 빛(초당)
- storm:{flash:14,tracer:11,rocket:3,shell:22,shake:[.14,.09],every:.2}};   // 강철 폭우: 초당 포구 화염·탄피, 흔들림 간격
+ storm:{salvos:3,first:.3,gap:.52,   // 일제 사격 횟수, 첫 발까지와 사이(초)
+  power:[1,1.25,1.65],                // 발이 거듭될수록 섬광·흔들림·폭발이 커짐
+  freeze:.14,shake:[.2,.15],           // 시작 순간 멈칫(초), 발사 흔들림 [길이, 세기]
+  flyT:.34,arcT:.72,arcG:34,          // 포탄·미사일이 날아가는 시간, 미사일이 솟는 정도
+  hit:.4,spread:[1.7,5],              // 화면에서 기체에 맞는 몫, 빗나간 발이 떨어지는 거리(3D 칸)
+  cool:2.6}};                         // 다 쏜 뒤 포신이 식는 시간
 const V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a);
 const OR=[1.35,.55,.14],WH=[1.3,1.1,.75],CY=[.08,.62,1.15],ROCK=[.78,.66,.5];
 const line=(p,v,o)=>window.MOVE3&&MOVE3.line(p,v,o);
@@ -15,6 +20,9 @@ const say=(a,b,c)=>window.RING3&&!RING3.state()&&RING3.say(a,b,c||'');
 
 const css=document.createElement('style');css.textContent=`.ancTag,.ancRing{position:absolute;z-index:7;transform:translate(-50%,-50%);font-family:"IBM Plex Sans KR",sans-serif;white-space:nowrap}
 .ancTag{padding:2px 10px 4px;background:rgba(10,20,34,.82);border:1px solid rgba(242,177,52,.75);color:#ffdf9e;font-weight:600;font-size:13px;pointer-events:none;transform:translate(-50%,0)}
+.ancVeil{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 38%,rgba(3,8,18,.62) 100%);opacity:0;transition:opacity .25s}
+.ancVeil.on{opacity:1}
+.ancVeil i{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 55%,transparent 46%,rgba(255,176,70,.95) 100%)}
 .ancRing{width:92px;height:92px;border-radius:50%;border:3px solid #f2b134;background:radial-gradient(circle,rgba(95,224,208,.22) 0 18px,transparent 19px);cursor:crosshair;touch-action:manipulation;padding:0}
 .ancRing i{position:absolute;inset:-3px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
 .ancRing b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:30px;padding:1px 8px 2px;background:rgba(10,20,34,.85);color:#dffaf6;font-size:13px;pointer-events:none}`;
@@ -34,13 +42,60 @@ function slam(R,B){for(const p of feet(R,B)){for(let i=0;i<CFG.sparks;i++){const
 const muzzle=(R,B,g)=>{const p=g.g.getWorldPosition(V(0,0,0)),f=V(Math.cos(B.hT),0,Math.sin(B.hT));return{p:p.addScaledVector(f,.9*(R.hk||1)),f}};
 /* 무기들이 청록으로 빛남 */
 function glow(R,B,dt){for(const g of R.guns||[]){if(Math.random()>dt*CFG.glow||!g.g.visible)continue;const m=muzzle(R,B,g),s=V(-m.f.z,0,m.f.x);line(m.p.clone().addScaledVector(m.f,-rnd(.2,1)).addScaledVector(s,rnd(-.12,.12)),V(0,0,0),{life:.22,w:.05,len:rnd(.35,.8),dir:m.f,col:CY,a:.9})}}
-function barrage(R,B,dt,to){const C=CFG.storm;for(const g of R.guns||[]){if(!g.g.visible)continue;const m=muzzle(R,B,g),s=V(-m.f.z,0,m.f.x),d=to?to.clone().sub(m.p):m.f.clone(),dist=Math.max(4,d.length());d.normalize();
-  if(Math.random()<dt*C.flash){const len=rnd(1.2,2.3);line(m.p.clone().addScaledVector(d,len/2),V(0,0,0),{life:.11,w:rnd(.22,.38),len,dir:d,col:OR,a:1});line(m.p.clone().addScaledVector(d,len*.3),V(0,0,0),{life:.11,w:.14,len:len*.6,dir:d,col:WH,a:1});
-   for(const q of[-1,1])line(m.p.clone().addScaledVector(s,q*.45),V(0,0,0),{life:.09,w:.1,len:.8,dir:s,col:WH,a:.9})}
-  if(Math.random()<dt*C.tracer){const v=d.clone().add(V(rnd(-.05,.05),rnd(-.02,.06),rnd(-.05,.05))).normalize().multiplyScalar(48);line(m.p.clone(),v,{life:dist/48,w:.085,len:.075,g:0,col:Math.random()<.5?OR:WH})}   // 예광탄 줄기
-  if(Math.random()<dt*C.rocket){const q=Math.random()<.5?-1:1;line(m.p.clone(),V(d.x*rnd(9,15)+s.x*q*rnd(1,3),rnd(6,10),d.z*rnd(9,15)+s.z*q*rnd(1,3)),{life:rnd(.45,.7),w:.13,len:.11,g:9,col:OR});
-   for(let i=1;i<4;i++)puff(m.p.clone().addScaledVector(d,i*.7).add(V(s.x*q*i*.15,i*.55,s.z*q*i*.15)),V(d.x*.6,.4,d.z*.6),rnd(.12,.2),rnd(.5,.9),{pal:1,grow:2.4,drag:2.5,er0:.14,er1:.42,op:.6})}   // 솟는 탄과 연기 꼬리
-  if(Math.random()<dt*C.shell/2)line(m.p.clone().addScaledVector(m.f,-1),V(s.x*rnd(2,4)*(Math.random()<.5?-1:1),rnd(2,4.5),s.z*rnd(2,4)),{life:rnd(.4,.7),w:.05,len:.01,g:16,col:[1.1,.8,.25],a:1})}}
+/* ── 강철 폭우(윤호 2026-12-24 "3연발 느낌", "6개면 18발", "전부 맞을 리 없잖아") ──
+   단 포마다 세 번씩 쏘고, 갈수록 커짐. 맞는 발은 기체에 불꽃·파편, 빗나간 발은 둘레 땅에 흙기둥. 화면 연출이며 피해는 battle-sim.js가 따로 셈 */
+const lite=()=>window.__b3&&window.__b3.Q==='낮음';
+const BL=()=>window.BLAST3;
+const snd=(k,o)=>{const S=window.SND;if(S&&S.map&&S.map.events&&S.map.events[k])S.play(k,o)};
+const stormGuns=(R,B)=>(R.guns||[]).map((g,i)=>({g,w:(B.guns&&B.guns[i]&&B.guns[i].w)||{}})).filter(q=>q.g.g.visible&&q.w.kind!=='근접'&&!q.w.ram);
+/* 화면 가장자리 어둠과 발사 섬광 */
+function veil(b){let v=b.ancVeil;if(!v){v=b.ancVeil=document.createElement('div');v.className='ancVeil';v.append(document.createElement('i'));if(!css.parentNode)document.head.append(css)}if(v.parentNode!==host(b))host(b).append(v);return v}
+function flash(b,a){const v=veil(b),i=v.firstChild,cv=b.ren.domElement;i.getAnimations&&i.getAnimations().forEach(x=>x.cancel());i.animate&&i.animate([{opacity:a},{opacity:0}],{duration:260,easing:'ease-out'})}
+function start(b,R,B,w){const n=stormGuns(R,B).length;if(!n)return;
+ R.st={t:0,k:0,n,q:[],end:0};const C=CFG.storm;b.stop=Math.max(b.stop||0,C.freeze);veil(b).classList.add('on');
+ say('강철 폭우!',(w==='A'?'':'상대 ')+n+'/'+n+'문 · '+n*C.salvos+'발',' brk');snd('ult.riser',{vol:.8});slam(R,B)}
+/* 한 번의 일제 사격: 모든 포가 함께(세어지도록 문마다 0.035초씩 어긋남) */
+function salvo(b,R,B,E,k){const C=CFG.storm,p=C.power[k],guns=stormGuns(R,B);
+ guns.forEach((q,i)=>R.st.q.push({type:'fire',at:R.st.t+i*.035,q,k}));
+ R.recoil=Math.max(R.recoil||0,.22*p);R.fk={t:0};kick(C.shake[0],C.shake[1]*p);window.CAM2&&CAM2.punch&&CAM2.punch();flash(b,.22*p);
+ for(const d of[0,.06])snd('shot.대구경',{delay:d,vol:Math.min(1,.7*p)});snd('recoil.대구경',{delay:.12});snd('casing.대구경',{delay:.3});
+ /* 발밑 먼지 고리: 쏠 때마다 더 넓게 */
+ const c=R.mirror.position,m=lite()?10:22;for(let i=0;i<m;i++){const a=i/m*6.283+rnd(0,.2),v=V(Math.cos(a),0,Math.sin(a));puff(V(c.x,(R.ey||0)+.1,c.z).addScaledVector(v,1.2*(R.hk||1)),v.multiplyScalar(rnd(4,6.5)*p),rnd(.14,.24)*p,rnd(.5,.85),{pal:1,flat:.55,wide:1.4,drag:3.4,er0:.18,er1:.45,op:.75,grow:2.3})}}
+function fire(b,R,B,E,it){const C=CFG.storm,p=C.power[it.k],g=it.q.g,m=muzzle(R,B,g),mis=it.q.w.kind==='미사일';
+ const hk=E.hk||1,c=E.mirror.position,ey=E.ey||0,hit=Math.random()<C.hit,a=rnd(0,6.283),r=hit?rnd(0,.5):rnd(C.spread[0],C.spread[1]);
+ const to=V(c.x+Math.cos(a)*r*hk,hit?c.y+rnd(1.2,2.8)*hk:ey+.1,c.z+Math.sin(a)*r*hk),T0=mis?C.arcT:C.flyT,gr=mis?C.arcG:2;
+ const d=to.clone().sub(m.p),v=d.clone().divideScalar(T0);v.y+=gr*T0/2;const dir=v.clone().normalize(),s=V(-dir.z,0,dir.x).normalize();
+ if(BL()){BL().muzzle(m.p,dir,true)}
+ /* 포구 폭풍: 앞으로 긴 화염, 제퇴기 양옆, 감싸는 포연 */
+ const len=3.2*p;BL()&&BL().glow(m.p.clone().addScaledVector(dir,.8),OR,.5,1.3*p,.22);line(m.p.clone().addScaledVector(dir,len/2),V(0,0,0),{life:.13,w:.56*p,len,dir,col:OR,a:1});line(m.p.clone().addScaledVector(dir,len*.3),V(0,0,0),{life:.13,w:.24*p,len:len*.6,dir,col:WH,a:1});
+ for(const q of[-1,1])line(m.p.clone().addScaledVector(s,q*.7*p),V(0,0,0),{life:.11,w:.16,len:1.3*p,dir:s,col:WH,a:.95});
+ for(let i=0;i<(lite()?2:5);i++)puff(m.p.clone().addScaledVector(dir,rnd(.3,1.4)),V(dir.x*rnd(1,4)+s.x*rnd(-2,2),rnd(.2,1.6),dir.z*rnd(1,4)+s.z*rnd(-2,2)),rnd(.16,.3)*p,rnd(.6,1),{pal:i?1:2,grow:2.2,drag:4,er0:.14,er1:.42,op:.7});
+ line(m.p.clone().addScaledVector(m.f,-1),V(s.x*rnd(2,4),rnd(2,4.5),s.z*rnd(2,4)),{life:rnd(.5,.8),w:.07,len:.012,g:16,col:[1.1,.8,.25],a:1});   // 탄피
+ /* 날아가는 탄: 굵은 호박색 꼬리 + 하얀 심 */
+ line(m.p.clone(),v.clone(),{life:T0,w:.24*p,len:.07,g:gr,col:OR,a:1});line(m.p.clone(),v.clone(),{life:T0,w:.09*p,len:.035,g:gr,col:WH,a:1});
+ if(g.base||g.g.position){g.base=g.base||g.g.position.clone();const par=g.g.parent,u=par.worldToLocal(m.p.clone()),o=par.worldToLocal(m.p.clone().addScaledVector(m.f,-1));g.kdir=o.sub(u).normalize();g.kick=1}
+ R.st.q.push({type:'land',at:R.st.t+T0,to,hit,k:it.k,dir,hk,mis,m0:m.p,v,gr,t0:R.st.t})}
+function land(b,R,E,it){const C=CFG.storm,p=C.power[it.k],q=it.to,B3=BL();
+ if(it.hit){if(B3){B3.boom(q,.55*p);B3.pierce(q,it.dir,.9,0)}window.FEEL3&&FEEL3.shards&&FEEL3.shards(q,it.dir.clone().negate(),lite()?4:10)}
+ else{if(B3)B3.boom(q.clone().setY(q.y+.4),.45*p);
+  /* 흙기둥 */
+  for(let i=0;i<(lite()?3:8);i++)puff(q.clone().add(V(rnd(-.3,.3),i*.18,rnd(-.3,.3))),V(rnd(-1,1),rnd(3,7.5)*p,rnd(-1,1)),rnd(.18,.34)*p,rnd(.6,1.1),{pal:1,drag:2.6,grow:1.8,er0:.16,er1:.45,op:.85,delay:i*.015})}
+ for(let i=0;i<(lite()?6:18);i++){const a=rnd(0,6.283),sp=rnd(3,11)*p;line(q.clone(),V(Math.cos(a)*sp*.6,rnd(2,9),Math.sin(a)*sp*.6),{life:rnd(.25,.65),w:i%4?.04:.11,len:i%4?.08:.015,g:17,col:i%4?(i%2?OR:WH):ROCK,a:1})}}
+/* 세 번째 물결이 닿는 순간: 상대를 덮는 가장 큰 폭발 */
+function finale(b,R,E){const c=E.mirror.position,hk=E.hk||1,p=V(c.x,c.y+1.6*hk,c.z),B3=BL();
+ if(B3){B3.blast(p,5*hk);B3.boom(p.clone().add(V(0,.8,0)),1.25,{wide:1});if(B3.smash)for(const s of[-1,1])B3.smash(V(c.x+s*3.5*hk,(E.ey||0)+.5,c.z-s*1.5),1.4,.7)}
+ flash(b,.45);kick(.45,.34);b.stop=Math.max(b.stop||0,.09);snd('explode.huge',{vol:1});snd('explode.large',{delay:.18,vol:.7})}
+/* 여운: 포신이 붉게 식고 김이 남 */
+function cool(R,B,dt,heat){for(const q of stormGuns(R,B)){const m=muzzle(R,B,q.g);if(Math.random()<dt*16*heat)line(m.p.clone().addScaledVector(m.f,-rnd(.1,.9)),V(0,0,0),{life:.2,w:.11,len:.6,dir:m.f,col:[1.3,.22,.05],a:heat});
+  if(Math.random()<dt*7*heat)puff(m.p.clone().addScaledVector(m.f,-rnd(0,.5)),V(rnd(-.15,.15),rnd(.9,1.6),rnd(-.15,.15)),rnd(.07,.12),rnd(.7,1.1),{pal:2,op:.75,grow:2.6,drag:1.4,rise:.3,er0:.18,er1:.5})}}
+function stormTick(b,dt,R,B,E,w){const st=R.st,C=CFG.storm;if(!st)return;st.t+=dt;
+ if(!E){R.st=null;veil(b).classList.remove('on');return}
+ if(st.k<C.salvos&&st.t>=C.first+st.k*C.gap&&B.anchor&&!B.dead){salvo(b,R,B,E,st.k);st.k++}
+ const due=st.q.filter(q=>q.at<=st.t);st.q=st.q.filter(q=>q.at>st.t);
+ for(const q of due){if(q.type==='fire'){if(!B.dead&&!R.dead3)fire(b,R,B,E,q)}else{land(b,R,E,q);
+    if(!st.boom3&&q.k===C.salvos-1){st.boom3=1;finale(b,R,E)}else if(st.wave!==q.k){st.wave=q.k;const c=E.mirror.position;BL()&&BL().blast(V(c.x,.1,c.z),(1.7+.55*q.k)*(E.hk||1));kick(.2,.12*C.power[q.k]);snd('explode.large',{vol:.55+.15*q.k})}}}
+ for(const q of st.q)if(q.type==='land'&&q.mis){const u=st.t-q.t0;if(Math.random()<dt*24){const at=q.m0.clone().addScaledVector(q.v,u);at.y-=q.gr*u*u/2;puff(at,V(0,.4,0),rnd(.1,.16),rnd(.5,.8),{pal:1,grow:2.2,drag:2,er0:.14,er1:.42,op:.65})}}   // 솟았다 내리꽂는 미사일의 연기 꼬리
+ if(st.k>=C.salvos||!B.anchor||B.dead){if(!st.q.length){st.end+=dt;veil(b).classList.remove('on');if(!B.dead&&!R.dead3)cool(R,B,dt,Math.max(0,1-st.end/C.cool));if(st.end>=C.cool)R.st=null}}}
 
 function tagOf(w){let el=tags[w];if(!el){el=tags[w]=document.createElement('div');el.className='ancTag';if(!css.parentNode)document.head.append(css)}return el}
 function ringEl(){if(!ring){ring=document.createElement('button');ring.type='button';ring.className='ancRing';ring.setAttribute('aria-label','사격 통제: 고리가 겹칠 때 누르기');ring.innerHTML='<i></i><b>사격 통제 · 겹칠 때 누르기</b>';if(!css.parentNode)document.head.append(css);
@@ -51,9 +106,10 @@ function tick(b,dt){if(!b||!b.R||!b.S)return;const S=b.S,live=!b.cine&&!S.over;
  for(const w of['A','B']){const R=b.R[w],B=S[w];if(!R||!B)continue;const an=B.dead||R.dead3?null:B.anchor,ph=an?an.ph:'',was=R.ancPh||'';
   if(ph!==was){R.ancPh=ph;if(live){if(ph==='on'){slam(R,B);if(w==='A')say('앵커 록','지지대를 박고 자리를 잡음')}
     else if(ph==='off'&&w==='A')say(B.hp.legs<=0?'앵커 록 불가':'앵커 록 해제',B.hp.legs<=0?'하체가 부서짐':'지지대를 접는 중',' good')}}
-  const storm=!!(an&&B.storm>0);if(storm!==!!R.ancStorm){R.ancStorm=storm;if(storm&&live){say('강철 폭우!',w==='A'?'모든 무기를 쏟아부음':'상대가 쏟아부음',' brk');kick(.3,.22);slam(R,B)}}
-  if(live&&ph==='on'){glow(R,B,dt);if(storm){barrage(R,B,dt,(()=>{const E=b.R[w==='A'?'B':'A'];return E&&E.mirror.position.clone().setY(E.mirror.position.y+2*(E.hk||1))})());if((R.ancSh=(R.ancSh||0)-dt)<=0){R.ancSh=CFG.storm.every;kick(...CFG.storm.shake)}}}
-  const el=tagOf(w);if(live&&an&&(ph==='set'||ph==='on')){const t=storm?'강철 폭우':ph==='set'?'앵커 록 · 지지대 박는 중':'앵커 록'+(an.ready!=null?' · '+an.ready+'/'+(B.guns||[]).filter(g=>g.w.kind!=='근접').length+' 준비':'');
+  const storm=!!(an&&B.storm>0);if(storm!==!!R.ancStorm){R.ancStorm=storm;if(storm&&live)start(b,R,B,w)}
+  if(live&&ph==='on')glow(R,B,dt);
+  if(live&&R.st){const E=b.R[w==='A'?'B':'A'];stormTick(b,dt,R,B,E,w)}else if(!live&&R.st){R.st=null;if(b.ancVeil)b.ancVeil.classList.remove('on')}
+  const el=tagOf(w);if(live&&an&&(ph==='set'||ph==='on')){const t=storm&&R.st?'강철 폭우 · '+R.st.n+'문 × '+CFG.storm.salvos+'발':ph==='set'?'앵커 록 · 지지대 박는 중':'앵커 록'+(an.ready!=null?' · '+an.ready+'/'+(B.guns||[]).filter(g=>g.w.kind!=='근접').length+' 준비':'');
     if(el.parentNode!==host(b))host(b).append(el);if(el.textContent!==t)el.textContent=t;place(el,b,R.mirror.position,4.2*(R.hk||1))}else el.style.display='none'}
  /* 사람이 누르는 타이밍 원: 상대 위에 조준 원이 좁아짐 */
  const A=S.A,an=A&&A.anchor,r=an&&an.ring,show=game&&live&&S.anchorUI&&S.anchorUI.A&&r&&b.R.B&&!b.R.B.dead3;
