@@ -45,7 +45,7 @@ const css=document.createElement('style');css.textContent='.shfxTag{position:abs
 function tag(w,b,R,B){let el=tags[w];const on=R&&B&&B.wall&&!B.dead&&!b.cine&&B.max&&B.max.shield>0;if(!on){if(el)el.style.display='none';return}
   if(!el){el=tags[w]=document.createElement('div');el.className='shfxTag';el.append(document.createElement('span'),document.createElement('i'));if(!css.parentNode)document.head.append(css)}
   const host=b.ren.domElement.parentNode;if(el.parentNode!==host)host.append(el);
-  P.copy(R.mirror.position);P.y+=(R.hk||1)*4.1;P.project(b.cam);if(P.z>1){el.style.display='none';return}
+  P.copy(R.mirror.position);P.y+=(R.hk||1)*4.9;P.project(b.cam);if(P.z>1){el.style.display='none';return}
   const r=Math.max(0,Math.min(1,B.hp.shield/B.max.shield)),t='방패 벽 · 내구 '+Math.ceil(r*100)+'%',cv=b.ren.domElement;
   el.style.display='';el.style.left=(cv.offsetLeft+(P.x+1)/2*cv.clientWidth)+'px';el.style.top=(cv.offsetTop+(1-P.y)/2*cv.clientHeight)+'px';
   if(el.firstChild.textContent!==t){el.firstChild.textContent=t;el.lastChild.style.transform='scaleX('+r.toFixed(3)+')'}}
