@@ -44,7 +44,8 @@ body.land #b3d:has(#coach3 .cCap) .aimH{visibility:hidden}
   let el = null, keep = false, held = false;
   function tick() {
     const up = matchMedia('(orientation:portrait)').matches, land = !up, B = document.body; if (!B) return;
-    const want = land ? `width=${W}` : 'width=device-width,initial-scale=1'; if (meta.content !== want) meta.content = want;
+    const want = land ? `width=${W}${window.S3 ? ',viewport-fit=cover' : ''}` : 'width=device-width,initial-scale=1';   // cover: 전체 화면에서 카메라 구멍 옆에 남던 흰 띠까지 채움(3탄)
+    if (meta.content !== want) meta.content = want;
     if (B.classList.contains('land') !== land) { B.classList.toggle('land', land); setTimeout(() => dispatchEvent(new Event('resize')), 60); }
     if (!el) { el = document.createElement('div'); el.id = 'turn'; el.setAttribute('role', 'dialog'); el.innerHTML = `<i aria-hidden="true"></i><b>폰을 가로로 돌려 주세요</b><p>${canFull ? '단추를 누르면 전체 화면으로 돌아가요.' : '안 돌아가면 폰의 화면 회전 잠금을 풀어 주세요.'}</p>${canFull ? '<button class="f">가로로 시작</button>' : ''}<button class="x">세로로 계속하기</button>`; B.appendChild(el);
       if (canFull) el.querySelector('.f').onclick = full; el.querySelector('.x').onclick = () => { keep = true; tick(); }; }
@@ -53,5 +54,5 @@ body.land #b3d:has(#coach3 .cCap) .aimH{visibility:hidden}
   }
   window.LAND = () => !!document.body && document.body.classList.contains('land');
   let zt = 0; tick(); addEventListener('resize', () => { tick(); clearTimeout(zt); zt = setTimeout(zoom, 120); }); setTimeout(zoom, 300); if (screen.orientation) screen.orientation.addEventListener('change', tick);
-  addEventListener('click', e => { if (canFull && document.body.classList.contains('land') && e.target.closest && e.target.closest('#gStart,#gPicks button')) full(); });   // 주소 줄을 숨겨 화면을 넓게
+  addEventListener('click', e => { if (canFull && !window.S3 && document.body.classList.contains('land') && e.target.closest && e.target.closest('#gStart,#gPicks button')) full(); });   // 주소 줄을 숨겨 화면을 넓게
 })();
