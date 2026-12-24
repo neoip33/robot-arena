@@ -17,6 +17,7 @@ export const CAP = 45, CLEAR = 3;   // 팀 별 상한(garage.js CAP), 서울 판
 
 export async function loadParts() {
   const std = await (await fetch('models/std/std.json')).json(), BY = {}; for (const p of [...std.parts, ...(std.arms || [])]) BY[p.name] = p;
+  for (const p of std.parts) if (p.obs) BY[p.name + ' (포탑)'] = { ...p, file: p.obs.file };   // 포탑형에 얹은 관제 모듈의 겉모습
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const src = {}, get = n => src[n] || (src[n] = loader.loadAsync('models/std/' + BY[n].file).then(g => { const w = new T.Group(); g.scene.rotation.y = BY[n].fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); w.updateMatrixWorld(true); return { g: w, box: new T.Box3().setFromObject(w) }; }));
   // 조립 화면에서 저장한 내 팀. 없거나 모르는 부품이 있으면 추천 조립
@@ -31,7 +32,7 @@ export async function loadParts() {
     return { load: Math.round(load), cap, over: load > cap || arms > (CARRY[BY[r.body].bodyType] || Infinity), stars: all.reduce((s, p) => s + p.star, 0), avg: all.reduce((s, p) => s + p.star, 0) / all.length, legs: BY[r.legs], body: BY[r.body], weps: r.weps.map(w => BY[w.name]) };
   }
   async function build(r, fix) {
-    const [L, B, H, ...Ws] = await Promise.all([r.legs, r.body, r.head, ...r.weps.map(w => w.name)].map(get)), armSrc = BY[r.body].arm ? await get(BY[r.body].arm) : null, V = a => new T.Vector3().fromArray(a), up = V([0, 1, 0]), root = new T.Group();
+    const [L, B, H, ...Ws] = await Promise.all([r.legs, r.body, BY[r.body].bodyType === 'turret' && BY[r.head].obs ? r.head + ' (포탑)' : r.head, ...r.weps.map(w => w.name)].map(get)), armSrc = BY[r.body].arm ? await get(BY[r.body].arm) : null, V = a => new T.Vector3().fromArray(a), up = V([0, 1, 0]), root = new T.Group();
     const inst = S => { const g = S.g.clone(true); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.castShadow = o.receiveShadow = !/^glow_/.test(o.material.name); fix && fix(o); } }); return g; };
     const legs = inst(L), ws = BY[r.legs].sockets.waist_socket.p; legs.position.set(-ws[0], -L.box.min.y, -ws[2]); root.add(legs);
     for (const [n, k] of [['L', -1], ['R', 1]]) { const h = legs.getObjectByName('hip_' + n), a = legs.getObjectByName('ankle_' + n); if (h && a && legs.getObjectByName('knee_' + n)) { h.rotation.x += k * .12; a.rotation.order = 'ZXY'; a.rotation.x -= k * .12; } }   // 이족은 다리를 조금 벌려 듬직하게 섬
