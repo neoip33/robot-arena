@@ -60,7 +60,7 @@ const C = {
   // 정밀 각도(config 탄종.각도.정밀식): 맞는 각 θ를 뽑아 유효 장갑 = 두께 ÷ cos θ. θ가 30°를 넘으면 튕길 확률이 늘어 70°에서 확정(탄의 ric 배율만큼 늦춰짐). 튕기면 피해 3%
   ang: { on: true, maxDeg: 80, skew: 1.6, ricFrom: 30, ricTo: 70, ricDmg: .03 },
   angle: [[.6, 1], [.3, 1.4], [.1, 0]],   // 정면 / 비스듬 1.4배 / 아주 비스듬 = 철갑탄 튕김
-  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8 },
+  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8, aimLegs: 0 },   // aimLegs: 골라 쏜 탄이 하체를 노리면 방패 밑으로(0) / 하체도 방패 몫만큼 막힘(1)
   // 바디 유형(윤호 2026-12-23 밤 지시문, docs/BODY-TYPES.md). 빌드의 bodyType이 없으면(1탄·보스·옛 시제품) 예전 규칙 그대로.
   // turn 조준 회전 °/초, arc 사격 가능 각(몸통·포탑 정면 ±°), waist 하체 기준 허리가 비틀리는 한계(없으면 360도), shieldArc 방패가 막는 각, carry 바디가 버티는 무장 무게 합(넘으면 과적)
   // arm 팔: hp = 바디 내구 비율, area = 바디 맞는 면적 중 팔 둘의 몫. ring 포탑 링: 약점 원이 뜨고, 게이지가 차면 jam초 걸림, 부서지면 회전 × broken
@@ -172,7 +172,7 @@ const shWt = b => b.shield ? b.shieldWt ?? C.shield.wt * (b.shields || 1) : 0;  
 // 방패 하나가 덮는 몫 c = 맞는면적_몫 ÷ 바디 크기, 두 개면 1 − (1 − c)²(겹치는 부분 빼고). 내구는 합, 막는 비율은 평균
 function shieldBuild(list, bodyArea, slots) { const n = list.length; if (!n) return { shield: null, shields: 0 };
   const avg = k => list.reduce((s, x) => s + (x[k] || 0), 0) / n;
-  return { shield: 'free', shields: list.reduce((s, x) => s + (x.sim_shields || 1), 0), shieldN: n, shieldCov: avg('맞는면적_몫') / (bodyArea || 1), shieldWt: list.reduce((s, x) => s + (x.무게 || C.shield.wt), 0), shieldCut: avg('막는_비율') || C.shield.cut, shieldSlots: slots, shieldSlot: slots[0] }; }
+  return { shield: 'free', shields: list.reduce((s, x) => s + (x.sim_shields || 1), 0), shieldN: n, shieldCov: avg('맞는면적_몫') / (bodyArea || 1), shieldWt: list.reduce((s, x) => s + (x.무게 || C.shield.wt), 0), shieldCut: avg('막는_비율') || C.shield.cut, shieldArmor: avg('장갑_mm') || C.shield.armor, shieldSlots: slots, shieldSlot: slots[0] }; }
 function shSlots(b) { return b.shieldSlots || (b.shieldSlot != null ? [b.shieldSlot] : []); }
 function shAlive(bot) {   // 지금 살아 있는 방패 수: 방패 내구가 남고, 팔에 든 방패는 그 팔이 붙어 있어야
   if (!bot.b.shield || !(bot.hp.shield > 0)) return 0; const n = bot.b.shieldN || 1; if (!bot.T || !bot.T.arm) return n;
@@ -194,7 +194,7 @@ function makeBot(b, x, dir, y) {
   const st = { shots: 0, hits: 0, miss: 0, dodged: 0, pens: 0, bounces: 0, blockedByEnemy: 0, dealt: 0,
     taken: { body: 0, legs: 0, weapon: 0, head: 0, shield: 0, weapon2: 0, weapon3: 0, weapon4: 0, weapon5: 0, weapon6: 0 }, takenReload: 0, takenAll: 0, enemyShots: 0, iDodged: 0,
     enemyPens: 0, enemyHits: 0, iBlocked: 0, weak: {}, selfDmg: 0, headStunT: 0, weaponLost: false };
-  const armor = { body: B.armor, legs: L.armor, weapon: wArm(w), head: H.armor, shield: C.shield.armor };
+  const armor = { body: B.armor, legs: L.armor, weapon: wArm(w), head: H.armor, shield: b.shieldArmor ?? C.shield.armor };
   WL.forEach((x, i) => { if (i) armor[GUN_PARTS[i]] = wArm(x); });
   const T = typeOf(b), sub = [];   // 바디 유형이 더하는 부위: 인간형 두 팔, 포탑형 링
   if (T && T.arm) for (const k of ARMS) { sub.push(k); hp[k] = Math.round(B.hp * T.arm.hp); armor[k] = T.arm.armor; }
@@ -557,7 +557,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) { if (onRoof(a) && w.speed > 0) w 
   const sum = area.reduce((x, y) => x + y, 0) || 1; u *= sum;
   for (let i = 0, acc = 0; i < area.length; i++) { acc += area[i]; if (u < acc) { part = P5[i]; break; } }
   if (!AM && part === 'body' && b.T) part = bodySub(b, a, R);
-  if (AM) part = AM.part === 'body' || b.hp[AM.part] > 0 ? AM.part : 'body';   // 새 조작: 고른 부위(이미 부서졌으면 바디)
+  if (AM) part = AM.part === 'body' || b.hp[AM.part] > 0 ? AM.part : 'body';
+  if (AM && cv > 0 && shFront && !ammo.tandem && (part !== 'legs' || C.shield.aimLegs) && R() < cv) part = 'shield';   // 골라 쏜 탄도 정면이면 방패가 덮는 몫만큼 방패에 맞음(2026-12-24). 하체는 aimLegs 0이면 방패 밑으로 들어감   // 새 조작: 고른 부위(이미 부서졌으면 바디)
   const smart = !AM && R() < brain(a).smart;
   if (smart) {   // 좋은 머리: 약해진 칸·고장 직전 부위·방패 없는 곳을 골라 노림
     let best = null, bs = -1;
@@ -595,7 +596,9 @@ function shoot(S, a, b, aw, bw, w, forceMiss) { if (onRoof(a) && w.speed > 0) w 
   // 방패가 가린 부위면 방패가 먼저 받음(정면)
   const covered = !ammo.tandem && (b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield));   // 이중관통탄두는 방패를 뚫음
   if (covered) {
-    const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - (b.b.shieldCut ?? C.shield.cut)) * (w.kind === '근접' ? 1 : ammo.breaker); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
+    const ak = b.baseArmor.shield > 0 ? Math.max(0, b.armor.shield) / b.baseArmor.shield : 1;   // 방패 장갑이 녹은 만큼 막는 비율이 줄어듦(부식액)
+    const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - (b.b.shieldCut ?? C.shield.cut) * ak) * (w.kind === '근접' ? 1 : ammo.breaker);
+    if (w.kind === '화학') chemShield(S, a, b, bw, w, AM, ev); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
     damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; if (b.wall) ev.wall = 1; if (w.ram) shove(S, a, b, aw, bw, w); return;
   }
   let gaugeMul = 1;
@@ -1064,6 +1067,14 @@ const AIM_K = { pierce: 'ap', bounce: 'ap', blast: 'he', shock: 'emp', melt: 'ac
 const CHEM_K = ['acid', 'fire', 'emp', 'slow'];   // 화학 무기만 쏘는 탄
 function aimGunFor(bot, k) { const al = bot.guns.filter(g => bot.hp[g.part] > 0), f = q => al.find(g => q.includes(g.w.kind)); if (CHEM_K.includes(k)) return f(['화학']) || null; return f(['대구경', '소구경', '미사일']) || (k === 'ap' ? f(['근접']) : null) || null; }
 function aimGun(bot, k) { if (k) return aimGunFor(bot, k); return bot.guns.find(g => bot.hp[g.part] > 0) || null; }   // 미사일은 대구경 표(big)로 한 발
+function chemShield(S, a, b, bw, w, AM, ev) {   // 화학탄이 방패에 맞아도 효과가 붙음(2026-12-24 윤호 "방패를 뚫으려면 부식·소이·전기"): 부식액 = 방패 장갑을 녹여 막는 비율이 줄어듦, 소이액 = 불, 전도 연무 = 방패 든 팔로 전기(관제 모듈 마비 게이지), 점착액 = 끈적임. 숫자는 C.aim.phys.chem 그대로
+  if (!AM) {   // 분사기 보통 탄: 보통 화학 명중과 같은 효과(부식 누적·3초 불·1.5초 느려짐)
+    const e = w.elem || '부식'; ev.chemShield = e; if (e === '부식') b.corr = Math.min((w.stack || 0) * (w.stackMax || 0), (b.corr || 0) + (w.stack || 0)); else if (e === '화염') b.t.burn = Math.max(b.t.burn || 0, 3); else if (e === '빙결') b.t.ice = Math.max(b.t.ice || 0, 1.5); return; }
+  const k = AM.ammo, P = C.aim.phys.chem[k]; if (!P) return; ev.chemShield = k;
+  if (k === 'acid') { const cut = Math.min(Math.max(0, b.armor.shield), P.mm); b.armor.shield -= cut; ev.fx = 'melt'; ev.fxVal = Math.round(cut); }
+  else if (k === 'fire') { b.t.burn = Math.min(C.aim.burnMax, (b.t.burn || 0) + P.burn); ev.fx = 'heat'; ev.fxDur = +b.t.burn.toFixed(1); }
+  else if (k === 'slow') { b.t.stick = Math.min(C.aim.burnMax, (b.t.stick || 0) + P.dur); b.boost = null; ev.fx = 'stick'; ev.fxDur = +b.t.stick.toFixed(1); }
+  else if (k === 'emp' && b.hp.head > 0) { b.empG = (b.empG || 0) + P.stun * (P.off ?? 1); if (b.empG >= .999) { b.empG = 0; b.t.head = C.headStun.dur; ev.fx = 'shock'; ev.fxDur = C.headStun.dur; S.events.push({ t: S.time, type: 'weak', who: bw, part: 'head', txt: '전기 마비(방패 전도)' }); } } }
 function aimEffect(S, a, b, bw, w, AM, part, cell, d, ev) {
   const P = C.aim.phys[w.kind === '소구경' ? 'small' : w.kind === '화학' ? 'chem' : 'big'][AM.ammo], R = S.R, st = a.st.aim || (a.st.aim = { n: 0, by: {}, bounce: 0, detach: 0, stun: 0 });
   const eff = b.armor[part] * C.side[ev.side].armor * (1 - b.zone[part][ev.cell].c);
