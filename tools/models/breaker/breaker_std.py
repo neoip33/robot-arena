@@ -1,5 +1,5 @@
 """한손 유압 창(윤호 2026-12-24 그림). 볼트 장착판 → 어깨 → 윗팔 → 팔꿈치 → 팔뚝 고리 거치대 → 유압 실린더 → 충격 고리 → 신축 봉 → 화살촉 십자 창날(도면 A안).
-노드: shoulder·elbow(z축 회전), sled(충격 고리와 앞 소매, 앞으로 0~.26), bit(신축 봉, 앞으로 0~.55), spike(창날, bit 의 자식), steam_0·steam_1(김 나오는 자리, sled 의 자식).
+노드: shoulder·elbow(z축 회전), sled(충격 고리와 앞 소매, 앞으로 0~.26), bit(신축 봉, 앞으로 0~.72), spike(창날, bit 의 자식), steam_0·steam_1(김 나오는 자리, sled 의 자식).
 원점 = 옆 결합면 중심, 바깥 +z, 앞 +x, 단위 = 바디 폭 1. 파일 이름·id 는 브레이커 그대로(weapon-breaker)."""
 import contextlib
 from ext import *; import kit
@@ -67,13 +67,14 @@ def collar(P):
     P.box((1.05,YA+.195,0),(.095,.075,.085),'metal',.008); P.bolt((1.05,YA+.195,.043),Z,.018); P.bolt((1.05,YA+.195,-.043),(0,0,-1),.018)
     for a in range(0,360,60):
         with P.at(T(0,YA,0),R(X,a+30),T(0,-YA,0)): P.bolt((1.295,YA+.118,0),Y,.012)
+DX=.30   # 봉을 도면보다 더 뽑아 둔 길이(한손 가운데 가장 멀리 닿는 무기로 보이게)
 def rod(P):
     """신축 봉: 은색 한 단, 창날 밑 위험 줄무늬 고리(도면)"""
-    P.cyl(ax(.95),ax(1.72),.062,'chrome',24); band_(P,1.63,.074,.030,'steel'); tube(P,1.655,1.70,.088,'dark')
-    P.lathe(ax(1.695),X,ch([(.04,0),(.108,0),(.108,.095),(.04,.095)],.008),'amber',28); stripes(P,1.695,1.790,.108,8); tube(P,1.785,1.84,.080,'metal')
+    P.cyl(ax(.64),ax(1.72+DX),.062,'chrome',24); band_(P,1.63+DX,.074,.030,'steel'); tube(P,1.655+DX,1.70+DX,.088,'dark')
+    P.lathe(ax(1.695+DX),X,ch([(.04,0),(.108,0),(.108,.095),(.04,.095)],.008),'amber',28); stripes(P,1.695+DX,1.790+DX,.108,8); tube(P,1.785+DX,1.84+DX,.080,'metal')
 def spike(P):
     """화살촉 창날(도면): 앞뒤·위아래 어디서 봐도 같은 십자 날. (끝에서의 x, 반폭)"""
-    st=[(2.66,.002,.002),(2.382,.113,.034),(2.105,.143,.044),(2.004,.205,.040),(1.893,.152,.046),(1.830,.080,.050)]
+    st=[(x+DX,w,t) for x,w,t in[(2.66,.002,.002),(2.382,.113,.034),(2.105,.143,.044),(2.004,.205,.040),(1.893,.152,.046),(1.830,.080,.050)]]
     for k in(0,90):
         with P.at(T(0,YA,0),R(X,k),T(0,-YA,0)):
             vs=[];fs=[]
@@ -83,7 +84,7 @@ def spike(P):
             fs+=[[0,3,2,1],[20,21,22,23]]; P.raw(vs,fs,'steel',.004,smooth=False)
     for a in range(45,360,90):   # 네 날 사이 심과 빛줄
         with P.at(T(0,YA,0),R(X,a),T(0,-YA,0)):
-            P.hull([(x,YA+y,z) for z in(-.030,.030) for x,y in((1.84,.03),(1.84,.088),(2.00,.080),(2.26,.02))],'dark',.004); P.beam(ax(1.93,.088),ax(2.16,.050),.018,.008,'cyan',0,up=Y)
+            P.hull([(x+DX,YA+y,z) for z in(-.030,.030) for x,y in((1.84,.03),(1.84,.088),(2.00,.080),(2.26,.02))],'dark',.004); P.beam(ax(1.93+DX,.088),ax(2.16+DX,.050),.018,.008,'cyan',0,up=Y)
 @part('breaker-std','유압 브레이커',2.0,'무기','근접',성격='붙기 전에 찌르는 한손 유압 창')
 def _(P):
     on=P.on; P.on=lambda n,*a,**k: contextlib.nullcontext() if n.startswith('armor') else on(n,*a,**k)
@@ -98,10 +99,10 @@ def _(P):
                     rig(P)
                     with P.mo('sled',(.9,YA,0),'elbow','충격 고리 밀기','x','0~.26'):
                         collar(P)
-                        with P.mo('bit',(1.4,YA,0),'sled','봉 뻗기','x','0~.55'):
+                        with P.mo('bit',(1.4,YA,0),'sled','봉 뻗기','x','0~.72'):
                             rod(P)
-                            with P.mo('spike',(1.83,YA,0),'bit','창날','x','0'): spike(P)
-                    P.sock['muzzle']=[dict(pos=P.pt(ax(2.66)),dir=P.dr(X))]
+                            with P.mo('spike',(1.83+DX,YA,0),'bit','창날','x','0'): spike(P)
+                    P.sock['muzzle']=[dict(pos=P.pt(ax(2.66+DX)),dir=P.dr(X))]
 def blue_arm(P):
     """어깨 바깥 육각 덮개와 윗팔 판: 남색 판 + 호박색 테 + 청록 빛"""
     S0=M.S0; d,sd=M.DU,M.SD; a=S0+d*.225
