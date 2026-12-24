@@ -494,6 +494,16 @@ async function lootPit(page) {
     const at = await wait(() => { veil(); if (b.result) return 'end'; if (L.classList.contains('on')) return 'loot'; if (b.cine) b.cine.skip = true; else if (b.pit) { const p = document.querySelector('#b3pit.open [data-pit]'); if (p) p.click(); }   // 내 기체가 먼저 쓰러졌으면 교체부터
       else if (!b.S.over) { b.S.B.hp.body = Math.min(b.S.B.hp.body, .01); for (const p in b.S.A.hp) if (!b.S.A.dead) b.S.A.hp[p] = b.S.A.max[p]; } return ''; }, 240);   // 검사 넷이 함께 돌면 전투 10초에 실제 80초가 넘게 걸려 넉넉히
     if (at === 'end') return ''; if (at !== 'loot') return '상대가 부서져도 예비 칸이 안 열림 ' + JSON.stringify({ t: +b.S.time.toFixed(1), over: b.S.over, dead: [b.S.A.dead, b.S.B.dead], hp: [b.S.A.hp, b.S.B.hp], cine: b.cine && b.cine.k, pit: !!b.pit, slow: AIM3.slow, aim: AIM3.state().targets.length, coach: C3(), ev: b.S.events.slice(-6).map(e => [+e.t.toFixed(1), e.type, e.who || '', e.res || '']) }); if (!await wait(() => L.querySelector('.foe button'), 10)) return '예비 칸이 비어 있음';
+    // 붙인 노획품을 다시 떼고(떼기 단추), 되돌리기 두 번이면 처음으로 (윤호 2026-12-24 "노획한거 뺄수가없네")
+    const q = x => L.querySelector(x), all = x => [...L.querySelectorAll(x)], guns = () => all('.mine button.off').map(b => b.innerText.split('\n')[0]).join(), free = () => !L.classList.contains('ok') && all('.mine button.off').length;
+    const loot = all('.foe button').find(b => b.dataset.loot.startsWith('weapon'));
+    if (loot && await wait(free, 30)) {
+      const before = guns(); loot.click(); const slot = await wait(() => all('.mine button[data-at]').find(b => /비어 있음/.test(b.innerText)) || q('.mine button[data-at]'), 30); if (!slot) return '노획품을 집어도 붙일 자리가 안 뜸'; const at = +slot.dataset.at; slot.click();
+      if (!await wait(free, 30)) return '붙인 뒤에 달린 무기 목록이 안 돌아옴'; const after = guns(), n = all('.mine button.off').length;
+      const off = all('.mine button.off:not(:disabled)').pop(); if (!off) return '떼기 단추가 모두 꺼져 있음 ' + after; off.click();
+      if (!await wait(() => all('.mine button.off').length === n - 1, 30)) return '떼기를 눌러도 무기가 안 떼어짐 ' + at; if (q('.un').hidden) return '되돌리기 단추가 없음';
+      q('.un').click(); if (guns() !== after) return '되돌리기 한 번이 떼기 전과 다름 ' + guns(); q('.un').click(); if (guns() !== before) return '되돌리기 두 번이 처음과 다름 ' + before + ' / ' + guns();
+    }
     if (!await wait(() => { if (L.classList.contains('on')) L.querySelector('.no').click(); return document.querySelector('#b3pit.open [data-pit]'); }, 30)) return '정비 마치기를 눌러도 교체 창으로 안 넘어감'; return '';
   });
 }

@@ -54,6 +54,6 @@ function tick(b,dt){if(!b||!b.S||!b.R)return;
  for(const w of['A','B']){const R=b.R[w],B=b.S[w];if(!R||!B)continue;const has=B.aps&&!B.dead&&!R.dead3&&!b.cine&&!b.S.over,el=tags[w];
   if(B.aps){for(const n of nodes(R)){if(n.t.length){n.hold=Math.max(0,(n.hold||0)-dt);const to=n.hold>0?n.aim:0;let da=to-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*CFG.slew);for(const o of n.t)o.rotation.y=n.a}for(const o of n.l)o.visible=B.aps.n>0}}
   const s=R.apsSay;if(s&&(s.t-=dt)<=0)R.apsSay=null;
-  if(has&&(R.apsSay||B.aps.n<=0)){const e=tag(b,w,R.apsSay?R.apsSay.txt:'요격 재충전 '+Math.max(1,Math.ceil(B.aps.t||0))+'초',R.apsSay?R.apsSay.cls:'off');place(b,e,head(R).add(V(0,.6,0)))}else if(el)el.style.display='none'}}
+  if(has&&(R.apsSay||B.aps.n<=0)){const out=B.aps.left!=null&&B.aps.left<=0,re=window.RA&&RA.SIM&&RA.SIM.C.aps?RA.SIM.C.aps.recharge:6,e=tag(b,w,R.apsSay?R.apsSay.txt:out?'요격탄 소진':'요격 재충전 '+Math.max(1,Math.ceil(re-(B.aps.t||0)))+'초',R.apsSay?R.apsSay.cls:'off');place(b,e,head(R).add(V(0,.6,0)))}else if(el)el.style.display='none'}}
 window.APS3={CFG,event,burst,tick};
 })();
