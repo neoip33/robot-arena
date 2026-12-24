@@ -44,7 +44,8 @@ function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
     mat4 mm=modelMatrix*instanceMatrix;vec4 w=mm*vec4(position,1.);vW=w.xyz;vL=position+iA.z*vec3(3.1,7.7,5.3);vN=normalize(mat3(mm)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`${NOISE}uniform vec3 Ld;varying vec3 vW,vN,vL,qL,qM,qD;varying float vEr,vOp,vRim;
    void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
-    float n=fbm(vL*1.7);float fr=1.-abs(dot(N,V));
+    float n=fbm(vL*1.7);float fr=max(0.,1.-abs(dot(N,V)));   // 정면 점은 계산 오차로 0보다 아주 조금 작아질 수 있고, 음수의 pow는 숫자가 아닌 값이 되어 빛 번짐이 화면 전체로 퍼뜨림(윤호 2026-12-24 엣지 검은 화면)
+   
     float th=vEr*.7+pow(fr,2.2)*.8;if(n<th+.012)discard;              // 가장자리일수록 많이 찢김(만화풍이라 반투명 대신 딱 끊음)
     float l=dot(N,Ld)*.5+.5+(n-.5)*.28;vec3 col=l>.64?qL:(l>.4?qM:qD);
     col=mix(col*vRim,col,smoothstep(th+.035,th+.09,n));gl_FragColor=vec4(col,vOp);}`})}

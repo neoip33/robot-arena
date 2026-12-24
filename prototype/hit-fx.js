@@ -34,7 +34,7 @@ void main(){k=int(iP.w+.5);u=position.xy*2.;vS=iS;vC=iC;vZ=iV.w;vL=1.;vec3 w=iP.
 const float PI=3.14159265;const vec3 INK=vec3(.012,.014,.03);
 void main(){float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec3 c=vC.rgb;vec4 f=vec4(0.);
  if(k==0){                                                     // 쇳불꽃: 머리는 하얗게 달고 꼬리는 식음
-  float v=u.y*.5+.5,w=pow(v,.6)*pow(1.-v,.14),d=abs(u.x)/max(w,.001),b=smoothstep(1.,.6,d),co=smoothstep(.55,.0,d)*smoothstep(.35,.95,v)*(1.-t*.8);
+  float v=clamp(u.y*.5+.5,0.,1.),w=pow(v,.6)*pow(1.-v,.14),d=abs(u.x)/max(w,.001),b=smoothstep(1.,.6,d),co=smoothstep(.55,.0,d)*smoothstep(.35,.95,v)*(1.-t*.8);
   f=vec4((mix(c*vec3(.8,.45,.35),c,v)*b*(.6+.8*v)+vec3(.75,.78,.6)*co)*o,b*.45*o);}
  else if(k==1)f=vec4(c*exp(-r*r*4.)*smoothstep(1.,.7,r)*o,0.);
  else if(k==2){                                                // 짧은 섬광: 찌그러진 심지 + 길이가 제각각인 빛살 몇 가닥
@@ -49,12 +49,12 @@ void main(){float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec3 c=vC.rgb;vec4 f
   float N=vS.y,s=(a/PI*.5+.5)*N,i=floor(s),q=abs(fract(s)-.5)*2.,ou=.62+.38*h1(i+vZ),RR=mix(ou,.36,pow(q,.72)),d=RR-r;
   float ow=.05;if(d<0.)discard;vec3 b=d<ow?INK:d<ow+.10?c:d<ow+.21?mix(c,vec3(1.,.9,.45),.75):vec3(.80,.78,.70);f=vec4(b*o,o);}
  else if(k==7){                                                // 만화 뻗침 선: 가운데가 굵은 쐐기 + 먹선
-  float v=u.y*.5+.5,w=pow(v,.55)*(1.-smoothstep(.72,1.,v))+.02,d=w-abs(u.x),e=.30*smoothstep(0.,.12,v);if(d<0.)discard;f=vec4((d<e*w?INK:mix(vec3(.80,.78,.70),c,smoothstep(.75,.25,v)))*o,o);}
+  float v=clamp(u.y*.5+.5,0.,1.),w=pow(v,.55)*(1.-smoothstep(.72,1.,v))+.02,d=w-abs(u.x),e=.30*smoothstep(0.,.12,v);if(d<0.)discard;f=vec4((d<e*w?INK:mix(vec3(.80,.78,.70),c,smoothstep(.75,.25,v)))*o,o);}
  else if(k==8){                                                // 만화 뭉게구름: 울퉁불퉁한 테두리, 안에서부터 파먹히며 사라짐
   float lb=.66+.20*abs(sin(a*2.5+vZ))+.10*abs(sin(a*4.+vZ*2.)),d=lb-r;if(d<0.)discard;float hole=length(u-vec2(.62,-.74)*1.6*(1.-t*.55))-t*1.75;if(hole<0.)discard;
   float l=dot(u,vec2(-.55,.75))+.10*sin(a*5.+vZ);vec3 b=min(d,hole)<.075?INK:l>.12?mix(c,vec3(.85),.55):l>-.32?c:c*.55;f=vec4(b*o,o);}
  else if(k==9){                                                // 뿜는 불줄기
-  float v=u.y*.5+.5,w=mix(.14,.9,pow(v,.9)),d=abs(u.x)/w,n=n2(vec2(u.x*5.+vZ,v*2.6-t*5.)),n3=n2(vec2(u.x*15.+vZ*2.,v*3.-t*7.));float b=smoothstep(1.,.35,d+.6*n)*smoothstep(1.,.2,v+(n3-.35)*.7),co=smoothstep(.5,0.,d+v*.9);
+  float v=clamp(u.y*.5+.5,0.,1.),w=mix(.14,.9,pow(v,.9)),d=abs(u.x)/w,n=n2(vec2(u.x*5.+vZ,v*2.6-t*5.)),n3=n2(vec2(u.x*15.+vZ*2.,v*3.-t*7.));float b=smoothstep(1.,.35,d+.6*n)*smoothstep(1.,.2,v+(n3-.35)*.7),co=smoothstep(.5,0.,d+v*.9);
   f=vec4((mix(c*.7,c*vec3(1.2,1.6,2.4),smoothstep(.3,.9,b*(.5+n3)))*b+vec3(1.2,1.05,.8)*co)*o,b*.45*o);}
  else if(k==10){float d=abs(u.x),co=smoothstep(.22,.08,d),g=exp(-d*d*9.);f=vec4((vec3(.95,1.02,1.1)*co+c*g*.8)*o,co*o*.7);}
  else if(k==11){float d=abs(u.x);if(d>.92)discard;f=vec4((d>.58?INK:d>.30?c:vec3(.90,.95,.98))*o,o);}   // 만화 번개 마디: 먹선·색·흰 심지
@@ -69,7 +69,7 @@ void main(){float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec3 c=vC.rgb;vec4 f
  else if(k==16){                                               // 만화 충격 고리: 먹선 두 줄 사이 색 띠, 식으며 얇아지고 끊김
   float w=.15*(1.-t*.85),d=w-abs(r-.84);if(d<0.||n2(vec2(a*2.6+vZ,1.))<t*1.05-.35)discard;f=vec4((d<.032?INK:r>.84?c:vec3(.80,.78,.70))*o,o);}
  else if(k==17){                                               // 물방울(기름·산): 앞이 둥근 방울
-  float v=u.y*.5+.5,w=pow(v,.8)*sqrt(max(0.,1.-pow(v,6.))),d=w-abs(u.x);if(d<0.)discard;f=vec4((u.x<-.1*w&&v>.55&&v<.85?mix(c,vec3(1.),.6):c*(u.x>.35*w?.5:1.))*o,o);}
+  float v=clamp(u.y*.5+.5,0.,1.),w=pow(v,.8)*sqrt(max(0.,1.-pow(v,6.))),d=w-abs(u.x);if(d<0.)discard;f=vec4((u.x<-.1*w&&v>.55&&v<.85?mix(c,vec3(1.),.6):c*(u.x>.35*w?.5:1.))*o,o);}
  else{vec2 q=(u-vC.xy)*vec2(vL,1.);float an=atan(q.y,q.x),s=an*17.+vZ,i=floor(s),rr=length(q),st=.95+.8*h1(i+vZ),d=abs(fract(s)-.5)*rr;float g=step(h1(i*2.+vZ),.5)*step(d,.05*(rr-st));f=vec4(INK*g*o,g*o);}
  if(f.r+f.g+f.b+f.a<.004)discard;gl_FragColor=f;
  #include <colorspace_fragment>

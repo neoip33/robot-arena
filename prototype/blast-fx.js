@@ -61,17 +61,17 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   float lo=-.52+b+.24*(1.-abs(x))*n2(vec2(x*4.+vZ,3.)),up=-.42+b+h*(1.-t*.4);float d=min(u.y-lo,up-u.y);d=min(d,(1.-abs(x))*.5);
   d-=t*t*.35*n2(u*4.+vZ);if(d<=0.)discard;f=vec4(mix(mix(vec3(.95,.27,.03),vec3(1.,.55,.08),smoothstep(.05,.12,d)),vec3(1.1,.98,.50),smoothstep(.14,.27,d))*o,o);}
  else if(k==5){                                                     // 스파크 줄기: 앞이 뾰족하고 뒤로 가늘어짐
-  float v=u.y*.5+.5,w=pow(v,.75)*pow(1.-v,.18)*1.05,d=abs(u.x)/max(w,.001),b=smoothstep(1.,.75,d),co=smoothstep(.6,.1,d)*smoothstep(.2,.85,v);
+  float v=clamp(u.y*.5+.5,0.,1.),w=pow(v,.75)*pow(1.-v,.18)*1.05,d=abs(u.x)/max(w,.001),b=smoothstep(1.,.75,d),co=smoothstep(.6,.1,d)*smoothstep(.2,.85,v);
   f=vec4((c*b*(.85+.55*v)+vec3(.55,.62,.36)*co)*o,b*.55*o);}
  else if(k==9){                                                     // 불줄기: 뿌리는 하얗고 끝은 갈라져 흩어짐
-  float v=u.y*.5+.5,w=mix(.16,.95,pow(v,.8)),d=abs(u.x)/w,n=n2(vec2(u.x*7.+vZ,v*2.2-t*3.)),n3=n2(vec2(u.x*19.+vZ*2.,v*2.-t*4.));
+  float v=clamp(u.y*.5+.5,0.,1.),w=mix(.16,.95,pow(v,.8)),d=abs(u.x)/w,n=n2(vec2(u.x*7.+vZ,v*2.2-t*3.)),n3=n2(vec2(u.x*19.+vZ*2.,v*2.-t*4.));
   float b=smoothstep(1.,.45,d+.5*n)*smoothstep(1.,.25,v+(n3-.35)*.7),co=smoothstep(.55,.0,d+v*.75);
   f=vec4((mix(vec3(1.2,.34,.05),vec3(1.4,.80,.26),smoothstep(.35,.9,b*(.5+n3)))*b+vec3(1.3,1.2,.9)*co)*o,b*.55*o);}
  else if(k==6){                                                     // 물보라: 왕관처럼 솟는 뾰족한 흰 물줄기
   vec2 q=vec2(u.x,u.y*.5+.5);float an=atan(q.y,q.x),rr=length(q*vec2(1.,1.05)),s=an*3.2+vZ,i=floor(s),L=(.45+.55*h1(i+vZ*3.))*(1.-t*.35),d=abs(fract(s)-.5)*2.;
   float in1=smoothstep(.0,.08,L*(1.-d*.85)-rr)*step(t*t*.9,rr+.1+n2(q*9.+vZ)*.3);if(in1<.05)discard;float sh=.68+.32*step(.3,1.-d);f=vec4(vec3(.86,.90,.95)*sh*in1*o,in1*o*.92);}
  else if(k==7){                                                     // 젖은 바닥에 비친 빛: 보는 쪽으로 길게, 가로로 잘게 끊김
-  float v=u.y*.5+.5,w=mix(.35,1.,v),x=u.x/w,g=exp(-x*x*3.6)*smoothstep(0.,.05,v)*pow(1.-v,1.15);
+  float v=clamp(u.y*.5+.5,0.,1.),w=mix(.35,1.,v),x=u.x/w,g=exp(-x*x*3.6)*smoothstep(0.,.05,v)*pow(1.-v,1.15);
   float n=n2(vec2(u.x*2.6+vZ,v*vS.y*5.5+vZ*3.)),nn=n2(vec2(u.x*9.+vZ,v*vS.y*17.)),b=smoothstep(.30,.62,n*.72+nn*.36+.12*(1.-v));
   float co=exp(-x*x*16.)*b;f=vec4((c*g*(b*1.25+.16)+mix(c,vec3(1.,.95,.85),.6)*co*g*.9)*o,0.);}
  else if(k==8){float d=abs(u.x),co=smoothstep(.20,.10,d),g=exp(-d*d*8.);f=vec4((vec3(.92,1.02,1.1)*co+c*g*.85)*o,co*o*.8);}   // 번개 마디
