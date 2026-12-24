@@ -380,7 +380,7 @@ async function trial3(page, errs, tag) {
   if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
   await page.evaluate(() => document.getElementById('gStart').click());
   if (!await page.waitForFunction(() => document.querySelector('#s3load.on'), null, { timeout: 5000 }).then(() => true, () => false)) return E('불러오기 화면이 안 뜸');
-  if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .st').textContent));
+  if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .s3st').textContent));
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
   if (!k || !/브레이커/.test(k[0]) || !/모아이/.test(k[1]) || !/4족/.test(k[2])) E('기본 팀이 다름: ' + JSON.stringify(k));
@@ -397,6 +397,10 @@ async function flowCheck(page, errs, tag, started) {
   let f = await lobby(); if (!f) return;
   await page.keyboard.press('Enter'); await page.waitForTimeout(300); if (await page.evaluate(() => document.getElementById('b3d').classList.contains('open'))) return E('로비에서 ENTER를 눌렀는데 뒤의 조립 화면이 출격함');
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
+  // 화면 배율 125%(윈도우)에서 조립 화면 캔버스를 매 장 다시 잡지 않는지: 다시 잡으면 검게 깜빡임(2026-12-24)
+  if (started) { const n = await page.evaluate(async () => { const c = document.getElementById('gcv'), d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'), dpr = window.devicePixelRatio; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1.3333 });
+      await new Promise(r => setTimeout(r, 1500)); let n = 0; Object.defineProperty(c, 'width', { configurable: true, get() { return d.get.call(this); }, set(v) { n++; d.set.call(this, v); } }); await new Promise(r => setTimeout(r, 2500)); delete c.width; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => dpr }); return n; });
+    if (n > 3) E('조립 화면 캔버스를 계속 다시 잡음(검게 깜빡임): 2.5초에 ' + n + '번'); }
   await page.evaluate(() => document.getElementById('gHome').click()); f = await lobby(); if (!f) return;
   await press(f, '#go'); f = await map(); if (!f) return;
   if (await f.evaluate(() => __worldMap.view.pick) !== 'seoul') E('월드맵이 서울 작전부터 열리지 않음');

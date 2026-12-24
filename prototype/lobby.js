@@ -107,7 +107,7 @@ async function main() {
 
   // 그리기: 느리면 해상도를 낮춰 매끄러움을 먼저 지킴
   let last = performance.now(), slow = 0, cnt = 0, stop = false, nap = false;
-  const loop = now => { if (stop) return; requestAnimationFrame(loop); if (nap) { last = now; return; } const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); } } };
+  const loop = now => { if (stop) return; requestAnimationFrame(loop); if (nap) { last = now; return; } const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); draw(); } } };
   requestAnimationFrame(loop);
   window.__lobby = { ready: true, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
     set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
