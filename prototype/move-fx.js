@@ -67,7 +67,7 @@ function burst(R,d){const p=R.mirror.position,C=CFG.burst,k=style(R).burst,sd=V(
 function trail(R,m,d){const p=R.mirror.position,C=CFG.trail,q=m.tp;
  if(q){const dx=p.x-q.x,dz=p.z-q.z,L=Math.hypot(dx,dz);if(L>.04&&L<3){const dir=V(dx/L,0,dz/L),hk=R.hk||1;for(const h of C.h)line(V(p.x-d.x*.45,p.y+h*hk,p.z-d.z*.45),V(0,0,0),{life:C.life,w:C.w*(h>2?.45:1),len:Math.max(.6,L*3),dir,col:h>.8?CY:OR,a:C.a})}}
  m.tp={x:p.x,z:p.z}}
-function skid(R,m,dt,lean){const C=CFG.skid,k=style(R).skid;m.sk=Math.min(1,m.sk+dt/C.t);const e=Math.sin(Math.PI*Math.sqrt(m.sk)),d=m.sd,p=R.mirror.position,s=V(-d.z,0,d.x);
+function skid(R,m,dt,lean){const C=CFG.skid,k=style(R).skid;m.sk=Math.max(0,Math.min(1,m.sk+(dt>0?dt:0)/C.t));const e=Math.sin(Math.PI*Math.sqrt(m.sk)),d=m.sd,p=R.mirror.position,s=V(-d.z,0,d.x);
  lean.addScaledVector(d,-C.lean*k*e);p.addScaledVector(d,.22*k*e);if(!R.gait||R.glide)p.y-=C.sink*k*e*.5;else R.crouch=(R.crouch||0)+C.sink*k*e;
  if(dt>0&&m.sk<.7){for(const q of[-1,1]){if(Math.random()<dt*46)line(V(p.x+s.x*.35*q+d.x*.3,.06,p.z+s.z*.35*q+d.z*.3),V(d.x*rnd(2,6)+s.x*q*rnd(0,2),rnd(.5,2.6),d.z*rnd(2,6)+s.z*q*rnd(0,2)),{life:rnd(.14,.32),w:.026,len:.07,g:14,col:OR});
    if(Math.random()<dt*16)puff(V(p.x+s.x*.4*q+d.x*.5,.12,p.z+s.z*.4*q+d.z*.5),V(d.x*rnd(1,3),rnd(.3,.8),d.z*rnd(1,3)),rnd(.11,.18),rnd(.45,.7),{pal:1,flat:.65,wide:1.3,drag:2.8,er0:.18,er1:.45,op:.65,grow:2.2})}}}
