@@ -2,6 +2,7 @@
    Tripo 3D 모델이 있는 0.5~2성 부품 46개(models/parts.json)로 로봇 3대를 조립하고, 상대 팀·경기장을 골라 3D 전멸전으로 보냄.
    전투·연출은 assembly-3d.html의 3D 전투(window.RA)를 그대로 씀. 부품 수치는 robot-parts.json 값을 전투 계산(battle-sim.js) 단위로 옮김 */
 import { newWhy, tally, pickWhy } from './win-why.js';
+import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
 import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } from './aim-flow.js';
 import { SCENE_CSS, scoutHTML, scoutScene, endHTML, endScene, preload as preScene } from './slice-scenes.js';
 import { SLICE_CSS, RESULT_CSS, sliceGarage, loseHTML, supplyHTML, whyHTML } from './garage-slice.js';
@@ -370,7 +371,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (!BNC.hit && t >= HITT) { BNC.hit = true; const R = robot; R.root.updateMatrixWorld(true);
       const at = BNC.kind === 'legs' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'body' ? R.bd.g.getWorldPosition(new T.Vector3()) : BNC.kind === 'head' ? R.hd.getWorldPosition(new T.Vector3()) : BNC.o.getWorldPosition(new T.Vector3());
       window.__bounceN = (window.__bounceN || 0) + 1;
-      if (FEEL) { sparks(at, lowQ() ? 8 : 18); const r = S.team[S.cur], p = BY[BNC.kind === 'w' ? r.weps[BNC.i].name : r[BNC.kind]]; FEEL.hit(BNC.kind, at, { wt: p.stats.무게 || (p.part === 'legs' ? 60 : 8), dir: BNC.kind === 'w' ? BNC.ax : null }); }
+      if (FEEL) { sparks(at, lowQ() ? 8 : 18); const r = S.team[S.cur], p = BY[BNC.kind === 'w' ? r.weps[BNC.i].name : r[BNC.kind]]; FEEL.hit(BNC.kind, at, { wt: p.stats.무게 || (p.part === 'legs' ? 60 : 8), dir: BNC.kind === 'w' ? BNC.ax : null }); if (BNC.kind === 'w') FEEL.lock(r, r.weps[BNC.i].name, BY); }
       else { sparks(at); SND3('asm.clamp'); if (BNC.kind === 'w') SND3('asm.bolt'); } }
     const kind = BNC.kind; if (t >= END) BNC = null; return kind === 'body' ? off : 0;
   }
@@ -572,13 +573,15 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     P3.needToon(E.team.flatMap(partsOf)).then(() => scoutScene(be, RA, E.team.map(r => ({ ...specOf(r), livery: LIVERY[S.enemy] })))).catch(() => {});
   }
   let AW = newAim();   // 조준 사격 기록(새 조작)
-  let WHY = newWhy();   // 이 판의 기록(이긴 이유 한 줄)
+  let WHY = newWhy(), WK = newKey();   // 이 판의 기록(이긴 이유 한 줄 · 3탄 승패 요인)
+  if (window.S3) document.head.appendChild(Object.assign(document.createElement('style'), { textContent: KEY_CSS }));
+  const refight = k => { S.enemy = k; save(); RA.close3D(); renderAll(); $('gGo').click(); };
   function sliceEnd(r) {
-    const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy];
-    if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = (AIM && aimWin(AW)) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !(S.freed || []).includes('seoul'); if (last) S.freed = [...new Set([...(S.freed || []), 'seoul'])]; save();
+    const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy], key = window.S3 ? keyLine(WK, r.won) : null;
+    if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !(S.freed || []).includes('seoul'); if (last) S.freed = [...new Set([...(S.freed || []), 'seoul'])]; save();
       if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(12초)이 끝나면 이어서
       if (!last) { SND3('supply.in'); preScene('scout'); }
-      const be = RA.endPanel(last ? endHTML(whyHTML(why))
+      const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why))
         : supplyHTML(`${E.name.replace('판', '판 ')} 돌파 · 하나를 고르세요. 다음 판에 쓰입니다`, why, supplyCards()));
       if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '월드맵으로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
       if (last) endScene(be, RA, S.team.map(specOf));
@@ -588,6 +591,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       be.querySelector('[data-a=garage]').onclick = needPick(() => { RA.close3D(); renderAll(); });
       const nx = be.querySelector('[data-a=next]'); if (nx) { nx.classList.add('wait'); nx.onclick = needPick(showScout); }
       const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); };
+      const rf = be.querySelector('[data-a=refight]'); if (rf) rf.onclick = needPick(() => refight(ks[i]));   // 방금 이긴 상대와 한 번 더(3탄)
       return; }
     // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
     // 진 이유 카드(TRIAL-v0 7-1, 14장): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
@@ -655,7 +659,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     // 마지막 기체끼리 상대의 자폭으로 함께 쓰러진 패배: 왜 졌는지부터 말해 줌(자폭한 쪽 승리 규칙)
     if (r.boom) { rs.unshift({ slot: 'retry', ia: li, title: `${S.enemy === '판3' ? '어둑시니' : '상대'}가 마지막 힘으로 자폭해 함께 쓰러졌어요`, tip: '함께 쓰러지면 자폭한 쪽이 이겨요. 달려오는 동안 맞혀서 넘어뜨리면 자폭을 막을 수 있어요.', hint: '돌진 저지하기' }); rs.length = Math.min(3, rs.length); }
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
-    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint }))));
+    const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint })), key && key.t));
     be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
     if (FLOW) { const l = document.createElement('button'); l.className = 'alt'; l.dataset.a = 'lobby'; l.textContent = '로비로'; be.querySelector('.row').appendChild(l); l.onclick = () => { RA.close3D(); renderAll(); FLOW.go('lobby'); }; }
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
@@ -680,11 +684,11 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   $('gGo').onclick = async () => {
     if (FLOW) FLOW.free();   // 재워 둔 로비까지 버리고 전투에 자리를 내줌
     const b = $('gGo'); b.disabled = true; const t0 = b.innerHTML; b.textContent = '경기장 준비 중…';
-    WHY = newWhy(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
+    WHY = newWhy(); WK = newKey(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     if (S.enemy === '판1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     if (LOOT) LOOT.warm(E.team[0], { ...specOf(E.team[0]), livery: LIVERY[S.enemy] });
-    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;

@@ -30,17 +30,20 @@ export function mountUI(X) {
   const v = new T.Vector3(), Z = new T.Vector3(0, 0, 1);
 
   /** 집은 부품을 k번 자리(무기) 또는 제자리(하체·바디·관제 모듈)에 붙임. 돌려주는 값 = 손맛 연출 */
+  const two = n => !!(BY[n] && BY[n].stats.손 === '양손');   // 양손 무기는 방패·다른 근접 무기와 함께 못 듦(3탄 목록에 양손 무기가 들어오면 쓰임)
   function put(r, p, k) {
     if (p.part !== 'weapon') { r[p.part] = p.name; const swap = p.part === 'body' && X.fixType(r); return { kind: p.part, swap }; }
     fixSlots(r); const N = { name: p.name, ammo: '철갑탄', slot: k };
     if (X.isSh(p.name)) { const o = r.weps.findIndex(w => X.isSh(w.name)), two = X.shMax && X.shMax(r) > 1 && k < 2 && o >= 0 && r.weps[o].slot < 2;   // 방패는 하나(다른 자리에 놓으면 옮겨 감). 인간형은 두 팔에 하나씩 둘까지
       if (o >= 0 && !two) { if (r.weps[o].slot === k) return { kind: 'w', i: o }; r.weps.splice(o, 1); } }
-    const i = slotIdx(r, k); if (i >= 0) r.weps[i] = N; else r.weps.push(N); X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N) };
+    const i = slotIdx(r, k); let offSh = false; if (i >= 0) { offSh = two(p.name) && X.isSh(r.weps[i].name); r.weps[i] = N; } else r.weps.push(N);
+    if (two(p.name)) r.weps = r.weps.filter(w => { const sh = X.isSh(w.name); offSh = offSh || sh; return w === N || !sh && BY[w.name].family !== '근접'; });
+    X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N), offSh };
   }
-  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return '팔이 없어 못 휘두름'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
+  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return '팔이 없어 못 휘두름'; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기라 방패 못 듦'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
   async function mount(p, k) {
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.swap) $('gMsg').textContent = '이 바디는 팔이 없어, 휘두르는 무기를 유압 브레이커로 바꿔 달았어요';
+    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = '이 바디는 팔이 없어, 휘두르는 무기를 유압 브레이커로 바꿔 달았어요';
   }
 
   // ── 집기·내려놓기 ──

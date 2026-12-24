@@ -101,22 +101,25 @@
     } else if (L) L.g.gain.setTargetAtTime(0, S.ctx.currentTime, .1);
   };
   S.stopLoops = function () { for (const id in S.loops) { try { S.loops[id].src.stop(); } catch (x) {} } S.loops = {}; };
-  // 배경 음악: 역할 이름(battle/boss/final/win/lose/result/title/assembly). 1초 동안 겹쳐 바꿈. boss는 앞부분(intro) 다음 반복
+  // 배경 음악: 역할 이름(battle/boss/final/win/lose/result/title/assembly). 1초 반쯤 겹쳐 바꿈. boss는 앞부분(intro) 다음 반복
   S.music = async function (role) {
     S.wantMusic = role; if (S.musRole !== role) S.after = null; if (!S.ctx || !S.map) return; if (S.musRole === role) return; S.musRole = role; const n = ++S.musN;   // n: 받는 동안 다른 곡으로 바뀌었다 돌아와도 두 번 틀지 않게
-    const m = S.map.music[role]; const old = S.mus; S.mus = null;
-    if (old) { old.g.gain.setTargetAtTime(0, S.ctx.currentTime, .35); setTimeout(() => { try { old.src.stop(); if (old.intro) old.intro.stop(); } catch (x) {} if (S.musRole !== old.role) drop(old.role); }, 1500); }
-    if (!m) return;
-    const [b, bi] = await Promise.all([load(m.file, 'music'), m.intro ? load(m.intro, 'music') : null]); if (!b || S.musN !== n) return;
-    const g = S.ctx.createGain(); g.gain.value = 0; g.connect(S.busM); g.gain.setTargetAtTime(S.duckV, S.ctx.currentTime, .3);
+    const m = S.map.music[role]; if (!m) { out(S.mus); S.mus = null; return; }
+    if (S.mus && S.mus.file === m.file && !!m.loop === S.mus.src.loop) { S.mus.role = role; return; }   // 같은 곡이면 처음부터 다시 틀지 않고 그대로 이어 감
+    const [b, bi] = await Promise.all([load(m.file, 'music'), m.intro ? load(m.intro, 'music') : null]); if (S.musN !== n) return; if (!b) { out(S.mus); S.mus = null; return; }
+    out(S.mus);   // 새 곡이 준비된 뒤에야 옛 곡을 줄임: 받는 동안 조용해지지 않고 두 곡이 겹쳐 넘어감
+    const g = S.ctx.createGain(); g.gain.value = 0; g.connect(S.busM); g.gain.setTargetAtTime(S.duckV, S.ctx.currentTime, m.loop ? .45 : .02);   // 승리 팡파르처럼 한 번짜리는 첫 소리가 묻히지 않게 바로
     const src = S.ctx.createBufferSource(); src.buffer = b; src.loop = !!m.loop; src.connect(g);
     let t = S.ctx.currentTime + .05, intro = null;
     if (bi) { intro = S.ctx.createBufferSource(); intro.buffer = bi; intro.connect(g); intro.start(t); t += bi.duration; }
-    src.start(t); S.mus = { src, g, intro, role };
+    src.start(t); S.mus = { src, g, intro, role, file: m.file };
     if (!m.loop) setTimeout(() => { if (S.musN === n && S.after) S.music(S.after); }, Math.max(0, b.duration - .5) * 1000);
   };
+  // 곡을 약 1초 반에 걸쳐 줄여 끄고 메모리에서 뺌
+  function out(m) { if (!m) return; m.g.gain.setTargetAtTime(0, S.ctx.currentTime, .4); setTimeout(() => { try { m.src.stop(); if (m.intro) m.intro.stop(); } catch (x) {} if (!S.mus || S.mus.file !== m.file) drop(m.role); }, 2200); }
   S.musicNext = function (role) { const m = S.map && S.map.music[S.musRole]; if (!m || m.loop) return S.music(role); S.after = role; };   // 승리 곡처럼 한 번짜리가 끝까지 울린 뒤 다음 곡
-  S.stopMusic = function () { S.musRole = null; S.wantMusic = null; S.after = null; S.musN++; S.duckV = 1; if (S.mus) { const m = S.mus; m.g.gain.setTargetAtTime(0, S.ctx.currentTime, .3); setTimeout(() => { try { m.src.stop(); if (m.intro) m.intro.stop(); } catch (x) {} }, 1200); S.mus = null; } };
+  // 끄기. 화면이 바뀔 때는 끄자마자 다음 곡을 부르는 일이 많아 반 초 기다려 봄: 그사이 새 곡이 불리면 겹쳐 넘어가고, 안 불리면 줄여 끔
+  S.stopMusic = function () { S.musRole = null; S.wantMusic = null; S.after = null; S.musN++; const m = S.mus; if (!m) { S.duckV = 1; return; } S.duck(1); setTimeout(() => { if (S.musRole === null && S.mus === m) { out(m); S.mus = null; } }, 500); };
   // 궁극기·대사 동안 음악을 낮춤(1=원래, 0.35=낮춤)
   S.duck = function (v) { S.duckV = v; if (S.mus) S.mus.g.gain.setTargetAtTime(v, S.ctx.currentTime, .15); };
   window.SND = S;

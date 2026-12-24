@@ -3,6 +3,9 @@
    화면을 가리지 않고, 막지 않음. 안내 단추를 누르면 처음부터 다시 볼 수 있음 */
 import { PART_INFO } from './ammo-info.js';
 
+/* 양손 무기를 달면 방패·다른 근접 무기를 내려놓음. 까닭을 이 글로 알림(조립 화면·시험장 같이 씀) */
+export const TWO_HAND = '양손 무기는 두 손으로 잡아서 방패를 함께 못 들어요. 방패를 내려놨어요';
+
 export const GUIDE_CSS = `
 #gGuide{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid rgba(44,74,99,.5);font-size:13px;line-height:1.45;color:#c5d8e6;word-break:keep-all}#gGuide p{flex:1;margin:0}#gGuide b{color:#e3ecf4;font-weight:600}
 #garage #gGuide button{flex:none;min-height:32px;padding:0 11px;border:1px solid #2c4a63;border-radius:5px;background:none;color:#c5d8e6;font:500 12px 'IBM Plex Sans KR',sans-serif;cursor:pointer;white-space:nowrap}#garage #gGuide button:hover{border-color:#7fe8ff}
@@ -52,6 +55,8 @@ export function garageGuide({ S, save, setTab, wide, CAP }) {
     /** 부품을 붙인 뒤: 지금 단계의 부위면 다음으로(붙는 모습을 본 다음) */
     placed(part) { if (at < 0 || STEPS[at][0] !== part) return; const n = at; clearTimeout(timer); timer = setTimeout(() => { if (at === n) go(n + 1); }, 900); },
     over(l) { if (l.over > 0) tell('load', false, true); else if (note && note.k === 'load') { note = null; draw(); } },
+    /** 양손 무기를 달아 방패가 빠졌을 때 */
+    twoHand() { this.see(`<b>${TWO_HAND.split('. ')[0]}.</b> ${TWO_HAND.split('. ')[1]}.`); },
     /** 탄 설명: 폰은 아래 한 줄이 화면 밖이라 이 자리에 잠깐 보여 줌 */
     see(t) { clearTimeout(seeT); note = { k: 'see', t }; draw(); seeT = setTimeout(() => { if (note && note.k === 'see') { note = null; draw(); } }, 5000); },
     stars(tot) { if (tot > CAP) tell('star', false, 0, CAP); else if (note && note.k === 'star') { note = null; draw(); } },
