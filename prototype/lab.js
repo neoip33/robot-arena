@@ -3,7 +3,7 @@
    저장된 팀은 읽지도 쓰지도 않음(열 때마다 같은 기본값) */
 import { buildTag } from './build-tag.js';
 
-const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드',
+const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
   SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', VIPER = '바이퍼 화학 분사기', MACE = '공성 철퇴', HB = '유압 브레이커';
 const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
   ['이족 철퇴+총', LB, SB, HA, MACE, SM],
@@ -69,6 +69,11 @@ for (const [id, label, unit, min, max, step, at, f] of [['set', '지지대 박�
 addSlider({ id: 'wall', group: '방패', label: '방패 벽이 막는 몫(앵커 록)', unit: '', min: 0, max: 1, step: .01, ready: e => !!(C(e).anchor && C(e).anchor.wall), get: e => C(e).anchor.wall.cov, set: (e, v) => { C(e).anchor.wall.cov = v; } });
 for (const [f, label, unit, min, max, step, build] of [['charges', '장전 발 수(연달아)', '발', 1, 6, 1, true], ['ammo', '한 판 통 수', '발', 1, 40, 1, true], ['recharge', '한 발 다시 채우는 시간', '초', .5, 20, .5], ['p', '요격 성공 확률', '', 0, 1, .05], ['arc', '정면 좌우 각', '°', 15, 180, 5], ['minD', '이보다 가까우면 못 막음', 'm', 0, 30, 1]])
   addSlider({ id: 'aps_' + f, group: '능동 방어', label, unit, min, max, step, build, ready: e => !!C(e).aps, get: e => C(e).aps[f], set: (e, v) => { C(e).aps[f] = v; } });
+/* 서로 찾기(센서 포착, docs/TRIAL-v0.md 41장). 시작 위치를 '임의 · 서로 찾기'로 골라야 보임 */
+for (const [id, label, unit, min, max, step, at, f] of [['lose', '놓친 뒤 다시 숨기까지', '초', 0, 8, .5, s => s, 'lose'], ['pen', '가림뚫기(모듈에 값이 없을 때)', '', 0, 1, .05, s => s, 'pen'], ['wall', '건물 가림', '', 0, 1, .05, s => s.occ, 'wall'], ['low', '낮은 엄폐물 가림', '', 0, 1, .05, s => s.occ, 'low'], ['dust', '먼지·연기 가림', '', 0, 1, .05, s => s.occ, 'dust']])
+  addSlider({ id: 'see_' + id, group: '서로 찾기(센서)', label, unit, min, max, step, ready: e => !!C(e).sensor, get: e => at(C(e).sensor)[f], set: (e, v) => { at(C(e).sensor)[f] = v; } });
+for (const [id, label, unit, min, max, step, head, key] of [['pen_scout', '정찰 헤드 가림뚫기', '', 0, 1, .05, HL, '가림뚫기'], ['pen_armor', '중장갑 헤드 가림뚫기', '', 0, 1, .05, HA, '가림뚫기'], ['pen_visor', '코어 바이저 가림뚫기', '', 0, 1, .05, HV, '가림뚫기'], ['det_scout', '정찰 헤드 탐지 거리', 'm', 40, 300, 10, HL, '탐지_m'], ['det_armor', '중장갑 헤드 탐지 거리', 'm', 40, 300, 10, HA, '탐지_m'], ['det_visor', '코어 바이저 탐지 거리', 'm', 40, 300, 10, HV, '탐지_m'], ['range_scout', '정찰 헤드 사거리 배율', '배', 1, 2, .05, HL, '사거리_배율']])
+  addSlider({ id: 'see_' + id, group: '서로 찾기(센서)', label, unit, min, max, step, build: true, ready: e => !!(e.BY[head] && e.BY[head].stats[key] != null), get: e => e.BY[head].stats[key], set: (e, v) => { e.BY[head].stats[key] = v; } });
 addSlider({ id: 'rushV', label: '근접 돌진 속도', unit: 'm/s', min: 5, max: 45, step: 1, get: e => C(e).v03.pat.rushV, set: (e, v) => { C(e).v03.pat.rushV = v; } });
 addSlider({ id: 'stop', label: '히트스톱', unit: '초', min: 0, max: .25, step: .01, ready: e => !!e.win.FEEL3, get: e => e.win.FEEL3.CFG.hitstop, set: (e, v) => { e.win.FEEL3.CFG.hitstop = v; } });
 { let base = null, k = 1;
@@ -158,7 +163,7 @@ export async function startLab(X) {
       const cx = live.place === 'left' ? d / 2 + 8 : live.place === 'right' ? W - d / 2 - 8 : W / 2;
       A.x = cx - d / 2; B.x = cx + d / 2; A.y = B.y = D / 2; A.hL = A.hT = 0; B.hL = B.hT = Math.PI;
     }
-    A.spot = B.spot = true;   // 바로 서로 알아본 상태에서 시작
+    if (live.place !== 'random') A.spot = B.spot = true;   // 마주 보기는 바로 서로 알아본 상태에서 시작(서로 찾기는 계산이 정한 대로)
     if (live.immortal) for (const bot of [B]) for (const k in bot.max) { bot.max[k] *= 1000; bot.hp[k] *= 1000; }
     anchor = { x: B.x, y: B.y };
   }
@@ -210,6 +215,7 @@ export async function startLab(X) {
       if (quick) msg('다시 시작하는 중…'); else loading('부품 모델 받는 중', .03);
       await P3.needToon([...partsOf(rig(live.me)), ...partsOf(rig(foeRig(live)))]);
       document.body.classList.remove('titleOn');
+      if (SIM.C.sensor) SIM.C.sensor.mode = live.place === 'random' ? 'sensor' : 'timer';   // 계산이 판을 만들기 전에 정해야 함
       if (quick) RA.restart3(pre());
       else { loading('전장 짓는 중', .08); await new Promise(r => setTimeout(r, 30)); closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
       msg(replay ? '다시 보기 (절반 빠르기)' : '', replay ? 0 : 1);
@@ -273,7 +279,7 @@ export async function startLab(X) {
     const mech = () => `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
       + `<label>상대 행동${sel('mode', [['fight', '싸움(게임과 같음)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 해요.</p>' : '')
       + `<h3>전장</h3><label>구역${sel('stage', Object.entries(V.VARIANTS).map(([k, v]) => [k, `${k} ${v.name}`]))}</label><label>배치${sel('layout', Object.entries(V1.layouts).map(([k, v]) => [k, v.name]))}</label><label>날씨${sel('weather', V1.weather.map(w => [w, w]))}</label>`
-      + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '게임처럼 무작위']])}</label>`
+      + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '임의 · 서로 찾기(게임과 같음)']])}</label>`
       + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`;
     const sys = () => `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`;
     const nums = () => `<h3>느낌 조절 (바로 적용)</h3>${groups().map(([g, list]) => { const h = list.map(slider).join(''); return g ? `<details data-g="${g}"${opened.has(g) ? ' open' : ''}><summary>${g}</summary>${h}</details>` : h; }).join('')}`;
