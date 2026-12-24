@@ -503,18 +503,19 @@ async function chemTaste(page) {
     const b = RA.B3, S = b.S, C = window.COACH3, W = RA.SIM.C.weapons; if (!window.CHEM3) return '파일을 못 불러옴'; if (!S.A.aim || S.A.guns.length < 2 || S.over || S.A.dead || S.B.dead || b.pit || b.result) return '';
     const g = S.A.guns, old = g.map(x => x.w), arm = S.B.armor.body, last = S.last, hp = S.covers.map(c => c.hp), log = [], tap = e => e && e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), full = () => { for (const w of ['A', 'B']) for (const p in S[w].hp) S[w].hp[p] = S[w].max[p]; };
     C.reset(); C.know('menu', 'menu2', 'foe-legs', 'foe-head', 'foe-weapon', 'foe-shield', 'my-legs', 'my-head', 'my-weapon', 'my-shield'); g[0].w = W['컬버린 대구경 포']; g[1].w = W['바이퍼 화학 분사기']; S.A.aim = null; RA.SIM.aimAmmo(S, 'A'); S.B.armor.body = 144; S.last = {}; S.covers.forEach(c => c.hp = 0);
-    const t0 = Date.now(), T0 = S.time; let glue = 0, dry = 0; full(); S.B.t.stick = 2;   // 점착 덩어리와 남은 시간(chem-state.js)도 함께 봄
+    const t0 = Date.now(), T0 = S.time; let glue = 0, dry = 0; const ang = RA.SIM.C.ang, ric = ang.on; full(); S.B.t.stick = 2;   // 점착 덩어리와 남은 시간(chem-state.js)도 함께 봄
    
     try {
-      while (Date.now() - t0 < 70000) {
-        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.length) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
+      // 제한은 게임 시간으로 잼(그래픽카드 없는 검사 기계는 1게임초가 몇 초씩 걸려, 빗나가 다시 쏘기만 해도 70초를 넘었음). 벽시계는 멈춤 방지용
+      while (S.time - T0 < 45 && Date.now() - t0 < 180000) {
+        await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); ang.on = CHEM3.step === 'ap2' ? false : ric;   // 마지막 '뚫기' 한 발은 비스듬히 튕기는 난수를 끔(맛보는 흐름을 보는 검사) if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.length) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
         if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '다리 묶임')) glue = 1; const st = C.state();
         if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem-ap1' && !st.seen.includes('ring')) return '맛보기 원을 딱 맞게 눌렀는데 기억하지 않음'; if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? glue ? '' : '점착 덩어리가 안 보임' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
         if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; const q = AIM3.view().sel; if (CHEM3.step && q && CHEM3.owns(q.id) && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
         if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
       }
-      return '70초 안에 안 끝남 ' + JSON.stringify([log, CHEM3.step, CHEM3.info, C.state().seen.join(), C.state().ring, S.time - T0, RA.SIM.aimAmmo(S, 'A').map(a => [a.k, a.left, +(+a.cd).toFixed(1)]), S.aimNext || '', AIM3.state().targets.length, S.events.filter(e => e.t >= T0 && /^(aim|ammoFx)/.test(e.type) && e.who !== undefined).slice(-14).map(e => [+(e.t - T0).toFixed(1), e.type, e.who, e.fx || e.used || e.part || '', e.forced ? '맛보기' : ''])]);
-    } finally { g.forEach((x, i) => x.w = old[i]); S.B.armor.body = arm; S.last = last; S.covers.forEach((c, i) => c.hp = hp[i]); }
+      return '맛보기가 안 끝남(게임 45초) ' + JSON.stringify([log, CHEM3.step, CHEM3.info, C.state().seen.join(), C.state().ring, S.time - T0, RA.SIM.aimAmmo(S, 'A').map(a => [a.k, a.left, +(+a.cd).toFixed(1)]), S.aimNext || '', AIM3.state().targets.length, S.events.filter(e => e.t >= T0 && /^(aim|ammoFx)/.test(e.type) && e.who !== undefined).slice(-14).map(e => [+(e.t - T0).toFixed(1), e.type, e.who, e.fx || e.used || e.part || '', e.forced ? '맛보기' : ''])]);
+    } finally { ang.on = ric; g.forEach((x, i) => x.w = old[i]); S.B.armor.body = arm; S.last = last; S.covers.forEach((c, i) => c.hp = hp[i]); }
   });
 }
 /* 처음 하는 사람 안내(coach.js): 첫 원에서 고리가 겹치면 멈춰 기다리고, 첫 탄 고르기는 두 장만, 부위가 부서지면 멈춤 카드가 떴다가 누르면 이어지고, 도움말 단추가 전투를 멈춰야 함 */
@@ -540,9 +541,11 @@ async function coach(page) {
 }
 async function slice2Cam(page, errs) {
   // 타격 순간 확대로 잠깐 잘릴 수 있어, 10초 안에 두 기체가 다시 함께 들어오는지를 봄
-  await page.waitForFunction(() => { const b = RA.B3, c = b.cam; if (AIM3.slow || b.cine) return true; c.updateMatrixWorld(); return ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); }, null, { timeout: 10000, polling: 30 }).catch(() => {});
+  let seen = false;
+  // 재는 순간이 엇갈리지 않게(연출이 막 끝나 카메라가 돌아오는 중에 재던 일) 평소 화면에서 둘이 보이는 장면이 나오는지를 한 번에 봄
+  await page.waitForFunction(() => { const b = RA.B3, c = b.cam; if (AIM3.slow || b.cine) return false; c.updateMatrixWorld(); return ['A', 'B'].every(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); }, null, { timeout: 10000, polling: 30 }).then(() => { seen = true; }, () => {});
   const r = await page.evaluate(() => { const b = RA.B3, c = b.cam; c.updateMatrixWorld(); const on = ['A', 'B'].map(w => { const v = b.R[w].mirror.position.clone(); v.y += 1.6; v.project(c); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && v.z < 1; }); return { on, cam: window.CAM2 && CAM2.now, hit: !!window.UIHIT, slow: AIM3.slow, cine: !!b.cine, arena: RA.SIM.C.arena }; });
-  if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
+  if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!seen && !r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
 }
 async function aimFlow(page, errs, tag) {
   await page.evaluate(() => localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true }))).catch(() => {}); await page.reload({ waitUntil: 'load' });   // 처음 안내는 전투를 멈추므로 여기서는 끔. 안내 자체는 coach()가 봄
@@ -660,7 +663,8 @@ async function aimFlow(page, errs, tag) {
     const b = RA.B3, S = b.S; if (!window.S2) return ''; if (!window.SPOT3) return '파일을 못 불러옴'; if (S.over || S.A.dead || S.B.dead || (b.R.B.hk || 1) > SPOT3.CFG.tall) return '';
     const wait = (f, ms = 30000) => new Promise(r => { const t = Date.now(), h = setInterval(() => { if (f() || Date.now() - t > ms) { clearInterval(h); r(f()); } }, 30); }), gone = () => b !== RA.B3 || S !== b.S || S.over;
     if (!await wait(() => gone() || !b.cine)) return '앞 장면이 안 끝남'; if (gone()) return '';
-    const late = SPOT3.CFG.late, shown = () => b.R.B.mirror.visible, bs = S.B.spot; S.A.spot = false; S.A.spotT = 1e9; if (bs !== undefined) { S.B.spot = false; S.B.spotT = 1e9; } SPOT3.CFG.late = 1e9;   // 계산이 진짜로 다시 알아보지 않게(상대가 쏘면 총구 섬광으로 알아봄) 둘 다 잠시 못 알아본 상태로
+    const late = SPOT3.CFG.late, shown = () => b.R.B.mirror.visible, bs = S.B.spot; S.A.spot = false; S.A.spotT = 1e9; if (bs !== undefined) { S.B.spot = false; S.B.spotT = 1e9; } SPOT3.CFG.late = 1e9;
+    for (const w of ['A', 'B']) if (S[w].aim) { S[w].aim.T.length = 0; S[w].aim.q.length = 0; } if (S.supQ) S.supQ.length = 0;   // 이미 걸어 둔 점사·지원 사격이 뒤늦게 나가면 섬광으로 알아봄(출격 때는 없는 상태)   // 계산이 진짜로 다시 알아보지 않게(상대가 쏘면 총구 섬광으로 알아봄) 둘 다 잠시 못 알아본 상태로
     try {
       if (!SPOT3.plan(b, S, [])) return '포착 차례를 안 맡음'; if (!await wait(() => gone() || !shown() && SPOT3.state().mark)) return `찾기 전인데 적이 보이거나 미확인 표시가 없음(찾음 ${S.A.spot}, 장면 ${b.cine && (b.cine.board || b.cine.k)}, ${JSON.stringify(SPOT3.state())}, 새 신호 ${JSON.stringify(S.events.filter(e => e.type === 'spot').slice(-2))})`; if (gone()) return '';
       S.A.spot = true; S.events.push({ t: S.time, type: 'spot', who: 'A', foe: 'B', first: true, by: 'radar', lead: .8 });
