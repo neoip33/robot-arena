@@ -19,25 +19,41 @@ const TOGGLES = [], SLIDERS = [];
 const addToggle = t => TOGGLES.push(t), addSlider = s => SLIDERS.push(s);
 const C = e => e.SIM.C;
 
-addToggle({ id: 'dash', label: '부스터 대시(이족)', get: e => C(e).legsMove.이족.dash, set: (e, v) => { C(e).legsMove.이족.dash = v; } });
+/* 회피 대시: 하체마다 '읽고 피할 확률'을 0으로 두면 꺼짐(근접 기체와 예전 이족 대시의 확률까지) */
+{ let kept = null; const list = e => [C(e).boost, C(e).boost.melee, ...Object.values(C(e).boost.dodge || {})].filter(Boolean);
+  addToggle({ id: 'evade', label: '모든 기체 회피 대시', ready: e => !!C(e).boost.dodge, get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = list(e).map(o => [o, o.read]); for (const [o] of kept) o.read = 0; } else if (v && kept) { for (const [o, r] of kept) o.read = r; kept = null; } } }); }
+{ let kept = null;
+  addToggle({ id: 'melee', label: '근접 대시(붙어 치고 빠지기)', ready: e => !!(C(e).boost.melee || kept), get: e => !!C(e).boost.melee, set: (e, v) => { if (!v) { kept = C(e).boost.melee; C(e).boost.melee = null; } else if (kept) C(e).boost.melee = kept; } }); }
+addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e).legsMove.이족.dash, set: (e, v) => { C(e).legsMove.이족.dash = v; } });
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
 addToggle({ id: 'cuts', label: '등장 장면 보기', value: false });
 addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false });
-addToggle({ id: 'evade', label: '모든 기체 회피 기동', ready: () => false });
 addToggle({ id: 'anchor', label: '앵커 록 → 사격 통제 → 강철 폭우', ready: () => false });
 addToggle({ id: 'booster', label: '부스터 부품', ready: () => false });
 
-addSlider({ id: 'dashV', label: '대시 속도', unit: 'm/s', min: 4, max: 40, step: 1, get: e => C(e).boost.dash.v, set: (e, v) => { C(e).boost.dash.v = v; } });
-addSlider({ id: 'dashT', label: '대시 시간', unit: '초', min: .15, max: 1.2, step: .05, get: e => C(e).boost.dash.dur, set: (e, v) => { C(e).boost.dash.dur = v; }, note: e => `한 번에 ${(C(e).boost.dash.v * C(e).boost.dash.dur).toFixed(1)}m` });
-addSlider({ id: 'dashCd', label: '대시 다시 쓰기', unit: '초', min: .2, max: 6, step: .1, get: e => C(e).boost.dash.cd, set: (e, v) => { C(e).boost.dash.cd = v; } });
-addSlider({ id: 'read', label: '큰 탄 회피 확률', unit: '', min: 0, max: 1.5, step: .05, get: e => C(e).boost.read, set: (e, v) => { C(e).boost.read = v; } });
+/* 하체별 대시 숫자(battle-sim.js C.boost.dodge · melee). group = 접어 두는 묶음 이름 */
+addSlider({ id: 'multi', group: '여러 무기 동시 사격', label: '무기 하나 늘 때 감속', unit: '', min: 0, max: 2.5, step: .05, get: e => C(e).multiFire, set: (e, v) => { C(e).multiFire = v; }, note: e => `발사 속도: 2개 ${Math.round(100 / (1 + C(e).multiFire))}% · 3개 ${Math.round(100 / (1 + 2 * C(e).multiFire))}% · 4개 ${Math.round(100 / (1 + 3 * C(e).multiFire))}%` });
+for (const [leg, key] of [['이족', 'bi'], ['4족', 'quad'], ['캐터필러', 'track']]) {
+  for (const [kind, name, fields] of [['dodge', '회피 대시', ['v', 'dur', 'cd', 'read']], ['melee', '근접 대시', ['v', 'dur', 'cd']]]) {
+    const at = e => kind === 'dodge' ? (C(e).boost.dodge || {})[leg] : ((C(e).boost.melee || {}).legs || {})[leg];
+    for (const f of fields) {
+      const [label, unit, min, max, step] = { v: ['속도', 'm/s', 4, 30, .5], dur: ['시간', '초', .15, 1.4, .05], cd: ['다시 쓰기', '초', .5, 10, .1], read: ['읽고 피할 확률', '', 0, 1.5, .05] }[f];
+      addSlider({ id: `${kind}_${key}_${f}`, group: `${name} · ${leg}`, label, unit, min, max, step, ready: e => !!at(e), get: e => at(e)[f], set: (e, v) => { at(e)[f] = v; }, note: f === 'dur' ? e => `한 번에 ${(at(e).v * at(e).dur).toFixed(1)}m` : undefined });
+    }
+  }
+}
+for (const [f, label, unit, min, max, step] of [['stay', '붙어 있는 시간', '초', .2, 5, .1], ['gap', '이만큼 벌어지면 다시 붙음', 'm', 1, 15, .5]])
+  addSlider({ id: 'melee_' + f, group: '근접 대시 · 공통', label, unit, min, max, step, ready: e => !!C(e).boost.melee, get: e => C(e).boost.melee[f], set: (e, v) => { C(e).boost.melee[f] = v; } });
+addSlider({ id: 'dashV', group: '거리 맞추기 대시(이족)', label: '속도', unit: 'm/s', min: 4, max: 40, step: 1, get: e => C(e).boost.dash.v, set: (e, v) => { C(e).boost.dash.v = v; } });
+addSlider({ id: 'dashT', group: '거리 맞추기 대시(이족)', label: '시간', unit: '초', min: .15, max: 1.2, step: .05, get: e => C(e).boost.dash.dur, set: (e, v) => { C(e).boost.dash.dur = v; }, note: e => `한 번에 ${(C(e).boost.dash.v * C(e).boost.dash.dur).toFixed(1)}m` });
 addSlider({ id: 'rushV', label: '근접 돌진 속도', unit: 'm/s', min: 5, max: 45, step: 1, get: e => C(e).v03.pat.rushV, set: (e, v) => { C(e).v03.pat.rushV = v; } });
 addSlider({ id: 'stop', label: '히트스톱', unit: '초', min: 0, max: .25, step: .01, ready: e => !!e.win.FEEL3, get: e => e.win.FEEL3.CFG.hitstop, set: (e, v) => { e.win.FEEL3.CFG.hitstop = v; } });
 { let base = null, k = 1;
   addSlider({ id: 'shake', label: '화면 흔들림 세기', unit: '배', min: 0, max: 3, step: .1, ready: e => !!e.win.FEEL3, get: () => k, set: (e, v) => { const S = e.win.FEEL3.CFG.shake, K = e.win.FEEL3.CFG.counter.shake, all = [S.fire, S.hit, S.brk, K]; base = base || all.map(a => a[1]); all.forEach((a, i) => { a[1] = base[i] * v; }); k = v; } }); }
+addSlider({ id: 'smash', label: '근접 직격 멈칫', unit: '초', min: 0, max: .3, step: .01, ready: e => !!(e.win.MOVE3 && e.win.MOVE3.CFG.smash), get: e => e.win.MOVE3.CFG.smash.stop, set: (e, v) => { e.win.MOVE3.CFG.smash.stop = v; } });
 addSlider({ id: 'punch', label: '부스터 때 화각 넓힘', unit: '도', min: 0, max: 10, step: .2, ready: e => !!(e.win.CAM2 && e.win.CAM2.CFG.punch), get: e => e.win.CAM2.CFG.punch.deg, set: (e, v) => { e.win.CAM2.CFG.punch.deg = v; } });
 addSlider({ id: 'lean', label: '대시 때 몸 기울기', unit: '', min: 0, max: .8, step: .02, ready: e => !!e.win.MOVE3, get: e => e.win.MOVE3.CFG.dash.lean, set: (e, v) => { e.win.MOVE3.CFG.dash.lean = v; } });
 
@@ -58,6 +74,7 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:400px}body.land #lab.
 #labPan label select{width:100%;min-width:0}
 #labPan .sl{margin:8px 0}#labPan .sl div{display:flex;justify-content:space-between;gap:8px}#labPan .sl b{color:#f2b134;font-weight:600}#labPan .sl small,#labPan p{color:#8ea6ba;font-size:12px;margin:2px 0}
 #labPan input[type=range]{width:100%;height:28px;accent-color:#f2b134}
+#labPan summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:#cfe0ee}#labPan summary::before{content:'▸ ';color:#5fe0d0;white-space:pre}#labPan details[open]>summary::before{content:'▾ '}body.land #labPan summary{min-height:48px}
 #labPan textarea{width:100%;box-sizing:border-box;height:120px;background:#0a1422;color:#e6f0f8;border:1px solid #2f4b66;font:12px monospace}
 #labPan .tg{display:flex;flex-direction:column;gap:5px}#labPan .tg button{text-align:left}
 #labTag{position:absolute;left:18px;top:58px;color:#7f93a8;font-size:11px;text-shadow:0 1px 3px #000}
@@ -188,7 +205,9 @@ export async function startLab(X) {
       + `<p>무게 ${Math.round(l.tot)} / 적재 ${l.load}${l.over > 0 ? ` · 과적 속도 -${Math.round(l.spdCut * 100)}%` : ''}</p>`;
   }
   const num = (s, v) => +v.toFixed(s.step < 1 ? 2 : 0);
-  let defaults = null, built = false;
+  let defaults = null; const opened = new Set(['여러 무기 동시 사격']);
+  const shown = () => SLIDERS.filter(s => !s.ready || s.ready(env)), groups = () => { const m = new Map(); for (const s of shown()) { const g = s.group || ''; if (!m.has(g)) m.set(g, []); m.get(g).push(s); } return [...m].sort((a, b) => !a[0] - !b[0]); };
+  const slider = s => { const v = num(s, s.get(env)); return `<div class="sl"><div><span>${s.label}</span><b data-out="${s.id}">${v}${s.unit}</b></div><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}" data-sl="${s.id}">${s.note ? `<small data-note="${s.id}">${s.note(env)}</small>` : ''}</div>`; };
   function render() {
     if (!ui.classList.contains('open') || !RA.B3) return;
     const pan = $('#labPan'), top = pan.scrollTop, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -198,22 +217,23 @@ export async function startLab(X) {
       + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '게임처럼 무작위']])}</label>`
       + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`
       + `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`
-      + `<h3>느낌 조절 (바로 적용)</h3>${SLIDERS.map(s => { const ok = !s.ready || s.ready(env); if (!ok) return ''; const v = num(s, s.get(env)); return `<div class="sl"><div><span>${s.label}</span><b data-out="${s.id}">${v}${s.unit}</b></div><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}" data-sl="${s.id}">${s.note ? `<small data-note="${s.id}">${s.note(env)}</small>` : ''}</div>`; }).join('')}`
+      + `<h3>느낌 조절 (바로 적용)</h3>${groups().map(([g, list]) => { const h = list.map(slider).join(''); return g ? `<details data-g="${g}"${opened.has(g) ? ' open' : ''}><summary>${g}</summary>${h}</details>` : h; }).join('')}`
       + `<div class="row"><button data-copy class="go">값 복사</button><button data-reset>처음 값으로</button></div><textarea data-text hidden readonly></textarea>`;
     pan.scrollTop = top;
   }
   function text() {
     const rigT = r => { const q = rig(r); return [q.legs, q.body, q.head, ...q.weps.map(w => w.name)].join(' / '); };
     return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(cfg.me)}`, `상대: ${rigT(cfg.foe)}`, `전장: ${variant()} · 거리 ${cfg.dist}m`,
-      ...SLIDERS.filter(s => !s.ready || s.ready(env)).map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
+      ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
       `끈 것: ${TOGGLES.filter(t => t.get && !t.get(env)).map(t => t.label).join(', ') || '없음'}`].join('\n');
   }
   const pan = $('#labPan');
   pan.addEventListener('input', e => {
     const t = e.target;
-    if (t.dataset.sl) { const s = SLIDERS.find(x => x.id === t.dataset.sl); s.set(env, +t.value); pan.querySelector(`[data-out="${s.id}"]`).textContent = num(s, +t.value) + s.unit; for (const q of SLIDERS) if (q.note) { const n = pan.querySelector(`[data-note="${q.id}"]`); if (n) n.textContent = q.note(env); } }
+    if (t.dataset.sl) { const s = SLIDERS.find(x => x.id === t.dataset.sl); s.set(env, +t.value); pan.querySelector(`[data-out="${s.id}"]`).textContent = num(s, +t.value) + s.unit; for (const q of shown()) if (q.note) { const n = pan.querySelector(`[data-note="${q.id}"]`); if (n) n.textContent = q.note(env); } }
     if (t.dataset.dist !== undefined) { cfg.dist = +t.value; pan.querySelector('[data-out=dist]').textContent = cfg.dist + 'm'; }
   });
+  pan.addEventListener('toggle', e => { const g = e.target.dataset.g; if (g) e.target.open ? opened.add(g) : opened.delete(g); }, true);
   pan.addEventListener('change', e => {
     const t = e.target, d = t.dataset;
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
