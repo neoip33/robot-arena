@@ -112,7 +112,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     const st = p.stats, fam = p.family;
     const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...SIM.C.weapons[TPL[fam]] };
     const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
-    if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.미는힘) w.ram = st.미는힘; if (st.둔기) w.shieldMul = st.둔기.방패피해; }
+    if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.미는힘) w.ram = st.미는힘; if (st.둔기) w.shieldMul = st.둔기.방패피해; Object.assign(w, { thrust: st.찌르기, partMul: st.부위파괴, melt: st.용해_mm, meltMax: st.용해최대_mm, lance: st.돌진배율, halberd: st.할버드, sweep: st.횡베기 }); }   // 근접 8종 특수 효과(TRIAL-v0 44장)
     else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; if (st.탄속) w.speed = st.탄속; if (st.누적) { w.stack = st.누적; w.stackMax = st.누적최대; } }
     else w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
     if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; if (p.std) Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }

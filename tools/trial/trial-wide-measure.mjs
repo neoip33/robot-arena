@@ -7,7 +7,11 @@ import { widePlan } from '../../prototype/maps/seoul-real/city-plan.js';
 const require = createRequire(import.meta.url), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), R = p => path.join(ROOT, p);
 const SIM = require(process.env.SIM_PATH || R('prototype/battle-sim.js')), C = SIM.C, WIDE = process.env.LOAD === 'wide';
 if (process.env.CSET) for (const kv of process.env.CSET.split(';')) { const [k, v] = kv.split('='), ks = k.split('.'); let o = C; ks.slice(0, -1).forEach(q => { o = o[q]; }); o[ks[ks.length - 1]] = JSON.parse(v); }   // 숫자 바꿔 보기: CSET='spot.cruise=1;spot.first={"acc":0,"pen":1}'
-const std = JSON.parse(fs.readFileSync(R('prototype/models/std/std.json'), 'utf8')).parts, BY = {};
+const STD0 = JSON.parse(fs.readFileSync(R('prototype/models/std/std.json'), 'utf8')), std = [...STD0.parts, ...(STD0.melee8 || [])], BY = {};
+{ const ob = STD0.parts.find(p => p.name === '유압 브레이커'); if (ob) std.push({ ...ob, name: '옛 유압 브레이커', stats: { 피해: 28, 발사간격: 2.8, 사거리: 3.5, 손: '한손', 관통_mm: 220, 무게: 36, 무기내구도: 160, 무기장갑_mm: 60, 미는힘: 700 } }); }   // 비교용(PR 353까지의 밀어내기 브레이커)   // 근접 8종(모델 없는 6종은 melee8)
+const ARMK = .1195;   // 장갑 막대 안: 정면 유효 1mm × 앞면적 1당 무게(로리카 기본 92mm가 무게 24의 60%가 되게). 모든 바디 같은 값
+const WMUL = +(process.env.WMUL || 1);   // 무기·방패 무게 한꺼번에 배율(윤호 2026-12-24 "무기들 무게를 좀 낮춰야 할 듯")
+for (const p of std) if (WMUL !== 1 && p.part === 'weapon' && p.stats.무게) p.stats.무게 = Math.round(p.stats.무게 * WMUL);
 for (const p of std) { p.std = true; if (p.stats2) Object.assign(p.stats, p.stats2); if (WIDE && p.stats.적재_넓게) p.stats.적재 = p.stats.적재_넓게; BY[p.name] = p; }   // assembly-3d.html P3.loadStd와 같음
 
 // 전장: 200×120 도시(건물 30채, 양쪽 거울). 출발 자리도 city-plan.js 그대로
@@ -19,7 +23,7 @@ const isSh = n => !!BY[n] && BY[n].family === '방패', TPL = { 소구경: '말�
 for (const p of std) if (p.part === 'weapon' && p.family !== '방패') { const st = p.stats, fam = p.family;
   const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...C.weapons[TPL[fam]] };
   const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
-  if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.미는힘) w.ram = st.미는힘; if (st.둔기) w.shieldMul = st.둔기.방패피해; }   // garage.js와 같음
+  if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.미는힘) w.ram = st.미는힘; if (st.둔기) w.shieldMul = st.둔기.방패피해; Object.assign(w, { thrust: st.찌르기, partMul: st.부위파괴, melt: st.용해_mm, meltMax: st.용해최대_mm, lance: st.돌진배율, halberd: st.할버드, sweep: st.횡베기 }); }   // 근접 8종 특수 효과(TRIAL-v0 44장)   // garage.js와 같음
   else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; if (st.탄속) w.speed = st.탄속; if (st.누적) { w.stack = st.누적; w.stackMax = st.누적최대; } }
   else w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
   if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
@@ -30,7 +34,7 @@ function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl =
     headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: r.tall || 0, prefMul: 1, aimAmmo: r.aimAmmo, area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
     headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m, aps: process.env.NOAPS ? 0 : H.stats.능동방어 ? 1 : 0, apsReact: H.stats.요격_반응초, apsV: H.stats.요격체_속도, apsAcc: H.stats.요격_명중, apsN: H.stats.요격_충전, sensePen: H.stats.가림뚫기, rangeMul: process.env.RMUL ? +process.env.RMUL : H.stats.사거리_배율,
     legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },
-    bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm }, headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } }; }
+    bodyStat: r.armor != null ? { wt: B.stats.무게 - ARMK * B.stats.앞면적 * (B.stats.정면_유효_mm - r.armor), hp: B.stats.내구도, armor: r.armor } : { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm }, headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } }; }
 
 // garage.js 2탄 상대·추천(LOAD=wide면 셋째 추천이 4족)
 const SB = '로리카 바디', SC = '컬버린 대구경 포', SM = '다총열 기관포', LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', HL = '정찰 헤드', HA = '중장갑 헤드', SR = '4연장 미사일', SH = '팔 방패';
@@ -195,6 +199,40 @@ const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${
 console.log(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
 // 팀 직접 적기: TEAM='이족/로리카/중장갑/기관포+기관포,…' (세 대, 쉼표로). 이름은 앞부분만 적어도 됨
 const TEAMX = process.env.TEAM && process.env.TEAM.split(';').map(t => t.split(',').map(x => { const [l, b, h, w] = x.split('/'), f = (q, part) => { const p = std.find(p => p.part === part && p.name.includes(q)); if (!p) throw Error('없는 부품 ' + q); return p.name; }; return { legs: f(l, 'legs'), body: f(b, 'body'), head: f(h, 'head'), weps: w.split('+').map(q => f(q, 'weapon')) }; }));
+if (WHAT === 'armor') {   // 장갑 막대 안: 얇게+무기 가득 vs 두껍게+무기 둘(같은 하체·바디), 이족·4족 포탑형이 몇 mm에서 실리는지
+  const TB = '모아이 바디', MIN = 20, MAX = 200, fits = x => SIM.loadOf(buildOf(x)).over <= 0;
+  const maxArm = x => { let a = -1; for (let m = MIN; m <= MAX; m += 2) if (fits({ ...x, armor: m })) a = m; return a; };
+  const rows = [];
+  for (const [lg, ln] of [[LB, '이족'], [LQ, '4족'], [LT, '캐터']]) for (const [bd, bn, n] of [[SB, '인간형', 4], [TB, '포탑형', lg === LT ? 6 : 4]]) {
+    const two = { legs: lg, body: bd, head: HA, weps: [SC, SM] }, a2 = maxArm(two);
+    let full = null; for (let k = n; k >= 1; k--) { const w = [SC, ...Array(k - 1).fill(SM)], x = { legs: lg, body: bd, head: HA, weps: w, armor: MIN }; if (fits(x)) { full = x; break; } }
+    const r = { 하체: ln, 바디: bn, '기본 장갑에 포+기관포': fits(two) ? '됨' : '과적', '포+기관포 최대 두께': a2 < 0 ? '불가' : a2 + 'mm', '20mm에 싣는 무기': full ? full.weps.length + '개(포1+기관포' + (full.weps.length - 1) + ')' : '불가' };
+    if (full && a2 >= 0) { let w = 0; const A = buildOf(full), B = buildOf({ ...two, armor: a2 }); for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, q * 7919 + 11, { A: false, B: false }, null, MODE, MODE); const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; w += sw ? 1 - wA : wA; } r['얇게+가득 승률'] = Math.round(100 * w / N); }
+    rows.push(r); }
+  console.table(rows); process.exit(0); }
+if (WHAT === 'load') {   // 적재 표: 기본 조립 무게와 과적, 하체·바디별 과적 없이 싣는 포 수
+  const TB = '모아이 바디', HB = '유압 브레이커', VP = '바이퍼 화학 분사기', show = (n, x) => { const b = buildOf(x), L = SIM.loadOf(b); return { 조립: n, 무게: Math.round(L.tot), 적재: L.load, 바디한도: L.carry === Infinity ? '-' : L.carry, 과적: Math.round(L.over), 속도: L.spdCut ? '-' + Math.round(L.spdCut * 100) + '%' : '' }; };
+  const rows = [show('3탄 1호 이족 인간형 기관포2+창', { legs: LB, body: SB, head: HA, weps: [SM, HB, SM] }), show('3탄 2호 캐터 포탑 포+분사기', { legs: LT, body: TB, head: HA, weps: [SC, VP] }), show('3탄 3호 4족 인간형 포+기관포', { legs: LQ, body: SB, head: HL, weps: [SC, SM] }),
+    show('캐터 인간형 포2', { legs: LT, body: SB, head: HA, weps: [SC, SC] }), show('캐터 포탑 포2+기관포4', { legs: LT, body: TB, head: HA, weps: [SC, SC, SM, SM, SM, SM] }), show('캐터 포탑 포6', { legs: LT, body: TB, head: HA, weps: [SC, SC, SC, SC, SC, SC] }), show('캐터 양팔 방패+포2', { legs: LT, body: SB, head: HA, weps: [SH, SH, SC, SC] })];
+  console.table(rows); const mx = [];
+  for (const [lg, ln] of [[LB, '이족'], [LQ, '4족'], [LT, '캐터필러']]) for (const [bd, bn, n] of [[SB, '인간형', 4], [TB, '포탑형', lg === LT ? 6 : 4]]) { const r = { 하체: ln, 바디: bn }; for (const [wn, wk] of [['포', SC], ['미사일', SR], ['기관포', SM]]) { let k = 0; for (let i = 1; i <= n; i++) if (SIM.loadOf(buildOf({ legs: lg, body: bd, head: HA, weps: Array(i).fill(wk) })).over <= 0) k = i; r[wn + ' 과적 없이'] = k + '/' + n; } mx.push(r); }
+  console.table(mx); process.exit(0); }
+if (WHAT === 'melee') {   // 근접 8종 표(TRIAL-v0 44장): 근접 조립 × 원거리 상대 4 승률, 근접끼리 맞대결. 관제 모듈은 모두 중장갑 헤드
+  const ONE = ['도검', '도끼', '공성 철퇴', '플라즈마 절단기', '유압 브레이커', '옛 유압 브레이커'], TWO = ['랜스', '할버드', '바디시'], ME = {};
+  for (const m of ONE) { ME[m + '+방패(이족)'] = [LB, m, SH]; ME[m + '+기관포(이족)'] = [LB, m, SM]; }
+  for (const m of TWO) ME[m + '(이족)'] = [LB, m];
+  for (const m of ['도검', '공성 철퇴', '유압 브레이커', '랜스']) { ME[m + (TWO.includes(m) ? '' : '+방패') + '(4족)'] = TWO.includes(m) ? [LQ, m] : [LQ, m, SH]; ME[m + (TWO.includes(m) ? '' : '+방패') + '(캐터)'] = TWO.includes(m) ? [LT, m] : [LT, m, SH]; }
+  const FOE = { '이족 기관포+방패': [LB, SM, SH], '캐터 대구경2': [LT, SC, SC], '4족 화학+기관포': [LQ, VP, SM], '캐터 방패 벽(양팔 방패+대구경2)': [LT, SH, SH, SC, SC] };
+  const mk = ([lg, ...w]) => buildOf({ legs: lg, body: SB, head: HA, weps: w }), fb = Object.fromEntries(Object.entries(FOE).map(([k, v]) => [k, mk(v)])), mb = Object.fromEntries(Object.entries(ME).map(([k, v]) => [k, mk(v)]));
+  const play = (x, y, sd) => { let w = 0, len = 0; for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? y : x, sw ? x : y, null, null, sd + q * 31, { A: false, B: false }, null, MODE, MODE); const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; w += sw ? 1 - wA : wA; len += s.time; } return [w / N, len / N]; };
+  const rows = [], keys = Object.keys(ME); let sd = 1;
+  for (const k of keys) { const r = { 근접: k }; let t = 0, L = 0; for (const f in fb) { const [w, l] = play(mb[k], fb[f], (sd++) * 7919); r[f] = Math.round(100 * w); t += w; L += l; } r.원거리평균 = Math.round(100 * t / 4); r.길이 = Math.round(L / 4); rows.push(r); }
+  console.table(rows);
+  const MM = keys.filter(k => k.endsWith('(이족)') && !k.includes('기관포')), mm = [];
+  const short = k => k.replace('(이족)', '').replace('+방패', '+방').replace('플라즈마 절단기', '플라즈마').replace('유압 브레이커', '창').replace('공성 철퇴', '철퇴');
+  const res = {}; for (let i = 0; i < MM.length; i++) for (let j = i + 1; j < MM.length; j++) { const [w] = play(mb[MM[i]], mb[MM[j]], (sd++) * 104729); res[MM[i] + '|' + MM[j]] = w; res[MM[j] + '|' + MM[i]] = 1 - w; }
+  for (const a of MM) { const r = { '': short(a) }; let t = 0; for (const b of MM) { r[short(b)] = a === b ? '-' : Math.round(100 * res[a + '|' + b]); if (a !== b) t += res[a + '|' + b]; } r.평균 = Math.round(100 * t / (MM.length - 1)); mm.push(r); } console.table(mm);
+  process.exit(0); }
 if (WHAT === 'grid') {   // 종합 표: 대표 조합 9 × 관제 모듈 3을 모두 맞붙임(쌍마다 N판, 자리 번갈아). 조합끼리 승률, 조합별 모듈 승률, 1대1 길이·첫 사격·주도권 바뀜
   const BLD = { '이족 기관포+방패': [LB, SM, SH], '이족 철퇴+기관포': [LB, MC, SM], '이족 철퇴+방패': [LB, MC, SH], '4족 저격(포+기관포)': [LQ, SC, SM], '4족 화학(분사기+기관포)': [LQ, VP, SM], '캐터 포탑 6문(포2+기관포4)': ['T', LT, SC, SC, SM, SM, SM, SM], '캐터 양팔 방패+대구경2': [LT, SH, SH, SC, SC], '이족 브레이커+기관포': [LB, HB, SM], '4족 미사일+기관포': [LQ, SR, SM] };
   const HD = { 정찰: HL, '능동 방어': HA, '코어 바이저': '내장형 코어 바이저' }, L = [];
