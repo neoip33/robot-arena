@@ -2101,7 +2101,7 @@ BARKS.sol.ultimate=['지금이다! 전부 쏟아부어!','이 한 방을 기다�
 const BK_PRI={win:9,wipe:9,ultimate:8,robot_down:7,react_down:7,part_break:6,weak_hit:5,big_pen:4,swap:3,round_start:2,react_hit:1};
 const BK_P={big_pen:.35,weak_hit:.6,part_break:.8};
 const BK_BIG=new Set(['win','wipe','ultimate','robot_down','react_down']);   // "중요한 것만"일 때 나오는 상황
-let BK_MODE=window.S2?'장면에서만':'켜기';   // 장면에서만 = 싸우는 도중에는 대사 없음, 등장·파괴·승리처럼 싸움이 멈춘 장면에서만(2탄 기본, 윤호 2026-12-23 "전투중에 주인공들 대사치는거 빼줘 너무 어지럽더라")
+let BK_MODE=window.S3?'끄기':window.S2?'장면에서만':'켜기';   /* 3탄은 인물 대사 없음(윤호 2026-12-24 "캐릭터 대사도 빼라했는데 아직 있더라") */   // 장면에서만 = 싸우는 도중에는 대사 없음, 등장·파괴·승리처럼 싸움이 멈춘 장면에서만(2탄 기본, 윤호 2026-12-23 "전투중에 주인공들 대사치는거 빼줘 너무 어지럽더라")
 document.getElementById('b3bark').textContent='대사 '+BK_MODE;
 function bkPick(who,sit){const b=B3.bk,L=BARKS[who][sit];if(!L)return null;const key=who+'.'+sit;let bag=b.bags[key];
  if(!bag||!bag.length){const recent=b.recent[key]||[];bag=L.map((_,i)=>i).sort(()=>Math.random()-.5);bag.sort((x,y)=>recent.includes(x)-recent.includes(y));b.bags[key]=bag}   // 새로 섞을 때 직전 2줄은 맨 뒤로
@@ -2362,7 +2362,7 @@ function ultBtn3(){if(window.AIM)return;const el=document.getElementById('b3ult'
 function useUlt3(){const b=B3;if(window.AIM||!b||b.result||!b.S||b.S.over)return;const a=b.S.A;if((a.ultG||0)>=100&&b.M)b.M.ultUse=1;if(!b.cine&&SIM.ult(b.S,'A')){b.ultWant=false;events3();ultBtn3()}
  else if((a.ultG||0)>=100&&!a.ultUsed&&!a.dead)b.ultWant=true}   // 100%인데 지금 못 쏘는 순간(상대 궁극기 장면 중, 내 기체가 비틀거리는 중)에 누르면 받아 두었다가 풀리는 즉시 발동. 예전에는 눌러도 조용히 무시됐음
 function ult3Start(e){const b=B3;b.S.ultFlag=false;SND.play('ult.cutin');SND.duck(.35);if(e.charge)SND.play('ult.charge',{delay:.5});const who=e.who==='A'?(Math.random()<.15?'ok':'sol'):'maru';
- const line=BK_MODE!=='끄기'?bkPick(who,'ultimate'):null;const n0=ultName3(e.who,e.kind),c={k:'ult',w:e.who,kind:e.kind,charge:e.charge>0,hit:null,who,line:line&&line.txt,nm:e.name?{name:e.name,sub:n0.name+' · '+n0.sub}:n0};
+ const line=BK_MODE!=='끄기'?bkPick(who,'ultimate'):null;const n0=ultName3(e.who,e.kind),c={k:'ult',w:e.who,kind:e.kind,charge:e.charge>0,hit:null,who:BK_MODE!=='끄기'?who:null,line:line&&line.txt,nm:e.name?{name:e.name,sub:n0.name+' · '+n0.sub}:n0};
  b.hc=null;b.Q.unshift(c);if(!b.cine)nextCine3()}
 function ult3Hit(e){const b=B3;b.S.ultFlag=false;const tw=e.who==='A'?'B':'A',RA=b.R[e.who],RT=b.R[tw];
  // 계산은 이미 돌진·밀림을 끝냈으므로, 그림은 원래 자리에서 시작해 연출 안에서 옮겨 감
@@ -2679,7 +2679,7 @@ function overlay3(dt){fitOv3();const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3
  if(b.whiteT>0){g.fillStyle=`rgba(255,255,255,${Math.min(.85,b.whiteT*2.2)})`;g.fillRect(0,0,W,H);b.whiteT-=dt}
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
- if(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c)){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
+ if(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c)){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';let cy=H-8;if(window.S3){const a=document.getElementById('b3hudA'),r=a&&a.getBoundingClientRect(),cr=g.canvas.getBoundingClientRect();if(r&&r.height&&cr.height&&r.top-cr.top>cr.height*.5)cy=(r.top-cr.top)*H/cr.height-6}g.fillText(b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,cy);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}
