@@ -123,6 +123,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
   const codeLegs = t => t === '캐터필러' ? '캐터필러' : '이족';
   const CAP = window.S2 ? 45 : 33;   // 팀 별 합계 상한. 2탄 45 = 가장 비싼 조립 세 대(한 대 15성: 하체 2 + 바디 2.5 + 관제 모듈 2.5 + 무기 네 개 8)까지 들어감. 대가는 하중이 맡음(2026-12-23 윤호 "별 합계가 너무 타이트해, 무기를 여러 종류 달기 힘들네")
+  const wepMax = r => SIM.wepSlots(BY[r.body] && BY[r.body].stats, BY[r.legs] && BY[r.legs].stats);   // 무기 칸: 바디 장착 자리 + 포탑형이면 캐터필러 차체 자리(캐터필러+포탑형 6칸, 윤호 2026-12-24)
   const starsOf = r => [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].reduce((s, n) => s + (BY[n] ? BY[n].star : 0), 0);
   const AREA0 = 1.31;   // 로리카 바디의 앞면적(맞는 크기의 기준 1). 그림에서 잰 값, docs/BODY-TYPES.md
   const slotNo = (r, w) => w.slot ?? r.weps.indexOf(w);   // 0 오른팔 1 왼팔 2 등 오른쪽 3 등 왼쪽
@@ -484,7 +485,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       el.appendChild(d);
     });
     if (SLICE) return;
-    const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = ptab === 'weapon' ? (r.weps.length < 4 ? (SLICE ? '카드: 무기 추가 · 끌기: 위치 이동 · 밖으로 끌기: 떼기' : '카드를 누르면 무기를 하나 더 붙여요 (최대 4개) · 붙은 무기를 끌면 바디 표면 어디든 옮겨 붙어요') : '무기는 4개까지예요. ✕로 떼고 바꿔요') : '무기 탭에서 무기를 붙이고 떼요'; el.appendChild(h);
+    const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = ptab === 'weapon' ? (r.weps.length < wepMax(r) ? (SLICE ? '카드: 무기 추가 · 끌기: 위치 이동 · 밖으로 끌기: 떼기' : '카드를 누르면 무기를 하나 더 붙여요 (최대 4개) · 붙은 무기를 끌면 바디 표면 어디든 옮겨 붙어요') : '무기는 4개까지예요. ✕로 떼고 바꿔요') : '무기 탭에서 무기를 붙이고 떼요'; el.appendChild(h);
   }
   function renderList() {
     if (SG) return SG.list(ptab);
@@ -497,7 +498,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       b.title = `${p.name} · ${p.origin}`;
       // 카드를 누르면 바로 장착: 무기는 비어 있는 다음 추천 자리(오른팔→왼팔→등 오른쪽→등 왼쪽)에. 붙은 뒤 끌어서 위치 미세 조정
       b.onclick = async () => {
-        if (ptab === 'weapon' && r.weps.length >= 4) return;
+        if (ptab === 'weapon' && r.weps.length >= wepMax(r)) return;
         if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
         if (ptab === 'weapon') { r.weps.push({ name: p.name, ammo: '철갑탄' }); BOUNCE = { kind: 'w', i: r.weps.length - 1 }; }
         else { r[ptab] = p.name; BOUNCE = { kind: ptab }; }
@@ -690,7 +691,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (!d || d.format !== 'robot-arena.blueprint') throw new Error('설계도 파일이 아니에요');
     if (d.version > 1) throw new Error('더 새 버전 설계도예요(v' + d.version + ')');
     const nm = (id, part) => { const p = ID[id]; if (!p || p.part !== part) throw new Error('없는 부품 id ' + id); return p.name; };
-    const r = { legs: nm(d.parts.legs, 'legs'), body: nm(d.parts.body, 'body'), head: nm(d.parts.head, 'head'), weps: (d.weapons || []).slice(0, 4).map(w => ({ name: nm(w.id, 'weapon'), ammo: w.ammo || '철갑탄', ...(w.at ? { at: w.at } : {}), ...(w.slot >= 0 && w.slot < 4 ? { slot: w.slot | 0 } : {}) })) };
+    const r = { legs: nm(d.parts.legs, 'legs'), body: nm(d.parts.body, 'body'), head: nm(d.parts.head, 'head'), weps: (d.weapons || []).slice(0, 6).map(w => ({ name: nm(w.id, 'weapon'), ammo: w.ammo || '철갑탄', ...(w.at ? { at: w.at } : {}), ...(w.slot >= 0 && w.slot < 4 ? { slot: w.slot | 0 } : {}) })) };
     if (!r.weps.length) throw new Error('무기가 하나도 없어요'); return r; };
   window.__blueprint = { get: () => toBlueprint(S.team[S.cur]), set: d => { S.team[S.cur] = fromBlueprint(d); fixType(S.team[S.cur]); save(); shown = null; if (FEEL) BOUNCE = { kind: 'legs' }; renderAll(); } };
   $('gAsm').onclick = playAsm; $('gSkip').onclick = endAsm;
