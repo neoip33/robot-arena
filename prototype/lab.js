@@ -40,6 +40,8 @@ const C = e => e.SIM.C;
 addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e).legsMove.이족.dash, set: (e, v) => { C(e).legsMove.이족.dash = v; } });
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
+addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3탄은 꺼짐)', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
+addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
 addToggle({ id: 'cuts', label: '등장 장면 보기', value: false });
