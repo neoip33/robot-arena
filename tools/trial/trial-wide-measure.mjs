@@ -28,7 +28,7 @@ const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이�
 function buildOf(r) { const L = BY[r.legs], B = BY[r.body], H = BY[r.head], tl = C.legs[L.type], shs = r.weps.filter(isSh), sh = shs[0], bodyArea = B.stats.앞면적 / BY[SB].stats.앞면적 || 1, SHB = SIM.shieldBuild ? SIM.shieldBuild(shs.map(n => BY[n].stats), bodyArea, shs.map(n => r.weps.indexOf(n))) : {}, cov = sh ? 1 - Math.pow(1 - Math.min(1, SHB.shieldCov ?? BY[sh].stats.맞는면적_몫 / bodyArea), shs.length) : 0, guns = r.weps.filter(n => !isSh(n));
   return { legs: L.type, body: B.type, weapon: guns[0], weapons: r.weps.map((n, i) => ({ key: n, grade: 3, ammo: '철갑탄', slot: i })).filter(w => !isSh(w.key)), ammo: '철갑탄', shield: sh ? 'free' : null, shields: sh ? BY[sh].stats.sim_shields : 0, shieldSlot: sh ? r.weps.indexOf(sh) : undefined, ...SHB, extra: 0, bodyType: process.env.OLDBODY ? undefined : B.bodyType, bodyArea,   // 바디 유형(OLDBODY=1이면 예전 규칙)
     headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: r.tall || 0, prefMul: 1, aimAmmo: r.aimAmmo, area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
-    headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m,
+    headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m, aps: process.env.NOAPS ? 0 : H.stats.능동방어 ? 1 : 0,
     legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },
     bodyStat: { wt: B.stats.무게, hp: B.stats.내구도, armor: B.stats.정면_유효_mm }, headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } }; }
 
@@ -195,6 +195,13 @@ const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${
 console.log(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
 // 팀 직접 적기: TEAM='이족/로리카/중장갑/기관포+기관포,…' (세 대, 쉼표로). 이름은 앞부분만 적어도 됨
 const TEAMX = process.env.TEAM && process.env.TEAM.split(';').map(t => t.split(',').map(x => { const [l, b, h, w] = x.split('/'), f = (q, part) => { const p = std.find(p => p.part === part && p.name.includes(q)); if (!p) throw Error('없는 부품 ' + q); return p.name; }; return { legs: f(l, 'legs'), body: f(b, 'body'), head: f(h, 'head'), weps: w.split('+').map(q => f(q, 'weapon')) }; }));
+if (WHAT === 'aps') {   // 능동 방어 표: 공격 조립(정찰 헤드) × 중장갑 헤드 상대. NOAPS=1이면 능동 방어 끔
+  const ATK = { '대구경2(캐터)': R_(LT, HL, SC, SC), '포+기관포(이족)': R_(LB, HL, SC, SM), '미사일+기관포(4족)': R_(LQ, HL, SR, SM), '기관포2(이족)': R_(LB, HL, SM, SM), '분사기+기관포(이족)': R_(LB, HL, VP, SM) };
+  const TGT = { '이족 기관포2(중장갑)': R_(LB, HA, SM, SM), '캐터 포+기관포(중장갑)': R_(LT, HA, SC, SM) }, rows = [];
+  for (const tn in TGT) { const e = buildOf(TGT[tn]); for (const an in ATK) { const a = buildOf(ATK[an]); let win = 0, tr = 0, ok = 0;
+    for (let q = 0; q < N; q++) { const s = duel(a, e, null, null, q * 7919 + 5, { A: false, B: false }, null, MODE); if (s.B.dead && !s.A.dead) win++; tr += s.B.st.aps || 0; ok += s.B.st.apsOk || 0; }
+    rows.push({ 상대: tn, 공격: an, 승률: Math.round(100 * win / N), '요격/판': (tr / N).toFixed(1), '성공/판': (ok / N).toFixed(1) }); } }
+  console.table(rows); process.exit(0); }
 if (WHAT === 'shield') {   // 방패 상대 표: 공격 조립(탄 하나로 고정) × 방패 든 상대. 1대1 N판, 방패 부순 비율·부순 시간(중앙값)·막힌 탄 몫·옆뒤 맞힘·승률
   const ATK = { '기관포 철갑(이족)': [R_(LB, HA, SM, SM), ['ap']], '대구경 철갑(캐터)': [R_(LT, HA, SC, SM), ['ap']], '대구경 고폭(캐터)': [R_(LT, HA, SC, SM), ['he']], '부식액(이족 분사기+기관포)': [R_(LB, HA, VP, SM), ['acid']], '소이액': [R_(LB, HA, VP, SM), ['fire']], '전도 연무': [R_(LB, HA, VP, SM), ['emp']], '철퇴(이족)': [R_(LB, HA, MC, SM), ['ap']], '브레이커(이족)': [R_(LB, HA, HB, SM), ['ap']], '4족 옥상 포+기관포': [R_(LQ, HL, SC, SM), ['ap']], '미사일(캐터)': [R_(LT, HA, SR, SM), ['ap']] };
   const TGT = { '이족 기관포+방패': R_(LB, HA, SM, SH), '캐터 방패2+포2(벽)': R_(LT, HA, SH, SH, SC, SC) }, rows = [], md = v => v.length ? v.sort((x, y) => x - y)[Math.floor(v.length / 2)].toFixed(0) : '-';
