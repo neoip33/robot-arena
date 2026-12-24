@@ -1,8 +1,8 @@
-/* 유압 브레이커 내려찍기 (weapon-breaker.glb 의 shoulder·elbow·sled·bit 노드를 움직임. 화면 전용, 승패 계산과 무관)
+/* 유압 브레이커(한손 유압 창) 찌르기 (weapon-breaker.glb 의 shoulder·elbow·sled·bit 노드를 움직임. 창날 spike 는 bit 의 자식, 김 자리 steam_0·1 은 sled 의 자식. 화면 전용, 승패 계산과 무관)
    쓰는 법은 mace-arm.js와 같음: const m=BreakerArm.bind(무기 GLB 루트); 매 화면마다 m.pose(k,{y:맞힐 높이(월드 y), limp})
    k=0 쉬는 자세 → .42 팔을 뒤로 당겨 압력을 채움 → .55 정이 닿는 순간(BreakerArm.HIT) → 두 번 더 짧게 두드리고 → 1 다시 쉬는 자세 */
 (function(G){
-const D=Math.PI/180,HIT=.55,A0=-10*D,SLED=.258,BIT=.361;   // 팔 방향(만든 자세), 타격 통이 앞으로 가는 거리, 정이 나가는 거리(바디 폭 1 기준)
+const D=Math.PI/180,HIT=.55,A0=-10*D,SLED=.258,BIT=.62;   // 팔 방향(만든 자세), 타격 통이 앞으로 가는 거리, 정이 나가는 거리(바디 폭 1 기준)
 const mix=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function bind(root){
   const s=root.getObjectByName('shoulder'),e=root.getObjectByName('elbow'),d=root.getObjectByName('sled'),b=root.getObjectByName('bit');if(!s||!e||!d||!b)return null;
