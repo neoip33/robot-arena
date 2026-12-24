@@ -5,7 +5,8 @@ import contextlib
 from ext import *; import kit
 import melee_std as M
 from melee_std import X,Y,Z,slot,clevis,cyl2,slab,slots,sec
-kit.SCR.update(paint=.6,paint2=.6,metal=.4)
+kit.SCR.update(paint=.35,paint2=.35,metal=.35)
+kit.SPEC.update(paint=((.018,.040,.115),.50,.12,(.16,.21,.32),.45,.40),paint2=((.026,.055,.145),.48,.12,(.18,.24,.36),.45,.35),metal=((.046,.051,.064),.42,.80,(.28,.30,.34),.7,.5))   # 기체와 같은 남색, 전투 화면에서 허옇게 뜨지 않게
 kit.SPEC['amber']=((.46,.19,.012),.50,.20,(.20,.12,.05),.8,.6)   # 금색 테는 깊은 호박색(전투 화면에서 형광 노랑이 안 되게)   # 긁힌 자국
 K=.86
 M.ZC=.52; M.UL=.60; M.UA=-122; M.A0=-10

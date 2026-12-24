@@ -5,7 +5,8 @@
 from ext import *; import kit
 import melee_std as M
 from melee_std import X,Y,Z,slot,clevis,cyl2,slab,slots,sec
-kit.SCR.update(paint=.6,paint2=.6,metal=.4)
+kit.SCR.update(paint=.35,paint2=.35,metal=.35)
+kit.SPEC.update(paint=((.018,.040,.115),.50,.12,(.16,.21,.32),.45,.40),paint2=((.026,.055,.145),.48,.12,(.18,.24,.36),.45,.35),metal=((.046,.051,.064),.42,.80,(.28,.30,.34),.7,.5))   # 기체와 같은 남색, 전투 화면에서 허옇게 뜨지 않게
 kit.SPEC['amber']=((.46,.19,.012),.50,.20,(.20,.12,.05),.8,.6)
 K=.85; M.UA,M.A0=-5,45                                   # mace-arm.js 의 REST
 M.DU=V(math.cos(math.radians(M.UA)),math.sin(math.radians(M.UA)),0); M.SD=V(M.DU[1],-M.DU[0],0); M.E0=M.S0+M.DU*M.UL
@@ -70,7 +71,7 @@ def tool(P): return P.mo('mace',(CUP,0,0),'elbow','무기 밀기(팔 방향)','x
 def drawing(cx,yb,s): return lambda pts:[[CUP+(yb-b)*s,(a-cx)*s] for a,b in pts]     # 도면 화소 → 아래팔 좌표
 # ---------- 도검 ----------
 def sword(P):
-    s=.0036; q=drawing(412,522,s); O=lambda a,b:q([(a,b)])[0]
+    s=.0042; q=drawing(412,522,s); O=lambda a,b:q([(a,b)])[0]
     with tool(P):
         P.cyl((CUP-.06,0,0),(CUP+.06,0,0),.105,'dark',24)
         both(P,q([(384,500),(388,345),(400,331),(388,300),(388,215),(425,178),(438,178),(438,500)]),.040,'metal',.010)          # 몸통 쇠
@@ -90,7 +91,7 @@ def sword(P):
     return (*O(436,145),0)
 # ---------- 도끼 ----------
 def axe(P):
-    s=.0031; q=drawing(943,604,s); O=lambda a,b:q([(a,b)])[0]
+    s=.0036; q=drawing(943,604,s); O=lambda a,b:q([(a,b)])[0]
     with tool(P):
         P.cyl((CUP-.06,0,0),(CUP+.05,0,0),.100,'amber',24); tube(P,CUP+.04,O(0,455)[0],.072,'dark'); tube(P,O(0,480)[0],O(0,455)[0],.090,'metal')
         for b in(560,535,510): P.ring((0,0,0),O(0,b)[0],.076,.016,'metal',.05,axis=X)
@@ -112,7 +113,7 @@ def axe(P):
     return (*O(785,270),0)
 # ---------- 공성 철퇴 ----------
 def mace(P):
-    s=.0030; x=lambda b:CUP+(572-b)*s; r=lambda p:p*s
+    s=.0032; x=lambda b:CUP+(572-b)*s; r=lambda p:p*s
     def collar(b0,b1):
         P.lathe((x(b1),0,0),X,ch([(.05,0),(r(44),0),(r(44),(b1-b0)*s),(.05,(b1-b0)*s)],.008),'metal',28)
         for a in range(0,360,90):
