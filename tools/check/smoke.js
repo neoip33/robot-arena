@@ -207,7 +207,9 @@ async function battleShot(page, name) {
 // 2탄 제목 예고편(title-reel.js): 스스로 켜지고, 출격 준비를 누르면 바로 꺼지고, 그 뒤 진짜 전투가 예고편 흔적 없이 열려야 함 (검사용 브라우저는 재질을 뒤에서 못 만들어 원래 예고편을 안 켜므로 &heat=1로 켬)
 async function titleReel(page, errs) {
   const until = (f, ms) => page.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
-  if (!await until(() => window.REEL3 && REEL3.on && REEL3.state().T > .5, 90000)) { errs.push('제목 예고편이 켜지지 않음'); return; }
+  if (!await until(() => window.REEL3 && REEL3.on && REEL3.state().T > .5, 170000)) {   // 검사 기계가 느린 날은 켜지기까지 90초를 넘김(보통 전체 60~132초, PR 380). 켜지는지만 보는 검사라 넉넉히 기다리고, 안 켜지면 어디까지 왔는지 적음
+    errs.push('제목 예고편이 켜지지 않음 ' + await page.evaluate(() => JSON.stringify({ 준비: !!window.REEL3, 켜짐: !!(window.REEL3 && REEL3.on), 시각: window.REEL3 && REEL3.on && REEL3.state().T, 전장: !!(window.RA && RA.B3) })).catch(() => '')); return;
+  }
   if (!await page.locator('#gTitle.on #gStart').isVisible().catch(() => false)) errs.push('예고편 중에 제목 버튼이 안 보임');
   await page.click('#gStart', { timeout: 30000 }).catch(() => errs.push('예고편 중에 출격 준비가 안 눌림'));
   if (!await until(() => !REEL3.on && !RA.B3 && !document.body.classList.contains('titleOn'), 20000)) { errs.push('출격 준비를 눌러도 예고편이 안 꺼짐'); return; }
