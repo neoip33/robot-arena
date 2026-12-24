@@ -110,7 +110,12 @@ const C = {
   // 하체별 기동(윤호 2026-12-22 지시문): dash·hop = 부스터 있음, recoil = 대구경·미사일을 쏜 뒤 다리로 버티는 초(그동안 속도 × recoilSlow)
   legsMove: { 이족: { dash: true, hop: true, recoil: .5 }, '4족': { recoil: .25 }, 캐터필러: { recoil: 0 } }, recoilSlow: .4,
   // 부스터: v 속도(m/s), dur 초, cd 다시 쓰기까지 초, h 도약 높이(m). read = 큰 탄 쏘기 직전을 읽고 피할 확률(머리 회피 반응을 곱함), gap = 선호 거리와 이만큼(m) 어긋나면 앞뒤 대시, hopOver = 넘을 수 있는 엄폐물 높이(m)
-  boost: { dash: { v: 14, dur: .45, cd: 2.5 }, hop: { v: 9, dur: .9, cd: 5, h: 3.5 }, read: .8, gap: 10, hopOver: 2.6 },
+  boost: { dash: { v: 14, dur: .45, cd: 2.5 }, hop: { v: 9, dur: .9, cd: 5, h: 3.5 }, read: .8, gap: 10, hopOver: 2.6,
+    // 근접 무기 부스터(윤호 2026-12-24 "근접무기에는 기본적으로 대쉬", "회피기동도 자주"): 쫓아가 치는 근접 무기가 살아 있으면 하체와 상관없이 대시. 하체마다 느낌이 다름(이족 빠르고 짧게, 캐터필러 묵직하게 길게)
+    // 흐름: 거리가 gap 넘게 벌어져 있으면 대시로 붙음 → 붙어서 stay초(또는 한 번 친 뒤) → 대시로 out m까지 이탈(그동안 다른 무기로 쏨) → 쉬는 시간이 끝나면 다시 대시. 상대가 쏘기 직전이면 read 확률로 앞쪽 비스듬히(fwd 라디안) 옆 대시해 흘리며 붙음
+    // 회피 대시(윤호 2026-12-24 "게임 자체에 회피기동 발동도 넣자"): 모든 기체가 상대가 쏘기 직전을 읽고 read 확률로 옆 대시. 실제 회피는 dodgeOf가 옆으로 움직인 속도로 계산하므로 대시하면 실제로 잘 빗나감. 다리가 부서지면 못 함
+    dodge: { 이족: { v: 14, dur: .45, cd: 2.5, read: .8 }, '4족': { v: 11, dur: .55, cd: 3.5, read: .6 }, 캐터필러: { v: 7.5, dur: .8, cd: 6, read: .4 } },
+    melee: { legs: { 이족: { v: 15, dur: .42, cd: 1.6 }, '4족': { v: 13, dur: .5, cd: 2 }, 캐터필러: { v: 10.5, dur: .75, cd: 2.6 } }, gap: 3, stay: 1.4, out: 9, read: 1, fwd: .8 } },
   spot: { same: [1.5, 2], up: [.5, 1], down: [2, 3], g2: 120, g3: 180, first: { acc: .1, pen: 1.1 }, wary: .6, cruise: 1.9, near: 1.1, spawn: [55, 85], margin: 8, clear: 5 },   // 윤호 2026-12-23 12시 지시문(넓은 전장만): 식별 등급(build.senseGrade, 없으면 탐지 거리 g2·g3로 1~3) 차이로 먼저 알아봄. 동급 same초, 우위 up초·열세 down초(상대가 쏘거나 내가 맞으면 바로). 알아보기 전엔 안 쏘고 wary배 느린 경계 이동, 알아본 뒤 첫 교전 거리(pref×near)까지 cruise배 순항. 먼저 알아본 쪽 첫 발 명중 +first.acc·관통 ×first.pen. 출발 자리는 라운드마다 무작위, 두 기체 거리 spawn m
   loot: { min: .05, parts: ['legs', 'head', 'weapon', 'weapon2', 'weapon3', 'weapon4', 'shield'] },   // 노획(주소 loot=1, 윤호 2026-12-23 "1번"): 부순 적 기체에서 바디 말고 내구가 남은 부위를 하나 골라 내 기체 같은 부위에 붙임(남은 내구 그대로). 부품 갈아 끼우기는 화면(garage) 몫
   support: { acc: .55, volley: 3, delay: 1.2, gap: .15, hit: { body: .5, legs: .3, head: .2 }, ai: { t: 15, body: .6 } },   // 지원 사격(윤호 "4번", 12-23 16:07 "못 쓰는 호기를 지원포격으로"): 싸울 수 없게 된 내 기체(누가 쏠지는 화면·측정이 opt.support로 넘김)가 라운드마다 한 번, 원거리 무기 한 번 분량을 전장 밖에서 쏨. 명중 = 무기 명중 × acc, delay초 뒤부터 gap초 간격으로 닿음. AI는 ai.t초가 지나거나 상대 바디가 ai.body 아래면 씀. volley 3 = 라운드당 피해 약 22(윤호 12-23 "가" 안, 1이면 8로 연출뿐)
@@ -737,15 +742,21 @@ function stepBot(S, a, b, aw, bw, dt) {
   // 이족 부스터(윤호 2026-12-22 지시문): 대시 = 큰 탄이 올 때 옆으로, 거리가 많이 어긋나면 앞뒤로. 도약 = 낮은 엄폐물에 막히면 넘어감. 화면은 bot.boost와 boost·land 이벤트를 읽음
   const LM = C.legsMove[a.b.legs] || {};
   if (a.boostCD > 0) a.boostCD -= dt;
-  if (!a.boost && LM.dash && a.hp.legs > 0 && !(a.t.stick > 0) && !(a.boostCD > 0) && spd > 0) {
-    const ug = b.guns.find(g => b.hp[g.part] > 0 && (g.w.kind === '대구경' || g.w.kind === '미사일') && g.ammo > 0 && !(g.reloadT > 0) && g.cd <= dt * 2 && d <= g.w.range * 2.2);
+  const MB = MW && a.hp.legs > 0 && alive.some(g => chaseW(g.w)) ? C.boost.melee : null, reach = MB ? Math.max(...alive.filter(g => chaseW(g.w)).map(g => g.w.range)) + minGap(a, b) : 0;   // 근접 부스터
+  if (MB) { if (d <= reach + MB.gap) a.mClose = (a.mClose || 0) + dt; else if (!a.mOut) a.mClose = 0; }
+  const DG = C.boost.dodge[a.b.legs];
+  if (!a.boost && (LM.dash || MB || DG) && a.hp.legs > 0 && !(a.t.stick > 0) && !(a.boostCD > 0) && spd > 0) {
+    const ug = b.guns.find(g => b.hp[g.part] > 0 && g.w.kind !== '근접' && g.ammo > 0 && !(g.reloadT > 0) && g.cd <= dt * 2 && d <= g.w.range * 2.2);
     let k = null, dx = 0, dy = 0;
-    if (ug && S.R() < C.boost.read * brain(a).dodge) { const pa = toE + Math.PI / 2 * a.zdir; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }
-    else if (mode === '거리' && Math.abs(d - pref) > C.boost.gap) { const s1 = d > pref ? 1 : -1; k = 'dash'; dx = Math.cos(toE) * s1; dy = Math.sin(toE) * s1; }
+    if (ug && S.R() < (MB ? MB.read : DG ? DG.read : C.boost.read) * brain(a).dodge) { const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * a.zdir; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음
+    else if (MB && !a.mOut && (a.mClose >= MB.stay || a.mHit)) { a.mOut = true; a.mHit = 0; a.mClose = 0; const pa = away + (S.R() - .5) * .9; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }   // 치고 빠지기
+    else if (MB && a.mOut) { a.mOut = false; a.mClose = 0; if (d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); } }   // 쉬는 시간이 끝나면 다시 붙음
+    else if (MB && d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); }
+    else if (LM.dash && mode === '거리' && Math.abs(d - pref) > C.boost.gap) { const s1 = d > pref ? 1 : -1; k = 'dash'; dx = Math.cos(toE) * s1; dy = Math.sin(toE) * s1; }
     else if (a.blockT >= C.move.blockWin && LM.hop) { const n = Math.hypot(vx, vy) || 1, c = S.covers.find(c => c.hp > 0 && (c.tall || 9) <= C.boost.hopOver && Math.hypot(c.x - a.x, c.y - a.y) < (c.r || 2) + (a.rad || C.botR) + 2.5);
       if (c) { k = 'hop'; dx = vx / n; dy = vy / n; a.blockT = 0; } }
-    if (k) { const B = C.boost[k]; a.boost = { k, t: 0, dur: B.dur, dx, dy, h: 0 }; a.boostCD = B.cd; S.events.push({ t: S.time, type: 'boost', who: aw, k, dur: B.dur, dx: +dx.toFixed(3), dy: +dy.toFixed(3) }); } }
-  if (a.boost) { const B = a.boost, P = C.boost[B.k]; B.t += dt; vx = B.dx * P.v; vy = B.dy * P.v; B.h = B.k === 'hop' ? 4 * P.h * (B.t / B.dur) * (1 - B.t / B.dur) : 0;
+    if (k) { const dg = a.dodgeDash ? 1 : 0, B = k === 'dash' && MB ? (MB.legs[a.b.legs] || C.boost.dash) : k === 'dash' && dg && DG ? DG : C.boost[k]; a.dodgeDash = 0; a.boost = { k, t: 0, dur: B.dur, dx, dy, h: 0, v: B.v, ...(MB ? { melee: 1 } : {}), ...(dg ? { dodge: 1 } : {}) }; a.boostCD = B.cd; S.events.push({ t: S.time, type: 'boost', who: aw, k, dur: B.dur, dx: +dx.toFixed(3), dy: +dy.toFixed(3), v: B.v, legs: a.b.legs, ...(MB ? { melee: 1, out: a.mOut ? 1 : 0 } : {}), ...(dg ? { dodge: 1 } : {}) }); } }
+  if (a.boost) { const B = a.boost, P = B.v ? B : C.boost[B.k]; B.t += dt; vx = B.dx * P.v; vy = B.dy * P.v; B.h = B.k === 'hop' ? 4 * P.h * (B.t / B.dur) * (1 - B.t / B.dur) : 0;
     if (B.t >= B.dur) { if (B.k === 'hop') S.events.push({ t: S.time, type: 'land', who: aw }); a.boost = null; } }
   // 엄폐물 모서리에 끼었으면(막힌 시간이 쌓이면) 잠깐 옆으로 비켜 돌아감
   if (a.blockT >= C.move.blockWin && !(a.detourT > 0)) { a.detourT = C.move.detour; a.detourS = S.R() < .5 ? 1 : -1; a.blockT = 0; }
@@ -805,7 +816,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (Math.abs(wrap(toE - a.hT)) * 180 / Math.PI > (gw.kind === '근접' ? 75 : a.T ? a.T.arc : C.fireArc)) continue;   // 몸통이 아직 안 돌았으면 못 쏨
     if (gw.kind === '근접' && meleeGap(a, b) > gw.range + (a.rad && b.rad ? minGap(a, b) - 1 : 0)) continue;   // 근접·박치기 거리는 몸 크기 뒤부터 잼(예전엔 2m < 로봇 최소 간격 약 4m라 한 번도 안 닿았음)
     if (d > gw.range * 2.2 * (onRoof(a) ? C.roof.range : 1)) continue;       // 너무 멀면 안 쏨
-    const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); firedNow = true; if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;   // 어느 무기가 쐈는지(그림용)
+    const n0 = S.events.length; shoot(S, a, b, aw, bw, gw); firedNow = true; if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part; if (gw.kind === '근접' && S.events[n0] && S.events[n0].res !== 'dodge') a.mHit = 1;   // 근접으로 한 번 치면 치고 빠지기   // 어느 무기가 쐈는지(그림용)
     g.cd = (1 + (gw.ram ? 0 : C.multiFire * (a.guns.length - 1))) / (gw.rof * headMul(a, 'rof') * (a.t.bodyDown > 0 ? .8 : 1) * (a.t.slowAtk > 0 ? .5 : 1) * (a.t.burn > 0 ? .8 : 1)
       * (pk === 'burst' && !retreat ? 2 : 1) * (a.pat.ph === 'tell' && a.pat.kind === 'mag' ? 1.5 : 1) * (a.t.over > 0 ? C.v03.overRof : 1));
     if (gw.mag && a.t.over <= 0) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload * (S.aim && a.t.burn > 0 ? C.aim.burnReload : 1); S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } }
