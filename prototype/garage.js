@@ -448,7 +448,9 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     ARM = armorRows(); for (const x of ARM) { const G = robot.glb[x.q]; if (!G) continue; for (const [m] of G.cols) m.color.setHex(ARMC[x.c]);
       const t = document.createElement('div'); t.style.cssText = `position:absolute;transform:translate(-50%,-50%);font-size:11px;padding:1px 5px;border-radius:3px;background:rgba(8,14,24,.85);border:1px solid #${ARMC[x.c].toString(16).padStart(6, '0')};white-space:nowrap`; t.textContent = `${x.ko} ${ARMS[x.c]} ${x.a}mm`; t.dataset.q = x.q; armTags.appendChild(t); }
   }
-  function placeArmTags() { if (!ARM || !robot) return; const r = { width: cv.clientWidth, height: cv.clientHeight }; for (const t of armTags.children) { const G = robot.glb[t.dataset.q]; if (!G) continue; const c = new T.Box3().setFromObject(G.g).getCenter(new T.Vector3()).project(cam); t.style.left = (c.x + 1) / 2 * r.width + 'px'; t.style.top = (1 - c.y) / 2 * r.height + 'px'; } }
+  function placeArmTags() { if (!ARM || !robot) return; const r = { width: cv.clientWidth, height: cv.clientHeight }; for (const t of armTags.children) { const G = robot.glb[t.dataset.q]; if (!G) continue; const c = new T.Box3().setFromObject(G.g).getCenter(new T.Vector3()).project(cam); t.style.left = (c.x + 1) / 2 * r.width + 'px'; t.style.top = (1 - c.y) / 2 * r.height + 'px'; }
+    // 글 상자끼리 겹치면 아래로 밀어 냄
+    const done = []; for (const t of [...armTags.children].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top))) { const x = parseFloat(t.style.left), w = t.offsetWidth, h = t.offsetHeight; let y = parseFloat(t.style.top); for (const d of done) if (Math.abs(x - d.x) < (w + d.w) / 2 + 2 && Math.abs(y - d.y) < h + 2) y = d.y + h + 2; t.style.top = y + 'px'; done.push({ x, y, w }); } }
 
   // ── 목록·장착·능력치 ──
   const PART_T = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']];
@@ -514,7 +516,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gStats').innerHTML = cell(`${starsOf(r)}성`, `팀 합계 ${tot} / ${CAP}`, tot > CAP) + cell(`${ld.tot} / ${ld.load}`, ld.over > 0 ? `과적: 속도 -${Math.round(ld.spdCut * 100)}%` : '무게 / 적재량', ld.over > 0)
       + cell(B.stats.정면_유효_mm + 'mm', '바디 정면 장갑') + cell(`${B.stats.내구도}·${L.stats.내구도}·${H.stats.내구도}`, '내구도 바디·하체·관제') + cell(fmt(L.stats.속도), `속도 · ${L.type}`);
     if (SG) SG.stats(); if (AIM) ammoBox(b, kitOf(S.enemy, S.cleared)); if (SG && SG.split) SG.split();
-    const over = tot > CAP && !S.base; $('gGo').disabled = over; $('gMsg').textContent = over ? `팀 별 합계가 ${tot}성이에요. ${CAP}성 이하로 맞춰 주세요` : SLICE && !S.fought && !S.cleared && JSON.stringify(S.team) === JSON.stringify(DEF) ? '추천 기체 3대가 준비됐어요. 바로 출격해도 돼요 ▶' : ''; $('gMsg').classList.toggle('ok', !over);
+    const over = tot > CAP && !S.base; $('gGo').disabled = over; $('gMsg').textContent = over ? `팀 별 합계가 ${tot}성이에요. ${CAP}성 이하로 맞춰 주세요` : SLICE && !S.fought && !S.cleared && JSON.stringify(S.team) === JSON.stringify(DEF) ? (window.S3 ? '추천 기체 준비 완료 ▶' : '추천 기체 3대가 준비됐어요. 바로 출격해도 돼요 ▶') : ''; $('gMsg').classList.toggle('ok', !over);
   }
   function renderBottom() {
     if (SG) return SG.bottom(ENEMIES, BONUS);   // 작전 지도: 서울 3판. 앞 판을 이겨야 다음 칸이 열림
