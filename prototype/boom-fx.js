@@ -4,7 +4,7 @@
      BOOM3.land(f)       큰 탄이 닿은 순간: 곁의 건물 벽이 터지고, 빗나간 탄은 뒤쪽 상가에서 한 번 더 터짐
      BOOM3.air(p, back)  요격 성공: 공중에서 두 번 터지고 불붙은 파편이 바닥까지 떨어짐
      BOOM3.drum(p)       빨간 드럼통이 터질 때 더 크게
-     BOOM3.drums(b)      시험장 전장에 더 놓을 드럼통 자리 [x, z, 빨강]
+     BOOM3.drums(map)    시험장 전장에 더 놓을 드럼통 자리 [x, z, 빨강]
      BOOM3.tick(b, dt)   조각·불·이어지는 폭발. 건물·차가 부서지는 단계도 여기서 지켜봄 */
 (function () {
   const T = window.THREE; if (!T) return;
@@ -108,9 +108,11 @@
   }
   function drum(p) { const b = ready(); if (!b) return; const g = V(p.x, .5, p.z); boom(g, 1.25); slabs(g, V(0, 0, 0), 7, .09, 5, .3); burning(g, 4, 5); fire(V(p.x, .1, p.z), 1, 6); b.shake = Math.max(b.shake || 0, .2); }
   /* 드럼통 더 놓기: 건물·차 모서리에 붙여 두 개씩(빨강 하나, 파랑 하나). 지나갈 길은 비움 */
-  function drums(b) {
-    if (!BOOM3.on || !b || !b.S) return []; const L = [], K = C(); for (const c of b.S.covers) { const mc = b.map && b.map.covers[c.id]; if (!mc || !c.w || L.length >= 16) continue; if (!TALL.has(mc.def.type) && !FUEL[mc.def.type]) continue;
-      const s = c.y < K.depth / 2 ? 1 : -1, x = c.x - K.arena / 2 + c.w * .3, z = c.y - K.depth / 2 + s * (c.d / 2 + .6); if (Math.abs(x) > 60) continue; L.push([x, z, 1], [x + .75, z + s * .15, 0]); } return L;
+function drums(map) {
+    if (!BOOM3.on || !map || !map.covers) return []; const L = [], D = Object.values(map.covers).map(m => m.def).filter(d => d && d.pos && d.size && (TALL.has(d.type) || FUEL[d.type])).sort((a, b) => Math.hypot(a.pos[0], a.pos[2]) - Math.hypot(b.pos[0], b.pos[2]));
+    const box = d => { const q = Math.abs(Math.sin(d.rotY || 0)) > .7; return [(q ? d.size[2] : d.size[0]) / 2, (q ? d.size[0] : d.size[2]) / 2]; }, free = (x, z) => D.every(d => { const [hx, hz] = box(d); return Math.abs(x - d.pos[0]) > hx + .3 || Math.abs(z - d.pos[2]) > hz + .3; });
+    for (const d of D) { if (L.length >= 20) break; const [hx, hz] = box(d), s = d.pos[2] > 0 ? -1 : 1; for (const e of [-1, 1]) { const x = d.pos[0] + e * hx * .7, z = d.pos[2] + s * (hz + .55); if (free(x, z) && free(x + .75, z) && L.every(o => Math.hypot(o[0] - x, o[1] - z) > 5)) { L.push([x, z, 1], [x + .75, z + s * .15, L.length % 4 ? 1 : 0]); break; } } }
+    return L;
   }
 
   function tick(b, dt) {

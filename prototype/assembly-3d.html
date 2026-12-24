@@ -2231,7 +2231,7 @@ function scorch3(x,z,r){const S=SCORCH3;if(!S)return;const k=r*(.8+Math.random()
  S.i=(S.i+1)%90;S.n=Math.min(90,S.n+1);S.m.count=S.n;S.m.instanceMatrix.needsUpdate=true}
 function props3Init(map,scene){const tm=c=>new T.MeshToonMaterial({color:c,gradientMap:GRAD3});
  // 드럼통(높이 0.9m·지름 0.6m): 빨강은 연료가 든 통이라 큰 포탄에 터짐. 자리는 앞 인도 쪽·뒷줄 건물 옆(로봇이 지나가며 밀 수 있는 곳)
- const spots=(map.props&&map.props.drums)||[[-12.3,4.3,1],[-11.7,4.55,0],[-12.85,4.7,0],[14.6,-4.7,1],[15.2,-4.4,0],[-14.6,-4.7,0],[-15.15,-4.45,1],[.6,4.4,1],[1.2,4.65,0]];
+ const spots=[...((map.props&&map.props.drums)||[])].concat(map.props&&map.props.drums?[]:[[-12.3,4.3,1],[-11.7,4.55,0],[-12.85,4.7,0],[14.6,-4.7,1],[15.2,-4.4,0],[-14.6,-4.7,0],[-15.15,-4.45,1],[.6,4.4,1],[1.2,4.65,0]]);if(window.BOOM3)spots.push(...BOOM3.drums(map))   // 화끈한 폭발(시험장): 건물·차 곁에 연료통;
  const cv=document.createElement('canvas');cv.width=8;cv.height=64;const cg=cv.getContext('2d');cg.fillStyle='#fff';cg.fillRect(0,0,8,64);cg.fillStyle='#8a8a8a';for(const y of[17,40])cg.fillRect(0,y,8,4);cg.fillStyle='#c0c0c0';cg.fillRect(0,0,8,3);cg.fillRect(0,61,8,3);   // 테두리 띠(색은 통 색에 곱함)
  const rib=new T.CanvasTexture(cv),geo=new T.CylinderGeometry(.3,.3,.9,14).translate(0,.45,0);rib.colorSpace=T.SRGBColorSpace;
  for(const[x,z,red]of spots){const g=new T.Group(),body=new T.Mesh(geo,new T.MeshToonMaterial({color:red?0xa8302a:0x2e5288,map:rib,gradientMap:GRAD3}));g.add(body);
