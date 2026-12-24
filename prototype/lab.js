@@ -22,7 +22,7 @@ const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
   ['바디시', LB, SB, HA, BR, SM],
   ['도검', LB, SB, HA, '도검', SM],
   ['도끼', LB, SB, HA, '도끼', SM],
-  ['플라즈마', LB, SB, HA, '플라즈마 절단기', SM],
+  ['철퇴(장갑 파괴)+방패', LB, SB, HA, '공성 철퇴(장갑 파괴)', SH],
 ];
 
 /* ── 켜고 끄기·조절 막대 목록. 새 시스템은 LAB.addToggle / LAB.addSlider 한 줄로 더함(docs/LAB.md) ──
@@ -41,6 +41,8 @@ addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e)
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
 addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3탄은 꺼짐)', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
+addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
+addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });

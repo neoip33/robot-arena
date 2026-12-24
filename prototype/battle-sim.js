@@ -65,7 +65,7 @@ const C = {
   // 능동 방어 요격(윤호 2026-12-24 "탄속이랑 요격체 탄속도 계산해서", "모듈 등급마다 차등"): 고정 확률 대신 만나는 자리로 정함. 탄이 쏘인 뒤 react초에 요격체(초속 vi)가 나가 날아오는 탄(초속 = 무기 탄속)과 만남.
   // 만나는 자리가 기체에서 minD m 안이면 너무 늦어 실패, minD~2×minD는 점점 나아짐, 그 밖이면 요격체 명중 acc. 가까이서 쏜 빠른 포탄은 뚫리고 멀리서 오는 느린 미사일은 막힘. 부품 값(std.json 요격_*)이 있으면 그것, 표는 TRIAL-v0 43장
   aps: { charges: 2, ammo: 12, recharge: 6, arc: 90, minD: 8, kinds: ['대구경', '미사일'], react: .28, vi: 80, acc: .83 },
-  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8, aimLegs: 0 },   // aimLegs: 골라 쏜 탄이 하체를 노리면 방패 밑으로(0) / 하체도 방패 몫만큼 막힘(1)
+  shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8, aimLegs: 0, pen: 0, knock: 0, knockImm: .8 },   // knock(시험, 0=꺼짐, 윤호 12-24 "충격량이 흡수될 뿐 상쇄하는 게 아니니"): 방패로 막은 원거리 탄은 피해 × knock만큼의 미는 힘(C.shove와 같은 식)으로 뒤로 밀림, knockImm초 동안은 다시 안 밀림   // pen(시험, 0=꺼짐): 방패 장갑을 뚫은 탄은 피해 × pen이 몸통으로(윤호 12-24 "경심철갑도 있지 않았나")   // aimLegs: 골라 쏜 탄이 하체를 노리면 방패 밑으로(0) / 하체도 방패 몫만큼 막힘(1)
   // 바디 유형(윤호 2026-12-23 밤 지시문, docs/BODY-TYPES.md). 빌드의 bodyType이 없으면(1탄·보스·옛 시제품) 예전 규칙 그대로.
   // turn 조준 회전 °/초, arc 사격 가능 각(몸통·포탑 정면 ±°), waist 하체 기준 허리가 비틀리는 한계(없으면 360도), shieldArc 방패가 막는 각, carry 바디가 버티는 무장 무게 합(넘으면 과적)
   // arm 팔: hp = 바디 내구 비율, area = 바디 맞는 면적 중 팔 둘의 몫. ring 포탑 링: 약점 원이 뜨고, 게이지가 차면 jam초 걸림, 부서지면 회전 × broken
@@ -672,6 +672,9 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
     const ak = b.baseArmor.shield > 0 ? Math.max(0, b.armor.shield) / b.baseArmor.shield : 1;   // 방패 장갑이 녹은 만큼 막는 비율이 줄어듦(부식액)
     const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - (b.b.shieldCut ?? C.shield.cut) * ak) * (w.kind === '근접' ? 1 : ammo.breaker);
     if (w.kind === '화학') chemShield(S, a, b, bw, w, AM, ev); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
+    const SP = C.shield.pen; if (SP > 0 && ranged && w.pen && w.kind !== '화학') { let pn = (w.pen[0] + (w.pen[1] - w.pen[0]) * Math.min(1, d / w.range)) * ammo.pen * (fb ? fb.pen : 1); if (ammo.near) pn *= ammo.near[0] + (ammo.near[1] - ammo.near[0]) * Math.min(1, d / w.range);
+      if (pn >= Math.max(0, b.armor.shield)) { const th = dmg * SP; ev.shieldPen = Math.round(pn); ev.through = Math.round(th); damagePart(S, b, b.hp.body > 0 ? 'body' : 'legs', th, bw, 1, cell); a.st.dealt += th; } }   // 방패 관통(시험, C.shield.pen 0=꺼짐): 방패 장갑을 뚫은 탄은 피해 × pen이 뒤 몸통으로
+    if (C.shield.knock > 0 && ranged && !(S.time < (b.knockImm ?? -9))) shieldKnock(S, a, b, aw, bw, dmg * C.shield.knock, ev);
     damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; if (b.wall) ev.wall = 1; if (w.ram) shove(S, a, b, aw, bw, LB > 1 ? { ...w, ram: w.ram * LB } : w); if (w.melt) meltArmor(S, b, 'shield', w, ev); return;
   }
   let gaugeMul = 1;
@@ -725,6 +728,10 @@ function shove(S, a, b, aw, bw, w) { const V = C.shove, d = dist(a, b) || 1, ux 
   if (len) { if (b.pat.ph === 'act' && b.pat.kind === 'rush') { b.pat.hit = true; b.pat.t = Math.min(b.pat.t, .05); }
     if (b.boom) { b.boom.trip = Math.max(b.boom.trip || 0, V.trip); S.events.push({ t: S.time, type: 'boomTrip', who: bw, cut: false, dur: V.trip }); } }
   a.st.shove = (a.st.shove || 0) + 1; S.events.push({ t: S.time, type: 'shove', who: bw, by: aw, len: +len.toFixed(2), back: +back.toFixed(2), dur: V.t }); }
+function shieldKnock(S, a, b, aw, bw, ram, ev) {   // 방패로 받은 충격: 막은 쪽만 뒤로 밀림(쏜 쪽은 그대로). 무게·하체·앵커 록은 shove와 같은 식
+  if (b.dead || offGround(b)) return; const V = C.shove, d = dist(a, b) || 1, len = ram / (b.ld.tot + C.knock.legMass[b.b.legs]) * (C.knockRes[b.b.legs] || 1) * (b.anchor ? C.anchor.shove : 1); if (len < .05) return;
+  b.knockImm = S.time + C.shield.knockImm; b.boost = null; b.shove = { t: 0, len, ux: (b.x - a.x) / d, uy: (b.y - a.y) / d }; if (b.pat.ph === 'act' && b.pat.kind === 'rush') { b.pat.hit = true; b.pat.t = Math.min(b.pat.t, .05); }
+  ev.knock = +len.toFixed(2); S.events.push({ t: S.time, type: 'shove', who: bw, by: aw, len: +len.toFixed(2), back: 0, dur: V.t, shield: 1 }); }
 function shoveStep(S, a, dt) { const V = C.shove, s = a.shove, at = t => { const u = Math.max(0, Math.min(1, t / V.t)); return s.len * u * (2 - u); }, m = at(s.t + dt) - at(s.t); s.t += dt;   // 처음에 빠르고 점점 멈춤
   a.vx = s.ux * m / dt; a.vy = s.uy * m / dt; a.moving = false; a.x = Math.max(1, Math.min(C.arena - 1, a.x + s.ux * m)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + s.uy * m)); if (a.rad) solveCovers(S, a);
   if (s.t >= V.t) { a.shove = null; a.vx = a.vy = 0; } }
