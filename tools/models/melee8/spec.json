@@ -1,0 +1,4 @@
+{"name":"__ID__","title":"__ID__","kind":"weapon","star":2,"class":"근접","source":"__SRC__:__ID__",
+"sockets":{"mount":{"pos":[0,0,0],"dir":[0,0,-1],"radius":0.175}},
+"nodes":{"shoulder":{"axis":"z"},"elbow":{"axis":"z"},"mace":{"axis":"x"},"heat_edge":{},"plasma_coil":{},"plasma_arc":{}},
+"tris":13000,"chunks":3,"toon_clean":0.15,"toon_gain":1}
