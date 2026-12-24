@@ -20,3 +20,4 @@
 - 날개·귀·어깨처럼 큰 실루엣은 예전보다 작아지면 안 됨. 작아졌으면 `node merge/graft.mjs 새.glb 예전.glb 출력.glb 노드정규식` 으로 옮겨 붙이고, 합치기 전에 검은 실루엣 전후 비교를 볼 것
 
 - turret.py: 포탑형 바디에 얹을 때의 관제 모듈 겉모습(관측 장비 3종). std.json의 obs로 연결. 만들기는 다른 부품과 같고(run.sh turret obs-scout 7000), 전투용은 lighten-battle .7 뒤 gain.mjs 1.25.
+- outrig.py: 캐터필러 앵커 지지대 4개(접은 자세). run.sh outrig outrig 8000 .15 1 512 뒤 merge/graft.mjs로 legs-tracked(-toon)에 `^outrig_(mount_)?[FB][LR]$` 노드를 옮겨 붙임. 펴는 동작은 prototype/outrig.js.

@@ -332,7 +332,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
 <script src="support-fire.js"></script><!-- 지원 사격 단추(2탄) -->
 <script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
-<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="biped-gait.js"></script><!-- 이족 걸음 -->
+<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="biped-gait.js"></script><!-- 이족 걸음 --><script src="outrig.js"></script><!-- 캐터필러 앵커 지지대 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="chem-state.js"></script><!-- 화학탄이 걸려 있는 동안: 이름 옆 남은 시간, 점착 덩어리 -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
@@ -1261,6 +1261,7 @@ function skin3(R){const P=R.spec.parts||{};R.glb={};R.glbMats=[];R.glow=null;R.s
   waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
   // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
+  R.outrig=ty==='캐터필러'&&window.Outrig?Outrig.bind(G.g):null;
   const J={};G.g.traverse(o=>{if(/^(hip|knee|ankle)_[LR]$/.test(o.name))J[o.name]={o,z:o.rotation.z}});
   if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0};if(ty==='이족'&&window.BipedGait)R.gait=BipedGait.bind(G.g)}else if(ty==='4족'&&window.QuadGait&&(R.quad=QuadGait.bind(G.g)));else if(ty!=='캐터필러')legSwing3(R,G,ty)}
  R.bd.g.position.set(0,waistY,0);
@@ -1974,6 +1975,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  if(R.radar&&b.hp.head>0)R.radar.rotation.y=t*2.2;   // 정찰 헤드의 도는 레이더
  if(R.legU){const tg=mv&&!(R.lv[1]>=2)?Math.sin(t*7):0;R.legU.value+=(tg-R.legU.value)*Math.min(1,dt*10)}
  if(R.quad)quad3(R,b,yL,side,dt);
+ if(R.outrig)R.outrig.set(Outrig.amount(b.anchor));   // 앵커 록: 지지대 펴고 접기
  if(R.guns.some(g=>g.mace))mace3(R,b,dt);if(R.slideT>0)slide3(R,b,dt);
  if(R.arms){const S=B3.S,foe=S.A===b?S.B:S.A,yF=loc(Math.atan2(foe.y-b.y,foe.x-b.x)),eq=R.spec.equip||[];BodyArm.tick(R.arms,{dt,t,mv,foeYaw:yF-yT-(R.bd.g.rotation.y-wrap(yT-yL)),near:Math.hypot(foe.x-b.x,foe.y-b.y)<9,dead:b.dead,calm:!!b.cruise||S.over,
   gun(k){const i=eq.findIndex((e,i)=>(e.slot??i)%4===k&&!e.at);if(i<0||!R.guns[i])return null;if((P3.by[eq[i].key]||{}).family==='방패')return{shield:true,live:b.hp.shield>0};const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);return s&&{live:b.hp[s.part]>0,jam:s.jam>0,reload:s.reloadT>0}}})}
