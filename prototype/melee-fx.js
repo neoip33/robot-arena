@@ -30,12 +30,12 @@ function ribbon(b,g){if(g.rib&&g.ribB===b)return g.rib;const G=new T.BufferGeome
  g.ribB=b;g.rib={m,G,P,C,L:[],g,b};live.push(g.rib);return g.rib}
 /* 휘두르는 동안 한 화면에 여러 번 불러도 됨(빠른 칼도 자취가 꺾이지 않게) */
 function trail(b,g){const c=CFG[g.mace.style];if(!c||!c.out)return;const r=ribbon(b,g),e=g.mace.two?g.g:g.mace.parts.elbow;e.updateWorldMatrix(true,false);
- r.L.push({i:V(c.in[0],c.in[1],0).applyMatrix4(e.matrixWorld),o:V(c.out[0],c.out[1],0).applyMatrix4(e.matrixWorld),t:0});if(r.L.length>N)r.L.shift()}
+ const gw=g.mace.grow||1;r.L.push({i:V(c.in[0]*gw,c.in[1],0).applyMatrix4(e.matrixWorld),o:V(c.out[0]*gw,c.out[1],0).applyMatrix4(e.matrixWorld),t:0});if(r.L.length>N)r.L.shift()}
 /* 녹은 자리: 무기가 떨어진 뒤에도 상대 몸에 붙어 청록으로 달아올랐다가 주황 쇳물로 식으며 흘러내림 */
 function melt(dt){melts=melts.filter(m=>(m.t-=dt)>0&&!m.R.dead3&&m.R.mirror.parent);for(const m of melts){if(!m.R.mirror.visible)continue;const u=m.t/m.T,p=m.R.mirror.position.clone().add(m.off);m.n+=dt*(20+60*u);for(;m.n>=1;m.n--){const hot=Math.random()<u;
  line(p.clone().add(V(rnd(-.3,.3),rnd(-.35,.2),rnd(-.3,.3))),V(rnd(-.6,.6),rnd(-1.5,.6),rnd(-.6,.6)),{life:rnd(.4,.8),w:rnd(.07,.14),len:.05,g:9,col:hot?PL:OR});if(Math.random()<(feelOn?.4:.1))puff(p.clone(),V(rnd(-.5,.5),rnd(1.2,2.6),rnd(-.5,.5)),feelOn?rnd(.24,.4):rnd(.14,.22),rnd(.5,feelOn?1.2:.8),{pal:feelOn?4:2,grow:2,drag:2,er0:.18,er1:.45,op:.45})}
  if((m.g-=dt)<=0&&window.BLAST3&&BLAST3.glow){m.g=.08;BLAST3.glow(p,u>.45?PL:OR,.9,1.5*u+.3,.14)}}}
-function tick(b,dt){melt(dt);for(let k=live.length-1;k>=0;k--){const r=live[k];if(r.b!==b||!r.g.g.parent){r.m.removeFromParent();r.G.dispose();r.m.material.dispose();r.g.rib=null;live.splice(k,1);continue}
+function tick(b,dt){melt(dt);dentTick(b,dt);for(let k=live.length-1;k>=0;k--){const r=live[k];if(r.b!==b||!r.g.g.parent){r.m.removeFromParent();r.G.dispose();r.m.material.dispose();r.g.rib=null;live.splice(k,1);continue}
  const c=CFG[r.g.mace.style];r.L=r.L.filter(p=>(p.t+=dt)<c.keep+dt);const n=r.L.length;r.m.visible=n>1;if(n<2){r.L.length=0;continue}
  r.L.forEach((p,j)=>{const f=Math.max(0,1-p.t/c.keep)*(j/(n-1)),q=j*6,w=j*8;p.i.toArray(r.P,q);p.o.toArray(r.P,q+3);for(let s=0;s<2;s++){r.C[w+s*4]=c.col[0];r.C[w+s*4+1]=c.col[1];r.C[w+s*4+2]=c.col[2];r.C[w+s*4+3]=c.a*f*(s?1:.15)}});
  r.G.setDrawRange(0,(n-1)*6);r.G.attributes.position.needsUpdate=r.G.attributes.color.needsUpdate=true}}
@@ -51,7 +51,20 @@ function hit(f,p,d,pen){const st=f.gn&&f.gn.mace.style,s=V(-d.z,0,d.x);
   line(p.clone().add(V(0,1,0)),V(0,0,0),{life:.16,w:.12,len:2,dir:V(0,1,0),col:WH,a:1});if(pen&&window.FEEL3&&FEEL3.shards)FEEL3.shards(p,V(-d.x*.3,.9,-d.z*.3),9)}
  else if(st==='plasma'){const b=window.__B3&&window.__B3(),R=b&&b.R[f.tw];if(R&&pen){if(melts.length>3)melts.shift();melts.push({R,off:p.clone().sub(R.mirror.position),t:feelOn?1.8:1.1,T:feelOn?1.8:1.1,n:0,g:0})}}
  else if(st==='mace'){ // 바닥까지 울림
+  if(feelOn&&(pen||f.e.melt||f.e.crush))crush(f,p,d);
   for(let i=0;i<10;i++){const a=i/10*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(V(p.x,.15,p.z).addScaledVector(v,.6),v.multiplyScalar(rnd(6,9)),rnd(.16,.26),rnd(.5,.8),{pal:1,flat:.5,wide:1.4,drag:3.6,rise:.1,er0:.16,er1:.42,op:.75,grow:2.4})}}}
+/* 철퇴 [윤호 2026-12-24 16:07 "장갑파괴 특화"]: 맞은 판이 우그러져 검게 패이고, 뜯긴 장갑판이 날아감. 패인 자국은 그 경기 내내 몸에 남음(기체마다 5개까지) */
+let DG=null;const dents=[],RC=new T.Raycaster();
+function surface(R,p,d){const L=[];RC.set(p.clone().addScaledVector(d,-1.6),d);RC.far=3.6;const c=V(0,0,0),t=o=>{const g=o.geometry;if(!g||o.userData.xray)return;if(!g.boundingSphere)g.computeBoundingSphere();c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);if(RC.ray.distanceToPoint(c)>g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis())return;o.raycast(RC,L)};
+ if(R.bat)for(const{B,rec}of R.bat){if(B.userData.xray||B.material.side===T.BackSide)continue;for(const r of rec)if(r.on)t(r.o)}L.sort((a,b)=>a.distance-b.distance);return L[0]||null}
+function dentGeo(){const g=new T.IcosahedronGeometry(1,1),q=g.attributes.position,v=V(0,0,0);for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i);const k=1+.2*Math.sin(v.x*7+v.y*5)*Math.cos(v.z*6-v.x*3);q.setXYZ(i,v.x*k,v.y*k,v.z*.3*k)}g.computeVertexNormals();return g}
+function crush(f,p,d){const b=window.__B3&&window.__B3(),R=b&&b.R[f.tw];if(!R||R.dead3)return;const mm=f.e.crush||f.e.melt||0,h=surface(R,p,d.clone().normalize()),q=h?h.point:p;
+ if(window.FEEL3&&FEEL3.shards){FEEL3.shards(q,d.clone().multiplyScalar(-.6).add(V(0,.7,0)),mm?16:10);FEEL3.shards(q,V(-d.z,.5,d.x),6)}
+ for(let i=0;i<26;i++){const a=i/26*6.28,u=V(-d.z*Math.cos(a),Math.sin(a),d.x*Math.cos(a));line(q.clone().addScaledVector(u,.25),u.multiplyScalar(rnd(5,13)).addScaledVector(d,-rnd(1,4)),{life:rnd(.2,.5),w:.05,len:.09,g:12,col:i%3?OR:WH})}   // 판이 우그러지며 가장자리로 터져 나오는 불꽃
+ if(h){DG=DG||dentGeo();const o=h.object.parent&&h.object,m=new T.Mesh(DG,new T.MeshToonMaterial({color:0x23262c,emissive:0xff6a1a,emissiveIntensity:1.6}));if(!o)return;const s=.34*(R.hk||1)*(mm?1.15:1),n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):d.clone().negate();if(n.dot(d)>0)n.negate();
+  m.position.copy(q);m.quaternion.setFromUnitVectors(V(0,0,1),n);m.rotateZ(rnd(0,6));m.scale.setScalar(s);m.layers.set(window.FEEL3&&FEEL3.L3||5);m.userData.outline=1;b.scene.add(m);R.mirror.updateMatrixWorld(true);let k=o;while(k.parent&&k.parent!==R.mirror&&!(k.children.length>1))k=k.parent;k.attach(m);dents.push({m,R,t:0});const own=dents.filter(x=>x.R===R);if(own.length>5)rub(own[0])}}
+function rub(x){x.m.removeFromParent();x.m.material.dispose();const i=dents.indexOf(x);if(i>=0)dents.splice(i,1)}
+function dentTick(b,dt){for(const x of dents.slice()){if(x.R!==b.R.A&&x.R!==b.R.B){rub(x);continue}if(x.t<1.6){x.t+=dt;x.m.material.emissiveIntensity=Math.max(0,1.6*(1-x.t/1.6))}}}
 /* 플라즈마: 닿아 있는 동안 청록 불꽃과 녹아 흘러내리는 쇳물 */
 function burn(b,g,tg,dt){const e=g.mace.parts.elbow,p=V(1.25,1.27,0).applyMatrix4(e.matrixWorld),q=tg.mirror.position;if(Math.hypot(p.x-q.x,p.z-q.z)>1.9*(tg.hk||1))return;   // 이미 떨어졌으면 허공을 지지지 않음
  g.bn=(g.bn||0)+dt*110;for(;g.bn>=1;g.bn--){
