@@ -28,7 +28,7 @@
   const COL = [[.52, .50, .47], [.42, .41, .40], [.46, .24, .18], [.36, .19, .15], [.30, .32, .36]];   // 콘크리트·벽돌·철판(밤 톤으로 미리 어둡게)
   const Q = () => (window.__b3 && window.__b3.Q) || '높음', kq = () => CFG.k[Q()] || .75;
   const line = (p, v, o) => window.MOVE3 && MOVE3.line(p, v, o), puff = (...a) => window.FEEL3 && FEEL3.puff && FEEL3.puff(...a);
-  const boom = (p, r) => window.BLAST3 && BLAST3.boom(p, r, { wide: 1 }), snd = (k, o) => window.SND && SND.play(k, o);
+  const boom = (p, r, solo) => window.BLAST3 && BLAST3.boom(p, r, { wide: 1, solo }), snd = (k, o) => window.SND && SND.play(k, o);
   let W = null; const m4 = new T.Matrix4(), q4 = new T.Quaternion(), eu = new T.Euler(), v1 = V(0, 0, 0), v2 = V(0, 0, 0), cl = new T.Color();
 
   function init(b) {
@@ -103,10 +103,10 @@
 
   function air(p, back) {
     const b = ready(); if (!b) return false; const A = CFG.air, k = Q() === '낮음' ? .72 : 1;
-    boom(p, A.r * k); if (window.BLAST3) BLAST3.glow(p, FIRE, 1.4, 4.5 * k, .45);
+    boom(p, A.r * k, 1); if (window.BLAST3) BLAST3.glow(p, FIRE, 1.4, 4.5 * k, .45);
     burning(p, A.debris, 6.5);
     for (let i = Math.round(60 * kq()); i-- > 0;) { const a = rnd(0, 6.283), h = rnd(-.7, 1), sp = rnd(6, 17); line(p.clone(), V(Math.cos(a) * sp, h * sp * .8, Math.sin(a) * sp), { life: rnd(.3, .9), w: i % 4 ? .05 : .11, len: i % 4 ? .09 : .03, g: 13, col: i % 2 ? GOLD : FIRE }); }
-    for (const d of [.1, .2]) later(d, () => { const q = p.clone().add(V(S() * 1.6, S() * 1.2, S() * 1.2)).addScaledVector(back, rnd(.3, 1.1)); boom(q, 1.05 * k); snd('explode.small', { vol: .8 }); });   // 탄두와 추진제가 이어 터짐
+    for (const d of [.1, .2]) later(d, () => { const q = p.clone().add(V(S() * 1.6, S() * 1.2, S() * 1.2)).addScaledVector(back, rnd(.3, 1.1)); boom(q, 1.05 * k, 1); snd('explode.small', { vol: .8 }); });   // 탄두와 추진제가 이어 터짐
     b.stop = Math.max(b.stop || 0, A.stop); window.FEEL3 && FEEL3.kick && FEEL3.kick(...A.shake); snd('explode.small', { vol: 1 }); return true;
   }
   function drum(p) { const b = ready(); if (!b) return; const g = V(p.x, .5, p.z); boom(g, 1.25); slabs(g, V(0, 0, 0), 7, .09, 5, .3); burning(g, 4, 5); fire(V(p.x, .1, p.z), 1, 6); b.shake = Math.max(b.shake || 0, .2); }

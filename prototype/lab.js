@@ -24,7 +24,7 @@ const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
   ['바디시', LB, SB, HA, BR, SM],
   ['도검', LB, SB, HA, '도검', SM],
   ['도끼', LB, SB, HA, '도끼', SM],
-  ['플라즈마', LB, SB, HA, '플라즈마 절단기', SM],
+  ['철퇴(장갑 파괴)+방패', LB, SB, HA, '공성 철퇴(장갑 파괴)', SH],
 ];
 
 /* ── 켜고 끄기·조절 막대 목록. 새 시스템은 LAB.addToggle / LAB.addSlider 한 줄로 더함(docs/LAB.md) ──
@@ -43,6 +43,8 @@ addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e)
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
 addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3탄은 꺼짐)', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
+addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
+addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
@@ -58,7 +60,7 @@ addToggle({ id: 'shieldLegs', label: '골라 쏜 하체 탄은 방패 밑으로'
   addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }
 /* 화면만 바뀜(boom-fx.js). 게임에는 윤호가 확인할 때까지 꺼져 있음 */
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
-addToggle({ id: 'boom', label: '화끈한 폭발·건물 파괴(새 연출)', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
+addToggle({ id: 'boom', label: '화끈한 폭발·무너지는 건물·미사일 탄막(새 연출)', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
 /* 스텔스 몸(알바트로스): 숨은 동안 상대에게 보이는 거리 × stealth. 0이면 꺼짐(docs/TRIAL-v0.md 44장). 센서로 서로 찾는 판에서만 뜻이 있음 */
 const SBODY = e => C(e).stealth && C(e).bodyType.core;
 let stealthK = .55;
@@ -151,6 +153,8 @@ body.land #labTag{top:66px}body.land #labBar button{height:50px;margin:0}body.la
 export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
+  // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1;
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def();
