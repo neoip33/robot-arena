@@ -23,3 +23,7 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 - 화면 파일에서 직접 더해도 됨: `window.LAB && LAB.addToggle({...})`
 
 게임 쪽에 둔 손잡이는 `assembly-3d.html`의 `LASTPRE.seed · simOpt · onStart · onStep · timeScale`과 `RA.restart3`. 검사는 `node tools/check/smoke.js '전투 시험장'`.
+
+## 앵커 록 보기
+
+"캐터필러+모아이 무기 6"이나 "캐터필러 화력"을 고르면 상대와 10m 넘게 떨어지고 가림이 없을 때 자리를 잡음. 왼쪽 위 글자가 상태, 왼쪽 둥근 단추가 사격 통제(바깥 고리가 단추에 겹치는 순간 누름). "사격 통제 직접 누르기"를 끄면 게임처럼 확률로 판정.
