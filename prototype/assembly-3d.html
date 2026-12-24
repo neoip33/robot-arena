@@ -2005,7 +2005,7 @@ function ram3(f){if(f.done)return;f.done=1;const p=f.mace.mace.getWorldPosition(
  f.to.lerp(p,.6);const q=f.to;burst3(q.x,q.y,q.z,54,'spark');burst3(q.x,q.y,q.z,22,'debris');light3(q,0xffd9a0,45,.16);sh.recoil=Math.max(sh.recoil||0,.34);stop3(.09);B3.shake=Math.max(B3.shake,.55);
  for(let i=0;i<14;i++){const a=i/14*6.283;part3(P3S,{x:q.x+Math.cos(a)*.3,y:.14,z:q.z+Math.sin(a)*.3,vx:Math.cos(a)*3.4+dx/l*1.5,vy:.35,vz:Math.sin(a)*2.6+dz/l*1.5,g:0,t:0,life:.55+Math.random()*.25,size:.42,grow:1.5,col:[[.6,.58,.54],[.36,.36,.37]],a:.5})}
  for(let i=0;i<8;i++)part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2-dx/l*3,vy:1+Math.random()*2,vz:(Math.random()-.5)*2-dz/l*3,g:0,t:0,life:.22,size:.4,grow:1.4,col:COLS.white,a:.5});   // 옆으로 뿜는 압력 김
- const pn=pan3(f.e.who);SND.play('asm.stomp',{pan:pn,rate:.8});SND.play('push',{pan:pn,delay:.04});arrive3(f)}
+ const pn=pan3(f.e.who);if(!melee3(f.e)){SND.play('asm.stomp',{pan:pn,rate:.8});SND.play('push',{pan:pn,delay:.04})}arrive3(f)}
 // 밀려나는 동안: 발밑을 긁는 먼지와 불꽃
 function slide3(R,b,dt){R.slideT-=dt;if(b.dead||!b.shove||b.shove.t<0||Math.hypot(b.vx||0,b.vy||0)<1)return;const p=R.mirror.position,k=Math.min(1,Math.hypot(b.vx,b.vy)/10);R.bd.g.rotation.x-=.42*k;R.bd.g.position.y-=.16*k;   // 상체가 뒤로 꺾인 채 밀림
  if(Math.random()<dt*46*k)part3(P3S,{x:p.x+(Math.random()-.5)*1.3,y:.12,z:p.z+(Math.random()-.5)*.8,vx:(Math.random()-.5)*.8,vy:.5+Math.random()*.5,vz:(Math.random()-.5)*.8,g:0,t:0,life:.7+Math.random()*.4,size:.4,grow:1.5,col:[[.6,.58,.54],[.36,.36,.37]],a:.45});
@@ -2045,10 +2045,14 @@ function float3(w,txt,col,big,pos){const R=B3.R[w];
  if(big&&!pos){const o=B3.FL.find(f=>f.w===w&&!f.pos&&f.big&&f.t<.3&&f.txt.split(' · ').length<2&&(f.txt+txt).length<16);   // 둘까지만, 길면 새 줄(화면 밖 잘림 방지)
  if(o){if(!o.txt.includes(txt)){o.txt=o.txt+' · '+txt;o.col=col==='#ff5a4a'?col:o.col;o.t=0}return}}
  B3.FL.push({p,txt,col,big,t:0,w,pos:!!pos})}
+/* 근접 무기 이름 → 소리(sound-map의 swing.*·hit.melee.*, 파일은 tools/sound/build_kit8.py) */
+const MEL3={도검:'sword',도끼:'axe','공성 철퇴':'mace','플라즈마 절단기':'plasma','유압 브레이커':'spear',랜스:'lance',할버드:'halberd',바디시:'bardiche'};
+const melee3=e=>window.S2&&e.kind==='근접'&&MEL3[(B3.R[e.who].spec.equip[Math.max(0,SIM.GUN_PARTS.indexOf(e.gun||'weapon'))]||{}).key];
 function hitSnd3(f,big){const e=f.e,pn=pan3(f.tw),r=e.res;
  if(r==='miss'||r==='dodge'){if(big)SND.play('hit.miss',{pan:pn});else if(r==='dodge')SND.play('hit.dodge',{pan:pn});return}
  if(f.thru)SND.play('hit.cover',{pan:pn});
  if(r==='cover'){const ct=coverType3(e.cover);if(!(ct&&SND.play('hit.cover.'+ct,{pan:pn})))SND.play('hit.cover',{pan:pn});if(big)SND.play('explode.small',{pan:pn});return}
+ const ml=melee3(e);if(ml&&/^(pen|bounce|block|shield)$/.test(r)){SND.play('hit.melee.'+ml+(e.halberd==='thrust'?'.thrust':''),{pan:pn,vol:r==='pen'?1:.65});if(r==='bounce')SND.play('hit.bounce.근접',{pan:pn,vol:.7});else if(r!=='pen')SND.play('hit.block',{pan:pn});if(e.push>1&&ml!=='lance')SND.play('push',{pan:pn,vol:.6,delay:.05});return}   // 무기마다 다른 소리. 튕기면 챙, 방패가 막으면 텅을 겹침
  if((r==='pen'||r==='bounce')&&e.kind==='근접'){SND.play('hit.'+r+'.근접',{pan:pn});return}
  // 2탄: 포·기관포는 묵직한 쇳소리, 화학은 탄종마다 다른 소리(파일은 tools/sound/build_kit7.py). 화학이 잇달아 맞으면 둘째부터 작게
  if(window.S2&&r==='chem'){const k='hit.chem.'+(e.ammo||{전기:'emp',화염:'fire',점착:'slow'}[e.elem]||'acid'),n=B3.now||0,L=B3.chemT||(B3.chemT={}),again=n-(L[k+f.tw]??-9)<.7;L[k+f.tw]=n;SND.play(k,{pan:pn,vol:again?.55:1});return}
@@ -2074,7 +2078,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    else if(e.res==='miss'){to=partPoint(tg,0).add(new T.Vector3(0,(Math.random()-.3)*1.6,(Math.random()-.5)*1.4))}
    else if(e.res==='dodge'){to=partPoint(tg,0).add(new T.Vector3(0,.4,Math.random()<.5?-.9:.9))}
    else{to=partPoint(tg,hitQ3(e));if(e.res==='block'&&tg.arms)for(const A of tg.arms)if(A)A.blockT=.55}   // 막는 순간 방패 든 팔을 앞으로 밀어 냄
-   sh.recoil=e.kind==='대구경'?.35:e.kind==='근접'?0:.06;sh.spin=.25;muzzleFx(sh,e,mz);{const pn=pan3(e.who),q=window.FEEL3&&FEEL3.quietShot(sh,e);if(!q)SND.play(wk==='어둑시니 궤도포'?'shot.궤도포':'shot.'+e.kind,{pan:pn});if(e.kind==='소구경'&&!q&&(sh.nCas=(sh.nCas||0)+1)%3===0)SND.play('casing.소구경',{pan:pn,delay:.25});if(e.kind==='대구경')SND.play('casing.대구경',{pan:pn,delay:.4})}
+   sh.recoil=e.kind==='대구경'?.35:e.kind==='근접'?0:.06;sh.spin=.25;muzzleFx(sh,e,mz);{const pn=pan3(e.who),q=window.FEEL3&&FEEL3.quietShot(sh,e);if(!q){const ml=melee3(e);SND.play(ml?'swing.'+ml:wk==='어둑시니 궤도포'?'shot.궤도포':'shot.'+e.kind,{pan:pn})};if(e.kind==='소구경'&&!q&&(sh.nCas=(sh.nCas||0)+1)%3===0)SND.play('casing.소구경',{pan:pn,delay:.25});if(e.kind==='대구경')SND.play('casing.대구경',{pan:pn,delay:.4})}
    let far3=null;const mi=e.res==='miss'||e.res==='dodge';if(mi&&e.blast){const[bx3,bz3]=w3(e.blast.x,e.blast.y);to=far3=new T.Vector3(bx3,.15+(e.blast.z||0)*SC3,bz3)}   // 폭발탄은 빗나가면 계산이 정한 자리 바닥에서 터짐(탄과 폭발이 같은 곳)
    else if(mi&&window.CITY3&&(far3=CITY3.miss(e,from,to)))to=far3;   // 빗나간 탄이 뒤쪽 건물에 맞음
    if(e.storm&&e.res==='miss'&&!far3&&e.x!=null){const[sx,sz]=w3(e.x,e.y);to=far3=new T.Vector3(sx,.15,sz)}   // 화망의 빗나간 발은 계산이 정한 바닥 자리에

@@ -412,6 +412,28 @@ EV.update({
   'support.call':      v(['support_call'], .8, 0, 1, note='지원 사격 알림이 뜰 때: 무전, 먼 포성'),
   'support.in':        v(['missile_incoming'], .6, .04, 1, note='지원 포탄이 떨어지기 1초 전부터'),
 })
+# ---- 8단계: 근접 8종 휘두름·맞음, 격납고 잠금 (build_kit8.py, 2026-12-24) ----
+EV.update({
+  'swing.sword': v(['swing_sword'], 0.55, .05, 2, note='도검 휘두름'),
+  'swing.axe': v(['swing_axe'], 0.7, .05, 2, note='도끼 휘두름'),
+  'swing.mace': v(['swing_mace'], 0.8, .05, 2, note='공성 철퇴 휘두름'),
+  'swing.plasma': v(['swing_plasma'], 0.5, .05, 2, note='플라즈마 절단기 휘두름'),
+  'swing.spear': v(['swing_spear'], 0.7, .05, 2, note='유압 창 휘두름'),
+  'swing.lance': v(['swing_lance'], 0.9, .05, 2, note='랜스 휘두름'),
+  'swing.halberd': v(['swing_halberd'], 0.75, .05, 2, note='할버드 휘두름'),
+  'swing.bardiche': v(['swing_bardiche'], 0.75, .05, 2, note='바디시 휘두름'),
+  'hit.melee.sword': v(['melee_sword_1','melee_sword_2'], 1.25, .04, 2, note='도검 맞음'),
+  'hit.melee.axe': v(['melee_axe_1','melee_axe_2'], 0.9, .04, 2, note='도끼 맞음'),
+  'hit.melee.mace': v(['melee_mace_1','melee_mace_2'], 1.0, .04, 2, note='공성 철퇴 맞음'),
+  'hit.melee.plasma': v(['melee_plasma'], 1.3, .04, 2, note='플라즈마 절단기 맞음'),
+  'hit.melee.spear': v(['melee_spear_1','melee_spear_2'], 0.9, .04, 2, note='유압 창 맞음'),
+  'hit.melee.lance': v(['melee_lance_1','melee_lance_2'], 1.0, .04, 2, note='랜스 맞음'),
+  'hit.melee.halberd':        v(['melee_halberd_chop'], .95, .05, 2, note='할버드 내려치기'),
+  'hit.melee.halberd.thrust': v(['melee_halberd_thrust'], .95, .05, 2, note='할버드 찌르기'),
+  'hit.melee.bardiche': v(['melee_bardiche_1','melee_bardiche_2'], 1.35, .04, 2, note='바디시 맞음'),
+  'asm.lockTwo': v(['asm_lock_two'], 1.0, 0, 1, note='양손 무기가 두 칸을 잠금'),
+  'asm.pair':    v(['asm_pair'], .9, 0, 1, note='방패와 한손 창이 한 벌로 맞물림'),
+})
 # 같은 키 안에서 번갈아 나는 파일끼리 크기를 맞추는 배율(ffmpeg ebur128 순간 최대 음량으로 잰 값의 가운데에 맞춤, 최대 ±8dB). 2026-12-22 소리 점검
 TRIM = {
   'hit.cover': {'debris_3': .82, 'debris_4': .94, 'debris_1': 2.5, 'debris_2': 1.06},

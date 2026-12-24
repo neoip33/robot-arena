@@ -5377,6 +5377,745 @@
    "loop": false,
    "ogg": "sfx/ogg/boss_cannon_2.ogg",
    "mp3": "sfx/mp3/boss_cannon_2.mp3"
+  },
+  {
+   "name": "swing_sword",
+   "cat": "근접",
+   "ko": "도검 휘두름: 짧고 높은 쉭",
+   "dur": 0.25,
+   "sources": [
+    [
+     "swishes-sound-pack",
+     "swish-3"
+    ],
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_sword.ogg",
+   "mp3": "sfx/mp3/swing_sword.mp3"
+  },
+  {
+   "name": "swing_axe",
+   "cat": "근접",
+   "ko": "도끼 휘두름: 묵직한 휙",
+   "dur": 0.43,
+   "sources": [
+    [
+     "swishes-sound-pack",
+     "swish-7"
+    ],
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_axe.ogg",
+   "mp3": "sfx/mp3/swing_axe.mp3"
+  },
+  {
+   "name": "swing_mace",
+   "cat": "근접",
+   "ko": "철퇴 휘두름: 낮게 훙",
+   "dur": 0.69,
+   "sources": [
+    [
+     "swishes-sound-pack",
+     "swish-7"
+    ],
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_mace.ogg",
+   "mp3": "sfx/mp3/swing_mace.mp3"
+  },
+  {
+   "name": "swing_plasma",
+   "cat": "근접",
+   "ko": "플라즈마 켜짐: 위잉 하고 지지직",
+   "dur": 0.6,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_plasma.ogg",
+   "mp3": "sfx/mp3/swing_plasma.mp3"
+  },
+  {
+   "name": "swing_spear",
+   "cat": "근접",
+   "ko": "유압 창 뻗음: 밸브 열리고 피스톤이 밀어냄",
+   "dur": 0.34,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_spear.ogg",
+   "mp3": "sfx/mp3/swing_spear.mp3"
+  },
+  {
+   "name": "swing_lance",
+   "cat": "근접",
+   "ko": "랜스 돌진: 추진기와 밀려오는 바람",
+   "dur": 1.0,
+   "sources": [
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-5"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_lance.ogg",
+   "mp3": "sfx/mp3/swing_lance.mp3"
+  },
+  {
+   "name": "swing_halberd",
+   "cat": "근접",
+   "ko": "할버드 휘두름: 긴 자루의 후웅",
+   "dur": 0.7,
+   "sources": [
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-5"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_halberd.ogg",
+   "mp3": "sfx/mp3/swing_halberd.mp3"
+  },
+  {
+   "name": "swing_bardiche",
+   "cat": "근접",
+   "ko": "바디시 옆으로 베기: 넓게 지나가는 슈우웅",
+   "dur": 0.73,
+   "sources": [
+    [
+     "air-whoosh",
+     "whoosh2_0"
+    ],
+    [
+     "swishes-sound-pack",
+     "swish-5"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/swing_bardiche.ogg",
+   "mp3": "sfx/mp3/swing_bardiche.mp3"
+  },
+  {
+   "name": "melee_sword_1",
+   "cat": "맞음",
+   "ko": "도검: 날카롭게 베고 챙 울림 1",
+   "dur": 0.58,
+   "sources": [
+    [
+     "20-sword-sound-effects-attacks-and-clashes",
+     "sword_clash.2"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_sword_1.ogg",
+   "mp3": "sfx/mp3/melee_sword_1.mp3"
+  },
+  {
+   "name": "melee_axe_1",
+   "cat": "맞음",
+   "ko": "도끼: 콱 찍혀 쪼개짐 1",
+   "dur": 0.73,
+   "sources": [
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_axe_1.ogg",
+   "mp3": "sfx/mp3/melee_axe_1.mp3"
+  },
+  {
+   "name": "melee_mace_1",
+   "cat": "맞음",
+   "ko": "철퇴: 낮게 쿵 하고 우그러짐 1",
+   "dur": 0.88,
+   "sources": [
+    [
+     "hit-sounds",
+     "Hard Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "freesound:102130",
+     "Hard_Subby_Kick.mp3 — NoirPantalon"
+    ],
+    [
+     "freesound:530486",
+     "Metal Impact — Rickplayer"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_mace_1.ogg",
+   "mp3": "sfx/mp3/melee_mace_1.mp3"
+  },
+  {
+   "name": "melee_sword_2",
+   "cat": "맞음",
+   "ko": "도검: 날카롭게 베고 챙 울림 2",
+   "dur": 0.58,
+   "sources": [
+    [
+     "20-sword-sound-effects-attacks-and-clashes",
+     "sword_clash.2"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_sword_2.ogg",
+   "mp3": "sfx/mp3/melee_sword_2.mp3"
+  },
+  {
+   "name": "melee_axe_2",
+   "cat": "맞음",
+   "ko": "도끼: 콱 찍혀 쪼개짐 2",
+   "dur": 0.66,
+   "sources": [
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_axe_2.ogg",
+   "mp3": "sfx/mp3/melee_axe_2.mp3"
+  },
+  {
+   "name": "melee_mace_2",
+   "cat": "맞음",
+   "ko": "철퇴: 낮게 쿵 하고 우그러짐 2",
+   "dur": 0.88,
+   "sources": [
+    [
+     "hit-sounds",
+     "Hard Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "freesound:102130",
+     "Hard_Subby_Kick.mp3 — NoirPantalon"
+    ],
+    [
+     "freesound:530486",
+     "Metal Impact — Rickplayer"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_mace_2.ogg",
+   "mp3": "sfx/mp3/melee_mace_2.mp3"
+  },
+  {
+   "name": "melee_plasma",
+   "cat": "맞음",
+   "ko": "플라즈마: 치이익 녹아내림",
+   "dur": 1.3,
+   "sources": [
+    [
+     "40-cc0-water-splash-slime-sfx",
+     "slime_10"
+    ],
+    [
+     "steam-release-sounds",
+     "steam hisses #1"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_plasma.ogg",
+   "mp3": "sfx/mp3/melee_plasma.mp3"
+  },
+  {
+   "name": "melee_spear_1",
+   "cat": "맞음",
+   "ko": "유압 창: 텅 뚫고 압력이 빠짐 1",
+   "dur": 0.7,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_spear_1.ogg",
+   "mp3": "sfx/mp3/melee_spear_1.mp3"
+  },
+  {
+   "name": "melee_lance_1",
+   "cat": "맞음",
+   "ko": "랜스: 온몸으로 들이받는 큰 충돌 1",
+   "dur": 1.2,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_hit_1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "lowFrequency_explosion_001"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_lance_1.ogg",
+   "mp3": "sfx/mp3/melee_lance_1.mp3"
+  },
+  {
+   "name": "melee_bardiche_1",
+   "cat": "맞음",
+   "ko": "바디시: 길게 가르고 지나감 1",
+   "dur": 0.99,
+   "sources": [
+    [
+     "20-sword-sound-effects-attacks-and-clashes",
+     "sword_clash.4"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_bardiche_1.ogg",
+   "mp3": "sfx/mp3/melee_bardiche_1.mp3"
+  },
+  {
+   "name": "melee_spear_2",
+   "cat": "맞음",
+   "ko": "유압 창: 텅 뚫고 압력이 빠짐 2",
+   "dur": 0.7,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_spear_2.ogg",
+   "mp3": "sfx/mp3/melee_spear_2.mp3"
+  },
+  {
+   "name": "melee_lance_2",
+   "cat": "맞음",
+   "ko": "랜스: 온몸으로 들이받는 큰 충돌 2",
+   "dur": 1.2,
+   "sources": [
+    [
+     "battle-at-sea",
+     "cannon_hit_1"
+    ],
+    [
+     "Kenney Sci-fi Sounds",
+     "lowFrequency_explosion_001"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_lance_2.ogg",
+   "mp3": "sfx/mp3/melee_lance_2.mp3"
+  },
+  {
+   "name": "melee_bardiche_2",
+   "cat": "맞음",
+   "ko": "바디시: 길게 가르고 지나감 2",
+   "dur": 0.98,
+   "sources": [
+    [
+     "20-sword-sound-effects-attacks-and-clashes",
+     "sword_clash.4"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_bardiche_2.ogg",
+   "mp3": "sfx/mp3/melee_bardiche_2.mp3"
+  },
+  {
+   "name": "melee_halberd_chop",
+   "cat": "맞음",
+   "ko": "할버드 내려치기: 콰직",
+   "dur": 0.93,
+   "sources": [
+    [
+     "hit-sounds",
+     "Harder Metal Hits"
+    ],
+    [
+     "moving-boulder",
+     "boulder_drop"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_halberd_chop.ogg",
+   "mp3": "sfx/mp3/melee_halberd_chop.mp3"
+  },
+  {
+   "name": "melee_halberd_thrust",
+   "cat": "맞음",
+   "ko": "할버드 찌르기: 푹 꿰뚫음",
+   "dur": 0.68,
+   "sources": [
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/melee_halberd_thrust.ogg",
+   "mp3": "sfx/mp3/melee_halberd_thrust.mp3"
+  },
+  {
+   "name": "asm_lock_two",
+   "cat": "조립",
+   "ko": "양손 무기: 잠금쇠 둘이 차례로 철컥, 쿵",
+   "dur": 1.06,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "freesound:123253",
+     "MechanicalClamp.wav — Skullsmasha"
+    ],
+    [
+     "kit:hitstop_thump",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_lock_two.ogg",
+   "mp3": "sfx/mp3/asm_lock_two.mp3"
+  },
+  {
+   "name": "asm_pair",
+   "cat": "조립",
+   "ko": "방패와 창: 레일이 맞물려 드르륵 철컥",
+   "dur": 0.71,
+   "sources": [
+    [
+     "freesound:386209",
+     "Ratchet drill - Unbranded - Tighten fast and short — ldezem"
+    ],
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "Marker #22"
+    ],
+    [
+     "metal-impact-sounds",
+     "thud2"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit8.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/asm_pair.ogg",
+   "mp3": "sfx/mp3/asm_pair.mp3"
   }
  ],
  "music": [
