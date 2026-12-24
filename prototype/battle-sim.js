@@ -735,7 +735,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (SEN) { const see = canSee(S, a, b);
     if (a.spot === false) { a.seeT = see ? (a.seeT || 0) + dt : 0; if (a.seeT >= a.spotT) spotNow(S, a, b, aw, 'sensor'); }
     else if (see) { a.lostT = 0; a.last = { x: b.x, y: b.y }; }
-    else if ((a.lostT = (a.lostT || 0) + dt) > C.sensor.lose && !(S.time - (a.hitAt ?? -9) < C.sensor.lose) && !(a.aim && a.aim.T.length) && !(S.aimNext && a === S.A)) {   // 약점 원이 떠 있거나 맛보기 원을 부르는 동안은 조준 중이라 안 놓침 a.spot = false; a.seeT = 0; a.lostT = 0; a.last = { x: b.x, y: b.y }; a.cruise = false; S.events.push({ t: S.time, type: 'lost', who: aw, foe: bw, x: +b.x.toFixed(1), y: +b.y.toFixed(1) }); } }
+    else if ((a.lostT = (a.lostT || 0) + dt) > C.sensor.lose && !(S.time - (a.hitAt ?? -9) < C.sensor.lose) && !(a.aim && a.aim.T.length) && !(S.aimNext && a === S.A)) { a.spot = false; a.seeT = 0; a.lostT = 0; a.last = { x: b.x, y: b.y }; a.cruise = false; S.events.push({ t: S.time, type: 'lost', who: aw, foe: bw, x: +b.x.toFixed(1), y: +b.y.toFixed(1) }); } }   // 약점 원이 떠 있거나 맛보기 원을 부르는 동안은 조준 중이라 안 놓침
   else if (a.spot === false && S.time >= a.spotT) spotNow(S, a, b, aw, 'radar');
   if (SEN && a.spot === false) b = ghostOf(S, a, b);   // 못 본 상대: 마지막 본 자리(없으면 가운데 쪽 수색 지점)를 향해 움직임
   if (a.spot !== false) patStep(S, a, b, aw, bw, dt);   // 알아보기 전엔 예비 동작·돌진 없음
