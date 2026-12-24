@@ -378,10 +378,13 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   window.__gasm = { play: () => playAsm(), skip: () => endAsm(), at: t => { if (!ASMG) playAsm(); ASMG.t = t; RA.asmPose3(robot, t); }, get on() { return !!ASMG; } };
   let last = performance.now(), tt = 0;
   let gN = 0, gT = 0, gD = 0;
+  let gCut = 0;   // 느릴 때 낮춘 해상도 배율(다음 장에 되돌아가지 않게 따로 기억)
   (function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; tt += dt;
     if (!document.getElementById('b3d').classList.contains('open') && G.style.display !== 'none' && !(FLOW && FLOW.at) && env) {
-      const w = cv.clientWidth, h = cv.clientHeight, pr = Math.min(devicePixelRatio, 2) * UZ(); if (ren.getPixelRatio() !== pr) ren.setPixelRatio(pr); if (cv.width !== Math.round(w * ren.getPixelRatio()) || cv.height !== Math.round(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+      const w = cv.clientWidth, h = cv.clientHeight, pr = Math.max(1, Math.min(devicePixelRatio, 2) * UZ() - gCut); let sized = false; if (ren.getPixelRatio() !== pr) { ren.setPixelRatio(pr); sized = true; }
+      // three.js는 캔버스 크기를 내림으로 정함. 올림·반올림으로 비교하면 배율이 1.25·1.5인 화면에서 매 장 다시 크기를 잡아 지워지고, 안 그리는 장에 검게 깜빡였음(2026-12-24 윤호)
+      if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); sized = true; }
       if (auto && (!SLICE || document.body.classList.contains('titleOn'))) yaw = SLICE ? .75 + Math.sin(tt * .35) * .22 : yaw + dt * .25;   // 제목 화면: 글자 쪽(왼쪽)을 보며 천천히 흔들림
       const onT = document.body.classList.contains('titleOn'), camY0 = camY, dist0 = dist; if (onT) { camY += fitD * .035; dist = fitD * .93; } kl.intensity = onT ? 2.6 : SLICE ? 3.5 : 2.4; if (SLICE) { rl.color.set(onT ? 0xff9a5a : 0x9fc4ff); rl.intensity = onT ? 3.2 : 2.2; }
       cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, camY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, camY, 0); camY = camY0; dist = dist0;
@@ -393,8 +396,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       tickSparks(dt);
       if (SG) SG.frame(robot, tt, yaw, !!ASMG);
       // 격납고 부담 줄이기: 움직임이 작은 화면이라 초당 30번만 그리고, 그래도 밀리면 해상도를 낮춤
-      gN++; if (now - gT > 2000) { if (gT && SLICE && document.visibilityState === 'visible' && gN / (now - gT) * 1000 < 22 && ren.getPixelRatio() > 1) ren.setPixelRatio(Math.max(1, ren.getPixelRatio() - .5)); gT = now; gN = 0; }
-      if (!SLICE || pts.size || BNC || (FEEL && FEEL.busy) || (FIRE && FIRE.busy) || now - gD > 30) { gD = now; if (!(onT && window.S2)) ren.render(sc, cam); }   // 2탄 제목 화면에서는 이 그림이 안 보이므로(투명) 그리지 않음
+      gN++; if (now - gT > 2000) { if (gT && SLICE && document.visibilityState === 'visible' && gN / (now - gT) * 1000 < 22 && ren.getPixelRatio() > 1) gCut += .5; gT = now; gN = 0; }
+      if (!SLICE || sized || pts.size || BNC || (FEEL && FEEL.busy) || (FIRE && FIRE.busy) || now - gD > 30) { gD = now; if (!(onT && window.S2)) ren.render(sc, cam); }   // 2탄 제목 화면에서는 이 그림이 안 보이므로(투명) 그리지 않음
       placeArmTags();
     }
     requestAnimationFrame(frame);

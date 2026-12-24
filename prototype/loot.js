@@ -191,7 +191,7 @@ export function lootUI(X) {
   const wq = new T.Quaternion(), want = V(), tmp = V();
   function loop(now) {
     if (!G) return; raf = requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (now - G.last) / 1000)); G.last = now; G.tt += dt; const w = vw.clientWidth, h = vw.clientHeight;
-    if (ren.domElement.width !== Math.round(w * ren.getPixelRatio()) || ren.domElement.height !== Math.round(h * ren.getPixelRatio())) ren.setSize(w, h, false);
+    if (ren.domElement.width !== Math.floor(w * ren.getPixelRatio()) || ren.domElement.height !== Math.floor(h * ren.getPixelRatio())) ren.setSize(w, h, false);   // three.js는 내림
     place();
     const R = G.R; R.bd.g.position.y = (R.bd0 ?? (R.bd0 = R.bd.g.position.y)) + Math.sin(G.tt * 1.6) * .015; F.tick(dt, R); R.mirror.updateMatrixWorld(true);
     if (!G.ok) { const k = .5 + .5 * Math.sin(G.tt * 4.5); for (const it of G.items) if (it.wreck) for (const [m] of it.mats) { m.emissive.setHex(it === G.held ? 0x7fe8ff : 0xf2a020); m.emissiveIntensity = it === G.held ? .14 : .03 + k * .26; } }
