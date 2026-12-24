@@ -222,6 +222,13 @@ if (WHAT === 'step') {   // 장갑 세 단계(얇게·기본·두껍게, SIM.arm
     for (const st of ST) { let t = 0; for (const f in FOE) t += play(B[st], mk(FOE[f], 'base'), (sd++) * 7919); r[KO[st] + ' 대 상대5'] = Math.round(100 * t / 5); }
     rows.push(r); }
   console.table(rows); process.exit(0); }
+if (WHAT === 'legs') {   // 하체 셋(같은 바디·관제·무기) × 상대 5종. 지형 쓰는 비율·다리 파손은 훅(/tmp/ml/quad.cjs 같은 것)으로
+  const MC = '공성 철퇴', VP = '바이퍼 화학 분사기', TB = '모아이 바디';
+  const ME = { '4족 포+기관포': [LQ, SB, HL, SC, SM], '이족 포+기관포': [LB, SB, HL, SC, SM], '캐터 포+기관포': [LT, SB, HL, SC, SM] };
+  const FOE = { '이족 기관포+방패': [LB, SB, HA, SM, SH], '이족 철퇴+방패': [LB, SB, HA, MC, SH], '캐터 대구경2': [LT, SB, HA, SC, SC], '4족 화학+기관포': [LQ, SB, HA, VP, SM], '캐터 포탑 포+기관포4': [LT, TB, HA, SC, SM, SM, SM, SM] };
+  const mk = ([lg, bd, hd, ...w]) => buildOf({ legs: lg, body: bd, head: hd, weps: w }), rows = []; let sd = 1;
+  for (const k in ME) { const r = { 조립: k }; let t = 0; for (const f in FOE) { let w = 0; for (let q = 0; q < N; q++) { const sw = q % 2, A = mk(ME[k]), B = mk(FOE[f]), s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE); const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; w += sw ? 1 - wA : wA; } r[f] = Math.round(100 * w / N); t += w / N; } r.평균 = Math.round(100 * t / 5); rows.push(r); }
+  console.table(rows); process.exit(0); }
 if (WHAT === 'armor') {   // 장갑 막대 안: 얇게+무기 가득 vs 두껍게+무기 둘(같은 하체·바디), 이족·4족 포탑형이 몇 mm에서 실리는지
   const TB = '모아이 바디', MIN = 20, MAX = 200, fits = x => SIM.loadOf(buildOf(x)).over <= 0;
   const maxArm = x => { let a = -1; for (let m = MIN; m <= MAX; m += 2) if (fits({ ...x, armor: m })) a = m; return a; };
