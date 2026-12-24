@@ -792,7 +792,9 @@ async function mechaOne(page, errs, tag) {
       const errs = [];
       page.on('pageerror', e => errs.push('오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')));
       page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
-      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u) && !(/\.mp4$/.test(u) && /ABORTED/.test(r.failure()?.errorText || ''))) errs.push('파일 못 받음: ' + u.replace(base, '')); });
+      // 액자(로비·월드맵)를 닫으면 그 안에서 받던 모델이 끊기는데, 이것은 고장이 아님: 끝에 그 액자가 없어졌으면 뺌(남아 있는 화면에서 끊긴 것은 그대로 실패)
+      const cut = [];
+      page.on('requestfailed', r => { const u = r.url(); if (u.startsWith(base) && !ignorable(u) && !(/\.mp4$/.test(u) && /ABORTED/.test(r.failure()?.errorText || ''))) { const m = '파일 못 받음: ' + u.replace(base, ''), f = r.frame(); if (f !== page.mainFrame() && /ABORTED/.test(r.failure()?.errorText || '')) cut.push([f, m]); else errs.push(m); } });
       page.on('request', q => {   // 검사 지도 확인: 이 페이지가 읽는 파일이 바뀌면 이 페이지도 검사 대상이어야 함
         const u = new URL(q.url()); if (u.origin !== base) return;
         const f = decodeURIComponent(u.pathname).slice(1); if (f === 'index.html' || f === 'v1.html') return;
@@ -812,6 +814,7 @@ async function mechaOne(page, errs, tag) {
         await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
         if (P.extra && (P.touch || V.tag === 'pc') && !errs.length) await P.extra(page, errs, V.tag);
       } catch (e) { errs.push('열기 실패: ' + e.message.split('\n')[0]); }
+      for (const [f, m] of cut) if (!f.isDetached()) errs.push(m);
       await ctx.close();
       const ok = !errs.length;
       if (!ok) fail++;

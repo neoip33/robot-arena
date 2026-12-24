@@ -25,7 +25,7 @@ body.slice .g-side{position:absolute;right:16px;top:14px;bottom:14px;width:440px
 body.slice .g-ptabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 4px;flex:1 1 auto;white-space:nowrap;font-size:14px;font-weight:600;color:var(--mu)}body.slice .g-ptabs button.on{color:#e3ecf4}
 .g-ptabs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.g-ptabs small{font:11px 'Orbit',sans-serif}
 #gHint{padding:9px 14px;font-size:12px;color:#8aa0b4;border-bottom:1px solid rgba(44,74,99,.5)}#gHint b{color:#e3ecf4;font-weight:600}
-body.slice .g-equip{min-height:0;padding:7px 14px}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
+body.slice .g-equip{min-height:0;padding:7px 14px;max-height:190px;overflow-y:auto;flex:none}body.slice .g-equip:empty{display:none}body.slice .g-equip .cur{font-size:12px;flex-wrap:wrap;padding:2px 3px 2px 10px}body.slice .g-equip .cur button{min-height:28px;min-width:28px}body.slice #gChip{border:0;padding:0;background:none}body.slice #gChip button{padding:0 8px}
 body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;min-height:0;grid-auto-rows:max-content}#gList.t1 .im{height:58px!important}#gList.t1 .im img{height:56px!important}#gList.t2 .im{height:40px!important}#gList.t2 .im img{height:38px!important}#gList.t2:not(.hd) .ty:not(.on){display:none}#gList.t2 .g-pc .r{line-height:1.3}
 .g-pc{position:relative;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;text-align:left}
 .g-pc:hover{border-color:#5f87a5}.g-pc:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
@@ -70,7 +70,7 @@ body.s2m .g-pc .bd{padding:3px 9px 7px}body.s2m .g-pc h4{font-size:13px;white-sp
 body.s2m #gDet{order:1;padding:7px 0;min-height:36px}body.s2m .g-equip{order:2;padding:6px 12px}body.s2m #gStats2{order:3;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:4px 12px 10px}body.s2m #gStats2 div{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;background:rgba(14,24,36,.92)}body.s2m #gStats2 b{display:block;font:400 16px 'Orbit',sans-serif}body.s2m #gStats2 small{color:#8aa0b4;font-size:11px}}`;
 
 const ICON = { legs: '<path d="M7 3v8l-2 9h5M17 3v8l2 9h-5"/>', body: '<path d="M5 7l7-4 7 4v8l-7 5-7-5z"/>', head: '<rect x="6" y="6" width="12" height="11" rx="2"/><circle cx="12" cy="11" r="2.4"/>', weapon: '<path d="M3 10h13v4H3zM16 11h5M16 13h5M6 14v4"/>' };
-const SLOT_KO = ['오른쪽', '왼쪽', '등 오른쪽', '등 왼쪽'];
+const SLOT_KO = ['오른쪽', '왼쪽', '등 오른쪽', '등 왼쪽', '차체 오른쪽', '차체 왼쪽'];
 const ROLE = { 저격수: '저격형', 돌격대장: '돌격형', 사냥꾼: '추적형', 해체자: '해체형', 유격대: '유격형' };
 const SHORT = { 소구경: '다총열', 대구경: '대구경' };
 
@@ -184,6 +184,8 @@ export function sliceGarage(X) {
     if (p.part !== 'weapon') return; const over = at => { const n = clone(r); put(n, p, at); return load(n).over; };
     if (r.weps.length < 4 && !over()) return; return r.weps.map((w, i) => i).slice(0, 2).find(i => r.weps[i].name !== p.name && !over(i));
   }
+  // 포탑형 바디에 달면 관제 모듈이 관측 장비로 보이므로 카드 그림도 그 모습으로
+  const pic = p => p.part === 'head' && (P3.by[S.team[S.cur].body] || {}).bodyType === 'turret' && (P3.by[p.name] || {}).obsName || p.name;
   function list(ptab) {
     const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; const sx = el.scrollLeft, keepX = selTab === ptab; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon' || ptab === 'head'); el.classList.toggle('hd', ptab === 'head');
     if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const fits = p => { if (ptab === 'weapon' && (r.weps.length > 3 || MU && X.noSwing(r, p.name))) return false; const n = clone(r); put(n, p); return !load(n).over; }, nw = ps.filter(p => !has(p)), o = nw.find(fits) || (ptab === 'weapon' && ps.find(fits)) || nw[0]; sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }   // 처음 골라 두는 카드는 적재량 안에 드는 것부터(진 이유에서 넘어왔을 때 그대로 달아도 느려지지 않게)
@@ -193,7 +195,7 @@ export function sliceGarage(X) {
       const at = r.weps.map((w, i) => w.name === p.name ? koOf(r, i) : '').filter(Boolean), base = p === cur || X.isSh(p.name) ? null : ROWS[ptab](cur);
       let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const o = base && base.find(q => q[0] === k), d = o ? f1(val - o[1]) : 0; return `<div class="r">${k}<b>${typeof val === 'number' ? f1(val) : val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (no) rows = '<div class="why">이 바디는 팔이 없어 휘두를 수 없어요</div>' + rows; else if (s && (!on || ptab === 'weapon')) { const n = clone(r), at1 = bestAt(r, p); put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 == null ? '붙이면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${f1(l.tot)} / ${f1(l.load)}</b></div>`; }
-      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${p.name}" class="${P3.src[p.name] ? '' : 'wait'}" src="${X.thumbOf(p.name)}"></div><div class="bd"><h4>${p.name}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
+      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${p.name}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
       if (MU); else if (s && ptab === 'weapon' && !(on && X.isSh(p.name))) { const b1 = bestAt(r, p), add = () => { if (r.weps.length < 4) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
       else if (s && !on) btn('장착', 'eq', () => equip(p));
