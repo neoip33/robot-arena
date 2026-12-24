@@ -571,7 +571,7 @@ function blast(S, a, b, aw, bw, w, ev, x, y, direct, skip) { const AM = S._aim &
   const RF = onRoof(b) ? b.roof.c : null, bz = RF && !skip && rectGap({ x, y }, RF) < .5 ? b.elev : 0;   // 옥상 위 상대를 노린 탄은 그 옥상에서 터짐
   const B = C.blast, bl = { x: +x.toFixed(2), y: +y.toFixed(2), r: +r.toFixed(2), z: +bz.toFixed(2), covers: [], hit: [] };   // z = 터진 높이(m, 옥상)
   for (const c of S.covers) { if (c.hp <= 0 || c === skip) continue; const ex = Math.max(0, Math.abs(x - c.x) - (c.w || c.r * 2) / 2), ey = Math.max(0, Math.abs(y - c.y) - (c.d || c.r * 2) / 2), dd = Math.hypot(ex, ey);
-    if (dd < r) { c.hp = Math.max(0, c.hp - w.dmg * B.cover * (c === RF ? C.roof.bld : 1) * (1 - dd / r)); bl.covers.push(c.id); if (c.hp <= 0) { coverDust(S, c); S.events.push({ t: S.time, type: 'coverBroken', id: c.id }); } } }
+    if (dd < r) { c.hp = Math.max(0, c.hp - w.dmg * B.cover * (w.coverMul || 1) * (c === RF ? C.roof.bld : 1) * (1 - dd / r)); bl.covers.push(c.id); if (c.hp <= 0) { coverDust(S, c); S.events.push({ t: S.time, type: 'coverBroken', id: c.id }); } } }
   if (r >= 4) addDust(S, x, y, r * C.sensor.dust.blast[0], C.sensor.dust.blast[1]);   // 큰 폭발은 먼지·연기
   if (!direct && !b.dead) { const dd = Math.max(0, Math.hypot(b.x - x, b.y - y, (b.elev || 0) - bz) - (b.rad || C.botR));
     if (dd < r) { const dm = w.dmg * B.k * (1 - dd / r); damagePart(S, b, b.hp.legs > 0 ? 'legs' : 'body', dm, bw, 1); a.st.dealt += dm; bl.hit.push(bw); bl.dmg = Math.round(dm); } }

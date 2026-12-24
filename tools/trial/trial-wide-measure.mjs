@@ -28,6 +28,7 @@ for (const p of std) if (p.part === 'weapon' && p.family !== '방패') { const s
   if (fam === '근접') { w.hands = st.손 === '양손' ? 2 : 1; w.mag = 0; w.reload = 0; w.pen = [st.관통_mm, st.관통_mm]; if (st.미는힘) w.ram = st.미는힘; if (st.둔기) w.shieldMul = st.둔기.방패피해; Object.assign(w, { thrust: st.찌르기, partMul: st.부위파괴, melt: st.용해_mm, meltMax: st.용해최대_mm, lance: st.돌진배율, halberd: st.할버드, sweep: st.횡베기 }); }   // 근접 8종 특수 효과(TRIAL-v0 44장)   // garage.js와 같음
   else if (fam === '화학') { w.pen = null; w.elem = st.속성; w.headGauge = st.머리게이지배율 || 2; if (st.탄속) w.speed = st.탄속; if (st.누적) { w.stack = st.누적; w.stackMax = st.누적최대; } }
   else w.pen = [st.관통_mm, Math.round(st.관통_mm * (st.먼거리_관통배율 || 1))];
+  if (st.엄폐물피해_배율) w.coverMul = st.엄폐물피해_배율;
   if (fam === '미사일') { w.mag = st.일제사격_발; w.rof = 1 / st.일제사격_간격; w.reload = st.재장전초; Object.assign(w, { range: st.사거리, speed: st.탄속, pref: st.선호거리 }); }
   C.weapons[p.name] = w; }
 const CHIP_DEF = { 해체자: '무기', 사냥꾼: '하체', 저격수: '카이팅', 유격대: '카이팅', 돌격대장: '돌격' }, CFG_SPD = { 이족: 18, '4족': 14, 캐터필러: 10 }, CFG_STR = { 이족: 1, '4족': .8, 캐터필러: .55 };
@@ -247,6 +248,18 @@ if (WHAT === 'chem') {   // 분사기를 하체 셋에: 상대 유형별 승률.
   const F = process.env.ONLYF ? Object.fromEntries(Object.entries(FOE).filter(([k]) => k.startsWith(process.env.ONLYF))) : FOE, rows = []; let sd = 1;
   for (const k in ME) { const [lg, ...w] = ME[k], A = buildOf({ legs: lg, body: SB, head: HA, weps: w }), r = { 조립: k }; for (const f in F) { const [fl, fh, ...fw] = F[f], B = buildOf({ legs: fl, body: SB, head: fh, weps: fw }); let v = 0; for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE); const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; v += sw ? 1 - wA : wA; } r[f] = Math.round(100 * v / N); } rows.push(r); }
   console.table(rows); process.exit(0); }
+if (WHAT === 'missile') {   // 미사일 탄막: 미사일 조립 × 상대(4족 옥상·스텔스·방패 등) 승률, 1대1당 무너진 건물·남은 엄폐물. MSTAT로 미사일 숫자 바꿈
+  const SR2 = '4연장 미사일', AB = '알바트로스 바디', MC = '공성 철퇴';
+  const ME = { '캐터 미사일2': [LT, SB, HA, SR2, SR2], '이족 미사일+기관포': [LB, SB, HA, SR2, SM] };
+  const FOE = { '4족 정찰 포+기관포': [LQ, SB, HL, SC, SM], '스텔스 저격(이족)': [LB, AB, HA, SC, SM], '이족 철퇴+방패': [LB, SB, HA, MC, SH], '캐터 대구경2': [LT, SB, HA, SC, SC], '이족 기관포+방패': [LB, SB, HA, SM, SH] };
+  const rows = []; let sd = 1, br = 0, n = 0, cov = 0, legB = 0, quads = 0, aps = 0, mshots = 0;
+  for (const k in ME) { const [lg, bd, hd, ...w] = ME[k], A = buildOf({ legs: lg, body: bd, head: hd, weps: w }), r = { 조립: k }; let t = 0;
+    for (const f in FOE) { const [fl, fb, fh, ...fw] = FOE[f], B = buildOf({ legs: fl, body: fb, head: fh, weps: fw }); let v = 0;
+      for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE), me = sw ? 'B' : 'A', fo = sw ? 'A' : 'B'; const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; v += sw ? 1 - wA : wA; n++;
+        br += s.events.filter(e => e.type === 'coverBroken').length; cov += s.covers.filter(c => c.hp > 0).length / Math.max(1, s.covers.length); if (s[fo].b.legs === '4족') { quads++; if (s[fo].hp.legs <= 0) legB++; }
+        for (const e of s.events) { if (e.type === 'shot' && e.who === me && e.kind === '미사일') mshots++; if (e.type === 'aps' && e.foe === me && e.ok) aps++; } }
+      r[f] = Math.round(100 * v / N); t += v / N; } r.평균 = Math.round(100 * t / 5); rows.push(r); }
+  console.table(rows); console.log(`1대1당 무너진 엄폐물 ${(br / n).toFixed(1)} · 끝에 남은 엄폐물 ${Math.round(100 * cov / n)}% · 상대 4족 다리 파손 ${Math.round(100 * legB / Math.max(1, quads))}% · 미사일 발/1대1 ${(mshots / n).toFixed(1)} · 요격 성공 ${(100 * aps / Math.max(1, mshots)).toFixed(0)}%`); process.exit(0); }
 if (WHAT === 'armor') {   // 장갑 막대 안: 얇게+무기 가득 vs 두껍게+무기 둘(같은 하체·바디), 이족·4족 포탑형이 몇 mm에서 실리는지
   const TB = '모아이 바디', MIN = 20, MAX = 200, fits = x => SIM.loadOf(buildOf(x)).over <= 0;
   const maxArm = x => { let a = -1; for (let m = MIN; m <= MAX; m += 2) if (fits({ ...x, armor: m })) a = m; return a; };
