@@ -2,6 +2,8 @@
    게임과 같은 계산(battle-sim.js)·같은 3D 화면(RA.open3D)을 그대로 쓰고, 고르는 판과 조절 도구만 얹음. 쓰는 법·단추 더하는 법은 docs/LAB.md
    저장된 팀은 읽지도 쓰지도 않음(열 때마다 같은 기본값) */
 import { buildTag } from './build-tag.js';
+import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
+import { TWO_HAND } from './garage-guide.js';
 
 const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
   SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', VIPER = '바이퍼 화학 분사기', MACE = '공성 철퇴', HB = '유압 브레이커', AB = '알바트로스 바디', LA = '랜스', HD = '할버드', BR = '바디시';
@@ -115,7 +117,7 @@ const CSS = `
 #lab button:disabled,#lab select:disabled{opacity:.38;cursor:default}
 #labBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto;white-space:nowrap}
 #lab.open #labBar{left:calc((100% - 340px)/2)}
-#labBar button{min-width:48px}
+#labBar button{min-width:48px;height:42px;margin:0}
 body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.land #lab.open #labBar{top:54px;bottom:auto}
 #labPan{position:absolute;right:0;top:0;bottom:0;width:340px;max-width:100%;box-sizing:border-box;flex-direction:column;background:rgba(9,18,31,.96);border-left:1px solid #2c4a63;pointer-events:auto;display:none}
 #lab.open #labPan{display:flex}
@@ -143,7 +145,7 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.
 #labRing i{position:absolute;inset:-2px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
 #labAnchor{position:absolute;left:18px;top:80px;color:#f2b134;font-weight:600;text-shadow:0 1px 3px #000}
 body.land #lab.open #labAnchor{top:112px}
-body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:min(340px,46vw)}body.land #lab.open #labBar{left:calc((100% - min(340px,46vw))/2)}body.land #lab.open #labLoad{left:calc((100% - min(340px,46vw))/2)}body.land #labPan .phead{padding:4px 6px}body.land #labPan .pfoot{padding:4px 6px}body.land #lab.open #labBar button{min-height:44px}body.land #labPan input[type=range]{height:44px}
+body.land #labTag{top:66px}body.land #labBar button{height:50px;margin:0}body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:min(340px,46vw)}body.land #lab.open #labBar{left:calc((100% - min(340px,46vw))/2)}body.land #lab.open #labLoad{left:calc((100% - min(340px,46vw))/2)}body.land #labPan .phead{padding:4px 6px}body.land #labPan .pfoot{padding:4px 6px}body.land #lab.open #labBar button{min-height:44px}body.land #labPan input[type=range]{height:44px}
 `;
 
 export async function startLab(X) {
@@ -229,7 +231,9 @@ export async function startLab(X) {
     },
     onEnd: () => {
       if (on('loop')) return setTimeout(() => restart(), 600);
-      const be = RA.endPanel(`<div class="rs"><h3>${RA.B3.S.winner === 'A' ? '내 기체 승리' : '상대 승리'}</h3><div class="row"><button class="pk" data-l="again">다시 시작</button><button class="alt" data-l="replay">마지막 장면 다시 보기</button></div></div>`);
+      const won = RA.B3.S.winner === 'A', key = keyLine(keyTally(newKey(), RA.B3.S), won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
+      const be = RA.endPanel(`<div class="rs">${keyHTML(key && key.t, won)}<h3>${won ? '내 기체 승리' : '상대 승리'}</h3><div class="row"><button class="big" data-l="again">다시 싸우기</button><button class="alt" data-l="parts">부품 바꾸기</button><button class="alt" data-l="replay">마지막 장면</button></div></div>`);
+      be.querySelector('[data-l=parts]').onclick = () => { tab = 'mech'; open(true); };
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
     onClose: () => { if (!closing) { open(true); msg('전투를 닫았어요. 다시 시작을 눌러 주세요'); } },
@@ -256,7 +260,7 @@ export async function startLab(X) {
   function endReplay() { log = replay.log.slice(); replay = null; msg('다시 보기 끝 · 이어서 진행', 2); render(); }
 
   // ── 화면 ──
-  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = CSS + KEY_CSS; document.head.appendChild(st);
   const ui = document.createElement('div'); ui.id = 'lab';
   ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="speed">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div><div id="labLoad" hidden><b></b><u><i></i></u><small></small></div>`;
   document.body.appendChild(ui);
@@ -338,7 +342,7 @@ export async function startLab(X) {
     const t = e.target, d = t.dataset;
     if (d.auto !== undefined) { auto = t.checked; if (auto && pending()) restart(); return; }
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
-    else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 있는 바디가 필요해 로리카 바디로 바꿨어요', 4); } }
+    else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && cfg[k].weps.some(n => n && isSh(n))) msg(TWO_HAND, 4); if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 있는 바디가 필요해 로리카 바디로 바꿨어요', 4); } }
     else if (d.cfg) { cfg[d.cfg] = t.value; if (d.cfg === 'stage') { cfg.layout = 'a'; cfg.weather = V.VARIANTS[cfg.stage].weather[0]; } }
     else if (d.dist === undefined && !(d.sl && SLIDERS.find(x => x.id === d.sl).build)) return;
     if (auto) restart(); else render();
