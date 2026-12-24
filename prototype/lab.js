@@ -42,6 +42,9 @@ const C = e => e.SIM.C;
 addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e).legsMove.이족.dash, set: (e, v) => { C(e).legsMove.이족.dash = v; } });
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
+addToggle({ id: 'jump4', label: '4족 점프(뛰어 건너기·한 번에 오르기·무너질 때 뛰어내리기, 새 계산)', ready: e => !!C(e).jump4, get: e => !!C(e).jump4.on, set: (e, v) => { C(e).jump4.on = v ? 1 : 0; } });
+addSlider({ id: 'jump4h', group: '4족 점프', label: '높이', unit: 'm', min: 2, max: 10, step: .5, ready: e => !!C(e).jump4, get: e => C(e).jump4.h, set: (e, v) => { C(e).jump4.h = v; C(e).jump4.over = v; } });
+addSlider({ id: 'jump4cd', group: '4족 점프', label: '다시 뛰기까지', unit: '초', min: 1, max: 12, step: .5, ready: e => !!C(e).jump4, get: e => C(e).jump4.cd, set: (e, v) => { C(e).jump4.cd = v; } });
 addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3탄은 꺼짐)', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
 /* 미사일 탄막(윤호 12-24 "탄막으로 가자, 지형을 박살내야"): 부품 숫자(std.json 4연장 미사일)를 메모리에서 바꿈, '적용 후 다시' 필요 */
 { const MS = '4연장 미사일', st = e => e.BY[MS].stats; for (const [id, label, key, unit, min, max, step] of [['msN', '한 번에 쏘는 발수', '일제사격_발', '발', 4, 16, 1], ['msGap', '발 사이 간격', '일제사격_간격', '초', .1, 1.5, .05], ['msRl', '재장전', '재장전초', '초', 4, 14, .5], ['msDmg', '발당 피해', '피해', '', 5, 40, 1], ['msCov', '건물·엄폐물 피해 배율', '엄폐물피해_배율', '배', 1, 6, .25]])
@@ -157,7 +160,7 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1;
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1;
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def();
