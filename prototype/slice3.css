@@ -13,7 +13,21 @@ html.s3 #b3d.slice .bot h3 small{overflow:visible;text-overflow:clip;white-space
   html.s3 #b3d.slice .bot h3 small,html.s3 #b3d.slice .bot .st,html.s3 #b3d.slice .sb{font-size:12.5px}
   html.s3 #gTitle .ver{font-size:12px}
 }
-/* 폰 가로 관제 모듈 칸: 옆으로 더 있다는 것이 보이게 끝을 흐림 */
-html.s3 body.land .g-equip{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+/* 폰 가로 무기·성향 단추 줄: 옆으로 잘리지 않게 다음 줄로 접음 */
+html.s3 body.land.slice #gEq{flex-wrap:wrap;overflow:visible}
+/* 폰 가로 정찰: 판 이름이 설명 칸에 가리지 않게 위에 한 줄, 칸은 그 아래에서 밀어 봄 */
+@media (max-height:520px) and (orientation:landscape){
+  html.s3 #b3end .sc.scout .hd{padding:8px 16px 0;background:none}
+  html.s3 #b3end .sc.scout .hd small{font-size:12px;margin-right:10px}
+  html.s3 #b3end .sc.scout .hd h2{display:inline;font-size:22px}
+  html.s3 #b3end .sc.scout .hd p{display:none}
+  html.s3 #b3end .sc.scout .ft{top:52px;min-height:0;padding-top:10px;padding-bottom:18px;overflow:auto;align-content:start}
+  html.s3 body.land #b3end .rs.sup .cards~.esub{display:none}
+}
+/* 제목의 잠긴 판 */
+html.s3 #gTitle .sub2 button:disabled{opacity:1;color:#8296a9;border-color:#22384f}
 /* 폰 가로 등장 장면: 정비감독 대사(56~112px)와 레이더 판이 겹치지 않게 아래로 */
 @media (max-height:500px) and (orientation:landscape){html.s3 #spot3{top:122px}}
+html.s3 body.land.slice #gEq{max-height:108px;overflow-y:auto}
+/* 3탄은 인물 대사가 없어 대사 단추도 숨김 */
+html.s3 body #b3d #b3bark{display:none!important}
