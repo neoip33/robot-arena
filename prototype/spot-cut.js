@@ -12,7 +12,10 @@
     flash: ['역탐지', '반격', '#f2b134', '총구 섬광으로 적 위치를 찾았습니다'],
     hit: ['역탐지', '반격', '#f2b134', '맞은 방향으로 적 위치를 찾았습니다'],
     same: ['레이더 포착', '동시', '#5fe0d0', '서로를 동시에 찾았습니다'],
-    plain: ['레이더 포착', '교전', '#5fe0d0', '적 위치 확인'] };
+    plain: ['레이더 포착', '교전', '#5fe0d0', '적 위치 확인'],
+    lost: ['신호 놓침', '수색', '#8fa6c4', '마지막으로 본 자리를 표시합니다. 다시 찾아야 쏩니다'],
+    slip: ['추적 벗어남', '은폐', '#5fe0d0', '상대가 우리를 놓쳤습니다'],
+    again: ['다시 포착', '재조준', '#5fe0d0', '숨은 상대를 다시 찾았습니다'] };
   const css = `#spot3{position:absolute;left:50%;top:96px;z-index:8;width:max-content;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:92vw;box-sizing:border-box;padding:9px 20px 10px 12px;border:1px solid var(--c);border-radius:6px;background:rgba(8,14,22,.9);color:#eef6fc;font-family:'IBM Plex Sans KR',sans-serif;pointer-events:none;animation:spotIn .16s ease-out both;will-change:transform}
 #spot3.spotOut{opacity:0;transition:opacity .2s}#spot3 svg{flex:none;width:44px;height:44px;color:var(--c)}#spot3 .spotS{transform-origin:22px 22px;will-change:transform;animation:spotTurn .8s linear infinite}
 #spot3 b{font:700 23px/1.2 'IBM Plex Sans KR',sans-serif;white-space:nowrap}#spot3 em{margin-left:9px;padding:1px 9px 2px;border-radius:3px;background:var(--c);color:#0a121c;font:700 15px/1.4 'IBM Plex Sans KR',sans-serif;vertical-align:3px}#spot3 span{display:block;margin-top:2px;font-size:14px;font-weight:500;color:#cfe0ec;word-break:keep-all}
@@ -21,7 +24,7 @@
 @keyframes spotIn{from{opacity:0;transform:translate(-50%,-10px)}}@keyframes spotTurn{to{transform:rotate(360deg)}}@keyframes spotBlink{to{opacity:.35}}
 @media (max-width:760px){#spot3{top:190px;gap:10px;padding:7px 14px 8px 9px}#spot3 svg{width:36px;height:36px}#spot3 b{font-size:19px}#spot3 em{font-size:13px;vertical-align:2px}#spot3 span{font-size:13px}}
 @media (prefers-reduced-motion:reduce){#spot3 .spotS,#spotQ i{animation:none}}`;
-  let kit = null, S0 = null, ev = 0, wait = null, box = null, tm = 0, mark = null, plain = null, last = '', next = null;
+  let kit = null, S0 = null, ev = 0, wait = null, box = null, tm = 0, mark = null, plain = null, last = '', next = null, lostA = null;
   const host = () => document.getElementById('b3d'), near = S => Math.round(Math.hypot(S.A.x - S.B.x, S.A.y - S.B.y));
   function style() { if (!style.on) { style.on = 1; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css })); } }
   function clear() { next = null; if (box) { box.remove(); box = null; } if (mark) { mark.remove(); mark = null; } }
@@ -52,10 +55,10 @@
       if (box && (tm -= dt) <= 0) { const o = box; box = null; o.classList.add('spotOut'); setTimeout(() => o.remove(), 220); }
       if (c && c.board === 'spot' && !wait && plain !== c && S.A.spot === undefined) { plain = c; say('plain', S); }
       if (next && (!box || CFG.hold - tm >= CFG.read)) say(next, S);
-      let go = null; for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type !== 'spot') continue; if (e.who === 'A') { go = e; say(e.by === 'flash' || e.by === 'hit' ? e.by : e.first === true ? 'lead' : e.first === false ? 'late' : 'same', S); } else if (e.first === true) say('warn', S); }
+      let go = null; for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'lost' && !S.over) { if (e.who === 'A') lostA = S; if (e.who === 'A' || !S.events.some(o => o.type === 'lost' && o.who === 'A' && o.t === e.t)) say(e.who === 'A' ? 'lost' : 'slip', S); continue; } if (e.type !== 'spot') continue; if (e.who === 'A') { go = e; say(lostA === S ? 'again' : e.by === 'flash' || e.by === 'hit' ? e.by : e.first === true ? 'lead' : e.first === false ? 'late' : 'same', S); } else if (e.first === true) say('warn', S); }
       if (wait && wait.S === S) {
         const end = S.over || S.B.dead || b.result; if (end) { show(b, true); wait = null; }
-        else if (!c && (go || S.A.spot || S.time > CFG.late)) { const q = cut(b, wait.sit); wait = null; if (kit) kit.cine(q); else show(b, true); }
+        else if (!c && (go || S.A.spot || S.A.spot === undefined && S.time > CFG.late)) { const q = cut(b, wait.sit); wait = null; if (kit) kit.cine(q); else show(b, true); }
         else show(b, false);
       } else if (wait) wait = null;
       unknown(b, !!wait && !c);

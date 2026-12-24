@@ -25,6 +25,7 @@
     boss: { guard: ['방어 태세 · 청록 눈빛', '지금 쏘면 피해가 크게 줄어요. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['엇박자 · 보라 눈빛', '고리가 줄다가 <b>한 번 다시 벌어져요.</b> 끝까지 보고 누르세요'], dodge: ['회피 노림 · 흰 눈빛', '조금이라도 어긋나면 피해요. 고리가 <b>딱 겹칠 때만</b> 맞아요'] },
     shieldFoe: ['상대가 방패를 들었어요', '정면으로 쏘면 방패가 막아요. <b>하체</b>를 노리면 방패 밑으로 들어가요. 옆·뒤에서 맞히거나 <b>부식액</b>으로 녹여도 돼요'],
     support: n => ['지원 사격을 쓸 수 있어요', `부서진 <b>${n}</b>에 성한 무기가 남아 뒤에서 한 번 쏴 줘요. 급할 때 누르세요`],
+    sensor: ['적을 먼저 찾아야 쏠 수 있어요', '건물에 가리면 안 보여요. <b>센서에 잡히면</b> 약점 원이 떠요'],
     off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
   const css = `
 #coach3{position:absolute;inset:0;z-index:9;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
@@ -135,6 +136,7 @@
       if (!live()) { ev = S.events.length; if (ring || cap) clear(); return; }
       const v = AIM3.view();
       if (!ammoSaid && S.time > .3) { ammoSaid = true; const L = RA.SIM.aimAmmo(S, 'A'), k = st.seen.chem && ['fire', 'slow', 'emp'].find(k => !st.seen['new-' + k] && L.some(a => a.k === k && a.ok)), i = k && window.AMMO_INFO[k]; if (i) add({ key: 'new-' + k, c: i.col, t: ['화학탄: ' + i.name, i.long] }); }
+      if (!st.seen.sensor && RA.SIM.C.sensor && RA.SIM.C.sensor.mode === 'sensor' && S.A.spot === false && S.time > .6) add({ key: 'sensor', c: '#5fe0d0', t: T.sensor });   // 첫 판: 서로 찾는 싸움(PR 348)
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
         if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
         else if (e.type === 'bossRead' && e.who === 'B' && T.boss[e.k]) add({ key: 'boss-' + e.k, boss: e.id, t: T.boss[e.k], c: { guard: '#5fe0d0', shift: '#c9adff', dodge: '#f4ffd0' }[e.k] }); }
