@@ -30,3 +30,7 @@
 ## albax.py (알바트로스 몸통 덧붙임, 2026-12-24)
 가슴 동력핵(`armor_core_alba`)·옆구리 흡기통(`fix_intake_*`)·허리 판(`armor_skirt_*`). 둥근 고리를 크게 쓰면 전투 거리에서 전조등처럼 보이므로 각진 덩어리로.
 `bash run.sh albax albax 3000 .15 1 256` → lighten-battle .7 → gain.mjs 1.15 → graft.mjs `'^(fix_intake|armor_skirt|armor_core_alba)'`.
+
+## aps.py (중장갑 관제 모듈 = 능동 방어 모듈, 2026-12-24 윤호)
+`aps-head`(머리)·`aps-tower`(포탑형 관측탑). `bash run.sh aps aps-head 3500 .15 1 256` → lighten-battle .7 → gain.mjs 1.2 → graft.mjs `'^(aps_turret|fix_aps)_'`.
+노드: `aps_turret_L/R`(세로축 yaw로 돔, +yaw = R 쪽), 그 자식 `aps_muzzle_L/R`(불꽃 자리, 앞 = 파일 +x)·`aps_lamp_L/R`(청록 빛, 재충전 중 끄기).

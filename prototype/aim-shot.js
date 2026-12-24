@@ -211,21 +211,21 @@
   }
 
   /* 원의 가운데가 있어도 되는 자리: 화면 가장자리 여백 안쪽 + 아래 내구도 칸(#b3hudA·B)과 겹치지 않는 높이 */
-  function safe(x, y, h, d, W, Hh, now, lw) {   // lw = 원 아래 이름표 폭(원보다 넓으면 그 폭으로 내구도 칸을 피함)
+  function safe(x, y, h, d, W, Hh, now, lw, lh) {   // lw = 원 아래 이름표 폭(원보다 넓으면 그 폭으로 내구도 칸을 피함)
     const half = Math.max(h / 2, (lw || 0) / 2 + 2);
-    if (now - boxT > 400) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z }; }); }
+    if (now - boxT > 120) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z }; }); }
     const cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
     x = cl(x, h / 2 + CFG.side, W - h / 2 - CFG.side); let low = Hh - h / 2 - CFG.bottom;
-    for (const q of box) if (x + half > q.l && x - half < q.r) low = Math.min(low, q.t - d / 2 - CFG.label - 4 - ([...T.values()].some(t => t.resp) ? CFG.tip : 0));
+    for (const q of box) if (x + half > q.l && x - half < q.r) low = Math.min(low, q.t - d / 2 - Math.max(CFG.label, (lh || 0) + 8) - 4 - ([...T.values()].some(t => t.resp) ? CFG.tip : 0));
     return [x, cl(y, h / 2 + CFG.top, low)];
   }
   /* 원 두 개가 겹치면 벌린 뒤 다시 안전한 자리로. 가장자리에 막혀 못 벌어지면 옆으로 비킴 */
   function place(list, h, d, W, Hh, now) {
-    for (const t of list) { if (!t.lw) t.lw = t.b.children[2].offsetWidth; [t.px, t.py] = safe(t.x, t.y, h, d, W, Hh, now, t.lw); }
+    for (const t of list) { if (!t.lw) { t.lw = t.b.children[2].offsetWidth; t.lh = t.b.children[2].offsetHeight; } [t.px, t.py] = safe(t.x, t.y, h, d, W, Hh, now, t.lw, t.lh); }
     if (list.length < 2) return; const [p, q] = list, min = h + 4;
     for (let i = 0; i < 4; i++) {
       let dx = q.px - p.px, dy = q.py - p.py, r = Math.hypot(dx, dy); if (r >= min) return; if (r < 1 || i > 1) { dx = dx < 0 ? -1 : 1; dy = 0; r = i > 1 ? Math.abs(q.px - p.px) : 0; }
-      const n = Math.hypot(dx, dy), m = (min - r) / 2 / n; [p.px, p.py] = safe(p.px - dx * m, p.py - dy * m, h, d, W, Hh, now, p.lw); [q.px, q.py] = safe(q.px + dx * m, q.py + dy * m, h, d, W, Hh, now, q.lw);
+      const n = Math.hypot(dx, dy), m = (min - r) / 2 / n; [p.px, p.py] = safe(p.px - dx * m, p.py - dy * m, h, d, W, Hh, now, p.lw, p.lh); [q.px, q.py] = safe(q.px + dx * m, q.py + dy * m, h, d, W, Hh, now, q.lw, q.lh);
     }
   }
 
