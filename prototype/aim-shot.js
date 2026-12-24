@@ -211,20 +211,21 @@
   }
 
   /* 원의 가운데가 있어도 되는 자리: 화면 가장자리 여백 안쪽 + 아래 내구도 칸(#b3hudA·B)과 겹치지 않는 높이 */
-  function safe(x, y, h, d, W, Hh, now) {
+  function safe(x, y, h, d, W, Hh, now, lw) {   // lw = 원 아래 이름표 폭(원보다 넓으면 그 폭으로 내구도 칸을 피함)
+    const half = Math.max(h / 2, (lw || 0) / 2 + 2);
     if (now - boxT > 400) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z }; }); }
     const cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
     x = cl(x, h / 2 + CFG.side, W - h / 2 - CFG.side); let low = Hh - h / 2 - CFG.bottom;
-    for (const q of box) if (x + h / 2 > q.l && x - h / 2 < q.r) low = Math.min(low, q.t - d / 2 - CFG.label - 4 - ([...T.values()].some(t => t.resp) ? CFG.tip : 0));
+    for (const q of box) if (x + half > q.l && x - half < q.r) low = Math.min(low, q.t - d / 2 - CFG.label - 4 - ([...T.values()].some(t => t.resp) ? CFG.tip : 0));
     return [x, cl(y, h / 2 + CFG.top, low)];
   }
   /* 원 두 개가 겹치면 벌린 뒤 다시 안전한 자리로. 가장자리에 막혀 못 벌어지면 옆으로 비킴 */
   function place(list, h, d, W, Hh, now) {
-    for (const t of list) [t.px, t.py] = safe(t.x, t.y, h, d, W, Hh, now);
+    for (const t of list) { if (!t.lw) t.lw = t.b.children[2].offsetWidth; [t.px, t.py] = safe(t.x, t.y, h, d, W, Hh, now, t.lw); }
     if (list.length < 2) return; const [p, q] = list, min = h + 4;
     for (let i = 0; i < 4; i++) {
       let dx = q.px - p.px, dy = q.py - p.py, r = Math.hypot(dx, dy); if (r >= min) return; if (r < 1 || i > 1) { dx = dx < 0 ? -1 : 1; dy = 0; r = i > 1 ? Math.abs(q.px - p.px) : 0; }
-      const n = Math.hypot(dx, dy), m = (min - r) / 2 / n; [p.px, p.py] = safe(p.px - dx * m, p.py - dy * m, h, d, W, Hh, now); [q.px, q.py] = safe(q.px + dx * m, q.py + dy * m, h, d, W, Hh, now);
+      const n = Math.hypot(dx, dy), m = (min - r) / 2 / n; [p.px, p.py] = safe(p.px - dx * m, p.py - dy * m, h, d, W, Hh, now, p.lw); [q.px, q.py] = safe(q.px + dx * m, q.py + dy * m, h, d, W, Hh, now, q.lw);
     }
   }
 
@@ -252,7 +253,7 @@
         const x = t.px, y = t.py, nowT = b.now ?? S.time, rem = t.e.act - nowT, back = t.sh ? t.sh.by * Math.max(0, Math.min(1, 1 - (nowT - t.sh.t) / CFG.shiftOut)) : 0, g = Math.max(0, Math.min(1, (rem - back) / Math.max(.1, t.e.lead))), cr = t.e.crit && t.resp !== 'guard';   // 방어 태세에는 치명타가 없음
         put(t.b, 'display', t.ok && !sel ? 'grid' : 'none'); put(t.b, '--d', d + 'px'); put(t.b, 'width', h + 'px'); put(t.b, 'height', h + 'px'); if (sel) continue;   // 고르는 동안 원은 안 보이므로 자리도 안 옮김
         t.b.style.transform = `translate(${x - h / 2}px,${y - h / 2}px)`;
-        t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; put(t.b, 'class', 'aimT' + (cr ? ' crit' : '') + (t.resp ? ' rd rd-' + t.resp : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off')); if (now - (t.lbT || 0) > 350) { t.lbT = now; const lb = ready ? (cr ? '치명! ' : '') + PART(t.e.part) + (t.resp === 'guard' ? '' : dots(S, t.e.part)) + `<small>${PART_INFO[/^weapon/.test(t.e.part) ? 'weapon' : t.e.part].tag}</small>` : '장전 중'; if (t.lb !== lb) t.b.children[2].innerHTML = t.lb = lb; }
+        t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; put(t.b, 'class', 'aimT' + (cr ? ' crit' : '') + (t.resp ? ' rd rd-' + t.resp : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off')); if (now - (t.lbT || 0) > 350) { t.lbT = now; const lb = ready ? (cr ? '치명! ' : '') + PART(t.e.part) + (t.resp === 'guard' ? '' : dots(S, t.e.part)) + `<small>${PART_INFO[/^weapon/.test(t.e.part) ? 'weapon' : t.e.part].tag}</small>` : '장전 중'; if (t.lb !== lb) { t.b.children[2].innerHTML = t.lb = lb; t.lw = 0; } }
       }
       if (sel) {
         const left = sel.free ? 1 : 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);

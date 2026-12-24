@@ -22,3 +22,11 @@
 - turret.py: 포탑형 바디에 얹을 때의 관제 모듈 겉모습(관측 장비 3종). std.json의 obs로 연결. 만들기는 다른 부품과 같고(run.sh turret obs-scout 7000), 전투용은 lighten-battle .7 뒤 gain.mjs 1.25.
 - outrig.py: 캐터필러 앵커 지지대 4개(접은 자세). run.sh outrig outrig 8000 .15 1 512 뒤 merge/graft.mjs로 legs-tracked(-toon)에 `^outrig_(mount_)?[FB][LR]$` 노드를 옮겨 붙임. 펴는 동작은 prototype/outrig.js.
 - mounts.py: 모아이 무기 받침 6곳과 뒤 옆구리 약점(body-heavy에 graft `^(mount_(arm|roof|aux)_[LR]|weak_flank_[LR])$`). boost.py: 이족 골반 포드·종아리 노즐(legs-biped에 graft `^boost_(hip|calf|damper)_[LR]$`). 불꽃 자리 노드 thrust_hip_L/R, thrust_calf_L/R, thrust_calf2_L/R.
+
+## quadx.py (4족 덧붙임, 2026-12-24)
+발톱(`fix_claw_*`, 발목 밑)·정강이 유압(`fix_hyd_*`)·무릎 관절 가시(`fix_kdisc_*`)·허벅지 유압(`fix_thyd_*`)·정강이 겉판(`armor_shinfront_*`, 떨어지는 판).
+`bash run.sh quadx quadx 4000 .15 1 256` → `-toon`은 lighten-battle .45 뒤 gain.mjs 1.15, `merge/graft.mjs 예전.glb 새.glb 출력 '^(fix_claw|fix_hyd|fix_kdisc|fix_thyd|armor_shinfront)_'`로 legs-quad에 옮겨 붙임. 발톱 끝은 발바닥 높이(-1.31)를 넘지 않게.
+
+## albax.py (알바트로스 몸통 덧붙임, 2026-12-24)
+가슴 동력핵(`armor_core_alba`)·옆구리 흡기통(`fix_intake_*`)·허리 판(`armor_skirt_*`). 둥근 고리를 크게 쓰면 전투 거리에서 전조등처럼 보이므로 각진 덩어리로.
+`bash run.sh albax albax 3000 .15 1 256` → lighten-battle .7 → gain.mjs 1.15 → graft.mjs `'^(fix_intake|armor_skirt|armor_core_alba)'`.
