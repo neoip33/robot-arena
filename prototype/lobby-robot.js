@@ -5,7 +5,7 @@
 import * as T from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { mate, WEAPON_SLOTS } from './sockets.js';
+import { mate, WEAPON_SLOTS, slotsOf } from './sockets.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
 
@@ -47,7 +47,7 @@ export async function loadParts() {
       const A = BodyArm.bind(inst(armSrc), V(s.p).add(body.position), sd, 1); if (!A) continue; A.set(pose.a, pose.p, .22 * sd); torso.add(A.g); arms[k] = A;
     }
     r.weps.forEach((w, i) => {
-      const g = inst(Ws[i]), pv = new T.Group(), n = i >= 4 ? null : WEAPON_SLOTS[(w.slot ?? i) % 4], s = bs[n] || bs[WEAPON_SLOTS[i % 2]], m = BY[w.name].sockets.mount_point;
+      const g = inst(Ws[i]), pv = new T.Group(), SL = slotsOf(bs), k = w.slot ?? i, s = bs[SL[k % SL.length]] || bs[WEAPON_SLOTS[i % 2]], m = BY[w.name].sockets.mount_point;
       const p = w.at && w.at.p ? V(w.at.p) : V(s.p).add(body.position), arm = !w.at && arms[w.slot ?? i], sn = w.at && w.at.n ? V(w.at.n).normalize() : V(s.n);
       pv.position.copy(p); if (w.at && w.at.rot) pv.rotation.y = w.at.rot; if (V(m.n).dot(sn) > 0) g.scale.x = -1; mate(g, m, { p: new T.Vector3(), n: sn }, true); pv.add(g); if (arm) { arm.gun = { g: pv }; arm.set(pose.a, pose.p, .22 * arm.sd); } torso.add(pv);
     });
