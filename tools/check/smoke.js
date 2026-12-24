@@ -381,6 +381,12 @@ async function labCheck(page, errs) {
   if (!await wait(() => LAB.stepN > 40)) return E('전투 계산이 안 흐름');
   await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
   if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음');
+  const staged = await page.evaluate(async () => { const pick = v => { const s = document.querySelector('[data-part="me:head"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); document.querySelector('[data-apply]').click(); return kept; });
+  if (!staged) E('부품을 고르기만 했는데 다시 시작함');
+  if (!await wait(() => RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
+  for (const k of ['sys', 'num']) await page.evaluate(k => document.querySelector(`[data-tab="${k}"]`).click(), k);
+  if (!await page.evaluate(() => !!document.querySelector('#labPan [data-sl]'))) E('수치 조절 탭이 비었음');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
   if (!await wait(() => !LAB.replaying)) return E('방금 장면이 안 끝남');
