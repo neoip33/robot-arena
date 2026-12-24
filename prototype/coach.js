@@ -25,6 +25,12 @@
     boss: { guard: ['방어 태세 · 청록 눈빛', '지금 쏘면 피해가 크게 줄어요. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['엇박자 · 보라 눈빛', '고리가 줄다가 <b>한 번 다시 벌어져요.</b> 끝까지 보고 누르세요'], dodge: ['회피 노림 · 흰 눈빛', '조금이라도 어긋나면 피해요. 고리가 <b>딱 겹칠 때만</b> 맞아요'] },
     shieldFoe: ['상대가 방패를 들었어요', '정면으로 쏘면 방패가 막아요. <b>하체</b>를 노리면 방패 밑으로 들어가요. 옆·뒤에서 맞히거나 <b>부식액</b>으로 녹여도 돼요'],
     support: n => ['지원 사격을 쓸 수 있어요', `부서진 <b>${n}</b>에 성한 무기가 남아 뒤에서 한 번 쏴 줘요. 급할 때 누르세요`],
+    // 3탄 새 규칙(2026-12-24 윤호): 처음 나온 순간에 한 번만. 양손·플라즈마·방패+창은 그 무기를 단 기체가 나와야 뜨므로, 무기가 3탄에 들어오면 저절로 켜짐
+    roof: { A: ['옥상에 올라갔어요', '4족은 벽을 타요. 높은 곳에서는 <b>더 멀리 보고, 더 멀리 쏴요</b>'], B: ['상대가 옥상에 올라갔어요', '높은 곳에서 더 멀리 보고 쏴요. <b>건물이 무너지면</b> 떨어져서 다쳐요'] },
+    anchor: { A: ['앵커 록: 땅에 말뚝을 박아요', '멈춰 서서 <b>모든 포를 한꺼번에</b> 쏴요. 상대 위에 고리가 뜨면 <b>겹칠 때 누르세요.</b> 딱 맞으면 강철 폭우'], B: ['상대가 앵커 록을 걸었어요', '멈춰 서서 모든 포를 한꺼번에 쏴요. <b>못 움직이는 지금</b>이 약점을 맞히기 좋은 때예요'] },
+    two: ['양손 무기를 들었어요', '방패는 함께 못 들어요. 대신 무기가 두꺼워서 <b>잘 안 부서져요</b>'],
+    plasma: { A: ['플라즈마가 장갑을 녹여요', '닿을수록 장갑이 얇아져요. <b>같은 곳을 이어서</b> 노리면 점점 잘 뚫려요'], B: ['상대 플라즈마가 장갑을 녹여요', '닿을수록 내 장갑이 얇아져요. <b>상대 무기부터</b> 부수면 막을 수 있어요'] },
+    spear: ['방패로 막고 창으로 찔러요', '정면은 방패가 막아 주고, 창은 <b>먼저 닿아요.</b> 붙어 싸울 때 강해요'],
     sensor: ['적을 먼저 찾아야 쏠 수 있어요', '건물에 가리면 안 보여요. <b>센서에 잡히면</b> 약점 원이 떠요'],
     off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
   const css = `
@@ -70,7 +76,7 @@
   function beside(card, x, y, gap) {
     const W = L.clientWidth, H = L.clientHeight, w = card.offsetWidth, h = card.offsetHeight, cl = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v)); let cx, cy;
     if (x + gap + w < W - 16) { cx = x + gap; cy = y - h / 2; } else if (x - gap - w > 16) { cx = x - gap - w; cy = y - h / 2; } else { cx = x - w / 2; cy = y + gap + h < H - 190 ? y + gap : y - gap - h; }
-    cx = cl(cx, 14, W - w - 14); cy = cl(cy, 64, H - h - (W < 760 ? 180 : 24));
+    cx = cl(cx, 14, W - w - 14); cy = cl(cy, 64, H - h - (W < 760 ? 180 : window.S3 && window.LAND && LAND() ? 152 : 24));
     // 적 발견 알림(spot-cut.js)을 덮지 않게 그 아래로. 내리면 원을 가리거나 자리가 없으면 원 반대쪽 옆으로
     const n = document.getElementById('spot3'); if (n) { const q = n.getBoundingClientRect(), o = L.getBoundingClientRect(), z = o.width / W || 1, l = (q.left - o.left) / z - 8, r = (q.right - o.left) / z + 8, b = (q.bottom - o.top) / z + 8;
       if (cx < r && cx + w > l && cy < b) { const at = [[cx, b], [r, cy], [l - w, cy], [x - w / 2, y + gap]].map(([u, v]) => [cl(u, 14, W - w - 14), v]).find(([u, v]) => !(u < r && u + w > l && v < b) && v + h < H - 14 && !(x > u - gap * .6 && x < u + w + gap * .6 && y > v - gap * .6 && y < v + h + gap * .6)); if (at) [cx, cy] = at; } }
@@ -139,8 +145,13 @@
       if (!st.seen.sensor && RA.SIM.C.sensor && RA.SIM.C.sensor.mode === 'sensor' && S.A.spot === false && S.time > .6) add({ key: 'sensor', c: '#5fe0d0', t: T.sensor });   // 첫 판: 서로 찾는 싸움(PR 348)
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
         if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
+        else if (window.S3 && e.type === 'roofOn' && (e.who === 'A' || S.A.spot !== false)) add({ key: 'roof', c: '#7fe8ff', t: T.roof[e.who], who: e.who, part: 'legs' });
+        else if (window.S3 && e.type === 'anchor' && e.ph === 'set' && (e.who === 'A' || S.A.spot !== false)) add({ key: 'anchor', c: '#f2b134', t: T.anchor[e.who], who: e.who, part: 'legs' });
+        else if (window.S3 && e.type === 'shot' && e.melt) add({ key: 'plasma', c: '#c9adff', t: T.plasma[e.who], who: e.who === 'A' ? 'B' : 'A', part: e.part });
         else if (e.type === 'bossRead' && e.who === 'B' && T.boss[e.k]) add({ key: 'boss-' + e.k, boss: e.id, t: T.boss[e.k], c: { guard: '#5fe0d0', shift: '#c9adff', dodge: '#f4ffd0' }[e.k] }); }
       if (!st.seen.shieldFoe && S.time > 2 && RA.SIM.shAlive && RA.SIM.shAlive(S.B)) add({ key: 'shieldFoe', c: '#6fb6ff', t: T.shieldFoe });
+      if (window.S3 && S.time > 2 && !(st.seen.two && st.seen.spear)) { const G = S.A.guns.filter(g => g.w.kind === '근접' && S.A.hp[g.part] > 0);
+        if (G.some(g => g.w.hands === 2)) add({ key: 'two', c: '#ffd27a', t: T.two }); if (G.some(g => g.w.thrust && g.w.hands !== 2) && RA.SIM.shAlive && RA.SIM.shAlive(S.A)) add({ key: 'spear', c: '#6fb6ff', t: T.spear }); }
       const go = !st.seen.support && S.time > 2.5 && S.A.spot !== false && S.sup && S.sup.A && document.querySelector('#supGo.on');   // 지원 사격 단추(support-fire.js)가 처음 뜬 때
       if (go) add({ key: 'support', c: '#7fe8ff', t: T.support(S.sup.A.name), el: go });
       queue = queue.filter(q => now - q.born < CFG.late * 1000 && (!q.boss || now - q.born < 1500 || v.targets.some(t => t.id === q.boss)));   // 원은 이벤트보다 몇 프레임 늦게 그려지므로 바로 버리지 않음
