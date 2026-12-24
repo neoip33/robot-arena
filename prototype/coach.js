@@ -23,6 +23,7 @@
     foe: { weapon: ['상대 무기를 부쉈어요', '그 무기는 이제 못 쏴요. 무기를 다 잃은 기체는 <b>달려들어 자폭</b>하니 조심하세요'], legs: ['상대 하체를 부쉈어요', '이제 <b>느리게만</b> 움직여요. 달아나거나 달려들기 어려워요'], head: ['상대 관제 모듈을 부쉈어요', '조준이 흐려져서 탄이 <b>자주 빗나가고</b>, 쏘는 속도도 느려져요'], shield: ['상대 방패를 부쉈어요', '막아 주던 것이 없어졌어요. 이제 탄이 <b>몸에 바로</b> 맞아요'] },
     my: { weapon: ['내 무기가 부서졌어요', '그 무기로는 더 못 쏴요. 남은 무기로 싸워요'], legs: ['내 하체가 부서졌어요', '<b>느려져서</b> 피하기 어려워요. 상대 무기부터 부수면 덜 맞아요'], head: ['내 관제 모듈이 부서졌어요', '조준이 흐려졌어요. 원을 눌러 쏘는 탄으로 만회하세요'], shield: ['내 방패가 부서졌어요', '이제 탄이 몸에 바로 맞아요'] },
     boss: { guard: ['방어 태세 · 청록 눈빛', '지금 쏘면 피해가 크게 줄어요. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['엇박자 · 보라 눈빛', '고리가 줄다가 <b>한 번 다시 벌어져요.</b> 끝까지 보고 누르세요'], dodge: ['회피 노림 · 흰 눈빛', '조금이라도 어긋나면 피해요. 고리가 <b>딱 겹칠 때만</b> 맞아요'] },
+    shieldFoe: ['상대가 방패를 들었어요', '정면으로 쏘면 방패가 막아요. <b>하체</b>를 노리면 방패 밑으로 들어가요. 옆·뒤에서 맞히거나 <b>부식액</b>으로 녹여도 돼요'],
     support: n => ['지원 사격을 쓸 수 있어요', `부서진 <b>${n}</b>에 성한 무기가 남아 뒤에서 한 번 쏴 줘요. 급할 때 누르세요`],
     off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
   const css = `
@@ -137,6 +138,7 @@
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
         if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
         else if (e.type === 'bossRead' && e.who === 'B' && T.boss[e.k]) add({ key: 'boss-' + e.k, boss: e.id, t: T.boss[e.k], c: { guard: '#5fe0d0', shift: '#c9adff', dodge: '#f4ffd0' }[e.k] }); }
+      if (!st.seen.shieldFoe && S.time > 2 && RA.SIM.shAlive && RA.SIM.shAlive(S.B)) add({ key: 'shieldFoe', c: '#6fb6ff', t: T.shieldFoe });
       const go = !st.seen.support && S.time > 2.5 && S.A.spot !== false && S.sup && S.sup.A && document.querySelector('#supGo.on');   // 지원 사격 단추(support-fire.js)가 처음 뜬 때
       if (go) add({ key: 'support', c: '#7fe8ff', t: T.support(S.sup.A.name), el: go });
       queue = queue.filter(q => now - q.born < CFG.late * 1000 && (!q.boss || now - q.born < 1500 || v.targets.some(t => t.id === q.boss)));   // 원은 이벤트보다 몇 프레임 늦게 그려지므로 바로 버리지 않음
