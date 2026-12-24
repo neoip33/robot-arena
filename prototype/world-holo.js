@@ -19,7 +19,7 @@ export function createHolo() {
     put(new THREE.Mesh(m.geometry, depth), 0); put(new THREE.Mesh(m.geometry, M[k][0]), 1); put(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 32), M[k][1]), 2); }); return o; })); return glbs.get(id).then(o => o.clone()); };
   /* 하체 위에 바디, 바디 소켓에 머리와 무기. 왼팔 무기는 좌우를 뒤집음 */
   async function assemble(dir, P) {
-    const g = new THREE.Group(), so = P.body.sockets, fix = P.weps.filter(Boolean).slice(0, 2), [legs, body, head, ...w] = await Promise.all([mesh(dir + P.legs.file, 'b'), mesh(dir + P.body.file, 'b'), P.head ? mesh(dir + P.head.file, 'b') : null, ...fix.map(p => mesh(dir + p.p.file, 'w'))]);
+    const g = new THREE.Group(), so = P.body.sockets, fix = P.weps.filter(Boolean).slice(0, 2), [legs, body, head, ...w] = await Promise.all([mesh(dir + P.legs.file, 'b'), mesh(dir + P.body.file, 'b'), P.head ? mesh(dir + (P.body.bodyType === 'turret' && P.head.obs || P.head).file, 'b') : null, ...fix.map(p => mesh(dir + p.p.file, 'w'))]);
     if (head) { head.position.fromArray(so.neck_socket.p); g.add(head); } g.add(legs, body); w.forEach((o, i) => { const left = fix[i].slot === 1; o.position.fromArray(so[left ? 'arm_L' : 'arm_R'].p); if (left && fix[i].flip) o.scale.x = -1; o.name = 'w' + i; g.add(o); });
     g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); g.userData = { b, legs, weps: w }; return g;
   }
