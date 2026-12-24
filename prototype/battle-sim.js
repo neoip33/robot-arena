@@ -92,7 +92,7 @@ const C = {
   headStun: { acc: .55, rof: .7, dodge: .45, dur: 4 },   // 2026-12-22 윤호 지시문(예전 .7/.8/.7)
   headDead: { acc: .35, rof: .55, dodge: .25, sense: .4 },   // sense: 관제 모듈 완파면 탐지 거리·먼 거리 명중 거리 모두 0.4배(2026-12-22 윤호 "부서지면 원거리 사격이 크게 나빠짐")
   sense: { detect: 100, out: .4 },   // 관제 모듈 탐지 거리(m, 부품 값 detect가 없을 때). 탐지 거리 밖의 상대는 명중 × out   // 머리(센서·통제) 완파: 눈이 멀어 헛방 절반 이상, 회피 거의 못 함. 2026-12-22 윤호 지시문(TRIAL-v0 15장, 예전 .8/.8/.7)
-  overload: { spdPer5: .1, spdMax: .8, expo: 2.5, self: .06, acc: .6 },   // 밸런스 PR 7: 게이지 1+2.5r, 자체 파손 초당 6r%(서 있으면 절반), 명중 -0.6r
+  overload: { spdPer5: .1, spdMax: .8, expo: 2.5, self: { 이족: .06, '4족': .06, 캐터필러: 0 }, acc: .6 },   // 밸런스 PR 7: 게이지 1+2.5r, 자체 파손 초당 6r%(서 있으면 절반), 명중 -0.6r. 캐터필러는 하중을 궤도 전체로 나눠 받아 과적으로 하체가 닳지 않음(윤호 2026-12-24 1번), 느려짐·명중 감소·약점 게이지는 그대로
   multiFire: 1.15,   // 밸런스 PR 7: 무기 n개면 각 무기 발사 속도 ÷(1+1.15×(n-1))
   partialPen: 3,     // 밸런스 PR 7: 못 뚫어도 (관통÷두께)³만큼 들어감(최소는 탄의 기본값)
   bodyMove: { 경량: 1.05, 표준: 1, 중장갑: .8 },
@@ -121,7 +121,8 @@ const C = {
   // 사격 통제: 자리 잡은 동안 every초마다 타이밍 원(lead초 뒤 겹침). 겹치는 순간 ±win = 완벽 → 강철 폭우(dur초 동안 발사 속도 ×rof, 동시 사격 감속 없음, 엄폐물 피해 ×cover) / ±good = 명중 ×hit(t초) / 그 밖·안 누름 = 보통. 화면이 S.anchorUI[who]를 켜고 SIM.anchorHit(S, who)를 부르면 사람이 누름, 아니면 판단 단계별 확률 ai(1·3·5성 = [완벽, 좋음])
   anchor: { set: 1, off: 1, cool: 4, near: 10, flank: 100, losT: 1.5, out: 1.6, range: 1.15, acc: 1.15, load: .7, multi: .35, shove: .3,
     ctl: { first: 1.5, every: 6, lead: .9, win: .13, good: .35, hit: 1.3, t: 3, ai: { 1: [.05, .35], 3: [.15, .45], 5: [.3, .45] }, hand: { good: [.3, .7], perfect: [1, 0] } },
-    storm: { dur: 3, rof: 3, cover: 2 } },
+    storm: { dur: 3, rof: 3, cover: 2 },
+    wall: { cov: .95 } },   // 방패 벽(윤호 2026-12-24): 방패 두 개가 살아 있는 채 박히면 두 방패를 맞물려 몸통 정면 맞는 면적의 cov를 막음. 위(옥상에서 내려 쏨)·옆·뒤는 열림
   spot: { same: [1.5, 2], up: [.5, 1], down: [2, 3], g2: 120, g3: 180, first: { acc: .1, pen: 1.1 }, wary: .6, cruise: 1.9, near: 1.1, spawn: [55, 85], margin: 8, clear: 5 },   // 윤호 2026-12-23 12시 지시문(넓은 전장만): 식별 등급(build.senseGrade, 없으면 탐지 거리 g2·g3로 1~3) 차이로 먼저 알아봄. 동급 same초, 우위 up초·열세 down초(상대가 쏘거나 내가 맞으면 바로). 알아보기 전엔 안 쏘고 wary배 느린 경계 이동, 알아본 뒤 첫 교전 거리(pref×near)까지 cruise배 순항. 먼저 알아본 쪽 첫 발 명중 +first.acc·관통 ×first.pen. 출발 자리는 라운드마다 무작위, 두 기체 거리 spawn m
   loot: { min: .05, parts: ['legs', 'head', 'weapon', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6', 'shield'] },   // 노획(주소 loot=1, 윤호 2026-12-23 "1번"): 부순 적 기체에서 바디 말고 내구가 남은 부위를 하나 골라 내 기체 같은 부위에 붙임(남은 내구 그대로). 부품 갈아 끼우기는 화면(garage) 몫
   support: { acc: .55, volley: 3, delay: 1.2, gap: .15, hit: { body: .5, legs: .3, head: .2 }, ai: { t: 15, body: .6 } },   // 지원 사격(윤호 "4번", 12-23 16:07 "못 쓰는 호기를 지원포격으로"): 싸울 수 없게 된 내 기체(누가 쏠지는 화면·측정이 opt.support로 넘김)가 라운드마다 한 번, 원거리 무기 한 번 분량을 전장 밖에서 쏨. 명중 = 무기 명중 × acc, delay초 뒤부터 gap초 간격으로 닿음. AI는 ai.t초가 지나거나 상대 바디가 ai.body 아래면 씀. volley 3 = 라운드당 피해 약 22(윤호 12-23 "가" 안, 1이면 8로 연출뿐)
@@ -166,12 +167,22 @@ const ARMS = ['armR', 'armL'];   // 자리 번호 0 = 오른팔, 1 = 왼팔(격�
 function armGun(b, arm) { const s = ARMS.indexOf(arm), i = wlist(b).findIndex((x, i) => (x.slot ?? i) === s); return i < 0 ? null : GUN_PARTS[i]; }   // 그 팔에 달린 무기 부위
 // 화면에 내보내는 부위 이름: 팔은 그 팔의 무기(맨팔이면 바디), 포탑 링은 바디. 원래 이름은 이벤트의 sub에 따로 실음
 function pubPart(bot, part) { return part === 'ring' ? 'body' : ARMS.includes(part) ? armGun(bot.b, part) || 'body' : part; }
+const shWt = b => b.shield ? b.shieldWt ?? C.shield.wt * (b.shields || 1) : 0;   // 방패 무게: 부품 무게 합(std.json 무게), 없으면 예전 식
+// 방패 조립값(격납고·재기 도구가 같이 씀). list = 단 방패들의 std.json stats, slots = 단 자리 번호. 인간형은 팔마다 하나씩 두 개까지(윤호 2026-12-24 "팔 하나에 하나")
+// 방패 하나가 덮는 몫 c = 맞는면적_몫 ÷ 바디 크기, 두 개면 1 − (1 − c)²(겹치는 부분 빼고). 내구는 합, 막는 비율은 평균
+function shieldBuild(list, bodyArea, slots) { const n = list.length; if (!n) return { shield: null, shields: 0 };
+  const avg = k => list.reduce((s, x) => s + (x[k] || 0), 0) / n;
+  return { shield: 'free', shields: list.reduce((s, x) => s + (x.sim_shields || 1), 0), shieldN: n, shieldCov: avg('맞는면적_몫') / (bodyArea || 1), shieldWt: list.reduce((s, x) => s + (x.무게 || C.shield.wt), 0), shieldCut: avg('막는_비율') || C.shield.cut, shieldSlots: slots, shieldSlot: slots[0] }; }
+function shSlots(b) { return b.shieldSlots || (b.shieldSlot != null ? [b.shieldSlot] : []); }
+function shAlive(bot) {   // 지금 살아 있는 방패 수: 방패 내구가 남고, 팔에 든 방패는 그 팔이 붙어 있어야
+  if (!bot.b.shield || !(bot.hp.shield > 0)) return 0; const n = bot.b.shieldN || 1; if (!bot.T || !bot.T.arm) return n;
+  const sl = shSlots(bot.b); return sl.length ? sl.filter(s => s > 1 || bot.hp[ARMS[s]] > 0).length : n; }
 function loadOf(b) {
   const L = legsOf(b);
-  const tot = (b.body ? bodyOf(b).wt : 0) + headOf(b).wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + (b.shield ? C.shield.wt * (b.shields || 1) : 0) + (b.extra || 0);
-  const T = typeOf(b), arms = wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + (b.shield ? C.shield.wt * (b.shields || 1) : 0), carry = T ? T.carry : Infinity;
+  const tot = (b.body ? bodyOf(b).wt : 0) + headOf(b).wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b) + (b.extra || 0);
+  const T = typeOf(b), arms = wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b), carry = T ? T.carry : Infinity;
   const legOver = Math.max(0, tot - L.load), armOver = Math.max(0, arms - carry), byBody = armOver > legOver, over = Math.max(legOver, armOver), r = byBody ? over / carry : over / L.load;   // 하체 적재량과 바디가 버티는 무장 무게 중 더 많이 넘은 쪽
-  return { tot, load: L.load, arms, carry, byBody, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: C.overload.self * r };
+  return { tot, load: L.load, arms, carry, byBody, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: (typeof C.overload.self === 'number' ? C.overload.self : C.overload.self[b.legs] ?? .06) * r };
 }
 
 function makeBot(b, x, dir, y) {
@@ -476,11 +487,14 @@ function damagePart(S, bot, part, dmg, who, gaugeMul, cell) { if (dmg >= C.move.
   return part;
 }
 function dropArm(S, bot, arm, who) {   // 팔이 부서지면 그 팔의 무기·방패도 잃음
-  const out = [], g = armGun(bot.b, arm); if (g && bot.hp[g] > 0) out.push(g); if (bot.b.shield && bot.b.shieldSlot === ARMS.indexOf(arm) && bot.hp.shield > 0) out.push('shield');
+  const out = [], g = armGun(bot.b, arm); if (g && bot.hp[g] > 0) out.push(g);
+  if (bot.b.shield && shSlots(bot.b).includes(ARMS.indexOf(arm)) && bot.hp.shield > 0) { const n = bot.b.shieldN || 1;   // 방패 두 개 중 하나를 든 팔이면 그 몫(최대 내구 ÷ 개수)만 잃음
+    if (n > 1 && shAlive(bot) > 0) { bot.hp.shield = Math.max(0, bot.hp.shield - bot.max.shield / n); S.events.push({ t: S.time, type: 'broken', who, part: 'shield', arm, one: 1 }); if (bot.hp.shield <= 0) { bot.lost_shield = 1; bot.stg_shield = 1; } }
+    else out.push('shield'); }
   for (const k of out) { bot.hp[k] = 0; if (k === 'weapon') bot.st.weaponLost = true; bot['lost_' + k] = 1; bot['stg_' + k] = 1; S.events.push({ t: S.time, type: 'broken', who, part: k, arm }); }
   return out; }
 function armReady(bot) {   // 라운드 시작: 앞 라운드에서 잃은 팔에 무기를 수리하거나 새로 달았으면 팔도 같은 비율로 이어 붙임
-  if (!bot.T || !bot.T.arm) return; ARMS.forEach((k, i) => { if (bot.hp[k] > 0) return; const g = armGun(bot.b, k), q = g || (bot.b.shield && bot.b.shieldSlot === i ? 'shield' : null); if (q && bot.hp[q] > 0) { bot.hp[k] = bot.max[k] * bot.hp[q] / bot.max[q]; bot['lost_' + k] = bot['stg_' + k] = 0; } }); }
+  if (!bot.T || !bot.T.arm) return; ARMS.forEach((k, i) => { if (bot.hp[k] > 0) return; const g = armGun(bot.b, k), q = g || (bot.b.shield && shSlots(bot.b).includes(i) ? 'shield' : null); if (q && bot.hp[q] > 0) { bot.hp[k] = bot.max[k] * bot.hp[q] / bot.max[q]; bot['lost_' + k] = bot['stg_' + k] = 0; } }); }
 function bodySub(b, a, R) {   // 바디 쪽으로 날아온 탄이 팔·포탑 링에 맞는 몫. 옆에서 쏘면 가까운 팔에 맞음
   const T = b.T; if (!T) return 'body'; const u = R();
   if (T.ring) return u < T.ring.area ? 'ring' : 'body';
@@ -538,7 +552,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss) { if (onRoof(a) && w.speed > 0) w 
   // 맞는 부위 = 전투 화면에서 보이는 면적 비율. 조립 화면이 도트에서 센 값(b.area: 바디·하체·무기·머리·방패)을 그대로 씀
   // 통제 장치(머리) 형태별 피탄 면적 계수 headHitMul(기본 1): 머리 몫만 곱함(TRIAL-v0 15장). 노려 쏠 때도 길이 배율(√)만큼만 머리에 맞고 나머지는 뒤의 바디
   const hm = b.b.headHitMul ?? 1;
-  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, shFront = Math.abs(wrap(angTo(b, a) - b.hT)) <= (b.T && b.T.shieldArc ? b.T.shieldArc * Math.PI / 180 : C.shieldArc), area = area0.map((v, i) => i === 3 ? v * hm : i === 4 && !shFront ? 0 : v),   // 방패는 몸통 정면 ±60° 안에서 쏜 탄만 막음(기획 2팀 TRIAL-WIDE 4장)
+  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, shFront = Math.abs(wrap(angTo(b, a) - b.hT)) <= (b.T && b.T.shieldArc ? b.T.shieldArc * Math.PI / 180 : C.shieldArc), cv = b.b.shieldCov != null ? (shAlive(b) ? (b.wall && !onRoof(a) ? C.anchor.wall.cov : 1 - Math.pow(1 - Math.min(1, b.b.shieldCov), shAlive(b))) : 0) : null, area = (cv != null ? [...b.L.area.map(v => v * (1 - cv)), cv] : area0).map((v, i) => i === 3 ? v * hm : i === 4 && !shFront ? 0 : v),   // 방패는 몸통 정면 ±60° 안에서 쏜 탄만 막음(기획 2팀 TRIAL-WIDE 4장)
     P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6'];
   const sum = area.reduce((x, y) => x + y, 0) || 1; u *= sum;
   for (let i = 0, acc = 0; i < area.length; i++) { acc += area[i]; if (u < acc) { part = P5[i]; break; } }
@@ -581,8 +595,8 @@ function shoot(S, a, b, aw, bw, w, forceMiss) { if (onRoof(a) && w.speed > 0) w 
   // 방패가 가린 부위면 방패가 먼저 받음(정면)
   const covered = !ammo.tandem && (b.b.area ? part === 'shield' : (b.b.shield && b.hp.shield > 0 && part === b.b.shield));   // 이중관통탄두는 방패를 뚫음
   if (covered) {
-    const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - C.shield.cut) * (w.kind === '근접' ? 1 : ammo.breaker); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
-    damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; if (w.ram) shove(S, a, b, aw, bw, w); return;
+    const sd = w.shieldMul ? dmg * w.shieldMul : dmg * (1 - (b.b.shieldCut ?? C.shield.cut)) * (w.kind === '근접' ? 1 : ammo.breaker); if (w.shieldMul) { stagger(S, b, bw, '둔기 강타'); }
+    damagePart(S, b, 'shield', sd, bw, 0, cell); a.st.blockedByEnemy++; b.st.iBlocked++; ev.res = 'block'; ev.part = 'shield'; ev.dmg = sd; if (b.wall) ev.wall = 1; if (w.ram) shove(S, a, b, aw, bw, w); return;
   }
   let gaugeMul = 1;
   if (AM) { const r = aimEffect(S, a, b, bw, w, AM, part, cell, d, ev); dmg *= r.mul; gaugeMul = r.gauge; }
@@ -748,7 +762,8 @@ function stepBot(S, a, b, aw, bw, dt) {
           if (!(S.anchorUI && S.anchorUI[aw])) { const md = S.aimMode && S.aimMode[aw], P = md === 'perfect' || md === 'perfany' ? K.hand.perfect : md === 'good' || md === 'any' || md === 'weapon' ? K.hand.good : md === 'off' ? [0, 0] : K.ai[a.b.headGrade || 3] || K.ai[3], u = S.R();
             an.auto = u < P[0] ? 'perfect' : u < P[0] + P[1] ? 'good' : 'miss'; } }
         if (an.ring && an.auto && S.time >= an.ring.act) { anchorGrade(S, a, aw, an.auto); an.auto = null; } } }
-    else if (an.ph === 'off') { an.t -= dt; if (an.t <= 0) { a.anchor = null; a.anchorCD = AC.cool; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'free' }); } } }
+    else if (an.ph === 'off') { an.t -= dt; if (an.t <= 0) { a.anchor = null; a.anchorCD = AC.cool; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'free' }); } }
+    const wl = !!(a.anchor && a.anchor.ph === 'on' && shAlive(a) >= 2); if (wl !== !!a.wall) { a.wall = wl; S.events.push({ t: S.time, type: 'wall', who: aw, on: wl ? 1 : 0, hp: Math.round(a.hp.shield), max: Math.round(a.max.shield) }); } }   // 방패 벽: 박힌 동안 방패 두 개를 앞에 맞물림
   a.mode = mode;
   if (wall) a.boost = null; else if (onRoof(a)) roofWalk(S, a, b, dt, spd); else {
   gx = Math.max(1, Math.min(C.arena - 1, gx)); gy = Math.max(1, Math.min(C.depth - 1, gy));
@@ -1170,7 +1185,7 @@ function aiAim(S, who) {
     if (p.skip || p.done || S.time < p.at) continue;
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
-const API = { C, anchorHit, wepSlots, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, lootParts, onRoof, offGround };
+const API = { C, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, lootParts, onRoof, offGround };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

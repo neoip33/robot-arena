@@ -33,7 +33,8 @@ export function mountUI(X) {
   function put(r, p, k) {
     if (p.part !== 'weapon') { r[p.part] = p.name; const swap = p.part === 'body' && X.fixType(r); return { kind: p.part, swap }; }
     fixSlots(r); const N = { name: p.name, ammo: '철갑탄', slot: k };
-    if (X.isSh(p.name)) { const o = r.weps.findIndex(w => X.isSh(w.name)); if (o >= 0) { if (r.weps[o].slot === k) return { kind: 'w', i: o }; r.weps.splice(o, 1); } }   // 방패는 하나: 다른 자리에 놓으면 옮겨 감
+    if (X.isSh(p.name)) { const o = r.weps.findIndex(w => X.isSh(w.name)), two = X.shMax && X.shMax(r) > 1 && k < 2 && o >= 0 && r.weps[o].slot < 2;   // 방패는 하나(다른 자리에 놓으면 옮겨 감). 인간형은 두 팔에 하나씩 둘까지
+      if (o >= 0 && !two) { if (r.weps[o].slot === k) return { kind: 'w', i: o }; r.weps.splice(o, 1); } }
     const i = slotIdx(r, k); if (i >= 0) r.weps[i] = N; else r.weps.push(N); X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N) };
   }
   const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return '팔이 없어 못 휘두름'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김

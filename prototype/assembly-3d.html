@@ -658,7 +658,7 @@ function showStats(){const q=loadInfo();LOAD_R=q.r;
  document.getElementById('stats').innerHTML=
  `<div class="st">속도<em>${q.L.spd}${q.spd?` (-${q.spd}%)`:''}</em></div>`+
  `<div class="st${q.r?' warn':''}">하중<em>${q.tot} / ${q.L.load}</em><div class="bar"><i class="${q.r?'over':''}" style="width:${Math.min(100,q.tot/q.L.load*100)}%"></i></div></div>`+
- `<div class="st${q.r?' warn':''}">${q.r?`과적: 약점 노출 ×${q.expo.toFixed(2)}, 자체 파손 초당 ${q.self.toFixed(1)}%`:'과적 없음'}</div>`;
+ `<div class="st${q.r?' warn':''}">${q.r?`과적: 약점 노출 ×${q.expo.toFixed(2)}, ${q.self>0?`자체 파손 초당 ${q.self.toFixed(1)}%`:'하체 닳지 않음'}`:'과적 없음'}</div>`;
  const left=q.L.load-q.tot;
  document.getElementById('rec').innerHTML=q.r?`<b>추천</b> 적재량을 ${q.over} 넘었어요. 이대로도 출전할 수 있지만, 약점이 더 잘 드러나고 움직일 때 다리가 스스로 상해요. ${legKey==='이족'?'캐터필러로 바꾸거나 ':''}짐을 줄이는 걸 추천해요.`
   :left<10?`<b>추천</b> 여유가 ${left}뿐이에요. 무거운 무기를 달면 과적이 돼요.`:`<b>추천</b> 균형이 좋아요. 적재 여유 ${left}.`;
@@ -1861,7 +1861,7 @@ let KEPTC3=null;
 function dropObj3(o){o.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();dropMat3(m)}}})}
 function dropCity3(){const c=KEPTC3;KEPTC3=null;if(c)dropObj3(c.scene)}
 /* 출격 문(battle-cut.js #cutGate)에 지금 하는 일과 진행 막대. 막대 위 빛은 CSS가 움직여 계산이 바쁜 순간에도 멈춘 것처럼 보이지 않음. 글이 화면에 그려진 뒤 다음 일을 시작 */
-async function gate3(txt,k){const g=document.querySelector('#cutGate.on>div');if(g){let e=g.querySelector('.ld3');if(!e){e=document.createElement('span');e.className='ld3';e.setAttribute('role','status');e.innerHTML='<em></em><u><i></i></u>';g.appendChild(e)}e.firstChild.textContent=txt;e.querySelector('i').style.width=Math.round(Math.max(4,k*100))+'%'}
+async function gate3(txt,k){if(LASTPRE&&LASTPRE.progress)LASTPRE.progress(txt,k);/* 시험장 불러오기 단계 표시 */const g=document.querySelector('#cutGate.on>div');if(g){let e=g.querySelector('.ld3');if(!e){e=document.createElement('span');e.className='ld3';e.setAttribute('role','status');e.innerHTML='<em></em><u><i></i></u>';g.appendChild(e)}e.firstChild.textContent=txt;e.querySelector('i').style.width=Math.round(Math.max(4,k*100))+'%'}
  await new Promise(r=>{const t=setTimeout(r,120);requestAnimationFrame(()=>setTimeout(()=>{clearTimeout(t);r()}))})}
 /* 격납고에서 조립하는 동안 전투에 쓸 셰이더를 뒤에서 미리 만들어 둠. 화면에는 안 나오고, 출격을 누르면 그 자리에서 그만둠(만든 것까지는 그대로 씀) */
 const HEAT3={on:false,stop:false,done:false};

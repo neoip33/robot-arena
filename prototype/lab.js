@@ -71,9 +71,16 @@ const CSS = `
 #labBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto;white-space:nowrap}
 #lab.open #labBar{left:calc((100% - 340px)/2)}
 #labBar button{min-width:48px}
-body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:400px}body.land #lab.open #labBar{top:54px;bottom:auto}
-#labPan{position:absolute;right:0;top:0;bottom:0;width:340px;max-width:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 40px;background:rgba(9,18,31,.96);border-left:1px solid #2c4a63;pointer-events:auto;display:none}
-#lab.open #labPan{display:block}
+body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.land #lab.open #labBar{top:54px;bottom:auto}
+#labPan{position:absolute;right:0;top:0;bottom:0;width:340px;max-width:100%;box-sizing:border-box;flex-direction:column;background:rgba(9,18,31,.96);border-left:1px solid #2c4a63;pointer-events:auto;display:none}
+#lab.open #labPan{display:flex}
+#labPan .phead{display:flex;gap:4px;padding:8px 8px 6px;border-bottom:1px solid #2c4a63}#labPan .phead button{flex:1;padding:0 4px;white-space:nowrap}#labPan .phead [data-close]{flex:0 0 44px;font-size:20px}
+#labPan .pbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 16px}
+#labPan .pfoot{padding:6px 8px 8px;border-top:1px solid #2c4a63}#labPan .pfoot .row{flex-wrap:nowrap}#labPan .pfoot button{flex:1;padding:0 4px;white-space:nowrap}#labPan .pfoot [data-apply]{flex:1.6}#labPan .pfoot [data-apply].wait{box-shadow:0 0 0 2px #5fe0d0}
+#labPan label.auto{display:flex;gap:8px;margin:6px 0 0;min-height:32px}#labPan label.auto input{width:18px;height:18px;margin:0;accent-color:#f2b134}
+#labBar [data-b=speed]{display:none}body.land #labBar [data-b^=r][data-b$="1"],body.land #labBar [data-b="r.25"],body.land #labBar [data-b="r.5"]{display:none}body.land #labBar [data-b=speed]{display:block}body.land #lab.open #labBar [data-b=menu]{display:none}
+#labLoad{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80vw);padding:14px 16px;border:1px solid #2c4a63;border-radius:4px;background:rgba(9,18,31,.95);text-align:center}#labLoad[hidden]{display:none}#lab.open #labLoad{left:calc((100% - 340px)/2)}
+#labLoad b{display:block;font-weight:600}#labLoad u{display:block;height:4px;margin:10px 0 8px;background:#22384f}#labLoad i{display:block;height:100%;background:#f2b134}#labLoad small{color:#8ea6ba}
 #labPan h3{margin:14px 0 6px;font:600 12px 'IBM Plex Sans KR',sans-serif;letter-spacing:.08em;color:#5fe0d0;border-bottom:1px solid #22384f;padding-bottom:4px}
 #labPan .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #labPan label{display:grid;grid-template-columns:74px 1fr;gap:6px;align-items:center;margin:4px 0;color:#9db4c2}
@@ -90,7 +97,7 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:400px}body.land #lab.
 #labRing i{position:absolute;inset:-2px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
 #labAnchor{position:absolute;left:18px;top:80px;color:#f2b134;font-weight:600;text-shadow:0 1px 3px #000}
 body.land #lab.open #labAnchor{top:112px}
-body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:400px}body.land #lab.open #labBar{left:calc((100% - 400px)/2)}body.land #labPan input[type=range]{height:44px}
+body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:min(340px,46vw)}body.land #lab.open #labBar{left:calc((100% - min(340px,46vw))/2)}body.land #lab.open #labLoad{left:calc((100% - min(340px,46vw))/2)}body.land #labPan .phead{padding:4px 6px}body.land #labPan .pfoot{padding:4px 6px}body.land #lab.open #labBar button{min-height:44px}body.land #labPan input[type=range]{height:44px}
 `;
 
 export async function startLab(X) {
@@ -100,6 +107,10 @@ export async function startLab(X) {
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def();
   const V = await import('./maps/seoul-real/seoul-real-variants.js');
+  // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
+  const copy = o => JSON.parse(JSON.stringify(o));
+  let live = copy(cfg), auto = false, tab = 'mech';
+  const pending = () => JSON.stringify(cfg) !== JSON.stringify(live);
 
   // 부품 조합 → 게임의 기체. 포탑형은 휘두르는 무기를 못 달아 브레이커로 바꿈(조립 화면과 같은 규칙)
   const wepMax = r => SIM.wepSlots(BY[r.body].stats, BY[r.legs].stats);   // 무기 칸: 캐터필러+포탑형이면 6
@@ -112,25 +123,25 @@ export async function startLab(X) {
   };
   const make = () => {
     const one = (r, name, extra) => { const q = rig(r); return { name, spec: specOf(q), build: buildOf(q), hp: null, dead: false, ...extra }; };
-    const foe = one(cfg.foe, '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
-    return { my: [one(cfg.me, '내 기체')], en: [foe] };
+    const foe = one(live.foe, '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
+    return { my: [one(live.me, '내 기체')], en: [foe] };
   };
 
   // ── 한 판 차리기 ──
   let seed = 1, stepN = 0, log = [], replay = null, rate = 1, paused = false, closing = false, busy = false, shownVariant = null, anchor = null;
-  const variant = () => `${cfg.stage}/${cfg.layout}/${cfg.weather || V.VARIANTS[cfg.stage].weather[0]}`;
+  const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}`;
   const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: undefined });
   const on = id => TOGGLES.find(t => t.id === id).value;
 
   function place(S) {   // 시작 거리·자리. 게임 무작위를 고르면 계산이 정한 자리를 그대로 씀
     const A = S.A, B = S.B;
-    if (cfg.place !== 'random') {
-      const W = SIM.C.arena, D = SIM.C.depth, d = Math.min(cfg.dist, W - 10);
-      const cx = cfg.place === 'left' ? d / 2 + 8 : cfg.place === 'right' ? W - d / 2 - 8 : W / 2;
+    if (live.place !== 'random') {
+      const W = SIM.C.arena, D = SIM.C.depth, d = Math.min(live.dist, W - 10);
+      const cx = live.place === 'left' ? d / 2 + 8 : live.place === 'right' ? W - d / 2 - 8 : W / 2;
       A.x = cx - d / 2; B.x = cx + d / 2; A.y = B.y = D / 2; A.hL = A.hT = 0; B.hL = B.hT = Math.PI;
     }
     A.spot = B.spot = true;   // 바로 서로 알아본 상태에서 시작
-    if (cfg.immortal) for (const bot of [B]) for (const k in bot.max) { bot.max[k] *= 1000; bot.hp[k] *= 1000; }
+    if (live.immortal) for (const bot of [B]) for (const k in bot.max) { bot.max[k] *= 1000; bot.hp[k] *= 1000; }
     anchor = { x: B.x, y: B.y };
   }
   function hold(S) {   // 서 있는 상대: 안 움직이고 안 쏨
@@ -139,7 +150,7 @@ export async function startLab(X) {
   const apply = e => { replayCall = true; try { SIM0[e.fn](RA.B3.S, ...e.args); } finally { replayCall = false; } };
   const onStep = S => {
     if (replay) { while (replay.i < replay.log.length && replay.log[replay.i].n <= stepN) apply(replay.log[replay.i++]); if (stepN >= replay.end) endReplay(); }
-    if (cfg.mode === 'still') hold(S);
+    if (live.mode === 'still') hold(S);
     stepN++;
   };
 
@@ -155,7 +166,7 @@ export async function startLab(X) {
     onStart: (S, b) => {
       place(S);
       S.anchorUI = { A: on('hand') };
-      if (cfg.mode === 'still') hold(S);
+      if (live.mode === 'still') hold(S);
       stepN = 0;
       if (replay) {   // 다시 보기: 화면 없이 그 앞까지 계산만 돌린 뒤 천천히 보여 줌
         const from = Math.max(0, replay.end - Math.round(6 / SIM.C.dt));
@@ -170,39 +181,55 @@ export async function startLab(X) {
     },
     onClose: () => { if (!closing) { open(true); msg('전투를 닫았어요. 다시 시작을 눌러 주세요'); } },
     timeScale: () => paused ? 0 : replay ? .5 * rate : rate,
+    progress: (t, k) => loading(t, k),
   });
 
   async function start(full) {
-    if (busy) return; busy = true; msg('준비하는 중…');
+    if (busy) return; busy = true;
     try {
-      window.FEEL3; await P3.needToon([...partsOf(rig(cfg.me)), ...partsOf(rig(cfg.foe))]);
+      const quick = !full && RA.B3 && shownVariant === variant();
+      if (quick) msg('다시 시작하는 중…'); else loading('부품 모델 받는 중', .03);
+      await P3.needToon([...partsOf(rig(live.me)), ...partsOf(rig(live.foe))]);
       document.body.classList.remove('titleOn');
-      if (!full && RA.B3 && shownVariant === variant()) RA.restart3(pre());
-      else { closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
+      if (quick) RA.restart3(pre());
+      else { loading('전장 짓는 중', .08); await new Promise(r => setTimeout(r, 30)); closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
       msg(replay ? '다시 보기 (절반 빠르기)' : '', replay ? 0 : 1);
     } catch (e) { console.error(e); msg('못 열었어요: ' + (e.message || e)); }
-    busy = false; render();
+    loading(); busy = false; render();
   }
-  function restart() { replay = null; log = []; seed = 1 + Math.floor(Math.random() * 1e9); paused = false; return start(); }
+  function restart() { if (busy) return; live = copy(cfg); replay = null; log = []; seed = 1 + Math.floor(Math.random() * 1e9); paused = false; return start(); }
   function startReplay() { if (!RA.B3 || busy) return; const end = replay ? replay.end : stepN; replay = { log: replay ? replay.log : log, i: 0, end }; paused = false; start(); }
   function endReplay() { log = replay.log.slice(); replay = null; msg('다시 보기 끝 · 이어서 진행', 2); render(); }
 
   // ── 화면 ──
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const ui = document.createElement('div'); ui.id = 'lab';
-  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div>`;
+  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="speed">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div><div id="labLoad" hidden><b></b><u><i></i></u><small></small></div>`;
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s);
   $('#labTag').textContent = buildTag().replace(/^3탄/, '시험장');
+  const TABS = [['mech', '기체·전장'], ['sys', '시스템'], ['num', '수치 조절']];
+  $('#labPan').innerHTML = `<div class="phead">${TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}<button data-close aria-label="닫기">×</button></div><div class="pbody"></div>`
+    + `<div class="pfoot"><textarea data-text hidden readonly></textarea><div class="row"><button data-apply class="go">적용 후 다시</button><button data-copy>값 복사</button><button data-reset>처음 값으로</button></div></div>`;
+  let loadT = 0, loadAt = 0;
+  function loading(t, k) {   // 불러오는 단계와 지난 시간. 글 없이 부르면 닫음
+    const box = $('#labLoad');
+    if (!t) { clearInterval(loadT); loadT = 0; box.hidden = true; return; }
+    if (!busy) return;
+    const tick = () => { box.querySelector('small').textContent = `${Math.round((performance.now() - loadAt) / 1000)}초 지남 · 처음 한 번은 오래 걸릴 수 있어요`; };
+    if (!loadT) { loadAt = performance.now(); loadT = setInterval(tick, 500); tick(); }
+    msg(''); box.hidden = false; box.querySelector('b').textContent = t; box.querySelector('i').style.width = Math.round(Math.max(.03, Math.min(1, k)) * 100) + '%';
+  }
   let msgT = 0;
   function msg(t, sec) { const m = $('#labMsg'); clearTimeout(msgT); m.textContent = t; m.style.display = t ? 'block' : 'none'; if (t && sec) msgT = setTimeout(() => { m.style.display = 'none'; }, sec * 1000); }
   $('#labBar').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const k = b.dataset.b; b.blur();
-    if (k === 'menu') { open(!ui.classList.contains('open')); } else if (k === 'again') restart(); else if (k === 'replay') startReplay();
+    if (k === 'speed') { rate = rate === 1 ? .5 : rate === .5 ? .25 : 1; paused = false; }
+    else if (k === 'menu') { open(!ui.classList.contains('open')); } else if (k === 'again') restart(); else if (k === 'replay') startReplay();
     else if (k === 'pause') paused = !paused; else if (k[0] === 'r') { rate = +k.slice(1); paused = false; }
     marks();
   };
-  function marks() { for (const b of ui.querySelectorAll('#labBar button')) { const k = b.dataset.b; b.classList.toggle('on', k === 'pause' ? paused : k === 'menu' ? ui.classList.contains('open') : k[0] === 'r' && k !== 'replay' && !paused && rate === +k.slice(1)); } }
+  function marks() { for (const b of ui.querySelectorAll('#labBar button')) { const k = b.dataset.b; if (k === 'speed') b.textContent = rate === 1 ? '×1' : rate === .5 ? '×½' : '×¼'; b.classList.toggle('on', k === 'pause' ? paused : k === 'menu' ? ui.classList.contains('open') : k[0] === 'r' && k !== 'replay' && !paused && rate === +k.slice(1)); } }
   function open(v) { ui.classList.toggle('open', v); document.body.classList.toggle('labOpen', v); dispatchEvent(new Event('resize')); render(); marks(); }   // 고르는 판이 열리면 전투 화면을 그만큼 좁혀 가리지 않음
   // 게임의 단축키(스페이스·숫자)가 고르는 칸의 키 조작을 가로채지 않게
   $('#labPan').addEventListener('keydown', e => e.stopPropagation());
@@ -220,22 +247,27 @@ export async function startLab(X) {
   let defaults = null; const opened = new Set(['여러 무기 동시 사격']);
   const shown = () => SLIDERS.filter(s => !s.ready || s.ready(env)), groups = () => { const m = new Map(); for (const s of shown()) { const g = s.group || ''; if (!m.has(g)) m.set(g, []); m.get(g).push(s); } return [...m].sort((a, b) => !a[0] - !b[0]); };
   const slider = s => { const v = num(s, s.get(env)); return `<div class="sl"><div><span>${s.label}</span><b data-out="${s.id}">${v}${s.unit}</b></div><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}" data-sl="${s.id}">${s.note ? `<small data-note="${s.id}">${s.note(env)}</small>` : ''}</div>`; };
+  let drawn = '';
   function render() {
     if (!ui.classList.contains('open') || !RA.B3) return;
-    const pan = $('#labPan'), top = pan.scrollTop, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-    pan.innerHTML = side('me', '내 기체') + side('foe', '상대')
+    const pan = $('#labPan'), box = pan.querySelector('.pbody'), top = drawn === tab ? box.scrollTop : 0, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+    const mech = () => `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
       + `<label>상대 행동${sel('mode', [['fight', '싸움(게임과 같음)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>`
       + `<h3>전장</h3><label>구역${sel('stage', Object.entries(V.VARIANTS).map(([k, v]) => [k, `${k} ${v.name}`]))}</label><label>배치${sel('layout', Object.entries(V1.layouts).map(([k, v]) => [k, v.name]))}</label><label>날씨${sel('weather', V1.weather.map(w => [w, w]))}</label>`
       + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '게임처럼 무작위']])}</label>`
-      + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`
-      + `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`
-      + `<h3>느낌 조절 (바로 적용)</h3>${groups().map(([g, list]) => { const h = list.map(slider).join(''); return g ? `<details data-g="${g}"${opened.has(g) ? ' open' : ''}><summary>${g}</summary>${h}</details>` : h; }).join('')}`
-      + `<div class="row"><button data-copy class="go">값 복사</button><button data-reset>처음 값으로</button></div><textarea data-text hidden readonly></textarea>`;
-    pan.scrollTop = top;
+      + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`;
+    const sys = () => `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`;
+    const nums = () => `<h3>느낌 조절 (바로 적용)</h3>${groups().map(([g, list]) => { const h = list.map(slider).join(''); return g ? `<details data-g="${g}"${opened.has(g) ? ' open' : ''}><summary>${g}</summary>${h}</details>` : h; }).join('')}`;
+    box.innerHTML = { mech, sys, num: nums }[tab]();
+    box.scrollTop = top; drawn = tab; foot();
+  }
+  function foot() {
+    for (const b of ui.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
+    const a = ui.querySelector('[data-apply]'); a.classList.toggle('wait', pending()); a.textContent = pending() ? '적용 후 다시 ●' : '적용 후 다시';
   }
   function text() {
-    const rigT = r => { const q = rig(r); return [q.legs, q.body, q.head, ...q.weps.map(w => w.name)].join(' / '); };
-    return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(cfg.me)}`, `상대: ${rigT(cfg.foe)}`, `전장: ${variant()} · 거리 ${cfg.dist}m`,
+    const rigT = r => { const q = rig(r); return [q.legs, q.body, q.head, ...q.weps.map(w => w.name)].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
+    return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${rigT(live.foe)}`, `전장: ${variant()} · 거리 ${live.dist}m`,
       ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
       `끈 것: ${TOGGLES.filter(t => t.get && !t.get(env)).map(t => t.label).join(', ') || '없음'}`].join('\n');
   }
@@ -243,20 +275,24 @@ export async function startLab(X) {
   pan.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset.sl) { const s = SLIDERS.find(x => x.id === t.dataset.sl); s.set(env, +t.value); pan.querySelector(`[data-out="${s.id}"]`).textContent = num(s, +t.value) + s.unit; for (const q of shown()) if (q.note) { const n = pan.querySelector(`[data-note="${q.id}"]`); if (n) n.textContent = q.note(env); } }
-    if (t.dataset.dist !== undefined) { cfg.dist = +t.value; pan.querySelector('[data-out=dist]').textContent = cfg.dist + 'm'; }
+    if (t.dataset.dist !== undefined) { cfg.dist = +t.value; pan.querySelector('[data-out=dist]').textContent = cfg.dist + 'm'; foot(); }
   });
   pan.addEventListener('toggle', e => { const g = e.target.dataset.g; if (g) e.target.open ? opened.add(g) : opened.delete(g); }, true);
   pan.addEventListener('change', e => {
     const t = e.target, d = t.dataset;
+    if (d.auto !== undefined) { auto = t.checked; if (auto && pending()) restart(); return; }
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
     else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; }
     else if (d.cfg) { cfg[d.cfg] = t.value; if (d.cfg === 'stage') { cfg.layout = 'a'; cfg.weather = V.VARIANTS[cfg.stage].weather[0]; } }
     else if (d.dist === undefined) return;
-    restart();
+    if (auto) restart(); else render();
   });
   pan.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = fromPreset(+i); restart(); }
+    if (d.tab) { tab = d.tab; render(); }
+    else if (d.close !== undefined) open(false);
+    else if (d.apply !== undefined) restart();
+    else if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = fromPreset(+i); restart(); }
     else if (d.imm !== undefined) { cfg.immortal = !cfg.immortal; restart(); }
     else if (d.tg) { const t = TOGGLES.find(x => x.id === d.tg), v = !(t.get ? t.get(env) : t.value); if (t.set) t.set(env, v); else t.value = v; if (t.id === 'hand' && RA.B3) RA.B3.S.anchorUI = { A: v }; if (t.again) restart(); else render(); }
     else if (d.copy !== undefined) { const s = text(), box = pan.querySelector('[data-text]'); const show = () => { box.hidden = false; box.value = s; box.focus(); box.select(); msg('아래 글을 길게 눌러 복사해 주세요', 4); };
