@@ -1,3 +1,5 @@
+import kit
+kit.SPEC['amber']=((.46,.19,.012),.50,.20,(.20,.12,.05),.8,.6)
 from pl import *
 def fpart(id):   # 무기는 파일 좌표(앞 +x, 위 +y, 바깥 +z)로 바로 적음
     def d(f):
@@ -25,11 +27,22 @@ def culverin(P):
     P.hull([(.22,cy+y,cz+z) for y,z in ngon(8,.120,math.pi/8)]+[(.33,cy+y,cz+z) for y,z in ngon(8,.092,math.pi/8)],'metal',.006)
     P.barrel(c,[(.20,.080),(.44,.080),(.45,.070),(.62,.066),(.70,.060),(.75,.060)],0,'metal'); P.ring(c,.335,.094,.028,'steel'); P.ring(c,.655,.074,.022,'steel'); P.boltring((.364,cy,cz),X,.086,8,.007)
     with P.on('armor_cannon_sleeve',(.45,cy,cz)):   # 물림 고리: 실린더 앞끝을 잡음
-        P.lathe((.455,cy,cz),X,ch([(.060,0),(.108,0),(.108,.055),(.092,.070),(.060,.070)],.005),'paint',36)
-        for s in(1,-1): P.box((.490,cy+s*.115,cz),(.062,.060,.060),'metal',.008); P.boltring((.457,cy,cz),(-1,0,0),.095,6,.008)
-        P.hazard((.490,cy,cz+.108),Y,X,Z,.07,.028,3)
-    for s in(1,-1): cyl2(P,(.215,cy+s*.140,cz),(.495,cy+s*.140,cz),.034,.60,Z,'dark'); P.box((.200,cy+s*.140,cz),(.05,.085,.10),'metal',.008)
-    P.brake(c,.735,.917,.086,.044,4,'metal'); P.ring(c,.725,.092,.022,'steel')
+        P.lathe((.525,cy,cz),X,ch([(.060,0),(.108,0),(.108,.055),(.092,.070),(.060,.070)],.005),'paint',36)
+        for s in(1,-1): P.box((.560,cy+s*.135,cz),(.062,.060,.060),'metal',.008); P.boltring((.527,cy,cz),(-1,0,0),.095,6,.008)
+        P.hazard((.560,cy,cz+.108),Y,X,Z,.07,.028,3)
+    for s in(1,-1): cyl2(P,(.205,cy+s*.158,cz),(.565,cy+s*.158,cz),.047,.62,Z,'dark'); P.box((.195,cy+s*.150,cz),(.06,.105,.12),'metal',.008); P.bolt((.195,cy+s*.150,cz+.062),Z,.016); P.bolt((.565,cy+s*.158,cz+.052),Z,.015)
+    P.ring(c,.725,.096,.024,'amber')
+    P.lathe((.73,cy,cz),X,[(.038,0),(.052,0),(.052,.185),(.038,.185)],'dark',20)
+    for x0,w in((.732,.032),(.800,.018),(.855,.018),(.905,.030)): P.lathe((x0,cy,cz),X,ch([(.050,0),(.096,0),(.096,w),(.050,w)],.004),'metal',28)
+    for i in range(4):
+        a=math.pi/4+i*math.pi/2; P.beam((.75,cy+.078*math.cos(a),cz+.078*math.sin(a)),(.92,cy+.078*math.cos(a),cz+.078*math.sin(a)),.042,.042,'metal',.004)
+    for i in range(8):
+        a=2*math.pi*i/8+math.pi/8; ca,sa=math.cos(a),math.sin(a)
+        P.box((.170*ca,.170*sa,.028),(.052,.062,.052),'metal',.008,((ca,sa,0),(-sa,ca,0),(0,0,1))); P.bolt((.172*ca,.172*sa,.002),(0,0,-1),.014)
+    with P.on('armor_cannon_side',(-.04,.05,.30)):
+        for p,q in(((-.21,-.085),(-.01,.075)),((-.21,.075),(-.01,-.085))): P.beam((p[0],p[1],.350),(q[0],q[1],.350),.028,.014,'metal',.003,up=Z)
+        P.ring(c,.245,.130,.022,'amber')
+        P.hazard((.135,.035,.347),(0,1,0),(-1,0,0),Z,.17,.050,5)
     glow(P,(-.02,-.070,.3435),X,Y,Z,.10,.014)
 @fpart('weapon-minigun')
 def minigun(P):
@@ -39,3 +52,10 @@ def minigun(P):
     with P.on('armor_gun_top',(-.12,.32,.2)): tile(P,(-.125,.318,.200),Y,Z,[[-.13,-.065],[.12,-.065],[.14,-.04],[.14,.04],[.12,.065],[-.13,.065]],.022,raise_=0,deco=('vent_s','hazard'),bolt=.008,clips=(0,))
     wire(P,[(.12,.05,.335),(.17,.12,.345),(.15,.22,.325),(.08,.27,.285)],.012,'copper'); wire(P,[(-.29,.12,.335),(-.36,.05,.32),(-.33,-.03,.30),(-.22,-.05,.31)],.012)
     glow(P,(.085,.120,.345),X,Y,Z,.07,.012)
+    pts=[V(.02,-.055,.352),V(.085,-.01,.372),V(.11,.065,.380),V(.095,.14,.372),V(.04,.20,.345)]
+    path=[pts[i]+(pts[i+1]-pts[i])*t for i in range(4) for t in(0,.5)]+[pts[4]]
+    for i in range(len(path)-1):
+        a,b=path[i],path[i+1]; d=unit(b-a); side=unit(np.cross(d,V(Z))); n=np.cross(side,d); m=(a+b)/2
+        P.box(m,(.090,np.linalg.norm(b-a)*.80,.026),'metal',.004,(side,d,n))
+        P.cyl(m-side*.052+n*.020,m+side*.044+n*.020,.015,'brass',10)
+    P.box(pts[4]+V(0,.040,-.005),(.12,.016,.078),'amber',.003); P.box(pts[0]+V(0,-.01,-.01),(.12,.045,.07),'paint2',.008); P.box(pts[4]+V(0,.01,-.012),(.11,.05,.07),'paint2',.008)

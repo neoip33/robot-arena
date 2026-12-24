@@ -1,6 +1,6 @@
 // 장갑판만 따로 떼어 튕겨 내기 — 2026-12-22 모델링 스레드
 // 기준 부품 GLB 규칙: 떼어 낼 수 있는 판 = 이름이 armor_ 로 시작하는 노드(그룹). 그 아래 메시는 이름 끝이 _part
-//   legs-biped : armor_thigh_L/R, armor_shin_L/R (Tripo 판), armor_knee_L/R (코드 판) — hip_/knee_ 관절 노드의 자식이라 걸음 따라 움직임
+//   legs-biped : armor_thigh_L/R, armor_shin_L/R(큰 덮개), armor_thighside, armor_shinside, armor_calf, armor_knee, armor_foot — hip_/knee_/ankle_ 관절 노드의 자식이라 걸음 따라 움직임. 다 떨어지면 속 뼈대가 드러남
 //   legs-tracked: armor_skirt_L0~2, R0~2, armor_glacis_L/R
 //   body-2     : armor_shoulder_L/R
 //   cap_* (관절 덮개)는 판이 아님(떼지 말 것)
