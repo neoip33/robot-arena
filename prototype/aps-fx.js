@@ -53,7 +53,7 @@ function tick(b,dt){if(!b||!b.S||!b.R)return;
   if(u>=1){if(!q.ok){line(q.to.clone(),d.clone().multiplyScalar(30),{life:.3,w:.1,len:.06,col:CY,a:.8});q.miss=1}q.done=(q.done||0)+dt;if(q.done>1.1||q.miss)live.splice(i,1);
    if(q.miss){q.R.apsSay={t:1.2,txt:'요격 실패',cls:'no'}}else if(!q.said){q.said=1;q.R.apsSay={t:1.4,txt:'요격!'+(q.left!=null?' · 남은 '+q.left:''),cls:''}}}}
  for(const w of['A','B']){const R=b.R[w],B=b.S[w];if(!R||!B)continue;const has=B.aps&&!B.dead&&!R.dead3&&!b.cine&&!b.S.over,el=tags[w];
-  if(B.aps){for(const n of nodes(R)){if(n.t.length){n.hold=Math.max(0,(n.hold||0)-dt);const to=n.hold>0?n.aim:0;let da=to-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*CFG.slew);for(const o of n.t)o.rotation.y=n.a}for(const o of n.l)o.visible=B.aps.n>0}}
+  if(B.aps){for(const n of nodes(R)){if(n.t.length){n.hold=Math.max(0,(n.hold||0)-Math.max(0,dt));const to=n.hold>0?n.aim||0:0;let da=to-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*CFG.slew);for(const o of n.t)o.rotation.y=n.a}for(const o of n.l)o.visible=B.aps.n>0}}
   const s=R.apsSay;if(s&&(s.t-=dt)<=0)R.apsSay=null;
   if(has&&(R.apsSay||B.aps.n<=0)){const out=B.aps.left!=null&&B.aps.left<=0,re=window.RA&&RA.SIM&&RA.SIM.C.aps?RA.SIM.C.aps.recharge:6,e=tag(b,w,R.apsSay?R.apsSay.txt:out?'요격탄 소진':'요격 재충전 '+Math.max(1,Math.ceil(re-(B.aps.t||0)))+'초',R.apsSay?R.apsSay.cls:'off');place(b,e,head(R).add(V(0,.6,0)))}else if(el)el.style.display='none'}}
 window.APS3={CFG,event,burst,tick};
