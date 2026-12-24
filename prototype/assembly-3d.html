@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="app-shell.js"></script>
 <title>조립 공방 시제품: 3D 조립 + 도트 변환</title>
 <meta name="claude:search" content="로봇 조립 게임 시제품. 셀 음영 3D 로봇을 끌어서 돌려 보고, 같은 모델이 옆에서 전투용 픽셀아트 도트로 바뀌어 보인다. 하체를 이족이나 캐터필러로 바꾸면 3D와 도트가 함께 바뀐다. 80년대 셀화 슈퍼로봇 분위기.">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -2643,7 +2644,8 @@ function blend3(b){const p=b.pv3,S=b.S;if(!p||p.S!==S)return()=>{};const u=Math.
   B.x=q.x+(B.x-q.x)*u;B.y=q.y+(B.y-q.y)*u;B.elev=q.elev+(B.elev-q.elev)*u;B.pitch=q.pitch+(B.pitch-q.pitch)*u;B.hL=q.hL+wrap(B.hL-q.hL)*u;B.hT=q.hT+wrap(B.hT-q.hT)*u}
  return()=>{S.time=t0;for(const w of['A','B'])Object.assign(S[w],sv[w])}}
 function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if(now-endT3>700){B3.last=now;return false}}else endT3=0;   // 결과 화면이 뜨면 뒤 전투는 그리지 않음(가려져 안 보이는데 계속 그리던 것)
- if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}const b=B3,ts=LASTPRE&&LASTPRE.timeScale&&!b.reel?LASTPRE.timeScale():1,dt=(window.__b3hold?0:Math.min(.1,(now-b.last)/1000))*ts,cdt=(window.__b3hold?0:Math.min(.34,(now-b.last)/1000))*ts;b.last=now;/* ts: 시험장의 느리게·멈춤(그림까지 함께) */   // cdt: 장면 시계. 화면이 1초에 3~10장뿐이어도 장면이 몇 배로 늘어져 멈춘 것처럼 보이지 않게
+ if(b3cv.clientWidth!==B3.cw||b3cv.clientHeight!==B3.ch){B3.cw=b3cv.clientWidth;B3.ch=b3cv.clientHeight;resize3D()}now=Math.max(now,B3.last||0);   /* 첫 장의 화면 시각이 전투를 만든 시각보다 앞설 때가 있음. 시간이 거꾸로 가면 요격 포탑 각도가 깨져 관제 모듈이 사라지고 전투 화면이 멈췄음 */
+ const b=B3,ts=LASTPRE&&LASTPRE.timeScale&&!b.reel?LASTPRE.timeScale():1,dt=(window.__b3hold?0:Math.min(.1,(now-b.last)/1000))*ts,cdt=(window.__b3hold?0:Math.min(.34,(now-b.last)/1000))*ts;b.last=now;/* ts: 시험장의 느리게·멈춤(그림까지 함께) */   // cdt: 장면 시계. 화면이 1초에 3~10장뿐이어도 장면이 몇 배로 늘어져 멈춘 것처럼 보이지 않게
  b.t+=dt;const rl=b.reel&&window.REEL3?REEL3.frame(b,dt):1;   // 제목 예고편: 장면을 넘기고 전투 계산 배속을 돌려줌
  let ov=null,c=b.cine;
  if(c){const pt=c.t;const im=c.imp>0?.06:1;if(c.imp>0)c.imp-=dt;/* 궁극기 적중 순간 멈칫 */c.t=Math.min(c.dur,c.t+cdt*(c.skip?dt/(cdt||1):1)*rate3(c)*im);const sa=window.__b3stopAt;if(sa&&c.k===sa[0]&&c.t>=sa[1]){c.t=sa[1];window.__b3hold=true;window.__b3stopAt=null}ov=tallCam3(c,cineTick3(c,c.t-pt));if(c.t>=c.dur){endCine3(c);nextCine3()}}

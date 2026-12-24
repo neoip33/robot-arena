@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1422"><title>서울 탈환</title>
+<!-- 카카오톡 안에서 열었을 때 크롬·사파리로 넘기는 가벼운 쪽(app-shell.js가 보냄). to = 같은 폴더의 게임 주소 -->
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:10px;padding:16px 24px;background:#0a1422;color:#dbe8f2;font:16px/1.55 'IBM Plex Sans KR','Apple SD Gothic Neo',sans-serif;text-align:center;word-break:keep-all}
+h1{margin:0;font-size:22px;color:#f2b134}p{margin:0;max-width:440px}b{color:#7fe8ff}#tip{visibility:hidden}#tip.on{visibility:visible}
+a{display:grid;place-items:center;min-height:50px;padding:0 28px;border-radius:6px;background:#f2b134;color:#14100a;font-weight:700;text-decoration:none}a.x{min-height:44px;background:none;color:#8ea6ba;font-weight:400;font-size:14px;text-decoration:underline}</style></head>
+<body><h1>화면 가득 하려면 바깥 브라우저로</h1><p>카카오톡 안에서는 위아래에 흰 띠가 남아요.</p><a id="go" href="#">브라우저로 열기</a>
+<p id="tip">안 열리면 카카오톡 화면의 <b id="mn">⋮ 메뉴</b>에서 <b id="nm">다른 브라우저로 열기</b>를 눌러 주세요.</p><a id="stay" class="x" href="#">여기서 그냥 하기</a>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), HOME = 'assembly-3d.html?slice=3'; let u;
+  try { u = new URL(new URLSearchParams(location.search).get('to') || HOME, location.href); if (u.origin !== location.origin || !/\/(assembly-3d|lab)(\.html)?$/.test(u.pathname)) throw 0; } catch (e) { u = new URL(HOME, location.href); }   // 우리 게임 주소만
+  const s = new URL(u); s.searchParams.set('inapp', 1); $('stay').href = s.href;
+  const and = /Android/i.test(navigator.userAgent), kakao = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u.href), chrome = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.slice(0, -1)};package=com.android.chrome;end`;
+  if (!and) { $('mn').textContent = '메뉴'; $('nm').textContent = 'Safari로 열기'; }
+  // 안드로이드: 크롬 → (안 열리면) 카카오톡의 바깥 브라우저 열기. 아이폰: 카카오톡의 바깥 브라우저 열기(사파리). 그래도 남아 있으면 메뉴 안내
+  let gone = false; document.addEventListener('visibilitychange', () => { if (document.hidden) gone = true; });
+  const run = () => { gone = false; const L = and ? [chrome, kakao] : [kakao]; const next = () => { if (gone || document.hidden) return; const a = L.shift(); if (!a) return $('tip').classList.add('on'); location.href = a; setTimeout(next, 1500); }; next(); };
+  $('go').onclick = e => { e.preventDefault(); run(); };
+  if (/KAKAOTALK/.test(navigator.userAgent)) run(); else location.replace(u.href);   // 바깥에서 이 쪽을 열면 바로 게임으로
+})();
+</script></body></html>
