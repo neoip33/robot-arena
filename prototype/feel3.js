@@ -218,7 +218,8 @@ window.FEEL3={CFG,rimMat,   // rimMat: 다른 효과가 기체 재질을 고치�
  shards(p,d,n){if(F)for(let i=0;i<n;i++){const s=3+R01()*6;shard(p,V(d.x*s+(R01()-.5)*4,2+R01()*4.5,d.z*s+(R01()-.5)*3),.07+R01()*.13)}},
  /* 윤곽 빛 세기: 비 오는 밤 도시에서는 기체 색이 하얗게 뜨지 않게 낮춤 */
  rim(k){RIMU.rimC.value.set(CFG.rim.col).multiplyScalar(k)},
- /* 다른 연출 파일(move-fx.js)에서 쓰는 연기 덩이·흔들림 */
+ /* 다른 연출 파일(move-fx.js)에서 쓰는 연기 덩이·흔들림·줌 */
+ zoom(p){if(F&&p)zoomTo(p)},
  puff(...a){if(F)puff(...a)},kick(...a){if(F)kick(...a)},
  /* 시험용 */
  stats(){return F?{puffs:F.P.length,shards:F.D.length,kicks:F.K.length,zoom:!!F.Z,pull:!!F.Pl,far:!!F.far,chance:F.HL.length}:null}};

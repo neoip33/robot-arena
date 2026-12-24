@@ -16,7 +16,14 @@ const CFG={
  drag:{sink:.42,lean:.32,per:1.15,push:.1,stump:.62,foot:.14,sparks:26},   // 다리 끌기: 한 번 미는 주기(초)
  track:{k:70,c:9,acc:.02,fire:1.5,max:.13},            // 차체 출렁임: 용수철·감쇠·가속 반응·포 반동
  quad:{lean:.13,sink:.1},
- max:260};                                             // 빛줄기·스파크 상한
+ max:460,                                              // 빛줄기·스파크 상한
+ /* 속도감·타격감(윤호 2026-12-24 "근접은 너무 느리게 걸어가", "회피 기동도 넣자", "속도감이랑 타격감 개선") */
+ burst:{t:.16,len:1.9,sparks:26,ring:12},              // 출발: 이 시간 동안 불꽃을 이만큼 길게, 뒤로 튀는 불꽃 수, 발밑 먼지 고리
+ trail:{life:.3,w:.085,a:.75,h:[.7,1.5,2.35]},           // 지나간 자리의 빛 띠(높이 3줄, 길게 겹쳐 이어진 줄로 보임)
+ skid:{t:.34,lean:.26,sink:.14},                       // 멈출 때: 앞으로 쏠린 관성으로 뒤로 버티며 미끄러짐
+ legs:{이족:{lean:1,burst:1,skid:1},'4족':{lean:.7,sink:.16,burst:.9,skid:1},캐터필러:{lean:.4,sink:.05,burst:1.25,skid:.55}},
+ near:{gap:.55,n:7,cool:1.6},                          // 빗나간 탄: 기체 옆을 스치는 빛 꼬리
+ smash:{stop:.11,shake:[.2,.2],push:.55,sparks:44,ring:16,shards:12,cool:1.6}};  // 근접 직격
 const V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),UP=V(0,1,0);
 const CY=[.08,.62,1.15],OR=[1.35,.55,.14],WH=[1.3,1.1,.75];
 const SC=.41;   // 경기장 1m = 3D .41칸(assembly-3d.html SC3)
@@ -50,6 +57,27 @@ function landFx(R,m,d){const p=R.mirror.position,L=CFG.land;m.land=0;
  for(let i=0;i<L.sparks;i++){const a=rnd(0,6.28),s=rnd(3,8);line(V(p.x+Math.cos(a)*.35,.08,p.z+Math.sin(a)*.35),V(Math.cos(a)*s+d.x*2,rnd(.8,4),Math.sin(a)*s+d.z*2),{life:rnd(.22,.5),w:.028,len:.07,g:14,col:i%4?OR:WH})}
  for(let i=0;i<12;i++){const a=i/12*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(p.clone().setY(.12).addScaledVector(v,.5),v.multiplyScalar(rnd(2.4,3.8)),rnd(.12,.2),rnd(.5,.8),{pal:1,flat:.7,wide:1.3,drag:3.2,rise:.1,er0:.16,er1:.42,op:.75,grow:2.2})}
  if(window.FEEL3&&FEEL3.kick)FEEL3.kick(...L.shake);snd('land',{pan:pan(R),vol:.7})}
+
+/* 모든 하체 공통: 출발 터짐, 지나간 자리 빛 띠, 멈출 때 미끄러짐. 이족의 자세는 biped()가 따로 */
+const style=R=>CFG.legs[R.spec.legs]||CFG.legs.이족;
+function burst(R,d){const p=R.mirror.position,C=CFG.burst,k=style(R).burst,sd=V(-d.z,0,d.x);
+ for(let i=0;i<C.sparks*k;i++)line(V(p.x-d.x*.5,rnd(.1,.9),p.z-d.z*.5),V(-d.x*rnd(5,14)+sd.x*rnd(-3,3),rnd(.3,3.4),-d.z*rnd(5,14)+sd.z*rnd(-3,3)),{life:rnd(.16,.38),w:.03,len:.085,g:13,col:i%3?OR:WH});
+ for(let i=0;i<C.ring;i++){const a=i/C.ring*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(p.clone().setY(.1).addScaledVector(v,.6*k),v.multiplyScalar(rnd(3.5,5)*k),rnd(.1,.17)*k,rnd(.35,.55),{pal:1,flat:.5,wide:1.45,drag:4,rise:.05,er0:.18,er1:.45,op:.7,grow:2.2})}
+ window.FEEL3&&FEEL3.kick&&FEEL3.kick(.1,.07*k);window.CAM2&&CAM2.punch&&CAM2.punch()}
+function trail(R,m,d){const p=R.mirror.position,C=CFG.trail,q=m.tp;
+ if(q){const dx=p.x-q.x,dz=p.z-q.z,L=Math.hypot(dx,dz);if(L>.04&&L<3){const dir=V(dx/L,0,dz/L),hk=R.hk||1;for(const h of C.h)line(V(p.x-d.x*.45,p.y+h*hk,p.z-d.z*.45),V(0,0,0),{life:C.life,w:C.w*(h>2?.45:1),len:Math.max(.6,L*3),dir,col:h>.8?CY:OR,a:C.a})}}
+ m.tp={x:p.x,z:p.z}}
+function skid(R,m,dt,lean){const C=CFG.skid,k=style(R).skid;m.sk=Math.min(1,m.sk+dt/C.t);const e=Math.sin(Math.PI*Math.sqrt(m.sk)),d=m.sd,p=R.mirror.position,s=V(-d.z,0,d.x);
+ lean.addScaledVector(d,-C.lean*k*e);p.addScaledVector(d,.22*k*e);if(!R.gait||R.glide)p.y-=C.sink*k*e*.5;else R.crouch=(R.crouch||0)+C.sink*k*e;
+ if(dt>0&&m.sk<.7){for(const q of[-1,1]){if(Math.random()<dt*46)line(V(p.x+s.x*.35*q+d.x*.3,.06,p.z+s.z*.35*q+d.z*.3),V(d.x*rnd(2,6)+s.x*q*rnd(0,2),rnd(.5,2.6),d.z*rnd(2,6)+s.z*q*rnd(0,2)),{life:rnd(.14,.32),w:.026,len:.07,g:14,col:OR});
+   if(Math.random()<dt*16)puff(V(p.x+s.x*.4*q+d.x*.5,.12,p.z+s.z*.4*q+d.z*.5),V(d.x*rnd(1,3),rnd(.3,.8),d.z*rnd(1,3)),rnd(.11,.18),rnd(.45,.7),{pal:1,flat:.65,wide:1.3,drag:2.8,er0:.18,er1:.45,op:.65,grow:2.2})}}}
+/* 부스터를 켠 동안과 끝난 직후 */
+function rush(R,B,m,dt,lean){const o=B.boost;if(!m.sd)m.sd=V(1,0,0);
+ if(o&&o.k==='dash'){const d=m.sd.set(o.dx||0,0,o.dy||0);if(d.lengthSq()<.01)d.set(Math.cos(B.hL),0,Math.sin(B.hL));d.normalize();
+  if(!m.ro||o.t<m.rt-1e-3){m.bt=0;m.tp=null;burst(R,d)}m.ro=1;m.rt=o.t;m.bt+=dt;m.sk=1;trail(R,m,d);
+  if(R.spec.legs!=='이족'){const S=style(R);lean.addScaledVector(d,CFG.dash.lean*S.lean);if(R.spec.legs==='4족')R.bd.g.position.y-=S.sink;else R.mirror.position.y+=Math.sin(F.b.t*31)*.015;m.fire={d,hop:false}}}
+ else if(m.ro){m.ro=0;m.tp=null;m.sk=0;snd('land',{pan:pan(R),vol:.45})}
+ if(!o&&m.sk<1)skid(R,m,dt,lean)}
 
 function biped(R,B,m,dt,lean){const J=R.legJ,g=R.mirror.position,o=B.boost;
  const G=R.glide?null:R.gait,lk=G&&!o?G.state.free:1;R.crouch=0;   // 발을 땅에 디디는 하체(biped-gait.js): 대시가 끝나면 다리 자세는 바로 걸음에 맡기고, 주저앉기는 무릎을 굽혀서
@@ -94,22 +122,38 @@ window.MOVE3={CFG,
  prep(b){if(!F||F.b!==b)setup(b,window.FEEL3&&FEEL3.L3||5)},   // 추진 불꽃을 출격 준비 때 미리 만들어 둠
  /* FEEL3.pose에서: pose3가 정한 자세 위에 덧붙임 */
  pose(R,dt){const b=window.__B3?window.__B3():null;if(!ready(b))return;const w=b.R.A===R?'A':'B',B=b.S[w];if(!B)return;
-  const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null});
-  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){window.ROOF3&&ROOF3.tilt(R,B);if(window.ENTRY3)ENTRY3.pose(R);if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;return}
+  const m=R.mv3||(R.mv3={bo:0,o:null,h:0,d:V(1,0,0),land:1,dg:0,ph:0,vx:0,vz:0,sp:V(0,0,0),sv:V(0,0,0),fire:null,bt:9,sk:1,ro:0,rt:0,tp:null,sd:V(1,0,0)});
+  R.mirror.rotation.x=0;R.mirror.rotation.y=0;m.fire=null;F.nf=w==='A'?0:8;const n0=F.nf;for(let i=0;i<8;i++)F.fl.userData.a.array[(n0+i)*4+3]=0;up(F.fl,16);if(b.cine||R.pose==='win'||B.dead){window.ROOF3&&ROOF3.tilt(R,B);if(window.ENTRY3)ENTRY3.pose(R);if(R.ru&&window.RUSH3)RUSH3.pose(R,{...B,boom:null,dead:true},w,dt,V(0,0,0));m.o=null;m.h=0;m.bo=0;m.ro=0;m.tp=null;m.sk=1;return}
   const lean=V(0,0,0),k=R.spec.legs;
   if(k==='이족'){if(B.drag||B.hp.legs<=0)drag(R,B,m,dt,lean);else biped(R,B,m,dt,lean)}
   else if(k==='캐터필러')track(R,B,m,dt,lean);
   else if(k==='4족'&&B.moving){const v=Math.hypot(B.vx||0,B.vy||0),side=v>.1?Math.abs(Math.sin(Math.atan2(B.vy,B.vx)-B.hL)):0;m.dg+=(side-m.dg)*Math.min(1,dt*6);if(v>.1)lean.set(B.vx/v,0,B.vy/v).multiplyScalar(CFG.quad.lean*m.dg);R.bd.g.position.y-=CFG.quad.sink*m.dg}
+  if(!(k==='이족'&&(B.drag||B.hp.legs<=0))&&!B.dead)rush(R,B,m,dt,lean);
   if(window.RUSH3&&(B.boom||R.ru))RUSH3.pose(R,B,w,dt,lean);   // 자폭 돌진 자세·붉은 점멸(rush-fx.js)
   if(window.BOSS3&&(R.br||BOSS3.busy(w)))BOSS3.pose(R,B,w,dt,lean);   // 마지막 기체의 방어 태세·엇박자·회피 자세(boss-read.js)
   R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;window.ROOF3&&ROOF3.tilt(R,B);if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
   if(R.teamRing){const g=R.teamRing,q=R.mirror,h=window.ROOF3?ROOF3.ring(R,B):0;q.updateMatrix();g.matrixAutoUpdate=false;if(h==null)g.matrix.makeTranslation(0,.04,0);else g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,h+.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
   if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2,z=F.b.cam?Math.max(1,Math.min(CFG.far.max,F.b.cam.position.distanceTo(p)/CFG.far.from)):1;m.z=z;
    R.mirror.updateMatrixWorld(true);const J=R.legJ;   // 노즐은 등 뒤 좌우와 두 발목: 몸이 돌거나 기울어도 붙어 있게 관절 자리에서 바로 읽음
-   for(const q of[-1,1]){const th=thruster(R,q);flame(th?th.getWorldPosition(V(0,0,0)):R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z,.2*z);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z,.12*z)}
+   const bl=!hop&&m.bt<CFG.burst.t?CFG.burst.len:1;
+   for(const q of[-1,1]){const th=thruster(R,q);flame(th?th.getWorldPosition(V(0,0,0)):R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z*bl,.2*z*bl);const a=J&&J['ankle_'+(q<0?'L':'R')];flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z*bl,.12*z*bl)}
    if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03)*z,len:rnd(.9,2.1)*z,dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
  /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
  line,
+ /* 빗나간·피한 탄이 닿는 순간(assembly-3d.html arrive3): 기체 옆을 스치는 빛 꼬리. 회피 글자를 띄울 차례면 true */
+ near(f){const b=F&&F.b;if(!b||b.cine)return false;const R=b.R[f.tw];if(!R||R.dead3)return false;const d=f.to.clone().sub(f.from);d.y=0;if(d.lengthSq()<.01)return false;d.normalize();
+  const p=R.mirror.position,s=V(-d.z,0,d.x),C=CFG.near,side=(f.to.x-p.x)*s.x+(f.to.z-p.z)*s.z<0?-1:1,y=p.y+rnd(1.2,2.4)*(R.hk||1);
+  for(let i=0;i<C.n;i++)line(V(p.x+s.x*side*(C.gap+rnd(0,.5))+d.x*rnd(.2,2.6),y+rnd(-.35,.35),p.z+s.z*side*(C.gap+rnd(0,.5))+d.z*rnd(.2,2.6)),V(0,0,0),{life:rnd(.26,.46),w:i?rnd(.03,.06):.13,len:rnd(1.8,3.6),dir:d.clone(),col:i%3?WH:CY,a:.85});
+  if(b.t-(R.nearT??-9)<C.cool)return false;R.nearT=b.t;return true},
+ /* 근접 무기가 닿는 순간(arrive3): 멈칫, 흔들림, 불꽃 부채, 바닥 충격 고리, 파편, 밀림, 큰 글자 */
+ smash(f){const b=F&&F.b;if(!b||b.cine)return;const R=b.R[f.tw];if(!R)return;const C=CFG.smash,e=f.e,pen=e.res==='pen',p=f.to,d=f.to.clone().sub(f.from);d.y=0;if(d.lengthSq()<.01)d.set(1,0,0);d.normalize();const s=V(-d.z,0,d.x),k=pen?1:.55;
+  b.stop=Math.max(b.stop||0,C.stop*k);window.FEEL3&&(FEEL3.kick(C.shake[0],C.shake[1]*k),pen&&FEEL3.zoom&&FEEL3.zoom(p));
+  for(let i=0;i<C.sparks*k;i++){const a=rnd(-1.5,1.5),sp=rnd(5,15);line(p.clone(),V(d.x*Math.cos(a)*sp+s.x*Math.sin(a)*sp,rnd(-2,8),d.z*Math.cos(a)*sp+s.z*Math.sin(a)*sp),{life:rnd(.18,.45),w:.038,len:.085,g:16,col:i%3?OR:WH})}
+  for(let i=0;i<8;i++){const a=i/8*6.28,v=V(Math.cos(a),Math.sin(a)*.6,Math.sin(a*2)*.3).normalize();line(p.clone().addScaledVector(v,1.1*k),V(0,0,0),{life:.13,w:.07*k,len:1.1*k,dir:s.clone().multiplyScalar(Math.cos(a)).add(V(0,Math.sin(a),0)).normalize(),col:WH,a:.9})}   // 닿은 자리에서 뻗는 섬광 살(빛 번쩍임 대신 짧은 선)
+  const g=R.mirror.position.clone().setY((R.ey||0)+.1);for(let i=0;i<C.ring;i++){const a=i/C.ring*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(g.clone().addScaledVector(v,.8),v.multiplyScalar(rnd(4.5,6.5)*k),rnd(.11,.18),rnd(.4,.6),{pal:1,flat:.5,wide:1.45,drag:4.2,rise:.05,er0:.18,er1:.45,op:.7,grow:2.2})}
+  if(pen){window.FEEL3&&FEEL3.shards&&FEEL3.shards(p,d,C.shards);R.reel=1}else R.reel=Math.max(R.reel||0,.5);
+  R.kb&&R.kb.addScaledVector(d,C.push*k);
+  if(pen&&window.RING3&&!RING3.state()&&b.t-(F.saidT??-9)>C.cool){F.saidT=b.t;RING3.say(f.ram?'밀어냈다!':f.mace?'철퇴 직격!':'근접 직격!',(e.dmg?'피해 '+Math.round(e.dmg)+' · ':'')+'휘청임',' brk')}},
  tick(b,dt){if(!ready(b))return;window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
    else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
