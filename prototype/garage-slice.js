@@ -165,7 +165,7 @@ export function sliceGarage(X) {
   const ROWS = {
     legs: p => [['속도', p.stats.속도], ['적재', p.stats.적재], ['내구도', p.stats.내구도]],
     body: p => [['정면 장갑', p.stats.정면_유효_mm, 'mm'], ['옆 장갑', p.stats.측면_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 ? [['무게', p.stats.무게, '', true]] : [])],
-    head: p => [...(window.S2 ? [['식별 등급', gradeOf(p), '등급']] : []), ['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 && p.stats.탐지_m ? [['탐지 거리', p.stats.탐지_m, 'm']] : [])],
+    head: p => [...(window.S2 ? [['식별 등급', gradeOf(p), '등급']] : []), ['맞는 면적', Math.round((p.stats.피탄_계수 || 1) * 100), '%', true], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도], ...(window.S2 && p.stats.탐지_m ? [['탐지 거리', p.stats.탐지_m, 'm']] : []), ...(window.S2 && p.stats.가림뚫기 != null ? [['가림 뚫기', Math.round(p.stats.가림뚫기 * 100), '%'], ['원거리 사거리', p.stats.사거리_배율 || 1, '배']] : [])],
     weapon: p => X.isSh(p.name) ? [['막는 피해', Math.round(p.stats.막는_비율 * 100), '%'], ['막는 각도', ((SIM.C.bodyType[(BY[rec().body] || {}).bodyType] || {}).shieldArc || p.stats.정면각_도) * 2, '°'], ['장갑', p.stats.장갑_mm, 'mm'], ['내구도', p.stats.내구도]] : [['초당 피해', f1(dps(p))], ['한 발 피해', f1(p.stats.피해)], p.stats.누적 ? ['장갑 약화 최대', Math.round(p.stats.누적 * p.stats.누적최대 * 100), '%'] : ['관통', p.stats.관통_mm, 'mm'], ['사거리', p.stats.사거리, 'm']] };
   // 바디 유형(2탄): 이름은 전투 계산 표에서, 장단점 한 줄은 std.json에서
   const kindOf = p => p.bodyType && SIM.C.bodyType[p.bodyType], tagOf = p => kindOf(p) ? `<span class="tag ${p.bodyType}">${kindOf(p).name}</span>` : '', prosOf = p => kindOf(p) && wide() ? `<div class="pc"><b>장점</b> ${p.pro}</div><div class="pc n"><b>단점</b> ${p.con}</div>` : '';
