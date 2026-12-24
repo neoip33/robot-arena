@@ -503,7 +503,8 @@ function wepSlots(body, legs) {   // 무기 칸 = 바디 장착 자리(std.json 
 function anchorGrade(S, a, aw, grade, off) {   // 사격 통제 판정: 완벽 = 강철 폭우, 좋음 = 명중 상승
   const an = a.anchor, K = C.anchor.ctl; if (!an || !an.ring) return null; const id = an.ring.id; an.ring = null; an.auto = null; an.next = K.every;
   if (grade !== 'miss') a.t.ctl = K.t; if (grade === 'perfect') { const ST = C.anchor.storm, e = Math.min(1, (off ?? S.R() * K.win) / K.win), hit = ST.hit[0] + (ST.hit[1] - ST.hit[0]) * e;
-    const gs = a.guns.filter(g => a.hp[g.part] > 0 && g.w.speed > 0 && !ramOnly(g.w) && g.w.kind !== '근접'); a.stormQ = gs.map((g, i) => ({ g, left: ST.burst, t: i * .06 })); a.stormHit = hit;
+    const gs = a.guns.filter(g => a.hp[g.part] > 0 && g.w.speed > 0 && !ramOnly(g.w) && g.w.kind !== '근접'); for (const g of gs) if (g.w.mag && (g.reloadT > 0 || g.ammo < ST.burst)) { g.reloadT = 0; g.ammo = Math.max(g.w.mag, ST.burst); S.events.push({ t: S.time, type: 'reloaded', who: aw, part: g.part, storm: 1 }); }   // 강철 폭우는 모든 무기를 쏟아붓는 사격: 재장전 중(미사일은 재장전이 길어 자주 빠졌음, 윤호 12-24 "4연장포는 안 쏘는 버그")이거나 탄이 모자라면 바로 채움
+    a.stormQ = gs.map((g, i) => ({ g, left: ST.burst, t: i * .06 })); a.stormHit = hit;
     const dur = +(ST.burst * ST.gap + gs.length * .06).toFixed(2); a.storm = dur; S.events.push({ t: S.time, type: 'storm', who: aw, dur, shots: gs.length * ST.burst, guns: gs.length, hit: +hit.toFixed(2) }); }
   S.events.push({ t: S.time, type: 'anchorCtl', who: aw, id, grade }); return grade; }
 function anchorHit(S, who) {   // 화면에서 사격 통제 원을 눌렀을 때. 돌려줌: 'perfect' | 'good' | 'miss' | null(원 없음)
@@ -869,7 +870,7 @@ function stepBot(S, a, b, aw, bw, dt) {
             an.auto = u < P[0] ? 'perfect' : u < P[0] + P[1] ? 'good' : 'miss'; } }
         if (an.ring && an.auto && S.time >= an.ring.act) { anchorGrade(S, a, aw, an.auto); an.auto = null; } } }
     else if (an.ph === 'off') { an.t -= dt; if (an.t <= 0) { a.anchor = null; a.anchorCD = AC.cool; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'free' }); } }
-    if (a.anchor && a.anchor.ph === 'on') { const rd = rg.filter(g => g.ammo > 0 && !(g.reloadT > 0)).length; if (rd !== a.anchor.ready) { a.anchor.ready = rd; S.events.push({ t: S.time, type: 'anchorReady', who: aw, ready: rd, total: rg.length }); } }   // 기준 그림의 "6/6 준비": 박힌 동안 장전된 원거리 무기 수가 바뀔 때마다
+    if (a.anchor && a.anchor.ph === 'on') { const rd = rg.filter(g => (!g.w.mag || g.ammo > 0) && !(g.reloadT > 0)).length;   // 탄창 없는 무기도 준비로 셈 if (rd !== a.anchor.ready) { a.anchor.ready = rd; S.events.push({ t: S.time, type: 'anchorReady', who: aw, ready: rd, total: rg.length }); } }   // 기준 그림의 "6/6 준비": 박힌 동안 장전된 원거리 무기 수가 바뀔 때마다
     if (a.b.aps) { const P = a.aps || (a.aps = { n: a.b.apsN ?? C.aps.charges, t: 0, left: C.aps.ammo }); if (P.n < Math.min(a.b.apsN ?? C.aps.charges, P.left) && a.hp.head > 0) { P.t += dt; if (P.t >= C.aps.recharge) { P.t = 0; P.n += 1; S.events.push({ t: S.time, type: 'apsReady', who: aw, left: P.n }); } } }   // 능동 방어 충전(모듈이 살아 있어야)
     const wl = !!(a.anchor && a.anchor.ph === 'on' && shAlive(a) >= 2); if (wl !== !!a.wall) { a.wall = wl; S.events.push({ t: S.time, type: 'wall', who: aw, on: wl ? 1 : 0, hp: Math.round(a.hp.shield), max: Math.round(a.max.shield) }); } }   // 방패 벽: 박힌 동안 방패 두 개를 앞에 맞물림
   a.mode = mode;
