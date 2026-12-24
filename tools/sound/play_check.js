@@ -7,7 +7,7 @@
    소리 장치(AudioContext) 대신 명령을 받아 적는 가짜를 끼웠다가, 끝나고 진짜 오프라인 장치에 그대로 되풀이함
  조종: 예고 원이 겹치면 완벽 반격, 궁극기는 차면 1초 뒤 누름. 판1 승리 → 보급 → 정찰 → 판2 패배 → 진 이유 → 격납고 */
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '../..'), args = process.argv.slice(2), OUT = path.resolve(args.find(a => !a.startsWith('--')) || '/tmp/sound-check'), FAST = args.includes('--fast'), PART = +((args.find(a => a.startsWith('--part=')) || '').slice(7)), S2 = PART > 3, SAVE = S2 ? 'robotArena.slice2Team.v1' : 'robotArena.sliceTeam.v2', STAGE = Math.min(3, PART);
+const ROOT = path.join(__dirname, '../..'), args = process.argv.slice(2), OUT = path.resolve(args.find(a => !a.startsWith('--')) || '/tmp/sound-check'), FAST = args.includes('--fast'), PART = +((args.find(a => a.startsWith('--part=')) || '').slice(7)), S2 = PART > 3, SAVE = S2 ? 'robotArena.slice2Team.v1' : 'robotArena.sliceTeam.v2', STAGE = PART === 4 ? 1 : Math.min(3, PART);
 fs.mkdirSync(OUT, { recursive: true });
 if (!PART) {   // 두 판을 동시에 돌리고 이어 붙임
   const { spawn } = require('child_process'), go = n => new Promise(r => { const p = spawn(process.execPath, [__filename, path.join(OUT, 'part' + n), '--part=' + n, ...(FAST ? ['--fast'] : [])]); let t = ''; p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', c => { console.log(`\n════ ${n}부 ════\n` + t); r(c); }); });
@@ -71,7 +71,7 @@ function inject() {
 }
 
 (async () => {
-  await new Promise(r => server.listen(0, r)); const url = `http://localhost:${server.address().port}/prototype/assembly-3d.html?${PART === 7 ? 'slice=3&lab=1&flow=0&notitle=1' : 'slice=' + (S2 ? 2 : 1)}${S2 ? '&coach=0' : ''}`;
+  await new Promise(r => server.listen(0, r)); const url = `http://localhost:${server.address().port}/prototype/assembly-3d.html?${PART === 7 ? 'slice=3&lab=1&flow=0&notitle=1' : 'slice=' + (S2 ? 2 : 1)}${PART === 7 ? '&coach=0' : S2 ? '&coach=0&flow=0' : ''}`;
   const br = await require('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await (await br.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); pg.setDefaultTimeout(120000);
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('response', r => { if (r.status() >= 400 && /sounds/.test(r.url())) errs.push('파일 없음 ' + r.url()); });
   await pg.addInitScript(inject); await pg.clock.install({ time: 0 });
