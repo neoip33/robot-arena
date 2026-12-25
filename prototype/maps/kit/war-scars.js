@@ -4,7 +4,7 @@
 //     o.shops 구역 안 건물(WIDE.covers), o.block 다른 엄폐물, o.zt 전장 z → 거리 좌표, o.hide(재질) 카메라 앞 건물 비우기, o.stage(id) 건물 단계
 // 규칙: 기체가 지나가는 길 위에는 높이 0.5m 이하만(밟고 지나가도 어색하지 않게). 키 큰 것(기운 전봇대, 뒤집힌 차, 기댄 벽)은 보도(건물에서 2.2m 안)에만.
 // 그리기 횟수: 덩어리 1 + 바닥 무늬 1 + 간판 1 + 불·연기 1 = 4번(거울 바닥까지 두 배)
-const CELL = 256, LAMPS = [[12.6, 27.5], [12.6, 11], [12.6, -8], [12.6, -36], [30.6, 27.5], [53.4, 27.5], [73, 27.5], [47, -8], [70, -8], [30.6, -22], [76, -22], [30, 11], [68, 11]];
+const CELL = 256, LAMPS0 = [];
 let GROUND = null, SIGNS = null;
 
 export function roughen(shops) { shops.forEach((c, i) => { if (!c.b) return; c.b.scars = 1; if (!c.b.hurt) c.b.hurt = 1; else if (c.b.hurt === 1 && i % 3 === 0) c.b.hurt = 2; }); }
@@ -60,7 +60,7 @@ export function makeWarScars(THREE, K, WC, o) {
   const rects = [...o.shops, ...o.block].map(c => ({ x: c.pos[0], z: c.pos[2], w: c.size[0] / 2, d: c.size[2] / 2, a: -(c.rotY || 0) })), isShop = new Set(o.shops);
   // 엄폐물·건물과 겹치지 않는 자리인지(m = 여유)
   const free = (x, z, m) => Math.abs(x) < 98 && z > -58 && z < 59 && rects.every(r => { const c = Math.cos(r.a), s = Math.sin(r.a), X = (x - r.x) * c - (z - r.z) * s, Z = (x - r.x) * s + (z - r.z) * c; return Math.abs(X) > r.w + m || Math.abs(Z) > r.d + m; });
-  const lampFree = (x, z) => LAMPS.every(l => Math.hypot(Math.abs(x) - l[0], z - l[1]) > 2.2), stone = () => { const k = .72 + q() * .34; return q() < .22 ? [k * .95, k * .56, k * .48] : [k, k * .98, k * .94]; };
+  const LAMPS = o.lamps || LAMPS0, lampFree = (x, z) => LAMPS.every(l => Math.hypot(Math.abs(x) - l[0], z - l[1]) > 2.2), stone = () => { const k = .72 + q() * .34; return q() < .22 ? [k * .95, k * .56, k * .48] : [k, k * .98, k * .94]; };
   const used = [], apart = (x, z, r) => used.every(u => Math.hypot(u[0] - x, u[1] - z) > u[2] + r) && used.push([x, z, r]);
 
   // ── 바닥 무늬(재질 하나) ──
