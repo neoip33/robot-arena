@@ -360,6 +360,8 @@ function eyeH(a) { return (a.elev || 0) + (a.b && a.b.tall ? a.b.tall * .5 : C.r
 function reachUp(a, b) { return (b.elev || 0) - (a.elev || 0) < (a.b.tall || 8) * .6; }   // 근접이 닿는 높이인가(키 큰 보스는 낮은 옥상까지 닿음)
 function rectGap(p, c) { return Math.hypot(Math.max(0, Math.abs(p.x - c.x) - c.w / 2), Math.max(0, Math.abs(p.y - c.y) - c.d / 2)); }
 function meleeGap(a, b) { return offGround(b) && !reachUp(a, b) ? Math.max(0, rectGap(a, b.roof.c) - (a.rad || C.botR)) + minGap(a, b) : dist(a, b); }   // 옥상 위 상대에게는 건물 벽까지의 거리로 잼
+/** 화면(city-break.js)에서 빗나간 탄이 엄폐 건물을 긁은 몫. 10% 아래로는 안 깎음(완전 붕괴는 전투 계산이 정함). 시험장은 이 호출을 적어 두었다가 다시 보기에 그대로 씀 */
+function chipCover(S, id, dmg) { const c = S.covers.find(c => c.id === id); if (c && c.hp > 0) c.hp = Math.max(Math.min(c.hp, c.max * .1), c.hp - dmg); }
 function wallDamage(S, c, dmg) { if (c.hp <= 0) return; c.hp = Math.max(0, c.hp - dmg); if (c.hp <= 0) coverDust(S, c); if (c.hp <= 0) S.events.push({ t: S.time, type: 'coverBroken', id: c.id }); }
 function roofFree(S, x, y, r, own) { return x > 1.5 && x < C.arena - 1.5 && y > 1.5 && y < C.depth - 1.5 && !S.covers.some(c => c !== own && c.hp > 0 && (c.w ? rectGap({ x, y }, c) < r : Math.hypot(x - c.x, y - c.y) < c.r + r)); }
 function roofPick(S, a, b) {   // 오를 건물과 벽 고르기: 앞벽(카메라 쪽)과 옆벽만. 뒷벽은 화면에서 안 보이고, 옆벽은 각도에 따라 가려서 앞벽을 먼저 고름
@@ -1370,7 +1372,7 @@ function aiAim(S, who) {
     if (p.skip || p.done || S.time < p.at) continue;
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
-const API = { C, drive, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
+const API = { C, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
   setTactics: t => { TAC = t; }, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;

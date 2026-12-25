@@ -253,7 +253,7 @@ export async function startLab(X) {
 
   // 사람이 누른 조작(탄 쏘기·지원·자폭·명령)을 적어 두어야 '다시 보기'가 같은 장면이 됨
   const SIM0 = {}; let replayCall = false;
-  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult', 'drive']) {
+  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult', 'drive', 'chipCover']) {
     SIM0[fn] = SIM[fn];
     SIM[fn] = (S, ...args) => { const live = RA.B3 && S === RA.B3.S; if (live && replay && !replayCall && args[0] !== 'B') return false; if (live && !replay && !replayCall && args[0] !== 'B') log.push({ n: stepN, fn, args }); return SIM0[fn](S, ...args); };
   }
@@ -265,7 +265,7 @@ export async function startLab(X) {
       S.anchorUI = { A: on('hand') };
       if (live.ammo) S.aimKit = { ...S.aimKit, B: [live.ammo] };   // 상대가 골라 쏘는 탄을 그것만으로
       if (live.mode === 'still') hold(S);
-      stepN = 0;
+      stepN = 0; if (!replay) log = [];   // 새 판을 여는 동안 옛 판에서 적힌 것을 버림
       if (replay) {   // 다시 보기: 화면 없이 그 앞까지 계산만 돌린 뒤 천천히 보여 줌
         const from = Math.max(0, replay.end - Math.round(6 / SIM.C.dt));
         while (stepN < from && !S.over) { SIM.aiOrders(S, 'B'); onStep(S); SIM.step(S); }
