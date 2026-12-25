@@ -1,7 +1,7 @@
 /* 시험장 기능을 체험판 3탄에 켜는 한 곳 (2026-12-25 윤호 "우선 시험장에 있는거 전부 넣어줘. 종합적으로 한 번 해볼게").
    - 3탄(?slice=3)에서는 아래 LIST가 모두 켜짐. 하나씩 끄기: 게임 안 '새 기능' 단추(저장됨) 또는 주소 &off=knock,smoke (그때만). 전부 끄기 &new4=0
    - 1·2탄은 그대로 꺼짐. 시험장(&lab=1)은 lab.js가 따로 켜고 끔
-   - 전투 숫자는 battle-sim.js에 있는 값을 켜기만 함. 여기서 정하는 숫자는 시험장이 쓰던 값(넉백 4, 다리 몫 .24, 스텔스 .55)과 미사일 탄막 BARRAGE뿐
+   - 전투 숫자는 battle-sim.js에 있는 값을 켜기만 함. 여기서 정하는 숫자는 시험장 값(넉백 6·관통 .3, 다리 몫 .18, 점프 7m, 동시 사격 감속 0, 스텔스 .55)과 미사일 탄막 BARRAGE뿐
    - 로비(lobby-robot.js)와 작전 지도(world-holo.js)도 부품 목록을 여기 parts()로 맞춤
    보통 <script>로도, import './lab-in-trial.js'로도 읽을 수 있게 export 없이 window.NEW3에 둠 */
 (function () {
@@ -27,11 +27,12 @@
     ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아냅니다'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 펼 때 카메라가 다가갑니다'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 고릅니다'],
+    ['fire6', '여러 무기를 달아도 안 느려짐', '무기를 여러 개 달아도 하나하나의 발사 속도가 그대로예요'],
     ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
   ];
   // 점착액 세게(윤호 12-25 "거의 못 움직이는 수준이 돼야"): 이동 35% → 12%, 한 번 8초 → 5초(다시 맞으면 이어짐, 최대 10초). 대시·회피·4족 점프는 원래 막힘
   const glue = C => { Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); C.aim.ammo.slow.desc = '발이 바닥에 붙어 5초 동안 거의 못 움직임(속도 12%), 대시·회피·점프 못 함. 돌고 쏘기는 됨. 화학 무기 전용'; };
-  const BARRAGE = { 일제사격_발: 10, 탄창: 10, 일제사격_간격: .25, 재장전초: 10, 피해: 12, 엄폐물피해_배율: 3 };
+  const BARRAGE = { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12, 피해: 25, 엄폐물피해_배율: 3 };   // 12-25: 10발·12피해·10초 → 8발·25피해·12초(윤호 시험 설정을 보고 쏟아붓는 탄막으로)
   let saved = []; try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(a)) saved = a; } catch (e) {}
   const url = (/[?&]off=([\w,]*)/.exec(Q) || [, ''])[1].split(',').filter(Boolean), off = new Set([...saved, ...url]);
   const on = id => ALL && !off.has(id);
@@ -39,8 +40,8 @@
   // 전투 계산에 켜기(battle-sim.js 다음에 읽힘. 로비처럼 계산이 없는 화면에서는 건너뜀)
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
-    if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
-    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
+    if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
+    if (on('knock')) { C.shield.knock = 6; C.shield.pen = .3; } if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
     if (on('glue')) glue(C);
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
