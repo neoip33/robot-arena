@@ -5,6 +5,7 @@
 import { makePlaceKit } from '../../kit/place-kit.js';
 import { makeBergenKit, loadData, stage, WX, SZ } from './kit.js';
 import { bryggen, mariakirken } from './landmarks.js';
+import { putGlb } from './glb.js';
 const DOL = [3.2, 7, 3.2], SHED = [15, 6.4, 9], BOX2 = [5, 5.2, 12.4], FISH = [6.4, 2.4, 2.8], BOAT = [17, 6.6, 5.4];
 const OBJ = [
   // 옆 잔교: 앞은 트이고 옆·뒤가 막힌 자리(앵커 록)
@@ -18,10 +19,11 @@ const OBJ = [
 ];
 async function build(ctx) { const wx = WX.밤비, D = await loadData('vagen'), P = makePlaceKit(ctx, { seed: 1010, gnd: [.42, .46, .52] }), B = makeBergenKit(ctx, P, D, { seed: 1011, float: 1, haze: wx.haze, hazeAt: wx.hazeAt, dim: wx.dim, lit: .16 }), { X, L } = P;
   B.land(); B.sea({ deep: 0x05090d, mid: 0x0c161e, sky: 0x22303a, glint: 0xffc080, glintK: .5 }); await ctx.br();
-  B.quay({ col: .8 }); B.town({ skip: (x, z) => z < -88 && z > -140 && x > -92 && x < 66 }); await ctx.br(); B.far(); B.forest({ n: 800, minY: 45 }); await ctx.br();
-  bryggen(ctx, P, B, { o: [-15, -98], dim: .62, lit: .3 }); mariakirken(P, B, -117, -243, B.G(-117, -243), { a: 0 });
-  // 줄 오른쪽 다음: 벽돌 아래층, 흰 위층, 초록 뾰족탑
-  B.block({ p: [[62, -98], [74, -98], [74, -114], [62, -114]], h: 5, band: 'brick', col: [.42, .36, .34], rise: 0, lit: .3 }); B.block({ p: [[62, -98], [74, -98], [74, -114], [62, -114]], h: 9, y: 5, down: 0, band: 'stone', col: [.55, .55, .53], lit: .2 }); X.cyl(2.6, .1, 9, 72, 14, -100, [.16, .3, .24], 8);
+  B.quay({ col: .8 }); B.town({ skip: (x, z) => z < -88 && z > -146 && x > -92 && x < 66 || z < -78 && z > -120 && x > 60 && x < 172 || Math.hypot(x + 117, z + 243) < 22 }); await ctx.br(); B.far(); B.forest({ n: 800, minY: 45 }); await ctx.br();
+  // 세 모델 모두 줄 원점을 함께 씀: 앞줄 17채와 뒤채, 오른쪽 벽돌 상가, 마리아 교회
+  const at = { x: -15, z: -98, dim: .62, lit: .95 }, bg = ctx.groups.buildings;
+  if (!await putGlb(ctx, bg, 'bryggen', at)) bryggen(ctx, P, B, { o: [-15, -98], dim: .62, lit: .3 }); if (!await putGlb(ctx, bg, 'church', { ...at, lit: .7 })) mariakirken(P, B, -117, -243, B.G(-117, -243), { a: 0 });
+  await putGlb(ctx, bg, 'brick', at);
   // 부두 찻길과 가로등
   P.floor('asphalt', -150, 130, -96, -84, { y: .03 }); for (let x = -96; x < 100; x += 24) { X.box(.16, 7, .16, x, 0, -80, 'plain', [.08, .1, .1]); L.box(.5, .7, .5, x, 7, -80, 'plain', [1, .78, .46]); }
   // 강철 부교: 32×20m 판을 이어 붙임. 판 사이 틈은 그림만(발이 빠지지 않음)
