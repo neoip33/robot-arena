@@ -393,9 +393,9 @@ async function labCheck(page, errs) {
   await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
   if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음: ' + await page.evaluate(() => [RA.B3.S.A.b.legs, LAB.stepN, document.querySelector('#labLoad').hidden, document.querySelector('#labMsg').textContent].join()));
   const staged = await page.evaluate(async () => { const pick = v => { const s = document.querySelector('[data-part="me:head"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
-    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); document.querySelector('[data-apply]').click(); return kept; });
+    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); window.__labOld = RA.B3.S; document.querySelector('[data-apply]').click(); return kept; });
   if (!staged) E('부품을 고르기만 했는데 다시 시작함');
-  if (!await wait(() => RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
+  if (!await wait(() => RA.B3 && RA.B3.S !== window.__labOld && RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
   for (const k of ['sys', 'num']) await page.evaluate(k => document.querySelector(`[data-tab="${k}"]`).click(), k);
   if (!await page.evaluate(() => !!document.querySelector('#labPan [data-sl]'))) E('수치 조절 탭이 비었음');
   // 직접 조종(pilot.js): 수동이면 손을 떼고 서 있고, D를 누르면 화면 오른쪽(경기장 +x)으로 감. 다시 Tab이면 자동
