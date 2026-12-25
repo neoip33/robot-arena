@@ -353,7 +353,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 체험판 버튼 소리: 따로 소리가 없는 버튼만(장착·보급 카드·제목 출격·전투 명령은 자기 소리가 있음)
   if (SLICE) document.addEventListener('click', e => { const b = e.isTrusted !== false && e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'gStart' || b.id === 'gFire' || b.matches('.eq,.sw,[data-b],[data-o3],[data-tac],#b3ult') || b.closest('#b3pit')) return;
     if (window.SND) SND.init(); SND3(b.id === 'gGo' || b.dataset.a === 'sortie' || b.dataset.a === 'retry' ? 'ui.confirm' : b.dataset.a === 'garage' || b.id === 'b3close' ? 'ui.back' : 'ui.click'); }, true);
-  cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * 1.08 ** Math.sign(e.deltaY))); }, { passive: false });
   function showRobot() {
     if (DIAL) DIAL.strip();
     if (typeof ASMG !== "undefined" && ASMG) { ASMG = null; $("gSkip").style.display = "none"; $("gAsm").disabled = false; }
