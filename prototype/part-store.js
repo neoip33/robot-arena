@@ -5,10 +5,10 @@
    격납고(조립 화면 목록)에 있는 것은 robotArena.slice3Store.v1 = { ids: [번호] }. 기체에 달린 것은 늘 격납고에 있음
    처음 주는 것: 추천 팀(team-default.js)이 쓰는 만큼 + EXTRA. 표는 docs/TRIAL-3.md "보관함"
    끄기: 주소 &store=0(모든 부품을 몇 개든 달 수 있음), 뽑기를 끄거나 한 흐름(flow.js)이 없으면 저절로 꺼짐 */
-import { TEAM_KEY, defTeam } from './team-default.js';
-const KEY = 'robotArena.slice3Store.v1', BODY = ['legs', 'body', 'head'], LOOT = 'L';
+import { TEAM_KEY, LOW, LOW_KEY, defTeam } from './team-default.js';
+const KEY = 'robotArena.slice3Store.v1' + LOW_KEY, BODY = ['legs', 'body', 'head'], LOOT = 'L';
 /** 추천 팀이 쓰는 것 말고 더 주는 부품: 첫 상자를 열기 전에도 바꿔 볼 것이 있게. 하체·바디·관제 모듈은 뗄 수 없어서, 남는 것이 하나는 있어야 기체끼리 맞바꿀 수 있음 */
-export const EXTRA = ['이족 하체', '캐터필러 하체', '4족 하체', '로리카 바디', '중장갑 헤드', '다총열 기관포', '도검'];
+export const EXTRA = LOW ? ['피스톤', '만리', '하이에나', '모노코크 바디', '투견', '니들', '케페시'] : ['이족 하체', '캐터필러 하체', '4족 하체', '로리카 바디', '중장갑 헤드', '다총열 기관포', '도검'];
 export const ROOT = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']], ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
 export const FAM = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학', 근접: '근접', 방패: '방패' }, HEAD = { 저격수: '정찰', 돌격대장: '능동 방어', 유격대: '코어 바이저' };
 

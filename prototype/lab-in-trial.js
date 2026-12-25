@@ -16,6 +16,7 @@
     ['feel', '무기마다 다른 타격감', '맞는 순간의 멈춤, 카메라, 밀려나는 정도가 무기마다 다릅니다'],
     ['knock', '방패로 막으면 밀려남', '방패로 포탄을 막은 로봇이 뒤로 밀려납니다'],
     ['gacha', '회수 상자', '스테이지를 되찾으면 상자를 받고, 보급에서 열어 더 좋은 부품을 얻습니다'],
+    ['more', '부품 96종 더', '회수 상자에서 0.5성부터 3성까지 새 부품이 나옵니다. 끄면 새 부품을 단 편성은 추천 팀으로 돌아갑니다'],
     ['armor', '바디 장갑 두께 고르기', '조립 화면의 장갑 두께 단추를 누르고 막대로 고릅니다'],
     ['booster', '등 부스터', '바디 칸에서 답니다. 대시가 빠르고 잦아지는 대신 무거워집니다'],
     ['stealth', '스텔스 몸', '알바트로스 바디가 숨어서 다가가고, 피할 때 잔상을 남깁니다'],
@@ -75,6 +76,27 @@
     if (on('barrage') && ms) { Object.assign(ms.stats, BARRAGE); ms.desc = `한꺼번에 ${BARRAGE.일제사격_발}발을 쏟아부음. 건물을 잘 부숨`; }
     return d;
   }
+  /** 정식판 0.5~3성 부품(models/full/full.json)을 목록 뒤에 더함(윤호 12-25 "보상으로 주는 부품도 다양화"). 체험판 부품과 모델·등급이 같은 12종은 뺌. 능력치는 임시값 */
+  function more(d, F) {
+    const KIND = { humanoid: '인간형', turret: '포탑형', core: '코어형' }, GUN = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일' }, STDS = [...d.parts], ms = STDS.find(p => p.name === '4연장 미사일');
+    for (const p of F.parts) {
+      if (STDS.some(q => q.file === p.file && q.star === p.star) || STDS.some(q => q.name === p.name)) continue;
+      if (p.family === '미사일' && on('barrage') && ms) for (const k in BARRAGE) if (k !== '피해') p.stats[k] = ms.stats[k];   // 탄막은 모든 미사일이 같이 씀
+      d.parts.push(p); if (!window.PARTN) continue;
+      const same = STDS.some(q => PARTN.of(q.name) === p.name);   // 같은 이름의 체험판 부품이 있으면 등급을 붙임
+      PARTN.NAMES[p.name] = [SHIELD[p.name] || (same ? `${p.name} ${p.star}성` : p.name.replace(/ 바디$| \(\d.*\)$/, '')), p.part === 'legs' ? p.type : p.part === 'body' ? KIND[p.bodyType] : p.part === 'head' ? p.form : p.family === '근접' ? p.form : p.family === '화학' ? p.type + ' 분사기' : GUN[p.family] || '방패'];
+    }
+    return d;
+  }
+  const SHIELD = { '방패 (0.5성)': '버클러', '방패 (1성)': '카이트', '방패 (1.5성)': '타지', '방패 (2.5성)': '호플론', '방패 (3성)': '철옹성' };
+  /** 부품 목록 받기: std.json + (3탄) 정식판 부품. 조립·로비·작전 지도·보급·보관함이 모두 이것 하나를 부름.
+      정식판 목록을 못 받으면 오류를 냄: 빠진 채로 열면 새 부품을 단 편성이 지워지기 때문 */
+  async function load() {
+    const get = async u => { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.json(); } catch (e) { if (i > 1) throw e; await new Promise(r => setTimeout(r, 400)); } };
+    const [d, F] = await Promise.all([get('models/std/std.json'), on('more') ? get('models/full/full.json') : null]); parts(d); return F ? more(d, F) : d;
+  }
+  /** 조립 화면에 늘어놓을 부품: 새 부품은 얻었거나 달고 있는 것만(전부 받으면 50MB). 0.5성부터 시작(&start=low)이면 모든 부품이 그렇음 */
+  function mine(L, team) { const T = new Set(window.GACHA3 ? GACHA3.box().units.map(u => u.name) : []); for (const n of (team || []).flatMap(r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [])) T.add(n); const low = /[?&]start=low/.test(location.search); return L.filter(p => !p.full && !low || T.has(p.name)); }
   /** 화면 연출 켜기(연출 파일이 다 읽힌 뒤 garage.js가 한 번 부름) */
   function apply() { if (!ALL) return; if (window.ANC3) ANC3.CFG.show = on('anchor') ? 1 : 0; if (window.MELEE3) MELEE3.feel = on('feel'); }
 
@@ -135,5 +157,5 @@
     if (on('booster')) Object.assign(btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset, { booster: 1, tip: 'part|등 부스터' });
     el.appendChild(d);
   }
-  window.NEW3 = { all: ALL, on, LIST, parts, apply, two, hands, mend, extraWt, plateRange, mmOf, dial: DIAL, foes, panel, bodyRow };
+  window.NEW3 = { all: ALL, on, LIST, parts, more, load, mine, apply, two, hands, mend, extraWt, plateRange, mmOf, dial: DIAL, foes, panel, bodyRow };
 })();
