@@ -51,5 +51,7 @@
  .wm-bot{height:auto;background:none;border:0;left:calc(var(--menu) + 8px);right:auto;bottom:8px;padding:0}.wm-pos{display:none}.wm-zm button{height:34px;min-width:36px;padding:0 9px;font-size:12px}
  .wm-pn{top:calc(var(--top) + 7px);bottom:8px;padding:0 10px 9px;max-height:460px}.wm-pn .hd{display:none}.wm-pn h2{font-size:15px;margin-top:5px}.wm-pn .xy{display:none}.wm-fig{margin-top:3px;min-height:56px;flex-basis:80px}.wm-fig em{font-size:10.5px}.wm-pn dl>div{padding:3px 0}.wm-pn dt{font-size:11px}.wm-pn dd{font-size:12px;line-height:1.32}.wm-pn dd small{font-size:11px}.wm-pn .ds{display:none}.wm-sq figure{height:36px}.wm-sq figcaption{font-size:10.5px;top:0}.wm-go{min-height:40px;margin-top:5px!important;font-size:16px!important}.wm-go[disabled]{font-size:12.5px!important}
  .wm-mk .ic{left:-22px;top:-22px;width:44px;height:44px}.wm-lb b{font-size:13.5px}.wm-lb span{font-size:11px}.wm-mk.open .wm-lb b{font-size:17px}.wm-mk.open .wm-lb span{font-size:12px}.wm-geo{display:none}}
+/* 폰 주소 줄이 남아 더 낮을 때: 편성 그림을 빼서 작전 투입 단추가 화면 안에 들어오게 */
+@media(max-height:400px){.wm-pn dl>div:has(.wm-sq){display:none}.wm-fig{min-height:44px;flex-basis:60px}.wm-zm button{height:40px;min-width:40px}}
 @media(orientation:portrait) and (max-width:700px){.wm-turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.wmap *{animation:none!important;transition-duration:.01s!important}}

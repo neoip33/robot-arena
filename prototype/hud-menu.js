@@ -18,6 +18,7 @@ const CSS = `
 .hm button.on{color:#eafffb;background:linear-gradient(90deg,rgba(95,224,208,.42),rgba(95,224,208,.12));box-shadow:inset calc(4*var(--hu)) 0 0 #5fe0d0,inset 0 0 calc(18*var(--hu)) rgba(95,224,208,.28)}.hm button.on>svg:first-child{color:#a9fff1;filter:drop-shadow(0 0 calc(6*var(--hu)) rgba(95,224,208,.8))}.hm button.on::before,.hm button.on+button::before{display:none}
 .hm .lk{position:absolute;right:calc(17*var(--hu));top:calc(12*var(--hu));width:calc(11*var(--hu));height:calc(13*var(--hu));color:#f2b134}
 @media (max-height:520px){.hm button{font-size:12px}}
+@media (max-height:400px){.hm{padding:6px 0 4px}.hm button{height:49px;gap:2px}.hm button>svg:first-child{width:22px;height:22px}.hm .lk{top:5px}}
 @media (prefers-reduced-motion:reduce){.hm button{transition:none}}`;
 export function hudMenu({ el, active = 'hangar', onPick, locked = ['supply', 'versus'] }) {
   if (!document.getElementById('hmCss')) { const s = document.createElement('style'); s.id = 'hmCss'; s.textContent = CSS; document.head.appendChild(s); }

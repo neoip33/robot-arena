@@ -51,7 +51,7 @@ export function garageGuide({ S, save, setTab, wide, CAP }) {
   return {
     /** 첫 방문이면 하체부터 */
     start() { if (!S.coach) go(0); },
-    onTab(k) { tab = k; draw(); },
+    onTab(k) { tab = k; const i = STEPS.findIndex(s => s[0] === k); if (at >= 0 && i >= 0 && i !== at) { clearTimeout(timer); at = i; } draw(); }   /* 안내 중에 다른 칸을 직접 열면 안내도 그 칸을 따라감 */,
     /** 부품을 붙인 뒤: 지금 단계의 부위면 다음으로(붙는 모습을 본 다음) */
     placed(part) { if (at < 0 || STEPS[at][0] !== part) return; const n = at; clearTimeout(timer); timer = setTimeout(() => { if (at === n) go(n + 1); }, 900); },
     over(l) { if (l.over > 0) tell('load', false, true); else if (note && note.k === 'load') { note = null; draw(); } },
