@@ -167,6 +167,7 @@ const C = {
   // 상식적인 움직임(윤호 12-25 "전투난이도가 아니라 전략전술을 상식적으로"): 어디로 갈지만 바꿈, 규칙은 tactics.js, 설명 docs/TACTICS.md. on 0=꺼짐. 피해·명중·센서 숫자는 그대로
   //   cell 길 찾기 칸(m), gap 길을 다시 찾기까지 최소 초, keep 같은 길을 쓰는 초, expo 상대에게 보이는 칸을 몇 배 멀게 볼지(역할별), burn* 들킨 자리 둘레를 피함(반지름 m·초), hideR 숨을 자리를 찾는 반지름
   //   H = 까닭·위험을 내다보는 초, think 다시 생각하는 간격, commit 고른 행동을 밀고 나가는 최소 초, margin 이만큼 나아야 행동을 바꿈, later 숨었다가 나중에 싸울 때 남는 이득의 몫, ghostPlus 숨는 몸이 돌거나 숨을 때 덤, open 숨는 몸이 훤히 드러난 동안의 벌점, nook 한두 걸음 옆에 가릴 곳이 없는 사격 자리의 벌점(m), cross 상대가 이쪽을 볼 때 훤한 곳으로 나서기 전 기다리는 최대 초, debt 숨어 있던 1초마다 숨는 이득이 주는 양, watch 길목에서 기다리는 초, stay 앵커 록에서 상대가 다시 나타나길 기대하는 초(클수록 오래 버팀), site 앵커 록 자리 점수
+  fast: { on: 0, mul: { 이족: 1.5, '4족': 1.5 }, dash: { v: 1.2, cd: .75 } },   // 빠른 이족·4족(윤호 12-25 "다른 기체의 이동속도를 올리는게 더 좋을듯"): 걷기·옆걸음 × mul, 근접·회피 대시 속도 × dash.v, 근접 대시 쉬는 시간 × dash.cd. fastOn()으로 켬(시험장·3탄)
   tactic: { on: 0, cell: 3, body: 1.8, gap: .8, keep: 3, vary: .5, expo: { ghost: 14, melee: 3, shield: 2, track: 1, sniper: 2, line: 2 }, burnR: 12, burn: 4, burnT: 20, hideR: 34, flank: 1.2, ghostR: 26, watch: 7, sector: 20, H: 9, think: .6, commit: 1.6, margin: .07, later: .55, ghostPlus: .12, open: .15, nook: 12, cross: 1.5, debt: .05, stay: 5,
     site: { reach: 24, far: 60, open: 40, back: 18, walk: .7 } },
   corner: { minSize: 4, gap: .6, pref: .8, reachWide: 30 },   // 건물 모서리 숨기: 긴 변 4m 이상 건물만, 모서리에서 .6m 바깥, 거리 점수 .8배(가운데 뒤보다 모서리를 먼저), 넓은 맵(폭 100m 이상)은 30m 안 모서리까지
@@ -197,7 +198,7 @@ function gradeW(key, grade, up) { let w = C.weapons[key]; const g = WGRADE[grade
 function gw(b) { const x = wlist(b)[0]; return gradeW(x.key, x.grade, x.up); }
 function starsOf(b) { if (b.stars != null) return b.stars; return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield * (b.shields || 1) : 0) + (b.headGrade || 3) + wlist(b).reduce((s, x) => s + (x.grade || 3), 0); }
 // 부품 이름으로 조립한 기체(3D 모델 데모): b.legStat·bodyStat·headStat이 종류 기본값을 덮어씀. 없으면 예전과 같음
-const legsOf = b => b.legStat ? { ...C.legs[b.legs], ...b.legStat } : C.legs[b.legs];
+const legsOf = b => { const L = b.legStat ? { ...C.legs[b.legs], ...b.legStat } : C.legs[b.legs], m = C.fast.on && C.fast.mul[b.legs]; return m ? { ...L, spd: L.spd * m, strafe: L.strafe * m } : L; };   // C.fast: 이족·4족 걷기·옆걸음 빠르게(윤호 12-25 "다른 기체의 이동속도를 올리는게 더 좋을듯")
 const bodyOf = b => b.bodyStat ? { ...C.bodies[b.body], ...b.bodyStat } : C.bodies[b.body];
 const headOf = b => b.headStat ? { ...C.head, ...b.headStat } : C.head;
 const typeOf = b => C.bodyType[b.bodyType] || null;
@@ -836,6 +837,7 @@ function shoveStep(S, a, dt) { const V = C.shove, s = a.shove, at = t => { const
   if (s.t >= V.t) { a.shove = null; a.vx = a.vy = 0; } }
 
 // 자폭 돌진: 무기를 다 잃었을 때만, 경기당 한 번. 피해 = 내 바디 남은 내구도 × dmgK(최소 min), 다른 부위마다 그 shock배 충격. 반경 r 밖이면(시간 초과로 그 자리에서 터짐) 피해 없음
+function fastOn() { if (C.fast.on) return; C.fast.on = 1; const F = C.fast.dash; for (const k of ['이족', '4족']) { const m = C.boost.melee.legs[k], d = C.boost.dodge[k]; m.v *= F.v; m.cd *= F.cd; d.v *= F.v; } }   // 두 번 불러도 한 번만
 function selfDestruct(S, who) { const a = S[who]; if (!a || a.dead || a.boom || a.boomUsed || armed(a) || TITAN && C.titan && C.titan.on && a.b.tall) return false;
   a.boomUsed = true; a.boom = { t: 0 }; S.events.push({ t: S.time, type: 'boomStart', who }); return true; }
 function armed(a) { return a.guns.some(g => a.hp[g.part] > 0); }
@@ -1438,7 +1440,7 @@ function aiAim(S, who) {
 }
 let TITAN = null;
 function setTitan(make) { TITAN = make ? make({ C, dist, angTo, wrap, turnTo, damagePart, coverDust, coverBetween, gradeOf, offGround, shAlive }) : null; }
-const API = { C, setTitan, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, aiSupport, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
+const API = { C, fastOn, setTitan, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, aiSupport, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
   setTactics: t => { TAC = t; }, setSea: t => { SEA = t; }, sea: () => SEA, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
