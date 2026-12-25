@@ -342,7 +342,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="chem-state.js"></script><!-- 화학탄이 걸려 있는 동안: 이름 옆 남은 시간, 점착 덩어리 -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
 <script type="module" src="hit-fx.js"></script><!-- 맞는 순간(2탄): 관통·튕김·연사·부식은 묵직한 금속, 나머지는 예전 효과 -->
-<script type="module" src="battle-look.js"></script><!-- 전투 기체에 로비 기체 같은 먹선·그늘·쇠 느낌(&ink=1, 화질 높음만). 기본은 꺼짐 -->
+<script type="module" src="battle-look.js"></script><!-- 전투 기체에 로비 기체 같은 먹선·그늘·쇠 느낌(화질 높음만). 3탄은 기본 켜짐, 끄기 &ink=0 -->
 <script type="module" src="feel3.js"></script><!-- 3D 전투 손맛: 카메라 추적·미세 흔들림·히트스톱 줌·만화풍 포연과 먼지·몸 반동·회전식 소리 -->
 <script type="module" src="entry-cut.js"></script><!-- 등장 장면: 콘티(미끄러지는 착지·어둠 속 붉은 눈·보스) 갈아 끼우기 -->
 <script type="module" src="spot-cut.js"></script><!-- 2탄: 레이더 포착 알림(선제·경계)과 적이 드러나는 짧은 컷 -->
@@ -361,7 +361,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="sense-fx.js"></script><!-- 센서 포착: 놓친 상대 실루엣·먼지 구름 -->
 <script type="module">
 'use strict';
-import * as SK from './sockets.js';
+import * as SK from './sockets.js';import {SPARK_FS} from './spark-kit.js';   // 불똥 칠하기(가는 빛줄기)
 import {patchMaterial as teamPaint3} from './team-paint.js';import {listPlates,popPlate,restorePlate} from './armor-break.js';   // 편 구분 도색(모델링 스레드, 셰이더로 남색 칠 영역만 상대 검붉은색)
 const T=THREE;
 /* 부위 크기. 전투 화면에서 보이는 면적이 곧 맞는 확률이라, 약점(머리)은 작게, 튼튼한 곳은 크게 맞춤 */
@@ -1528,10 +1528,18 @@ function updCover3(g){const c=g.userData.c,r=c.hp/c.max,st=c.hp<=0?3:r>.66?0:r>.
 
 /* ── 불꽃·연기·폭발: 점 두 묶음(더하기 빛 / 연기)으로 그리기 2번에 끝냄 ── */
 const PMAX=3200;
-function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(PMAX*3),3));g.setAttribute('col',new T.Float32BufferAttribute(new Float32Array(PMAX*4),4));g.setAttribute('size',new T.Float32BufferAttribute(new Float32Array(PMAX),1));g.setAttribute('ex',new T.Float32BufferAttribute(new Float32Array(PMAX*2),2));   // ex = 씨앗(+10이면 불꽃 모양), 나이 0~1
+// 작고 빠른 불똥은 점을 네모로 두지 않고, 방금 지나온 길(vl)만큼 늘어난 줄기를 그 안에 그림. vK = (화면에서의 길이 x·y, 점 크기, 굵기)
+const SPARK_PT=`attribute vec4 col;attribute float size;attribute vec2 ex;attribute vec3 vl;uniform float uS,uMax;varying vec4 vC,vK;varying vec2 vE;void main(){vC=col;vE=ex;vK=vec4(0.);vec4 mv=modelViewMatrix*vec4(position,1.);
+ if(vl.x*vl.x+vl.y*vl.y+vl.z*vl.z>0.){vec3 t=mv.xyz-(modelViewMatrix*vec4(vl,0.)).xyz;t.z=min(t.z,-.05);float w=max(size*.13*uS/-mv.z,.85);vec2 d=(mv.xy/-mv.z-t.xy/-t.z)*uS;float l=length(d),m=max(uMax-w*5.2,1.);if(l>m)d*=m/l;
+  vK=vec4(d,min(l,m)+w*5.2,w);gl_PointSize=vK.z;gl_Position=projectionMatrix*mv;gl_Position.xy-=projectionMatrix[1][1]*vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.)*d*.5/uS*gl_Position.w;return;}
+ gl_PointSize=min(size*uS/-mv.z,uMax);gl_Position=projectionMatrix*mv;}`;
+const SPARK_CUT=`if(vK.w>0.){vec2 q=vec2(gl_PointCoord.x-.5,.5-gl_PointCoord.y)*vK.z,d=vK.xy;float l=length(d);vec2 e=l>.01?d/l:vec2(0.,1.);float k=1.-vE.y;gl_FragColor=lit(spk(vec2(q.x*e.y-q.y*e.x,dot(q,e)+l*.5)/vK.w,l/vK.w,(vC.rgb+vec3(.45)*k)*vC.a,vC.rgb*vC.a));return;}`;
+function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(PMAX*3),3));g.setAttribute('col',new T.Float32BufferAttribute(new Float32Array(PMAX*4),4));g.setAttribute('size',new T.Float32BufferAttribute(new Float32Array(PMAX),1));g.setAttribute('ex',new T.Float32BufferAttribute(new Float32Array(PMAX*2),2));if(add)g.setAttribute('vl',new T.Float32BufferAttribute(new Float32Array(PMAX*3),3));   // ex = 씨앗(+10이면 불꽃 모양), 나이 0~1
  const m=new T.ShaderMaterial({uniforms:{uS:{value:400},uMax:{value:160}},transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,
-  vertexShader:'attribute vec4 col;attribute float size;attribute vec2 ex;uniform float uS,uMax;varying vec4 vC;varying vec2 vE;void main(){vC=col;vE=ex;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*uS/-mv.z,uMax);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:add?`varying vec4 vC;varying vec2 vE;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;
+  vertexShader:add?SPARK_PT:'attribute vec4 col;attribute float size;attribute vec2 ex;uniform float uS,uMax;varying vec4 vC;varying vec2 vE;void main(){vC=col;vE=ex;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*uS/-mv.z,uMax);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:add?`varying vec4 vC;varying vec2 vE;varying vec4 vK;${SPARK_FS}void main(){
+   ${SPARK_CUT}   // 불똥: 날아가는 쪽으로 늘어난 줄기
+   float r=length(gl_PointCoord-.5);if(r>.5)discard;
    if(vE.x>9.){float y=1.-gl_PointCoord.y,x=(gl_PointCoord.x-.5)*2.+sin(y*7.-vE.y*9.+vE.x*40.)*.26*y,w=.62*sqrt(1.-y)*(.6+.4*smoothstep(0.,.25,y)),e=1.-abs(x)/w-y*.3;if(e<0.)discard;gl_FragColor=vec4(e>.55?vec3(1.,.82,.4):e>.25?vec3(1.,.46,.1):vec3(.75,.16,.03),vC.a);return;}   // 망가진 부위의 불꽃: 끝이 갈라져 흔들리는 세 단 불길
    gl_FragColor=vec4(vC.rgb,vC.a*(1.-smoothstep(.25,.5,r)));}`
   :`varying vec4 vC;varying vec2 vE;void main(){vec2 u=gl_PointCoord*2.-1.;float s=vE.x*40.,a=atan(u.y,u.x),r=length(u),e=.8+.11*sin(a*3.+s)+.07*sin(a*7.-s*1.7);if(r>e)discard;
@@ -1540,17 +1548,17 @@ function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',n
  const p=new T.Points(g,m);p.frustumCulled=false;p.layers.set(L3);p.userData.list=[];return p}
 let P3A=null,P3S=null;
 let PSD=0;function part3(sys,o){if(sys.userData.list.length<PMAX){PSD=(PSD+.618034)%1;o.sd=PSD+(o.fl?10:0);sys.userData.list.push(o)}}
-const COLS={spark:[[1,.95,.7],[1,.6,.12]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.97,.85],[1,.5,.15]],blast:[[1,.72,.32],[.95,.34,.08]],chem:[[.85,1,.8],[.25,.75,.3]],blue:[[.8,.9,1],[.35,.6,1]],white:[[1,1,1],[.6,.65,.7]]};
+const COLS={spark:[[1,.84,.48],[1,.45,.08]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.97,.85],[1,.5,.15]],blast:[[1,.72,.32],[.95,.34,.08]],chem:[[.85,1,.8],[.25,.75,.3]],blue:[[.8,.9,1],[.35,.6,1]],white:[[1,1,1],[.6,.65,.7]]};
 function burst3(x,y,z,n,kind){for(let i=0;i<n;i++){const a=Math.random()*6.28,u=Math.random()*2-1,s=(kind==='debris'?2:3)+Math.random()*4;
  part3(P3A,{x,y,z,vx:Math.cos(a)*Math.sqrt(1-u*u)*s,vy:Math.abs(u)*s+1,vz:Math.sin(a)*Math.sqrt(1-u*u)*s,g:-9,t:0,life:.25+Math.random()*.35,size:.07+Math.random()*.05,col:COLS[kind==='debris'?'spark':kind]||COLS.spark})}}
 function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:.14+(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:dark?1:1.6,col:dark?[[.52,.54,.58],[.36,.38,.42]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.16:.3})}   // 2026-12-22 윤호 '검정 그림자' 지적: 검은 연기가 로봇을 덮지 않게 짙은 회색·옅게
 function boom3(x,y,z,r,kind){if(kind!=='화학'&&window.VOLLEY3&&VOLLEY3.merge(new T.Vector3(x,y,z),r))return;/* 몰린 폭발은 묶어 그림 */phyBlast3(x,y,z,r*2.4,r*5);if(r>=.8&&B3)B3.bloomDip=.35;const c=kind==='화학'?COLS.chem:COLS.boom;light3({x,y:y+.3,z},kind==='화학'?0x8dff7a:0xff9a40,r*32,.4);
  if(window.BLAST3&&r>=.3)BLAST3.boom(new T.Vector3(x,y,z),r,{chem:kind==='화학'});   // 섬광 → 충격파 → 불꽃 조각 → 흰 연기 꼬리(blast-fx.js)
  for(let i=0;i<3;i++)smoke3(x+(Math.random()-.5)*r,y+(Math.random()-.5)*r*.5,z,1,r*.6,1.1);burst3(x,y,z,Math.round(5+r*6),kind==='화학'?'chem':'spark');FLASH3=Math.max(FLASH3,Math.min(1,r*.5))}
-function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.position.array,C=sys.geometry.attributes.col.array,Z=sys.geometry.attributes.size.array,E=sys.geometry.attributes.ex.array;let n=0;
+function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.position.array,C=sys.geometry.attributes.col.array,Z=sys.geometry.attributes.size.array,E=sys.geometry.attributes.ex.array,W=sys.geometry.attributes.vl&&sys.geometry.attributes.vl.array;let n=0;
  sys.userData.list=L.filter(p=>{p.t+=dt;if(p.t>p.life)return false;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.02){p.y=.02;p.vy*=-.3;p.vx*=.6;p.vz*=.6}
-  const f=p.t/p.life,a=p.col[0],b=p.col[1];P[n*3]=p.x;P[n*3+1]=p.y;P[n*3+2]=p.z;C[n*4]=a[0]+(b[0]-a[0])*f;C[n*4+1]=a[1]+(b[1]-a[1])*f;C[n*4+2]=a[2]+(b[2]-a[2])*f;C[n*4+3]=(p.a||1)*(1-f);Z[n]=p.size*(1+(p.grow||0)*f);E[n*2]=p.sd;E[n*2+1]=f;n++;return true});
- sys.geometry.setDrawRange(0,n);for(const k of['position','col','size','ex'])sys.geometry.attributes[k].needsUpdate=true}
+  const f=p.t/p.life,a=p.col[0],b=p.col[1];P[n*3]=p.x;P[n*3+1]=p.y;P[n*3+2]=p.z;C[n*4]=a[0]+(b[0]-a[0])*f;C[n*4+1]=a[1]+(b[1]-a[1])*f;C[n*4+2]=a[2]+(b[2]-a[2])*f;C[n*4+3]=(p.a||1)*(1-f);Z[n]=p.size*(1+(p.grow||0)*f);E[n*2]=p.sd;E[n*2+1]=f;if(W){const k=p.size<.15&&!p.fl&&!p.grow&&p.vx*p.vx+p.vy*p.vy+p.vz*p.vz>.2?Math.min(.045,p.t+.008):0;W[n*3]=p.vx*k;W[n*3+1]=p.vy*k;W[n*3+2]=p.vz*k}n++;return true});
+ sys.geometry.setDrawRange(0,n);for(const k in sys.geometry.attributes)sys.geometry.attributes[k].needsUpdate=true}
 
 /* ── 탄(2단계): 무기 계열마다 다른 모양. 모두 인스턴스 묶음이라 탄이 많아도 그리기 횟수는 그대로 ──
  소구경=빠른 예광탄 줄기(심+번짐)와 튀는 탄피 / 대구경=큰 포구 화염, 굵은 포탄과 연기 궤적 / 미사일=연기 꼬리와 휘는 유도 곡선
@@ -2518,8 +2526,9 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
 function tallCam3(c,ov){if(!ov||!/^(entry|kill|final)$/.test(c.k))return ov;const R=B3.R[c.k==='final'&&c.won&&c.t>=3.5?(c.w==='A'?'B':'A'):c.w],hk=R&&R.hk||1,ey=c.k!=='entry'&&R&&R.ey||0;if(ey>.01){const V=new T.Vector3(0,ey,0);ov={...ov,pos:ov.pos.clone().add(V),look:ov.look.clone().add(V)}}   // 옥상에서 끝난 판: 같은 구도를 옥상 높이로 올림
  if(hk===1)return ov;
  const k=1+(hk-1)*(c.k==='entry'?1:Math.min(1,c.t/.4)),o=R.mirror.position.clone().setY(0),f=v=>v.clone().sub(o).multiplyScalar(k).add(o);return{pos:f(ov.pos),look:f(ov.look)}}
+const RSND3='round';   // 라운드 시작 소리. 예전 권투 종과 "Fight!"로 되돌리려면 'round.old'
 function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t)=>{if(c.t>=t&&!c.fired[k]){c.fired[k]=1;return true}return false};const std=stdCam3();
- if(c.k==='round'&&once('snd',0))SND.play('round',{all:true,gap:.9});
+ if(c.k==='round'&&once('snd',0))SND.play(RSND3,{all:true,gap:.9});
  if(c.k==='entry'&&once('snd',0)&&!(c.w==='B'&&(b.R.B.hk||1)>1.4))SND.play('intro');   // 보스는 자기 소리(으르렁)로 시작. 등장 컷은 기체가 화면 가운데라 좌우로 안 치우침
  if(c.k==='round'&&window.CUT3)return CUT3.round(c,std);
  if(c.k==='round'){const hi={pos:new T.Vector3(0,12,14),look:new T.Vector3(0,.6,0)};if(c.t<.7)return hi;const e=ease((c.t-.7)/.6);return{pos:hi.pos.lerp(std.pos,e),look:hi.look.lerp(std.look,e)}}
@@ -2799,9 +2808,9 @@ const ASM=(()=>{
  function PS(n,add){const g=new T.BufferGeometry(),P=new Float32Array(n*3),C=new Float32Array(n*3),Z=new Float32Array(n),L=new Float32Array(n);
   g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('col',new T.BufferAttribute(C,3));g.setAttribute('sz',new T.BufferAttribute(Z,1));g.setAttribute('al',new T.BufferAttribute(L,1));
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,uniforms:{k:{value:400}},
-   vertexShader:'uniform float k;attribute vec3 col;attribute float sz;attribute float al;varying vec3 vC;varying float vA;void main(){vC=col;vA=al;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=max(1.,sz*k/-mv.z);gl_Position=projectionMatrix*mv;}',
-   fragmentShader:'varying vec3 vC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;gl_FragColor=vec4(vC*(1.15-r*.5),vA*(1.-r));}'});
-  const s=new T.Points(g,m);s.frustumCulled=false;s.layers.set(1);s.renderOrder=5;scene.add(s);return{s,g,P,C,Z,L,n,list:[]}}
+   vertexShader:add?SPARK_PT.replace('attribute vec4 col;attribute float size;attribute vec2 ex;','attribute vec3 col;attribute float sz,al;').replace('uniform float uS,uMax;','uniform float k;varying float vA;').replace('vC=col;vE=ex;','float size=sz*2.6,uS=k,uMax=k*.4;vC=vec4(col,al);vA=al;vE=vec2(0.,1.-al);').replace('gl_PointSize=min(size','gl_PointSize=min(sz'):'uniform float k;attribute vec3 col;attribute float sz;attribute float al;varying vec3 vC;varying float vA;void main(){vC=col;vA=al;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=max(1.,sz*k/-mv.z);gl_Position=projectionMatrix*mv;}',
+   fragmentShader:add?`varying vec4 vC,vK;varying vec2 vE;varying float vA;${SPARK_FS}void main(){${SPARK_CUT}vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;gl_FragColor=vec4(vC.rgb*(1.15-r*.5),vA*(1.-r));}`:'varying vec3 vC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;gl_FragColor=vec4(vC*(1.15-r*.5),vA*(1.-r));}'});
+  const W=add&&new Float32Array(n*3);if(add)g.setAttribute('vl',new T.BufferAttribute(W,3));const s=new T.Points(g,m);s.frustumCulled=false;s.layers.set(1);s.renderOrder=5;scene.add(s);return{s,g,P,C,Z,L,W,n,list:[]}}
  const SPK=PS(700,true),STM=PS(160,false);
  const V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a);
  function sparks(p,n,o={}){for(let i=0;i<n&&SPK.list.length<SPK.n;i++){const d=V(rnd(-1,1),rnd(-.2,1),rnd(-1,1)).normalize(),sp=rnd(.8,1)*(o.sp||3.2);
@@ -2810,8 +2819,8 @@ const ASM=(()=>{
  function steam(p,n,dir){for(let i=0;i<n&&STM.list.length<STM.n;i++){const d=(dir||V(0,1,0)).clone().add(V(rnd(-.5,.5),rnd(0,.4),rnd(-.5,.5))).normalize();STM.list.push({p:p.clone(),v:d.multiplyScalar(rnd(.5,1.3)),t:0,life:rnd(.6,1.1),sz:rnd(.08,.14),c:[.78,.84,.9],g:.4,steam:1})}}
  function tickPS(S,dt){const L=S.list;let n=0;S.list=L.filter(q=>(q.t+=dt)<q.life);for(const q of S.list){q.v.y+=q.g*dt;if(q.steam){q.v.multiplyScalar(1-dt*2.2);q.sz+=dt*.35}q.p.addScaledVector(q.v,dt);
    if(!q.steam&&!q.flare&&q.p.y<.01&&q.v.y<0){q.p.y=.01;q.v.y*=-.35;q.v.x*=.6;q.v.z*=.6}
-   const f=q.t/q.life;S.P[n*3]=q.p.x;S.P[n*3+1]=q.p.y;S.P[n*3+2]=q.p.z;S.C[n*3]=q.c[0];S.C[n*3+1]=q.c[1];S.C[n*3+2]=q.c[2];S.Z[n]=q.flare?q.sz*(1+f*1.5):q.sz;S.L[n]=q.steam?.42*(1-f):q.flare?1-f:1-f*f;n++}
-  S.g.setDrawRange(0,n);for(const k of['position','col','sz','al'])S.g.attributes[k].needsUpdate=true}
+   const f=q.t/q.life;S.P[n*3]=q.p.x;S.P[n*3+1]=q.p.y;S.P[n*3+2]=q.p.z;S.C[n*3]=q.c[0];S.C[n*3+1]=q.c[1];S.C[n*3+2]=q.c[2];S.Z[n]=q.flare?q.sz*(1+f*1.5):q.sz;S.L[n]=q.steam?.42*(1-f):q.flare?1-f:1-f*f;if(S.W){const w=q.flare?0:Math.min(.045,q.t+.008);S.W[n*3]=q.v.x*w;S.W[n*3+1]=q.v.y*w;S.W[n*3+2]=q.v.z*w}n++}
+  S.g.setDrawRange(0,n);for(const k in S.g.attributes)S.g.attributes[k].needsUpdate=true}
  /* 바닥 충격 고리 */
  const RINGS=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.RingGeometry(.86,1,48),new T.MeshBasicMaterial({color:0xf2b134,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.02;m.layers.set(1);m.visible=false;scene.add(m);RINGS.push({m,t:9})}
  function ring(y,r,col){const R=RINGS.find(q=>q.t>=.5)||RINGS[0];R.t=0;R.r=r||1.6;R.m.position.y=y||.02;R.m.material.color.set(col||0xf2b134);R.m.visible=true}
