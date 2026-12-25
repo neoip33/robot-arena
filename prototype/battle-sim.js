@@ -589,7 +589,7 @@ function triggerWeak(S, bot, part, who) {
 }
 
 function damagePart(S, bot, part, dmg, who, gaugeMul, cell) { if (dmg >= C.move.stallDmg) S.lastHurt = S.time; if (dmg > 0) S.hurtAcc = (S.hurtAcc || 0) + dmg; if (dmg > 0) bot.hitAt = S.time; if (dmg > 0 && bot.spot === false) spotNow(S, bot, bot === S.A ? S.B : S.A, bot === S.A ? 'A' : 'B', 'hit');   // 마지막으로 누가 다친 때(오래 비면 서로 다가감). 튕긴 탄 같은 아주 작은 피해는 '싸움이 붙음'으로 안 셈(개발 4팀: 튕기는 탄만 주고받으며 90초). 맞으면 상대를 바로 알아챔(PR 233, 개발 4팀이 찾음: 예전엔 이 줄이 주석 뒤에 붙어 안 돌았음)
-  dmg *= 1 + (bot.corr || 0);
+  dmg *= 1 + (bot.corr || 0); if (bot.b.boss && TITAN && TITAN.hurt) dmg = TITAN.hurt(S, bot, part, dmg);   // 정식판 보스(boss-kits.js): 단단하거나 약한 때
   if (part !== 'body' && part !== 'shield' && bot.hp[part] <= 0) part = 'body';
   if (cell != null) bot.zone[part][cell].hit = .4;
   bot.hp[part] = Math.max(0, bot.hp[part] - dmg); bot.st.taken[part] += dmg; bot.st.takenAll += dmg;
@@ -609,7 +609,7 @@ function damagePart(S, bot, part, dmg, who, gaugeMul, cell) { if (dmg >= C.move.
   if (bot.hp[part] <= 0 && bot.T && !bot['lost_' + part]) {
     if (part === 'ring') { bot.lost_ring = 1; S.events.push({ t: S.time, type: 'ringLost', who }); }
     else if (ARMS.includes(part)) { bot['lost_' + part] = 1; S.events.push({ t: S.time, type: 'armLost', who, arm: part, parts: dropArm(S, bot, part, who) }); } }
-  if (bot.hp.body <= 0) bot.dead = true;
+  if (bot.hp.body <= 0 && !(bot.b.boss && TITAN && TITAN.down && TITAN.down(S, bot))) bot.dead = true;
   return part;
 }
 function dropArm(S, bot, arm, who) {   // 팔이 부서지면 그 팔의 무기·방패도 잃음
@@ -848,7 +848,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   else if (a.spot === false && S.time >= a.spotT) spotNow(S, a, b, aw, 'radar');
   const TON = !!(C.tactic.on && TAC && a.spotT != null && (SEN || a.spot !== false) && !a.b.tall && !(S.drive && S.drive[aw]) && (!TAC.only || TAC.only === aw));   // only = 재기 도구가 한쪽만 켤 때
   if (SEN && a.spot === false) b = TON ? TAC.ghost(S, a, b) : ghostOf(S, a, b);   // 못 본 상대: 마지막 본 자리(없으면 가운데 쪽 수색 지점)를 향해 움직임
-  const TN = TITAN && C.titan && C.titan.on ? TITAN : null, big = !!(TN && a.b.tall);   // 큰 보스의 사냥·예고 공격(boss-ai.js)
+  const TN = TITAN && C.titan && C.titan.on ? TITAN : null, big = !!(TN && (a.b.tall || a.b.boss));   // 보스의 사냥·예고 공격(boss-ai.js)
   if (big && TN.act(S, a, S[bw], aw, bw, dt)) return;
   if (a.spot !== false && !(big && a.tt.act)) patStep(S, a, b, aw, bw, dt);   // 알아보기 전엔 예비 동작·돌진 없음
   const wall = roofStep(S, a, b, aw, bw, dt); if (wall === true) return;   // 4족 벽 타기·추락. 'wall' = 네 다리로 벽에 매달린 동안(팔의 가벼운 무기는 쏨)
@@ -961,7 +961,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (a.flipCD > 0) a.flipCD -= dt;   // 바로 다시 뒤집어 제자리에서 떨지 않게 잠깐 기다림
     else if (ey < 1.2 || ey > C.depth - 1.2 || ex < 1.2 || ex > C.arena - 1.2 || a.blockT > C.move.block || S.R() < dt * (tracked ? C.move.flipT : C.move.flip)) { a.zdir *= -1; a.flipCD = C.move.flipCD; a.blockT = 0; } }
   if (DV) { const v = spd * Math.hypot(1, a.L.strafe / a.L.spd); vx = mode === '직접' ? DV.x * v : vx; vy = mode === '직접' ? DV.y * v : vy; a.blockT = 0; a.detourT = 0; }   // 직접 조종: 자동이 정한 속도 대신 누른 쪽으로. 빠르기 = 자동이 다가가며 옆걸음칠 때의 속도(앞 속도와 옆걸음의 합)
-  if (TN && !DV) { const v = big ? TN.walk(S, a, S[bw], aw, dt) : b.b.tall ? TN.evade(S, a, S[bw], aw, dt, spd) : null; if (v) { vx = v[0]; vy = v[1]; a.blockT = 0; a.detourT = 0; } }   // 보스는 쫓아가고, 상대는 예고를 보고 피함
+  if (TN && !DV) { const v = big ? TN.walk(S, a, S[bw], aw, dt) : b.b.tall || b.b.boss ? TN.evade(S, a, S[bw], aw, dt, spd) : null; if (v) { vx = v[0]; vy = v[1]; a.blockT = 0; a.detourT = 0; } }   // 보스는 쫓아가고, 상대는 예고를 보고 피함
   // 이족 부스터(윤호 2026-12-22 지시문): 대시 = 큰 탄이 올 때 옆으로, 거리가 많이 어긋나면 앞뒤로. 도약 = 낮은 엄폐물에 막히면 넘어감. 화면은 bot.boost와 boost·land 이벤트를 읽음
   const LM = C.legsMove[a.b.legs] || {};
   if (a.boostCD > 0) a.boostCD -= dt;
@@ -975,7 +975,7 @@ function stepBot(S, a, b, aw, bw, dt) {
       if (S.time < DV.dashT && (LM.dash || MB || DG)) { DV.dashT = 0; k = 'dash'; a.dodgeDash = 1; } else if (S.time < DV.actT && (LM.hop || J4)) { DV.actT = 0; k = 'hop'; }
       if (k) { dx = go ? DV.x / n : Math.cos(pa); dy = go ? DV.y / n : Math.sin(pa); } }
     else if (a.ttDash) { k = 'dash'; dx = a.ttDash.dx; dy = a.ttDash.dy; a.ttDash = null; a.dodgeDash = 1; }
-    else if (big) { /* 큰 보스는 대시하지 않음 */ }
+    else if (big && a.b.tall) { /* 큰 보스는 대시하지 않음 */ }
     else if (ug && (!TON || a.spot !== false && !coverBetween(S, a, b)) && S.R() < Math.min(1, (MB ? MB.read : DG ? DG.read : C.boost.read) * (a.b.booster ? C.booster.read : 1)) * brain(a).dodge) { let zd = a.zdir; if (TON && tg && gd > 2) { const c = Math.cos(toE + Math.PI / 2) * (gx - a.x) + Math.sin(toE + Math.PI / 2) * (gy - a.y); if (Math.abs(c) > 1) zd = c > 0 ? 1 : -1; } const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * zd; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음. 상식적인 움직임(TON): 안 보이는 상대에게는 안 피하고, 피할 때는 가던 쪽으로
     else if (MB && !a.mOut && (a.mClose >= MB.stay || a.mHit)) { a.mOut = true; a.mHit = 0; a.mClose = 0; const pa = away + (S.R() - .5) * .9; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }   // 치고 빠지기
     else if (MB && a.mOut) { a.mOut = false; a.mClose = 0; if (d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); } }   // 쉬는 시간이 끝나면 다시 붙음
@@ -1386,7 +1386,7 @@ function aimPick(S, who, part) {   // AI가 고르는 탄: 머리=전기, 얇은
 function aiAim(S, who) {
   const A = aimInit(S, who), me = S[who], g = gradeOf(me), AI = C.aim.ai, mode = S.aimMode && S.aimMode[who];
   if (mode === 'off') return;
-  if (me.b.tall && TITAN && C.titan && C.titan.on) return;   // 큰 보스는 약점 골라 쏘기 대신 예고 있는 공격을 씀(전에는 예고 없는 한 발 378에 시작 3초 만에 부서지는 판이 있었음)
+  if ((me.b.tall || me.b.boss) && TITAN && C.titan && C.titan.on) return;   // 큰 보스는 약점 골라 쏘기 대신 예고 있는 공격을 씀(전에는 예고 없는 한 발 378에 시작 3초 만에 부서지는 판이 있었음)
   for (const t of A.T) { let p = A.plan[t.id];
     if (!p) { const hand = mode === 'perfect' || mode === 'good' || mode === 'weapon' || mode === 'any' || mode === 'perfany', use = mode === 'weapon' && !GUN_PARTS.includes(t.part) ? 0 : hand ? 1 : AI.use[g] || .8, pf = mode === 'perfect' || mode === 'perfany' ? 1 : hand ? 0 : AI.perfect[g] || .4;   // 재는 손: weapon = 무기 원만 쏨, any = 탄을 아무거나(남은 것 중 무작위), perfany = 딱 맞게 + 아무 탄
       p = A.plan[t.id] = S.R() < use ? { at: S.R() < pf ? t.act : t.act + t.win + S.R() * (t.until - t.act - t.win) } : { skip: 1 }; }

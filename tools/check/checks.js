@@ -185,6 +185,20 @@ check('큰 보스의 예고 있는 공격(boss-ai.js)', () => {
   return '돌진·관통 포격·미사일 비·발 구르기·어둠';
 });
 
+// 5-3. 정식판 보스(boss-kits.js, 시험장): 보스마다 공격이 다 나오고, 예고가 0.7초보다 짧지 않고, 판이 끝나는지. 끝나면 어둑시니 설정으로 되돌림
+check('정식판 보스의 예고 있는 공격(boss-kits.js)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), TI = require(path.join(ROOT, 'prototype', 'boss-ai.js')), KI = require(path.join(ROOT, 'prototype', 'boss-kits.js')), C = S.C, keep = [C.titan, C.arena, C.arena0, C.depth, C.depth0];
+  TI.install(S); KI.install(S); C.arena = C.arena0 = 140; C.depth = C.depth0 = 90;
+  const base = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0, bodyStat: { hp: 3000, armor: 80, wt: 30 }, legStat: { load: 150, hp: 2000, spd: 4, strafe: 3, armor: 40 } }, LEG = { imugi: '캐터필러', zmey: '캐터필러', ace: '4족', nuri: '4족' }, bad = []; let n = 0;
+  try { for (const name of Object.keys(C.kits).filter(k => C.kits[k].hp)) for (const k of Object.keys(C.kits[name]).filter(k => C.kits[name][k].dmg || /^(fog|jam|vent|mend)$/.test(k))) { n++;
+    const f = S.create(base, KI.dress(S, { ...base, legs: LEG[name] || '이족', body: '중장갑' }, name), 3, { quick: true }); f.A.y = f.B.y = 45; f.A.x = 60; f.B.x = 78; let i = 0; const D = C.kits[name][k];
+    while (!f.over && i++ < 5000) { const B = f.B; if (B.tt && !B.tt.act && i % 120 === 20 && i < 600) { B.tt.force = k; B.tt.next = 0; B.pat.ph = null; B.t.stag = 0; if (B.tt.plant) B.tt.plant.st = 'on'; } S.step(f); }
+    const L = f.events.filter(e => e.type === 'kit' && e.k === k), go = L.filter(e => e.st === 'go'); if (!f.over) bad.push(name + ' ' + k + ' 판이 안 끝남'); if (f.nanAt) bad.push(name + ' ' + k + ' 자리가 숫자가 아님'); if (!go.length) bad.push(name + ' ' + k + ' 본동작이 없음');
+    if (D.dmg) for (const g of go) { const t = L.find(e => e.id === g.id && e.st === 'tell'); if (!t || g.t - t.t < .7) bad.push(name + ' ' + k + ' 예고가 없거나 짧음'); } } }
+  finally { S.setTitan(null); [C.titan, C.arena, C.arena0, C.depth, C.depth0] = keep; if (!keep[0]) delete C.titan; delete C.kits; delete C.bodyType.shadow; }
+  if (bad.length) throw new Error([...new Set(bad)].join(', ')); return `공격 ${n}가지`;
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));
