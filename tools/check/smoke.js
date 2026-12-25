@@ -687,7 +687,7 @@ async function slice2Cam(page, errs) {
   if (r.arena !== 200) errs.push('2탄: 싸우는 중에 전장 크기가 바뀜(200m여야 함): ' + r.arena); if (!r.hit) errs.push('2탄: 버튼 손맛(ui-hit.js)이 안 켜짐'); if (!r.cam) errs.push('2탄: 따라가는 카메라가 안 돎'); else if (!seen && !r.slow && !r.cine && r.on.includes(false)) errs.push('2탄: 기체가 화면 밖에 있음 ' + JSON.stringify(r));
 }
 async function aimFlow(page, errs, tag) {
-  await page.evaluate(() => localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true }))).catch(() => {}); await page.reload({ waitUntil: 'load' });   // 처음 안내는 전투를 멈추므로 여기서는 끔. 안내 자체는 coach()가 봄
+  await page.evaluate(() => localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true })) || localStorage.removeItem('robotArena.ammoKnown.v1')).catch(() => {}); await page.reload({ waitUntil: 'load' });   // 처음 안내는 전투를 멈추므로 여기서는 끔. 안내 자체는 coach()가 봄
   const W = page.viewportSize().width, H = page.viewportSize().height;
   const ok = await page.waitForFunction(() => !document.getElementById('gload') && window.__garageReady && document.querySelector('#gGo') && !document.querySelector('#gGo').disabled, null, { timeout: 90000 }).then(() => true, () => false);
   if (!ok) { errs.push('약점 타격: 첫 화면이 준비되지 않음'); return; }
@@ -728,7 +728,8 @@ async function aimFlow(page, errs, tag) {
   if (a.dbl === false) errs.push('약점 타격: 원을 두 번 누르면 바로 취소됨');
   await page.screenshot({ path: path.join(OUT, `aim-${tag}.png`), timeout: 60000 }).catch(() => {});
   // 탄 카드마다 잘 들음·튕김 표시, 숫자 안내는 가진 탄까지만. 처음 두 발은 시간이 지나도 취소되지 않고 전투가 멈춰 있어야 함
-  const card = await page.evaluate(() => ({ j: [...document.querySelectorAll('#aim3 .aimB')].map(b => (b.querySelector('.aimJ') || {}).textContent || ''), n: document.querySelectorAll('#aim3 .aimB').length, hint: document.querySelector('#aim3 .aimH').textContent }));
+  const card = await page.evaluate(() => ({ j: [...document.querySelectorAll('#aim3 .aimB')].map(b => (b.querySelector('.aimJ') || {}).textContent || ''), n: document.querySelectorAll('#aim3 .aimB').length, hint: document.querySelector('#aim3 .aimH').textContent, fresh: AIM3.state().fresh, pic: [...document.querySelectorAll('#aim3 .aimB')].every(b => { const s = b.querySelector('.amI'), r = s && s.getBoundingClientRect(), q = b.getBoundingClientRect(); return r && r.width > 10 && r.left >= q.left && r.right <= q.right && r.top >= q.top && r.bottom <= q.bottom; }) }));
+  if (!card.pic) errs.push('약점 타격: 탄 카드에 그림이 없거나 카드 밖으로 나감'); if (!/coach=0/.test(page.url()) && !card.fresh) errs.push('약점 타격: 처음 보는 탄인데 처음 보는 것으로 치지 않음');
   if (card.j.some(x => !x)) errs.push('약점 타격: 탄 카드에 잘 들음·튕김 표시가 없음'); if (W >= 760 && !card.hint.includes(`1~${card.n} `)) errs.push('약점 타격: 숫자 안내가 탄 수와 다름: ' + card.hint);
   const w0 = await page.evaluate(() => RA.B3.S.time); await page.waitForTimeout(6000);
   const w1 = await page.evaluate(() => ({ slow: AIM3.slow, t: RA.B3.S.time })); if (!w1.slow || w1.t - w0 > .3) { errs.push(`약점 타격: 첫 원인데 고를 때까지 멈춰 있지 않음(${JSON.stringify(w1)})`); return; }
