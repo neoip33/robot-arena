@@ -44,39 +44,6 @@ def feet(P,x,n,kind):
         for z in np.linspace(-.22,.34,7): P.box((x,F+.018,z),(.30 if z<.3 else .22,.036,.055),'rubber',.005)
     P.info.setdefault('foot',kind)
 
-@hpart('legs-chukji','축지 하체','legs','이족',5.0,sig='#7fe9ff')
-def chukji(P):
-    """축지(땅을 접는 걸음): 아래로 크게 벌어진 세 겹 종아리 갑, 발목 뒤로 치솟는 순간 이동 방출 날 두 쌍, 발뒤꿈치 분사"""
-    with P.at(S(P.gs,P.gs,P.gs)):
-        with P.on('armor_groin',(0,-.25,.25),'pelvis'):   # 앞 치마 두 겹
-            plate_(P,mir([(.13,-.07,.24),(.13,-.07,.33),(.175,-.20,.36),(.175,-.20,.24),(.10,-.36,.36),(.10,-.36,.25),(.03,-.50,.31),(.03,-.50,.25)]),.036,skip=lambda m:m[2]<-.3,deco=lambda m,s,i:[])
-            seam(P,(0,-.15,.395),(0,-.30,.405),(0,.05,1),.015)
-        with P.on('armor_rear',(0,-.25,-.27),'pelvis'): plate_(P,mir([(.15,-.08,-.22),(.15,-.08,-.31),(.20,-.20,-.35),(.20,-.20,-.24),(.09,-.42,-.33),(.09,-.42,-.24)]),.034,skip=lambda m:m[2]>.3,deco=lambda m,s,i:['vent'])
-    def ar(n,x,d,f,e,g):
-        X_=V(1,0,0)
-        with P.on('armor_hip_'+n,(x+.18,-.30,0),'hip_'+n):   # 골반 옆 날개판: 위로 솟은 방패
-            plate_(P,[(x+a,y,z) for a,y,z in((.16,-.10,.16),(.16,-.10,-.18),(.16,-.46,.20),(.16,-.46,-.16),(.27,-.06,.10),(.27,-.06,-.14),(.315,-.24,.17),(.315,-.24,-.19),(.25,-.50,.12),(.25,-.50,-.08),(.24,.02,-.03))],.038,skip=lambda m:m[0]<-.4,deco=lambda m,s,i:['slits'] if s>.16 else [])
-            seam(P,(x+.345,-.14,-.01),(x+.340,-.33,-.01),(1,0,0),.014)
-        with P.on('armor_thigh_'+n,HIP+d*.25+f*.12,'hip_'+n):
-            plate_(P,limb(HIP,KNEE,((.12,-.125,.160,-.02,.17,.04),(.36,-.165,.205,-.05,.235,.05),(.62,-.140,.175,-.02,.205,.05),(.74,-.100,.130,.02,.15,.04))),.040,skip=lambda m:m@f<-.6,group=lambda m,c:0,deco=lambda m,s,i:['slits'])
-        with P.on('armor_knee_'+n,KNEE+g*.15,'knee_'+n):   # 무릎: 위로 뾰족한 세모 갑 두 겹
-            plate_(P,[(x+a*u,y,z) for a in(1,-1) for u,y,z in((.115,-.70,.36),(.135,-.80,.37),(.10,-.93,.34),(.06,-.62,.41),(.085,-.74,.475),(.07,-.88,.46),(.012,-.545,.43))],.034,skip=lambda m:m[2]<-.3,deco=lambda m,s,i:[])
-            seam(P,(x,-.72,.512),(x,-.83,.505),(0,.0,1),.016)
-        with P.on('armor_shin_'+n,KNEE+e*.3+g*.1,'knee_'+n):   # 종아리 갑: 아래로 벌어진 세 겹
-            L=np.linalg.norm(ANK-KNEE)
-            plate_(P,limb(KNEE,ANK,((.27,-.120,.135,.02,.165,.04),(.36,-.150,.170,-.03,.200,.05),(.47,-.155,.180,-.02,.195,.05))),.036,skip=lambda m:m@g<-.5 or m@e>.8,deco=lambda m,s,i:['slits'])
-            plate_(P,limb(KNEE,ANK,((.47,-.170,.200,-.06,.225,.05),(.60,-.205,.245,-.10,.268,.06),(.70,-.200,.240,-.10,.250,.06))),.038,skip=lambda m:m@g<-.5 or m@e>.8,deco=lambda m,s,i:['hazard'] if i==1 else [])
-        with P.on('armor_greave_'+n,ANK+g*.1,'knee_'+n):
-            plate_(P,limb(KNEE,ANK,((.72,-.200,.250,-.13,.285,.06),(.90,-.235,.295,-.17,.340,.07),(1.06,-.225,.285,-.15,.345,.07))),.042,skip=lambda m:m@g<-.5 or m@e>.9,deco=lambda m,s,i:['vent'] if s>.2 else [])
-            c=KNEE+e*L*.86; seam(P,c+X_*(x*0+.03-.11)+g*.375,c+X_*.12+g*.375,g+e*-.2,.015)
-        with P.on('fix_blink_'+n,ANK-g*.12,'knee_'+n):   # 순간 이동 방출 날: 뒤·바깥으로 두 장
-            r=ANK-e*.16-g*.15; P.hull([(x+a*.10,y,z) for a in(1,-1) for y,z in((-1.13,-.12),(-1.13,-.24),(-1.33,-.16),(-1.33,-.27))],'metal',.010)
-            for a,b,h in((.11,.60,.86),(-.06,.10,.66)):
-                u=nz(b*.55,.92,-.62); w=nz(b*.3,-.45,-.9); fin(P,V(x+a,-1.24,-.20),u,w,[(-.05,-.04),(-.02,.12),(h*.45,.17),(h,.02),(h*.70,-.05)],.045,'amber',((.06,.035),(h*.72,.035)),.018)
-            bell(P,(x,-1.30,-.24),nz(0,-.45,-1),.072,'thrust_calf_'+n,'fix_blink_'+n)
-        with P.on('armor_foot_'+n,(x,-1.52,.2),'ankle_'+n):
-            plate_(P,[(x+a*u,y,z) for a in(1,-1) for u,y,z in((.135,-1.50,.00),(.150,-1.545,.16),(.105,-1.55,.33),(.10,-1.44,.09),(.075,-1.47,.25),(.13,-1.56,.02),(.13,-1.565,.26))],.030,skip=lambda m:m[1]<-.5,deco=lambda m,s,i:[])
-    biped(P,ar,'hoof',1.08)
 def hull_pl(P,pts,t=.036,cutn=None,**k): plate_(P,pts,t,skip=cutn,**k)
 nodeco=lambda m,s,i:[]
 def D(*n): return lambda m,s,i:[n[i%len(n)]] if n[i%len(n)] else []
@@ -241,22 +208,6 @@ def griffin(P):
         with P.on('armor_shin_'+n,(0,0,0),'knee_'+n): seam(P,c+V(0,0,-.08),c+V(0,0,.08),o,.018)
     def deck(P): dome(P,deco=('hatch',))
     quad(P,ar,deck,'claw',1.04)
-@hpart('legs-sleipnir','슬레이프니르 하체','legs','4족',5.0,sig='#7fe9ff')
-def sleipnir(P):
-    """슬레이프니르(여덟 다리): 다리마다 종아리와 굽이 둘로 갈라져 모두 여덟 발. 무릎 위로 뒤로 눕는 큰 겹판"""
-    def ar(P,n,back,K,An,e,o):
-        with P.on('armor_thigh_'+n,(.86,-.1,0),'hip_'+n):
-            plate_(P,[(x,y,s*z) for s in(1,-1) for x,y,z in((.70,-.07,.18),(.72,-.22,.24),(1.13,-.28,.27),(1.23,-.15,.23),(.80,.05,.12),(1.08,.05,.15))],.042,skip=lambda m:m[1]<-.6 or m[0]<-.8,deco=D('hatch','slits'))
-            for i in range(2 if back else 3): L=(.37,.31,.25)[i]; fin(P,(1.10-.12*i,.0+.02*i,0),nz(.06-.16*i,.92,0),V(0,0,1),[(-.06,-.14+.02*i),(L*.55,-.15+.03*i),(L*.86,-.07),(L,.0),(L*.86,.07),(L*.55,.15-.03*i),(-.06,.14-.02*i)],.036,'amber' if i%2==0 else 'steel',((.06,0),(L*.78,0)) if i%2==0 else None,.018)
-        for j,z in enumerate((-.15,.15)):
-            for nm,rows in(('armor_shin%d_'%j,((.20,.095,.0,.185,.03),(.42,.120,-.05,.240,.04),(.60,.115,-.05,.235,.04))),('armor_greave%d_'%j,((.57,.105,-.04,.255,.03),(.80,.135,-.09,.300,.04),(.99,.125,-.08,.290,.04)))): qshin(P,n,K,An,rows,nm,z,t=.034,deco=D('slits' if 'shin' in nm else 'vent_s',None),over=1)
-            c=K+e*.80+o*.330+V(0,0,z)
-            with P.on('armor_greave%d_'%j+n,(0,0,0),'knee_'+n): seam(P,c-e*.07,c+e*.07,o,.014)
-    def deck(P):
-        dome(P,deco=('vent',))
-        for s in(1,-1): bell(P,(s*.18,-.24,-.60),(0,-.12,-1),.075,'thrust_deck_%s'%('R' if s>0 else 'L'),'base') if 0 else None
-    quad(P,ar,deck,'hoof',1.02,True,.15)
-
 # ── 캐터필러 ──
 TF=-.724
 def belt(P,n,path,x0,x1,pitch=.075,cuts=(.45,-.45),lug=.022):
@@ -334,22 +285,3 @@ def golem(P):
             if i<4: seam(P,(.862,-.10,B[i+1][1]+.015),(.862,-.32,B[i+1][1]+.015),(1,0,0),.022)
         P.box((.84,-.20,.02),(.02,.30,1.9),'dark',.004)
     tracked(P,ar,deck)
-@hpart('legs-behemoth','베헤모스 하체','legs','캐터필러',5.0,sig='#ffb45a')
-def behemoth(P):
-    """베헤모스: 앞뒤로 따로 선 네 개의 세모 궤도와 그 위로 겹쳐 덮은 거대한 덮개, 가운데 낮은 배"""
-    def tri(z,s=1): return [(z-.34,TF+.022),(z+.34,TF+.022),(z+.46,-.62),(z+.44,-.54),(z+.11,-.17),(z,-.13),(z-.11,-.17),(z-.44,-.54),(z-.46,-.62)]
-    mid=[(-.10,TF+.022),(.10,TF+.022),(.16,-.64),(.10,-.55),(-.10,-.55),(-.16,-.64)]
-    def roll(P):
-        for z in(.62,-.62): wheels(P,(z-.30,z-.10,z+.10,z+.30),TF+.11,.080,.42,.80); wheels(P,(z,),-.275,.115,.42,.80,'amber'); P.drum((.40,-.42,z),X,.15,.12,8); P.beam((.41,-.42,z-.22),(.41,-.42,z+.22),.10,.14,'metal',.01,up=X); P.hull([(x,y,z+a) for x in(.44,.78) for y,a in((-.30,0),(-.55,-.28),(-.55,.28))],'dark',.01)
-        wheels(P,(-.06,.06),TF+.09,.055,.42,.80)
-    def deck(P):
-        nose(P,[(.38,-.06,.66),(.38,-.26,1.0),(.32,-.52,.92),(.20,-.03,.70),(.24,-.20,1.16),(.20,-.50,1.06)],t=.048,deco=D('vent',None,'hazard')); tail(P)
-        with P.on('armor_prow',(0,-.25,1.15)): fin(P,(0,-.30,1.06),(0,.30,1),(0,1,-.30),[(-.14,-.12),(.14,-.14),(.26,.0),(.10,.17),(-.14,.14)],.10,'amber',((-.02,.02),(.14,.0)),.022)
-    def ar(P,n):
-        for i,z in enumerate((.62,-.62)):
-            f=1 if z>0 else -1; nm='FB'[i]
-            with P.on('armor_hood%s_'%nm+n,(.62,-.06,z)): plate_(P,[(x,y,z+f*q) for x,y,q in((.40,-.05,-.30),(.40,-.03,.12),(.40,-.17,.36),(.74,-.06,-.30),(.76,-.03,.10),(.74,-.17,.36),(.90,-.12,-.26),(.92,-.08,.06),(.90,-.24,.30))],.046,skip=lambda m:m[1]<-.6 or m[0]<-.7,deco=D('hatch','slits','vent'))
-            with P.on('armor_side%s_'%nm+n,(.88,-.36,z)): tile(P,(.885,-.36,z),(1,-.12,0),Y,[[-.13,.17],[.13,.17],[.30,-.10],[.24,-.18],[-.24,-.18],[-.30,-.10]],.046,deco=('hazard',),line=((-.12,.02),(.12,.02),.018))
-            with P.on('armor_fin%s_'%nm+n,(.80,.02,z)): fin(P,(.77,-.04,z-f*.02),nz(.28,.62,-f*.9 if i else -.9),nz(.2,.9,.5),[(-.08,-.07),(.22,-.08),(.36,-.01),(.20,.07),(-.08,.07)],.044,'amber' if i==0 else 'steel',((.0,0),(.22,-.004)),.018)
-        with P.on('armor_mid_'+n,(.6,-.2,0)): plate_(P,[(x,y,z) for z in(-.24,.24) for x,y in((.40,-.12),(.40,-.05),(.66,-.06),(.78,-.16),(.78,-.40),(.72,-.46))],.040,skip=lambda m:m[1]<-.8 or m[0]<-.7,deco=D('vent','slits'))
-    tracked(P,ar,deck,[tri(.62),tri(-.62),mid],.42,.80,roll)

@@ -126,7 +126,7 @@ void main() {`;
   const world = (x, y) => { const C = (window.BattleSim || window.SIM).C; return [(x - C.arena / 2) * SC, (y - C.depth / 2) * SC] }, SC = .41, flying = [];
   function area(p, rm, covers) {
     const M = kit.B.map && kit.B.map.covers || {}, at = (covers || []).map(id => M[id] && M[id].group).filter(Boolean).map(g => g.getWorldPosition(V(0, 0, 0)).setY(.9)), RR = rm * SC;
-    window.BLAST3 && BLAST3.blast(p, RR, { at }); kit.phyBlast3(p.x, Math.max(.1, p.y - .5), p.z, RR * .9, 13); kit.scorch3(p.x, p.z, Math.min(2.4, RR * .38)); kit.light3(p, 0xff9a40, 60, .4); kit.B.shake = Math.max(kit.B.shake, .4); kit.B.bloomDip = .35;
+    window.BLAST3 && BLAST3.blast(p, RR, { at }); kit.phyBlast3(p.x, Math.max(.1, p.y - .5), p.z, RR * .9, 13); kit.scorch3(p.x, p.z, Math.min(2.4, RR * .38)); kit.light3(p, 0xff9a40, window.S3 ? 18 : 60, .4); kit.B.shake = Math.max(kit.B.shake, .4); kit.B.bloomDip = .35;
   }
   function arrive(f) { const L = f.e && f.e.blast; if (!kit || !kit.B || !L || !(L.r > 0)) return; const q = f.to.clone(); if (L.x != null) { const [x, z] = world(L.x, L.y); q.x = x; q.z = z } flying.push([q, L]) }
 

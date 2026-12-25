@@ -109,6 +109,7 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 
 ## 정식판 3.5~5성 부품 78종 (2026-12-25)
 - 위와 같은 '등급별 조립'에 17대를 더함(주소 번호 20~36). 78종이 모두 나옴. 양손 무기 조립은 23·27·28·35·36번
+- 5성 대표 세 대(32 콜로세움+축지, 33 봉황+슬레이프니르, 34 장성+베헤모스)는 2026-12-25에 보스만큼 보이도록 다시 만듦. 32·33번은 바디가 가려지지 않게 등 무기를 뺌. 보스 옆에서 보려면 `lab.html?boss=lord&me=32`
 - 목록은 `prototype/models/full/high.json`(`full.json`과 따로), 다시 만들기 `tools/models/parts-full-high/lab-list.mjs 부품목록.json 모델폴더`. 능력치는 같은 식의 임시값
 - 인간형·스텔스형 바디의 등 자리에 무기를 달면 받침 기둥이 같이 보임(`backMount`, 모델 `mount-back-toon.glb`)
 
