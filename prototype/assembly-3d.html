@@ -311,6 +311,7 @@ window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(locat
 <script src="phone-land.js"></script>
 <script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
+<script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;/* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
 <script>window.NEW4=!!window.S3&&!/[?&]new4=0/.test(location.search);if(window.NEW4){const C=BattleSim.C;C.jump4.on=1;C.aim.smash.trait=1;C.support.ammo=1}/* 3탄 본편에서 켜는 시험장 기능(2026-12-25 윤호): 4족 점프, 근접 강타 무기 특성, 지원 사격 탄 고르기, 폭발·건물 파괴(boom-fx.js). 전후 비교는 &new4=0 */</script>
 <script src="sound3.js"></script>
 <script type="module">
@@ -1931,7 +1932,7 @@ document.getElementById('go3d').onclick=()=>open3D();
 // 전투 중 나가기: 이 판이 처음부터가 되므로 한 번 물어봄(묻는 동안 전투는 멈춤). 결과가 나온 뒤에는 바로 닫힘
 function askQuit3(){const d=document.getElementById('b3d'),old=document.getElementById('b3quit'),back=()=>{const q=document.getElementById('b3quit');if(q)q.remove();if(B3)B3.speed=B3speed};
  if(old)return back();if(!B3||B3.result||document.getElementById('b3end').classList.contains('open'))return close3D();
- B3.speed=0;const q=document.createElement('div');q.id='b3quit';q.setAttribute('role','alertdialog');q.setAttribute('aria-label','전투 나가기');q.innerHTML='<div><b>전투를 그만두고 나갈까요?</b><p>이 판은 처음부터 다시 싸워야 해요. 조립은 그대로 남아요.</p><button data-q="stay">계속 싸우기</button><button data-q="out">나가기</button></div>';
+ B3.speed=0;const q=document.createElement('div');q.id='b3quit';q.setAttribute('role','alertdialog');q.setAttribute('aria-label','전투 나가기');q.innerHTML='<div><b>전투를 그만두고 나갈까요?</b><p>이번 스테이지는 처음부터 다시 싸워야 해요. 조립은 그대로 남아요.</p><button data-q="stay">계속 싸우기</button><button data-q="out">나가기</button></div>';
  d.append(q);q.querySelector('[data-q=stay]').onclick=back;q.querySelector('[data-q=out]').onclick=()=>{q.remove();close3D()};q.querySelector('[data-q=stay]').focus()}
 document.getElementById('b3close').onclick=askQuit3;
 document.getElementById('b3ult').onclick=()=>useUlt3();

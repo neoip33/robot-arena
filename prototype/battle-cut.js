@@ -68,7 +68,7 @@
   document.addEventListener('click', e => {
     const go = e.target.closest && e.target.closest('#gGo'); if (!go || pass || go.disabled || !document.body.classList.contains('slice') && !/[?&]slice/.test(location.search)) return;
     e.stopImmediatePropagation(); e.preventDefault(); if (gate) return;
-    gateClose('서울 · ' + ((document.querySelector('#gEn .on b') || {}).textContent || '전투'));
+    gateClose((document.querySelector('#gScout strong') || {}).textContent || '전투');
     setTimeout(() => { pass = true; try { go.click(); } finally { pass = false; } }, CFG.gate.close);   // 문이 닫힌 화면이 먼저 그려진 뒤 무거운 준비를 시작
   }, true);
 

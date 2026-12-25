@@ -117,6 +117,7 @@ const C = {
   // 하체별 기동(윤호 2026-12-22 지시문): dash·hop = 부스터 있음, recoil = 대구경·미사일을 쏜 뒤 다리로 버티는 초(그동안 속도 × recoilSlow)
   legsMove: { 이족: { dash: true, hop: true, recoil: .5 }, '4족': { recoil: .25 }, 캐터필러: { recoil: 0 } }, recoilSlow: .4,
   // 부스터: v 속도(m/s), dur 초, cd 다시 쓰기까지 초, h 도약 높이(m). read = 큰 탄 쏘기 직전을 읽고 피할 확률(머리 회피 반응을 곱함), gap = 선호 거리와 이만큼(m) 어긋나면 앞뒤 대시, hopOver = 넘을 수 있는 엄폐물 높이(m)
+  bust: { on: 0, small: 150, range: 1.2 },   // 숨은 상대 건물째 부수기(윤호 12-25 "상대가 숨었을 때 너무 어리버리, 화력으로 건물 날려버리면 안 되나"): 상대를 놓쳤고(spot false) 마지막 본 자리와 나 사이를 부술 수 있는 엄폐물이 가리면 그 엄폐물을 쏨. 대구경·미사일은 늘, 기관포는 남은 내구 small 이하만(마무리), 화학·근접은 안 쏨(돌아 들어감). 거리 = 사거리 × range. 이벤트 bust{who,id}, shot bust:1. 0=꺼짐
   size: { on: 0, legs: { 이족: 1.56, '4족': 1.32, 캐터필러: 1.32 }, head: .25, legArmor: { 이족: 0, '4족': 20, 캐터필러: 15 } },   // legArmor: 48판 측정(12-25) 커진 뒤 다리 파손 4족 32→40%, 캐터 40→45%, 이족 63→64% → 4족 +20(36%), 캐터 +15(41%), 이족은 그대로   // 새 크기(윤호 12-25 "관제모듈 반 이하로", "하체 크기를 키워, 파손이 우려되면 장갑 두께를 더"; 모델 스레드가 잰 실루엣 면적 비): 켜면 맞는 몫에서 하체 × legs, 관제 모듈 × head(모델 면적 약 1/4, 두뇌는 잘 보호되는 게 상식), 하체 장갑 + legArmor mm. 시험용 0=꺼짐
   booster: { wt: 10, v: 1.3, cd: .6, read: 1.25 },   // 등 부스터 부품(윤호 12-24 "부스터 부품", 총괄 안: 기본 대시·회피는 모든 기체, 부스터는 더 멀리·자주). 시험용, build.booster=1인 기체만: 대시·도약 속도 × v(같은 시간에 더 멀리), 다시 쓰기까지 × cd, 피하기 판단 확률 × read, 무게 wt(적재에 셈). boost 이벤트에 booster:1
   boost: { dash: { v: 14, dur: .45, cd: 2.5 }, hop: { v: 9, dur: .9, cd: 5, h: 3.5 }, read: .8, gap: 10, hopOver: 2.6,
@@ -402,6 +403,11 @@ function roofWalk(S, a, b, dt, spd) {   // 옥상 가장자리에서 상대를 �
 function overRoof(a, b, c, t) {   // 옥상에서 쏘거나 옥상을 쏠 때: 자기 건물과, 쏜 선보다 낮은 건물은 막지 않음
   if (!(a.elev > 0) && !(b.elev > 0)) return false; const up = x => x.roof && x.roof.c === c && x.elev > c.tall - 3; if (up(a) || up(b)) return true;   // 벽 중간에 매달린 동안엔 그 건물이 반대쪽 사선을 막음
   return (c.tall || 3) < eyeH(a) * (1 - t) + eyeH(b) * t; }
+function bustShot(S, a, b, aw, bw, w, c, part) {   // 숨은 상대를 가린 엄폐물을 쏨: 엄폐물 피해는 보통 사격이 엄폐물에 막힐 때와 같음, 폭발도 그 자리에서
+  const p = a.last, vx = p.x - a.x, vy = p.y - a.y, L2 = vx * vx + vy * vy || 1, tt = Math.max(0, Math.min(1, ((c.x - a.x) * vx + (c.y - a.y) * vy) / L2)), x = a.x + vx * tt, y = a.y + vy * tt;
+  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal; a.st.shots++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');
+  const ev = { t: S.time, arrive: S.time + Math.hypot(x - a.x, y - a.y) / (w.speed || 200), type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: x, toY: y, gun: part, bust: 1, res: 'cover', cover: c.id };
+  S.events.push(ev); const cd = w.dmg * (w.kind === '대구경' ? 2 : 1); ev.dmg = ev.coverDmg = cd; wallDamage(S, c, cd); blast(S, a, b, aw, bw, w, ev, x, y, false, c); }
 function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그 엄폐물
   const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
   for (const c of S.covers) { if (c.hp <= 0 || overIt(a, b, c)) continue;
@@ -967,13 +973,17 @@ function stepBot(S, a, b, aw, bw, dt) {
       while (q.left > 0 && q.t <= 0) { const n0 = S.events.length; shoot(S, a, b, aw, bw, g.w, false, { storm: a.stormHit, n: ST.burst - q.left + 1 }); firedNow = true; if (S.events[n0] && S.events[n0].type === 'shot') S.events[n0].gun = g.part;
         q.left--; q.t += ST.gap; if (g.w.mag) { g.ammo--; if (g.ammo <= 0) { g.reloadT = g.w.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); q.left = 0; } } } }
     if (!live) a.stormQ = null; }
+  const BU = C.bust.on && a.spot === false && a.last && !wall && !(a.anchor && !ON) ? coverBetween(S, a, a.last) : null;   // 숨은 상대를 가린 엄폐물
+  if (BU && a.bustId !== BU.id) { a.bustId = BU.id; S.events.push({ t: S.time, type: 'bust', who: aw, id: BU.id }); } else if (!BU) a.bustId = null;
   for (const g of list) {
     if (a.stormQ && a.stormQ.some(q => q.g === g && q.left > 0)) continue;   // 화망 쏘는 무기는 보통 사격 쉼
     const gw = g.w; if (g.jam > 0) g.jam -= dt;
     if (a.t.over > 0 && g.reloadT > 0) { g.reloadT = 0; g.ammo = gw.mag; }   // 과부하 일제 사격: 재장전 무시
     if (g.reloadT > 0) { g.reloadT -= dt; if (g.reloadT <= 0) { g.ammo = gw.mag; S.events.push({ t: S.time, type: 'reloaded', who: aw, part: g.part }); } continue; }
     if ((pk === 'gap' || pk === 'mag' || pk === 'salvo') && !ramOnly(gw)) continue;   // 과열·재장전 멈춤(본 동작 동안 못 쏨). 유압 브레이커는 포와 따로 도는 유압이라 계속 씀(무기 수만큼 느려지지도 않음)
-    if (a.spot === false) continue;   // 아직 못 알아봄
+    if (a.spot === false) { if (BU && !(g.cd > 0 || g.jam > 0) && (gw.kind === '대구경' || gw.kind === '미사일' || (gw.kind === '소구경' && BU.hp <= C.bust.small)) && Math.hypot(BU.x - a.x, BU.y - a.y) <= gw.range * C.bust.range) { bustShot(S, a, b, aw, bw, gw, BU, g.part); firedNow = true;
+      g.cd = (1 + C.multiFire * (a.guns.length - 1)) / (gw.rof * headMul(a, 'rof')); if (gw.mag) { g.ammo--; if (g.ammo <= 0) { g.reloadT = gw.reload; S.events.push({ t: S.time, type: 'reload', who: aw, part: g.part }); } } } else if (g.cd > 0) g.cd -= dt;
+      continue; }   // 아직 못 알아봄(C.bust: 숨은 자리를 가린 엄폐물을 쏨)
     if (a.anchor && !ON) continue;   // 지지대를 박거나 빼는 동안은 못 쏨
     if (wall && gw.kind !== '소구경') continue;   // 벽에 매달려서는 반동이 큰 포·미사일은 못 쏨
     if (ramOnly(gw) && meleeGap(a, b) > gw.range + (a.rad && b.rad ? minGap(a, b) - 1 : 0)) { g.cd = Math.max(0, g.cd - dt); continue; }   // 유압 브레이커: 닿는 거리에 상대가 없으면 사격 통제 자리를 안 차지하고 압력만 채움
