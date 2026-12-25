@@ -602,6 +602,7 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 | 승리 곡 `win`·`slice_win` | win_victory_sting 8초 / win_brass_fanfare 12초 | win_embers 5초: 호른이 주제 동기 레-파-도를 불고 라로 내려앉음 |
 | 보급 고르기 `slice_supply`·`result` | result_hero_joyful (신나는 신스 록) | after_embers 32초 반복: 낮은 현과 먼 호른, 드럼 없음 |
 | 시험장 패배 `lose` | lose_hero_sadness 52초 | lose_embers 5초: 같은 선율이 라에 못 닿고 솔#에서 멈춤 |
+| 라운드 시작 `round` | round_start_bell + voice_fight (권투 종, "Fight!") | round_arm + round_go: 동력이 차오르고 0.9초에 큰북·강철·낮은 금관. 되돌리기는 `assembly-3d.html`의 `RSND3`를 `'round.old'`로 |
 | 보급 카드 고름 `supply.pick` | supply_pick (승인음 + 반짝) | supply_latch: 잠금쇠가 철컥 물림 |
 
 - 충격은 미리 받아 두는 효과음(`end`), 선율은 음악(`win`)으로 나눔. 음악 파일이 조금 늦게 풀려도 이긴 순간의 울림은 제때 남

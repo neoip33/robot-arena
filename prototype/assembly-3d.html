@@ -2509,8 +2509,9 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
 function tallCam3(c,ov){if(!ov||!/^(entry|kill|final)$/.test(c.k))return ov;const R=B3.R[c.k==='final'&&c.won&&c.t>=3.5?(c.w==='A'?'B':'A'):c.w],hk=R&&R.hk||1,ey=c.k!=='entry'&&R&&R.ey||0;if(ey>.01){const V=new T.Vector3(0,ey,0);ov={...ov,pos:ov.pos.clone().add(V),look:ov.look.clone().add(V)}}   // 옥상에서 끝난 판: 같은 구도를 옥상 높이로 올림
  if(hk===1)return ov;
  const k=1+(hk-1)*(c.k==='entry'?1:Math.min(1,c.t/.4)),o=R.mirror.position.clone().setY(0),f=v=>v.clone().sub(o).multiplyScalar(k).add(o);return{pos:f(ov.pos),look:f(ov.look)}}
+const RSND3='round';   // 라운드 시작 소리. 예전 권투 종과 "Fight!"로 되돌리려면 'round.old'
 function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t)=>{if(c.t>=t&&!c.fired[k]){c.fired[k]=1;return true}return false};const std=stdCam3();
- if(c.k==='round'&&once('snd',0))SND.play('round',{all:true,gap:.9});
+ if(c.k==='round'&&once('snd',0))SND.play(RSND3,{all:true,gap:.9});
  if(c.k==='entry'&&once('snd',0)&&!(c.w==='B'&&(b.R.B.hk||1)>1.4))SND.play('intro');   // 보스는 자기 소리(으르렁)로 시작. 등장 컷은 기체가 화면 가운데라 좌우로 안 치우침
  if(c.k==='round'&&window.CUT3)return CUT3.round(c,std);
  if(c.k==='round'){const hi={pos:new T.Vector3(0,12,14),look:new T.Vector3(0,.6,0)};if(c.t<.7)return hi;const e=ease((c.t-.7)/.6);return{pos:hi.pos.lerp(std.pos,e),look:hi.look.lerp(std.look,e)}}

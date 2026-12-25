@@ -1,9 +1,9 @@
 """9단계(2026-12-25, 윤호 "승리했을 때 사운드가 너무 오락실 게임같아"): 전투가 끝난 뒤의 소리.
-효과음 win_settle(이긴 순간: 강철이 울리고 김이 빠짐), supply_latch(보급 고름: 잠금쇠)
+효과음 win_settle(이긴 순간: 강철이 울리고 김이 빠짐), supply_latch(보급 고름: 잠금쇠), round_arm·round_go(라운드 시작)
 음악 win_embers(승리 4초대), lose_embers(시험장 패배), after_embers(보급 고르기, 반복 32초)
 선율은 우리 주제 동기(레-파-도 … 라)의 앞부분. 진 쪽은 끝 음이 반음 어긋남(라→솔#).
 악기는 Freesound CC0 녹음(sgossner의 VSCO 2 CE)을 받아서 연주하고, 강철 울림·김·바람은 코드로 만듦.
-쓰기: python3 tools/sound/build_kit9.py → sfx, music, manifest.json. 그다음 python3 tools/sound/sound_map.py"""
+쓰기: python3 tools/sound/build_kit9.py [이름 ...] → sfx, music, manifest.json. 그다음 python3 tools/sound/sound_map.py"""
 import sys, os, json, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_kit7 import *
@@ -69,6 +69,15 @@ def _():
 def _():
     return fin(comp(mix((K('asm_clamp', .8, .09, .4), 0, 0), (env_decay(sweep(130, 52, .4), .09), .01, -2), (steel(147, .7, .16), .01, -13)), .2), .15)
 
+@reg('round_arm', '연출', '라운드 시작 1: 관절이 잠기고 동력이 낮게 차오름', 'asm_clamp')
+def _():
+    t = T(1.0); f = 46 + 60 * (t / 1.0) ** 1.6; ph = 2 * np.pi * np.cumsum(f) / SR; hum = sum(np.sin(ph * k) / k ** 1.1 for k in (1, 2, 3, 5, 7)) * np.minimum(1, t / .7) ** 1.4 * np.minimum(1, (1.0 - t) / .06)
+    return fin(mix((norm(biquad(hum, 'lp', 900), 0), 0, -7), (K('asm_clamp', .7, .09, .4), .0, -1), (K('asm_clamp', .55, .09, .4), .3, -2), (air(.9, 300, 2600, .7, .1), .05, -17)), .06)
+@reg('round_go', '연출', '라운드 시작 2: 큰북과 강철, 낮은 금관 한 음', 'asm_clamp')
+def _():
+    b = norm(note('tbn', 38, .5, .03, .22) + note('tuba', 38, .5, .03, .22) + .6 * note('tbn', 45, .5, .03, .22), 0)
+    return fin(comp(mix((env_decay(sweep(110, 42, .8), .16), 0, -3), (drum(2600), 0, -2), (steel(147, 1.4, .4), .005, -5), (K('asm_clamp', .6, .09, .4), 0, -5), (b, .01, -6)), .2), .35)
+
 # ── 음악 (바탕음은 레. 셋째 음을 거의 비워 밝지도 슬프지도 않게) ──
 D2, F2, A2, Bb1, D3, F3, G3, Gs3, A3, Bb3, C4, D4, F4, A4 = 38, 41, 45, 34, 50, 53, 55, 56, 57, 58, 60, 62, 65, 69
 def win():
@@ -107,12 +116,15 @@ def after():
 SONGS = [('win_embers', '승리', 'Embers (win)', False, '승리 5초. 호른이 주제 동기 앞부분(레-파-도)을 불고 라로 내려앉음', win), ('lose_embers', '패배', 'Embers (lose)', False, '패배 5초. 주제가 라에 닿지 못하고 솔#에서 멈춤', lose), ('after_embers', '결과', 'Embers (after)', True, '보급 고르기 32초 반복. 낮은 현과 먼 호른, 드럼 없음', after)]
 
 if __name__ == '__main__':
-    mp = ROOT + 'manifest.json'; man = json.load(open(mp)); by = {e['name']: e for e in man['sfx']}; ids = lambda *k: [[f'freesound:{i}', 'VSCO 2 CE — sgossner'] for n in k for i in (INST[n].values() if n in INST else [HIT[n]])]
+    mp = ROOT + 'manifest.json'; man = json.load(open(mp)); by = {e['name']: e for e in man['sfx']}; only = set(sys.argv[1:]); ids = lambda *k: [[f'freesound:{i}', 'VSCO 2 CE — sgossner'] for n in k for i in (INST[n].values() if n in INST else [HIT[n]])]
     for name, cat, ko, kit, fn in REG:
-        x = fn(); save(x, name, ROOT + 'sfx'); src = [s for k in kit for s in by[k]['sources']] + (ids('drum') if name == 'win_settle' else [])
+        x = fn()
+        if only and name not in only: continue   # 난수 순서를 지키려고 만들기는 모두 함
+        save(x, name, ROOT + 'sfx'); src = [s for k in kit for s in by[k]['sources']] + (ids('drum') if name == 'win_settle' else ids('drum', 'tbn', 'tuba') if name == 'round_go' else [])
         by[name] = dict(name=name, cat=cat, ko=ko, dur=round(len(x) / SR, 2), sources=src + [['code', 'tools/sound/build_kit9.py (직접 만든 소리)']], loop=False, ogg=f'sfx/ogg/{name}.ogg', mp3=f'sfx/mp3/{name}.mp3'); print(name, round(len(x) / SR, 2))
     man['sfx'] = list(by.values()); mus = {e['name']: e for e in man['music']}
     for name, role, title, loop, ko, fn in SONGS:
+        if only and name not in only: continue
         x, fo = fn(); x = np.stack([biquad(x[:, c], 'hp', 30) for c in (0, 1)], 1) if not loop else x
         if fo: n = int(fo * SR); x[-n:] *= (np.linspace(1, 0, n) ** 2)[:, None]
         x *= .84 / np.abs(x).max(); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', ROOT + f'music/{name}.ogg'], input=x.astype(np.float32).tobytes(), check=True)

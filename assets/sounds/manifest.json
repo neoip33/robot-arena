@@ -6182,6 +6182,104 @@
    "loop": false,
    "ogg": "sfx/ogg/supply_latch.ogg",
    "mp3": "sfx/mp3/supply_latch.mp3"
+  },
+  {
+   "name": "round_arm",
+   "cat": "연출",
+   "ko": "라운드 시작 1: 관절이 잠기고 동력이 낮게 차오름",
+   "dur": 1.0,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit9.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/round_arm.ogg",
+   "mp3": "sfx/mp3/round_arm.mp3"
+  },
+  {
+   "name": "round_go",
+   "cat": "연출",
+   "ko": "라운드 시작 2: 큰북과 강철, 낮은 금관 한 음",
+   "dur": 2.95,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "freesound:373390",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374013",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374018",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374021",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374014",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374020",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374022",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374017",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374258",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374261",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374263",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374259",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "freesound:374262",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit9.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/round_go.ogg",
+   "mp3": "sfx/mp3/round_go.mp3"
   }
  ],
  "music": [

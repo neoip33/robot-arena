@@ -710,12 +710,23 @@
   },
   "round": {
    "files": [
+    "round_arm",
+    "round_go"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "라운드 시작. 0초에 동력이 차고 0.9초에 쿵"
+  },
+  "round.old": {
+   "files": [
     "round_start_bell",
     "voice_fight"
    ],
    "vol": 1.0,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "note": "예전 라운드 시작(권투 종, Fight!). assembly-3d.html의 RSND3로 되돌릴 수 있게 남김"
   },
   "end": {
    "files": [

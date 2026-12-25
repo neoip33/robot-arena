@@ -1,5 +1,5 @@
 # 데모용 기본 배정(sound-map.json)과 작은 묶음(assets/sounds/demo/) 만들기
-import json, os, subprocess, shutil
+import json, os, sys, subprocess, shutil
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/sounds/'
 def v(files, vol=1.0, pitch=0.05, max=4, loop=False, note=''):
     d = {'files': files, 'vol': vol, 'pitch': pitch, 'max': max}
@@ -69,7 +69,8 @@ EV = {
   'turret':        v(['turret_turn_loop'], .3, 0, 2, loop=True),
   'land':          v(['land'], .8, .05, 1), 'intro': v(['entrance'], .9, 0, 1, note='등장'),
   # 경기·연출·화면
-  'round':         v(['round_start_bell','voice_fight'], 1.0, 0, 1),
+  'round':         v(['round_arm','round_go'], .9, 0, 1, note='라운드 시작. 0초에 동력이 차고 0.9초에 쿵'),
+  'round.old':     v(['round_start_bell','voice_fight'], 1.0, 0, 1, note='예전 라운드 시작(권투 종, Fight!). assembly-3d.html의 RSND3로 되돌릴 수 있게 남김'),
   'end':           v(['win_settle'], .9, 0, 1, note='이긴 순간. 바로 이어 음악 win'),
   'ult.ready':     v(['ult_ready'], .9, 0, 1), 'ult.cutin': v(['cutin_whoosh'], 1.0, 0, 1),
   'ult.charge':    v(['ult_charge'], 1.0, 0, 1), 'ult.freeze': v(['ult_freeze'], .9, 0, 1),
@@ -460,13 +461,21 @@ def main():
     for n in names: assert os.path.exists(R + f'sfx/ogg/{n}.ogg'), n
     out = {'version': 1, 'generated': '이 파일은 tools/sound/sound_map.py가 만든다. 직접 고치지 말고 sound_map.py의 EV·MUSIC을 고친 뒤 다시 실행할 것', 'note': '데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준', 'rules': RULES, 'music': MUSIC, 'events': EV}
     json.dump(out, open(R + 'sound-map.json', 'w'), ensure_ascii=False, indent=1)
-    D = R + 'demo/'; shutil.rmtree(D, ignore_errors=True)
+    # 이미 있는 데모 음악은 그대로 씀(다시 인코딩하면 바이트가 바뀌고 3분 걸림). 곡을 새로 만들었으면 이름을 적어 부름: sound_map.py win_embers, 전부는 --all
+    D = R + 'demo/'; again = sys.argv[1:]; keep = {}
+    for e in ('ogg', 'mp3'):
+        for n in (os.listdir(D + 'music/' + e) if os.path.isdir(D + 'music/' + e) and '--all' not in again else []):
+            if n[:-4] not in again: keep[f'{e}/{n}'] = open(D + f'music/{e}/{n}', 'rb').read()
+    shutil.rmtree(D, ignore_errors=True)
     for sub in ('sfx/ogg', 'sfx/mp3', 'music/ogg', 'music/mp3'): os.makedirs(D + sub)
     for n in names:
         shutil.copy(R + f'sfx/ogg/{n}.ogg', D + f'sfx/ogg/{n}.ogg'); shutil.copy(R + f'sfx/mp3/{n}.mp3', D + f'sfx/mp3/{n}.mp3')
     mus = sorted({m[k] for m in MUSIC.values() for k in ('file', 'intro') if k in m})
     for n in mus:
         src = R + f'music/{n}.ogg'
+        if f'ogg/{n}.ogg' in keep and f'mp3/{n}.mp3' in keep:
+            for e in ('ogg', 'mp3'): open(D + f'music/{e}/{n}.{e}', 'wb').write(keep[f'{e}/{n}.{e}'])
+            continue
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', D + f'music/ogg/{n}.ogg'], check=True)
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True)
     shutil.copy(R + 'sound-map.json', D + 'sound-map.json')
