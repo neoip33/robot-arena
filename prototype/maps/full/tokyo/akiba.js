@@ -9,14 +9,14 @@
 //   배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/tokyo/akiba.js
 // 스미다·가부키초 전장이 아래 tokyoBuilders(일본어 간판 상가, 노선버스)와 makeWall(층층 간판 벽)을 같이 씀
 import { makePlaceKit } from '../../kit/place-kit.js';
-import { makeTokyoKit, Q, LICENSE, OFF } from './kit.js';
+import { makeTokyoKit, cityBus, Q, LICENSE, OFF } from './kit.js';
 import station from '../../seoul-real/place-station.js';
 const V = import.meta.url;
 const PAL = [['#c8161e', '#fff6e0'], ['#face28', '#1c1612'], ['#103c96', '#ffffff'], ['#f4f2ec', '#be141e'], ['#101018', '#ff4c9c'], ['#008478', '#fffae6'], ['#f06e14', '#ffffff'], ['#14202c', '#6ee6ff'], ['#f4f2ec', '#14286e'], ['#6e1e8c', '#fff078']];
 const FONT = '"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans KR",sans-serif';
 
 /* ── 같이 쓰는 것 1: 부서지는 낮은 상가에 일본어 간판을 다는 그림과 노선버스 ── */
-export function tokyoBuilders(names, { seed = 3, bus = [.16, .42, .3], lit = .8 } = {}) {
+export function tokyoBuilders(names, { seed = 3, lit = .8 } = {}) {
   let tex = null, mat = null; const N = 16, W0 = 1024;
   return ctx => { const { THREE, K, WC, hideAll } = ctx, add = (g, G) => g.add(G.mesh(WC.wallM));
     // 간판 그림 한 장: 위 절반 세로 간판 16칸(64×384), 아래 가로 간판 16칸(256×48)
@@ -35,7 +35,7 @@ export function tokyoBuilders(names, { seed = 3, bus = [.16, .42, .3], lit = .8 
           const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(M.U, 2)); e.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); e.setIndex(M.I); e.computeVertexNormals(); if (!B.empty) add(g, B); g.add(new THREE.Mesh(e, mat)); }
         hideAll(g); },
       // 노선버스(10.5 × 2.5 × 3.1): 회사 표시 없음
-      tbus(g, c, st) { const G = new WC.Geo(), k = st > 1 ? .3 : .75, w = [.72, .7, .62].map(v => v * k), col = (c.pos[0] < 0 ? bus : [.5, .13, .1]).map(v => v * k * 1.2), gl = [.06, .08, .1], y = st === 3 ? .55 : 1, b = (a, h, d, x, yy, z, cc) => G.box(a, h * y, d, x, yy * y, z, 'plain', cc); K.blob(g, 0, 0, 12, 4, .5); b(10.5, 1.1, 2.5, 0, .35, 0, w); b(10.54, .24, 2.54, 0, 1.2, 0, col); b(10.54, .16, 2.54, 0, .75, 0, col); b(10.3, 1.05, 2.42, 0, 1.45, 0, gl); b(10.45, .55, 2.48, 0, 2.5, 0, w); b(3, .3, 1.8, -1.5, 3.05, 0, w.map(v => v * .8)); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) b(.12, 1.05, .05, -5.05 + i * 1.44, 1.45, s * 1.22, w); for (const x of [-3.1, 3.3]) for (const s of [-1, 1]) { b(.95, .95, .24, x, .02, s * 1.15, [.05, .05, .06]); b(.45, .45, .27, x, .27, s * 1.15, [.35, .36, .37]); } add(g, G); } }; };
+      tbus: cityBus(ctx) }; };
 }
 /* ── 같이 쓰는 것 2: 층마다 가로 간판, 모서리와 사이에 세로 간판을 빽빽하게 다는 벽 ── */
 export function makeWall(P, J, names, q) {
@@ -84,8 +84,8 @@ async function build(ctx) {
   /* ── 바닥: 남북 큰길(차로 넷, 노란 가운데 줄), 넓은 보도 ── */
   P.floor('asphalt', -130, 130, -130, 80, { y: P.Y - .02, name: 'road' }); P.floor('asphalt', -420, 420, -460, 240, { y: P.Y - .08, step: 60, col: .8, name: 'far' });
   for (const s of [-1, 1]) { const R = (a, b, z0, z1) => P.pad('paver', [[s * a, z0], [s * b, z0], [s * b, z1], [s * a, z1]], { name: 'side', col: [.78, .76, .84] }); R(19, 66, -58, 74); R(12, 20, -190, -76); X.box(.3, .16, 132, s * 18.9, 0, 8, 'conc', [.5, .5, .48]); }
-  for (const o of [-.16, .16]) P.lane(o, -200, 74, { gap: 0, w: .13, col: P.YELLOW }); for (const x of [-6, 6, -12, 12]) P.lane(x, -58, 74, {}); for (const x of [-17.6, 17.6]) P.lane(x, -58, 74, { gap: 0 });
-  J.zebra(-18, -30, 18, -30, 5); J.zebra(-18, 36, 18, 36, 5); P.mark(.6, -24.6, 17, -24.1); P.mark(-17, 30, -.6, 30.5); for (const [x, z, r] of [[-9, 24, 0], [9, -16, Math.PI], [3, -46, 0]]) P.arrow(x, z, r);
+  P.lane(0, -200, 74, { gap: 0, w: .16, col: P.YELLOW }); for (const x of [-6, 6, -12, 12]) P.lane(x, -58, 74, {}); for (const x of [-17.6, 17.6]) P.lane(x, -58, 74, { gap: 0 });
+  J.zebra(-18, -30, 18, -30, 5); J.zebra(-18, 36, 18, 36, 5); P.mark(.6, -24.6, 17, -24.1); P.mark(-17, 30, -.6, 30.5); for (const [x, z, r] of [[-9, 24, 0], [9, -16, Math.PI], [3, -46, Math.PI]]) P.arrow(x, z, r);
 
   /* ── 철교: 아치 없는 납작한 짙은 초록 강철 거더, 붉은 벽돌 받침, 노란 높이 제한 틀 ── */
   const Z = -67.5, Y = 12, H = 28.5, G = [.11, .42, .3], GD = [.06, .24, .17], via = J.viaduct([[-300, Z], [300, Z]], { w: 10.5, y: Y, rail: 2, pier: 14, col: [.44, .42, .4], cut: [[300 - H, 300 + H]] });

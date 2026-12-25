@@ -4,7 +4,7 @@
 //   일부러 다르게: 교차로를 둘러싼 건물을 14~40m 뒤로 물림(MOVE), 역 건물은 무너져 비었다고 봄, 선로 다리는 전장 동쪽 끝 밖에서 끊김(보스 키가 커서 전장 안에는 다리를 두지 않음)
 //   배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/tokyo/shibuya.js
 import { makePlaceKit } from '../../kit/place-kit.js';
-import { makeTokyoKit, Q, LICENSE, OFF } from './kit.js';
+import { makeTokyoKit, cityBus, Q, LICENSE, OFF } from './kit.js';
 import station from '../../seoul-real/place-station.js';
 const V = import.meta.url;
 const BLD = [[-57.6, 20, 4, 5, 1, 3, 1], [57.6, 34, 4, 5, 1, 1, 1], [57.6, -34, 4, 4, 1, 4, 1]];
@@ -35,8 +35,10 @@ async function build(ctx) {
   for (const [x0, x1, z] of [[-120, -44, 2.5], [44, 120, 8]]) for (const o of [-6.4, -3.2, 3.2, 6.4]) P.lane(z + o, x0, x1, { across: 1 }); for (const o of [-3.3, 0, 3.3]) P.lane(-14 + o * 1.2, -130, -50, {});
   for (const [x, z, r] of [[-16, -76, 0], [-10, -76, 0]]) P.arrow(x, z, r);
 
-  /* ── 큰 유리 건물의 전광판 벽: 교차로의 주인공. 크기는 추정(사진 자료 못 봄) ── */
-  if (QF) { const c = mid(QF.p), z = Math.max(...QF.p.map(v => v[1])) + .8, x = c[0] + 1; X.box(25, 33, .8, x, 5.6, z - .5, 'plain', [.05, .06, .08]); J.sign('board', 1, x, 23, z, 0, 23.4, 13.2, { on: 1.25 }); J.sign('board', 9, x, 12.4, z, 0, 17.6, 9.9, { on: 1.1 }); J.sign('wide', 5, x, 6.2, z, 0, 21, 3.5); for (const s of [-1, 1]) L.box(.18, 32, .18, x + s * 12.4, 6, z + .1, 'plain', [.3, 1, 1.2]); K_glow(ctx, x, 26, z + 1.4, 44, 30, 0x6a3a90, .2); }
+  /* ── 큰 유리 건물의 전광판 벽: 교차로의 주인공. 옥상 화면 18×9.75, 앞면 전체 453㎡(24.6×18.4)와 주 화면 99.5㎡(13.3×7.5)는 고증.md 의 실제 값 ── */
+  if (QF) { const c = mid(QF.p), z = Math.max(...QF.p.map(v => v[1])) + .8, x = c[0] + 1; const dy = 8, roof = 27.2; X.box(25, roof - 5.6, .8, x, 5.6, z - .5, 'plain', [.05, .06, .08]); L.box(24.6, 18.4, .1, x, dy, z - .05, 'plain', [.10, .13, .30]);
+    J.sign('board', 9, x, dy + 10.4, z + .1, 0, 13.3, 7.5, { on: 1.25 }); J.sign('wide', 5, x, dy + 5.5, z + .1, 0, 24, 4, { on: 1.1 }); J.sign('wide', 2, x, dy + .7, z + .1, 0, 24, 4);
+    J.sign('board', 1, x, roof + 1.2, z, 0, 18, 9.75, { on: 1.25 }); for (const s of [-1, 1]) X.box(.5, 11, .5, x + s * 7.6, roof, z - 1, 'plain', [.12, .13, .15]); for (const s of [-1, 1]) L.box(.18, roof - 6, .18, x + s * 12.4, 6, z + .1, 'plain', [.3, 1, 1.2]); K_glow(ctx, x, 26, z + 1.4, 44, 30, 0x6a3a90, .2); }
   // 은빛 원통 탑(실제 자리 -76, -139). 꼭대기 글자는 지어낸 상호
   { const x = -72, z = -132, n = 28; P.prism(P.ngon(x, z, 8.6, n), 0, 46, 'fin', [.95, .9, 1]); P.cap(P.ngon(x, z, 8.6, n), 46, [.5, .5, .52]); const s = J.text('七つ釘', { bg: '#1a0a14', fg: '#ff5a8a', w: 256, h: 84 }); for (const a of [-.45, .35]) J.panel(s, x + Math.sin(a) * 9.2, 37.5, z + Math.cos(a) * 9.2, a, 9, 3.2, 1.4); for (let k = 0; k < 14; k++) { const a = -1.4 + k * .215; L.box(.14, 34, .14, x + Math.sin(a) * 8.75, 3, z + Math.cos(a) * 8.75, 'plain', [.55, .12, .3]); } }
   // 교차로를 보는 벽마다 간판
@@ -63,5 +65,5 @@ async function build(ctx) {
 function K_glow({ K, groups }, ...a) { K.glow(groups.detail, ...a); }
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-20, 40], B: [18, -34] } }, sides: [], covers, cam: { el: [13, 19], lift: [.12, .26] },
-  off: OFF, wetFloor: { holes: [], w: 128, d: 120, x: 0, z: 0 }, license: LICENSE, builders: ctx => station.builders(ctx), build,
+  off: OFF, wetFloor: { holes: [], w: 128, d: 120, x: 0, z: 0 }, license: LICENSE, builders: ctx => ({ ...station.builders(ctx), citybus: cityBus(ctx) }), build,
 };

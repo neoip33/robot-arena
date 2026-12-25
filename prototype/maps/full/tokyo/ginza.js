@@ -5,7 +5,7 @@
 //     ② 전장 안 모퉁이의 낮은 상가 넷은 지어낸 것(돌아 나오는 싸움과 4족 자리) ③ 시계탑 뒤로 겹쳐 보이는 유라쿠초의 60m 넘는 건물은 뺌(높이가 가지런한 하늘선이 보이게). 높이 자료가 없는 큰길가 건물은 28~46m로 추정 ④ 시계 바늘과 눈금은 멀리서 읽히게 굵게
 //   시계탑 건물은 싸움터 밖 배경이고 부서지지 않음. 상표 글자 없음. 배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/tokyo/ginza.js
 import { makePlaceKit } from '../../kit/place-kit.js';
-import { makeTokyoKit, Q, LICENSE, OFF } from './kit.js';
+import { makeTokyoKit, cityBus, Q, LICENSE, OFF } from './kit.js';
 import station from '../../seoul-real/place-station.js';
 const V = import.meta.url;
 // 네 모퉁이의 낮은 상가: 안쪽 벽 x = ±25 안팎, 1~2층은 4족이 오름
@@ -74,7 +74,7 @@ async function build(ctx) {
   for (const [x0, z0, x1, z1] of [[46, 42, 63, 60], [-63, 40, -47, 60], [-63, -59, -47, -42], [47, -59, 63, -42]]) { P.pad('concrete', [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], { name: 'lot', y: P.Y + .02, col: [.62, .6, .58] }); for (let i = 0; i < 16; i++) X.chunk(.2 + q() * .5, x0 + q() * (x1 - x0), 0, z0 + q() * (z1 - z0), q, [.6, .59, .56]); }   // 무너져 치운 건물 터
   P.zebra(-19, 19, -21.5, -16); P.zebra(-19, 19, 16, 21.5); P.zebra(-25.5, -20, -15, 15, 1); P.zebra(20, 25.5, -15, 15, 1);
   for (const x of [-10, -3.3, 3.3, 10]) { P.lane(x, 26, 70, {}); P.lane(x, -130, -26, {}); } P.lane(0, -230, -24, { gap: 0, col: P.YELLOW }); P.lane(0, 24, 70, { gap: 0, col: P.YELLOW }); for (const z of [-6, 6]) { P.lane(z, -130, -28, { across: 1 }); P.lane(z, 28, 130, { across: 1 }); } P.lane(0, -130, -28, { across: 1, gap: 0, col: P.YELLOW }); P.lane(0, 28, 130, { across: 1, gap: 0, col: P.YELLOW });
-  P.arrow(6.6, 30, 0); P.arrow(-6.6, -30, Math.PI);
+  P.arrow(6.6, 30, Math.PI); P.arrow(-6.6, -30, 0);
 
   /* ── 주인공 둘 ── */
   clockHall(X, L, P); drum(X, L, P, -38, -76);
@@ -96,5 +96,5 @@ const HZ = 0xb9bdc0, one = { c: 0xffffff, i: 1 };
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-36, 48], B: [36, -48] } }, sides: [], covers, signs: () => [], cam: { el: [11, 15], lift: [.2, .32] },
   weather: { note: '흐린 낮, 회색 구름', sky: { top: 0x7c868f, mid: 0xa3a9ae, horizon: 0xc6c8c8, ground: 0x66665f, sunDir: [-.5, .7, -.5], sunColor: 0xf4f2ea, sunSize: 90, sunGlow: .2, stars: 0, clouds: 1, cloudColor: 0xb4b8bb }, env: { background: HZ, fog: { color: HZ, near: 130, far: 760, backdropFar: 760 }, lighting: { key: { ...one, dir: [-4, 12, 8] }, fill: { ...one, dir: [4, 6, -8] }, amb: one } } },
-  off: OFF, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 }, license: LICENSE, builders: ctx => station.builders(ctx), build,
+  off: OFF, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 }, license: LICENSE, builders: ctx => ({ ...station.builders(ctx), citybus: cityBus(ctx) }), build,
 };

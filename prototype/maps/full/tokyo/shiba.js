@@ -7,7 +7,7 @@
 //   싸움터에 걸친 건물과 나무를 비움. 길 건너 낮은 건물 넷은 지어낸 것. 기와지붕은 공용 도구의 우진각 모양(실제는 팔작지붕)
 //   도쿄타워와 조조지는 싸움터 밖 배경이고 부서지지 않음. 배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/tokyo/shiba.js
 import { makePlaceKit } from '../../kit/place-kit.js';
-import { makeTokyoKit, Q, LICENSE, OFF } from './kit.js';
+import { makeTokyoKit, cityBus, Q, LICENSE, OFF } from './kit.js';
 import station from '../../seoul-real/place-station.js';
 const V = import.meta.url;
 // 히비야 거리: 가운데를 지나 동북동으로 26.6도
@@ -32,7 +32,7 @@ const SHU = [.74, .13, .08], WOOD = [.27, .16, .1], PLA = [.7, .68, .62], ST = [
 // 소나무: 휘어진 줄기에 옆으로 퍼진 구름 모양 잎 덩이 (G = 모양 묶음)
 function pine(G, x, z, h, y0, rr) { let p = [x, y0, z], lx = (rr() - .5) * .5, lz = (rr() - .5) * .5; const n = 6, bark = [.3, .19, .13]; for (let i = 0; i < n; i++) { lx += (rr() - .5) * .35; lz += (rr() - .5) * .35; const s = h / n * .92, e = [p[0] + lx * s, p[1] + s, p[2] + lz * s], w = h * .045 * (1 - i / n * .6); G.box(w, s * 1.12, w, (p[0] + e[0]) / 2, p[1], (p[2] + e[2]) / 2, 'plain', bark, { rz: -lx * .8, rx: lz * .8 }); p = e; if (i < 2) continue; for (let j = 0; j < (i === n - 1 ? 1 : 3); j++) { const a = i * 2.4 + j * 2.1 + rr(), L = i === n - 1 ? 0 : h * (.13 + .04 * (n - i)), cx = p[0] + Math.cos(a) * L, cz = p[2] + Math.sin(a) * L, R = h * (.15 + rr() * .05), cy = p[1] + (rr() - .3) * .5; for (let k = 0; k < 13; k++) { const b = rr() * 6.28, r = R * Math.sqrt(rr()), s2 = R * (.32 + rr() * .3), c = PINE[Math.floor(rr() * 3)], v = .75 + rr() * .6, q0 = [cx + Math.cos(b) * r, cy + (1 - (r / R) ** 2) * R * .34, cz + Math.sin(b) * r], t = rr() * 6.28; G.poly([0, 1, 2, 3].map(m => [q0[0] + Math.cos(t + m * Q) * s2, q0[1] + (m % 2 ? .1 : -.1) * s2, q0[2] - Math.sin(t + m * Q) * s2]), 'plain', [[.2, .2], [.5, .2], [.5, .5], [.2, .5]], c.map(u => u * v)); } G.box(R * 1.5, .12, R * 1.5, cx, cy - .15, cz, 'plain', PINE[2].map(u => u * .6), { ry: a, under: 1 }); } } }
 
-function builders(ctx) { const { K, WC } = ctx, add = (g, G) => g.add(G.mesh(WC.wallM)); return { ...station.builders(ctx),
+function builders(ctx) { const { K, WC } = ctx, add = (g, G) => g.add(G.mesh(WC.wallM)); return { ...station.builders(ctx), citybus: cityBus(ctx),
   // 점령군이 길 한가운데 두 단으로 쌓은 컨테이너 벽
   cstack(g, c, st, rr) { const [w, h, d] = c.size, G = new WC.Geo(), C = [[.2, .3, .36], [.5, .22, .12], [.24, .27, .3], [.17, .27, .33]]; K.blob(g, 0, 0, w + 1.6, d + 1.6, .5); if (st === 3) { WC.heap(G, 0, 0, w, d + 1, 1.5, rr, 14); for (let i = 0; i < 10; i++) G.box(1.6 + rr() * 2.4, .1, 1.4, (rr() - .5) * w * .9, .3 + rr(), (rr() - .5) * d, 'pn1', C[i % 4], { ry: rr() * 3, rz: (rr() - .5) * .8 }); return add(g, G); }
     for (let k = 0; k < 4; k++) { const up = k > 1, x = (k % 2 ? 1 : -1) * w / 4 + (up ? .3 : 0), y = up ? 2.7 : 0, L = w / 2 - .15, e = { rz: st > 1 && up ? (k % 2 ? -.12 : .1) : 0, ry: up ? .04 : 0 }, m = C[k].map(v => v * (1 - st * .15)); if (st === 2 && k === 3) continue; G.box(L, 2.6, d - .2, x, y, 0, 'pn' + k % 3, m, e); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) G.box(.14, 2.2, .1, x - L / 2 + .35 + i * (L - .7) / 13, y + .2, s * (d / 2 - .07), 'plain', m.map(v => v * .8), e); for (const s of [-1, 1]) G.box(L, .18, .12, x, y + (s > 0 ? 2.42 : 0), d / 2 - .04, 'plain', m.map(v => v * 1.3), e); G.box(1.5, .3, .06, x + 1.4, y + 1.7, d / 2, 'plain', [.95, .5, .12], e); } add(g, G); },

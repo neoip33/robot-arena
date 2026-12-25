@@ -73,5 +73,5 @@ export default {
   field: { w: 128, h: 120 }, plan: { city: toCity(BLD, 97), tower: [], lamps: [], spawn: { A: [-24, 32], B: [36, -44] } }, sides: [], covers: toCovers(OBJ), cam: { el: [12, 17], lift: [.16, .28] },
   weather: { lamp: 0xffc888, sky: { top: 0x0c0714, mid: 0x26142c, horizon: 0x4a2234, ground: 0x0c0a10, sunDir: [.3, .1, -1], sunColor: 0x2a2a2e, sunSize: 2, sunGlow: .1, stars: 0, clouds: 1, cloudColor: 0x38202e },
     env: { background: 0x2a1626, fog: { color: 0x2c1828, near: 60, far: 560, backdropFar: 560 }, lighting: { key: { c: 0xffffff, i: 1, dir: [-4, 12, 8] }, fill: { c: 0xffffff, i: 1, dir: [4, 6, -8] }, amb: { c: 0xffffff, i: 1 } } } },
-  off: OFF, wetFloor: { holes: [], w: 132, d: 150, x: 0, z: -15 }, license: LICENSE, builders: tokyoBuilders(NAMES, { seed: 5, bus: [.12, .3, .5] }), build,
+  off: OFF, wetFloor: { holes: [], w: 132, d: 150, x: 0, z: -15 }, license: LICENSE, builders: tokyoBuilders(NAMES, { seed: 5 }), build,
 };

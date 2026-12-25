@@ -80,3 +80,8 @@ export function makeTokyoKit(ctx, P) {
   function finish() { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; for (const [k, M] of Object.entries(S)) if (M.I.length) { const m = P.mesh(M, k === 'on' ? new THREE.MeshBasicMaterial({ map: t, vertexColors: true }) : P.tone(t, [1, 1, 1])); m.name = 'tokyoSign_' + k; groups.signs.add(m); } }
   return { zebra, sign, sode, dressWall, dressTower, text, panel, back, signal, taxi, bus, pole, wires, vend, viaduct, train, path, tokyoTower, finish, SHOP };
 }
+
+/* ── 엄폐물 버스: 흰 바탕에 연두·초록 띠(색은 추정). st 0~1 멀쩡, 2 그을림, 3 납작. 전장 파일의 builders 에 citybus 로 넣으면 서울 버스 대신 나옴 ── */
+export function cityBus({ K, WC }) {
+  return (g, c, st) => { const G = new WC.Geo(), k = st > 1 ? .3 : .75, w = [.72, .7, .62].map(v => v * k), col = [.2, .62, .3].map(v => v * k), lime = [.6, .82, .25].map(v => v * k), gl = [.06, .08, .1], y = st === 3 ? .55 : 1, b = (a, h, d, x, yy, z, cc) => G.box(a, h * y, d, x, yy * y, z, 'plain', cc); K.blob(g, 0, 0, 12, 4, .5); b(10.5, 1.1, 2.5, 0, .35, 0, w); b(10.54, .24, 2.54, 0, 1.2, 0, lime); b(10.54, .16, 2.54, 0, .75, 0, col); b(10.3, 1.05, 2.42, 0, 1.45, 0, gl); b(10.45, .55, 2.48, 0, 2.5, 0, w); b(3, .3, 1.8, -1.5, 3.05, 0, w.map(v => v * .8)); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) b(.12, 1.05, .05, -5.05 + i * 1.44, 1.45, s * 1.22, w); for (const x of [-3.1, 3.3]) for (const s of [-1, 1]) { b(.95, .95, .24, x, .02, s * 1.15, [.05, .05, .06]); b(.45, .45, .27, x, .27, s * 1.15, [.35, .36, .37]); } g.add(G.mesh(WC.wallM)); };
+}

@@ -6,7 +6,7 @@
 //     ④ 광장의 낮은 건물 셋과 돌 화분은 지어낸 것(4족 자리와 앵커 록 자리) ⑤ 벽돌 사이 흰 띠는 멀리서 읽히게 조금 굵고 성기게
 //   배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/tokyo/marunouchi.js
 import { makePlaceKit } from '../../kit/place-kit.js';
-import { makeTokyoKit, Q, LICENSE, OFF } from './kit.js';
+import { makeTokyoKit, cityBus, Q, LICENSE, OFF } from './kit.js';
 import gwanghwa from '../seoul-gwanghwa.js';
 const V = import.meta.url;
 const BLD = [[-47, 34, 5, 4, 1, 3, 1], [49, -18, 4, 5, 1, 4, 1], [-48.8, -34, 4, 4, 1, 1, 0]];
@@ -98,5 +98,5 @@ const HZ = 0xb88a92, one = { c: 0xffffff, i: 1 };
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-47, 49], B: [30, -43] } }, sides: [], covers, signs: () => [], cam: { el: [11, 15], lift: [.2, .32] },
   weather: { note: '보랏빛 노을', sky: { top: 0x4a4a78, mid: 0x9a6c8a, horizon: 0xf0a878, ground: 0x5a4a44, sunDir: [-.9, .08, -.7], sunColor: 0xffc080, sunSize: 900, sunGlow: 1.1, stars: 0, clouds: .75, cloudColor: 0xb07c88 }, env: { background: HZ, fog: { color: HZ, near: 170, far: 1700, backdropFar: 1700 }, lighting: { key: { ...one, dir: [-4, 12, 8] }, fill: { ...one, dir: [4, 6, -8] }, amb: one } } },
-  off: OFF, wetFloor: { holes: [], w: 128, d: 120, x: 0, z: 0 }, license: LICENSE, builders: gwanghwa.builders, build,
+  off: OFF, wetFloor: { holes: [], w: 128, d: 120, x: 0, z: 0 }, license: LICENSE, builders: ctx => ({ ...gwanghwa.builders(ctx), citybus: cityBus(ctx) }), build,
 };
