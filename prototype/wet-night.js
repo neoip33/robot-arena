@@ -13,8 +13,9 @@
       else if (m.isMeshBasicMaterial && !m.transparent) { const n = o.name || ''; if (/^mark/.test(n)) m.color.multiply(C.setRGB(CFG.mark * .9, CFG.mark * .96, CFG.mark * 1.1)); else if (back) m.color.multiplyScalar(CFG.back) } } });
   }
   function city(map, scene) {
-    const L = map.look || CFG;   // 맵 묶음이 look {tint, cover}를 주면 그 색으로(2탄 서울)
+    const L = map.look || CFG; CFG.mark = map.mood ? map.mood.mark : .36; CFG.back = map.mood ? map.mood.back : .45;   // 맵 묶음이 look {tint, cover}를 주면 그 색으로(2탄 서울)
     for (const id in map.covers || {}) tone(map.covers[id].group, L.cover); if (map.groups.backdrop) tone(map.groups.backdrop, L.tint, true); tone(map.root, L.tint);
+    if (map.mood) return;   // 낮·노을·밤비(seoul-real-variants.js mood)는 하늘과 안개 색을 그대로 씀
     if (map.groups.sky) map.groups.sky.traverse(o => { const m = o.material; if (!m || !m.uniforms) return; for (const u of Object.values(m.uniforms)) if (u.value && u.value.isColor && !m.userData.wet) u.value.multiply(C.setRGB(.5, .6, .72)); m.userData.wet = 1 });
     C.setRGB(.4, .52, .68); scene.background.multiply(C); scene.fog.color.multiply(C);
   }
@@ -44,12 +45,12 @@ void main(){for(int i=0;i<4;i++)if(w.x>uH[i].x&&w.x<uH[i].z&&w.z>uH[i].y&&w.z<uH
   let W = null;
   function setup(b, L3) {
     if (!b.map || b.mapKey !== 'seoul') { W = null; return } const old = W && W.b === b ? W : null; if (old) { b.scene.remove(old.rain); old.drop && b.scene.remove(old.drop); old.floor && b.scene.remove(old.floor); old.rt && old.rt.dispose() }
-    const Q = b.Qn || '보통', U = { t: { value: old ? old.t : 0 }, uC: { value: new T.Vector3() }, col: { value: new T.Color(0xa9c4e6) }, o: { value: .42 } }, U2 = { ...U, col: { value: new T.Color(0x9fb8d8) }, o: { value: .38 } };
-    W = { b, t: U.t.value, U, L3, rain: quads(CFG.rain[Q], RV, RF, U, L3, 11), Q }; b.scene.add(W.rain); if (CFG.drops[Q]) { W.drop = quads(CFG.drops[Q], DV, DF, U2, L3, 3); b.scene.add(W.drop) }
+    const Q = b.Qn || '보통', MD = b.map.mood, wet = MD ? MD.rain : 1, refl = MD ? MD.refl : 1, U = { t: { value: old ? old.t : 0 }, uC: { value: new T.Vector3() }, col: { value: new T.Color(0xa9c4e6) }, o: { value: .42 } }, U2 = { ...U, col: { value: new T.Color(0x9fb8d8) }, o: { value: .38 } };
+    W = { b, t: U.t.value, U, L3, rain: quads(Math.round(CFG.rain[Q] * (wet || 0)) || 1, RV, RF, U, L3, 11), Q }; W.rain.visible = wet > 0; b.scene.add(W.rain); if (CFG.drops[Q] && wet) { W.drop = quads(CFG.drops[Q], DV, DF, U2, L3, 3); b.scene.add(W.drop) }
     b.map.root.traverse(o => { if (o.name === 'rain') o.visible = false });
-    if (Q === '높음') {
+    if (Q === '높음' && refl) {
       W.rt = new T.WebGLRenderTarget(64, 64, { type: T.HalfFloatType }); W.cam = new T.PerspectiveCamera(); W.cam.layers.set(L3);
-      const M = { map: { value: W.rt.texture }, tm: { value: new T.Matrix4() }, t: U.t, k: { value: CFG.refl }, uC: U.uC }, k = b.map.root.scale.x, F = b.map.wetFloor || { w: 220, d: 25, x: 0, z: 0 }, g = new T.PlaneGeometry(F.w * k, F.d * k).rotateX(-Math.PI / 2); W.M = M; M.uH = { value: [0, 1, 2, 3].map(i => { const h = (F.holes || [])[i] || [0, 0, 0, 0]; return new T.Vector4(h[0] * k, h[1] * k, h[2] * k, h[3] * k) }) };   // 맵 묶음이 wetFloor {w,d,x,z}(m)를 주면 그 크기로
+      const M = { map: { value: W.rt.texture }, tm: { value: new T.Matrix4() }, t: U.t, k: { value: CFG.refl * refl }, uC: U.uC }, k = b.map.root.scale.x, F = b.map.wetFloor || { w: 220, d: 25, x: 0, z: 0 }, g = new T.PlaneGeometry(F.w * k, F.d * k).rotateX(-Math.PI / 2); W.M = M; M.uH = { value: [0, 1, 2, 3].map(i => { const h = (F.holes || [])[i] || [0, 0, 0, 0]; return new T.Vector4(h[0] * k, h[1] * k, h[2] * k, h[3] * k) }) };   // 맵 묶음이 wetFloor {w,d,x,z}(m)를 주면 그 크기로
       W.floor = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: MV, fragmentShader: MF, uniforms: M, transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); W.floor.position.set((F.x || 0) * k, .012, (F.z || 0) * k); W.floor.renderOrder = .95; W.floor.frustumCulled = false; W.floor.layers.set(L3); b.scene.add(W.floor);
     }
   }

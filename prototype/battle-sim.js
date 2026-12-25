@@ -312,7 +312,7 @@ function create(buildA, buildB, seed, opt) {
   const sp = M && (M.spawn || (M.arena >= 120 ? { A: [M.arena / 2 - C.spawnWide / 2, M.depth / 2], B: [M.arena / 2 + C.spawnWide / 2, M.depth / 2] } : null)), A = sp ? makeBot(buildA, sp.A[0], 1, sp.A[1]) : makeBot(buildA, 5, 1), B = sp ? makeBot(buildB, sp.B[0], -1, sp.B[1]) : makeBot(buildB, C.arena - 5, -1);
   const WIDE = !!(M && M.arena >= 120);
   if (WIDE) {   // 라운드마다 무작위 자리(두 기체 거리 55~85m, 엄폐물 위 아님)
-    const SP = C.spot, cv = M.covers || [], free = (x, y) => x > SP.margin && x < M.arena - SP.margin && y > SP.margin && y < M.depth - SP.margin && !cv.some(c => Math.max(0, Math.abs(x - c.x) - (c.w || 2 * (c.r || 1)) / 2) < SP.clear && Math.max(0, Math.abs(y - c.y) - (c.d || 2 * (c.r || 1)) / 2) < SP.clear);
+    const SP = C.spot, cv = M.covers || [], no = M.noStart || [], free = (x, y) => !no.some(q => x > q[0] && x < q[2] && y > q[1] && y < q[3]) && x > SP.margin && x < M.arena - SP.margin && y > SP.margin && y < M.depth - SP.margin && !cv.some(c => Math.max(0, Math.abs(x - c.x) - (c.w || 2 * (c.r || 1)) / 2) < SP.clear && Math.max(0, Math.abs(y - c.y) - (c.d || 2 * (c.r || 1)) / 2) < SP.clear);
     const SEN = C.sensor.mode === 'sensor', TS = { covers: cv.map(c => ({ ...c, r: c.r || Math.max(c.w || 0, c.d || 0) / 2 })), rule: null }, rg = SEN ? C.sensor.spawn : SP.spawn;
     for (let i = 0; i < (SEN ? 400 : 80); i++) { const ax = R() * M.arena, ay = R() * M.depth; if (!free(ax, ay)) continue; const dd = rg[0] + R() * (rg[1] - rg[0]), th = R() * Math.PI * 2, bx = ax + Math.cos(th) * dd, by = ay + Math.sin(th) * dd;
       if (!free(bx, by)) continue; if (SEN && i < 360 && !coverBetween(TS, { x: ax, y: ay, elev: 0 }, { x: bx, y: by, elev: 0 })) continue;   // 서로 건물에 가려진 자리(못 찾으면 예전처럼)
@@ -1175,7 +1175,8 @@ function addField(key, col, spawn, rule) {
   const covers = (col.covers || []).filter(c => c.hp && c.size).map(c => { const a = c.rotY || 0, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
     return { id: c.id, type: c.type, x: c.pos[0] + W / 2, y: c.pos[1] + H / 2, w: c.size[0] * cs + c.size[2] * sn, d: c.size[0] * sn + c.size[2] * cs, hp: c.hp, block: c.block != null ? c.block : 1, tall: c.size[1] }; });
   const at = p => [p[0] + W / 2, p[1] + H / 2];
-  MAPS[key] = { rule: rule || 'city', covers, arena: W, depth: H, spawn: spawn ? { A: at(spawn.A), B: at(spawn.B) } : null };
+  const noStart = (col.noStart || []).map(([x0, z0, x1, z1]) => [x0 + W / 2, z0 + H / 2, x1 + W / 2, z1 + H / 2]);   // 시작 자리로 뽑지 않을 네모(물길 안·다리 밑)
+  MAPS[key] = { rule: rule || 'city', covers, noStart, arena: W, depth: H, spawn: spawn ? { A: at(spawn.A), B: at(spawn.B) } : null };
   return MAPS[key];
 }
 

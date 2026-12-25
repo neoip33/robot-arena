@@ -5,6 +5,7 @@ import * as T from 'three';
 const SC3 = .41, W = 1600, H = 900;
 const SHOT = {
   end: { fov: 38, cam: [-17, 4.6, -.6], at: [20, 8.6, .4], pos: [[4, -5.2, Math.PI / 2 - .1], [1.5, .2, Math.PI / 2 + .05], [5.5, 5.4, Math.PI / 2 + .16]] },
+  scout3: { fov: 30, cam: [-25, 5, -.2], at: [7, 2.8, -.2], pos: [[7, -6.6, -Math.PI / 2 + .42], [7.6, -.2, -Math.PI / 2 + .42], [7, 6.4, -Math.PI / 2 + .42]] },   // 3탄: 조금 멀리서, 발이 땅에 닿은 것까지 보이게(굽기 도구와 같은 숫자)
   scout: { fov: 30, cam: [-17, 4.4, -.2], at: [7, 1.7, -.2], pos: [[7, -6.6, -Math.PI / 2 + .42], [7.6, -.2, -Math.PI / 2 + .42], [7, 6.4, -Math.PI / 2 + .42]] } };
 export const SCENE_CSS = `
 #b3end:has(.sc){padding:0;overflow:hidden}#b3d.slice #b3end:has(.sc){padding:0;align-items:stretch;background:#05080d}
@@ -29,7 +30,7 @@ export const SCENE_CSS = `
 .sc.scout .ft{top:calc(26% + 116px);grid-template-columns:1fr;align-content:start;gap:9px;padding:14px 16px 28px;overflow:auto}.sc.scout .ft.one{grid-template-columns:1fr}.sc.scout .e{padding:0 0 9px;border-left:0;border-bottom:1px solid #2c4a63}#b3end .sc .e h3{font-size:16px}.sc.scout .e p,.sc.scout .e p.w{margin-top:2px;font-size:13px;line-height:1.45}.sc.scout .a{padding:0;border:0}.sc.scout .bt{margin-top:10px}}
 @media (min-width:901px) and (max-height:620px){.sc.end .tt{padding-top:34px}.sc.end .tt h2{font-size:60px}}`;
 
-const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${window.S2 ? 'v2/' : ''}${n}.jpg`, import.meta.url).href; });
+const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${/^scout-/.test(n) ? 'v3/' : window.S2 ? 'v2/' : ''}${n}.jpg`, import.meta.url).href; });
 export const preload = n => load(n).catch(() => {});
 
 /* 기체 셋을 투명 바탕에 한 번씩(조명 looks마다) 그려 캔버스로 돌려줌 */
@@ -42,11 +43,11 @@ function shoot(RA, shot, specs, team, looks) {
   const g = document.createElement('canvas'); g.width = g.height = 64; { const c = g.getContext('2d'), q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(.6, 'rgba(0,0,0,.45)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }
   const sh = new T.MeshBasicMaterial({ map: new T.CanvasTexture(g), transparent: true, depthWrite: false });
   const env0 = RA.P3.env, toon0 = RA.P3.toon; RA.P3.env = null; RA.P3.toon = true;
-  const bots = specs.map((s, i) => { const R = RA.makeRobot3D({ ...s, team }), [x, z, ry] = Q.pos[specs.length === 1 && shot === 'scout' ? 1 : i]; R.mirror.position.set(x * SC3, 0, z * SC3); R.root.rotation.y = ry;
+  const bots = specs.map((s, i) => { const R = RA.makeRobot3D({ ...s, team }), [x, z, ry] = Q.pos[specs.length === 1 && /^scout/.test(shot) ? 1 : i]; R.mirror.position.set(x * SC3, 0, z * SC3); R.root.rotation.y = ry;
     const m = new T.Mesh(new T.PlaneGeometry(3.6, 3), sh); m.rotation.x = -Math.PI / 2; m.position.set(x * SC3, .02, z * SC3); m.renderOrder = -1; sc.add(R.mirror, m);
     R.mirror.traverse(o => { if (o.userData && o.userData.xray) o.visible = false; });
     // 정찰: 키 큰 이족은 머리가 화면 위로 잘리므로, 머리가 보일 때까지 카메라에서 뒤로 물림
-    if (shot === 'scout') { cam.updateMatrixWorld(); const back = new T.Vector3(x * SC3 - cam.position.x, 0, z * SC3 - cam.position.z).normalize().multiplyScalar(.4);
+    if (/^scout/.test(shot)) { cam.updateMatrixWorld(); const back = new T.Vector3(x * SC3 - cam.position.x, 0, z * SC3 - cam.position.z).normalize().multiplyScalar(.4);
       for (let k = 0; k < 60; k++) { R.mirror.updateMatrixWorld(true); const b = new T.Box3().setFromObject(R.mirror), top = b.getCenter(new T.Vector3()); top.y = b.max.y; if (top.project(cam).y < (R.hk > 1 ? 1 : .62)) break; R.mirror.position.add(back); m.position.add(back); } }
     return R; });
   RA.P3.env = env0; RA.P3.toon = toon0;
@@ -63,10 +64,13 @@ export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무�
 <div class="ft${foes.length === 1 ? ' one' : ''}">${foes.map(f => `<div class="e"><h3>${f.n}</h3><p>${f.l}</p><p class="w">${f.w}</p></div>`).join('')}
 <div class="a"><table><tr><th>내 무기가 뚫는 곳</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y', 'y'][y]}">${['막힘', '가까이서만', '뚫림', '녹임'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
 <div class="bt"><button data-a="garage">조립 고치기</button><button class="go" data-a="sortie">출격</button></div></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
-export async function scoutScene(be, RA, specs) {
-  const root = be.querySelector('.sc'), bg = await load('scout').catch(() => null); if (!bg || !root.isConnected) return;
+/* 3탄은 판마다 전장이 다름: 배경 그림(v3/scout-1~3.jpg, 굽기 tools/scenes/bake-stages.js)과 기체 빛도 그 판의 시간대로 */
+const SCOUT3 = { 판1: { key: [0xfff2dc, 2.7], rim: 1.4, amb: [0xdfe8f0, 1.15] }, 판2: { key: [0xffa864, 2.6], rim: 1.3, amb: [0xe0b8b0, .85] }, 판3: { key: [0xff8a78, 1.9], rim: 2.6, amb: [0x9fb4dc, .75] } };
+export const scoutBg = k => window.S3 && SCOUT3[k] ? `scout-${k.slice(1)}` : 'scout';
+export async function scoutScene(be, RA, specs, stage) {
+  const root = be.querySelector('.sc'), bg = await load(scoutBg(stage)).catch(() => null); if (!bg || !root.isConnected) return;
   const el = root.querySelector('.bg'); el.appendChild(mix(bg)); await new Promise(r => setTimeout(r, 30)); if (!root.isConnected) return;   // 배경과 글자를 먼저 보여 준 뒤 기체를 그림
-  el.replaceChildren(mix(bg, safeShoot(RA, 'scout', specs, 'B', [{ key: [0xffd8c0, 2.4], rim: 2.2, amb: [0xc4ccff, .8] }])[0]));
+  el.replaceChildren(mix(bg, safeShoot(RA, window.S3 && SCOUT3[stage] ? 'scout3' : 'scout', specs, 'B', [window.S3 && SCOUT3[stage] || { key: [0xffd8c0, 2.4], rim: 2.2, amb: [0xc4ccff, .8] }])[0]));
 }
 
 const LINES = ['서울 구역에 이상 발생.', '원인: 사람.', '대응 기체를 학습합니다.'];
