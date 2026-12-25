@@ -42,7 +42,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=1', name: '체험판 3탄 한 흐름', wait: 1000, extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [45, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
@@ -809,7 +809,8 @@ async function mechaOne(page, errs, tag) {
     {
       const u0 = Date.now();
       // 3D 전투는 PC 화면에서만 끝까지 본다 (시간 절약)
-      const ctx = await browser.newContext(P.touch ? { viewport: { width: V.height, height: V.width }, hasTouch: true, isMobile: true } : { viewport: { width: V.width, height: V.height } });
+      const touch = P.touch === 'phone' ? V.tag === 'phone' : P.touch;   // 'phone' = 폰 화면만 손가락 흉내(PC는 가로 그대로)
+      const ctx = await browser.newContext(touch ? { viewport: { width: V.height, height: V.width }, hasTouch: true, isMobile: true } : { viewport: { width: V.width, height: V.height } });
       const page = await ctx.newPage();
       // 소프트웨어로 3D를 그리는 검사 기계는 사진 한 장도 오래 걸릴 때가 있음(30초 넘어서 실패한 적 있음)
       page.setDefaultTimeout(90000);
