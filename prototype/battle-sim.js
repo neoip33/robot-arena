@@ -145,7 +145,8 @@ const C = {
   // 연막(smoke, 시험용 on 0, 윤호 "해 보고 정하자"): 상대에게 들킨 순간 제자리에 먼지 구름(r m, dur초, cd초마다). 이미 있는 먼지 가림을 씀
   stealth: { reveal: 3, decoy: { r: 35, n: 2, dur: 1.5, cd: 4 }, smoke: { on: 0, r: 10, dur: 6, cd: 15 } },
   // 바디 장갑 세 단계(윤호 12-24 "장갑 막대 전에 버튼식 세 단계로 임시"): 정면 mm = 지금 정면_유효 × mul, 무게 = 지금 무게 + k × 앞면적 × (mm − 지금 mm). 옆·뒤는 C.side 비율로 따라감
-  armorStep: { k: .1195, mul: { thin: .4, base: 1, thick: 1.6 }, ko: { thin: '얇게', base: '기본', thick: '두껍게' } },
+  armorStep: { k: .22, mm: { 92: [60, 160], 144: [100, 200], 29: [20, 60] }, mul: { thin: .4, base: 1, thick: 1.6 },   // 12-25 장갑 훑기(Sonnet 스레드) 제안 mm: 기본 정면 mm별 [얇게, 두껍게](로리카 92·모아이 144·알바트로스 29), 표에 없으면 mul. k(앞면적 1·1mm당 무게) .1195→.22: 두껍게가 실제 하중을 먹게(로리카 +20·모아이 +19·알바트로스 +8, 이족 포+기관포에 두껍게면 거의 꽉 참)
+    ko: { thin: '얇게', base: '기본', thick: '두껍게' } },
   thrust: { wind: .3, side: 1 }, halberd: { pen: 1.25, part: 1.4 }, sweepLegs: 1.5,
   rubble: { on: 1, minTall: 4, spread: 1.25, block: .6, move: { 이족: .55, '4족': 1, 캐터필러: .35 } },
   spot: { same: [1.5, 2], up: [.5, 1], down: [2, 3], g2: 120, g3: 180, first: { acc: .1, pen: 1.1 }, wary: .6, cruise: 1.9, near: 1.1, spawn: [55, 85], margin: 8, clear: 5 },   // 윤호 2026-12-23 12시 지시문(넓은 전장만): 식별 등급(build.senseGrade, 없으면 탐지 거리 g2·g3로 1~3) 차이로 먼저 알아봄. 동급 same초, 우위 up초·열세 down초(상대가 쏘거나 내가 맞으면 바로). 알아보기 전엔 안 쏘고 wary배 느린 경계 이동, 알아본 뒤 첫 교전 거리(pref×near)까지 cruise배 순항. 먼저 알아본 쪽 첫 발 명중 +first.acc·관통 ×first.pen. 출발 자리는 라운드마다 무작위, 두 기체 거리 spawn m
@@ -525,7 +526,7 @@ function decoyOf(S, a, b, aw, bw) {   // 스텔스 몸 잔상: 회피 대시 자
   if (ok) { b.fool = { n: K.n, until: S.time + K.dur, x: a.x, y: a.y }; a.st.decoy = (a.st.decoy || 0) + 1; }
   S.events.push({ t: S.time, type: 'decoy', who: aw, foe: bw, x: a.x, y: a.y, ok: ok ? 1 : 0, dur: K.dur, p: +p.toFixed(2) }); }
 function armorStep(st, step) {   // 바디 부품 stats + 단계('thin'|'base'|'thick' 또는 mm 숫자, 나중 막대) → { wt, hp, armor, step, mm }. 격납고 buildOf의 bodyStat에 그대로
-  const K = C.armorStep, base = st.정면_유효_mm, mm = typeof step === 'number' ? step : Math.round(base * (K.mul[step] ?? 1));
+  const K = C.armorStep, base = st.정면_유효_mm, T = K.mm && K.mm[base], mm = typeof step === 'number' ? step : T && (step === 'thin' || step === 'thick') ? T[step === 'thin' ? 0 : 1] : Math.round(base * (K.mul[step] ?? 1));
   return { wt: +(st.무게 + K.k * (st.앞면적 || 1) * (mm - base)).toFixed(1), hp: st.내구도, armor: mm, step: typeof step === 'number' ? 'mm' : (K.mul[step] != null ? step : 'base'), mm }; }
 function stagger(S, bot, who, why) { if (bot.dead || bot.t.stag > 0) return; bot.t.stag = C.v03.stag; S.events.push({ t: S.time, type: 'stagger', who, why }); }
 
