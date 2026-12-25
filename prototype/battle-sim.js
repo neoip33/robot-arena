@@ -22,7 +22,10 @@ const C = {
   //   fall = 추락 때 하체 최대 내구의 몇 배(10m 기준), stun = 추락 뒤 못 움직이는 초
   // 4족 점프(시험, on 0, 윤호 12-24 "4족에 점프를 넣어 주면, 지형은 혼자 다 씹어 먹게"): 자리를 옮기는 점프. over m 이하 막힌 것 넘기, 트인 곳에서 맞으면 가던 쪽으로 뛰어 건너기(open), 벽 오르기를 점프 한 번으로(roof, dur초), 서 있던 건물이 무너지면 뛰어내려 추락 피해 없음(safe)
   jump4: { on: 0, v: 13, dur: 1, h: 5, cd: 5, over: 5, open: 1, roof: 1, safe: 1 },
-  roof: { on: true, seek: 0, h: [6, 11], reach: 24, away: 20, v: 12, edge: .35, see: 1.6, range: 1.15, walk: 2.4, sprint: 1.6, blockT: 1, lost: 7, cool: 5, goMax: 9, fallAt: .33, bld: .3, wall: .3, bash: 3, fall: .12, stun: .8, aim: 4 },
+  // 고층 등반(high, 윤호 12-25 "고층건물에는 못올라가나?", 총괄 안): 1이면 지붕 hi m까지 오르고, 더 높은 건물은 저층부 턱(엄폐물 led)에 오름.
+  //   vHi = h[1]보다 높은 몫을 오르는 빠르기(m/s, 29.6m 약 3.7초), slow = 오래 매달리는 1초를 몇 m 더 걷는 것과 같게 보나(건물 고르기),
+  //   safe = 다리로 받아 내는 높이. 점프(jump4.safe)가 켜져 있어도 이보다 높은 데서 건물이 무너지면 추락하고 넘친 높이만큼 다침, vDown = 스스로 내려올 때 벽을 짚고 내려오는 빠르기
+  roof: { high: 0, hi: 31, vHi: 7, slow: 8, safe: 12, vDown: 18, on: true, seek: 0, h: [6, 11], reach: 24, away: 20, v: 12, edge: .35, see: 1.6, range: 1.15, walk: 2.4, sprint: 1.6, blockT: 1, lost: 7, cool: 5, goMax: 9, fallAt: .33, bld: .3, wall: .3, bash: 3, fall: .12, stun: .8, aim: 4 },
   shove: { t: .55, wait: .1, grip: .2, trip: 2.2 },   // 유압 브레이커 밀치기: 밀리는 거리 = 무기의 미는 힘 ÷ 맞은 기체 무게(하체 포함, knockRes도 곱함). 친 쪽도 같은 힘을 되받아 grip 몫만큼 밀림(가벼운 기체일수록 많이). t = 미끄러지는 초, wait = 정이 닿기까지, trip = 자폭 돌진 중에 맞으면 넘어져 있는 초
   knockRes: { '4족': .5 },   // 넉백 저항: 4족은 네 발로 버텨 밀리는 거리가 절반(윤호 2026-12-23)
   knock: { k: 1.6, legMass: { 이족: 20, '4족': 40, 캐터필러: 60 } },   // 대구경에 밀리는 거리 = k × 피해 ÷ 무게
@@ -357,25 +360,32 @@ function rectGap(p, c) { return Math.hypot(Math.max(0, Math.abs(p.x - c.x) - c.w
 function meleeGap(a, b) { return offGround(b) && !reachUp(a, b) ? Math.max(0, rectGap(a, b.roof.c) - (a.rad || C.botR)) + minGap(a, b) : dist(a, b); }   // 옥상 위 상대에게는 건물 벽까지의 거리로 잼
 function wallDamage(S, c, dmg) { if (c.hp <= 0) return; c.hp = Math.max(0, c.hp - dmg); if (c.hp <= 0) coverDust(S, c); if (c.hp <= 0) S.events.push({ t: S.time, type: 'coverBroken', id: c.id }); }
 function roofFree(S, x, y, r, own) { return x > 1.5 && x < C.arena - 1.5 && y > 1.5 && y < C.depth - 1.5 && !S.covers.some(c => c !== own && c.hp > 0 && (c.w ? rectGap({ x, y }, c) < r : Math.hypot(x - c.x, y - c.y) < c.r + r)); }
+function roofTop(c) {   // 올라설 자리 {x,y,w,d,h}: 옥상 전체, 너무 높은 건물은 저층부 턱(n = 턱이 난 쪽). 못 오르면 null
+  const K = C.roof; if (!c.w || !c.tall || c.tall < K.h[0]) return null; if (c.tall <= (K.high ? K.hi : K.h[1])) return Math.min(c.w, c.d) < 6 ? null : { x: c.x, y: c.y, w: c.w, d: c.d, h: c.tall };
+  const L = c.led; if (!K.high || !L || Math.min(L.nx ? c.d : c.w, L.d) < 6) return null;
+  return L.nx ? { x: c.x + L.nx * (c.w - L.d) / 2, y: c.y, w: L.d, d: c.d, h: L.h, n: L } : { x: c.x, y: c.y + L.ny * (c.d - L.d) / 2, w: c.w, d: L.d, h: L.h, n: L }; }
+function climbT(H, r) {   // 벽을 오르는 초: 높이에 비례. 낮은 옥상은 점프 한 번(jump4)
+  const K = C.roof, lo = Math.min(H, K.h[1]), t = K.edge * 2 + Math.max(.3, (lo - r * 1.7) / K.v); return (C.jump4.on && C.jump4.roof ? Math.min(t, C.jump4.dur) : t) + Math.max(0, H - K.h[1]) / K.vHi; }
+const WALLS = [[0, 1], [1, 0], [-1, 0]];
 function roofPick(S, a, b) {   // 오를 건물과 벽 고르기: 앞벽(카메라 쪽)과 옆벽만. 뒷벽은 화면에서 안 보이고, 옆벽은 각도에 따라 가려서 앞벽을 먼저 고름
   const K = C.roof, r = (a.rad || C.botR) + .5, pref = Math.max(...a.guns.filter(g => a.hp[g.part] > 0).map(g => prefOf(g.w))); let best = null, bs = 1e9;
-  for (const c of S.covers) { if (!c.w || !c.tall || c.tall < K.h[0] || c.tall > K.h[1] || c.hp < c.max * .6 || Math.min(c.w, c.d) < 6 || (b.roof && b.roof.c === c)) continue;
-    const top = { x: Math.max(c.x - c.w / 2 + r, Math.min(c.x + c.w / 2 - r, b.x)), y: Math.max(c.y - c.d / 2 + r, Math.min(c.y + c.d / 2 - r, b.y)), elev: c.tall, roof: { ph: 'on', c } }, dt = dist(top, b);
+  for (const c of S.covers) { const Q = roofTop(c); if (!Q || c.hp < c.max * .6 || (b.roof && b.roof.c === c)) continue;
+    const top = { x: Math.max(Q.x - Q.w / 2 + r, Math.min(Q.x + Q.w / 2 - r, b.x)), y: Math.max(Q.y - Q.d / 2 + r, Math.min(Q.y + Q.d / 2 - r, b.y)), elev: Q.h, roof: { ph: 'on', c, H: Q.h, n: Q.n } }, dt = dist(top, b);
     if (dt < K.away || coverBetween(S, top, b)) continue;
-    for (const [nx, ny] of [[0, 1], [1, 0], [-1, 0]]) { const hx = nx ? c.x + nx * c.w / 2 : Math.max(c.x - c.w / 2 + r, Math.min(c.x + c.w / 2 - r, a.x)), hy = ny ? c.y + c.d / 2 : Math.max(c.y - c.d / 2 + r, Math.min(c.y + c.d / 2 - r, a.y)), x = hx + nx * r, y = hy + ny * r, d = Math.hypot(x - a.x, y - a.y);
+    for (const [nx, ny] of WALLS) { if (Q.n && nx * Q.n.nx + ny * Q.n.ny < 0) continue; const hx = nx ? Q.x + nx * Q.w / 2 : Math.max(Q.x - Q.w / 2 + r, Math.min(Q.x + Q.w / 2 - r, a.x)), hy = ny ? Q.y + Q.d / 2 : Math.max(Q.y - Q.d / 2 + r, Math.min(Q.y + Q.d / 2 - r, a.y)), x = hx + nx * r, y = hy + ny * r, d = Math.hypot(x - a.x, y - a.y);
       if (d > K.reach || !roofFree(S, x, y, r - .4, c) || (d > 3 && coverBetween(S, a, { x, y }))) continue;
-      const sc = d + Math.abs(dt - pref) * .5 + (nx ? 8 : 0); if (sc < bs) { bs = sc; best = { id: c.id, c, ph: 'go', t: 0, nx, ny, hx, hy, r }; } } }
+      const sc = d + Math.abs(dt - pref) * .5 + (nx ? 8 : 0) + (K.high ? Math.max(0, climbT(Q.h, r) - climbT(K.h[1], r)) * K.slow : 0); if (sc < bs) { bs = sc; best = { id: c.id, c, ph: 'go', t: 0, nx, ny, hx, hy, r, H: Q.h, n: Q.n, up: climbT(Q.h, r) }; } } }
   return best; }
 function roofNear(S, a, b, D) {   // 직접 조종: 누른 쪽(안 눌렀으면 가까운 쪽)의 오를 수 있는 벽. 오를 수 있는 건물·벽 조건은 roofPick과 같고, 상대와의 거리·사선은 사람이 판단
   const K = C.roof, r = (a.rad || C.botR) + .5; let best = null, bs = 1e9;
-  for (const c of S.covers) { if (!c.w || !c.tall || c.tall < K.h[0] || c.tall > K.h[1] || c.hp < c.max * .6 || Math.min(c.w, c.d) < 6 || (b.roof && b.roof.c === c)) continue;
-    for (const [nx, ny] of [[0, 1], [1, 0], [-1, 0]]) { const hx = nx ? c.x + nx * c.w / 2 : Math.max(c.x - c.w / 2 + r, Math.min(c.x + c.w / 2 - r, a.x)), hy = ny ? c.y + c.d / 2 : Math.max(c.y - c.d / 2 + r, Math.min(c.y + c.d / 2 - r, a.y)), x = hx + nx * r, y = hy + ny * r, d = Math.hypot(x - a.x, y - a.y);
+  for (const c of S.covers) { const Q = roofTop(c); if (!Q || c.hp < c.max * .6 || (b.roof && b.roof.c === c)) continue;
+    for (const [nx, ny] of WALLS) { if (Q.n && nx * Q.n.nx + ny * Q.n.ny < 0) continue; const hx = nx ? Q.x + nx * Q.w / 2 : Math.max(Q.x - Q.w / 2 + r, Math.min(Q.x + Q.w / 2 - r, a.x)), hy = ny ? Q.y + Q.d / 2 : Math.max(Q.y - Q.d / 2 + r, Math.min(Q.y + Q.d / 2 - r, a.y)), x = hx + nx * r, y = hy + ny * r, d = Math.hypot(x - a.x, y - a.y);
       if (d > C.drive.climb || dist(b, { x: hx, y: hy }) < 9 || !roofFree(S, x, y, r - .4, c) || (d > 3 && coverBetween(S, a, { x, y }))) continue;
-      const sc = d + (D.x || D.y ? 6 * (1 + (D.x * nx + D.y * ny)) : 0); if (sc < bs) { bs = sc; best = { id: c.id, c, ph: 'go', t: 0, nx, ny, hx, hy, r }; } } }
+      const sc = d + (D.x || D.y ? 6 * (1 + (D.x * nx + D.y * ny)) : 0); if (sc < bs) { bs = sc; best = { id: c.id, c, ph: 'go', t: 0, nx, ny, hx, hy, r, H: Q.h, n: Q.n, up: climbT(Q.h, r) }; } } }
   return best; }
 function roofDrop(S, a, b, aw, ph) {   // 옥상(또는 벽)에서 땅으로: 가장 가까운 빈자리로
-  const q = a.roof, c = q.c, r = (a.rad || C.botR) + .6, L = [[c.x - c.w / 2 - r, a.y], [c.x + c.w / 2 + r, a.y], [a.x, c.y + c.d / 2 + r], [a.x, c.y - c.d / 2 - r]].sort((m, n) => Math.hypot(m[0] - a.x, m[1] - a.y) - Math.hypot(n[0] - a.x, n[1] - a.y)), p = L.find(([x, y]) => roofFree(S, x, y, r - .5, c)) || L[0];
-  Object.assign(q, { ph, t: 0, x0: a.x, y0: a.y, e0: a.elev, p0: a.pitch, x1: Math.max(1, Math.min(C.arena - 1, p[0])), y1: Math.max(1, Math.min(C.depth - 1, p[1])), dur: ph === 'fall' ? Math.max(.45, Math.sqrt(2 * a.elev / 14)) : .95 });
+  const q = a.roof, c = q.c, r = (a.rad || C.botR) + .6, L = [[c.x - c.w / 2 - r, a.y], [c.x + c.w / 2 + r, a.y], [a.x, c.y + c.d / 2 + r], [a.x, c.y - c.d / 2 - r]].filter(p => !q.n || (p[0] - a.x) * q.n.nx + (p[1] - a.y) * q.n.ny > -r).sort((m, n) => Math.hypot(m[0] - a.x, m[1] - a.y) - Math.hypot(n[0] - a.x, n[1] - a.y)), p = L.find(([x, y]) => roofFree(S, x, y, r - .5, c)) || L[0];
+  Object.assign(q, { ph, t: 0, x0: a.x, y0: a.y, e0: a.elev, p0: a.pitch, x1: Math.max(1, Math.min(C.arena - 1, p[0])), y1: Math.max(1, Math.min(C.depth - 1, p[1])), dur: ph === 'fall' ? Math.max(.45, Math.sqrt(2 * a.elev / 14)) : C.roof.high && a.elev > C.roof.safe ? Math.max(.95, .4 + a.elev / C.roof.vDown) : .95, slide: ph === 'down' && C.roof.high && a.elev > C.roof.safe ? 1 : 0 });
   S.events.push({ t: S.time, type: ph === 'fall' ? 'roofFall' : 'roofDown', who: aw, id: c.id, h: +a.elev.toFixed(1), dur: +q.dur.toFixed(2) }); }
 function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공중에 있어 아래 이동·사격을 건너뜀
   const K = C.roof, q = a.roof; if (!K.on || C.arena < 120) return false; if (a.roofCD > 0) a.roofCD -= dt; const DV = S.drive && S.drive[aw];
@@ -388,10 +398,12 @@ function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공�
   q.t += dt; const c = q.c;
   if (q.ph === 'go') { if (DV && S.time < DV.actT) { DV.actT = 0; a.roof = null; return false; } if (a.hp.legs <= 0 || a.boom || a.t.stick > 0 || q.t > K.goMax || c.hp < c.max * .5 || dist(b, { x: q.hx, y: q.hy }) < 9 || !armed(a)) { a.roof = null; a.roofCD = K.cool * .5; return false; }
     if (Math.hypot(a.x - q.hx - q.nx * q.r, a.y - q.hy - q.ny * q.r) > 1 || a.t.stag > 0 || a.pat.ph === 'act') return false;
-    q.ph = 'up'; q.t = 0; q.x0 = a.x; q.y0 = a.y; q.H = c.tall; q.dur = K.edge * 2 + Math.max(.3, (q.H - q.r * 1.7) / K.v); if (C.jump4.on && C.jump4.roof) { q.dur = Math.min(q.dur, C.jump4.dur); q.jump = 1; } a.boost = null; a.st.climbs = (a.st.climbs || 0) + 1; S.events.push({ t: S.time, type: 'climb', who: aw, id: c.id, h: q.H, dur: +q.dur.toFixed(2), ...(q.jump ? { jump: 1 } : {}) }); }
-  if (q.ph !== 'fall' && c.hp <= c.max * K.fallAt) { if (q.ph === 'down') { if (!(C.jump4.on && C.jump4.safe && a.hp.legs > 0)) q.ph = 'fall'; }   // 뛰어내리는 중엔 그대로(개발 2팀이 찾은 버그)
-    else roofDrop(S, a, b, aw, C.jump4.on && C.jump4.safe && a.hp.legs > 0 ? 'down' : 'fall'); }   // 건물이 무너짐
-  if (q.ph === 'on') { a.elev = c.tall; a.pitch = 0; a.st.roofT = (a.st.roofT || 0) + dt; const far = a.guns.every(g => a.hp[g.part] <= 0 || dist(a, b) > g.w.range * K.range * 2.2);
+    q.ph = 'up'; q.t = 0; q.x0 = a.x; q.y0 = a.y; q.dur = climbT(q.H, q.r); if (C.jump4.on && C.jump4.roof && q.H <= K.h[1]) q.jump = 1; a.boost = null; a.st.climbs = (a.st.climbs || 0) + 1; S.events.push({ t: S.time, type: 'climb', who: aw, id: c.id, h: q.H, dur: +q.dur.toFixed(2), ...(q.jump ? { jump: 1 } : {}) }); }
+  const leap = C.jump4.on && C.jump4.safe && a.hp.legs > 0 && !(K.high && a.elev > K.safe);   // 뛰어내려 받아 낼 수 있는 높이인가
+  if (q.ph !== 'fall' && c.hp <= c.max * K.fallAt) { if (q.ph === 'down') { if (!leap && !q.fell) { q.ph = 'fall'; q.fell = 1; if (q.slide) { Object.assign(q, { x0: a.x, y0: a.y, e0: a.elev, p0: a.pitch, t: 0, dur: Math.max(.3, Math.sqrt(2 * a.elev / 14)) }); } } }   // 뛰어내리는 중엔 그대로(개발 2팀이 찾은 버그)
+    else roofDrop(S, a, b, aw, leap ? 'down' : 'fall'); }   // 건물이 무너짐
+  else if (K.high && q.ph === 'up' && a.hp.legs <= 0) roofDrop(S, a, b, aw, 'fall');   // 매달린 채 다리가 부서지면 떨어짐
+  if (q.ph === 'on') { a.elev = q.H; a.pitch = 0; a.st.roofT = (a.st.roofT || 0) + dt; const far = a.guns.every(g => a.hp[g.part] <= 0 || dist(a, b) > g.w.range * K.range * 2.2);
     q.lost = far || coverBetween(S, a, b) ? (q.lost || 0) + dt : 0; const stall = S.time > C.move.stall && S.time - (S.lastHurt ?? 0) > C.move.stall && q.t > C.move.stall;
     if (DV ? !(S.time < DV.actT || a.hp.legs <= 0 || !armed(a) || a.boom) : !(q.lost > K.lost || stall || a.hp.legs <= 0 || !armed(a) || a.boom)) return false; if (a.t.stag > 0) return false; if (DV) DV.actT = 0; roofDrop(S, a, b, aw, 'down'); }
   const wall = q.ph === 'up' && !a.boom && !(a.ultCharge > 0);
@@ -403,19 +415,23 @@ function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공�
     const k = Math.min(1, q.t / E), bx = q.nx ? q.hx : q.x0 + (q.hx - q.x0) * k, by = q.ny ? q.hy : q.y0 + (q.hy - q.y0) * k; a.x = bx + q.nx * out; a.y = by + q.ny * out; a.elev = el; a.pitch = pt; a.hL = turnTo(a.hL, Math.atan2(-q.ny, -q.nx), Math.PI * 2 * dt);
     if (q.t >= q.dur) { q.ph = 'on'; q.t = 0; q.lost = 0; a.elev = q.H; a.pitch = 0; S.events.push({ t: S.time, type: 'roofOn', who: aw, id: c.id, h: q.H }); }
     return wall ? 'wall' : true; }
-  const u = Math.min(1, q.t / q.dur), F = q.ph === 'fall'; a.x = q.x0 + (q.x1 - q.x0) * u; a.y = q.y0 + (q.y1 - q.y0) * u; a.elev = Math.max(0, F ? q.e0 * (1 - u * u) : q.e0 * (1 - u * u) + Math.sin(u * Math.PI) * 1.2); a.pitch = q.p0 * (1 - u);
+  const u = Math.min(1, q.t / q.dur), F = q.ph === 'fall'; a.x = q.x0 + (q.x1 - q.x0) * u; a.y = q.y0 + (q.y1 - q.y0) * u; if (q.slide && !F) { const k = Math.min(1, u * 4), e = k * k * (3 - 2 * k); a.x = q.x0 + (q.x1 - q.x0) * e; a.y = q.y0 + (q.y1 - q.y0) * e; }   // 높은 데서는 벽 밖으로 넘어가 벽을 짚으며 내려옴
+  a.elev = Math.max(0, F ? q.e0 * (1 - u * u) : q.e0 * (1 - u * u) + Math.sin(u * Math.PI) * 1.2); a.pitch = q.p0 * (1 - u);
   if (u >= 1) { a.elev = a.pitch = 0; a.roof = null; a.roofCD = K.cool; a.anc = null; a.blockT = 0; let dmg = 0;
-    if (F) { dmg = Math.min(Math.max(0, a.hp.legs), a.max.legs * K.fall * q.e0 / 10); a.st.falls = (a.st.falls || 0) + 1; if (dmg > 0) damagePart(S, a, 'legs', dmg, aw, 1); stagger(S, a, aw, '추락'); a.t.stag = Math.max(a.t.stag, K.stun); }
+    if (F) { dmg = Math.min(Math.max(0, a.hp.legs), a.max.legs * K.fall * Math.max(0, q.e0 - (K.high && C.jump4.on && C.jump4.safe && a.hp.legs > 0 ? K.safe : 0)) / 10); a.st.falls = (a.st.falls || 0) + 1; if (dmg > 0) damagePart(S, a, 'legs', dmg, aw, 1); stagger(S, a, aw, '추락'); a.t.stag = Math.max(a.t.stag, K.stun); }
     S.events.push({ t: S.time, type: 'roofLand', who: aw, fall: F, dmg: Math.round(dmg) }); solveCovers(S, a); }
   return true; }
 function roofWalk(S, a, b, dt, spd, DV) {   // 옥상 가장자리에서 상대를 보며 좌우 게걸음. 난간 밖으로는 안 나감
-  const c = a.roof.c, r = (a.rad || C.botR) * .85, x0 = c.x - c.w / 2 + r, x1 = c.x + c.w / 2 - r, y0 = c.y - c.d / 2 + r, y1 = c.y + c.d / 2 - r, cl = (v, l, h) => Math.max(l, Math.min(h, v)), ax = Math.abs(Math.cos(angTo(a, b))) * c.d > Math.abs(Math.sin(angTo(a, b))) * c.w ? 'y' : 'x';   // 상대 쪽 가장자리를 따라 왔다 갔다. 상대를 향한 축은 가장자리에 붙음
+  const c = roofTop(a.roof.c) || a.roof.c, r = (a.rad || C.botR) * .85, x0 = c.x - c.w / 2 + r, x1 = c.x + c.w / 2 - r, y0 = c.y - c.d / 2 + r, y1 = c.y + c.d / 2 - r, cl = (v, l, h) => Math.max(l, Math.min(h, v)), ax = Math.abs(Math.cos(angTo(a, b))) * c.d > Math.abs(Math.sin(angTo(a, b))) * c.w ? 'y' : 'x';   // 상대 쪽 가장자리를 따라 왔다 갔다. 상대를 향한 축은 가장자리에 붙음
   if (DV) { const v = spd * C.roof.walk; a.vx = DV.x * v; a.vy = DV.y * v; a.x = cl(a.x + a.vx * dt, x0, x1); a.y = cl(a.y + a.vy * dt, y0, y1); a.moving = Math.hypot(a.vx, a.vy) > .3; a.blockT = 0; a.boost = null; return; }
   const [l, h] = ax === 'x' ? [x0, x1] : [y0, y1]; if (a[ax] <= l + .2) a.roof.s = 1; else if (a[ax] >= h - .2) a.roof.s = -1; else if (!a.roof.s || S.R() < dt * .25) a.roof.s = S.R() < .5 ? 1 : -1;   // 가끔 방향을 바꿔 읽히지 않게
   const gx = ax === 'x' ? (a.roof.s > 0 ? x1 : x0) : cl(b.x, x0, x1), gy = ax === 'y' ? (a.roof.s > 0 ? y1 : y0) : cl(b.y, y0, y1), d = Math.hypot(gx - a.x, gy - a.y), v = Math.min(spd * C.roof.walk, d / dt), k = d > .05 ? v / d : 0;
   a.vx = (gx - a.x) * k; a.vy = (gy - a.y) * k; a.x = cl(a.x + a.vx * dt, x0, x1); a.y = cl(a.y + a.vy * dt, y0, y1); a.moving = v > .3; a.blockT = 0; a.boost = null; }
+function towerHit(a, b, c, L) {   // a→b가 턱 뒤 고층부를 지나는가
+  const x0 = c.x - c.w / 2 + (L.nx < 0 ? L.d : 0), x1 = c.x + c.w / 2 - (L.nx > 0 ? L.d : 0), y0 = c.y - c.d / 2, y1 = c.y + c.d / 2 - (L.ny > 0 ? L.d : 0), st = slab(a.x, b.x - a.x, x0, x1, 0, 1); return st !== null && slab(a.y, b.y - a.y, y0, y1, st[0], st[1]) !== null; }
 function overRoof(a, b, c, t) {   // 옥상에서 쏘거나 옥상을 쏠 때: 자기 건물과, 쏜 선보다 낮은 건물은 막지 않음
-  if (!(a.elev > 0) && !(b.elev > 0)) return false; const up = x => x.roof && x.roof.c === c && x.elev > c.tall - 3; if (up(a) || up(b)) return true;   // 벽 중간에 매달린 동안엔 그 건물이 반대쪽 사선을 막음
+  if (!(a.elev > 0) && !(b.elev > 0)) return false; const up = x => x.roof && x.roof.c === c && x.elev > (x.roof.H || c.tall) - 3, on = up(a) ? a : up(b) ? b : null; if (on) return !on.roof.n || !towerHit(a, b, c, on.roof.n);   // 저층부 턱에 섰으면 뒤로 솟은 고층부는 사선을 막음
+    // 벽 중간에 매달린 동안엔 그 건물이 반대쪽 사선을 막음
   return (c.tall || 3) < eyeH(a) * (1 - t) + eyeH(b) * t; }
 function bustShot(S, a, b, aw, bw, w, c, part, at) {   // 숨은 상대를 가린 엄폐물을 쏨: 엄폐물 피해는 보통 사격이 엄폐물에 막힐 때와 같음, 폭발도 그 자리에서
   const p = at || a.last, vx = p.x - a.x, vy = p.y - a.y, L2 = vx * vx + vy * vy || 1, tt = Math.max(0, Math.min(1, ((c.x - a.x) * vx + (c.y - a.y) * vy) / L2)), x = a.x + vx * tt, y = a.y + vy * tt;
@@ -1216,7 +1232,7 @@ function addMap(key, layout, rule) {
 function addField(key, col, spawn, rule) {
   const W = col.field.w, H = col.field.h;
   const covers = (col.covers || []).filter(c => c.hp && c.size).map(c => { const a = c.rotY || 0, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
-    return { id: c.id, type: c.type, x: c.pos[0] + W / 2, y: c.pos[1] + H / 2, w: c.size[0] * cs + c.size[2] * sn, d: c.size[0] * sn + c.size[2] * cs, hp: c.hp, block: c.block != null ? c.block : 1, tall: c.size[1] }; });
+    return { id: c.id, type: c.type, x: c.pos[0] + W / 2, y: c.pos[1] + H / 2, w: c.size[0] * cs + c.size[2] * sn, d: c.size[0] * sn + c.size[2] * cs, hp: c.hp, block: c.block != null ? c.block : 1, tall: c.size[1], ...(c.led ? { led: c.led } : {}) }; });
   const at = p => [p[0] + W / 2, p[1] + H / 2];
   const noStart = (col.noStart || []).map(([x0, z0, x1, z1]) => [x0 + W / 2, z0 + H / 2, x1 + W / 2, z1 + H / 2]);   // 시작 자리로 뽑지 않을 네모(물길 안·다리 밑)
   MAPS[key] = { rule: rule || 'city', covers, noStart, arena: W, depth: H, spawn: spawn ? { A: at(spawn.A), B: at(spawn.B) } : null };
