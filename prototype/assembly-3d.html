@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','story-cut.js','win-why.js','feel3.js','move-fx.js','shield-wall.js','shield-fx.js','anchor-fx.js','aps-fx.js','sense-fx.js','melee-fx.js','boom-fx.js','collapse-fx.js','barrage-fx.js','quad-jump.js','two-hand.js','stealth-fx.js','chem-state.js','rush-fx.js','boss-read.js','boss-fx.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','story-cut.js','win-why.js','feel3.js','move-fx.js','shield-wall.js','shield-pose.js','shield-fx.js','anchor-fx.js','aps-fx.js','sense-fx.js','melee-fx.js','boom-fx.js','collapse-fx.js','barrage-fx.js','quad-jump.js','two-hand.js','stealth-fx.js','chem-state.js','rush-fx.js','boss-read.js','boss-fx.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload',/slice=[23]/.test(location.search)?(innerWidth<=innerHeight?'scenes/v2/title-m.jpg':/slice=3/.test(location.search)?'scenes/v3/title.jpg':'scenes/v2/title.jpg'):'scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -354,6 +354,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="boss-fx.js"></script><!-- 큰 보스의 예고·어둠·쓰러지는 장면(화면) -->
 <script type="module" src="move-fx.js"></script><!-- 하체별 움직임: 부스터 대시·도약 불꽃, 다리 끌기, 궤도 차체 출렁임 -->
 <script type="module" src="shield-wall.js"></script>
+<script type="module" src="shield-pose.js"></script>
 <script type="module" src="shield-fx.js"></script><!-- 방패로 막는 불꽃·튕기는 탄, 방패 벽 자세와 내구 표시 -->
 <script type="module" src="anchor-fx.js"></script><!-- 캐터필러 앵커 록·사격 통제·강철 폭우 화면 -->
 <script type="module" src="aps-fx.js"></script><!-- 능동 방어 모듈 요격 화면 -->
@@ -2132,14 +2133,14 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    else if(e.res==='miss'){to=partPoint(tg,0).add(new T.Vector3(0,(Math.random()-.3)*1.6,(Math.random()-.5)*1.4))}
    else if(e.res==='decoy'&&window.STEALTH3)to=STEALTH3.aim(e);   // 스텔스 잔상에 속은 탄: 잔상 자리로
    else if(e.res==='dodge'){to=partPoint(tg,0).add(new T.Vector3(0,.4,Math.random()<.5?-.9:.9))}
-   else{to=partPoint(tg,hitQ3(e));if(e.res==='block'&&tg.arms)for(const A of tg.arms)if(A)A.blockT=.55}   // 막는 순간 방패 든 팔을 앞으로 밀어 냄
+   else{to=partPoint(tg,hitQ3(e));}
    sh.recoil=e.kind==='대구경'?.35:e.kind==='근접'?0:.06;sh.spin=.25;muzzleFx(sh,e,mz);{const pn=pan3(e.who),q=window.FEEL3&&FEEL3.quietShot(sh,e);if(!q){const ml=melee3(e);SND.play(ml?'swing.'+ml:wk==='어둑시니 궤도포'?'shot.궤도포':'shot.'+e.kind,{pan:pn})};if(e.kind==='소구경'&&!q&&(sh.nCas=(sh.nCas||0)+1)%3===0)SND.play('casing.소구경',{pan:pn,delay:.25});if(e.kind==='대구경')SND.play('casing.대구경',{pan:pn,delay:.4})}
    let far3=null;const mi=e.res==='miss'||e.res==='dodge';if(mi&&e.blast){const[bx3,bz3]=w3(e.blast.x,e.blast.y);to=far3=new T.Vector3(bx3,.15+(e.blast.z||0)*SC3,bz3)}   // 폭발탄은 빗나가면 계산이 정한 자리 바닥에서 터짐(탄과 폭발이 같은 곳)
    else if(mi&&window.CITY3&&(far3=CITY3.miss(e,from,to)))to=far3;   // 빗나간 탄이 뒤쪽 건물에 맞음
    if((e.storm||e.free)&&e.res==='miss'&&!far3&&e.x!=null){const[sx,sz]=w3(e.x,e.y);to=far3=new T.Vector3(sx,.15,sz)}   // 화망의 빗나간 발은 계산이 정한 바닥 자리에
    const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.res==='decoy')far3=to;if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover'&&!far3)f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일'){f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));window.VOLLEY3&&VOLLEY3.launch(f)}
-   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);gn.sv=-(gn.sv||-1);gn.hitP=null;gn.hb=e.halberd||(gn.hb==='thrust'?'chop':'thrust');gn.landed=e.res!=='miss'&&e.res!=='decoy'&&e.res!=='dodge';/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts;f.ram=gn.mace.ram;f.gn=gn}}B3.FX.push(f);if(e.storm)window.ANC3&&ANC3.shot(e,sh,gn,mz)}
+   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);gn.sv=-(gn.sv||-1);gn.hitP=null;gn.hb=e.halberd||(gn.hb==='thrust'?'chop':'thrust');gn.landed=e.res!=='miss'&&e.res!=='decoy'&&e.res!=='dodge';/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts;f.ram=gn.mace.ram;f.gn=gn}}if(e.res==='block'&&!(window.SHFX&&SHFX.raise(f))&&tg.arms)for(const A of tg.arms)if(A)A.blockT=.55;/* 막을 탄이면 닿기 전에 방패를 몸 앞으로. 꺼 두면 예전처럼 팔만 내밂 */B3.FX.push(f);if(e.storm)window.ANC3&&ANC3.shot(e,sh,gn,mz)}
  else if(e.type==='shove'){const R=B3.R[e.who];if(e.len>.5)R.slideT=SIM.C.shove.t+SIM.C.shove.wait}
  else if(e.type==='aps'){window.APS3&&APS3.event(e)}
  else if(e.type==='support')support3(e);
@@ -2802,7 +2803,14 @@ function hudS3(b){const M=b.M,rd=document.getElementById('b3rnd');
  for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);const bar=(k,hp,mx)=>{const r=mx?Math.max(0,hp)/mx:0;return `<div class="sb"><span>${k}</span><i><b style="width:${(r*100).toFixed(0)}%;background:${r>.6?'#5fd39a':r>.3?'#f2b134':'#ff5a4a'}"></b></i></div>`};
   const st=[B.hp.head<=0?'관제 모듈 파괴':B.t.head>0?'관제 모듈 고장':'',B.reloadT>0?'재장전':'',B.hp.legs<=0?'하체 파괴':'',B.guns.every(g=>B.hp[g.part]<=0)?'무기 파괴':''].filter(Boolean).join(' · ');
   const wp=B.guns.reduce((s,g)=>s+Math.max(0,B.hp[g.part]),0),wm=B.guns.reduce((s,g)=>s+B.max[g.part],0);
+  if(window.S3){hudMini3(b,w,B,el,bar,wp,wm);continue}
   el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b><small>${window.S3?gunShort3(B.guns):B.guns.map(g=>g.w.name).join(' + ')}${B.chip?' · '+({무기:'무기 우선',하체:'하체 우선',카이팅:'거리 유지',돌격:'근접 돌격'}[B.chip]||''):''}</small></h3>${st?`<p class="st">${st}</p>`:''}`+bar('바디',B.hp.body,B.max.body)+bar('하체',B.hp.legs,B.max.legs)+bar('무기',wp,wm)+bar('관제',B.hp.head,B.max.head)}}
+// 3탄·시험장 정보판(윤호 2026-12-25 "너무 방해된다 크기 줄여줘"): 이름과 얇은 막대 네 줄만. 부서지거나 고장 난 부위는 줄 이름 색으로 알림. 기체나 마우스가 판 뒤로 오면 비치게(.see)
+const _hq=new T.Vector3();function hudMini3(b,w,B,el,bar,wp,wm){const ko=(k,off,bad)=>`<em class="${off?'x':bad?'m':''}">${k}</em>`,off=B.guns.every(g=>B.hp[g.part]<=0);
+ el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b>${B.reloadT>0&&!off?'<small>재장전</small>':''}</h3>`+bar(ko('바디',B.hp.body<=0),B.hp.body,B.max.body)+bar(ko('하체',B.hp.legs<=0),B.hp.legs,B.max.legs)+bar(ko('무기',off),wp,wm)+bar(ko('관제',B.hp.head<=0,B.t.head>0),B.hp.head,B.max.head);
+ const r=el.getBoundingClientRect(),o=b.ren.domElement.getBoundingClientRect(),hit=(x,y,mx,my)=>x>r.left-mx&&x<r.right+mx&&y>r.top-my&&y<r.bottom+my;
+ el.classList.toggle('see',!b.cine&&(hit(HUDM.x,HUDM.y,40,40)||['A','B'].some(k=>{if(!b.R[k])return false;_hq.copy(partPoint(b.R[k],0)).project(b.cam);return _hq.z<1&&hit(o.left+(_hq.x+1)/2*o.width,o.top+(1-_hq.y)/2*o.height,70,60)})))}
+const HUDM={x:-999,y:-999};addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){HUDM.x=e.clientX;HUDM.y=e.clientY}},{passive:true});
 window.__bake=bakeSet3;
 window.__b3={open:open3D,close:close3D,get B(){return B3},get Q(){return QUAL3},setBark(m){BK_MODE=m}};
 /* ════════ 조립 손맛 + 공장 조립 연출 ════════

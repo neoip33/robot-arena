@@ -2,6 +2,7 @@
      await STORY.play('open' | 'bridge2' | 'bridge3' | 'end')   끝나거나 건너뛰면 풀림. 장면이 꺼져 있으면 바로 풀림
      STORY.once(이름)  저장된 적이 없을 때만 재생      STORY.warm(이름)  영상을 미리 받아 둠      STORY.busy(역할)  장면 중이면 음악 바꾸기를 끝날 때까지 미룸
    영상을 못 틀거나 멈추면(옛 브라우저, 끊긴 연결) 컷마다 있는 정지 그림으로 같은 시각에 이어 감. 움직임 줄이기 설정이면 처음부터 정지 그림.
+   STORY.hold = 초   그 시각에서 멈춰 세움(자동 검사용: 저절로 끝나지 않으므로 건너뛰기로 끝난 것이 확실함)
    끄기 &story=0 · 본 장면도 다시 &story=1 · 자동 플레이(&coach=0)에서는 기본으로 꺼짐 */
 const Q = new URLSearchParams(location.search), DIR = new URL('./scenes/v3/story/', import.meta.url).href, KEY = 'robotArena.story';
 /** cuts = [정지 그림, 길이(초)], text = [시작, 끝, 자리, 글]. 자리: say 자막 · ai 보수의 기계 글자(가운데) · big 큰 제목. fx = [시각, 소리, 세기] */
@@ -54,7 +55,8 @@ const STORY = window.STORY = { enabled: ON, on: null,
       const key = e => { e.stopImmediatePropagation(); if (e.repeat || performance.now() - from < 500) return; if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); end(true); } };
       const step = () => {
         const now = performance.now(), dt = Math.min(.25, (now - last) / 1000); last = now; if (document.hidden) { if (v && !still) v.pause(); return; }
-        if (still) t += dt; else { if (v.paused && !v.ended) v.play().catch(toStill); if (v.currentTime !== vt) { vt = v.currentTime; stuck = 0; t = Math.max(t, vt); } else if (v.ended) t += dt; else if ((stuck += dt) > (t ? 2 : 3)) toStill(); }
+        if (t >= STORY.hold) { if (v && !still) v.pause(); } else if (still) t += dt; else { if (v.paused && !v.ended) v.play().catch(toStill); if (v.currentTime !== vt) { vt = v.currentTime; stuck = 0; t = Math.max(t, vt); } else if (v.ended) t += dt; else if ((stuck += dt) > (t ? 2 : 3)) toStill(); }
+        if (t > STORY.hold) t = STORY.hold;
         let a = 0, ci = 0; while (ci < S.cuts.length - 1 && t >= a + S.cuts[ci][1]) a += S.cuts[ci++][1];
         if (still) W.pics.forEach(p => p.classList.toggle('on', !!S.cuts[ci][0] && p.src.endsWith(`/${S.cuts[ci][0]}.jpg`)));
         let sh = false; S.text.forEach((x, i) => { const o = t >= x[0] && t < x[1]; T[i].classList.toggle('on', o); sh = sh || (o && x[2] === 'say'); }); shade.classList.toggle('on', sh);
