@@ -353,7 +353,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 체험판 버튼 소리: 따로 소리가 없는 버튼만(장착·보급 카드·제목 출격·전투 명령은 자기 소리가 있음)
   if (SLICE) document.addEventListener('click', e => { const b = e.isTrusted !== false && e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'gStart' || b.id === 'gFire' || b.matches('.eq,.sw,[data-b],[data-o3],[data-tac],#b3ult') || b.closest('#b3pit')) return;
     if (window.SND) SND.init(); SND3(b.id === 'gGo' || b.dataset.a === 'sortie' || b.dataset.a === 'retry' ? 'ui.confirm' : b.dataset.a === 'garage' || b.id === 'b3close' ? 'ui.back' : 'ui.click'); }, true);
-  cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(fitD * .5, Math.min(fitD * 1.7, dist * 1.08 ** Math.sign(e.deltaY))); }, { passive: false });
   function showRobot() {
     if (DIAL) DIAL.strip();
     if (typeof ASMG !== "undefined" && ASMG) { ASMG = null; $("gSkip").style.display = "none"; $("gAsm").disabled = false; }
@@ -516,19 +516,27 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   }
   /* 한 번에 쏘는 무기 수(사격 통제). 관제 모듈 등급이 정하고 전투(battle-sim.js step의 slots)와 같은 값. 방패는 쏘지 않으므로 세지 않음 */
   function fireSay(r) { const n = SIM.C.headGrade[buildOf(r).headGrade].guns, k = gunsOf(r).length; return `한 번에 쏘는 무기 <b>${n}개</b>${k > n ? `. 무기 ${k}개를 달아서, 나머지는 앞 무기가 재장전할 때 쏩니다` : ''}`; }
+  /* 3탄: 전투 성향은 어느 부품 칸을 열어도 보이게 기체 옆 단추 줄 아래에(2026-12-25 윤호 "이 전투성향은 눈에 보이는곳에 두면 좋겠다"). 고른 성향은 위쪽 기체 칸에도 적힘(garage-slice.js tabs) */
+  const chipOf = r => r.chip || CHIP_DEF[BY[r.head].type] || '카이팅', chipKo = r => CHIPS.find(c => c[0] === chipOf(r))[1];
+  const CHIP_SAY = { 무기: '상대의 무기부터 부숩니다', 하체: '상대의 하체부터 부숩니다', 카이팅: '거리를 벌리며 싸웁니다', 돌격: '빠르게 다가가 붙어서 싸웁니다' };
+  function renderChip() {
+    let d = $('gChip'); if (!d) { d = document.createElement('div'); d.id = 'gChip'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', '전투 성향'); $('gcv').parentNode.append(d); }
+    const r = S.team[S.cur], cur = chipOf(r); d.innerHTML = '<b>전투 성향</b>';
+    for (const [k, n] of CHIPS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.title = CHIP_SAY[k]; b.dataset.chip = k; b.className = cur === k ? 'on' : ''; b.setAttribute('aria-pressed', cur === k); b.onclick = () => { r.chip = k; save(); renderChip(); renderTabs(); }; d.appendChild(b); }
+  }
   function renderEquip() {
     const r = S.team[S.cur], el = $('gEq'); el.innerHTML = '';
     if (ptab === 'head') {   // 머리 탭: 전술 성향 칩 1개 + 머리 등급이 정하는 명령 횟수·예고 시간
       const H = BY[r.head], g = H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1, cur = r.chip || CHIP_DEF[H.type] || '카이팅', V = SIM.C.v03;
-      const d = document.createElement('span'); d.className = 'cur'; d.id = 'gChip'; d.innerHTML = '<b>전투 성향</b>';
+      if (!window.S3) { const d = document.createElement('span'); d.className = 'cur'; d.id = 'gChip'; d.innerHTML = '<b>전투 성향</b>';
       for (const [k, n] of CHIPS) { const b = document.createElement('button'); b.textContent = n; b.dataset.chip = k; b.className = cur === k ? 'on' : ''; b.onclick = () => { r.chip = k; save(); renderEquip(); }; d.appendChild(b); }
-      el.appendChild(d);
+      el.appendChild(d); }
       const h = document.createElement('span'); h.className = 'g-hint'; { const q = SIM.C.headGrade[g]; h.textContent = AIM ? `관제 모듈 ${H.star}성: 명중 ${q.acc < 0 ? '' : '+'}${Math.round(q.acc * 100)}% · 회피 ${Math.round(q.dodge * 100)}% · 한 번에 쏘는 무기 ${q.guns}개` : `관제 모듈 ${H.star}성 → 판단 ${g}성: 명령 ${V.uses[g]}회 · 상대 패턴 예고 ${V.lead[g]}초 전 · 알아챔 ${Math.round(V.detect[g] * 100)}%`; } el.appendChild(h);
       return; }
     if (ptab === 'body' && N3 && N3.all) N3.bodyRow(el, r, BY[r.body], () => { save(); renderAll(); });   // 장갑 두께·등 부스터
     if (SLICE && ptab !== 'weapon') return;
     r.weps.forEach((w, i) => {
-      const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${N3 && N3.two(p) ? '두 팔' : SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
+      const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${N3 && N3.two(p) ? '두 팔' : SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${PARTN.of(p.name)}<small>${PARTN.on ? PARTN.kind(p.name) + ' ' : ''}${p.star}성</small>`;
       for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.dataset.tip = `base|${p.name}|${a}`; b.setAttribute('aria-label', baseName(a, p.family)); b.setAttribute('aria-pressed', (w.ammo || '철갑탄') === a); b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a, p.family); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
@@ -548,7 +556,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       // 카드를 누르면 바로 장착: 무기는 비어 있는 다음 추천 자리(오른팔→왼팔→등 오른쪽→등 왼쪽)에. 붙은 뒤 끌어서 위치 미세 조정
       b.onclick = async () => {
         if (ptab === 'weapon' && r.weps.length >= wepMax(r)) return;
-        if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
+        if (!P3.src[p.name]) { $('gMsg').textContent = PARTN.of(p.name) + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
         if (ptab === 'weapon') { fixSlots(r); r.weps.push({ name: p.name, ammo: '철갑탄', slot: [0, 1, 2, 3, 4, 5].find(k => !r.weps.some(w => w.slot === k)) }); BOUNCE = { kind: 'w', i: r.weps.length - 1 }; }
         else { r[ptab] = p.name; BOUNCE = { kind: ptab }; }
         save(); renderAll();
@@ -559,7 +567,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   function renderStats() {
     const r = S.team[S.cur], b = buildOf(r), ld = SIM.loadOf(b), L = BY[r.legs], B = BY[r.body], H = BY[r.head];
     const tot = S.team.reduce((s, x) => s + starsOf(x), 0);
-    $('gName').textContent = `${NM(S.cur)} · ${L.name} · ${B.name} · ${H.name}`;
+    $('gName').textContent = `${NM(S.cur)} · ${[L, B, H].map(p => PARTN.of(p.name)).join(' · ')}`;
     const cell = (v, k, bad) => `<div class="${bad ? 'bad' : ''}"><b>${v}</b><small>${k}</small></div>`;
     $('gStats').innerHTML = cell(`${starsOf(r)}성`, `팀 합계 ${tot} / ${CAP}`, tot > CAP) + cell(`${ld.tot} / ${ld.load}`, ld.over > 0 ? `과적: 속도 -${Math.round(ld.spdCut * 100)}%` : '무게 / 적재량', ld.over > 0)
       + cell(B.stats.정면_유효_mm + 'mm', '바디 정면 장갑') + cell(`${B.stats.내구도}·${L.stats.내구도}·${H.stats.내구도}`, '내구도 바디·하체·관제') + cell(fmt(L.stats.속도), `속도 · ${L.type}`);
@@ -572,14 +580,14 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gMap').innerHTML = ''; for (const k in RA.MAPS3) { const M = RA.MAPS3[k], b = document.createElement('button'); b.textContent = M.name; b.title = M.sub; b.className = S.map === k ? 'on' : ''; b.onclick = () => { S.map = k; save(); renderBottom(); }; $('gMap').appendChild(b); }
   }
   let shown = null;
-  function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom();
+  function renderAll() { renderTabs(); if (window.S3) renderChip(); renderEquip(); renderList(); renderStats(); renderBottom();
     const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && P3.by[n] && P3.by[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
     const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } else if (BOUNCE) { if (robot) startBounce(BOUNCE); BOUNCE = null; }   // 같은 부품으로 바꿔도 꽂히는 느낌은 나게
     if (ARM) renderArmor();
     if (!picsOk && booted) setTimeout(() => { if (picsOk || GOING || (FLOW && FLOW.at) || $('b3d').classList.contains('open') || document.body.classList.contains('titleOn')) return; bootSkip = false; bootFast = false; pics().catch(() => {}); }); }   // 결과 화면에서 바로 조립으로 온 때: 카드를 보이는 동안 채움
   // 체험판 판 결과: 이기면 다음 판으로 바로, 지면 진 이유 카드 → 누르면 그 부품 칸이 깜빡이는 격납고
   const SLOT_OF = { legs: 'legs', body: 'body', head: 'head', weapon: 'weapon', ammo: 'weapon', shield: 'weapon', order: 'head' };
-  function flashSlot(k) { ptab = SLOT_OF[k] || 'weapon'; renderAll(); const i = PART_T.findIndex(([q]) => q === ptab), btn = $('gPT').children[i]; if (btn) { btn.classList.remove('g-flash'); void btn.offsetWidth; btn.classList.add('g-flash'); } }
+  function flashSlot(k) { if (k === 'order' && window.S3) { renderAll(); const c = $('gChip'); c.classList.remove('cue'); void c.offsetWidth; c.classList.add('cue'); setTimeout(() => c.classList.remove('cue'), 3200); return; } ptab = SLOT_OF[k] || 'weapon'; renderAll(); const i = PART_T.findIndex(([q]) => q === ptab), btn = $('gPT').children[i]; if (btn) { btn.classList.remove('g-flash'); void btn.offsetWidth; btn.classList.add('g-flash'); } }
   // 판 승리 보상(다음 판 한 번만): 이미 있는 탄종·성향 칩·머리 판단 단계를 그대로 씀(새 규칙 없음)
   const BONUS = {
     탄약: { t: '강화탄 보급', d: '다음 스테이지를 더 센 탄으로 시작합니다. 대구경 포는 안에서 터지는 지연작약탄, 기관포는 잘 뚫는 초경심탄을 씁니다.', ap: b => { for (const w of b.weapons) { const k = (SIM.C.weapons[w.key] || {}).kind; if (k === '대구경') w.ammo = '지연작약탄'; else if (k === '소구경') w.ammo = '초경심탄'; } b.ammo = b.weapons[0].ammo; } },
@@ -728,7 +736,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
     d.innerHTML = `<span>${o.map(([n, l]) => `${n} 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
   // 전리품 노획(2탄). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
-  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), thumb: n => thumbOf(n), cant: noSwing, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace('다총열 ', '').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
+  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), thumb: n => thumbOf(n), cant: noSwing, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => window.S3 ? PARTN.of(n) : n.replace('다총열 ', '').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
     make: (r, spec, team) => { RA.P3.env = env; RA.P3.toon = false; try { return RA.makeRobot3D({ ...spec, team }); } finally { RA.P3.env = null; RA.P3.toon = true; } },
     build: r => buildOf(r), rebuild: (r, i) => { const b = tune(buildOf(r), r); if (BONUS[RUNB]) BONUS[RUNB].ap(b, i); return { spec: specOf(r), build: b }; },
     taken: (i, r) => { if (!S.base) S.base = JSON.parse(JSON.stringify(S.team)); S.team[i] = JSON.parse(JSON.stringify(r)); save(); },
@@ -750,7 +758,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;
-  const toBlueprint = (r, nick) => ({ format: 'robot-arena.blueprint', version: 1, ...(nick ? { nick } : {}), name: `${BY[r.legs].name}·${BY[r.body].name}·${BY[r.head].name}`,
+  const toBlueprint = (r, nick) => ({ format: 'robot-arena.blueprint', version: 1, ...(nick ? { nick } : {}), name: [r.legs, r.body, r.head].map(PARTN.of).join('·'),
     parts: { legs: BY[r.legs].id, body: BY[r.body].id, head: BY[r.head].id },
     ...(r.armor ? { armor: r.armor } : {}), ...(r.plate ? { plate: r.plate } : {}), ...(r.booster ? { booster: 1 } : {}),
     weapons: r.weps.map(w => ({ id: BY[w.name].id, ammo: w.ammo || '철갑탄', at: w.at || null, ...(w.slot != null ? { slot: w.slot } : {}) })) });
@@ -776,7 +784,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   $('gLoad').onclick = () => $('gFile').click();
   $('gFile').onchange = async () => { const f = $('gFile').files[0]; $('gFile').value = ''; if (!f) return; try { window.__blueprint.set(JSON.parse(await f.text())); $('gMsg').textContent = '설계도를 불러왔습니다'; } catch (e) { $('gMsg').textContent = '불러오기 실패: ' + (e instanceof SyntaxError ? '설계도 파일이 아닙니다' : e.message); } };
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('b3d').classList.contains('open')) document.getElementById('b3close').click(); });
-  if (SLICE) SG = sliceGarage({ wepMax, foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, shMax, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, save, renderAll, named: () => { const g = $('gName'); g.textContent = [NM(S.cur), ...g.textContent.split(' · ').slice(-3)].join(' · '); }, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
+  if (SLICE) SG = sliceGarage({ wepMax, foe: () => { const E = ENEMIES[S.enemy], r = E.team[0]; return { name: E.name, head: (lookOf(r) || r).head }; }, CAP, kit: () => kitOf(S.enemy, S.cleared), isSh, shMax, noSwing, fixType, gunsOf, shLast, qOf, T, SIM, S, BY, P3, cv, cam, sc, buildOf, starsOf, chipKo, save, renderAll, named: () => { const g = $('gName'); g.textContent = [NM(S.cur), ...g.textContent.split(' · ').slice(-3)].join(' · '); }, thumbOf, bounce: b => { BOUNCE = b; }, snd: SND3, feel: FEEL, armor: () => ARM });
   // 제목부터 띄우고, 가려져 안 보이는 부품 카드 그림(가장 느린 일)은 그 뒤에 그림
   if (SLICE && !/[?&]notitle/.test(location.search)) { title(); ld.remove(); await new Promise(r => setTimeout(r, 60)); }
   if (PREP3 && document.body.classList.contains('titleOn')) {   // 3탄 제목: 파일만 받아 두고, 화면에 그리는 일은 시작을 누른 뒤에

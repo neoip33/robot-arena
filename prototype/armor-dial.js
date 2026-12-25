@@ -72,7 +72,7 @@ export function armorDial(D) {
     const F = D.foe(), key = JSON.stringify(F.team.map(r => [r.body, r.weps])); if (key === foeKey) return; foeKey = key; const M = new Map();
     for (const r of F.team) { const G = SIM.makeBot(D.build(r), 1, -1).guns; for (const g of G) if (g.w.pen && g.w.kind !== '화학' && !M.has(g.w.name)) M.set(g.w.name, { w: g.w, am: C.ammo[g.w.ammoKey] || C.ammo.철갑탄 }); }
     guns = [...M].map(([n, g]) => ({ n, ...g, d: g.w.kind === '근접' ? 0 : Math.min(40, g.w.range) })); guns.forEach(g => { const u = Math.min(1, g.d / g.w.range), near = g.am.near || [1, 1]; g.pen = (g.w.pen[0] + (g.w.pen[1] - g.w.pen[0]) * u) * (g.d ? g.am.pen * (near[0] + (near[1] - near[0]) * u) : 1); });
-    guns.sort((a, b) => b.pen - a.pen); sel.innerHTML = guns.map((g, i) => `<option value="${i}">${g.n} (관통 ${Math.round(g.pen)}mm)</option>`).join(''); $('.foe').hidden = !guns.length;
+    guns.sort((a, b) => b.pen - a.pen); sel.innerHTML = guns.map((g, i) => `<option value="${i}">${PARTN.on && PARTN.kind(g.n) ? `${PARTN.of(g.n)} ${PARTN.kind(g.n)}` : g.n} (관통 ${Math.round(g.pen)}mm)</option>`).join(''); $('.foe').hidden = !guns.length;
   }
   /** 두께 a(mm)인 면이 뚫릴 확률. battle-sim.js의 정밀 각도 식을 그대로 평균 냄 */
   function chance(g, a) {
