@@ -422,12 +422,12 @@ async function trial3(page, errs, tag) {
   const t = await page.evaluate(() => ({ ver: document.querySelector('#gTitle .ver').textContent, early: !!window.__garageReady || !!RA.B3, vid: !!document.getElementById('gTitleV') }));
   if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
   // 시작을 누르면 전투 준비를 기다리지 않고 로비부터 열림(2026-12-25 윤호 "로딩이 너무 길어"). 전투 준비가 로비 앞에 다시 끼어들면 걸림
-  await page.evaluate(() => document.getElementById('gStart').click());
+  await page.evaluate(() => { STORY.hold = 3; document.getElementById('gStart').click(); });   // 오프닝을 첫 글에서 세워 둠: 화면이 몇 초씩 굳는 기계에서 글을 놓치거나, 저절로 끝난 것을 건너뛴 것으로 잘못 보지 않게
   if (!await page.waitForFunction(() => { try { return __flow.at === 'lobby' && __flow.frame.contentWindow.__lobby.ready; } catch (e) { return false; } }, null, { timeout: 90000, polling: 50 }).then(() => true, () => false)) return E('시작을 눌러도 로비가 안 열림');
   // 첫 시작이면 오프닝이 로비를 덮음: 글이 나오고, ESC로 건너뛰면 사라지고, 다시 누르면 안 나옴(저장)
-  if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 15000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
-  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 20000 /* 그래픽카드 없는 기계는 로비가 뜨는 동안 몇 초씩 굳음. 장면은 27초라 저절로 끝난 것과는 구별됨 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
-  if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음');
+  if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 60000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
+  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 90000 /* 그래픽카드 없는 기계는 로비와 전투를 준비하는 동안 한 번에 10초 안팎씩 굳음. 장면을 세워 뒀으므로 사라졌다면 ESC가 먹힌 것 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
+  if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음'); await page.evaluate(() => { delete STORY.hold; });
   if (await page.evaluate(() => !!(RA.B3 || document.querySelector('#s3load.on')))) E('로비가 열리기 전에 전투 준비를 하거나 불러오기 화면이 남음');
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
