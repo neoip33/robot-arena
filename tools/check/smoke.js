@@ -70,6 +70,7 @@ const ONLY = [
   [/^prototype\/toon-compare\//, ['toon-compare']],
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
+  [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'flow=1']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
@@ -78,7 +79,7 @@ const ONLY = [
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-new\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -399,11 +400,11 @@ async function labCheck(page, errs) {
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
-  // 끝나기 1초 전부터는 배속을 낮추고, 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
+  // 끝나기 2초 전부터는 배속을 1보다 낮추고(느린 기계는 한 장에 열 걸음을 넘김), 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
   // 느린 기계에서도 걸음이 늘고 있으면 더 기다리고, 60초 동안 한 걸음도 안 늘면 멈춘 것으로 봄(그래도 모두 합쳐 5분까지만)
   let done = false, last = -1;
   for (const t0 = Date.now(); !done && Date.now() - t0 < 300000;) {
-    done = await page.waitForFunction(end => { if (LAB.stepN > end - 20) LAB.rate = 2; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
+    done = await page.waitForFunction(end => { if (LAB.stepN > end - 40) LAB.rate = .5; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
     const n = await page.evaluate(() => LAB.stepN); if (!done && n === last) break; last = n;
   }
   if (!done) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
@@ -452,6 +453,12 @@ async function flowCheck(page, errs, tag, started) {
   // 첫 스테이지가 새 을지로(건물 18채와 시내버스, place-eulji.js)로 열리는지. 예전에는 엄폐물이 30개를 넘는지로 봤는데 을지로는 28개
   if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.map && /^판1\//.test((RA.B3.map.variant || {}).id) && RA.B3.S.covers.filter(c => /^shop/.test(c.id)).length >= 12 && RA.B3.S.covers.some(c => c.id === 'cityBus'), null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
   if (started && !await page.evaluate(() => RA.B3.M.my.some(r => r.name === '＜b＞불곰'))) E('지은 기체 이름이 전투에 안 나옴');
+  // 새 기능 첫 안내(coach-new.js, 2026-12-25): 글이 비지 않고, 쪽지가 화면 안에 뜨고, 누르면 닫히는지. 전투를 멈추지 않으므로 여기서 직접 띄워 봄
+  if (started) { const n = await page.evaluate(() => { const b = RA.B3, C = RA.SIM.C, L = document.getElementById('coach3') || document.getElementById('b3d'), api = { L, seen: () => true, know() {}, card() {}, quiet: true }, bad = [];
+      for (const q of COACHN.LIST) for (const who of ['A', 'B']) { const t = typeof q.t === 'function' ? q.t(C, { who }, b.S) : q.t; if (!t || !t[0] || !t[1] || /undefined|NaN|null/.test(t.join())) bad.push(q.key); } for (const h of COACHN.help()) if (/undefined|NaN|null/.test(h.join())) bad.push('도움말 ' + h[0]);
+      if (bad.length) return '글이 이상함: ' + bad.join(); COACHN.tick(b, api); COACHN.push({ key: '_t', must: 1, c: '#fff', t: ['검사', '두 줄이 될 만큼 긴 글을 넣어 화면 밖으로 나가지 않는지 봅니다. 폰 가로에서도 같습니다'] }); COACHN.tick(b, api);
+      const e = document.querySelector('.cNote'); if (!e) return '쪽지가 안 뜸'; const r = e.getBoundingClientRect(); if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return '쪽지가 화면 밖: ' + [r.left, r.top, r.right, r.bottom].map(Math.round);
+      e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const shut = COACHN.now === null && e.classList.contains('out'); COACHN.clear(); return shut ? '' : '쪽지를 눌러도 안 닫힘'; }); if (n) E('새 기능 안내 ' + n); }
   // 직접 조종(pilot.js): 처음에는 자동, Tab이면 수동으로 계산에 입력이 들어가고 다시 Tab이면 자동
   if (started) { const drv = v => page.waitForFunction(v => { const b = RA.B3; if (b && b.cine) b.cine.skip = true; return !!(b && b.S && window.PILOT3 && !!(b.S.drive && b.S.drive.A) === v); }, v, { timeout: 60000 }).then(() => true, () => false);
     if (!await drv(false) || await page.evaluate(() => PILOT3.man)) E('직접 조종이 없거나 처음부터 수동임'); else { await page.keyboard.press('Tab'); if (!await drv(true)) E('Tab을 눌러도 수동으로 안 바뀜'); await page.keyboard.press('Tab'); if (!await drv(false)) E('다시 Tab을 눌러도 자동으로 안 돌아옴'); } }

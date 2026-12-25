@@ -1,0 +1,2 @@
+// node look.cjs 결과.jpg 폭 높이 az el 부품,부품... [mode]
+const J=''+__dirname+'/_l'+process.pid+'.json',fs=require('fs'),[,,o,w,h,az,el,ids,mode='real',dir='raw']=process.argv;fs.writeFileSync(J,JSON.stringify([{items:ids.split(',').map(i=>({file:i.startsWith('std:')?'models/std/'+i.slice(4)+'.glb':'/'+dir+'/'+i+'.glb'})),opt:{w:+w,h:+h,az:+az,el:+el,gap:.35,mode},out:o}]));process.argv[2]=J;require('./shot.cjs')

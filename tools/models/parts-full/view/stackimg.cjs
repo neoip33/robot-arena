@@ -1,0 +1,1 @@
+const s=require('sharp');const[,,o,...f]=process.argv;(async()=>{let t=0,w=0,c=[];for(const x of f){const m=await s(x).metadata();c.push({input:x,top:t,left:0});t+=m.height;w=Math.max(w,m.width)}await s({create:{width:w,height:t,channels:3,background:'#888'}}).composite(c).jpeg({quality:88}).toFile(o)})()
