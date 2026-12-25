@@ -36,6 +36,12 @@ const SPOTS = {
   c: [[0, 34, 0], [-10, 18, .8], [10, 22, .8], [9, 48, 1.57], [-9, -6, 1.57], [-37, 20, 0], [37, 20, 0], [8, -8, .3], [-8, 48, .3], [-30, -22, 0], [30, -22, 0], [-72, 20, 1.57], [72, 20, 1.57], [0, -34, 0]],
 };
 
+// 거리 엄폐물을 실제 치수로(2026-12-25 윤호 "로봇크기 비율. 전장에 어울리는지"). 기체 키가 약 8m라 옆에 선 물건의 크기가 곧 기체의 크기로 읽힘
+//   방호벽 높이 1.0m(예전 1.8), 경비 초소 2.9m(4.2), 승합차 길이 5.1·높이 1.95m(4.0·2.4). 막는 비율과 내구도는 그대로
+const REAL = { jersey: [8, 1.05, 2.2], stripe: [6, 1.05, 1], guard: [2.6, 2.9, 2.6], van: [5.1, 1.95, 2] };
+function realSize(L) { const i = L.findIndex(c => c.type === 'blocks'), out = L.map((c, k) => k === i ? { ...c, id: 'cityBus', type: 'bus', name: '멈춰 선 시내버스', size: [11, 3.2, 2.5], hp: 260, destructible: true } : REAL[c.type] ? { ...c, size: REAL[c.type] } : c);
+  if (i > 2) [out[2], out[i]] = [out[i], out[2]]; return out; }   // 버스는 교차로 가까이(앞자리)에
+
 // 전장 바깥 동서쪽: 왼쪽 멀리 고층 업무 건물(시안 왼쪽 끝), 나머지는 낮은 을지로 골목
 function sides() { const O = []; let n = 700; const add = (x, z, nx, nz, floors, style, e = {}) => O.push({ x, z: z - 65, nx, nz, floors, style, seed: n++, ruin: 0, lit: 0, tone: .95, ry: 0, ...e });
   add(-121, -46, 9, 6, 24, TILE); add(122, -50, 8, 6, 18, GREY); add(-116, 2, 5, 6, 4, BRICK); add(116, 4, 5, 6, 5, TILE); add(-114, 38, 4, 5, 2, BEIGE); add(115, 36, 4, 5, 3, DARK);
@@ -46,13 +52,24 @@ function sides() { const O = []; let n = 700; const add = (x, z, nx, nz, floors,
 export default {
   weather: { sky: { top: 0x7d848a, mid: 0x9a9fa1, horizon: 0xc2c5c4, ground: 0x5a5852, sunDir: [-.5, .62, -.6], sunColor: 0xd8dad8, sunSize: 300, sunGlow: .18, stars: 0, clouds: 1, cloudColor: 0x868b8e } },
   mood: { road: '#242526', mark: .8, light: { key: [1.28, 1.27, 1.22], fill: [.72, .8, .9], amb: [1.2, 1.25, 1.32] } },
-  skin: { key: 'eulji', styles, win: { x0: .15, x1: .85, y0: .26, y1: .78 }, look: [1.16, 1.14, 1.09], broken: .36, burnt: .87, cap: .5, green: [.62, .66, .62] },
+  skin: { key: 'eulji', styles, brick: [4.8, 12], doors: 1, win: { x0: .15, x1: .85, y0: .26, y1: .78 }, look: [1.16, 1.14, 1.09], broken: .36, burnt: .87, cap: .5, green: [.62, .66, .62] },
   off: { front: 1, back: 1, towers: 1, lamps: 1, rail: 1, cars: 1, brook: 1, props: 1, cross: 1, south: 1 },
-  plan: { av: 17, roads: [22, -22.4], walks: [33, 9.6, -11.4, -33.2], cross: [-8, 8], city, alley: [], tower: [['tile4', 22], ['d3R', -30]],
+  plan: { av: 17, lanes: [-10.2, -6.8, -3.4, 3.4, 6.8, 10.2], roads: [22, -22.4], walks: [33, 9.6, -11.4, -33.2], cross: [-8, 8], city, alley: [], tower: [['tile4', 22], ['d3R', -30]],
     lamps: [[15.3, 37], [15.3, 9], [15.3, -16], [15.3, -34], [34.5, 28.4], [66.5, 12.4], [66.5, -14]], spawn: { A: [-30, 20], B: [30, 20] } },
   sides: sides(),
   data: d => ({ ...d, channel: [], water: [], bridges: [], roads: [], marks: [], near: [] }),
-  covers: (VR, W) => { const S = SPOTS[VR.id.split('/')[1]] || SPOTS.a, L = VR.covers.slice(0, S.length).map((c, i) => ({ ...c, pos: [S[i][0], 0, S[i][1]], rotY: S[i][2] })); return openGaps(L, W.covers, 0, { spawn: Object.values(W.field.spawn) }); },
+  covers: (VR, W) => { const S = SPOTS[VR.id.split('/')[1]] || SPOTS.a, L = realSize(VR.covers.slice(0, S.length)).map((c, i) => ({ ...c, pos: [S[i][0], 0, S[i][1]], rotY: S[i][2] })); return openGaps(L, W.covers, 0, { spawn: Object.values(W.field.spawn) }); },
+
+  // 시내버스(길이 11m)와 승합차(5.1m): 실제 치수. 단계 0~1 서 있음, 2 주저앉음, 3 납작한 잔해
+  builders: ({ THREE, K, WC, Q }) => { const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap: K.grad }), glass = new THREE.MeshBasicMaterial({ color: 0x1b2833 }), dk = toon(0x15181e);
+    const flat = (g, st) => { g.scale.y = st === 3 ? .24 : st === 2 ? .72 : 1; g.rotation.z = st === 2 ? .035 : 0; }, soot = st => ({ k: st > 1 ? .45 : .9, soot: st ? .9 : .5, seed: 7 });
+    return {
+      bus(g, c, st) { const b = Q.bus(g, 0, 0, 0, { num: '143', on: false, color: st > 1 ? 0x2a2622 : 0x2c5a94 }); flat(b, st); WC.paint(b, soot(st)); if (st === 1) K.cracks(g, 2, 1.7, 1.29, 2.4, 1); if (st > 1) K.decal(g, 'scorch', 0, 0, 13, 6); },
+      van(g, c, st) { const [w] = c.size, b = new THREE.Group(), body = toon(st > 1 ? 0x2c2a28 : c.pos[0] < 0 ? 0x74777a : 0x46586a), B = (...a) => K.box(b, ...a); g.add(b); K.blob(g, 0, 0, w + 1, 3, .5);
+        B(w, .72, 1.84, 0, .3, 0, body); B(w * .86, .5, 1.72, -w * .06, 1.02, 0, glass); B(w * .82, .34, 1.74, -w * .08, 1.5, 0, body); B(w * .78, .08, 1.6, -w * .08, 1.84, 0, body); for (const x of [-2.2, -.85, .45]) B(.12, .52, 1.76, x, 1.01, 0, body); B(.9, .42, 1.5, w / 2 - .62, .98, 0, glass, { rz: -.55 }); B(w + .08, .16, 1.88, 0, .3, 0, dk);
+        for (const x of [-1.6, 1.6]) for (const z of [-.86, .86]) K.cyl(b, .33, .33, .22, x, .3, z, dk, 12, { rx: Math.PI / 2 }); for (const z of [-.68, .68]) { B(.05, .16, .34, w / 2 + .01, .74, z, toon(0xb8b4a4)); B(.05, .34, .14, -w / 2 - .01, .78, z, toon(0x6a2420)); }
+        flat(b, st); WC.paint(b, soot(st)); if (st > 1) K.decal(g, 'scorch', 0, 0, 7, 4.4); },
+    }; },
 
   // 간판: 저절로 걸린 것에 시안의 자리를 더함. 낮은 가게 줄에도 세로 간판을, 58m 건물에는 대로 쪽 큰 광고판
   signs(o, c, A) { if (!A) return null; const S = o.signs, W = o.nx * 3.2, put = (id, kind, x, y, w, h) => { const ad = adOf(A, id); S.push({ ad, kind, v: kind === 'tall' ? 1 : 0, out: kind === 'board' ? .75 : 0, x: x / (W / 2), y, w, h, c: ad.c, on: false, tilt: 0 }); };
@@ -98,6 +115,12 @@ export default {
     for (const [i, j] of [[1, 1], [4, 3], [7, 7]]) for (const y of [8.7, 8.3]) wire([-15.6, y, Z[i]], [15.6, y, Z[j]], 1.3);   // 길을 건너는 전선
     const tree = (x, z, k) => { G.cyl(.2 * k, .1 * k, 3.6 * k, x, .1, z, [.2, .17, .14], 6); for (let i = 0; i < 5; i++) { const a = i * 1.3 + q(), L = (1.3 + q()) * k; G.box(.08, L * 1.5, .08, x + Math.cos(a) * L * .4, 3 * k, z + Math.sin(a) * L * .4, 'plain', [.18, .15, .12], { rz: -Math.cos(a) * .7, rx: Math.sin(a) * .7 }); } for (let i = 0; i < 26; i++) { const a = q() * 6.28, r = (.4 + q() * 1.5) * k; G.chunk(.12 + q() * .2, x + Math.cos(a) * r, (3.5 + q() * 2.2) * k, z + Math.sin(a) * r, q, q() < .6 ? [.27, .25, .12] : [.2, .21, .13], 'plain'); } };
     for (const [x, z] of [[-14.9, 50], [-14.9, 37], [-14.9, 2], [-14.9, -40], [14.9, 37.5], [14.9, -10], [14.9, -54]]) tree(x, z, 1.1 + q() * .3);
+
+    // 크기를 알려 주는 거리 물건(실제 치수): 신호등 5.6m, 정류장 2.6m, 우체통·쓰레기통 1.1m, 전장 밖에 선 승용차 4.5m
+    for (const [x, z, d] of [[-15.1, 31.4, 1], [15.1, 31.4, -1], [-15.1, 11.6, 1], [15.1, 11.6, -1]]) { G.cyl(.11, .08, 5.6, x, .1, z, [.3, .31, .32], 7); G.box(2.6, .1, .1, x + d * 1.3, 5.4, z, 'plain', [.3, .31, .32]); for (const s of [0, 1, 2]) G.box(.3, .3, .3, x + d * (1.6 + s * .32), 5.0, z, 'plain', [.07, .07, .08]); G.box(.3, .8, .26, x, 2.4, z + .15, 'plain', [.08, .08, .09]); }
+    for (const [x, z] of [[-16.1, 42], [16.1, -4]]) { const s = Math.sign(x); G.box(.08, 2.3, 4, x + s * .5, .1, z, 'pn2', [.4, .46, .5]); G.box(1.5, .12, 4.4, x, 2.45, z, 'plain', [.22, .24, .26]); G.box(.4, .08, 3, x + s * .2, .5, z, 'plain', [.4, .3, .2]); for (const k of [-2, 2]) G.box(.08, 2.4, .08, x - s * .6, .1, z + k, 'plain', [.26, .28, .3]); }
+    for (const [x, z, c] of [[-16, 36.6, [.55, .12, .1]], [16, 2.6, [.2, .3, .24]], [16.2, 40, [.2, .3, .24]], [-16.2, -9, [.28, .28, .3]]]) G.box(.5, 1.1, .5, x, .1, z, 'plain', c);
+    for (const [x, z, a, c] of [[-9, -76, 1.5, [.42, .42, .43]], [6, -81, 1.7, [.36, .2, .17]], [-4, -88, 1.62, [.2, .26, .34]], [10, -95, 1.55, [.5, .49, .46]], [-10, -99, 1.4, [.3, .3, .3]], [-7, 66, 1.6, [.46, .46, .46]], [9, 69, 1.5, [.24, .3, .36]]]) WC.wreck(G, x, z, a, q, { y: .22, col: c });
 
     // 옥상 감시탑: 상가 지붕의 철탑과 붉은 등
     { const x = -52, z = -86, h = 20, b = 2.6; for (const sx of [-1, 1]) for (const sz of [-1, 1]) G.box(.3, h, .3, x + sx * b * .6, HL, z + sz * b * .6, 'plain', [.2, .2, .21], { rz: sx * .07, rx: -sz * .07 }); for (let k = 0; k < 6; k++) { const w = b * 1.35 * (1 - k * .13), y = HL + k * 3.2; for (const s of [-1, 1]) G.box(w, .16, .16, x, y + 1, z + s * w / 2, 'plain', [.2, .2, .21], { rz: k % 2 ? .75 : -.75 }); } G.box(3, 1.8, 3, x, HL + h - .6, z, 'pn1', [.3, .28, .27]); const red = new THREE.MeshBasicMaterial({ color: 0xff3a22 }), m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), red); m.position.set(x, HL + h + 1.8, z); g.add(m); K.glow(fx, x, HL + h + 1.8, z + 1, 9, 9, 0xff2a1a, .8); }

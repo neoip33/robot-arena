@@ -1,7 +1,7 @@
 // 3탄 스테이지의 실제 장소를 고르는 한 곳. 장소마다 파일 하나(place-*.js)이고, 값이 null이면 예전 서울 거리 그대로.
 // 장소 파일이 줄 수 있는 것(모두 없어도 됨):
 //   field   { w, h }                 전장 크기(m). 기본 200×120
-//   plan    { av, roads, walks, cross, city, alley, tower, lamps, spawn }   city-plan.js S3PLAN을 덮어씀. city를 주면 tower는 [건물 id, 빛 방향]
+//   plan    { av, roads, walks, cross, city, alley, tower, lamps, lanes, spawn }   city-plan.js S3PLAN을 덮어씀. lanes = 가운데 대로의 흰 차선 x 자리. city를 주면 tower는 [건물 id, 빛 방향]
 //   sides   []                       동서쪽 바깥 건물(farBlock 목록, 거리 좌표). 안 주면 저절로
 //   data(d) → d                      지도 자료 바꿔 끼우기(channel, water, bridges, roads, marks, near, far). 빈 배열도 됨
 //   covers(VR, WIDE) → []            거리 엄폐물을 직접 줌(전장 좌표, pos [x, 0, z]). 안 주면 변형 a·b·c의 엄폐물
