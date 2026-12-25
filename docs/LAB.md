@@ -100,3 +100,9 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 - 도시마다 목록 파일 하나: `prototype/maps/full/<도시>.js`(서울 나머지·부산·무르만스크·베르겐·도쿄·가상 장소). 한 줄 더하면 시험장의 도시 고르기, 전장 단추, 주소 `lab.html?map=주소값`, 둘러보기(`&look=1`)에 저절로 나옴. 적는 칸은 `maps/full/index.js` 맨 위
 - 3탄에는 안 들어감. 장소 파일은 그 전장을 열 때만 받으므로 늘어나도 다른 화면이 무거워지지 않음
 - 장소 파일이 줄 수 있는 것은 `maps/seoul-real/places.js` 맨 위 설명, 본보기는 `place-station.js`(`off.old: 1`이면 서울 동네를 통째로 안 그림)
+
+## 정식판 0.5~3성 부품 108종 (2026-12-25)
+- 설정 → 기체·전장의 '등급별 조립'에서 19대 가운데 하나를 고르면 바로 그 기체로 다시 시작. 하체·바디·관제 모듈·무기 칸에서도 등급별 묶음으로 하나씩 고를 수 있음
+- 주소로 바로 열기: `lab.html?me=1~19&foe=1~19`(번호는 `lab.js`의 `KITS` 순서)
+- 목록 `prototype/models/full/full.json`과 전투용 모델은 시험장(`?lab`)에서만 받음. 3탄에는 안 나옴. 체험판과 모양이 같은 14종은 `models/std`의 모델을 그대로 씀
+- 능력치는 숫자 표가 나오기 전까지 쓰는 임시값: 같은 종류의 체험판 부품 × `docs/PARTS.md` 등급표 비율. 다시 만들기 `tools/models/parts-full/lab-list.mjs`
