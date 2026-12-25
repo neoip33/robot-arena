@@ -34,7 +34,7 @@ export function makeFlow({ on }) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
     if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && (wake(n.f, true) || n.early)) { fr = n.f; el.classList.add('pic'); el.classList.remove('sea'); show(true); if (!(window.STORY && STORY.on)) fr.contentWindow.focus(); return; } n.f.remove(); }
     el.classList.toggle('over', !!o.over); show(true); el.classList.toggle('pic', k === 'lobby'); el.classList.remove('sea');   // over = 승리 화면(z 60) 위에 뜸
-    const done = (o.done || []).join(','); fr = frame(k === 'supply' ? 'supply.html' + query() : k === 'store' ? 'storage.html' + query() : k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: done } : done ? { done } : {}) : 'lobby.html' + query()); fr.title = { map: '작전 지도', supply: '보급', store: '보관함' }[k] || '로비';
+    const done = (o.done || []).join(','); fr = frame(k === 'supply' ? 'supply.html' + query() : k === 'store' ? 'storage.html' + query() : k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: o.fresh === true ? done : o.fresh, ...(o.fresh !== true && o.done.length > 1 ? { done: o.done.filter(c => c !== o.fresh).join() } : {}) } : done ? { done } : {}) : 'lobby.html' + query()); fr.title = { map: '작전 지도', supply: '보급', store: '보관함' }[k] || '로비';
     const f = fr; f.onload = () => { try { fr === f && !(window.STORY && STORY.on) && f.contentWindow.focus(); } catch (e) {} };
   }
   if (window.S3) for (const u of ['scenes/v3/lobby.jpg', 'scenes/scout.jpg']) { const i = new Image(); i.src = u; i.decode().catch(() => {}); pics.push(i); }   // 바탕 그림은 미리 받아 둠: 누른 순간 검은 화면이 안 보이게
