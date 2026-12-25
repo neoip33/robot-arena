@@ -433,6 +433,8 @@ async function flowCheck(page, errs, tag, started) {
   await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
   if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
+  // 불러올 때 지은 도시를 첫 판에 다시 쓸 때 하늘·안개가 기본값(거의 검정)으로 돌아가지 않는지(2026-12-25)
+  if (started && await page.evaluate(() => { const c = RA.B3 && RA.B3.scene, d = 0x05090f; return !!c && (c.background.getHex() === d || c.fog.color.getHex() === d); })) E('첫 판의 하늘이나 안개가 기본값이라 먼 건물이 까맣게 묻힘');
   // 3탄: 전투를 그만두면 조립 화면이 아니라 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀")
   if (started) { await page.evaluate(() => { const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K)); S.scars = S.team.map((r, i) => ({ legs: [r.legs, 1], body: [r.body, i ? 1 : 0], head: [r.head, 1], weps: r.weps.map(w => [w.name, 1]) })); RA.close3D(); localStorage.setItem(K, JSON.stringify(S)); });
     f = await lobby(); if (!f) return; const L = await f.evaluate(() => [document.getElementById('nx')?.textContent || '', document.getElementById('dm').hidden ? '' : document.getElementById('dm').textContent]);
