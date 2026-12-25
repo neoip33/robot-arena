@@ -48,3 +48,7 @@
 2. 전투용: 새 조각은 lighten-battle .6 뒤 gain.mjs 1.25, 원본 -toon은 gain.mjs 로 컬버린 1.45, 기관포 1.6
 3. `merge/graft.mjs 원본 새조각 출력 '^gunx_'`, 이어서 `merge/glowmat.mjs 입력 출력`(빛 줄을 편 색 재질로. 안 하면 적 기체에서도 청록으로 남음)
 노드: `gunx_side`·`gunx_top`·`gunx_drum`은 같은 이름의 `armor_*` 판의 자식(같이 떨어짐), `gunx_brl`은 `barrel`의 자식(같이 돎), `gunx_body`는 몸체에 고정.
+
+## 가슴 바이저 나누기 (merge/visor.mjs, 2026-12-25)
+
+내장형 코어(`head-core`, `-toon`)를 다시 만들면 끝에 `node visor.mjs 들어갈.glb 나올.glb`를 한 번 돌려 가슴 바이저를 `glass` 노드로 나눔. 없으면 목 위 센서를 줄일 때 바이저가 몸속으로 들어감. 부품 비율(관제 모듈, 하체)은 모델이 아니라 `prototype/sockets.js`의 `HEAD_K`·`LEG_K`에서 정함
