@@ -34,6 +34,7 @@
 - 2탄 한 흐름(2026-12-23): `prototype/flow.js`가 제목 → 로비 → 격납고 조립·월드맵 → 서울 세 판 → 서울 해방을 잇는다. 로비와 월드맵은 게임 위에 액자(iframe)로 뜨고, 혼자 열어도 됨. 끄기 `&flow=0`, 자동 플레이(`&coach=0`)는 예전 길이 기본
 - 바디 유형(2탄, 2026-12-23 윤호): 인간형(로리카, 팔 두 개)·포탑형(모아이)·코어형(알바트로스). 숫자는 `battle-sim.js`의 `C.bodyType`, 팔 동작은 `prototype/body-arm.js`, 설명과 승률은 `docs/BODY-TYPES.md`. 모든 바디에 다는 유압 브레이커(붙은 상대 밀어내기, `prototype/breaker-arm.js`)도 같은 문서
 - 전투 시험장(`prototype/lab.html`, 2026-12-24): 열면 바로 1대1 전투, 기체·거리·날씨 고르기와 손맛 조절. 새 전투 시스템은 `docs/LAB.md`대로 단추·막대를 더함. 왼쪽 위 자동·수동 단추로 직접 조종(WASD, `prototype/pilot.js`, 3탄에도 있음)
+- 어둑시니 보스전(3탄, 2026-12-25): 행동은 `prototype/boss-ai.js`, 화면은 `prototype/boss-fx.js`, 설명은 `docs/BOSS-NIGHT.md`. 밸런스에서 나중에 볼 것은 `docs/BALANCE-PATCH.md`에 모음
 - `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
 
