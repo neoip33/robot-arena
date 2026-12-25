@@ -6,6 +6,7 @@
    ② 이족 다리 완파 — 주저앉아 남은 다리로 밀며 끌고 감, 바닥 긁는 불꽃
    ③ 캐터필러 — 가속·제동에 차체가 앞뒤로 출렁이고, 달리며 쏘면 차체가 받아 냄, 궤도 뒤 흙먼지
    ④ 4족 — 옆걸음 때 몸을 낮추고 가는 쪽으로 기울임 */
+import {SPARK_VS,SPARK_FS} from './spark-kit.js';
 (function(){
 const T=window.THREE;if(!T)return;
 const CFG={
@@ -38,10 +39,11 @@ function setup(b,L){
   fragmentShader:'varying vec4 vC;varying float vH;void main(){float h=clamp(vH,0.,1.);gl_FragColor=vec4(vC.rgb*(1.-h*.35),vC.a*pow(1.-h,1.4));}'});
  const inst=(g,m,n,at)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.layers.set(L);o.renderOrder=5;o.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('iC',a);b.scene.add(o);o.userData.a=a;return o};
- const lg=new T.BoxGeometry(1,1,1),lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:'attribute vec4 iC;varying vec4 vC;void main(){vC=vec4(iC.rgb,iC.a*(position.y+.5));gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec4 vC;void main(){gl_FragColor=vC;}'});
- F={b,fl:inst(fg,fm,32),ln:inst(lg,lm,CFG.max),nf:0,L:[],M:new T.Matrix4(),q:new T.Quaternion(),s:V(1,1,1)}}
+ const uH={value:900},lg=new T.PlaneGeometry(1,1),lm=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{uH},
+  vertexShader:`uniform float uH;attribute vec4 iC;varying vec4 vC;${SPARK_VS}void main(){vC=iC;mat4 m=viewMatrix*modelMatrix*instanceMatrix;vec3 c=m[3].xyz,d=m[1].xyz*.5;gl_Position=projectionMatrix*vec4(ribbon(c+d,c-d,position.xy,length(m[0].xyz)*.42,-2.*c.z/(projectionMatrix[1][1]*uH)),1.);}`,
+  fragmentShader:`varying vec4 vC;varying vec2 sQ;varying float sL,sF;${SPARK_FS}void main(){float a=vC.a;gl_FragColor=lit(spk(sQ,sL,(vC.rgb*mix(vec3(1.,.45,.3),vec3(1.),a)+vec3(.45)*a*a)*a,vC.rgb*a)*sF);}`});   // 불똥·빛줄기: 네모 막대 대신 끝이 가는 빛줄기(spark-kit.js)
+ F={b,fl:inst(fg,fm,32),ln:inst(lg,lm,CFG.max),uH,nf:0,L:[],M:new T.Matrix4(),q:new T.Quaternion(),s:V(1,1,1)}
+ F.ln.onBeforeRender=r=>{const t=r.getRenderTarget();uH.value=t?t.height:r.domElement.height;lm.uniformsNeedUpdate=true}}
 const ready=b=>{if(!b||!b.scene||!b.S)return false;if(!F||F.b!==b)setup(b,window.FEEL3&&FEEL3.L3||5);return true};
 
 function put(o,n,p,dir,sx,sy,col,a){F.q.setFromUnitVectors(UP,dir);F.s.set(sx,sy,sx);F.M.compose(p,F.q,F.s);o.setMatrixAt(n,F.M);const A=o.userData.a.array;A[n*4]=col[0];A[n*4+1]=col[1];A[n*4+2]=col[2];A[n*4+3]=a}
