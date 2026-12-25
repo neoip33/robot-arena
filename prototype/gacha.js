@@ -10,13 +10,13 @@
    끄기: 새 기능 창의 '회수 상자', 주소 &off=gacha 또는 &gacha=0
    화면에서는 <script>로, 검사(tools/check/checks.js)에서는 require로 읽음 */
 (function (root) {
-  const KEY = 'robotArena.slice3Box.v1', PART_KO = { legs: '하체', body: '바디', head: '관제 모듈', weapon: '무기' }, KINDS = Object.keys(PART_KO), AGAIN = '다시 뽑기', LOG = 12;
+  const KEY = 'robotArena.slice3Box.v1' + (root.location && /[?&]start=low/.test(root.location.search) ? '.low' : ''), PART_KO = { legs: '하체', body: '바디', head: '관제 모듈', weapon: '무기' }, KINDS = Object.keys(PART_KO), AGAIN = '다시 뽑기', LOG = 12;
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), uniq = a => [...new Set(a)];
 
   /** 정식판 칸의 난이도 단계(1~10). cell = config/stages-full.json의 칸 */
   const tierOf = (rp, city, cell) => rp.gachaStages.정식판[city][cell.종류 === '보스' ? 2 : cell.번호 > 5 ? 1 : 0];
   function build(rp, parts, stage = '판1') {
-    const G = rp.gachaTrial, tier = rp.gachaStages.체험판[stage], pool = parts.filter(p => PART_KO[p.part] && p.star && (p.part !== 'weapon' || G.weaponFamilies.includes(p.family)));
+    const G = rp.gachaTrial, tier = rp.gachaStages.체험판[stage], pool = parts.filter(p => PART_KO[p.part] && p.star && (p.part !== 'weapon' || G.weaponFamilies.includes(p.family)) && p.name !== G.base);
     const stars = uniq(pool.map(p => p.star)).sort((a, b) => a - b), full = Object.entries(rp.gachaStages.단계[tier]).map(([s, p]) => ({ star: +s, p })).sort((a, b) => a.star - b.star);
     // 부품이 없는 등급 → 가장 가까운 등급(같은 거리면 낮은 쪽)
     const near = s => stars.reduce((m, x) => Math.abs(x - s) < Math.abs(m - s) ? x : m), pct = {}; for (const g of full) { g.to = near(g.star); pct[g.to] = (pct[g.to] || 0) + g.p; }
@@ -68,7 +68,8 @@
   function boost(b, r) {
     if (!on()) return b; const B = box(), byId = new Map(B.units.map(u => [u.id, u])), k = (name, id) => { const u = id === undefined ? B.items[name] : byId.get(id); return 1 + ((u && u.up) || 0) / 100; }, cnt = !(root.location && /[?&]store=0/.test(root.location.search)), id = v => cnt ? v : undefined, part = p => k(r[p], id(r.u && r.u[p] && r.u[p][0] === r[p] ? r.u[p][1] : undefined));
     if (b.legStat) b.legStat.hp = Math.round(b.legStat.hp * part('legs')); if (b.bodyStat) b.bodyStat = { ...b.bodyStat, hp: Math.round(b.bodyStat.hp * part('body')) }; if (b.detect) b.detect *= part('head');
-    const left = [...(r.weps || [])]; for (const w of b.weapons || []) { const i = left.findIndex(x => x.name === w.key), x = i < 0 ? {} : left.splice(i, 1)[0], up = k(w.key, id(x.u)); if (up > 1) w.up = up; } return b;
+    const left = [...(r.weps || [])]; for (const w of b.weapons || []) { const i = left.findIndex(x => x.name === w.key), x = i < 0 ? {} : left.splice(i, 1)[0], up = k(w.key, id(x.u)); if (up > 1) w.up = up; }
+    if (b.shield) { const sh = left.filter(w => !(b.weapons || []).some(g => g.key === w.name)); if (sh.length) b.shields *= sum(sh, w => k(w.name, id(w.u))) / sh.length; } return b;   // 방패는 내구도가 오름
   }
   const on = () => { const Q = root.location ? root.location.search : ''; return !/[?&]gacha=0/.test(Q) && !!(root.NEW3 && root.NEW3.on('gacha')); };
   const rnd = () => { const a = new Uint32Array(1); root.crypto.getRandomValues(a); return a[0] / 4294967296; };

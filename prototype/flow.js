@@ -28,7 +28,7 @@ export function makeFlow({ on }) {
   // 지금 액자를 치움. 다 열린 로비는 재워 두고, all이면 그것까지 버림
   const drop = all => { const p = el.querySelector('p'); if (p) p.remove(); if (fr && !all && cur === 'lobby' && !phone && wake(fr, false)) nap = { f: fr, key: opt.key }; else if (fr) fr.remove(); fr = null; if (all) free(); }, free = () => { if (nap) { nap.f.remove(); nap = null; } };
   const frame = src => { const f = document.createElement('iframe'); f.title = '로비'; f.allow = 'autoplay; fullscreen'; f.src = src; el.appendChild(f); return f; };
-  const query = (o = {}) => { const s = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}), ...(Q.has('off') ? { off: Q.get('off') } : {}), ...(Q.has('gacha') ? { gacha: Q.get('gacha') } : {}), ...(Q.has('store') ? { store: Q.get('store') } : {}), ...o }).toString(); return s ? '?' + s : ''; };
+  const query = (o = {}) => { const s = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}), ...(Q.has('off') ? { off: Q.get('off') } : {}), ...(Q.has('gacha') ? { gacha: Q.get('gacha') } : {}), ...(Q.has('start') ? { start: Q.get('start') } : {}), ...(Q.has('store') ? { store: Q.get('store') } : {}), ...o }).toString(); return s ? '?' + s : ''; };
   const show = v => { el.classList.toggle('on', v); el.classList.toggle('nap', !v && !!nap); document.body.classList.toggle('flowOn', v); };
   function open(k, o = {}) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
