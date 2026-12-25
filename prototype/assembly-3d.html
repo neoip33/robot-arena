@@ -2339,7 +2339,7 @@ const PIT_T=15,PIT_PARTS=[['body','바디'],['legs','하체'],['weapon','무기'
 function maxOf3(r){return SIM.makeBot(r.build,0,1).max}
 function repair3(r,k){const mx=maxOf3(r);if(!r.hp)r.hp={...mx};const cur=r.hp[k]??mx[k],lost=mx[k]-cur;if(!(lost>0))return 0;const add=lost*(cur<=0?SIM.C.repair.broken:SIM.C.repair.ratio);r.hp[k]=cur+add;return add}
 // 받침에 맞는 조사: jo3('순찰 2','이가') → '순찰 2가', jo3('종지기 포병','으로로') → '종지기 포병으로'
-function jo3(s,p){const c=s.charCodeAt(s.length-1),j=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:({0:21,1:8,3:16,6:1,7:8,8:8})[s.slice(-1)]||0;return s+(p==='이가'?(j?'이':'가'):j&&j!==8?'으로':'로')}
+window.JO3=jo3;function jo3(s,p){const c=s.charCodeAt(s.length-1),j=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:({0:21,1:8,3:16,6:1,7:8,8:8,l:8,L:8,r:8,R:8,m:16,M:16,n:4,N:4})[s.slice(-1)]||0;return s+(p==='이가'?(j?'이':'가'):j&&j!==8?'으로':'로')}
 const legsKo3=s=>s.legsKo||s.legs;   // 화면 글자용 하체 이름(spec.legs는 그리기용이라 4족이 '이족'으로 들어옴)
 const PIT_SEEN='robotArena.pitSeen',pitGain3=(mx,hp,k)=>{const c=hp[k]??mx[k];return 100*(mx[k]-c)*(c<=0?SIM.C.repair.broken:SIM.C.repair.ratio)/mx[k]};   // 수리로 오르는 %p
 // 정비 추천 하나(2탄): 쓰러졌거나 바디가 35% 아래면 가장 성한 기체로 교체, 아니면 가장 값진 수리(바디 먼저), 고칠 곳이 5%p도 안 되면 그대로
