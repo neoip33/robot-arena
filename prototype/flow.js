@@ -3,6 +3,7 @@
    로비는 편성이 그대로면 다시 열 때 새로 만들지 않고 재워 둔 것을 깨움(폰은 기억 공간을 아끼려고 매번 새로). 전투에 들어가면 모두 버림
      const F = makeFlow({ on: { hangar, sortie } });  F.open('lobby') · F.open('map', { done: ['seoul'], fresh: true }) · F.curtain('글') · F.close()
    액자 쪽은 inFlow()로 받은 함수로 알림: go('lobby' | 'map' | 'hangar' | 'sortie'). 혼자 열었을 때는 null이라 예전처럼 주소로 이동
+   액자가 열리는 동안에는 격납고 그림(scenes/v3/lobby.jpg)을 깔아 둠. opt.next = 다음에 싸울 판 이름(3탄)
    끄기: &flow=0. 자동 플레이(&coach=0)는 예전 길(제목 → 조립 화면)이 기본이고 &flow=1이면 이 길 */
 const Q = new URLSearchParams(location.search);
 export const FLOW_ON = !!window.S2 && Q.get('flow') !== '0' && (Q.get('coach') !== '0' || Q.get('flow') === '1');
@@ -10,14 +11,18 @@ export const FLOW_ON = !!window.S2 && Q.get('flow') !== '0' && (Q.get('coach') !
 /** 로비·월드맵 쪽: 게임 안에서 열렸으면 알림 함수, 아니면 null */
 export function inFlow() { try { return window.parent !== window && window.parent.__flow ? window.parent.__flow.go : null; } catch (e) { return null; } }   // 다른 주소의 액자 안이면 접근이 막혀 null
 
+/** 게임이 액자를 열 때 준 값(없으면 {}) */
+export function flowOpt() { try { return (window.parent !== window && window.parent.__flow && window.parent.__flow.opt) || {}; } catch (e) { return {}; } }
+
 const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}#flow.nap{display:block;visibility:hidden;pointer-events:none}
-#flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a1422}body.land #flow iframe{width:calc(100%/var(--fk,1));height:calc(100%/var(--fk,1));transform:scale(var(--fk,1));transform-origin:0 0}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
+#flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#flow.pic{background:#0a1422 url(scenes/v3/lobby.jpg) center/cover}#flow.sea{background:linear-gradient(rgba(8,14,24,.5),rgba(8,14,24,.5)),url(scenes/scout.jpg) center/cover #0a1422}body.land #flow iframe{width:calc(100%/var(--fk,1));height:calc(100%/var(--fk,1));transform:scale(var(--fk,1));transform-origin:0 0}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
 
 export function makeFlow({ on }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'flow'; document.body.appendChild(el);
   // 폰 가로는 게임 폭을 1000칸으로 잡아 화면이 약 0.8배로 줄어 보임. 액자 안은 폰 전용 배치가 따로 있어 한 번 더 줄면 글자가 8px대가 되므로, 액자는 폰 실제 폭으로 그려서 키움
   el.style.setProperty('--fk', Math.min(1.28, Math.max(1, 1000 / Math.max(screen.width, screen.height))).toFixed(3));
+  const pics = [];
   let cur = null, fr = null, nap = null, opt = {}; const phone = matchMedia('(pointer:coarse)').matches;
   const wake = (f, v) => { f.classList.toggle('zz', !v); try { f.contentWindow.__lobby.sleep(!v); return true; } catch (e) { return false; } };
   // 지금 액자를 치움. 다 열린 로비는 재워 두고, all이면 그것까지 버림
@@ -26,12 +31,13 @@ export function makeFlow({ on }) {
   function open(k, o = {}) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
     if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && wake(n.f, true)) { fr = n.f; show(true); fr.contentWindow.focus(); return; } n.f.remove(); }
-    show(true);
+    show(true); el.classList.toggle('pic', k === 'lobby'); el.classList.remove('sea');
     const done = o.done || [], q = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}) }); if (k === 'map') { if (done.length && !o.fresh) q.set('done', done.join(',')); if (o.fresh) q.set('fresh', done.join(',')); }
     fr = document.createElement('iframe'); fr.title = k === 'map' ? '월드맵' : '로비'; fr.allow = 'autoplay; fullscreen'; fr.src = (k === 'map' ? 'world-map.html' : 'lobby.html') + (q.toString() ? '?' + q : '');
     fr.onload = () => { try { fr && fr.contentWindow.focus(); } catch (e) {} }; el.appendChild(fr);
   }
-  const api = { open, close() { drop(); cur = null; show(false); }, curtain(t) { drop(true); cur = 'curtain'; show(true); const p = document.createElement('p'); p.textContent = t; el.appendChild(p); },
+  if (window.S3) for (const u of ['scenes/v3/lobby.jpg', 'scenes/scout.jpg']) { const i = new Image(); i.src = u; i.decode().catch(() => {}); pics.push(i); }   // 바탕 그림은 미리 받아 둠: 누른 순간 검은 화면이 안 보이게
+  const api = { open, close() { drop(); cur = null; show(false); }, curtain(t) { drop(true); cur = 'curtain'; show(true); el.classList.remove('pic'); el.classList.toggle('sea', !!window.S3); const p = document.createElement('p'); p.textContent = t; el.appendChild(p); },
     go(k, a) { on[k](a); }, free, get at() { return cur; }, get frame() { return fr; }, get opt() { return opt; } };
   // 액자가 떠 있는 동안 뒤의 조립 화면 단축키(ENTER 출격 등)가 눌리지 않게
   addEventListener('keydown', e => { if (cur) e.stopImmediatePropagation(); }, true);

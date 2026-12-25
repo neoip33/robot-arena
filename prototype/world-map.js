@@ -1,5 +1,5 @@
 /* 월드맵: 보수 점령지 작전 지도 — 2026-12-23, 윤호 기준 그림과 "로비 · 월드맵 UI 개편 지시문" 2번
-     createWorldMap({ el, done, onSortie(id), onMenu(id) }) → { ready, pick, reclaim, set, view, step, pause, dispose }
+     createWorldMap({ el, done, next(다음 판 이름, 없어도 됨), onSortie(id), onMenu(id) }) → { ready, pick, reclaim, set, view, step, pause, dispose }
    도시 순서·보스는 docs/CITIES.md, 보상은 docs/CAMPAIGN-FULL.md 4장. 게임과는 flow.js가 이음(여기서는 onSortie·onMenu로 넘겨주기만 함).
    땅·국경 모양은 Natural Earth, 산맥은 AWS Terrain Tiles로 미리 구운 그림(tools/world-map/, 출처 docs/CREDITS.md) */
 import * as THREE from 'three';
@@ -104,7 +104,7 @@ export function createWorldMap(opt = {}) {
   let holo = null, boss = null, squad = null, fig = null;
   const why = c => { const l = c.need.filter(n => !st.done.has(n)).map(n => by(n).name); return `${l.slice(0, -1).map(n => n + '와 ').join('')}${eul(l[l.length - 1])} 되찾으면 열립니다`; };
   function brief(c) {
-    const s = stateOf(c), go_ = s === 'lock' ? [0, why(c)] : c.play ? [1, s === 'done' ? '다시 투입' : '작전 투입'] : [0, `${eun(c.name)} 정식판에서 이어집니다`], ns = c.lat >= 0 ? '북위' : '남위';
+    const s = stateOf(c), go_ = s === 'lock' ? [0, why(c)] : c.play ? [1, (s === 'done' ? '다시 투입' : '작전 투입') + (opt.next ? `<small>${opt.next}</small>` : '')] : [0, `${eun(c.name)} 정식판에서 이어집니다`], ns = c.lat >= 0 ? '북위' : '남위';
     pn.className = 'wm-pn ' + s; pn.innerHTML = `<div class="hd">작전 브리핑</div><h2>목표: ${c.name}</h2><p class="xy">${WORD[s]}${c.id === 'dome' ? '' : `, ${ns} ${c.lat.toFixed(1)}° 동경 ${c.lon.toFixed(1)}°`}</p>
 <div class="wm-fig">${c.play ? '<canvas></canvas><svg><path stroke="#f2b134" fill="none"/><path stroke="#f2b134" fill="none"/></svg><em class="c0">궤도포</em><em class="c1">4연장 발사구</em>' : '<div class="no">보스 도면 미확보</div>'}</div>
 <dl><div><dt>보스</dt><dd><em>${c.boss}</em> <small>${c.sub}</small></dd></div><div><dt>작전 목표</dt><dd>${c.goal}${c.stages ? `<br class="ds"><small class="ds">${c.stages}</small>` : ''}</dd></div><div class="ds"><dt>위협 수준</dt><dd><em>${c.threat[0]}</em> <small>${c.threat[1]}</small></dd></div>
