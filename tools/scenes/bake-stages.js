@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'prototype/scenes/v3');
 // [전장 이름, 기체 셋이 설 자리(전장 좌표 m), 카메라가 보는 방향(x, z)]. 카메라 거리·높이·화각은 slice-scenes.js SHOT.scout3과 같아야 기체가 바닥에 맞게 섬
-const SHOTS = { 판1: ['판1/a/낮/골목', [-20, 36], [1, 0]], 판2: ['판2/a/노을/물길', [38, 50], [-1, 0]], 판3: ['판3/a/밤비/빈터', [0, 33], [0, -1]] };
+const SHOTS = { 판1: ['판1/a/낮/골목', [-20, 36], [1, 0]], 판2: ['판2/a/노을/물길', [38, 50], [-1, 0]], 판3: ['판3/a/밤비/빈터', [-2, 10], [0, -1]] };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 (async () => {
   const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
