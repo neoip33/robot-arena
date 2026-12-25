@@ -2,7 +2,7 @@
    게임과 같은 계산(battle-sim.js)·같은 3D 화면(RA.open3D)을 그대로 쓰고, 고르는 판과 조절 도구만 얹음. 쓰는 법·단추 더하는 법은 docs/LAB.md
    저장된 팀은 읽지도 쓰지도 않음(열 때마다 같은 기본값) */
 import { buildTag } from './build-tag.js';
-import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
+import { newKey, keyTally, keyLine, keyHTML, putReport, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
 import { startPilot } from './pilot.js';
 import { setupLook } from './lab-look.js';
@@ -116,7 +116,12 @@ for (const [id, label, unit, min, max, step, get, set] of [
 addToggle({ id: 'cover', label: '방패로 몸 앞 가리기(막을 때 당겨 버팀, 멈추면 땅에 세움)', ready: e => !!(e.win.SHFX && e.win.SHFX.raise), get: e => e.win.SHFX.CFG.cover.on, set: (e, v) => { e.win.SHFX.CFG.cover.on = v; } });
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
 addToggle({ id: 'alarm', label: '피격 경보(나를 겨눈 미사일, 지원 사격). 켜면 한 번 들려줌', ready: e => !!e.win.ALARM3, get: e => e.win.ALARM3.CFG.on, set: (e, v) => { e.win.ALARM3.CFG.on = v; if (v) e.win.ALARM3.test(); } });
+addToggle({ id: 'filmHit', label: '불타는 타격(맞는 순간의 불덩이·불똥, 근접 무기의 불길, 달아오른 자국)', ready: e => !!e.win.FILM3, get: e => !!e.win.FILM3.CFG.on, set: (e, v) => { e.win.FILM3.CFG.on = v ? 1 : 0; } });   // prototype/film-hit.js
+addToggle({ id: 'filmSlow', label: '근접이 제대로 들어가면 잠깐 느려지기', ready: e => !!e.win.FILM3, get: e => !!e.win.FILM3.CFG.slow.on, set: (e, v) => { e.win.FILM3.CFG.slow.on = v ? 1 : 0; } });
 addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
+for (const [id, label, ks] of [['flinch', '큰 포탄에 움츠리기', ['flinch']], ['wreck', '크게 부서진 기체의 연기·불꽃, 무너진 건물의 흙먼지', ['wreck', 'dust']], ['film', '불빛 머금은 연기·탄착 흙기둥(밤 전장이 가장 잘 보임)', ['film']]])
+  addToggle({ id: 'live_' + id, label, ready: e => !!e.win.LIVE3, get: e => !!e.win.LIVE3.CFG[ks[0]], set: (e, v) => { for (const k of ks) e.win.LIVE3.CFG[k] = v ? 1 : 0; } });   // prototype/live-fx.js
+addToggle({ id: 'night', label: '어둠 속 불빛(밤 전장·화질 높음: 안개와 젖은 바닥이 불빛을 머금음)', ready: e => !!(e.win.NIGHT3 && e.win.NIGHT3.stats()), get: e => !!e.win.NIGHT3.CFG.on, set: (e, v) => { e.win.NIGHT3.CFG.on = v ? 1 : 0; } });   // prototype/night-look.js
 /* 스텔스 몸(알바트로스): 숨은 동안 상대에게 보이는 거리 × stealth. 0이면 꺼짐(docs/TRIAL-v0.md 44장). 센서로 서로 찾는 판에서만 뜻이 있음 */
 const SBODY = e => C(e).stealth && C(e).bodyType.core;
 let stealthK = .55;
@@ -215,7 +220,7 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .18; SIM.C.size.on = 1; SIM.C.jump4.h = SIM.C.jump4.over = 7; SIM.C.shield.knock = 6; SIM.C.shield.pen = .3; SIM.C.multiFire = 0; { const M = BY['4연장 미사일'], W = SIM.C.weapons['4연장 미사일']; if (M) Object.assign(M.stats, { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12 }); if (W) Object.assign(W, { mag: 8, rof: 4, reload: 12 }); }   /* 12-25 윤호 시험 설정을 기본으로(총괄 추천): 다리 몫 .18, 점프 7m, 방패 밀림 6·관통 .3, 동시 사격 감속 0, 미사일 8발·.25초·12초 */ SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  if (SIM.fastOn) SIM.fastOn(); SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .18; SIM.C.size.on = 1; SIM.C.jump4.h = SIM.C.jump4.over = 7; SIM.C.shield.knock = 6; SIM.C.shield.pen = .3; SIM.C.multiFire = 0; { const M = BY['4연장 미사일'], W = SIM.C.weapons['4연장 미사일']; if (M) Object.assign(M.stats, { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12 }); if (W) Object.assign(W, { mag: 8, rof: 4, reload: 12 }); }   /* 12-25 윤호 시험 설정을 기본으로(총괄 추천): 다리 몫 .18, 점프 7m, 방패 밀림 6·관통 .3, 동시 사격 감속 0, 미사일 8발·.25초·12초 */ SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (SIM.tactics()) SIM.C.tactic.on = 1;   // 상식적인 움직임(tactics.js)
   const SEA = installSea(SIM), seaDraw = seaView(SIM);   // 밀물·바다 안개(sea-vars.js)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
@@ -320,8 +325,9 @@ export async function startLab(X) {
     onEnd: () => {
       if (replay) endReplay();   // 이미 끝난 판의 '마지막 장면': 판이 끝나는 걸음에서는 onStep이 더 안 불려, 여기서 끝내지 않으면 다시 보기가 안 풀림
       if (on('loop')) return setTimeout(() => restart(), 600);
-      const won = RA.B3.S.winner === 'A', key = keyLine(keyTally(newKey(), RA.B3.S), won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
+      const won = RA.B3.S.winner === 'A', WK = keyTally(newKey(), RA.B3.S), key = keyLine(WK, won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
       const be = RA.endPanel(`<div class="rs">${keyHTML(key && key.t, won)}<h3>${won ? '내 기체 승리' : '상대 승리'}</h3><div class="row"><button class="big" data-l="again">다시 싸우기</button><button class="alt" data-l="parts">부품 바꾸기</button><button class="alt" data-l="replay">마지막 장면</button></div></div>`);
+      putReport(be, WK, won);
       be.querySelector('[data-l=parts]').onclick = () => { tab = 'mech'; open(true); };
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
