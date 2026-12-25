@@ -174,7 +174,7 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1;   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '', land: /[?&]canal=1/.test(location.search) ? '물길' : '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
