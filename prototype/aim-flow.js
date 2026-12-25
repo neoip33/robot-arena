@@ -1,5 +1,5 @@
 /* 새 전투 조작(?slice=1&aim=1): 상대 부위의 원을 누르고 → 느려진 동안 탄종을 고른다 (윤호 지시문 2026-12-22 21:41).
-   이 파일은 체험판 흐름 쪽만 맡음: 옛 조작(전술 명령·포착 배너·궁극기) 숨기기, 안내 문구, Space 배속, 진 이유·이긴 이유, 조립 화면 탄종 줄.
+   이 파일은 체험판 흐름 쪽만 맡음: 옛 조작(전술 명령·포착 배너·궁극기) 숨기기, 안내 문구, V·Space 배속, 진 이유·이긴 이유, 조립 화면 탄종 줄.
    원·슬로우·탄종 선택은 2팀 파일, 탄종 수치는 battle-sim.js(SIM.C.aim). 문구는 모두 이 파일 위쪽 TXT에 모아 둠 */
 import './coach-chem.js';
 import './coach-loot.js';
@@ -104,7 +104,7 @@ function tipTick() {
 if (AIM) {
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: AIM_CSS }));
   setInterval(tipTick, 120);
-  // Space = ×1/×2. 슬로우 중에는 2팀 파일이 취소로 씀. 연출 중에는 원래대로 건너뛰기
-  addEventListener('keydown', e => { const b = window.RA && RA.B3; if (e.code !== 'Space' || e.repeat || !b || b.cine || b.pit || b.result || document.getElementById('b3quit') || (window.AIM3 && AIM3.slow)) return;
+  // V = ×1/×2. Space도 같지만 직접 조종(수동) 중에는 점프·하체 특기라 비켜 줌(pilot.js). 슬로우 중에는 2팀 파일이 취소로 씀. 연출 중에는 원래대로 건너뛰기
+  addEventListener('keydown', e => { const b = window.RA && RA.B3; if (!(e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '') || e.code === 'Space' && !document.querySelector('#pilot.man')) || e.repeat || !b || b.cine || b.pit || b.result || document.getElementById('b3quit') || (window.AIM3 && AIM3.slow)) return;
     e.preventDefault(); const on = document.querySelector('[data-s3].on'); document.querySelector(`[data-s3="${on && on.dataset.s3 === '2' ? 1 : 2}"]`).click(); });
 }

@@ -1,10 +1,10 @@
 /* 직접 조종 (2026-12-25 윤호 "피씨판 기준 이동키는 wsad", "자동이랑 수동 버튼 넣어주고")
    자동 = 지금처럼 알아서 싸움, 수동 = 사람이 몰고 손을 떼면 그 자리에 서 있음. 사격은 자동 조준이 기본이고 mouse를 켜면 마우스로 겨눠 쏨.
    계산은 battle-sim.js drive(S, 'A', 입력) 하나만 부름(빠르기·대시·끼임은 자동과 같은 값). 시험장(lab.js)과 3탄(garage.js, lab-in-trial.js의 'drive')이 startPilot으로 켬. 키를 바꾸려면 KEYS만 고치면 됨.
-   3탄 전투가 이미 쓰는 키라 피할 것: Space(배속), T(지원 사격), R(자폭), 숫자 1~6(탄 고르기), Enter·Esc. 정비 창의 1·2·3(내보낼 기체)은 여기서 받음 */
+   3탄 전투가 이미 쓰는 키라 피할 것: V(배속. 자동일 때는 Space도 배속), T(지원 사격), R(자폭), 숫자 1~6(탄 고르기), Enter·Esc. 정비 창의 1·2·3(내보낼 기체)은 여기서 받음 */
 export const KEYS = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  dash: ['ShiftLeft', 'ShiftRight'], act: ['KeyF'], ring: ['KeyE'], aim: ['KeyQ'], mode: ['Tab'] };
+  dash: ['ShiftLeft', 'ShiftRight'], act: ['Space'], ring: ['KeyE'], aim: ['KeyQ'], mode: ['Tab'] };
 const AIM_KEY = 'robotArena.pilotAim.v1';   // 조준 방식(1 = 마우스) 기억
 const CSS = `
 #pilot{position:absolute;inset:0;pointer-events:none;font:14px/1.4 'IBM Plex Sans KR',sans-serif;color:#e6f0f8;user-select:none;-webkit-user-select:none}#pilot[hidden]{display:none}
@@ -41,7 +41,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
   if (trial) el.classList.add('t3');
   root.appendChild(el);
   const $ = q => el.querySelector(q), stick = { x: 0, y: 0, id: null }, mouse = { x: 0, y: 0, in: false, down: false };
-  let dash = false, act = false, sentS = null, sent = '', hintT = 0, guide = '', wasStuck = false, pinned = false;   // pinned = 사람이 F로 직접 박음(누르고 있던 이동 키로는 안 풀고, 새로 눌러야 풂)
+  let dash = false, act = false, sentS = null, sent = '', hintT = 0, guide = '', wasStuck = false, pinned = false;   // pinned = 사람이 Space로 직접 박음(누르고 있던 이동 키로는 안 풀고, 새로 눌러야 풂)
   const is = (k, code) => KEYS[k].includes(code), down = k => KEYS[k].some(c => held.has(c));
   const live = () => { const b = RA.B3, S = b && b.S; return S && !b.reel && !b.pit && !b.result && !S.over && !S.A.dead ? S : null; };
   function set(v) { P.man = !!v; release(); pinned = false; el.classList.toggle('man', P.man); for (const b of el.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', String((b.dataset.m === '1') === P.man)); onMode(P.man); }
@@ -58,11 +58,12 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
     const mv = ['up', 'down', 'left', 'right'].some(k => is(k, e.code));
     if (!P.man) { if (mv && !e.repeat && performance.now() - hintT > 6000) { hintT = performance.now(); say('Tab을 누르면 수동으로 바뀝니다. 직접 움직일 수 있습니다', 3); } return; }
     if (!mv && !is('dash', e.code) && !is('act', e.code) && !is('ring', e.code) && !is('aim', e.code)) return;
+    if (is('act', e.code) && RA.B3.cine) return;   // 연출 중 Space는 건너뛰기
     e.preventDefault(); if (e.repeat) return;
     if (mv) { held.add(e.code); unpin(); } else if (is('dash', e.code)) dash = true; else if (is('act', e.code)) act = pinned = true; else if (is('aim', e.code)) setMouse(!P.mouse);
     else { const S = live(), b = trial ? document.querySelector('.ancRing') : document.getElementById('labRing'); if (S && S.A.anchor && S.A.anchor.ring && b && !b.hidden && b.style.display !== 'none') b.onpointerdown(e); }
   });
-  addEventListener('keyup', e => { held.delete(e.code); });
+  addEventListener('keyup', e => { held.delete(e.code); if (P.man && is('act', e.code) && !typing(e) && !busy() && live()) e.preventDefault(); });   // 방금 누른 단추가 Space로 또 눌리지 않게
   addEventListener('blur', release);
   const pinPh = S => S && S.A.anchor && /^(set|on)$/.test(S.A.anchor.ph);
   const unpin = () => { pinned = false; if (pinPh(live())) act = true; };   // 박는 중이거나 박혀 있을 때 움직이려 하면 지지대부터 풂
@@ -137,7 +138,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
     const skill = leg === '캐터필러' ? pin ? '지지대 풀기' : '앵커 록' : leg === '4족' ? SIM.onRoof(A) ? '내려오기' : '점프 · 옥상 오르기' : '도약', sOk = leg === '캐터필러' ? legs && (pin || !an && !(A.anchorCD > 0)) : SIM.onRoof(A) || ready;
     const stuck = !legs && !((leg === '이족' ? SIM.C.move.bipedDrag : SIM.C.v03.legBroken) > 0);
     if (stuck && !wasStuck) say('하체가 파괴되어 움직일 수 없습니다. 사격은 계속합니다', 4); wasStuck = stuck;
-    const g = [['WASD', legs ? '이동' : stuck ? '하체 파괴로 이동 불가' : '이동(하체 파괴로 느림)', !stuck], ['Shift', '대시 · 회피', ready], ['F', skill, sOk], ...(leg === '캐터필러' ? [['E', '사격 통제 맞추기', an && an.ring]] : []), ...(P.mouse ? [['왼쪽 버튼', '누르는 동안 사격', 1]] : []), ['Q', '조준', 1], ['Tab', '자동', 1]].map(([k, t, ok]) => `<span class="${ok ? '' : 'off'}"><b>${k}</b>${t}</span>`).join('');
+    const g = [['WASD', legs ? '이동' : stuck ? '하체 파괴로 이동 불가' : '이동(하체 파괴로 느림)', !stuck], ['Shift', '대시 · 회피', ready], ['Space', skill, sOk], ...(leg === '캐터필러' ? [['E', '사격 통제 맞추기', an && an.ring]] : []), ...(P.mouse ? [['왼쪽 버튼', '누르는 동안 사격', 1]] : []), ['Q', '조준', 1], ...(trial ? [['V', '배속', 1]] : []), ['Tab', '자동', 1]].map(([k, t, ok]) => `<span class="${ok ? '' : 'off'}"><b>${k}</b>${t}</span>`).join('');
     if (g !== guide) { guide = g; $('.gd').innerHTML = g; const ta = $('[data-t=act]'); ta.textContent = skill.replace(' · 옥상 오르기', ''); ta.classList.toggle('off', !sOk); $('[data-t=dash]').classList.toggle('off', !ready); }
   }
   aimLabel(); set(false); tick();
