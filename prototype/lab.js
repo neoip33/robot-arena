@@ -441,7 +441,7 @@ export async function startLab(X) {
   // 등장 장면을 끄면 바로 넘김
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
-  window.LAB = { look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
+  window.LAB = { look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   SIM.C.maxT = 900;   // 시험장은 90초 시간 끝이 없음
   skip(); watch(); if (Q.get('look') === '1') LOOK.set(true);
   await restart();
