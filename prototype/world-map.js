@@ -105,7 +105,7 @@ export function createWorldMap(opt = {}) {
   /* ── 브리핑 ── */
   let holo = null, bosses = null, squad = null, fig = null;
   const why = c => { const l = c.need.filter(n => !st.done.has(n)).map(n => by(n).name); return `${l.slice(0, -1).map(n => n + '와 ').join('')}${eul(l[l.length - 1])} 되찾으면 열립니다`; };
-  const nextOf = c => opt.next && typeof opt.next === 'object' ? opt.next[c.id] : opt.next, GUN = { seoul: ['궤도포', '4연장 발사구'], busan: ['해안포', '쌍열포'] };   // next = 다음 스테이지 이름(도시마다 다르면 { seoul, busan })
+  const nextOf = c => opt.next && typeof opt.next === 'object' ? opt.next[c.id] : opt.next, GUN = { seoul: ['궤도포', '미사일 발사구'], busan: ['해안포', '쌍열포'] };   // next = 다음 스테이지 이름(도시마다 다르면 { seoul, busan })
   function brief(c) {
     const s = stateOf(c), go_ = s === 'lock' ? [0, why(c)] : c.play ? [1, (s === 'done' ? '다시 투입' : '작전 투입') + (nextOf(c) ? `<small>${nextOf(c)}</small>` : '')] : [0, `${eun(c.name)} 정식판에서 이어집니다`], ns = c.lat >= 0 ? '북위' : '남위';
     pn.className = 'wm-pn ' + s; pn.innerHTML = `<div class="hd">작전 브리핑</div><h2>목표: ${c.name}</h2><p class="xy">${WORD[s]}${c.id === 'dome' ? '' : `, ${ns} ${c.lat.toFixed(1)}° 동경 ${c.lon.toFixed(1)}°`}</p>

@@ -19,15 +19,21 @@ function bind(g){
   L.push({n,hip,knee,ank,hx:hip.position.x,hz:hip.position.z,ax:k.x+a.x,ay:k.y+a.y,L1:Math.hypot(k.x,k.y),L2:Math.hypot(a.x,a.y),d1:Math.atan2(k.y,k.x),d2:Math.atan2(a.y,a.x),z0:[hip,knee,ank].map(o=>o.rotation.z),ox:0,oy:0,oz:0,lx:0,lz:0,air:false,fix:0,p:0});
   ank.rotation.order='ZXY'}
  // 발목을 기본 자리에서 (dx,dy,dz)만큼 옮기고 발바닥을 pitch만큼 기울임
- function solve(l,dx,dy,dz,pitch){
+ function solve(l,dx,dy,dz,pitch,yaw=0){
+  if(yaw){const c=Math.cos(yaw),s=Math.sin(yaw),X=l.ax+dx;dx=X*c-dz*s-l.ax;dz=X*s+dz*c}   // 다리 전체를 바깥으로 돌린 만큼 발 자리를 되돌려 풂
   const x=l.ax+dx,y=-Math.hypot(l.ay+dy,dz),roll=-Math.atan2(dz,-(l.ay+dy)),D=cl(Math.hypot(x,y),Math.abs(l.L1-l.L2)+.01,l.L1+l.L2-.004),dir=Math.atan2(y,x),
    c=Math.acos(cl((l.L1*l.L1+D*D-l.L2*l.L2)/(2*l.L1*D),-1,1)),n1=dir+c,n2=Math.atan2(D*Math.sin(dir)-l.L1*Math.sin(n1),D*Math.cos(dir)-l.L1*Math.cos(n1)),a=n1-l.d1,b=n2-l.d2;   // 무릎은 늘 앞으로
-  l.hip.rotation.set(roll,0,l.z0[0]+a);l.knee.rotation.set(0,0,l.z0[1]+b-a);l.ank.rotation.set(-roll,0,l.z0[2]-b+pitch)}
- const S={phase:0,mv:0,free:0,steps:0,y:0,sway:0,go:false,crouch:0};
- const apply=()=>{for(const l of L)solve(l,l.ox,l.oy-S.y+S.crouch,l.oz-S.sway,l.p);return S};
+  l.hip.rotation.set(roll,yaw,l.z0[0]+a,yaw?'YXZ':'XYZ');l.knee.rotation.set(0,0,l.z0[1]+b-a);l.ank.rotation.set(-roll,0,l.z0[2]-b+pitch)}
+ const S={phase:0,mv:0,free:0,steps:0,y:0,sway:0,go:false,crouch:0,fly:0};
+ /* 서는 자세(stance.js, 없으면 0): 벌린 발 자리(bx, bz)와 여는 각. 자세가 바뀌는 동안 디딘 발은 제자리에 두고(ox·oz로 되갚음) 걸음이 한 발씩 고쳐 디디게 함.
+    발끝을 숙일 때는 커진 발이 땅에 안 묻히게 그만큼 더 듦(.13) */
+ const Q=()=>root.STANCE3&&root.STANCE3.gait;let low=0;
+ function stand(snap){const q=Q(),m=S.mv,k=n=>q?q[n]*(1+(q.run[n]-1)*m)*(1-q.fly*S.fly):0;low=k('squat');for(const l of L){const sd=l.n==='L'?1:-1,x=sd*k('stag'),z=sd*k('spread');if(!snap&&l.bx!=null){l.ox-=x-l.bx;l.oz-=z-l.bz}l.bx=x;l.bz=z;l.yaw=-sd*k('yaw')}}
+ stand(true);
+ const apply=()=>{for(const l of L)solve(l,l.ox+l.bx,l.oy-S.y+S.crouch+(low?.13*Math.abs(Math.sin(l.p)):0),l.oz+l.bz-S.sway,l.p,l.yaw);return S};
  function tick(dt,vx,vz,w,free){
-  let top=0;for(const l of L){l.vx=vx+w*(l.hz+l.oz);l.vz=vz-w*(l.hx+l.ax+l.ox);top=Math.max(top,Math.hypot(l.vx,l.vz))}
-  S.free+=((free?1:0)-S.free)*Math.min(1,dt*30);
+  let top=0;for(const l of L){l.vx=vx+w*(l.hz+l.oz+l.bz);l.vz=vz-w*(l.hx+l.ax+l.ox+l.bx);top=Math.max(top,Math.hypot(l.vx,l.vz))}
+  S.free+=((free?1:0)-S.free)*Math.min(1,dt*30);S.fly+=((free?1:0)-S.fly)*Math.min(1,dt*10);
   if(free){S.go=false;S.mv*=Math.max(0,1-dt*14);S.y*=Math.max(0,1-dt*14);S.sway*=Math.max(0,1-dt*14);const k=Math.max(0,1-dt*14);for(const l of L){l.ox*=k;l.oz*=k;l.oy*=k;l.p*=k;l.air=false;l.fix=0}return}
   const go=top>CFG.go;if(go&&!S.go){const a=L[0],b=L[1];S.phase=(a.ox*vx+a.oz*vz)<(b.ox*vx+b.oz*vz)?.56:.06}S.go=go;   // 뒤에 처진 발부터 내디딤
   S.mv+=((go?1:0)-S.mv)*Math.min(1,dt*10);const run=cl(top/CFG.fast,0,1),duty=mix(...CFG.duty,run);
@@ -44,9 +50,9 @@ function bind(g){
    for(const l of L)if(l.fix){l.fix=Math.min(1,l.fix+dt/CFG.fixT);const e=ease(l.fix);l.ox=l.lx*(1-e);l.oz=l.lz*(1-e);l.oy=(l.ly||0)*(1-l.fix)+Math.sin(l.fix*Math.PI)*.05;if(l.fix>=1){l.fix=0;l.oy=0;S.steps++}}}
   const a=S.phase*Math.PI*2,want=-CFG.sink*S.mv-CFG.bob*(1+run)*Math.cos(a*2-.6)*S.mv;let y=S.y+(want-S.y)*Math.min(1,dt*22);
   S.sway+=(Math.sin(a+.3)*CFG.sway*(1-.5*run)*S.mv-S.sway)*Math.min(1,dt*16);
-  for(const l of L){const M=(l.L1+l.L2)*.988,q=M*M-(l.ax+l.ox)**2-(l.oz-S.sway)**2;y=Math.min(y,l.ay+l.oy+Math.sqrt(Math.max(.2,q)))}S.y=y}   // 다리가 다 펴져도 발이 안 닿으면 몸을 낮춤
+  for(const l of L){const M=(l.L1+l.L2)*.988,q=M*M-(l.ax+l.ox+l.bx)**2-(l.oz+l.bz-S.sway)**2;y=Math.min(y,low+l.ay+l.oy+Math.sqrt(Math.max(.2,q)))}S.y=y}   // 다리가 다 펴져도 발이 안 닿으면 몸을 낮춤
  return{legs:L,state:S,
-  reset(){S.phase=S.mv=S.free=S.y=S.sway=S.crouch=0;S.go=false;for(const l of L){l.ox=l.oy=l.oz=l.p=l.fix=0;l.air=false}return apply()},
-  step(dt,o={}){const n=Math.max(1,Math.ceil(dt/.02));if(dt>0)for(let i=0;i<n;i++)tick(dt/n,o.fwd||0,-(o.side||0),o.turn||0,!!o.free);S.crouch=o.crouch||0;return apply()}}}
+  reset(){S.phase=S.mv=S.free=S.fly=S.y=S.sway=0;S.go=false;for(const l of L){l.ox=l.oy=l.oz=l.p=l.fix=0;l.air=false}stand(true);S.crouch=low;return apply()},
+  step(dt,o={}){const n=Math.max(1,Math.ceil(dt/.02));if(dt>0)for(let i=0;i<n;i++){stand();tick(dt/n,o.fwd||0,-(o.side||0),o.turn||0,!!o.free)}S.crouch=(o.crouch||0)+low;return apply()}}}
 root.BipedGait={bind,CFG};
 })(typeof window!=='undefined'?window:globalThis);

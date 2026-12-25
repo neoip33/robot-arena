@@ -20,7 +20,7 @@ export function keyTally(K, S) {
     if (e.type !== 'shot') continue;
     const n = e.dmg || 0; if (e.melt) { k.melt += e.melt; melted[me][e.part] = 1; }
     if (/pen|bounce|chem|block/.test(e.res)) k.hits++; if (e.res === 'block') { K[foe].block++; continue; } if (!/pen|bounce|chem/.test(e.res) || !n) continue;
-    const g = S[me].guns.find(q => q.part === e.gun), name = (g && g.w.name) || { 소구경: '기관포', 대구경: '대구경 포', 근접: '근접 무기', 미사일: '미사일' }[e.kind] || '화학 무기';
+    const g = S[me].guns.find(q => q.part === e.gun), name = (g && PARTN.plain(g.w.name)) || { 소구경: '기관포', 대구경: '대구경 포', 근접: '근접 무기', 미사일: '미사일' }[e.kind] || '화학 무기';
     k.dmg += n; k.by[name] = (k.by[name] || 0) + n; if (e.side === '정면') k.front += n; else if (e.side) k.flank += n;
     if (e.lance) { k.lance += n; if (e.side === '정면') k.lanceFront += n; } if (e.storm) k.storm += n; if (up[me]) k.roof += n;
     if (e.res === 'pen') { if (melted[me][e.part]) k.meltPen += n; if (sour[me][e.part]) k.acidPen += n; }
