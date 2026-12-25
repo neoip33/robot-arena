@@ -10,6 +10,21 @@
    "fwd": "x",
    "ol": 0.012,
    "_출처": "tools/models/humanoid-arm (코드로 만든 모델, 유료 생성 없음). 인간형 바디가 쓰는 팔이라 부품 목록에는 안 나옴"
+  },
+  {
+   "name": "등 부스터",
+   "part": "arm",
+   "star": 2.5,
+   "file": "booster-back.glb",
+   "toon": "booster-back-toon.glb",
+   "fwd": "x",
+   "ol": 0.03,
+   "at": {
+    "humanoid": [0, 0.5, -0.7],
+    "turret": [0, 0.5, -0.7],
+    "core": [0, 0.5, -0.7]
+   },
+   "_출처": "tools/models/std-plates/backpack.py (코드로 만든 모델, 유료 생성 없음). 편성에 booster가 있으면 바디 등에 붙음. at = 바디 유형별 붙는 자리(바디 모델 좌표, 앞이 +z). 부품 목록에는 안 나옴"
   }
  ],
  "parts": [
