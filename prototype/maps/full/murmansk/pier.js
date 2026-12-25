@@ -10,7 +10,7 @@ const OBJ = [
 ];
 const builders = ctx => ({ ...winterBuilders(ctx), ...harborBuilders(ctx) });
 async function build(ctx) { const { K, WC, groups, br } = ctx, T = winterTools(ctx), H = harborTools(ctx, T), X = new WC.Geo(), q = K.rnd(101), D = await loadData('pier', import.meta.url), S = groups.signs;
-  H.quay(-130, 130, -68, 110, { wet: .7 }); H.water({ ice: .8, z: 200 }); T.hill(D.hill, { cut: (x, z) => z > -300 && Math.abs(x) < 320, lift: -1 }); T.city(D.near, { lit: .24, skip: b => b.p.some(([x, z]) => Math.abs(x) < 135 && z > -120) }); T.far(D.far, { lit: .34, dim: .8 }); await br();
+  H.quay(-130, 130, -68, 110, { wet: .7 }); H.water({ ice: .14, z: 200 }); T.hill(D.hill, { cut: (x, z) => z > -300 && Math.abs(x) < 320, lift: -1 }); T.city(D.near, { lit: .24, skip: b => b.p.some(([x, z]) => Math.abs(x) < 135 && z > -120) }); T.far(D.far, { lit: .34, dim: .8 }); await br();
   H.put((G, L) => icebreaker(G, L, q), 0, -7, -86, 0); for (const [x, y] of [[8, 60], [-30, 47]]) { K.box(S, .8, .8, .8, x, y - 7 + .4, -86, K.basic(0xff3a22)); K.glow(S, x, y - 6.6, -85, 9, 9, 0xff3a22, .7); }
   for (const x of [-36, 30]) { X.box(3, .3, 9, x, 4.6, -70, 'plain', STEEL, { rx: .3, back: 1, under: 1 }); for (const s of [-1.4, 1.4]) beam(X, [x + s, 3.2, -65.6], [x + s, 7.4, -74], .14, WHITE); } for (const x of [-56, -14, 14, 52]) beam(X, [x, .8, -67.6], [x * 1.12, 7, -73.6], .16, [.5, .46, .36]);
   // 부두 시계탑(여객 터미널 쪽)과 크레인, 멀리 선 배
