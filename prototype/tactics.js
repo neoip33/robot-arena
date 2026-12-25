@@ -141,7 +141,7 @@
   function decide(S, a, b, E, X, see) {
     const T = a.tac, G = grid(S), v = speedOf(a), pref = X.pref, d = dist(a, b), L = [], melee = T.role === 'melee', legs = a.hp.legs > 0;
     const add = (k, x, y, q) => { const go = Math.hypot(x - a.x, y - a.y); L.push(Object.assign({ k, x, y, t: go * 1.2 / v, way: way(S, a, E, x, y, G) }, q)); };
-    if (see || melee) L.push({ k: '교전', x: a.x, y: a.y, t: melee ? Math.max(0, d - 6) / 8 : 0, way: see ? 1 : .3, d: melee ? 5 : d > pref ? (d + pref) / 2 : d, los: 1, exp: 1, why: melee ? '붙으면 내가 더 셈' : '지금 쏘는 것이 이득' });
+    if (see || melee) L.push({ k: '교전', x: a.x, y: a.y, t: melee ? Math.max(0, d - 6) / 8 : 0, way: see ? 1 : .3, d: melee ? 5 : d > pref ? (d + pref) / 2 : d, los: 1, exp: 1, why: melee ? '붙어야 때릴 수 있음' : '지금 쏘는 것이 이득' });
     const far = melee ? 0 : pref;
     if (melee) { if (d > 14) { const u = Math.max(0, d - 6); L.push({ k: '접근', x: b.x, y: b.y, t: u * 1.35 / 7, way: way(S, a, E, b.x, b.y, G) * .75, d: 5, los: 1, exp: 1, why: '가려진 길로 붙음' }); } }
     else { if (!see || d > pref * 1.15) { const s = pickSpot(S, a, E, far); if (s) add('접근', s.x, s.y, { los: 1, exp: 1, why: see ? '쏘기 좋은 거리로' : '쏠 수 있는 자리로' }); }
@@ -161,7 +161,8 @@
   function pickBack(S, a, E, pref) { const G = grid(S), me = angTo(E, a); let best = null, bs = 1e9;   // 물러날 자리: 상대 반대쪽 부채꼴에서 사선이 트인 곳
     for (let i = -4; i <= 4; i++) for (const m of [.75, 1]) { const th = me + i * .28, x = E.x + Math.cos(th) * pref * m, y = E.y + Math.sin(th) * pref * m; if (x < 3 || y < 3 || x > C.arena - 3 || y > C.depth - 3 || G.bad[at(G, x, y)] || !clear(S, x, y, E.x, E.y)) continue; const sc = Math.hypot(x - a.x, y - a.y); if (sc < bs) { bs = sc; best = { x, y }; } } return best; }
   /** 왜 그렇게 움직였는지: 이벤트 think {who, act, why, gain, risk, from}. 시험장이 읽어 보여 줌 */
-  function say(S, a, who, q, was) { const T = a.tac; T.why = { act: q.k, why: q.why, gain: Math.round((q.gain || 0) * 100), risk: Math.round((q.risk || 0) * 100), t: S.time }; if (was && was.sc != null) T.why.was = was.k; S.events.push({ t: S.time, type: 'think', who, act: q.k, why: q.why, gain: T.why.gain, risk: T.why.risk, was: T.why.was }); }
+  function pct(v) { return v == null ? null : Math.round(v * 100); }   // null = 점수를 매기지 않고 규칙으로 고른 행동(찾기). 지어낸 숫자를 보여 주지 않음
+  function say(S, a, who, q, was) { const T = a.tac; T.why = { act: q.k, why: q.why, gain: pct(q.gain), risk: pct(q.risk), t: S.time }; if (was && was.sc != null) T.why.was = was.k; S.events.push({ t: S.time, type: 'think', who, act: q.k, why: q.why, gain: T.why.gain, risk: T.why.risk, was: T.why.was }); }
 
   /* ── 이번 걸음의 목적지. null이면 원래 규칙(거리 두고 돌기, 근접 대시 등)대로 ──
      돌려줌 {x, y, mode, dash, face, stop}: dash = 이족 대시를 그쪽으로, face = 정면을 상대에게 둔 채 걸음 */
@@ -174,7 +175,7 @@
     if (!known) return search(S, a, E, d, X, to, legs);
     T.watch = null; T.find = null;
     if (!(S.time < T.thinkAt) || T.fresh || !T.act) { T.thinkAt = S.time + K.think * (.85 + S.R() * .3); decide(S, a, b, E, X, see); }
-    const q = T.act; if (!q) return null; const go = q.x != null ? Math.hypot(q.x - a.x, q.y - a.y) : 0, ex = K.expo[T.role];
+    const q = T.act; if (!q) return null; if (T.why && T.why.act === q.k) { T.why.why = q.why; T.why.gain = pct(q.gain); T.why.risk = pct(q.risk); } const go = q.x != null ? Math.hypot(q.x - a.x, q.y - a.y) : 0, ex = K.expo[T.role];
     switch (q.k) {
       case '교전': case '앵커 록': return { std: 1 };
       case '엄폐': return { x: q.x, y: q.y, mode: '엄폐', corner: q.corner };
@@ -187,14 +188,14 @@
 
   /** 상대를 모를 때: 하체에 맞는 찾기(4족은 roofStep이 옥상으로 올림). 캐터필러는 "기다리면 올 것 같은 몫"이 "가서 찾는 몫"보다 클 때만 길목을 지킴 */
   function search(S, a, E, d, X, to, legs) {
-    const T = a.tac, tell = (k, why, g, r) => { if (T.find !== k) { T.find = k; say(S, a, X.aw, { k, why, gain: g, risk: r }, null); } }; T.act = null;
-    if (a.last && T.met && S.time - (T.caughtAt ?? -99) < 4 && T.role === 'ghost' && !(T.debt > 5)) { const h = pickHideQ(S, a, E); if (h) { tell('은신', '들켜서 다른 길을 찾음', 0, 0); return to(h.x, h.y, K.expo.ghost, '은신', { dash: 1 }); } } else T.hq = null;
+    const T = a.tac, tell = (k, why) => { if (T.find !== k) { T.find = k; say(S, a, X.aw, { k, why }, null); } }; T.act = null;
+    if (a.last && T.met && S.time - (T.caughtAt ?? -99) < 4 && T.role === 'ghost' && !(T.debt > 5)) { const h = pickHideQ(S, a, E); if (h) { tell('은신', '들켜서 다른 길을 찾음'); return to(h.x, h.y, K.expo.ghost, '은신', { dash: 1 }); } } else T.hq = null;
     if (T.role === 'track') { if (!T.watch || Math.hypot(T.watch.ex - E.x, T.watch.ey - E.y) > 12) { const s = S.time >= (T.ancAt || 0) ? (T.ancAt = S.time + 2, pickSite(S, a, E, 14, 80)) : null; T.watch = { ...(s || E), ok: !!s, ex: E.x, ey: E.y, t: 0 }; }
       const w = T.watch, near = Math.hypot(w.x - a.x, w.y - a.y) < 4; if (near) w.t += C.dt; const come = Math.exp(-w.t / (K.watch * T.patience)), go = .4;   // 기다린 만큼 올 가능성을 낮게 봄
-      if (w.ok && come > go) { tell('길목 지키기', '느려서 쫓기보다 트인 길을 겨눔', come, .1); return near ? { x: a.x, y: a.y, mode: '길목 지키기', stop: 1 } : to(w.x, w.y, 1, '길목으로'); } }
+      if (w.ok && come > go) { tell('길목 지키기', '느려서 쫓기보다 트인 길을 겨눔'); return near ? { x: a.x, y: a.y, mode: '길목 지키기', stop: 1 } : to(w.x, w.y, 1, '길목으로'); } }
     if (!legs) return null;
-    if (a.b.legs !== '캐터필러' && T.role !== 'melee' && d > 26) { const th = angTo(E, a) + T.side * K.flank, x = cl(E.x + Math.cos(th) * 22, 4, C.arena - 4), y = cl(E.y + Math.sin(th) * 22, 4, C.depth - 4); tell('수색', '정면 말고 옆에서 확인', .4, .15); return to(x, y, K.expo[T.role] * .6, '수색', { dash: 1 }); }
-    tell('수색', a.last ? '마지막 본 자리로' : '안 둘러본 곳으로', .4, .2); return to(E.x, E.y, K.expo[T.role] * .6, '수색', { dash: d > 26 ? 1 : 0 }); }
+    if (a.b.legs !== '캐터필러' && T.role !== 'melee' && d > 26) { const th = angTo(E, a) + T.side * K.flank, x = cl(E.x + Math.cos(th) * 22, 4, C.arena - 4), y = cl(E.y + Math.sin(th) * 22, 4, C.depth - 4); tell('수색', '정면 말고 옆에서 확인'); return to(x, y, K.expo[T.role] * .6, '수색', { dash: 1 }); }
+    tell('수색', a.last ? '마지막 본 자리로' : '안 둘러본 곳으로'); return to(E.x, E.y, K.expo[T.role] * .6, '수색', { dash: d > 26 ? 1 : 0 }); }
   function pickHideQ(S, a, E) { const T = a.tac; if (!T.hq) T.hq = pickHide(S, a, E, 20); return T.hq; }
 
   /** 앵커 록을 여기서 박을까: 점수를 재서 '앵커 록'을 골랐을 때만. 자리 찾기로 다 왔으면 그 자리에서 */
@@ -207,7 +208,7 @@
     const keep = on * back * K.H, move = offD * .8 * Math.max(0, K.H - 2) - on * back * cost * .5; if (move < keep * 1.25) return null;
     const why = rel > reach ? 'flank' : !c.los ? 'los' : 'far'; T.act = null; T.thinkAt = 0; say(S, a, c.aw, { k: '앵커 풀기', why: why === 'flank' ? '뒤를 잡혀 겨눌 수 없음' : why === 'los' ? `${N.bad.toFixed(0)}초째 쏠 상대가 안 보임` : '상대가 사거리 밖', gain: move / Math.max(20, b.hp.body), risk: keep / Math.max(20, b.hp.body) }, null); return why; }
   /** 4족이 지붕에 오를까: 지금 자리와 지붕 자리의 점수를 견줌. 상대를 모르면 높은 곳에서 찾는 것이 늘 이득 */
-  function roofOk(S, a, b, n) { const T = a.tac || init(S, a), who = S.A === a ? 'A' : 'B'; if (a.spot === false) { say(S, a, who, { k: '옥상', why: '높은 곳에서 찾음', gain: .4, risk: .1 }, null); return true; }
+  function roofOk(S, a, b, n) { const T = a.tac || init(S, a), who = S.A === a ? 'A' : 'B'; if (a.spot === false) { say(S, a, who, { k: '옥상', why: '높은 곳에서 찾음' }, null); return true; }
     const E = { x: b.x, y: b.y, elev: b.elev || 0, hT: b.hT }, see = !coverBetween(S, a, b), up = { x: n.c.x, y: n.c.y, t: Math.hypot(n.hx - a.x, n.hy - a.y) / speedOf(a) + 1.2, los: 1, exp: .75, way: see ? .6 : .2 }, now = { x: a.x, y: a.y, t: 0, way: 0, los: see ? 1 : .35, exp: see ? 1 : .35 };
     const u = weigh(S, a, b, E, up), w = weigh(S, a, b, E, now); if (u.sc < w.sc + K.margin * .5) return false; say(S, a, who, { k: '옥상', why: see ? '다리를 가리고 멀리 쏨' : '막힌 사선을 위에서 엶', ...u }, null); return true; }
 

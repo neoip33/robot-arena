@@ -58,6 +58,10 @@ addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 �
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'bust', label: '숨은 상대 건물째 부수기(놓친 자리를 가린 엄폐물을 포·미사일로)', ready: e => !!C(e).bust, get: e => !!C(e).bust.on, set: (e, v) => { C(e).bust.on = v ? 1 : 0; } });
+addToggle({ id: 'tactic', label: '상식적인 움직임(행동마다 얻는 것과 위험을 재서 고름, 앵커 록은 뚜렷한 까닭이 있을 때만 풂)', ready: e => !!(C(e).tactic && e.SIM.tactics()), get: e => !!C(e).tactic.on, set: (e, v) => { C(e).tactic.on = v ? 1 : 0; } });
+addToggle({ id: 'why', label: '왜 그렇게 움직였는지 글로 보기', value: true });
+for (const [f, label, unit, min, max, step] of [['margin', '행동을 바꾸려면 이만큼 나아야 함(클수록 덜 바꿈)', '', 0, .4, .01], ['commit', '고른 행동을 밀고 나가는 시간', '초', 0, 6, .1], ['H', '앞을 내다보는 시간', '초', 3, 20, 1], ['stay', '앵커 록에서 상대를 기다리는 시간(클수록 오래 버팀)', '초', 1, 20, .5], ['ghostPlus', '스텔스가 돌거나 숨기를 좋아하는 정도', '', 0, .5, .02], ['watch', '캐터필러가 길목에서 기다리는 시간', '초', 0, 30, 1]])
+  addSlider({ id: 'tac_' + f, group: '상식적인 움직임', label, unit, min, max, step, ready: e => !!C(e).tactic, get: e => C(e).tactic[f], set: (e, v) => { C(e).tactic[f] = v; } });
 addToggle({ id: 'hunt', label: '오래 조용하면 점점 잘 찾기·망가진 상대는 연기로 더 잘 보임', ready: e => !!C(e).sensor.hunt, get: e => !!C(e).sensor.hunt.on, set: (e, v) => { C(e).sensor.hunt.on = v ? 1 : 0; } });
 addToggle({ id: 'size', label: '새 크기(하체 크게·관제 모듈 작게의 맞는 몫, 하체 장갑 보강)', ready: e => !!C(e).size, get: e => !!C(e).size.on, set: (e, v) => { C(e).size.on = v ? 1 : 0; } });
 addToggle({ id: 'booster', label: '내 기체에 등 부스터(대시·회피 더 멀리·자주, 무게 10, 새 부품)', again: true, value: false });
@@ -169,6 +173,8 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.
 #labRing i{position:absolute;inset:-2px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
 #labAnchor{position:absolute;left:18px;top:80px;color:#f2b134;font-weight:600;text-shadow:0 1px 3px #000}
 body.land #lab.open #labAnchor{top:112px}
+#labWhy{position:absolute;left:18px;top:102px;max-width:min(430px,44%);color:#cfe0ee;font-size:13px;text-shadow:0 1px 3px #000,0 0 6px #000}#labWhy div{margin:2px 0}#labWhy b{color:#5fe0d0;font-weight:600}#labWhy .foe b{color:#ff8a7a}#labWhy small{color:#9db4c2}
+body.land #lab.open #labWhy{top:134px}
 body.land #labTag{top:66px}body.land #labBar button{height:50px;margin:0}body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:min(340px,46vw)}body.land #lab.open #labBar{left:calc((100% - min(340px,46vw))/2)}body.land #lab.open #labLoad{left:calc((100% - min(340px,46vw))/2)}body.land #labPan .phead{padding:4px 6px}body.land #labPan .pfoot{padding:4px 6px}body.land #lab.open #labBar button{min-height:44px}body.land #labPan input[type=range]{height:44px}
 `;
 
@@ -176,7 +182,7 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; if (SIM.tactics()) SIM.C.tactic.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
   const V = await import('./maps/seoul-real/seoul-real-variants.js'), Q = new URLSearchParams(location.search);
   /* 3탄 전장 목록: STAGE3에 판이 늘면 저절로 한 줄 늘어남. PLACE는 실제 장소 이름과 주소 값(?map=), 없으면 판 이름을 그대로 씀 */
@@ -298,7 +304,7 @@ export async function startLab(X) {
   // ── 화면 ──
   const st = document.createElement('style'); st.textContent = CSS + KEY_CSS; document.head.appendChild(st);
   const ui = document.createElement('div'); ui.id = 'lab';
-  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="speed">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labMsg"></div><div id="labTag"></div><div id="labGpu" hidden></div><div id="labLoad" hidden><b></b><u><i></i></u><small></small></div>`;
+  ui.innerHTML = `<div id="labBar"><button data-b="menu">설정</button><button data-b="again" class="go">다시</button><button data-b="pause">멈춤</button><button data-b="r.25">×¼</button><button data-b="r.5">×½</button><button data-b="r1">×1</button><button data-b="speed">×1</button><button data-b="replay">방금 장면</button></div><div id="labPan"></div><button id="labRing" hidden><i></i><span>사격 통제</span></button><div id="labAnchor"></div><div id="labWhy"></div><div id="labMsg"></div><div id="labTag"></div><div id="labGpu" hidden></div><div id="labLoad" hidden><b></b><u><i></i></u><small></small></div>`;
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s);
   $('#labTag').textContent = buildTag().replace(/^3탄/, '시험장');
@@ -377,6 +383,7 @@ export async function startLab(X) {
     const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => w.name)].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
     return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${rigT(live.foe)}`, `전장: ${LOOK.name()} · ${sky(live.weather)} · 거리 ${live.dist}m`, ...(live.ammo ? [`상대 탄: ${CHEM.find(c => c[0] === live.ammo)[1]}`] : []),
       ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
+      ...(RA.B3 ? RA.B3.S.events.filter(e => e.type === 'think').slice(-20).map(e => `${e.t.toFixed(1)}초 ${e.who === 'A' ? '내 기체' : '상대'}: ${e.act} (${e.why || ''})${e.gain != null ? ` 얻는 것 ${e.gain} 위험 ${e.risk}` : ''}`) : []),
       `끈 것: ${TOGGLES.filter(t => t.get && !t.get(env)).map(t => t.label).join(', ') || '없음'}`].join('\n');
   }
   const pan = $('#labPan');
@@ -411,6 +418,7 @@ export async function startLab(X) {
     else if (d.reset !== undefined) location.reload();
   });
   // 앵커 록 상태 글과 사격 통제 단추(전투 화면에 아직 연출이 없어 시험장이 보여 줌)
+  const whyBox = $('#labWhy'); let whyNow = '';
   const ring = $('#labRing'), note = $('#labAnchor'), GRADE = { perfect: '완벽! 강철 폭우', good: '좋음 · 명중 상승', miss: '빗나감' };
   ring.onpointerdown = e => { e.preventDefault(); if (!RA.B3 || replay || paused) return; const g = SIM.anchorHit(RA.B3.S, 'A'); if (g) msg(GRADE[g], 1.5); };
   const watch = () => {
@@ -421,6 +429,7 @@ export async function startLab(X) {
     const sneak = (bot, name) => { const k = bot && SIM.C.stealth && bot.b.bodyType === 'core' && SIM.C.bodyType.core.stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속임!' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
     const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대'), live.place === 'random' && sneak(S.A, '내 스텔스'), live.place === 'random' && sneak(S.B, '상대 스텔스')].filter(Boolean).join(' · ') : '';
     if (note.textContent !== t) note.textContent = t;
+    { const th = on('why') && S && !S.over && SIM.C.tactic && SIM.C.tactic.on, one = (bot, name, c) => { const w = bot && !bot.dead && bot.tac && bot.tac.why; return w ? `<div class="${c}">${name}: <b>${w.act}</b> ${w.why || ''}${w.gain != null ? ` <small>얻는 것 ${w.gain} · 위험 ${w.risk}</small>` : ''}</div>` : ''; }, h = th ? one(S.A, '내 기체', 'me') + one(S.B, '상대', 'foe') : ''; if (h !== whyNow) whyBox.innerHTML = whyNow = h; }   // 왜 그렇게 움직였는지(tactics.js bot.tac.why)
     requestAnimationFrame(watch);
   };
   // 3D가 안 그려질 때 검은 화면 대신 안내. 2초마다 그림을 아주 작게 줄여 비었는지 봄(윤호 2026-12-24 엣지 검은 화면)

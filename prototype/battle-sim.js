@@ -378,7 +378,7 @@ function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공�
     const g = a.guns.filter(x => a.hp[x.part] > 0); if (!g.length || g.some(x => chaseW(x.w))) return false;
     a.losT = coverBetween(S, a, b) ? (a.losT || 0) + dt : Math.max(0, (a.losT || 0) - dt);   // 사선이 막힌 시간
     if (a.roofCD > 0 || !(a.chip === '카이팅' || K.seek || a.spot === false || a.losT > K.blockT)) return false;   // K.seek: 4족은 성향과 상관없이 늘 높은 자리를 찾음(윤호 12-24 "지형을 최대한 활용, 개활지는 피하고")
-    a.roofCD = 1; const n = roofPick(S, a, b); if (n && (!(C.tactic.on && TAC && C.sensor.mode === 'sensor') || TAC.roofOk(S, a, b, n))) { a.roof = n; a.losT = 0; } return false; }
+    a.roofCD = 1; const n = roofPick(S, a, b); if (n && (!(C.tactic.on && TAC) || TAC.roofOk(S, a, b, n))) { a.roof = n; a.losT = 0; } return false; }
   q.t += dt; const c = q.c;
   if (q.ph === 'go') { if (a.hp.legs <= 0 || a.boom || a.t.stick > 0 || q.t > K.goMax || c.hp < c.max * .5 || dist(b, { x: q.hx, y: q.hy }) < 9 || !armed(a)) { a.roof = null; a.roofCD = K.cool * .5; return false; }
     if (Math.hypot(a.x - q.hx - q.nx * q.r, a.y - q.hy - q.ny * q.r) > 1 || a.t.stag > 0 || a.pat.ph === 'act') return false;
@@ -804,7 +804,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     else if (see) { a.lostT = 0; a.last = { x: b.x, y: b.y }; }
     else if ((a.lostT = (a.lostT || 0) + dt) > C.sensor.lose && !(S.time - (a.hitAt ?? -9) < C.sensor.lose) && !(a.aim && a.aim.T.length) && !(S.aimNext && a === S.A)) { a.spot = false; a.seeT = 0; a.lostT = 0; a.last = { x: b.x, y: b.y }; a.cruise = false; S.events.push({ t: S.time, type: 'lost', who: aw, foe: bw, x: +b.x.toFixed(1), y: +b.y.toFixed(1) }); } }   // 약점 원이 떠 있거나 맛보기 원을 부르는 동안은 조준 중이라 안 놓침
   else if (a.spot === false && S.time >= a.spotT) spotNow(S, a, b, aw, 'radar');
-  const TON = !!(C.tactic.on && TAC && SEN && !a.b.tall && (!TAC.only || TAC.only === aw));   // only = 재기 도구가 한쪽만 켤 때
+  const TON = !!(C.tactic.on && TAC && a.spotT != null && (SEN || a.spot !== false) && !a.b.tall && !(S.drive && S.drive[aw]) && (!TAC.only || TAC.only === aw));   // only = 재기 도구가 한쪽만 켤 때
   if (SEN && a.spot === false) b = TON ? TAC.ghost(S, a, b) : ghostOf(S, a, b);   // 못 본 상대: 마지막 본 자리(없으면 가운데 쪽 수색 지점)를 향해 움직임
   if (a.spot !== false) patStep(S, a, b, aw, bw, dt);   // 알아보기 전엔 예비 동작·돌진 없음
   const wall = roofStep(S, a, b, aw, bw, dt); if (wall === true) return;   // 4족 벽 타기·추락. 'wall' = 네 다리로 벽에 매달린 동안(팔의 가벼운 무기는 쏨)
@@ -1341,7 +1341,7 @@ function aiAim(S, who) {
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
 const API = { C, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
-  setTactics: t => { TAC = t; }, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
+  setTactics: t => { TAC = t; }, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

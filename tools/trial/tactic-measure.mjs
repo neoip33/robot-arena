@@ -7,7 +7,7 @@ export default function ({ SIM, C, buildOf, duel, N, MODE, ROOT, require }) {
   const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', AB = '알바트로스 바디', HA = '중장갑 헤드', HL = '정찰 헤드', SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', MC = '공성 철퇴';
   const B = { '스텔스 포': [LB, AB, HL, SC], '스텔스 기관포': [LB, AB, HA, SM], '4족 저격': [LQ, SB, HL, SC], '이족 저격': [LB, SB, HL, SC, SM], '이족 총+방패': [LB, SB, HA, SM, SH], '이족 철퇴+총': [LB, SB, HA, MC, SM], '캐터 화력': [LT, SB, HA, SC, SC, SM, SM], '캐터 포탑 6문': [LT, TB, HA, SC, SC, SC, SM, SM, SM], '4족 미사일': [LQ, SB, HL, SR, SM] };
   const L = Object.entries(B).map(([n, [legs, body, head, ...weps]]) => ({ n, b: buildOf({ legs, body, head, weps }) }));
-  const SH = +process.env.SHARD || 0, TACT = { off: 0, on: 1 }, wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), step0 = SIM.step;
+  const SEED = +process.env.SHARD || 0, TACT = { off: 0, on: 1 }, wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), step0 = SIM.step;
   const md = v => v.length ? v.slice().sort((x, y) => x - y)[v.length >> 1] : 0, pc = (a, b) => b ? Math.round(100 * a / b) : 0;
   let cur = null;
   SIM.step = S => { step0(S); if (!cur) return; const dt = C.dt; for (const [w, o, m] of [['A', 'B', cur[0]], ['B', 'A', cur[1]]]) { const a = S[w], b = S[o], Z = a._z || (a._z = {}); if (a.dead || b.dead) continue;
@@ -23,11 +23,11 @@ export default function ({ SIM, C, buildOf, duel, N, MODE, ROOT, require }) {
   let TACK; { const s0 = SIM.setTactics; SIM.setTactics = t => { TACK = t; s0(t); }; delete require.cache[require.resolve(path.join(ROOT, 'prototype/tactics.js'))]; require(path.join(ROOT, 'prototype/tactics.js')); }
   const zero = () => ({ n: 0, w: 0, t: 0, openU: 0, hidT: 0, rl: 0, rlO: 0, lg: 0, lgF: 0, kn: 0, cls: 0, un: 0, unR: 0, ct: 0, ctB: 0, turn: [], an: 0, anT: 0, anO: [], anB: [], st: 0, stH: 0, side: 0, hits: 0, gave: 0, gaveS: 0, slip: 0, why: {}, act: {}, sw: 0 }), sum = {};
   if (process.env.SIDE) {   // 한쪽만 상식적으로: 같은 조립끼리 맞대결
-    const rows = []; for (const x of L) { let w = 0, t = 0; for (let q = 0; q < N * 4; q++) { C.tactic.on = 1; TACK_ONLY(q % 2 ? 'B' : 'A'); const s = duel(x.b, x.b, null, null, q * 7919 + 11 + SH * 1009, { A: false, B: false }, null, MODE, MODE); w += s.winner === (q % 2 ? 'B' : 'A') ? 1 : 0; t += s.time; } rows.push({ 조립: x.n, '켠 쪽 승률': pc(w, N * 4), 길이: Math.round(t / N / 4) }); } console.table(rows); return; }
+    const rows = []; for (const x of L) { let w = 0, t = 0; for (let q = 0; q < N * 4; q++) { C.tactic.on = 1; TACK_ONLY(q % 2 ? 'B' : 'A'); const s = duel(x.b, x.b, null, null, q * 7919 + 11 + SEED * 1009, { A: false, B: false }, null, MODE, MODE); w += s.winner === (q % 2 ? 'B' : 'A') ? 1 : 0; t += s.time; } rows.push({ 조립: x.n, '켠 쪽 승률': pc(w, N * 4), 길이: Math.round(t / N / 4) }); } console.table(rows); return; }
   function TACK_ONLY(w) { const only = f => (S, a, ...r) => f(S, a, ...r); const G = TACK; SIM.setTactics({ ...G, only: w }); }
-  for (const mode of (process.env.ONLYON ? ['on'] : ['off', 'on'])) { C.tactic.on = TACT[mode]; const M = Object.fromEntries(L.map(x => [x.n, zero()])), len = [], quiet = []; let cap = 0, sw = 0, plans = 0, ms = 0; const t0 = Date.now();
+  for (const mode of (process.env.ONLY ? [process.env.ONLY] : ['off', 'on'])) { C.tactic.on = TACT[mode]; const M = Object.fromEntries(L.map(x => [x.n, zero()])), len = [], quiet = []; let cap = 0, sw = 0, plans = 0, ms = 0; const t0 = Date.now();
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) for (let q = 0; q < N; q++) { const P = q % 2 ? L[j] : L[i], Q = q % 2 ? L[i] : L[j]; cur = [M[P.n], M[Q.n]];
-      const s = duel(P.b, Q.b, null, null, (i * 97 + j) * 7919 + q * 31 + SH * 1009, { A: false, B: false }, null, MODE, MODE); len.push(s.time); if (s.time >= C.maxT - .5) cap++; quiet.push(s._stall || 0); let lead = null;
+      const s = duel(P.b, Q.b, null, null, (i * 97 + j) * 7919 + q * 31 + SEED * 1009, { A: false, B: false }, null, MODE, MODE); len.push(s.time); if (s.time >= C.maxT - .5) cap++; quiet.push(s._stall || 0); let lead = null;
       for (const [w, m] of [['A', M[P.n]], ['B', M[Q.n]]]) { m.n++; m.w += s.winner === w ? 1 : 0; plans += (s[w].tac && s[w].tac.plans) || 0; }
       for (const e of s.events) { if (e.type === 'spot' || e.type === 'lost') { const u = e.type === 'spot' ? e.who : e.who === 'A' ? 'B' : 'A'; if (lead && u !== lead) sw++; lead = u; }
         { const me = M[(e.who === 'A' ? P : Q).n]; if (e.type === 'anchor' && e.ph === 'off') me.why[e.why] = (me.why[e.why] || 0) + 1; if (e.type === 'think') { me.act[e.act] = (me.act[e.act] || 0) + 1; me.sw++; } }
