@@ -1,6 +1,6 @@
 /* 작전 도면 홀로그램 — 월드맵 브리핑 패널의 보스 도면과 출전 기체 그림 (2026-12-23)
    게임에 쓰는 모델을 그대로 조립해 청록 도면으로 그림. 무기만 호박색. 화면은 하나의 렌더러로 그려 2D 캔버스에 옮겨 담음 */
-import './lab-in-trial.js';
+import './lab-in-trial.js'; import './iphone.js';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -14,7 +14,7 @@ const get = u => fetch(HERE + u).then(r => { if (!r.ok) throw new Error(u + ' ' 
 export function squadNames() { let S = null; try { S = JSON.parse(localStorage.getItem(TEAM_KEY) || 'null'); } catch (e) {} return [0, 1, 2].map(i => callOf(S, i)); }
 
 export function createHolo() {
-  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 200), ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); R.setPixelRatio(1); R.setClearColor(0, 0);
+  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 200), ld = IOS3.slim(new GLTFLoader()); ld.setMeshoptDecoder(MeshoptDecoder); R.setPixelRatio(1); R.setClearColor(0, 0);
   const uT = { value: 0 }, CY = new THREE.Color('#5fe0d0'), AM = new THREE.Color('#f2b134'), glbs = new Map();
   const depth = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const face = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: c }, uT }, vertexShader: 'varying vec3 n,v;varying float y;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);y=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*p;}',

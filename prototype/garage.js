@@ -88,6 +88,7 @@ body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
   await RA.loadParts3D([]);
   const P3 = RA.P3, BY = P3.by;
   const TITLE_CSS = `#gTitle{position:fixed;inset:0;z-index:50;display:none;pointer-events:none;color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif;background:linear-gradient(90deg,rgba(6,10,18,.92) 0%,rgba(6,10,18,.7) 30%,rgba(6,10,18,0) 55%),linear-gradient(0deg,rgba(6,10,18,.85),rgba(6,10,18,0) 18%)}
+body.titleOn #garage button{visibility:hidden}#gTitle .iosTip{position:absolute;right:20px;bottom:14px;max-width:330px;margin:0;padding:6px 12px;border-radius:6px;background:rgba(6,10,18,.78);color:#c8d6e2;font-size:13px;line-height:1.45;word-break:keep-all}@media (orientation:portrait){#gTitle .iosTip{display:none}}
 #gTitle.on{display:block;animation:tIn .6s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}#gTitle .tbox,#gTitle .tag{pointer-events:auto}
 body.titleOn .g-view{position:fixed;inset:0;z-index:40;border:0;background:url(scenes/${window.S2 ? 'v2/' : ''}title.jpg)}
 body.titleOn .g-view{background-size:cover;background-position:center bottom}body.titleOn .g-view canvas{left:24%;width:76%;cursor:default}
@@ -286,7 +287,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
 <button class="mn" id="gPick">스테이지 고르기<small>1 · 2 · 3</small></button>
 <div class="sub2${past.length ? ' many' : ''}" id="gPicks">${past.map(k => `<button data-k="${k}" class="done">${ENEMIES[k].name}</button>`).join('')}${ks.map((k, i) => `<button data-k="${k}" class="${i < n ? 'done' : i === Math.min(n, ks.length - 1) ? 'now' : ''}" ${i > n ? 'disabled' : ''}>${i > n ? '🔒 ' : ''}${ENEMIES[k].name}</button>`).join('')}</div>
 <button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
-<span class="foot">${/Firefox/.test(navigator.userAgent) ? '파이어폭스에서는 첫 출격 준비가 오래 걸립니다. 크롬이나 엣지를 권장합니다' : `체험판: ${BU ? '서울과 부산을' : '서울을'} 되찾는 ${Object.keys(ENEMIES).length}개 스테이지`}</span><span class="ver">${window.S3 ? buildTag() : 'DEMO v0.3'}</span>`;
+<span class="foot">${/Firefox/.test(navigator.userAgent) ? '파이어폭스에서는 첫 출격 준비가 오래 걸립니다. 크롬이나 엣지를 권장합니다' : `체험판: ${BU ? '서울과 부산을' : '서울을'} 되찾는 ${Object.keys(ENEMIES).length}개 스테이지`}</span><span class="ver">${window.S3 ? buildTag() : 'DEMO v0.3'}</span>${window.S3 && IOS3.tip ? `<p class="iosTip">${IOS3.tip}</p>` : ''}`;
     if (PREP3 && !/[?&]reel=0/.test(location.search) && !matchMedia('(prefers-reduced-motion:reduce)').matches && innerWidth > innerHeight) {   // 3탄 제목 배경: 게임 장면을 미리 찍은 영상(tools/title-video). 실시간 예고편과 달리 그래픽카드 준비가 필요 없음. 못 틀면 그림 그대로
       const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, autoplay: true, src: 'scenes/v3/title.mp4' }); v.id = 'gTitleV'; v.setAttribute('aria-hidden', 'true'); v.onplaying = () => v.classList.add('on'); $('gcv').parentNode.append(v); v.play().catch(() => {}); }
     t.classList.add('on'); document.body.classList.add('titleOn');
@@ -472,7 +473,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   }
   let picsRun = null; const pics = () => picsRun || (picsRun = (async () => { if (bootSkip) return; if (bootFast) await softAll(); for (const p of P3.list) { if (bootSkip) return; await thumbSoft(p.name); } picsOk = true; })().finally(() => { picsRun = null; }));
   // 기다리는 사람이 있으면 부품 그림의 재질을 한꺼번에 맡김
-  async function softAll() { if (!e2) e2 = RA.envFor3(r2); const g = new T.Group(); for (const p of P3.list) if (P3.src[p.name] && !THUMB[p.name]) g.add(P3.src[p.name].g.clone(true)); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; } }); try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
+  async function softAll(names = P3.list.map(p => p.name)) { if (!e2) e2 = RA.envFor3(r2); const g = new T.Group(); for (const n of names) if (P3.src[n] && !THUMB[n]) g.add(P3.src[n].g.clone(true)); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; } }); try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
   // 조립 화면의 첫 기체도 재질부터 뒤에서 만들고 그림을 한 장씩 올림
   async function softRobot() { shown = JSON.stringify(S.team[S.cur]); showRobot(); await rest(); try { await ren.compileAsync(sc, cam); await RA.gentle3(ren, sc, cam, bootFast ? { show: async () => {} } : {}); } catch (e) { console.warn('조립 화면 미리 맡기기 실패', e); } }
   P3.onLoad = name => { for (const im of document.querySelectorAll('#gList img[data-n]')) if (im.dataset.n === name) { im.src = thumbOf(name); im.classList.remove('wait'); } };
@@ -594,6 +595,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gEn').innerHTML = ''; for (const k in ENEMIES) { const E = ENEMIES[k], b = document.createElement('button'); b.textContent = E.name; b.title = E.sub; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; save(); renderBottom(); }; $('gEn').appendChild(b); }
     $('gMap').innerHTML = ''; for (const k in RA.MAPS3) { const M = RA.MAPS3[k], b = document.createElement('button'); b.textContent = M.name; b.title = M.sub; b.className = S.map === k ? 'on' : ''; b.onclick = () => { S.map = k; save(); renderBottom(); }; $('gMap').appendChild(b); }
   }
+  // 조립 화면을 거치지 않고 로비에서 바로 출격하면 정비·보급 화면의 부품 그림이 비어 있던 것: 거기 나올 것만 출격 준비 때 찍음
+  async function picsFor(names) { const L = [...new Set(names)].filter(n => P3.src[n] && !THUMB[n]); if (!L.length) return; if (picsRun) await picsRun; await softAll(L); const f = bootFast; bootFast = true; try { for (const n of L) await thumbSoft(n); } finally { bootFast = f; } }
   let shown = null;
   function renderAll() { renderTabs(); if (window.S3) renderChip(); renderEquip(); renderList(); renderStats(); renderBottom();
     const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && P3.by[n] && P3.by[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
@@ -771,7 +774,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     GOING = true; bootSkip = true; const b = $('gGo'); b.disabled = true; const t0 = b.innerHTML; b.textContent = '경기장 준비 중…';
     WHY = newWhy(); WK = newKey(); AW = newAim(); window.__aimStage = cell(S.enemy) ? '판3' : S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; delete S.scars; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     if (S.enemy === '판1' || S.enemy === '부산1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
-    await P3.needToon([...S.team, ...E.team].flatMap(partsOf)).catch(e => { GOING = false; throw e; });   // 경기에 나올 부품은 모두 받은 뒤 시작
+    await P3.needToon([...S.team, ...E.team].flatMap(partsOf)).catch(e => { GOING = false; throw e; }); if (SLICE && !picsOk) await P3.need([SC, SM]).then(() => picsFor([...S.team, ...E.team].flatMap(partsOf).concat(SC, SM))).catch(e => console.warn(e)); IOS3.free(P3.src);   // 경기에 나올 부품은 모두 받은 뒤 시작. 아이폰은 조립 화면 그림을 그래픽카드에서 내려놓음
     if (LOOT) LOOT.warm(E.team[0], { ...specOf(E.team[0]), livery: LIVERY[S.enemy] });
     if (BU) await bossReady(S.enemy, SIM).catch(e => console.warn('보스 행동을 못 받음', e));
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: fieldOf(S.enemy), make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: E.name, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: musicOf(S.enemy), final: musicOf(S.enemy), win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { GOING = false; b.innerHTML = t0; renderStats(); }

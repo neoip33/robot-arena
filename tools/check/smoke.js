@@ -66,7 +66,7 @@ const SHARD_SEC = 270, SHARD_MAX = 4;
 
 // 바뀐 파일 → 다시 봐야 할 페이지. 여기 없는 파일은 안전하게 "전부 검사".
 // 지도가 틀리면(페이지가 자기와 상관없다고 적힌 파일을 읽으면) 검사가 실패로 알려 줌: 아래 '검사 지도' 오류
-const NOTHING = /\.md$|^docs\/|^client\/|^balance\/|^sim\.js$|^tools\/(models|sound|trial)\/|^prototype\/battle-test\.js$|^assets\/.*\.(ogg|wav|mp3|txt)$/;   // 플레이 판 화면과 상관없음(계산은 checks.js가 봄)
+const NOTHING = /\.md$|^docs\/|^client\/|^balance\/|^sim\.js$|^tools\/(models|sound|trial|iphone)\/|^prototype\/battle-test\.js$|^assets\/.*\.(ogg|wav|mp3|txt)$/;   // 플레이 판 화면과 상관없음(계산은 checks.js가 봄)
 const ONLY = [
   [/^index\.html$/, ['/v1.html', '/index.html']],
   [/^reference\/([\w-]+)\.html$/, m => ['/reference/' + m[1] + '.html']],
@@ -77,6 +77,7 @@ const ONLY = [
   [/^prototype\/part-store\.js$/, ['storage', 'supply', 'assembly-3d', 'hit-lab', 'flow=1']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'supply', 'flow=1']],
+  [/^prototype\/iphone\.js$/, ['storage', 'lobby', 'world-map', 'supply', 'assembly-3d', 'hit-lab', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['storage', 'lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
   [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
@@ -563,6 +564,7 @@ async function garageAgain(page, errs) {
 async function landPhone(page, errs) {
   await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }); const E = m => errs.push('폰 가로: ' + m);
   await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; document.getElementById('gStart').click(); }); await page.waitForTimeout(1500);
+  const big = await page.evaluate(() => { let n = 0; for (const s of Object.values(RA.P3.src)) s.g.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map && m.map.image && m.map.image.width > 512) n++; }); return IOS3.on ? n : 0; }); if (big) E(`아이폰인데 안 줄어든 부품 그림 ${big}장(iphone.js)`);
   const box = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const c = document.querySelectorAll('#gList .g-pc')[0]; c.scrollIntoView({ block: 'center' }); const r = q => { const b = (q.nodeType ? q : document.querySelector(q)).getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; }; return { side: r('.g-side'), go: r('#gGo'), c: r(c), w: innerWidth, h: innerHeight, land: !!(window.LAND && LAND()) }; });
   if (!box.land) return E('가로 배치가 안 켜짐'); if (box.side.x < box.w * .45 || box.side.b > box.go.y + 1 || box.go.b > box.h) return E('목록이나 출격 단추 자리가 틀림 ' + JSON.stringify(box));
   const cd = await page.context().newCDPSession(page), x = (box.c.x + box.c.r) / 2, y = (box.c.y + box.c.b) / 2, t = (type, a, b) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: a, y: b, id: 1 }] });
