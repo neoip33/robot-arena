@@ -25,10 +25,16 @@
   const RF = `uniform vec3 col;uniform float o;varying vec2 u;varying float vA;void main(){float g=(1.-abs(u.x))*smoothstep(-1.,.6,u.y)*smoothstep(1.,.8,u.y);gl_FragColor=vec4(col,g*vA*o);
  #include <colorspace_fragment>
 }`;
-  const DV = `attribute vec4 iR;uniform float t;uniform vec3 uC;varying vec2 u;varying float f;void main(){u=position.xy*2.;float T=t*1.5+iR.w*9.,c=floor(T);f=fract(T);vec2 h=fract(sin(vec2(iR.x*91.7+c*3.1,iR.y*57.3+c*7.7))*4375.5);vec3 p=vec3(uC.x+(h.x-.5)*26.,.05,uC.z+(h.y-.5)*9.);p.xz+=position.xy*(.35+.5*iR.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
+  const DV = `attribute vec4 iR;uniform float t;uniform vec3 uC;varying vec2 u;varying float f;void main(){u=position.xy*2.;float T=t*1.5+iR.w*9.,c=floor(T);f=fract(T);vec2 h=fract(sin(vec2(iR.x*91.7+c*3.1,iR.y*57.3+c*7.7))*4375.5);vec3 p=vec3(uC.x+(h.x-.5)*26.,.05,uC.z+(h.y-.5)*9.);p.xz+=position.xy*(.12+.2*iR.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
   const DF = `uniform vec3 col;uniform float o;varying vec2 u;varying float f;void main(){float r=length(u);float g=smoothstep(.13,.0,abs(r-.15-.8*f))+.7*smoothstep(.10,.0,abs(r-.05-.5*f));gl_FragColor=vec4(col,g*(1.-f)*(1.-f)*o);
  #include <colorspace_fragment>
 }`;
+  /* ── 발이 물을 밟는 순간: 발밑에서 퍼지는 물고리와 튀는 물방울(그리기 1번, 돌려 씀) ── */
+  const SN = 10, SV = `attribute vec4 iR;attribute float iS;uniform float t;varying vec2 u;varying float f;varying float k;void main(){u=position.xy*2.;f=clamp((t-iR.w)/.55,0.,1.);k=step(iR.w,t)*step(t,iR.w+.55);vec3 p=vec3(iR.x,.055,iR.y);p.xz+=position.xy*iS*(.55+.45*f);gl_Position=k>.5?projectionMatrix*viewMatrix*vec4(p,1.):vec4(2.,2.,2.,1.);}`;
+  const SF = `uniform vec3 col;uniform float o;varying vec2 u;varying float f;varying float k;void main(){float r=length(u),a=atan(u.y,u.x),g=smoothstep(.10,.0,abs(r-.3-.6*f))+.5*smoothstep(.06,.0,abs(r-.15-.4*f));float s=step(.72,sin(a*13.+sin(a*5.)*2.))*smoothstep(.16,.0,abs(r-.42-.5*f));gl_FragColor=vec4(col,(g*.6+s)*(1.-f)*(1.-f)*o*step(r,1.));
+ #include <colorspace_fragment>
+}`;
+  function step(R, heavy) { if (!W || !W.step) return; const s = W.step, i = s.i = (s.i + 1) % SN, p = R.mirror.position, a = s.m.geometry.attributes, sd = (R.wetF = -(R.wetF || 1)), y = R.mirror.rotation.y, w = .55 * (R.hk || 1); a.iR.setXYZW(i, p.x + Math.sin(y) * sd * w, p.z + Math.cos(y) * sd * w, 0, W.t); a.iS.setX(i, (heavy ? 2.5 : 2) * (R.hk || 1)); a.iR.needsUpdate = a.iS.needsUpdate = true; }
   function quads(n, vs, fs, U, L3, order) { const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1), a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('iR', new T.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
     const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.frustumCulled = false; m.layers.set(L3); m.renderOrder = order; return m }
   /* ── 젖은 노면 거울: 뒤집은 카메라로 절반 크기 그림을 그려 노면 판에 비춤. 세로로 길게 뭉개고 물결로 흔듦 ── */
@@ -47,6 +53,7 @@ void main(){for(int i=0;i<4;i++)if(w.x>uH[i].x&&w.x<uH[i].z&&w.z>uH[i].y&&w.z<uH
     if (!b.map || b.mapKey !== 'seoul') { W = null; return } const old = W && W.b === b ? W : null; if (old) { b.scene.remove(old.rain); old.drop && b.scene.remove(old.drop); old.floor && b.scene.remove(old.floor); old.rt && old.rt.dispose() }
     const Q = b.Qn || '보통', MD = b.map.mood, wet = MD ? MD.rain : 1, refl = MD ? MD.refl : 1, U = { t: { value: old ? old.t : 0 }, uC: { value: new T.Vector3() }, col: { value: new T.Color(0xa9c4e6) }, o: { value: .42 } }, U2 = { ...U, col: { value: new T.Color(0x9fb8d8) }, o: { value: .38 } };
     W = { b, t: U.t.value, U, L3, rain: quads(Math.round(CFG.rain[Q] * (wet || 0)) || 1, RV, RF, U, L3, 11), Q }; W.rain.visible = wet > 0; b.scene.add(W.rain); if (CFG.drops[Q] && wet) { W.drop = quads(CFG.drops[Q], DV, DF, U2, L3, 3); b.scene.add(W.drop) }
+    if (wet && Q !== '낮음') { const m = quads(SN, SV, SF, { ...U, col: { value: new T.Color(0xc4d6ea) }, o: { value: .75 } }, L3, 3); for (let i = 0; i < SN; i++) m.geometry.attributes.iR.setW(i, -9); m.geometry.setAttribute('iS', new T.InstancedBufferAttribute(new Float32Array(SN).fill(2), 1)); b.scene.add(m); W.step = { m, i: 0 }; }
     b.map.root.traverse(o => { if (o.name === 'rain') o.visible = false });
     if (Q === '높음' && refl) {
       W.rt = new T.WebGLRenderTarget(64, 64, { type: T.HalfFloatType }); W.cam = new T.PerspectiveCamera(); W.cam.layers.set(L3);
@@ -69,8 +76,8 @@ void main(){for(int i=0;i<4;i++)if(w.x>uH[i].x&&w.x<uH[i].z&&w.z>uH[i].y&&w.z<uH
     W.M.tm.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
     // 바닥 아래는 잘라 냄(비스듬한 앞 자르기 면)
     P.setComponents(0, 1, 0, -.02).applyMatrix4(m.matrixWorldInverse); CP.set(P.normal.x, P.normal.y, P.normal.z, P.constant); const e = m.projectionMatrix.elements; QV.set((Math.sign(CP.x) + e[8]) / e[0], (Math.sign(CP.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); CP.multiplyScalar(2 / CP.dot(QV)); e[2] = CP.x; e[6] = CP.y; e[10] = CP.z + 1; e[14] = CP.w; m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
-    const G = b.map.groups, hide = [G.ground, G.sky, G.backdrop, G.edge, G.water, G.channel, W.rain, W.drop, W.floor, ...dull(b), ...bots(b)].filter(o => o && o.visible); for (const o of hide) o.visible = false;
+    const G = b.map.groups, hide = [G.ground, G.sky, G.backdrop, G.edge, G.water, G.channel, W.rain, W.drop, W.step && W.step.m, W.floor, ...dull(b), ...bots(b)].filter(o => o && o.visible); for (const o of hide) o.visible = false;
     const rt = r.getRenderTarget(), bg = b.scene.background; b.scene.background = null; r.setRenderTarget(W.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(b.scene, m); r.setRenderTarget(rt); b.scene.background = bg; for (const o of hide) o.visible = true;
   }
-  window.WET3 = { CFG, tone, city, setup, tick, mirror, stats: () => W && { rain: W.rain.geometry.instanceCount, mirror: !!W.floor } };
+  window.WET3 = { CFG, tone, city, setup, tick, mirror, step, stats: () => W && { rain: W.rain.geometry.instanceCount, mirror: !!W.floor } };
 })();
