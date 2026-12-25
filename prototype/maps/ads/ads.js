@@ -24,6 +24,12 @@ export const ADS = {
     { id: 'ramen', name: '매운바람 라면', tall: '매운바람', sub: '눈물 나게 맵다', bg: '#c5281a', fg: '#fff0d0', mark: 'flame' },
     { id: 'shipping', name: '먹고래 해운', tall: '먹고래', sub: '서울에서 노르웨이까지', bg: '#0d4f5c', fg: '#e6f6f2', mark: 'wave' },
     { id: 'milk', name: '둥근숲 우유', tall: '둥근숲', sub: '아침마다 문 앞에', bg: '#f4efdf', fg: '#2b6a3c', mark: 'leaf' },
+    // 서울역 전장(place-station.js)이 이름으로 골라 거는 것(시안의 전광판). 다른 전장에도 똑같이 걸림
+    { id: 'dokkaebi', name: '도깨비 라면', tall: '도깨비라면', sub: '한밤에도 끓는다', bg: '#d8441a', fg: '#fff4e0', mark: 'bowl' },
+    { id: 'kkachi', name: '까치발통신', tall: '까치발통신', sub: '어디서나 이어집니다', bg: '#1748b0', fg: '#f2f6ff', mark: 'wave' },
+    { id: 'yeoubi', name: '여우비 우산', tall: '여우비우산', sub: '비가 와도 괜찮아', bg: '#1f7a52', fg: '#f4f6ee', mark: 'drop' },
+    { id: 'bandit', name: '반딧불 배달', tall: '반딧불배달', sub: '늦은 밤도 달려갑니다', bg: '#f0c21c', fg: '#20180c', mark: 'star' },
+    { id: 'horong', name: '호롱불노래방', tall: '호롱불노래방', sub: '새벽까지 엽니다', bg: '#e6ecf8', fg: '#1c3f9a', mark: 'note' },
   ],
   // 걸리는 양(0~1): wide 1층 가로 간판, tall 모서리 세로 간판, board 벽 광고판, led 켜진 전광판(5층 넘는 건물 벽)
   amount: { wide: .8, tall: .62, board: .55, led: .4 },
