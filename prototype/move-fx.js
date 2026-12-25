@@ -119,7 +119,7 @@ function dragLegs(R,m,go){const J=R.legJ;if(!J)return;const f=m.ph,e=f<.35?f/.35
  const cut=s=>{let o=J['knee_'+s]&&J['knee_'+s].o;for(;o;o=o.parent)if(o===R.mirror)return false;return true};
  for(const s of['L','R']){const h=J['hip_'+s].o,c=cut(s);if(c)h.rotation.z-=.38*k;else{h.rotation.z+=(.8-(go?.6*e:0))*k;J['knee_'+s].o.rotation.z-=(1.25-(go?.6*e:0))*k;if(J['ankle_'+s])J['ankle_'+s].o.rotation.z+=.45*k}}
  R.mirror.updateMatrixWorld(true);const v=V(0,0,0);
- for(const s of['L','R']){if(cut(s))low=Math.min(low,J['hip_'+s].o.getWorldPosition(v).y-CFG.drag.stump);else if(J['ankle_'+s])low=Math.min(low,J['ankle_'+s].o.getWorldPosition(v).y-CFG.drag.foot)}
+ for(const s of['L','R']){if(cut(s))low=Math.min(low,J['hip_'+s].o.getWorldPosition(v).y-CFG.drag.stump*(R.lk||1));else if(J['ankle_'+s])low=Math.min(low,J['ankle_'+s].o.getWorldPosition(v).y-CFG.drag.foot*(R.lk||1))}
  if(low<9)R.mirror.position.y-=Math.max(-.3,Math.min(1.2,low))*k}
 
 function track(R,B,m,dt,lean){const C=CFG.track,vx=B.vx||0,vz=B.vy||0,ax=(vx-m.vx)/Math.max(dt,.008),az=(vz-m.vz)/Math.max(dt,.008);m.vx=vx;m.vz=vz;

@@ -11,6 +11,18 @@ import * as T from 'three';
 
 export const INSET = 0.025;      // 소켓을 표면 안쪽으로 넣는 비율(부품 높이 대비) → 겹침 = 두 부품 INSET 합
 export const NAMES = { legs: ['waist_socket'], body: ['waist_mount', 'neck_socket', 'arm_R', 'arm_L', 'back_R', 'back_L'], head: ['neck_mount'], weapon: ['mount_point'], shield: ['mount_point'] };
+// 기준 부품(std)의 비율(윤호 2026-12-25 "관제 모듈 반 이하로", "하체 크기를 좀 더 키워"). 전투·격납고(assembly-3d.html), 로비(lobby-robot.js), 월드맵(world-holo.js)이 같이 씀. 보스는 1
+export const LEG_K = { 이족: 1.25, '4족': 1.15, 캐터필러: 1.15 };   // 하체. 이족은 다리가 가늘고 발 간격이 좁아 더 키우고, 이미 바디보다 두 배 넓은 4족·캐터필러는 길에 끼지 않게 덜 키움
+export const HEAD_K = .35;       // 관제 모듈(예전 .7의 절반). 맞는 면적은 이 값이 아니라 std.json 피탄_계수
+const HEAD0 = .7, MAST = 1.6, ROOF = .12;   // 모델이 전제로 한 배율 · 정찰 센서 기둥을 위로 늘이는 몫 · 포탑 지붕 위로 올리는 높이
+/** 관제 모듈을 목 소켓에 앉히기: 작은 모듈이 어깨·등 장갑 사이에 낮게 들어감. neck = 목 소켓의 피벗(host 좌표 원점), k = 바디 배율, turret = 포탑형 지붕 위 관측 장비인지
+ *  가슴에 박힌 바이저(glass)는 목이 아니라 제 자리에서 줄이고, 정찰의 센서 기둥은 가늘고 높게 남겨 장갑 너머를 봄 */
+export function seatHead(g, mount, turret, k = 1) {
+  g.scale.setScalar(HEAD_K * k);
+  const v = g.getObjectByName('glass'); if (v) v.position.multiplyScalar(HEAD0 / HEAD_K);
+  for (const n of ['armor_ear_L', 'armor_ear_R']) { const e = g.getObjectByName(n); if (e) { e.scale.y = MAST; e.position.y = .42 * (1 - MAST); } }
+  return mate(g, mount, { p: new T.Vector3(0, turret ? ROOF * k : 0, 0), n: new T.Vector3(0, 1, 0) }, true);
+}
 export const WEAPON_SLOTS = ['arm_R', 'arm_L', 'back_R', 'back_L'];   // 무기 1~4번이 붙는 바디 소켓 순서
 // 지붕 받침이 있는 바디(포탑형 모아이): 1·2 옆, 3·4 지붕, 5·6 아래 보조(캐터필러에 올렸을 때)
 export const slotsOf = sk => sk && sk.roof_R ? ['arm_R', 'arm_L', 'roof_R', 'roof_L', 'aux_R', 'aux_L'] : WEAPON_SLOTS;
