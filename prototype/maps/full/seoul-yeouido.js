@@ -115,8 +115,8 @@ async function build(ctx) {
   fl('paver', -9, -4, -300, 200, { y: P.Y - .01, step: 18, name: 'path' }); fl('concrete', -44, -9, 12, 17, { y: P.Y - .01, name: 'path2' });
   const poly = (x0, z0, x1, z1, c) => P.markPoly([rd(x0, z1), rd(x1, z1), rd(x1, z0), rd(x0, z0)], c), dash = (x, z0, z1, on = 3, gap = 5, c, w = .15) => { for (let z = z0; z < z1; z += on + gap) if (q() > .1) poly(x - w / 2, z, x + w / 2, Math.min(z1, z + on), c); };
   for (const x of [20.4, 23.7, 27, 30.3, 33.6, 40.6, 43.9, 47.2, 50.5, 53.4]) dash(x, -330, 150); for (const x of [36.8, 37.3]) dash(x, -400, 150, 8, 0, P.YELLOW); for (const x of [63, 67.6]) dash(x, -330, 150); for (let x = 18; x < 55; x += 1) if (q() < .93) poly(x, -84, x + .5, -80); for (let x = 58; x < 71; x += 1) poly(x, -84, x + .5, -80);
-  poly(17.6, -78, 36.4, -77.5); poly(38, -86.5, 55.4, -86); for (const [x, z, r] of [[22, 20, 0], [28.6, 20, 0], [35.2, 20, 0], [42.2, -20, Math.PI], [48.8, -20, Math.PI], [28.6, -50, 0], [22, -50, 0], [42.2, 34, Math.PI]]) P.arrow(...rd(x, z), TH + r);
-  P.roadText('버스', ...rd(65.3, -10), 2.6, 5.4, TH); P.roadText('마포대교', ...rd(25.3, -20), 2.4, 10, TH);
+  poly(38, -78, 55.4, -77.5); poly(17.6, -86.5, 36.4, -86); for (const [x, z, r] of [[22, 20, Math.PI], [28.6, 20, Math.PI], [35.2, 20, Math.PI], [42.2, -20, 0], [48.8, -20, 0], [28.6, -50, Math.PI], [22, -50, Math.PI], [42.2, 34, 0]]) P.arrow(...rd(x, z), TH + r);
+  P.roadText('버스', ...rd(65.3, -10), 2.6, 5.4, TH); P.roadText('마포대교', ...rd(45.5, -20), 2.4, 10, TH);
   for (const x of [17, 56.3, 59.6, 72]) { const c = rd(x, -90); X.box(.3, .18, 620, c[0], 0, c[1], 'conc', [.52, .53, .55], { ry: TH }); }
 
   /* ── 여의도공원 숲: 소나무·느티나무. 싸움터 안은 가장자리와 흙 둔덕 위에만 ── */
