@@ -74,7 +74,7 @@ addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false })
   addToggle({ id: 'anchor', label: '앵커 록(캐터필러)', ready: e => !!C(e).anchor, get: () => kept === null, set: (e, v) => { if (!v && kept === null) { kept = C(e).anchor.near; C(e).anchor.near = 1e9; } else if (v && kept !== null) { C(e).anchor.near = kept; kept = null; } } }); }
 addToggle({ id: 'ancShow', label: '앵커 록 때 지지대를 가까이 보기(카메라·차체 출렁임·먼지)', ready: e => !!(e.win.ANC3 && e.win.CAM2), get: e => !!e.win.ANC3.CFG.show, set: (e, v) => { e.win.ANC3.CFG.show = v ? 1 : 0; } });
 addToggle({ id: 'hand', label: '사격 통제 직접 누르기', ready: e => !!(C(e).anchor && e.SIM.anchorHit), value: true });
-addToggle({ id: 'shieldLegs', label: '골라 쏜 하체 탄은 방패 밑으로', ready: e => !!(C(e).shield && 'aimLegs' in C(e).shield), get: e => !C(e).shield.aimLegs, set: (e, v) => { C(e).shield.aimLegs = v ? 0 : 1; } });
+addToggle({ id: 'shieldLegs', label: '직접 쏜 하체 탄은 방패 밑으로', ready: e => !!(C(e).shield && 'aimLegs' in C(e).shield), get: e => !C(e).shield.aimLegs, set: (e, v) => { C(e).shield.aimLegs = v ? 0 : 1; } });
 /* 능동 방어: 관제 모듈 stats 능동방어(지금은 중장갑 헤드만)를 0으로 두면 꺼짐. 기체를 만들 때 읽어 다시 시작함 */
 { let kept = null; const heads = e => Object.values(e.BY).filter(p => p.part === 'head' && p.stats.능동방어);
   addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }

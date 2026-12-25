@@ -239,7 +239,7 @@ export function sliceGarage(X) {
     if (GD && !look) GD.over(l);
     if (o > 0 && was === 0 && low < .04) X.snd('asm.buzzer', { vol: .55, rate: 1.25 });
   }
-  const gauge = (box, l) => { box.classList.toggle('bad', l.over > 0); box.innerHTML = `<b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · ${l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : '속도 그대로'}` : `${f1(l.load - l.tot)} 남음`}</small><small class="sum">바디·관제 ${f1(l.tot - l.arms)} + 무장 ${f1(l.arms)}</small>`; };
+  const gauge = (box, l) => { box.classList.toggle('bad', l.over > 0); box.innerHTML = `<b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · ${l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : '속도 그대로'}` : `${f1(l.load - l.tot)} 남음`}</small><small class="sum">바디·관제 ${f1(l.tot - l.arms)} + 무기 ${f1(l.arms)}</small>`; };
   function det(ptab) {
     document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see'));
     if (aimA) {   // 겨눈 자리에 놓으면 하중이 얼마가 되는지

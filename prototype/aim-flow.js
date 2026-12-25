@@ -82,7 +82,7 @@ export function ammoBox(build, kit) {
   if (!d) { d = document.createElement('div'); d.id = 'gAmmo'; } document.getElementById('gStats').appendChild(d);
   const C = SIM.C, ar = C.arena, dp = C.depth;   // SIM.create는 경기 구역 크기를 기본(40×8.4m)으로 되돌림 → 싸우는 중에 부르면 전장이 쪼그라들므로 꼭 되돌려 놓음
   const L = SIM.aimAmmo(SIM.create(build, build, 1, { aim: true, ult: false, aimKit: kit }), 'A').filter(a => kit.includes(a.k)); C.arena = ar; C.depth = dp;
-  d.innerHTML = `<span>${L.map(a => `<em style="font-style:normal;color:${AMMO_INFO[a.k].col}">${AMMO_INFO[a.k].name.replace('탄', '')}</em><i>${a.max}</i>`).join(' ')}</span><small>골라 쏠 탄 · 발</small>`;
+  d.innerHTML = `<span>${L.map(a => `<em style="font-style:normal;color:${AMMO_INFO[a.k].col}">${AMMO_INFO[a.k].name.replace('탄', '')}</em><i>${a.max}</i>`).join(' ')}</span><small>직접 쏠 탄(발)</small>`;
 }
 
 /* 쏜 결과의 뜻: 그 탄이 처음 통하거나 튕겼을 때 한 번씩만, 전투는 멈추지 않음. 누르는 법·새 탄·부위 파괴는 coach.js가 맡음 */
