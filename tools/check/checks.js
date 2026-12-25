@@ -218,6 +218,15 @@ check('큰 보스의 예고 있는 공격(boss-ai.js)', () => {
   return '돌진·관통 포격·미사일 비·발 구르기·어둠';
 });
 
+// 5-2-1. 지원 포격(C.support.barrage): 예고 시간 뒤에만 떨어지고, 구역 밖으로 나가면 안 맞고, 서 있으면 맞는지
+check('지원 포격(탄막)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), K = S.C.support.barrage, b = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3 }; let near = 0, far = 0, early = 0;
+  for (let i = 0; i < 20; i++) for (const out of [0, 1]) { const f = S.create(b, b, 100 + i, { quick: true, support: { A: { build: b, name: '1호기' } } }); if (!S.supportFire(f, 'A')) throw new Error('지원 사격이 안 나감'); const z = f.supZ[0], hold = [out ? z.x + K.R * 3 : z.x, z.y];
+    for (let n = 0; n < 200 && f.supQ.length; n++) { f.B.x = hold[0]; f.B.y = hold[1]; f.B.dead = false; f.over = false; f.B.hp.body = f.B.max.body; f.A.hp.body = f.A.max.body; S.step(f); if (f.time < z.t0 - .06 && f.events.some(e => e.type === 'support' && e.dmg > 0)) early++; }
+    const d = f.events.filter(e => e.type === 'support').reduce((q, e) => q + e.dmg, 0); if (out) far += d; else near += d; }
+  if (early) throw new Error('예고가 끝나기 전에 맞음'); if (far) throw new Error('구역 밖인데 맞음: ' + far); if (!near) throw new Error('구역 가운데 서 있는데 한 발도 안 맞음'); return `서 있으면 한 번에 ${Math.round(near / 20)}, 밖이면 0`;
+});
+
 // 5-2b. 몸통 회전: 2026-12-25에 이 한 줄이 주석 뒤로 딸려 들어가 모든 기체의 몸통이 굳었는데 검사가 못 잡음(윤호 "몸통이 회전을 안한다")
 check('몸통이 겨누는 쪽으로 도는지(자동·직접 조준)', () => {
   const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), W = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x))), bad = [], C = S.C, keep = [C.arena, C.arena0, C.depth, C.depth0];

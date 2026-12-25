@@ -95,6 +95,11 @@ addSlider({ id: 'bstCd', group: '등 부스터', label: '다시 쓰기까지', u
 addSlider({ id: 'bstWt', group: '등 부스터', label: '무게', unit: '', min: 0, max: 30, step: 1, again: true, ready: e => !!C(e).booster, get: e => C(e).booster.wt, set: (e, v) => { C(e).booster.wt = v; } });
 addToggle({ id: 'sup', label: '지원 사격(양쪽에 부서진 같은 기체 하나, 15초 뒤 저절로 쏨)', again: true, value: false });
 addToggle({ id: 'supAmmo', label: '지원 사격 탄 고르기(상대를 보고 철갑·고폭·화학탄 고름)', ready: e => C(e).support.ammo != null, get: e => !!C(e).support.ammo, set: (e, v) => { C(e).support.ammo = v ? 1 : 0; } });
+addToggle({ id: 'supRain', label: '지원 사격을 탄막 포격으로(끄면 예전 명중 방식)', ready: e => !!C(e).support.barrage, get: e => !!C(e).support.barrage.on, set: (e, v) => { C(e).support.barrage.on = v ? 1 : 0; } });
+for (const [f, label, unit, min, max, step] of [['R', '포탄이 흩어지는 반경', 'm', 6, 30, 1], ['tell', '첫 발까지 예고 시간', '초', .5, 4, .1], ['gap', '포탄 사이 간격', '초', .05, .5, .01], ['fall', '가장자리에서 약해지는 몫', '', 0, 1, .05]])
+  addSlider({ id: 'supR_' + f, group: '지원 포격', label, unit, min, max, step, ready: e => !!C(e).support.barrage, get: e => C(e).support.barrage[f], set: (e, v) => { C(e).support.barrage[f] = v; } });
+for (const k of ['대구경', '미사일', '소구경', '화학']) for (const [f, label, unit, min, max, step] of [['n', '발수(무기 하나)', '발', 1, 60, 1], ['k', '한 발 피해', '배', .2, 4, .1]])
+  addSlider({ id: `supR_${f}_${k}`, group: '지원 포격', label: `${k} ${label}`, unit, min, max, step, ready: e => !!C(e).support.barrage, get: e => C(e).support.barrage[f][k], set: (e, v) => { C(e).support.barrage[f][k] = v; } });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
 addToggle({ id: 'cuts', label: '등장 장면 보기', value: false });
 addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false });

@@ -36,18 +36,18 @@ const PAGES = [
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
-  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
-  { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
-  { url: '/prototype/assembly-3d.html?slice=2&flow=0', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [80, 80] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [70, 5], views: ['pc'] },
-  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
-  { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
-  { url: '/prototype/storage.html?slice=3', name: '보관함', wait: 500, touch: 'phone', extra: storageCheck, cost: [15, 12] },
-  { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [25, 15] },
+  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [220] },
+  { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [100, 27] },
+  { url: '/prototype/assembly-3d.html?slice=2&flow=0', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [305, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 25] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [105, 12] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [345, 175] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [140, 5], views: ['pc'] },
+  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [180, 5], views: ['pc'] },
+  { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [56, 25] },
+  { url: '/prototype/storage.html?slice=3', name: '보관함', wait: 500, touch: 'phone', extra: storageCheck, cost: [50, 27] },
+  { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [46, 73] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
@@ -59,7 +59,7 @@ const PAGES = [
   { url: '/reference/ultimate-demo.html', name: '신기전 시안', wait: 3000 },
   { url: '/reference/ultimate-gumiho.html', name: '구미호 시안', wait: 3000 },
 ];
-// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼. 적지 않으면 [20, 20]
+// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼. 2026-12-25에 다시 잼: 옛 숫자가 작아 한 묶음에 몰려 20분 제한에 걸렸음. 적지 않으면 [20, 20]
 const COST = { '/prototype/assembly-3d.html': [130, 15], '/prototype/assembly-3d.html?slice=1': [20, 12], '/prototype/mecha-one.html': [75, 15], '/prototype/assembly-3d.html?demo=1': [25, 12], '/prototype/socket-tool.html': [10, 10], '/prototype/model-compare/index.html': [12, 12], '/prototype/toon-compare/index.html': [35, 45], '/v1.html': [8, 8], '/index.html': [3, 3] };
 // 묶음 하나의 목표 시간(초). 검사 기계 한 대는 켜는 데만 1분쯤 들고 1분 단위로 무료 시간을 씀 → 너무 잘게 나누지 않음
 const SHARD_SEC = 270, SHARD_MAX = 4;
@@ -90,7 +90,7 @@ const ONLY = [
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
   [/^prototype\/models\/std\//, ['storage', 'assembly-3d', 'hit-lab', 'world-map', 'lobby', 'supply']],
   [/^prototype\/(stance|biped-gait)\.js$/, ['assembly-3d', 'hit-lab', 'lobby']],   // 이족의 선 자세는 로비 기체도 씀
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|support-zone\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
