@@ -86,7 +86,7 @@
   const READ = { guard: ['방어 태세', '#5fe0d0'], shift: ['엇박자', '#c9adff'], dodge: ['회피 노림', '#f4ffd0'] };
   const readTip = (k, S) => k === 'guard' ? (hasMelee(S) ? '강타로 깨세요' : '지금은 피해가 줄어듦') : k === 'shift' ? '고리를 끝까지 볼 것' : '정확히 겹칠 때만 명중';
   let COACH = null;   // 처음 하는 사람 안내(coach.js). 없어도 돌아감
-  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], boxT = 0, tk = 0, cut = 0, smash = 0, shots = {}, dodgeOut = 0, smashId = 0;
+  let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], solid = [], way = {}, boxT = 0, tk = 0, cut = 0, smash = 0, shots = {}, dodgeOut = 0, smashId = 0;
   /* 처음 보는 탄: 이 브라우저에 기억. 값 = 보고 고른 횟수. 자동 플레이(&coach=0)는 예전 그대로 */
   const LK = 'robotArena.ammoKnown.v1', LEARN = QS.get('coach') !== '0'; let known = {}; try { if (QS.get('coach') !== '1') known = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (x) {}
   const isNew = k => LEARN && !(known[k] >= CFG.know);
@@ -236,11 +236,24 @@
   /* 원의 가운데가 있어도 되는 자리: 화면 가장자리 여백 안쪽 + 아래 내구도 칸(#b3hudA·B)과 겹치지 않는 높이 */
   function safe(x, y, h, d, W, Hh, now, lw, lh) {   // lw = 원 아래 이름표 폭(원보다 넓으면 그 폭으로 내구도 칸을 피함)
     const half = Math.max(h / 2, (lw || 0) / 2 + 2);
-    if (now - boxT > 120) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z }; }); }
+    if (now - boxT > 120) { boxT = now; const o = L.getBoundingClientRect(), z = o.width / L.clientWidth || 1; box = ['b3hudA', 'b3hudB'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => rect(e, o, z)).filter(q => q.t > Hh / 2); solid = pads(o, z, W, Hh); }   // 폰 가로 3탄은 내구도 칸이 위에 있어 아래로는 비킬 것이 없음
     const cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
     x = cl(x, h / 2 + CFG.side, W - h / 2 - CFG.side); let low = Hh - h / 2 - CFG.bottom;
     for (const q of box) if (x + half > q.l && x - half < q.r) low = Math.min(low, q.t - d / 2 - Math.max(CFG.label, (lh || 0) + 8) - 4 - ([...T.values()].some(t => t.resp) ? CFG.tip : 0));
-    return [x, cl(y, h / 2 + CFG.top, low)];
+    y = cl(y, h / 2 + CFG.top, low);
+    // 폰: 엄지가 놓이는 단추(이동 패드, 대시·하체 특기, 사격 통제 원)와 겹치면 위나 화면 안쪽 가운데 가까운 쪽으로 비킴. 한 번 고른 쪽은 40px 넘게 손해일 때만 바꿈(원이 이리저리 튀지 않게)
+    const up = d / 2 + Math.max(CFG.label, (lh || 0) + 8) + 4;
+    for (const q of solid) { if (x + half <= q.l || x - half >= q.r || y + up <= q.t || y - h / 2 >= q.b) { continue; }
+      const sx = q.l + q.r < W ? q.r + half + 6 : q.l - half - 6, sy = q.t - up, a = Math.abs(sx - x) + (way[q.k] === 'y' ? 40 : 0), c = sy < h / 2 + CFG.top ? 1e6 : Math.abs(sy - y) + (way[q.k] === 'x' ? 40 : 0);
+      if (a < c) { way[q.k] = 'x'; x = sx; } else { way[q.k] = 'y'; y = sy; } }
+    return [x, y];
+  }
+  const rect = (e, o, z) => { const q = e.getBoundingClientRect(); return { l: (q.left - o.left) / z, r: (q.right - o.left) / z, t: (q.top - o.top) / z, b: (q.bottom - o.top) / z }; };
+  /* 폰에서 손가락이 쓰는 자리. 앵커 록 중에는 사격 통제 원이 뜰 자리까지 미리 비워 둠 */
+  function pads(o, z, W, Hh) {
+    const L2 = [['md', '#pilot.touch .md'], ['st', '#pilot.touch.man .st'], ['tb', '#pilot.touch.man .tb']].map(([k, q]) => { const e = document.querySelector(q); return e && e.offsetWidth ? { k, ...rect(e, o, z) } : null; }).filter(Boolean);
+    const p = S0 && S0.A.anchor && window.ANC3 && ANC3.pad(W, Hh); if (p) { const tb = L2.find(q => q.k === 'tb'), r = p.r + 4, a = { k: 'tb', l: p.x - r, r: p.x + r, t: p.y - r - 52, b: p.y + r }; if (tb) Object.assign(tb, { l: Math.min(tb.l, a.l), r: Math.max(tb.r, a.r), t: a.t }); else L2.push(a); }
+    return L2;
   }
   /* 원 두 개가 겹치면 벌린 뒤 다시 안전한 자리로. 가장자리에 막혀 못 벌어지면 옆으로 비킴 */
   function place(list, h, d, W, Hh, now) {

@@ -4,12 +4,12 @@
      근접: 날이 달아오르고 지나간 길에 불길이 남음 → 닿는 순간 벤 방향으로 하얀 금 → 잠깐 느려짐(불똥은 계속) → 벤 자리가 쇳물처럼 달아 있다 식음
    assembly-3d.html이 FILM3.hit(탄·무기가 몸에 닿음), FILM3.tick(매 화면), FILM3.time(느려지는 정도)을 부름. 기체에 비친 불빛과 달아오른 자국은 hit-fx.js가 재질 안에서 칠함(HITFX.heat, HITFX.burn).
    그리기: 불·불똥 묶음 1번 + 휘두르는 무기마다 불길 1번. 켜져 있을 때만.
-   시험장에서 기본으로 켜짐. 끄기 &film=0, 3탄에서 미리 보기 &film=1 */
+   시험장에서 기본으로 켜짐. 끄기 &film=0, 3탄은 &off=film */
 (function () {
   const T = window.THREE; if (!T) return;
   const q = new URLSearchParams(location.search);
   const CFG = {
-    on: q.get('film') === '0' ? 0 : q.get('film') === '1' || q.has('lab') ? 1 : 0,
+    on: q.get('film') === '0' ? 0 : q.get('film') === '1' || q.has('lab') || window.NEW3 && NEW3.on('film') ? 1 : 0,
     max: 900,
     ball: { n: 15, r: 1.0, life: [.42, .85], v: 5.2, drag: 5.5 },   // 불덩이: 덩이 수, 크기, 남는 시간, 퍼지는 속도
     sparks: { shell: 70, melee: 80, small: 5 }, embers: 14, chunks: 9,
