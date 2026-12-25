@@ -6,7 +6,7 @@
      느려지면: applyLite3가 LV3.lite를 올릴 때 LOOK3.off로 먹선·그늘부터 끔(빛 번짐보다 먼저). 칠은 값 하나(U.k)라 셰이더를 다시 만들지 않음 */
 (function () {
   const T = window.THREE; if (!T) return;
-  const Q = new URLSearchParams(location.search), on = +(Q.get('ink') ?? (Q.get('slice') === '3' ? 1 : 0)) > 0;
+  const QS = new URLSearchParams(location.search), on = +(QS.get('ink') ?? (QS.get('slice') === '3' ? 1 : 0)) > 0;
   const CFG = { grade: 1, env: 1, line: .85, ao: 1.5, aoR: .42, r: 2.9, far: [42, 100], min: 38 };   // far = 기체 1칸(약 2.4m)이 화면 몇 점일 때 먹선이 가장 옅고(왼쪽)·가장 진한지. min보다 작으면 아예 안 그림
   const U = { k: { value: 0 } };
 
