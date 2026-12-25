@@ -2735,7 +2735,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  else if(b.result){b.result.t+=dt}
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
- else if(!b.S.over){b.acc+=dt*rl*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');mark3(b);if(LASTPRE&&LASTPRE.onStep&&!b.reel)LASTPRE.onStep(b.S);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
+ else if(!b.S.over){b.acc+=dt*rl*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');if(SIM.C.support.autoA)SIM.aiSupport(b.S,'A');/* 내 지원 사격 저절로(3탄 supauto·시험장) */mark3(b);if(LASTPRE&&LASTPRE.onStep&&!b.reel)LASTPRE.onStep(b.S);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&!b.dry&&CUT3.tick(b,dt);window.BOSSFX&&BOSSFX.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);

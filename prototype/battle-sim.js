@@ -1179,9 +1179,13 @@ function aiUlt(S, who) {
   if (ultGood(S, who)) ult(S, who);
 }
 
+/* 스스로 지원 사격: 상대는 늘, 내 쪽은 C.support.autoA를 켰을 때. 게임은 내 기체에 aiOrders를 부르지 않으므로 이것만 따로 부름(assembly-3d.html) */
+function aiSupport(S, who) {
+  if (S.sup && S.sup[who] && (who === 'B' || C.support.autoA) && supportCan(S, who)) { const me = S[who], op = S[who === 'A' ? 'B' : 'A'], AI = C.support.ai; if (me.spot !== false && (S.time >= AI.t || op.hp.body / op.max.body < AI.body)) supportFire(S, who, C.support.ammo ? supportPick(S, who) : undefined); }
+}
 /* AI의 이동 지시: 재장전 중에 상대가 가까우면 "벌려라", 근접이면 "붙어라" */
 function aiOrders(S, who) {
-  if (S.sup && S.sup[who] && (who === 'B' || C.support.autoA) && supportCan(S, who)) { const me = S[who], op = S[who === 'A' ? 'B' : 'A'], AI = C.support.ai; if (me.spot !== false && (S.time >= AI.t || op.hp.body / op.max.body < AI.body)) supportFire(S, who, C.support.ammo ? supportPick(S, who) : undefined); }   // 상대는 스스로 지원 사격
+  aiSupport(S, who);
   { const me = S[who]; if (!me.dead && !me.boomUsed && !armed(me)) {   // 무기를 다 잃음: 마지막 기체면 잠깐 뒤 자폭 돌진, 아니면 박치기로 달려듦(긴급 철수는 아직 없음)
     me.unarmedT = me.unarmedT == null ? S.time : me.unarmedT; if (S.time - me.unarmedT >= C.boom.aiDelay) selfDestruct(S, who); } }   // 2026-12-22 윤호 지시문: 무기가 다 부서지면 뜸 들이지 않고 바로 자폭 돌진(예전엔 마지막 기체만 1초 뒤, 아니면 박치기)
   if (S.aim) return aiAim(S, who);   // 새 조작: 전술 명령·궁극기 대신 골라 쏘기
@@ -1398,7 +1402,7 @@ function aiAim(S, who) {
 }
 let TITAN = null;
 function setTitan(make) { TITAN = make ? make({ C, dist, angTo, wrap, turnTo, damagePart, coverDust, coverBetween, gradeOf, offGround, shAlive }) : null; }
-const API = { C, setTitan, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
+const API = { C, setTitan, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, aiSupport, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
   setTactics: t => { TAC = t; }, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
