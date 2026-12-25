@@ -22,7 +22,7 @@ export function baseRows(C, w, key, bodies = []) {
     for (const b of bodies) R.push([`${b.name} 정면 ${b.mm}mm`, p1 >= b.mm ? '<span class="g">뚫음</span>' : p0 >= b.mm ? '가까이서만 뚫음' : '<span class="b">못 뚫음</span>']);
     if (a.fail >= .3) R.push(['못 뚫어도', `피해 ${pct(a.fail)}는 들어감`]);
   }
-  if (a.breaker > 1) R.push(['하체·주무기·방패', `피해 ${a.breaker}배`]);
+  if (a.breaker > 1) R.push(['하체·무기·방패', `피해 ${a.breaker}배`]);
   if (a.splash) R.push(['뚫으면', `옆 부위 2곳에 피해 ${pct(a.splash)}`]);
   if (a.tandem) R.push(['방패', '뚫고 뒤쪽 부위에 맞음']);
   if (w.kind === '화학' && (!w.elem || w.elem === '부식')) {

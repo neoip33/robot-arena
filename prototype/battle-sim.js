@@ -746,7 +746,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
       if (ammo.splash) { ev.splash = []; for (const k of ['body', 'legs', 'head', ...b.guns.map(g => g.part)].filter(k => k !== part && b.hp[k] > 0).slice(0, 2)) { damagePart(S, b, k, dmg * ammo.splash, bw, 1, cell); ev.splash.push(k); } } }
     else if (ric) { dmg *= C.ang.ricDmg; a.st.bounces++; ev.res = 'bounce'; ev.ric = true; }
     else { const base = w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail, part = Math.pow(Math.min(1, pen / eff), C.partialPen); dmg *= Math.max(base, part); a.st.bounces++; ev.res = 'bounce'; }
-    if (w.kind !== '근접' && (part === 'legs' || part === 'weapon')) dmg *= ammo.breaker;
+    if (w.kind !== '근접' && (part === 'legs' || GUN_PARTS.includes(part))) dmg *= ammo.breaker;   // 무기는 모든 칸(전엔 첫 무기만, 12-25 고침)
   }
   const CH = b.chance && b.t.chance > 0 && !b.chance.used && b.chance.part === part ? C.v03.chance : null;
   if (CH) { b.chance.used = true; dmg *= CH.dmg; gaugeMul *= CH.gauge; ev.chance = 1; S._chanceHit = true; }
