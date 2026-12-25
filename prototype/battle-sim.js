@@ -158,6 +158,11 @@ const C = {
   engageLong: true,
   engage: { meleeIn: 10, 소구경: .5, 대구경: .65, 화학: .6, 미사일: .6 },
   boom: { aiDelay: 0, trip: { hit: .15, dur: .6, cut: 1.5 }, v: 13, legless: .35, reach: .8, r: 4, maxT: 12, dmgK: 1, min: 80, shock: .3 },
+  // 상식적인 움직임(윤호 12-25 "전투난이도가 아니라 전략전술을 상식적으로"): 어디로 갈지만 바꿈, 규칙은 tactics.js, 설명 docs/TACTICS.md. on 0=꺼짐. 피해·명중·센서 숫자는 그대로
+  //   cell 길 찾기 칸(m), gap 길을 다시 찾기까지 최소 초, keep 같은 길을 쓰는 초, expo 상대에게 보이는 칸을 몇 배 멀게 볼지(역할별), burn* 들킨 자리 둘레를 피함(반지름 m·초), hideR 숨을 자리를 찾는 반지름
+  //   H = 까닭·위험을 내다보는 초, think 다시 생각하는 간격, commit 고른 행동을 밀고 나가는 최소 초, margin 이만큼 나아야 행동을 바꿈, later 숨었다가 나중에 싸울 때 남는 이득의 몫, ghostPlus 숨는 몸이 돌거나 숨을 때 덤, debt 숨어 있던 1초마다 숨는 이득이 주는 양, watch 길목에서 기다리는 초, stay 앵커 록에서 상대가 다시 나타나길 기대하는 초(클수록 오래 버팀), site 앵커 록 자리 점수
+  tactic: { on: 0, cell: 3, body: 1.8, gap: .8, keep: 3, vary: .5, expo: { ghost: 6, melee: 3, shield: 2, track: 1, sniper: 2, line: 2 }, burnR: 12, burn: 4, burnT: 20, hideR: 34, flank: 1.2, ghostR: 26, watch: 7, sector: 20, H: 9, think: .6, commit: 1.6, margin: .07, later: .55, ghostPlus: .12, debt: .05, stay: 5,
+    site: { reach: 24, far: 60, open: 40, back: 18, walk: .7 } },
   corner: { minSize: 4, gap: .6, pref: .8, reachWide: 30 },   // 건물 모서리 숨기: 긴 변 4m 이상 건물만, 모서리에서 .6m 바깥, 거리 점수 .8배(가운데 뒤보다 모서리를 먼저), 넓은 맵(폭 100m 이상)은 30m 안 모서리까지
   move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, stall: 8, stallPref: 16, stallDmg: 4, stallSum: 30, hide: .9, hideMax: 3, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: 0 },
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
@@ -369,11 +374,11 @@ function roofDrop(S, a, b, aw, ph) {   // 옥상(또는 벽)에서 땅으로: �
   S.events.push({ t: S.time, type: ph === 'fall' ? 'roofFall' : 'roofDown', who: aw, id: c.id, h: +a.elev.toFixed(1), dur: +q.dur.toFixed(2) }); }
 function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공중에 있어 아래 이동·사격을 건너뜀
   const K = C.roof, q = a.roof; if (!K.on || C.arena < 120) return false; if (a.roofCD > 0) a.roofCD -= dt;
-  if (!q) { if (a.b.legs !== '4족' || a.hp.legs <= 0 || a.spot === false || a.b.tall || a.boom || a.order || a.t.stick > 0 || a.t.stag > 0 || a.pat.ph === 'act' || (S.aimNext && a === S.A)) return false;
+  if (!q) { if (a.b.legs !== '4족' || a.hp.legs <= 0 || (a.spot === false && !(C.tactic.on && TAC && C.sensor.mode === 'sensor')) || a.b.tall || a.boom || a.order || a.t.stick > 0 || a.t.stag > 0 || a.pat.ph === 'act' || (S.aimNext && a === S.A)) return false;
     const g = a.guns.filter(x => a.hp[x.part] > 0); if (!g.length || g.some(x => chaseW(x.w))) return false;
     a.losT = coverBetween(S, a, b) ? (a.losT || 0) + dt : Math.max(0, (a.losT || 0) - dt);   // 사선이 막힌 시간
-    if (a.roofCD > 0 || !(a.chip === '카이팅' || K.seek || a.losT > K.blockT)) return false;   // K.seek: 4족은 성향과 상관없이 늘 높은 자리를 찾음(윤호 12-24 "지형을 최대한 활용, 개활지는 피하고")
-    a.roofCD = 1; const n = roofPick(S, a, b); if (n) { a.roof = n; a.losT = 0; } return false; }
+    if (a.roofCD > 0 || !(a.chip === '카이팅' || K.seek || a.spot === false || a.losT > K.blockT)) return false;   // K.seek: 4족은 성향과 상관없이 늘 높은 자리를 찾음(윤호 12-24 "지형을 최대한 활용, 개활지는 피하고")
+    a.roofCD = 1; const n = roofPick(S, a, b); if (n && (!(C.tactic.on && TAC && C.sensor.mode === 'sensor') || TAC.roofOk(S, a, b, n))) { a.roof = n; a.losT = 0; } return false; }
   q.t += dt; const c = q.c;
   if (q.ph === 'go') { if (a.hp.legs <= 0 || a.boom || a.t.stick > 0 || q.t > K.goMax || c.hp < c.max * .5 || dist(b, { x: q.hx, y: q.hy }) < 9 || !armed(a)) { a.roof = null; a.roofCD = K.cool * .5; return false; }
     if (Math.hypot(a.x - q.hx - q.nx * q.r, a.y - q.hy - q.ny * q.r) > 1 || a.t.stag > 0 || a.pat.ph === 'act') return false;
@@ -779,6 +784,7 @@ function aimBody(a, toE, br, dt) {   // 유형별 조준 회전. 인간형은 �
   if (!T.waist) a.hT = turnTo(a.hT, toE, v * dt);
   else { const lim = T.waist * Math.PI / 180, cl = x => Math.max(-lim, Math.min(lim, x)), rel = cl(wrap(a.hT - a.hL)), goal = cl(wrap(toE - a.hL)); a.hT = a.hL + rel + Math.max(-v * dt, Math.min(v * dt, goal - rel)); }
   a.turretYaw = wrap(a.hT - a.hL); }
+let TAC = null;   // tactics.js가 읽히면 채워짐(setTactics)
 function stepBot(S, a, b, aw, bw, dt) {
   if (a.dead) return;
   for (const k in a.t) if (a.t[k] > 0) a.t[k] = Math.max(0, a.t[k] - dt);
@@ -798,7 +804,8 @@ function stepBot(S, a, b, aw, bw, dt) {
     else if (see) { a.lostT = 0; a.last = { x: b.x, y: b.y }; }
     else if ((a.lostT = (a.lostT || 0) + dt) > C.sensor.lose && !(S.time - (a.hitAt ?? -9) < C.sensor.lose) && !(a.aim && a.aim.T.length) && !(S.aimNext && a === S.A)) { a.spot = false; a.seeT = 0; a.lostT = 0; a.last = { x: b.x, y: b.y }; a.cruise = false; S.events.push({ t: S.time, type: 'lost', who: aw, foe: bw, x: +b.x.toFixed(1), y: +b.y.toFixed(1) }); } }   // 약점 원이 떠 있거나 맛보기 원을 부르는 동안은 조준 중이라 안 놓침
   else if (a.spot === false && S.time >= a.spotT) spotNow(S, a, b, aw, 'radar');
-  if (SEN && a.spot === false) b = ghostOf(S, a, b);   // 못 본 상대: 마지막 본 자리(없으면 가운데 쪽 수색 지점)를 향해 움직임
+  const TON = !!(C.tactic.on && TAC && SEN && !a.b.tall && (!TAC.only || TAC.only === aw));   // only = 재기 도구가 한쪽만 켤 때
+  if (SEN && a.spot === false) b = TON ? TAC.ghost(S, a, b) : ghostOf(S, a, b);   // 못 본 상대: 마지막 본 자리(없으면 가운데 쪽 수색 지점)를 향해 움직임
   if (a.spot !== false) patStep(S, a, b, aw, bw, dt);   // 알아보기 전엔 예비 동작·돌진 없음
   const wall = roofStep(S, a, b, aw, bw, dt); if (wall === true) return;   // 4족 벽 타기·추락. 'wall' = 네 다리로 벽에 매달린 동안(팔의 가벼운 무기는 쏨)
   if (a.shove) { shoveStep(S, a, dt); return; }   // 유압 브레이커에 밀려 미끄러지는 동안: 못 움직이고 못 쏨
@@ -855,6 +862,9 @@ function stepBot(S, a, b, aw, bw, dt) {
       else { gx = a.x + Math.cos(away) * 10; gy = a.y + Math.sin(away) * 10; mode = '도주'; } } }
   // 서울 도심: 긴급 회피 명령·재장전·내 재장전 틈·밀릴 때는 가까운 엄폐물 뒤(상대 쪽에서 선이 막히는 자리)로 들어감
   if ((S.map === 'city' || S.map === 'seoul' || (S.hasBlock ??= S.covers.some(c => c.w && c.block >= 1))) && !meleeMe && !a.b.tall && !(S.aimNext && a === S.A) && a.order !== '붙어라' && (a.order === '피해라' || pk === 'gap' || allReload || losing)) { const hp = hideSpot(S, a, b); if (hp) { gx = hp[0]; gy = hp[1]; mode = '엄폐'; a.corner = hp[2] || 0; if (a.corner) a.zdir = a.corner; } }   // 넓은 맵도 건물(완전히 막는 엄폐물)이 있으면 숨음
+  let tg = null; if (TON && !a.order && !a.roof && !a.anchor && !pk && !a.boom) { const rg = alive.filter(g => g.w.speed > 0); tg = TAC.goal(S, a, b, { aw, pref, mode, long: rg.some(g => g.w.kind === '대구경' || g.w.kind === '미사일'), maxR: rg.length ? Math.max(...rg.map(g => g.w.range)) : 0 });
+    if (tg && tg.std) { tg = null; if (mode !== '돌기' && !meleeMe) { gx = b.x - Math.cos(toE) * pref; gy = b.y - Math.sin(toE) * pref; mode = '거리'; } }   // 싸우기로 했으면 원래 거리 두고 돌기
+    if (tg) { gx = tg.x; gy = tg.y; mode = tg.mode; if (mode === '엄폐') { a.corner = tg.corner || 0; if (a.corner) a.zdir = a.corner; } } }   // 상식적인 움직임(tactics.js)
   // 엄폐 되풀이: 숨기 → 옆으로 나와 쏘기 → 다시 숨기. 한자리에 오래 서 있지 않음(감사 지시 1번)
   if (mode === '엄폐') { const M = C.move;
     if (a.peekT > 0) { a.peekT -= dt; const pa = toE + Math.PI / 2 * a.zdir; gx += Math.cos(pa) * M.peekOut; gy += Math.sin(pa) * M.peekOut; mode = '엄폐 사격';
@@ -868,17 +878,19 @@ function stepBot(S, a, b, aw, bw, dt) {
   { const AC = C.anchor, rg = alive.filter(g => !chaseW(g.w) && !ramOnly(g.w) && g.w.kind !== '근접'), maxR = rg.length ? Math.max(...rg.map(g => g.w.range)) : 0, an = a.anchor;   // 앵커 록(캐터필러)
     if (a.anchorCD > 0) a.anchorCD -= dt; if (a.storm > 0) { a.storm -= dt; if (a.storm <= 0) S.events.push({ t: S.time, type: 'stormEnd', who: aw }); }
     const off = why => { a.anchor = { ph: 'off', t: AC.off, dur: AC.off, hull: an.hull }; if (an.ring) S.events.push({ t: S.time, type: 'anchorCtl', who: aw, id: an.ring.id, grade: 'miss' }); S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'off', dur: AC.off, why }); };
-    if (!an) { if (a.b.legs === '캐터필러' && a.hp.legs > 0 && !MW && rg.length && !a.boom && !(a.anchorCD > 0) && a.spot !== false && !a.roof && !(a.t.stag > 0) && (mode === '거리' || mode === '돌기') && d >= AC.near && d <= maxR && !coverBetween(S, a, b)) {
+    if (!an) { if (a.b.legs === '캐터필러' && a.hp.legs > 0 && !MW && rg.length && !a.boom && !(a.anchorCD > 0) && a.spot !== false && !a.roof && !(a.t.stag > 0) && (mode === '거리' || mode === '돌기') && (!TON || TAC.anchorOk(S, a)) && d >= AC.near && d <= maxR && !coverBetween(S, a, b)) {
         a.anchor = { ph: 'set', t: AC.set, dur: AC.set, hull: a.hL, next: AC.ctl.first, los: 0 }; a.boost = null; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'set', dur: AC.set }); } }
     else if (an.ph === 'set') { an.t -= dt; if (a.hp.legs <= 0 || a.t.stag > 0) off('break'); else if (an.t <= 0) { an.ph = 'on'; an.t = 0; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'on' }); } }
     else if (an.ph === 'on') { an.t += dt; an.los = coverBetween(S, a, b) ? an.los + dt : 0;
       const flank = Math.abs(wrap(toE - an.hull)) * 180 / Math.PI > AC.flank;
-      if (a.hp.legs <= 0 || a.t.stag > 0) off('break'); else if (d < AC.near) off('near'); else if (flank) off('flank'); else if (an.los > AC.losT) off('los'); else if (!rg.length || d > maxR * AC.out) off('far');
-      else { const K = AC.ctl; if (an.ring) { if (S.time > an.ring.act + K.good) { S.events.push({ t: S.time, type: 'anchorCtl', who: aw, id: an.ring.id, grade: 'miss' }); an.ring = null; an.next = K.every; } }
+      const ANCTL = () => { const K = AC.ctl; if (an.ring) { if (S.time > an.ring.act + K.good) { S.events.push({ t: S.time, type: 'anchorCtl', who: aw, id: an.ring.id, grade: 'miss' }); an.ring = null; an.next = K.every; } }
         else if ((an.next -= dt) <= 0) { const id = (S.ringId = (S.ringId || 0) + 1), act = +(S.time + K.lead).toFixed(3); an.ring = { id, act }; S.events.push({ t: S.time, type: 'anchorRing', who: aw, id, act, until: +(act + K.good).toFixed(3) });
           if (!(S.anchorUI && S.anchorUI[aw])) { const md = S.aimMode && S.aimMode[aw], P = md === 'perfect' || md === 'perfany' ? K.hand.perfect : md === 'good' || md === 'any' || md === 'weapon' ? K.hand.good : md === 'off' ? [0, 0] : K.ai[a.b.headGrade || 3] || K.ai[3], u = S.R();
             an.auto = u < P[0] ? 'perfect' : u < P[0] + P[1] ? 'good' : 'miss'; } }
-        if (an.ring && an.auto && S.time >= an.ring.act) { anchorGrade(S, a, aw, an.auto); an.auto = null; } } }
+        if (an.ring && an.auto && S.time >= an.ring.act) { anchorGrade(S, a, aw, an.auto); an.auto = null; } };
+      const why = TON ? TAC.anchorStay(S, a, b, { aw, d, maxR, los: an.los <= 0 }) : null;   // 상식적인 움직임: 뚜렷한 까닭이 있을 때만 풂
+      if (a.hp.legs <= 0 || a.t.stag > 0) off('break'); else if (TON && why) off(why); else if (TON && !rg.length) off('far'); else if (TON) ANCTL(); else if (d < AC.near) off('near'); else if (flank) off('flank'); else if (an.los > AC.losT) off('los'); else if (!rg.length || d > maxR * AC.out) off('far');
+      else ANCTL(); }
     else if (an.ph === 'off') { an.t -= dt; if (an.t <= 0) { a.anchor = null; a.anchorCD = AC.cool; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'free' }); } }
     if (a.anchor && a.anchor.ph === 'on') { const rd = rg.filter(g => (!g.w.mag || g.ammo > 0) && !(g.reloadT > 0)).length; if (rd !== a.anchor.ready) { a.anchor.ready = rd; S.events.push({ t: S.time, type: 'anchorReady', who: aw, ready: rd, total: rg.length }); } }   // 기준 그림의 "6/6 준비": 박힌 동안 장전된 원거리 무기 수가 바뀔 때마다
     if (a.b.aps) { const P = a.aps || (a.aps = { n: a.b.apsN ?? C.aps.charges, t: 0, left: C.aps.ammo }); if (P.n < Math.min(a.b.apsN ?? C.aps.charges, P.left) && a.hp.head > 0) { P.t += dt; if (P.t >= C.aps.recharge) { P.t = 0; P.n += 1; S.events.push({ t: S.time, type: 'apsReady', who: aw, left: P.n }); } } }   // 능동 방어 충전(모듈이 살아 있어야)
@@ -896,7 +908,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   // 상대 몸에 닿아 있으면 안쪽으로 미는 힘은 버림(맞닿아 밀기만 하면 제자리). 남은 속도는 아래에서 옆으로 도는 데 씀
   const touch = d < minGap(a, b) + .6;
   if (touch) { const ux = Math.cos(toE), uy = Math.sin(toE), dot = vx * ux + vy * uy; if (dot > 0) { vx -= dot * ux; vy -= dot * uy; } }
-  if (mode !== '엄폐' && mode !== '등반' && (mode !== '붙기' || touch) && spd > 0) { const M = C.move, want = spd * (tracked ? M.orbitT : M.orbit), cur = Math.hypot(vx, vy);
+  if (mode !== '엄폐' && !tg && mode !== '등반' && (mode !== '붙기' || touch) && spd > 0) { const M = C.move, want = spd * (tracked ? M.orbitT : M.orbit), cur = Math.hypot(vx, vy);
     if (cur < want) { const pa = toE + Math.PI / 2 * a.zdir, add = Math.sqrt(Math.max(0, want * want - cur * cur));
       // 도는 원을 그리면서 거리도 바로잡음: 멀면 안쪽, 가까우면 바깥쪽으로 살짝 기울임
       const rk = touch ? -.3 : Math.max(-.5, Math.min(.5, (d - pref) / 4));
@@ -916,7 +928,8 @@ function stepBot(S, a, b, aw, bw, dt) {
     if (ug && S.R() < Math.min(1, (MB ? MB.read : DG ? DG.read : C.boost.read) * (a.b.booster ? C.booster.read : 1)) * brain(a).dodge) { const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * a.zdir; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음
     else if (MB && !a.mOut && (a.mClose >= MB.stay || a.mHit)) { a.mOut = true; a.mHit = 0; a.mClose = 0; const pa = away + (S.R() - .5) * .9; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }   // 치고 빠지기
     else if (MB && a.mOut) { a.mOut = false; a.mClose = 0; if (d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); } }   // 쉬는 시간이 끝나면 다시 붙음
-    else if (MB && d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); }
+    else if (MB && d > reach + MB.gap) { k = 'dash'; const pa = tg && gd > 1 ? Math.atan2(gy - a.y, gx - a.x) : toE; dx = Math.cos(pa); dy = Math.sin(pa); }
+    else if (LM.dash && tg && tg.dash && !MB && gd > 5) { k = 'dash'; dx = (gx - a.x) / gd; dy = (gy - a.y) / gd; }   // 숨거나 돌아갈 때 그 길로 대시
     else if (LM.dash && mode === '거리' && Math.abs(d - pref) > C.boost.gap) { const s1 = d > pref ? 1 : -1; k = 'dash'; dx = Math.cos(toE) * s1; dy = Math.sin(toE) * s1; }
     else if (J4 && J4.open && S.time - (a.hitAt ?? -9) < 1 && (vx || vy) && !coverBetween(S, a, b)) { const n = Math.hypot(vx, vy); k = 'hop'; dx = vx / n; dy = vy / n; }   // 4족 점프: 트인 곳에서 맞기 시작하면 가던 쪽으로 뛰어 건넘
     else if (a.blockT >= C.move.blockWin && (LM.hop || J4)) { const n = Math.hypot(vx, vy) || 1, c = S.covers.find(c => c.hp > 0 && (c.tall || 9) <= (J4 ? J4.over : C.boost.hopOver) && Math.hypot(c.x - a.x, c.y - a.y) < (c.r || 2) + (a.rad || C.botR) + 2.5);
@@ -935,7 +948,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     const ao = Math.abs(wrap(va - a.hL)), want = tracked && (a.rev ? ao > Math.PI * .4 : ao > Math.PI * .6);
     if (want !== !!a.rev) { a.revT = (a.revT || 0) + dt; if (a.revT > C.move.revHold) { a.rev = want; a.revT = 0; } } else a.revT = 0;   // 전진·후진은 잠깐 이어질 때만 바꿈(앞뒤로 떨지 않게)
     const rev = tracked && !!a.rev; const hd = rev ? va + Math.PI : va;
-    const crab = a.b.legs === '4족' && a.hp.legs > 0;   // 4족 게걸음: 정면을 상대에게 고정한 채 어느 쪽으로든 감(윤호 2026-12-23). 캐터필러는 도는 동안 옆이 드러남
+    const crab = (a.b.legs === '4족' || a.b.legs === '이족' && tg && tg.face) && a.hp.legs > 0;   // 4족 게걸음: 정면을 상대에게 고정한 채 어느 쪽으로든 감(윤호 2026-12-23). 캐터필러는 도는 동안 옆이 드러남
     a.hL = turnTo(a.hL, crab ? toE : hd, a.L.turn * Math.PI / 180 * dt);
     const off = crab ? 0 : Math.abs(wrap(hd - a.hL));
     if (tracked) { // 캐터필러: 차체가 향한 쪽(후진이면 뒤쪽)으로만 달리며 도는 동안 호를 그림. 많이 틀어져 있으면 그만큼 느림
@@ -1327,7 +1340,8 @@ function aiAim(S, who) {
     if (p.skip || p.done || S.time < p.at) continue;
     const L = mode === 'any' || mode === 'perfany' ? aimAmmo(S, who).filter(x => x.ok).map(x => x.k) : null, k = L ? L[Math.floor(S.R() * L.length)] || null : aimPick(S, who, t.part); p.done = 1; if (k) aimShot(S, who, { id: t.id, part: t.part, ammo: k, at: p.at }); break; }
 }
-const API = { C, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween };
+const API = { C, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
+  setTactics: t => { TAC = t; }, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
