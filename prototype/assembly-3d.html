@@ -308,7 +308,7 @@ html.pre,html.pre body{background:#0a1422}html.pre body:not(.demo)>*{visibility:
 </script>
 <script>window.S3=/[?&]slice=3/.test(location.search);if(window.S3){document.documentElement.classList.add('s3');for(const href of['slice3.css','ui-press.css'])document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href}))}window.S2=window.S3||/[?&]slice=2/.test(location.search);/* 3탄(2026-12-24)은 2탄의 전투·화면을 그대로 쓰고, 기본 팀·불러오기·보스 숫자만 다름(S3) */window.LOOT=window.S2&&!/[?&]loot=0/.test(location.search);/* 라운드 사이 수리 대신 전리품 노획(loot.js)과 지원 사격(support-fire.js). 2026-12-23 윤호 "응 켜줘". 예전 수리 방식은 &loot=0 */   // 체험판 2탄(2026-12-22 윤호 "내일 해볼 수 있는 체험판 2탄"): 새 조작이 기본. 1탄(?slice=1)은 그대로
 window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(location.search)&&/[?&]aim=1/.test(location.search)   // 새 조작(원 → 탄종). 흐름은 aim-flow.js</script>
-<script src="phone-land.js"></script>
+<script src="phone-land.js"></script><script src="iphone.js"></script><!-- 아이폰: 부품 그림 줄이기·소리 되살리기·멈춤 안내 -->
 <script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
 <script src="boss-ai.js"></script><!-- 큰 보스의 사냥하는 움직임과 예고 있는 공격(계산) -->
@@ -1219,7 +1219,7 @@ function olGeo3(g,cell=OLCELL3){if(OLG3.has(g.uuid))return OLG3.get(g.uuid);cons
 P3.loading={};P3.onLoad=null;
 function loadParts3D(names){const base=P3.base||(P3.base=(async()=>{const d=await(await fetch('models/parts.json')).json();P3.list=d.parts;for(const p of d.parts)P3.by[p.name]=p;
   try{P3.sockJSON=(await(await fetch('models/sockets.json')).json()).parts||{}}catch(e){P3.sockJSON={}}   // 찍어 둔 소켓(없으면 자동 계산)
-  P3.loader=new T.GLTFLoader();P3.loader.setMeshoptDecoder(T.MeshoptDecoder)})());
+  P3.loader=IOS3.slim(new T.GLTFLoader());P3.loader.setMeshoptDecoder(T.MeshoptDecoder)})());
  const r=base.then(()=>P3.need(names===undefined?P3.list.map(p=>p.name):names));if(names===undefined)P3.ready=r;else if(!P3.ready)P3.ready=base;return r}
 // 인간형 바디는 팔 모델(목록에는 안 나오는 부품, std.json arm)을 같이 받음
 const withArm3=ns=>{const o=[...(ns||[])];for(const n of ns||[]){const p=n&&P3.by[n];for(const a of[p&&p.arm,p&&p.obsName,p&&p.backMount])if(a&&!o.includes(a))o.push(a)}return o};
@@ -1759,7 +1759,7 @@ function dropMat3(m){if(m.isShaderMaterial){const k=m.vertexShader+m.fragmentSha
 function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;if(QUAL3==='낮음'){b.hc=null;return}/* 작은 창은 장면을 한 번 더 그리므로 느린 컴퓨터에서는 뺌(글자·멈칫·흔들림은 그대로) */h.t+=dt;if(h.t>h.dur){b.hc=null;return}
  const W=b3cv.clientWidth,H=b3cv.clientHeight,sl=b3dEl.classList.contains('slice'),iw=Math.round(Math.min(W<500?W*.5:W*.34,sl?216:300)),ih=Math.round(iw*.62);
  // 맞은 로봇의 반대쪽 위 구석에 띄워 로봇을 가리지 않음(대사 창이 있으면 그 아래)
- if(h.side==null){_p.copy(h.p).project(b.cam);h.side=_p.x>0?0:1}const x=h.side?W-iw-10:10,y=sl&&W>=760?(b.bk&&b.bk.cur.some(c=>c.react)?114:62):10+(b.bk&&b.bk.cur.length?Math.min(70,Math.max(56,H*.11))+8:0);
+ if(h.side==null){_p.copy(h.p).project(b.cam);h.side=_p.x>0?0:1}const x=h.side?W-iw-10:10,y=sl&&W>=760?(b.bk&&b.bk.cur.some(c=>c.react)?114:62):10+(b.bk&&b.bk.cur.length?Math.min(70,Math.max(56,H*.11))+8:0)+(document.querySelector('#pilot.t3')?62:0);/* 3탄: 자동·수동 단추 아래로 */
  if(!b.hcam){b.hcam=new T.PerspectiveCamera(28,1,.05,60);b.hcam.layers.set(L3)}const c=b.hcam;c.aspect=iw/ih;c.updateProjectionMatrix();
  const R=b.R[h.w],o=R.mirror.position,k=Math.min(1,h.t/.25);c.position.set(h.p.x-(o.x<0?-1:1)*.8,h.p.y+.7,h.p.z+5.4-k*.8);c.lookAt(h.p.x,h.p.y-.2,h.p.z);
  const r=b.ren;const oth=b.R[h.w==='A'?'B':'A'];b.hcHide=[...b.domeObjs.slice(1),...b.covers].filter(o=>o.visible);if(oth.mirror.visible)b.hcHide.push(oth.mirror);for(const o of b.hcHide)o.visible=false;   // 작은 창에는 맞은 로봇과 바닥·불꽃만 그려 그리기 횟수를 줄임

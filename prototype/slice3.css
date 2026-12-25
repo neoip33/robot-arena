@@ -61,7 +61,7 @@ html.s3 #loot .foe button.h em{color:#2b2310}
 #b3credit{position:absolute;left:18px;bottom:2px;z-index:7;pointer-events:none;white-space:nowrap;font:10.5px/12px 'IBM Plex Sans KR',sans-serif;color:rgba(216,230,242,.72);text-shadow:0 0 3px #05090f,0 1px 2px #05090f}
 #b3d:has(#b3end.open .credit) #b3credit{display:none}
 /* 폰 가로 결과 창은 아래 단추가 맨 밑까지 와서, 왼쪽 빈 구석에 세 줄로 접음 */
-html.s3 body.land #b3d:has(#b3end.open) #b3credit{left:14px;bottom:10px;width:166px;white-space:normal;word-break:keep-all}
+html.s3 body.land #b3d:has(#b3end.open) #b3credit{left:14px;top:8px;bottom:auto;width:200px;white-space:normal;word-break:keep-all}
 /* 전투 정보판을 작게(2026-12-25 윤호 "너무 방해된다"): 이름과 얇은 막대 네 줄. 기체나 마우스가 판 뒤로 오면 비침 */
 html.s3 #b3d.slice .bot .side{box-sizing:border-box;flex:none;width:132px;padding:4px 8px 5px;border-width:0 0 0 2px;border-radius:3px;background:rgba(9,18,31,.62);transition:opacity .2s}
 html.s3 #b3d.slice .bot .side.see{opacity:.22}
