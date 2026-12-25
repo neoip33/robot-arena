@@ -17,13 +17,14 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const wepOf = (asm, part, isSh) => part === 'shield' ? asm.weps.findIndex(w => isSh(w.name)) : GUN.indexOf(part);
 
 /** 부품 하나를 갈아 끼운 새 조립과 내구도. rec = { asm, hp, max }, it = { part, name, hp }, k = 무기 자리 번호. 나머지 부품의 내구도는 그대로 따라감 */
-export function graft(rec, it, k, isSh) {
+export function graft(rec, it, k, isSh, max = 4) {
   const asm = clone(rec.asm), hp = { ...(rec.hp || rec.max) }, old = p => hp[p] ?? rec.max[p];
   if (it.part === 'legs' || it.part === 'head') { const out = [{ part: it.part, name: asm[it.part], hp: old(it.part), max: rec.max[it.part] }]; asm[it.part] = it.name; hp[it.part] = it.hp; return { asm, hp, out }; }
   fixSlots(asm); const N = { name: it.name, ammo: '철갑탄', slot: k }, sh = isSh(it.name);
   const L = asm.weps.map((w, i) => { const p = isSh(w.name) ? 'shield' : GUN[i]; return { w, p, hp: old(p) }; }), out = [], off = x => out.push({ part: x.p, name: x.w.name, hp: x.hp, max: rec.max[x.p] });
   if (sh) { const o = L.findIndex(x => isSh(x.w.name) && x.w.slot !== k); if (o >= 0) off(L.splice(o, 1)[0]); }   // 방패는 하나만
   const i = L.findIndex(x => x.w.slot === k); if (i >= 0) { off(L[i]); L[i] = { w: N, hp: it.hp }; } else L.push({ w: N, hp: it.hp });
+  if (window.NEW3 && window.RA) for (const g of NEW3.hands({ weps: L.map(x => x.w) }, RA.P3.by, max, N)) off(L.splice(L.findIndex(x => x.w === g), 1)[0]);   // 양손 무기 규칙(lab-in-trial.js)
   L.sort((a, b) => isSh(a.w.name) - isSh(b.w.name));
   for (const p of [...GUN, 'shield']) delete hp[p];
   L.forEach((x, n) => { hp[isSh(x.w.name) ? 'shield' : GUN[n]] = x.hp; }); asm.weps = L.map(x => x.w); return { asm, hp, out };
@@ -143,7 +144,7 @@ export function lootUI(X) {
   const f1 = v => Math.round(v * 10) / 10;   // 격납고와 같은 자리까지(64.5를 65로 보이던 것)
   const loadTxt = l => `하중 ${f1(l.tot)} / ${f1(l.load)}${l.spdCut > 0 ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : l.over > 0 ? ' · 조금 무거움' : ''}`;
   function info() {
-    const h = G.held, r = G.M.my[G.i]; let l = G.over; if (h && G.aim) l = SIM.loadOf(X.build(graft(G.rec, h, G.aim.k, isSh).asm, G.i));
+    const h = G.held, r = G.M.my[G.i]; let l = G.over; if (h && G.aim) l = SIM.loadOf(X.build(graft(G.rec, h, G.aim.k, isSh, X.wepMax ? X.wepMax(G.rec.asm) : 4).asm, G.i));
     ld.className = 'ld' + (l.over > 0 ? ' bad' : ''); ld.textContent = `${r.name} ${loadTxt(l)}`;
     const fix = !h && l.over > 0 ? lighten() : null; for (const b of el.querySelectorAll('.mine button.off')) b.classList.toggle('rec', !!fix && +b.dataset.off === fix.n);
     tip.textContent = h ? '빛나는 자리에 놓으면 붙어요. 떼어 낸 부품도 성하면 예비 칸에 들어가요.' : l.over > 0 ? (fix ? `무거워요. ${X.short(fix.name)}을(를) 떼면 ${loadTxt(fix.load)}` : G.hist.length ? '무거워요. 되돌리기를 누르면 붙이기 전으로 돌아가요.' : '무거워요. 가벼운 부품으로 바꿔 보세요.') : (G.got ? `${G.foe.name}에게서 부품 ${G.got}개를 챙겼어요. ` : '') + '끌어다 붙이고, 뗄 때는 무기를 누르거나 예비 칸으로 끌어요.';
@@ -219,11 +220,11 @@ export function lootUI(X) {
     pop(); if (G.held) letGo(true); G.held = it; if (!it.wreck) { fetchObj(it); const c = it.b.getBoundingClientRect(), q = G.my.position.clone().project(cam), n = ndc(c.left + c.width / 2, c.top + c.height / 2); it.o.position.set(n.x, n.y, q.z).unproject(cam); it.o.quaternion.copy(it.loose.q); it.o.scale.copy(it.loose.s); sc.add(it.o); it.home = null; } else it.home = it.home || { p: it.o.parent, m: it.o.matrix.clone(), pos: it.o.position.clone(), q: it.o.quaternion.clone(), s: it.o.scale.clone() };
     G.en.updateMatrixWorld(true); if (it.wreck) sc.attach(it.o); it.from = it.o.getWorldPosition(V()); it.fq = it.o.quaternion.clone(); it.v = V(); snd('asm.detach'); F.weld(it.from, .8); it.b.classList.add('h');
     // 붙일 수 있는 자리: 무기는 네 자리 어디든, 하체·관제 모듈은 제자리
-    const wp = GUN.includes(it.part) || it.part === 'shield', swing = wp && !!(SIM.C.bodyType[(BY[G.rec.asm.body] || {}).bodyType] || {}).noSwing && BY[it.name].family === '근접' && !BY[it.name].stats.미는힘, ks = swing ? [] : wp ? [0, 1, 2, 3, 4, 5].filter(k => (G.R.slotAt || [])[k] && (!X.wepMax || k < X.wepMax(G.rec.asm) || slotIdx(G.rec.asm, k) >= 0)) : [it.part], box = $('.mine'); box.innerHTML = '';
+    const wp = GUN.includes(it.part) || it.part === 'shield', swing = wp && !!(SIM.C.bodyType[(BY[G.rec.asm.body] || {}).bodyType] || {}).noSwing && BY[it.name].family === '근접' && !BY[it.name].stats.미는힘, two = n => !!window.NEW3 && NEW3.two(BY[n]), held2 = wp && G.rec.asm.weps.some(w => two(w.name)), ks = swing || held2 && isSh(it.name) || wp && two(it.name) && !(SIM.C.bodyType[(BY[G.rec.asm.body] || {}).bodyType] || {}).arm ? [] : wp && two(it.name) ? [0] : wp ? [0, 1, 2, 3, 4, 5].filter(k => (G.R.slotAt || [])[k] && !(held2 && k === 1) && (!X.wepMax || k < X.wepMax(G.rec.asm) || slotIdx(G.rec.asm, k) >= 0)) : [it.part], box = $('.mine'); box.innerHTML = '';
     G.tg = ks.map(k => { const b = document.createElement('button'), i = wp ? slotIdx(G.rec.asm, k) : -1, p = !wp ? k : i < 0 ? null : isSh(G.rec.asm.weps[i].name) ? 'shield' : GUN[i], n = !wp ? G.rec.asm[k] : i < 0 ? '' : G.rec.asm.weps[i].name, v = p && pct((G.rec.hp || G.rec.max)[p] ?? G.rec.max[p], G.rec.max[p]);
       b.dataset.at = k; b.innerHTML = `${wp ? SLOT[k] : KO[k] + ' 자리'}<small>${p ? `지금 ${X.short(n)}${star(n)} ${v ? v + '%' : '부서짐'}` : '비어 있음'}</small>`; box.appendChild(b); const t = { k, b, i, part: p }; b.onclick = () => { if (G && G.held === it) mount(t); }; b.onpointerenter = b.onfocus = () => { if (!drag && G && G.held) { G.hover = t; aim(t); } }; b.onpointerleave = () => { if (!drag && G) aim(null); }; return t; })
       .filter(t => { const last = it.part === 'shield' && t.part && t.part !== 'shield' && G.rec.asm.weps.filter(w => !isSh(w.name)).length < 2; if (last) t.b.remove(); return !last; });   // 쏠 무기 하나는 남김
-    if (RA.slotUse3) RA.slotUse3(G.R, wp ? it.name : null); if (!wp) aim(G.tg[0]); info(); if (swing) tip.textContent = '이 기체는 팔이 없어 휘두르는 무기를 못 달아요. 위에서 다른 기체를 골라 보세요.';
+    if (RA.slotUse3) RA.slotUse3(G.R, wp ? it.name : null); if (!wp) aim(G.tg[0]); info(); if (swing) tip.textContent = '이 기체는 팔이 없어 휘두르는 무기를 못 달아요. 위에서 다른 기체를 골라 보세요.'; else if (wp && !ks.length) tip.textContent = held2 ? '이 기체는 두 손으로 무기를 들고 있어 방패를 못 들어요.' : '두 손으로 드는 무기라 팔이 달린 바디에만 달 수 있어요.';
   }
   function letGo(now) { const it = G.held; if (!it) return; guide('open'); aim(null); G.held = null; if (!it.wreck) now = true; it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; F.tug(null); if (now) seat(it); else { it.back = 0; it.bp = it.o.position.clone(); it.bq = it.o.quaternion.clone(); snd('asm.arm'); } renderMine(); info(); }
   function seat(it) { if (!it.wreck) { it.o.removeFromParent(); return; } const h = it.home; h.p.add(it.o); it.o.position.copy(h.pos); it.o.quaternion.copy(h.q); it.o.scale.copy(h.s); it.back = null; }
@@ -237,7 +238,7 @@ export function lootUI(X) {
 
   // ── 붙이기: 원래 부품이 떨어져 나가고, 새 부품이 꽂히며 불꽃과 쿵 ──
   function mount(t) {
-    const it = G.held; if (!it || G.ok) return; G.hist.push(snap()); const r = G.M.my[G.i], n = graft(G.rec, it, t.k, isSh); aim(null); it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; G.held = null; F.tug(null);
+    const it = G.held; if (!it || G.ok) return; G.hist.push(snap()); const r = G.M.my[G.i], n = graft(G.rec, it, t.k, isSh, X.wepMax ? X.wepMax(G.rec.asm) : 4); aim(null); it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; G.held = null; F.tug(null);
     let o = null; if (t.part) o = objOf(G.R, t.part, G.rec.asm); const old = G.R, out = typeof t.k === 'number' ? old.slotAt[t.k].n.clone().transformDirection(old.bd.g.matrixWorld) : V().set(-.5, t.k === 'head' ? .4 : 0, .8);
     if (o) { G.my.updateMatrixWorld(true); sc.attach(o); G.fall.push({ o, v: out.multiplyScalar(t.k === 'legs' ? 2.6 : 1.7).add(V().set(0, t.k === 'legs' ? .6 : 1.9, .7)), w: V().set(2 + Math.random() * 2, Math.random() * 2, -2.5), t: 0 }); }
     const was = r.spec; r.asm = n.asm; r.hp = n.hp; Object.assign(r, X.rebuild(n.asm, G.i)); it.o.removeFromParent(); X.taken(G.i, n.asm); const src = { asm: clone(G.rec.asm), spec: clone(was), team: 'A' }; const wr = it.tag >= 0 && G.M.en[it.tag]; if (wr) wr.hp = { ...(wr.hp || SIM.makeBot(wr.build, 0, 1).max), [it.part]: 0 };   // 떼어 온 무기는 상대가 지원 사격에 못 씀
