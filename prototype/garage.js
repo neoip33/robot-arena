@@ -13,6 +13,7 @@ import { garageFire, ammoCol, cssCol } from './garage-fire.js';
 import { SLOT, slotOf as armOf, fixSlots } from './garage-mount.js';
 import { lootUI } from './loot.js';
 import { FLOW_ON, makeFlow } from './flow.js';
+import { ammoTip, baseName } from './ammo-tip.js';
 import { nickOf, callOf, setNick, cleanNick } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import { loadScreen } from './load-screen.js';
@@ -459,6 +460,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const AMMO = { 소구경: ['철갑탄', '고폭탄', '초경심탄'], 대구경: ['철갑탄', '고폭탄', '지연작약탄'], 화학: ['철갑탄', '용해부식액'], 미사일: ['철갑탄', '이중관통탄두'] };
   const AMMO_KO = { 철갑탄: '철갑', 고폭탄: '고폭', 초경심탄: '초경심', 지연작약탄: '지연작약', 용해부식액: '용해', 이중관통탄두: '이중' };
 
+  ammoTip({ C: SIM.C, parts: () => P3.list, color: (f, a) => cssCol(ammoCol(f, a)) });   // 탄 단추에 마우스를 올리면 설명
+
   // ── 장갑 보기: 고른 공격 무기·탄종·거리로 부위마다 초록(관통)·노랑(각도 따라 튕김)·빨강(못 뚫음). 색 말고 글자로도 표시 ──
   const THREAT = [['소구경', '철갑탄'], ['소구경', '초경심탄'], ['대구경', '철갑탄'], ['대구경', '지연작약탄'], ['미사일', '이중관통탄두']];
   const THREAT_W = { 소구경: '말벌', 대구경: '대포' }; var ARM = null;   // var: 그리기 반복이 이 줄보다 먼저 시작돼도 읽을 수 있게
@@ -516,7 +519,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (SLICE && ptab !== 'weapon') return;
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${N3 && N3.two(p) ? '두 팔' : SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
-      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
+      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.dataset.tip = `base|${p.name}|${a}`; b.setAttribute('aria-label', baseName(a, p.family)); b.setAttribute('aria-pressed', (w.ammo || '철갑탄') === a); b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a, p.family); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });

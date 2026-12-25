@@ -7,6 +7,7 @@ import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
 import { nickOf, setNick, editNick, nickBusy, NICK_CSS, PEN } from './nick.js';
 import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf } from './ammo-info.js';
+import { baseName, baseLine } from './ammo-tip.js';
 export const SLICE_CSS = MOUNT_CSS + NICK_CSS + REPORT_CSS + `
 body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
 body.slice .g-top{height:58px;box-sizing:border-box;padding:0 16px;background:#0a111b;border-color:var(--ln);z-index:2}
@@ -228,7 +229,7 @@ export function sliceGarage(X) {
     if (wide()) { for (const t of ['t1', 't2']) if (el.scrollHeight > el.clientHeight + 1) { el.classList.add(t); } const on = el.querySelector('.sel'); if (on && el.scrollHeight > el.clientHeight + 1) el.scrollTop = on.offsetTop + on.offsetHeight - el.offsetTop - el.clientHeight + 12; }   // 낮은 창: 그림부터 줄이고, 그래도 넘치면 고른 카드의 단추가 보이게 내림
   }
   // 무기 카드의 탄 줄(2탄): 약점 원을 눌렀을 때 이 무기로 쏠 수 있는 탄. 올리거나 누르면 아래 한 줄에 무엇에 좋은지
-  const ammoRow = p => { const L = aimOf(p.family), kit = X.kit(); return `<div class="am">${L.length ? L.map(k => `<i data-a="${k}" style="--c:${AMMO_INFO[k].col}" class="${kit.includes(k) ? '' : 'later'}">${wide() ? AMMO_INFO[k].name.slice(0, -1) : AMMO_INFO[k].name[0]}</i>`).join('') : X.isSh(p.name) ? '앞에서 오는 탄을 막음' : meleeOf(p.name)[1]}</div>`; };
+  const ammoRow = p => { const L = aimOf(p.family), kit = X.kit(); return `<div class="am">${L.length ? L.map(k => `<i data-a="${k}" data-tip="aim|${p.name}|${k}" style="--c:${AMMO_INFO[k].col}" class="${kit.includes(k) ? '' : 'later'}">${wide() ? AMMO_INFO[k].name.slice(0, -1) : AMMO_INFO[k].name[0]}</i>`).join('') : X.isSh(p.name) ? '앞에서 오는 탄을 막음' : meleeOf(p.name)[1]}</div>`; };
   const line = (col, name, t) => { const h = `<b style="color:${col}">${name}</b> ${t}`; $('gDet').innerHTML = h; if (GD && !wide()) GD.see(h); };
   function see(a) { const k = a.dataset.a, A = AMMO_INFO[k]; document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see')); a.classList.add('see'); line(A.col, A.name, `${A.good}. ${a.classList.contains('later') ? `${AMMO_FROM[k]}부터 쓸 수 있어요.` : '전투에서 약점 원을 누르면 골라 쏴요.'}`); }
   // 과적(2탄): 넘는 순간 짧은 경고음과 함께 게이지가 붉게 깜빡이고 다리가 주저앉음. 겨누기만 해도 미리 보여 줌. 막지는 않음
@@ -266,7 +267,7 @@ export function sliceGarage(X) {
     $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
-  return { guide: GD, baseSay: a => { if (MU && BASE_INFO[a]) line('#ffd27a', a, `${BASE_INFO[a]}. 평소에 저절로 쏘는 탄이에요.`); }, onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
+  return { guide: GD, baseSay: (a, f) => { if (MU && BASE_INFO[a]) line('#ffd27a', baseName(a, f), `${baseLine(a, f)}. 평소에 저절로 쏘는 탄이에요.`); }, onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
 }
 
 // ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──
