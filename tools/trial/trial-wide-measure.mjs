@@ -361,6 +361,19 @@ if (WHAT === 'melee') {   // 근접 8종 표(TRIAL-v0 44장): 근접 조립 × �
 if (WHAT === 'trace') { (await import('./tactic-trace.mjs')).default({ SIM, C, buildOf, ROOT, require }); process.exit(0); }
 if (WHAT === 'tactic') { (await import('./tactic-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 상식적인 움직임 켬·끔 비교(docs/TACTICS.md)
 if (WHAT === 'tod') { (await import('./tod-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 전투 시간대 비교(docs/TIME-OF-DAY.md)
+if (WHAT === 'legsrc') {   // 하체가 얼마나 빨리, 무엇에 부서지는가(윤호 12-25 "다리가 너무 쉽게 파괴되는 느낌"): 3탄 값 + 빠른 이족·4족. SIM_PATH=부위별 기록 감싸개(s._lg)가 필요
+  Object.assign(C.aim.smash, { trait: 1 }); Object.assign(C.jump4, { on: 1, h: 7, over: 7 }); Object.assign(C.shield, { knock: 6, pen: .3 }); C.roof.seek = 1; C.roof.high = 1; C.blast.k = .18; C.multiFire = 0; C.size.on = 1; C.bust.on = 1; C.sensor.hunt.on = 1; C.bodyType.core.stealth = .55; if (C.tactic) C.tactic.on = 1; if (SIM.fastOn) SIM.fastOn();
+  Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); Object.assign(C.weapons[SR], { mag: 8, rof: 4, reload: 12, dmg: 25, coverMul: 3 });
+  const TB = '모아이 바디', AB = '알바트로스 바디', MC = '공성 철퇴';
+  const B = { '캐터 모아이 포3+미사일3': [LT, TB, HA, SC, SC, SC, SR, SR, SR], '캐터 모아이 포2+기관포4': [LT, TB, HA, SC, SC, SM, SM, SM, SM], '캐터 로리카 포2+방패2': [LT, SB, HA, SC, SC, SH, SH], '캐터 로리카 포+분사기': [LT, SB, HA, SC, VP], '4족 정찰 포+기관포': [LQ, SB, HL, SC, SM], '4족 미사일+기관포': [LQ, SB, HL, SR, SM], '4족 화학+포': [LQ, SB, HL, VP, SC], '이족 기관포+방패': [LB, SB, HA, SM, SH], '이족 포+기관포': [LB, SB, HL, SC, SM], '이족 할버드+기관포': [LB, SB, HA, '할버드', SM] };
+  const K = Object.keys(B), bo = k => { const [l, b, h, ...w] = B[k]; return buildOf({ legs: l, body: b, head: h, weps: w }); }, R = {}, LEG = { '이족 하체': '이족', '4족 하체': '4족', '캐터필러 하체': '캐터' }; let sd = 1;
+  for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(bo(sw ? K[j] : K[i]), bo(sw ? K[i] : K[j]), null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE);
+    for (const [side, k] of [['A', sw ? K[j] : K[i]], ['B', sw ? K[i] : K[j]]]) { const g = LEG[B[k][0]], r = R[g] || (R[g] = { n: 0, brk: 0, t: [], first: {}, src: {}, len: 0 }), o = s._lg[side]; r.n++; r.len += s.time; if (o.brk != null) { r.brk++; r.t.push(o.brk); } if (o.first) r.first[o.first] = (r.first[o.first] || 0) + 1; for (const x in o.src) r.src[x] = (r.src[x] || 0) + o.src[x]; } }
+  const md = v => v.length ? v.slice().sort((x, y) => x - y)[Math.floor(v.length / 2)].toFixed(0) : '-';
+  for (const g in R) { const r = R[g], tot = Object.values(r.src).reduce((x, y) => x + y, 0), fs = Object.entries(r.first).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${Math.round(100 * v / r.n)}%`).join(', ');
+    console.log(`${g}: ${r.n}판, 하체 부서짐 ${Math.round(100 * r.brk / r.n)}%, 부서진 때 중앙 ${md(r.t)}초(판 길이 평균 ${Math.round(r.len / r.n)}초), 먼저 부서진 부위 ${fs}`);
+    console.log('   하체 피해 출처: ' + Object.entries(r.src).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${Math.round(100 * v / tot)}%`).join(', ')); }
+  process.exit(0); }
 if (WHAT === 'anchor') {   // 앵커 록(캐터필러) 조립을 이기는 조립이 있는가(윤호 12-25 "앵커록이 많이 세긴 하다"): 3탄 스위치 값 + 상식 움직임으로 앵커 조립 × 상대 12종, 앵커를 박은 판 비율도
   Object.assign(C.aim.smash, { trait: 1 }); Object.assign(C.jump4, { on: 1, h: 7, over: 7 }); Object.assign(C.shield, { knock: 6, pen: .3 }); C.roof.seek = 1; C.roof.high = 1; C.blast.k = .18; C.multiFire = 0; C.size.on = 1; C.bust.on = 1; C.sensor.hunt.on = 1; C.bodyType.core.stealth = .55; if (C.tactic) C.tactic.on = 1;   // lab-in-trial.js와 같은 값
   Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); Object.assign(C.weapons[SR], { mag: 8, rof: 4, reload: 12, dmg: 25, coverMul: 3 });   // 점착액·탄막 미사일(lab-in-trial.js glue·BARRAGE)
