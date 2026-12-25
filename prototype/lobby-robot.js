@@ -10,8 +10,10 @@ import { mate, seatHead, LEG_K, WEAPON_SLOTS, slotsOf } from './sockets.js';
 import { nickOf } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
+import './shield-pose.js';
 import './lab-in-trial.js';
 
+const SP = ShieldPose(T);
 const HEAD_WT = 5, SHIELD_WT = 10;   // garage.js headStat.wt, battle-sim.js C.shield.wt
 const ownArm = p => p.family === '근접';   // 자기 관절 팔이 달린 무기는 어깨에 바로(assembly-3d.html ownArm3)
 const KEY = TEAM_KEY, DEF = defTeam();   // 저장 열쇠와 추천 팀은 team-default.js
@@ -62,6 +64,11 @@ export async function loadParts() {
       const p = w.at && w.at.p ? V(w.at.p) : V(s.p).add(body.position), arm = !w.at && arms[w.slot ?? i], sn = w.at && w.at.n ? V(w.at.n).normalize() : V(s.n);
       pv.position.copy(p); if (w.at && w.at.rot) pv.rotation.y = w.at.rot; if (V(m.n).dot(sn) > 0) g.scale.x = -1; mate(g, m, { p: new T.Vector3(), n: sn }, true); pv.add(g); if (arm) { arm.gun = { g: pv }; arm.set(pose.a, pose.p, .22 * arm.sd); } torso.add(pv);
     });
+    // 방패는 몸 옆 앞쪽에 붙여 듦. 로비는 기체를 보여 주는 곳이라 가슴은 보이게(shield-pose.js stand)
+    torso.updateMatrixWorld(true); const bb = SP.boxIn(body, torso), hb = SP.boxIn(head, torso);
+    r.weps.forEach((w, i) => { if (BY[w.name].family !== '방패' || w.at) return; const pv = part.weps[i].parent, arm = arms[w.slot ?? i], s = Object.assign(SP.read(part.weps[i], pv, BY[w.name].sockets.guard), { arm: arm && arm.gun && arm.gun.g === pv ? arm : null });
+      SP.place(s, { kb: 1, legs: BY[r.legs].type, body: bb, head: hb, sets: [ShieldPose.stand] });
+      const P = s.P[0]; if (s.arm) s.arm.set(...s.sol[0]); const from = pv.position.clone(); pv.position.copy(SP.mountAt(s, P, 0)); pv.rotation.set(0, P.yaw - s.N, 0); SP.link(s, torso, from, SP.back(s, P, 0), 1); });
     root.updateMatrixWorld(true); const box = new T.Box3().setFromObject(root); root.children.forEach(c => { c.position.y -= box.min.y; }); box.translate(new T.Vector3(0, -box.min.y, 0));
     return { root, torso, neck, legs, part, box, ty: torso.position.y };
   }

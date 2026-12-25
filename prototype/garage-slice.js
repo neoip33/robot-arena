@@ -129,7 +129,7 @@ export function sliceGarage(X) {
     const t = titleOn(), w = cv.clientWidth, h = cv.clientHeight, side = wide() ? $('gSideBox').offsetWidth + 16 : 0;
     if (R && R.radar) R.radar.rotation.y = tt * .9;
     hang.visible = !t; sc.fog = t ? null : fog; back.rotation.y = yaw;
-    if (!t && side) cam.setViewOffset(w, h, side / 2, 0, w, h); else if (cam.view) cam.clearViewOffset();
+    if (!t && side) cam.setViewOffset(w, h, (side - (window.__dial ? __dial.width : 0)) / 2, 0, w, h); else if (cam.view) cam.clearViewOffset();
     ring.arrow.position.z = .46 + Math.sin(tt * 4) * .05; ring.scale.setScalar(drag && drag.on && drag.part === 'weapon' ? 1.25 + Math.sin(tt * 10) * .12 : 1); ring.visible = !busy && !t && !(MU && MU.held); if (MU) MU.frame(Math.min(.05, tt - lastT), tt); lastT = tt;
     if (t || !side || !R) return; cam.updateMatrixWorld(); const cx = (w - side) / 2, L = [], Q = [];
     $('gCo').style.visibility = $('gLines').style.visibility = busy || X.armor() || (MU && MU.held) ? 'hidden' : '';
@@ -265,10 +265,14 @@ export function sliceGarage(X) {
     const r = rec(), l = load(r), L = BY[r.legs], B = BY[r.body], sp = L.stats.속도 * (1 - l.spdCut), cell = (b, k) => `<div><b>${b}</b><small>${k}</small></div>`;
     $('gStats').innerHTML = `<div class="load${l.over && X.feel ? ' over' : ''}"></div>` + cell(`${frontMm(r)}<span>mm</span>`, '바디 정면 장갑') + cell(B.stats.내구도, '바디 내구도') + cell(f1(sp), `속도 · ${sp >= 16 ? '빠름' : sp >= 11 ? '보통' : '느림'}`); gauge($('gStats').querySelector('.load'), l);
   }
+  // 정찰 보고에 적을 상대 한 줄씩: 이름, 하체, 무기, 남은 내구도(실제 상대 편성에서 읽음)
+  const foesOf = E => E.team.map((r, i) => { const m = {}; for (const w of r.weps) { const p = BY[w.name], n = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학 분사기', 방패: '방패' }[p.family] || p.name; m[n] = (m[n] || 0) + 1; }
+    return { n: E.names ? E.names[i] : `${i + 1}번`, l: r.tall ? `키 ${Math.floor(r.tall)}m 보스` : BY[r.legs].type, w: Object.entries(m).map(([k, c]) => c > 1 ? `${k} ${c}` : k).join(', '), hp: Math.round((r.worn || 1) * 100) }; });
+  let foldScout = () => {}; addEventListener('pointerdown', e => { if (!e.target.closest('#gScout')) foldScout(); }); addEventListener('keydown', e => { if (e.key === 'Escape') foldScout(); });
   function bottom(ENEMIES, BONUS) {
     // 아직 못 가는 스테이지 단추는 두지 않고, 지금 싸울 스테이지의 정찰 보고 하나만(2026-12-25 윤호). 지난 스테이지는 첫 화면의 '스테이지 고르기'에서
-    const ks = Object.keys(ENEMIES), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '');
-    const more = box.querySelector('.more'); more.onclick = () => { const on = box.classList.toggle('open'); more.setAttribute('aria-expanded', on); more.textContent = on ? '정찰 보고 닫기' : '상대와 조심할 점 보기'; };
+    const ks = Object.keys(ENEMIES), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '', foesOf(ENEMIES[S.enemy]));
+    const more = box.querySelector('.more'), fold = on => { box.classList.toggle('open', on); more.setAttribute('aria-expanded', on); more.textContent = on ? '닫기' : '자세히'; }; more.onclick = () => fold(!box.classList.contains('open')); foldScout = () => fold(false);
     $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });

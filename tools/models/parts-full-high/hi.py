@@ -2,6 +2,7 @@
 import os; os.environ.setdefault('GOLD','.13')
 from pl import *
 from boost import bell
+kit.MATS+=['plate','gun']; kit.SPEC.update(plate=((.0105,.0120,.0155),.46,.45,(.075,.08,.09),.55,.35),gun=((.024,.025,.029),.46,.60,(.12,.12,.13),.7,.5))   # 5성 어두운 강판과 뼈대. 이름에 paint 가 없어 편 색이 바뀌지 않음
 G={3.5:1.06,4.0:1.09,4.5:1.12,5.0:1.15}
 INFO={}
 def hpart(id,name,slot,typ,star,**kw):

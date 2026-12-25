@@ -43,6 +43,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
   { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [70, 5], views: ['pc'] },
   { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [25, 15] },
@@ -422,12 +423,12 @@ async function trial3(page, errs, tag) {
   const t = await page.evaluate(() => ({ ver: document.querySelector('#gTitle .ver').textContent, early: !!window.__garageReady || !!RA.B3, vid: !!document.getElementById('gTitleV') }));
   if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
   // 시작을 누르면 전투 준비를 기다리지 않고 로비부터 열림(2026-12-25 윤호 "로딩이 너무 길어"). 전투 준비가 로비 앞에 다시 끼어들면 걸림
-  await page.evaluate(() => document.getElementById('gStart').click());
+  await page.evaluate(() => { STORY.hold = 3; document.getElementById('gStart').click(); });   // 오프닝을 첫 글에서 세워 둠: 화면이 몇 초씩 굳는 기계에서 글을 놓치거나, 저절로 끝난 것을 건너뛴 것으로 잘못 보지 않게
   if (!await page.waitForFunction(() => { try { return __flow.at === 'lobby' && __flow.frame.contentWindow.__lobby.ready; } catch (e) { return false; } }, null, { timeout: 90000, polling: 50 }).then(() => true, () => false)) return E('시작을 눌러도 로비가 안 열림');
   // 첫 시작이면 오프닝이 로비를 덮음: 글이 나오고, ESC로 건너뛰면 사라지고, 다시 누르면 안 나옴(저장)
-  if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 15000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
-  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 20000 /* 그래픽카드 없는 기계는 로비가 뜨는 동안 몇 초씩 굳음. 장면은 27초라 저절로 끝난 것과는 구별됨 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
-  if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음');
+  if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 60000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
+  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 90000 /* 그래픽카드 없는 기계는 로비와 전투를 준비하는 동안 한 번에 10초 안팎씩 굳음. 장면을 세워 뒀으므로 사라졌다면 ESC가 먹힌 것 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
+  if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음'); await page.evaluate(() => { delete STORY.hold; });
   if (await page.evaluate(() => !!(RA.B3 || document.querySelector('#s3load.on')))) E('로비가 열리기 전에 전투 준비를 하거나 불러오기 화면이 남음');
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
@@ -454,6 +455,10 @@ async function flowCheck(page, errs, tag, started) {
   // 기체 이름 짓기(2026-12-25 윤호): 고른 칸을 눌러 쓰고 Enter로 저장. 태그 글자는 글로만, 이름은 전투까지 이어짐(아래에서 확인)
   if (started) { await page.locator('#gTabs button.on').click(); await page.keyboard.type('<b>불곰'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
     const n = await page.evaluate(() => { const k = document.querySelector('#gTabs button.on'); return [k.querySelector('.m b').textContent, k.querySelectorAll('b').length, !!document.getElementById('gNick'), document.getElementById('b3d').classList.contains('open')].join(); }); if (n !== '＜b＞불곰,1,false,false') E('기체 이름을 지었는데 칸이 다름: ' + n); }
+  // 장갑 두께 창(2026-12-25 윤호): 막대를 끝까지 밀면 두께·무게가 늘고 저장되며, 기본으로 돌리면 편성에서 지워지고, 닫으면 기체 재질이 돌아옴
+  if (started) { const m = await page.evaluate(() => { const T = () => JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')).team, i = T().length && document.querySelector('#gDial input'), wt = () => parseFloat(document.querySelector('#gDial .nm b').textContent); if (!i || !window.__dial) return '창이 없음';
+      document.getElementById('gArm').click(); const w0 = wt(), base = i.value; i.value = i.max; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); const w1 = wt(), p = T().some(r => r.plate === 1); i.value = base; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change'));
+      const left = T().some(r => r.plate != null), eq = wt() === w0; document.getElementById('gArm').click(); return !(w1 > w0) ? `무게가 안 늘어남(${w0} → ${w1})` : !p ? '저장이 안 됨' : left || !eq ? '기본으로 안 돌아옴' : __dial.open ? '창이 안 닫힘' : ''; }); if (m) E('장갑 두께: ' + m); }
   // 화면 배율 125%(윈도우)에서 조립 화면 캔버스를 매 장 다시 잡지 않는지: 다시 잡으면 검게 깜빡임(2026-12-24)
   if (started) { const n = await page.evaluate(async () => { const c = document.getElementById('gcv'), d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'), dpr = window.devicePixelRatio; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1.3333 });
       await new Promise(r => setTimeout(r, 1500)); let n = 0; Object.defineProperty(c, 'width', { configurable: true, get() { return d.get.call(this); }, set(v) { n++; d.set.call(this, v); } }); await new Promise(r => setTimeout(r, 2500)); delete c.width; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => dpr }); return n; });
@@ -497,6 +502,25 @@ async function flowCheck(page, errs, tag, started) {
 }
 
 // 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
+/* 처음 조립 화면과 전투 뒤 다시 온 조립 화면이 같은가(2026-12-25 윤호 "이어지는 조립하는곳은 깨지는게 많네"): 세 스테이지, 창 폭 1920과 1366에서
+   이름표와 지시선(카메라 자리)이 처음과 같은 자리인지, 마우스 휠이 먹는지. 과적인 채 정찰 화면에서 바로 출격하면 확인 줄이 뜨며 조립 화면으로 돌아오는 길을 씀 */
+async function garageAgain(page, errs) {
+  const E = m => errs.push('전투 뒤 조립 화면: ' + m), SIZE = [[1920, 1080], [1366, 768]], was = page.viewportSize(); await page.waitForFunction(() => window.__garageReady, null, { timeout: 120000 });
+  const heavy = ammo => page.evaluate(ammo => { const d = __blueprint.get(); d.weapons = [0, 1, 2, 3].map(slot => ({ id: 'std-cannon-1', ammo, slot })); __blueprint.set(d); }, ammo);
+  const look = async () => { const out = []; for (const [width, height] of SIZE) { await page.setViewportSize({ width, height }); await page.waitForTimeout(1500);
+    out.push(await page.evaluate(async () => { const co = document.getElementById('gCo'), ln = document.getElementById('gLines'), cv = document.getElementById('gcv'), wait = ms => new Promise(r => setTimeout(r, ms)), at = () => [...co.children].flatMap(e => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }).concat([...ln.querySelectorAll('circle')].flatMap(c => [+c.getAttribute('cx'), +c.getAttribute('cy')])), pos = at(), turn = async d => { const a = ln.innerHTML; cv.dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true })); for (let i = 0; i < 40; i++) { await wait(100); if (ln.innerHTML !== a) return true; } return false; };
+      const zoom = await turn(-100); await turn(100); await wait(200); return { pos, zoom, bot: (r => r.scrollHeight > r.clientHeight + 1)(document.querySelector('.g-bot')) }; })); } return out; };
+  await heavy('철갑탄'); await page.waitForTimeout(1500); const first = await look();
+  const same = async where => { (await look()).forEach((q, i) => { const w = SIZE[i][0], f = first[i], off = f.pos.length !== q.pos.length ? 999 : Math.max(...f.pos.map((v, k) => Math.abs(v - q.pos[k]))); if (off > 12) E(`${where}, 폭 ${w}: 이름표나 기체 자리가 처음과 ${Math.round(off)}칸 다름`); if (!q.zoom) E(`${where}, 폭 ${w}: 휠로 확대가 안 됨`); if (q.bot) E(`${where}, 폭 ${w}: 정찰 보고가 아래 띠를 넘침`); }); };
+  const go = () => page.evaluate(() => { const b = document.querySelector('#gOver button'); (b || document.getElementById('gGo')).click(); }), fight = () => page.waitForFunction(() => window.RA && RA.B3 && RA.B3.M && !document.getElementById('cutGate'), null, { timeout: 120000 });
+  await go(); await go();
+  for (const [n, name] of [[1, '첫 스테이지 뒤'], [2, '둘째 스테이지 뒤']]) { await fight(); await page.evaluate(() => { RA.B3.Q = [{ k: 'end', won: true }]; RA.B3.cine = { k: 'round', t: 0, dur: .01, fired: {}, at: performance.now() }; });
+    await page.waitForSelector('#b3end.open [data-b]', { state: 'attached', timeout: 60000 }); await heavy(n === 1 ? '고폭탄' : '철갑탄');
+    await page.evaluate(() => { document.querySelector('#b3end [data-b]').click(); document.querySelector('#b3end [data-a=next]').click(); }); await page.waitForSelector('#b3end [data-a=sortie]', { state: 'attached', timeout: 60000 }); await page.evaluate(() => { delete document.getElementById('b3d').dataset.result; document.querySelector('#b3end [data-a=sortie]').click(); });
+    if (!await page.waitForSelector('#gOver', { timeout: 20000 }).then(() => true, () => false)) { E(`${name}: 과적 확인 줄이 안 뜸`); break; } await same(name); await go(); }
+  await fight(); await page.evaluate(() => RA.close3D()); await same('셋째 스테이지를 그만둔 뒤'); await page.setViewportSize(was);
+}
+
 async function landPhone(page, errs) {
   await page.waitForFunction(() => window.__garageReady && window.__blueprint, null, { timeout: 90000 }); const E = m => errs.push('폰 가로: ' + m);
   await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; document.getElementById('gStart').click(); }); await page.waitForTimeout(1500);
