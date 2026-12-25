@@ -13,7 +13,7 @@ import { makeCanal, canalWater, cutGeo } from '../kit/canal-road.js';
 import { makeBatch } from '../kit/batch.js';
 import { NIGHT } from '../kit/war-skin.js';
 import { widePlan, streetPlan, openGaps } from './city-plan.js';
-import { PLACES } from './places.js';
+import { placeOf } from './places.js';
 import { loadAds } from '../kit/ad-slots.js';
 import { raiseCovers, raiseStreet, raiseSides } from './height.js';
 
@@ -31,10 +31,10 @@ export async function buildSeoulReal(THREE, opt = {}) {
   // 도시 한 채를 짓는 데 약 1초: 한 번에 붙잡으면 제목·로비가 굳으므로 0.012초 넘게 쓴 자리마다 화면에 차례를 넘김(opt.br이 없으면 그냥 이어서 지음)
   const br = opt.br || (() => {});
   const J = async u => (await fetch(u)).json();
-  const PL0 = opt.variant && opt.variant.land ? (opt.place !== undefined ? opt.place : PLACES[opt.variant.land]) : null, OLD = !(PL0 && PL0.off && PL0.off.old);   // OLD = 청계천 동네(바닥·건물·가로수·먼 산)를 그리는가
+  const PL0 = opt.variant && opt.variant.land ? (opt.place !== undefined ? opt.place : await placeOf(opt.variant.land)) : null, OLD = !(PL0 && PL0.off && PL0.off.old);   // OLD = 청계천 동네(바닥·건물·가로수·먼 산)를 그리는가
   const [data0, layout0] = await Promise.all([opt.data || !OLD && { license: '', channel: [], water: [], bridges: [], roads: [], marks: [], near: [], far: [], origin: {} } || J(opt.dataUrl || './seoul-real-data.json'), opt.layout || J(opt.layoutUrl || './seoul-real-layout.json')]);
   // 판별 변형(seoul-real-variants.js 의 pickVariant 결과): 구간 자리·엄폐물·소품·날씨를 바꿔 끼움. 안 주면 원래 모습
-  const VR = opt.variant || null, PL = VR && VR.land ? (opt.place !== undefined ? opt.place : PLACES[VR.land]) : null, WX = { ...(VR && VR.weather), ...(PL && PL.weather) }, OFF = (PL && PL.off) || {}, fk0 = opt.field || '80x24';
+  const VR = opt.variant || null, PL = PL0, WX = { ...(VR && VR.weather), ...(PL && PL.weather) }, OFF = (PL && PL.off) || {}, fk0 = opt.field || '80x24';
   // 전장 크기: 체험판 2탄(?slice=2)이나 &field=200x120 이면 200x120(교차로·골목·부서지는 건물 30채), 그 밖에는 80x21 거리. 100x60·400x400 은 시험용. 남쪽 가장자리(청계천 난간)는 그대로 두고 북쪽으로 넓힘
   const WIDE = VR ? widePlan(opt.size || (typeof location === 'undefined' ? '' : (q => q.get('field') || (/^[23]$/.test(q.get('slice')) ? '200x120' : ''))(new URLSearchParams(location.search))), VR, PL) : null;
   // 건물 높이: 3탄과 시험장은 실제 서울 도심만큼(height.js 한 곳에서 정함), 2탄은 예전 그대로

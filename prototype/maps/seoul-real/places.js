@@ -20,6 +20,9 @@
 import eulji from './place-eulji.js';
 import cheong from './place-cheong.js';
 import station from './place-station.js';
+import { FULL } from '../full/index.js';
 // 새 을지로는 시험장(lab)에서 먼저 봄. 윤호가 확인하면 LAB 조건을 떼어 3탄에도 켬(그때 정찰 그림도 다시 굽기: tools/scenes/bake-stages.js 판1). 3탄에서 미리 보기 &newmap=1
 const LAB = typeof location !== 'undefined' && /[?&](lab|newmap)\b/.test(location.search);
-export const PLACES = { 골목: LAB ? eulji : null, 물길: cheong, 빈터: station };
+// 정식판 전장(maps/full)은 열 때만 받는 함수로 들어감. 실제 장소 파일은 placeOf(이름)로 꺼낼 것
+export const PLACES = { 골목: LAB ? eulji : null, 물길: cheong, 빈터: station, ...Object.fromEntries(FULL.map(f => [f.land, f.load])) };
+export const placeOf = async land => { const p = PLACES[land]; return typeof p === 'function' ? (await p()).default : p; };
