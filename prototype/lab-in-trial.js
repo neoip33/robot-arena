@@ -40,6 +40,7 @@
     ['supauto', '지원 사격 저절로 쏘기', '단추를 누르지 않아도 15초쯤 지나거나 상대 바디가 많이 상하면 쏩니다. 먼저 눌러도 됩니다'],
     ['plasma', '플라즈마 절단기', '닿은 자리의 장갑을 녹이는 근접 무기를 달 수 있습니다'],
     ['ink', '로비처럼 칠한 전투 기체', '전투에서도 로봇에 먹선과 그늘을 그립니다. 화질이 높음일 때만 보입니다'],
+    ['fast', '빠른 이족·4족', '두 다리·네 다리 로봇이 1.5배 빨리 걷고, 대시가 빠르고 잦아집니다. 캐터필러는 그대로입니다'],
     ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
   ];
   // 점착액 세게(윤호 12-25 "거의 못 움직이는 수준이 돼야"): 이동 35% → 12%, 한 번 8초 → 5초(다시 맞으면 이어짐, 최대 10초). 대시·회피·4족 점프는 원래 막힘
@@ -54,7 +55,7 @@
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
     if (on('knock')) C.shield.knock = 6; if (on('pen')) C.shield.pen = .3; if (on('supauto')) C.support.autoA = 1; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
-    if (on('glue')) glue(C); if (on('titan') && C.titan) C.titan.on = 1;
+    if (on('glue')) glue(C); if (on('fast') && SIM.fastOn) SIM.fastOn(); if (on('titan') && C.titan) C.titan.on = 1;
     if (on('tactic') && C.tactic) C.tactic.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
