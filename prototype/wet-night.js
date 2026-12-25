@@ -56,6 +56,8 @@ void main(){for(int i=0;i<4;i++)if(w.x>uH[i].x&&w.x<uH[i].z&&w.z>uH[i].y&&w.z<uH
   function tick(dt) { if (!W) return; W.U.t.value = W.t = (W.t + dt) % 500; const c = W.b.cam; W.U.uC.value.set(c.position.x, 0, 0) }
   const P = new T.Plane(), CP = new T.Vector4(), QV = new T.Vector4(), LK = new T.Vector3(), SZ = new T.Vector2();
   // 노면에 안 비쳐도 티가 안 나는 것: 길바닥에 깔린 어두운 소품(거리·잔해의 불투명 조각)과 userData.noMirror를 단 것. 간판·불빛·기체·폭발·건물 벽은 비침
+  // 거울에는 기체 몸만 비춤: 그림자, 외곽선, 가려진 곳 빗금은 물결에 흐려져 안 보이는데 삼각형은 몸보다 많았음(2026-12-25)
+  function bots(b) { const L = []; for (const R of [b.R.A, b.R.B]) if (R) { L.push(R.shadow); if (!WET3.mirrorOutline) for (const q of R.bat || []) if (q.ol) L.push(q.B); } return L }
   function dull(b) { if (W.dull) return W.dull; const L = W.dull = [], G = b.map.groups; b.map.root.traverse(o => { if (o.userData.noMirror) L.push(o) }); for (const g of [G.street, G.detail]) if (g) g.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && !m.transparent && (m.isMeshToonMaterial || o.userData.bk && o.userData.bk.M.isMeshToonMaterial)) L.push(o) }); return L }
   function mirror(b) {
     if (!W || W.b !== b || !W.floor) return; const c = b.cam, m = W.cam, r = b.ren; if (c.position.y < .15 || WET3.mirrorOff) { W.floor.visible = false; W.fresh = 0; return } W.floor.visible = true;
@@ -66,7 +68,7 @@ void main(){for(int i=0;i<4;i++)if(w.x>uH[i].x&&w.x<uH[i].z&&w.z>uH[i].y&&w.z<uH
     W.M.tm.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
     // 바닥 아래는 잘라 냄(비스듬한 앞 자르기 면)
     P.setComponents(0, 1, 0, -.02).applyMatrix4(m.matrixWorldInverse); CP.set(P.normal.x, P.normal.y, P.normal.z, P.constant); const e = m.projectionMatrix.elements; QV.set((Math.sign(CP.x) + e[8]) / e[0], (Math.sign(CP.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); CP.multiplyScalar(2 / CP.dot(QV)); e[2] = CP.x; e[6] = CP.y; e[10] = CP.z + 1; e[14] = CP.w; m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
-    const G = b.map.groups, hide = [G.ground, G.sky, G.backdrop, G.edge, G.water, G.channel, W.rain, W.drop, W.floor, ...dull(b), ...(b.R.A ? [b.R.A.shadow] : []), ...(b.R.B ? [b.R.B.shadow] : [])].filter(o => o && o.visible); for (const o of hide) o.visible = false;
+    const G = b.map.groups, hide = [G.ground, G.sky, G.backdrop, G.edge, G.water, G.channel, W.rain, W.drop, W.floor, ...dull(b), ...bots(b)].filter(o => o && o.visible); for (const o of hide) o.visible = false;
     const rt = r.getRenderTarget(), bg = b.scene.background; b.scene.background = null; r.setRenderTarget(W.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(b.scene, m); r.setRenderTarget(rt); b.scene.background = bg; for (const o of hide) o.visible = true;
   }
   window.WET3 = { CFG, tone, city, setup, tick, mirror, stats: () => W && { rain: W.rain.geometry.instanceCount, mirror: !!W.floor } };
