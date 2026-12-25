@@ -1,6 +1,6 @@
 // 여러 베르겐 전장에서 보이는 상징물. 모두 싸움터 밖 배경이고 부서지지 않음(세계유산·교회·요새)
 import { TILE, SLATE, Q } from './kit.js';
-import { putGlb } from './glb.js';
+import { putGlb, glbNow } from './glb.js';
 const mul = (c, k) => c.map(v => v * k);
 export const DARKRED = [.36, .1, .08], RED = [.7, .14, .1], OCHRE = [.88, .58, .2], PALE = [.93, .77, .46], YELLOW = [.96, .77, .3], ORANGE = [.86, .47, .16], WHITE = [1, .98, .92];
 // 브뤼겐 앞줄 17채, 바다에서 볼 때 왼쪽부터 [줄 위 시작 자리, 폭, 처마, 용마루, 색, 창 수, 박공 표시(o 둥근 창, c 둥근 시계)]
@@ -56,6 +56,8 @@ export function kjott(P, B, x, z, y, o = {}) { const T = kitOf(P, B, x, z, y, o)
 export function stand(P, B, x, z, y, { l = 100, d = 26, h = 14, broken = 0, lights = 0, roof = 1, ...o } = {}) { const T = kitOf(P, B, x, z, y, o), q = P.q, n = Math.round(d * .72 / 1.5), R = [.62, .1, .1]; T.bx(l, 1.3, .3, 0, 0, 0, [.84, .83, .8]); for (let i = 0; i < n; i++) { const v = 1 + i * 1.5, yy = 1.2 + i * (h - 5) / n; T.bx(l, yy, 1.5, 0, 0, v + .75, [.42, .42, .42], { n: 'conc' }); for (let u = -l / 2 + 2; u < l / 2 - 1; u += 9) if (q() > broken * .4) T.bx(8, .75, .6, u + 3.5, yy, v + .9, mul(R, .85 + q() * .3)); } T.bx(l, h, .6, 0, 0, d, [.36, .37, .38]); for (let u = -l / 2; u < l / 2 - 1; u += 10) { T.bx(.5, h + 2, .5, u + .5, 0, d - 1, [.5, .51, .52]); if (!roof) continue; if (q() < broken) { T.bx(.4, .4, d * .7, u + 5, h, d * .6, [.3, .2, .14], { e: { rx: .25 } }); continue; } T.bx(10, .4, d * .94, u + 5, h + 1.4, d * .53, [.4, .41, .42], { e: { under: 1 } }); T.bx(10, 1.1, .3, u + 5, h + 1, d * .06, Math.round(u / 10) % 2 ? R : [.88, .87, .84]); } for (let i = 0; i < lights; i++) { const u = (i - (lights - 1) / 2) * 12.5; T.bx(.35, 9.5, .35, u, h + 1.6, d * .3, GREY); for (const e of [-.8, .8]) for (const g of [0, 1]) T.bx(1.1, .8, .3, u + e, h + 9.6 + g, d * .28, broken && q() < .5 ? [.2, .2, .2] : [1, .97, .88], { L: !broken || q() < .6 }); } }
 /** 부서지지 않는 상징물·다리 기둥·산악열차를 엄폐물로 세울 때의 그림 */
 export const landCovers = (ctx, base, dim = 1) => { const { K, WC } = ctx, lit = dim < .8 ? 1 : 0; const f = fn => (g, c, st, rr) => { const [w, , d] = c.size, G = new WC.Geo(); K.blob(g, 0, 0, w + 1.4, d + 1.4, .5); fn(G, c, st, rr); g.add(G.mesh(WC.wallM)); };
+  // 이미 받은 모델은 바로, 처음이면 받은 뒤에 붙임. 기다리는 사이 더 부서져 다음 모양으로 바뀌었으면 붙은 것을 도로 뗌
+  const turn = fn => (g, c, st, rr) => { const n = g.userData.glbTurn = (g.userData.glbTurn || 0) + 1; fn(g, c, st, rr, (name, o, old) => { const now = glbNow(ctx, g, name, o); return now ? Promise.resolve(now) : putGlb(ctx, g, name, o).then(m => { if (g.userData.glbTurn !== n) { if (m) g.remove(m); return true; } if (!m && old) old(); return m; }); }); };
   // 산악열차의 코드 그림(모델을 못 받거나 많이 부서졌을 때)
   const fcar = f((G, c, st, rr) =>{ const [w, h, d] = c.size, k = [1, .8, .55, .4][st]; funicular(G, w, st === 3 ? h * .55 : h, d, /푸른/.test(c.name) ? [.08, .22, .56] : [.72, .08, .07], k); for (let i = 0; i < 3 + st * 8; i++) G.chunk(.2 + rr() * .5, (rr() - .5) * (w + 3), 0, (rr() - .5) * (d + 3), rr, [.2, .28, .32]); });
   return {
@@ -63,7 +65,9 @@ export const landCovers = (ctx, base, dim = 1) => { const { K, WC } = ctx, lit =
   // 다리 기둥: 상판 밑까지 올라가는 네모 콘크리트 기둥 둘과 받침
   bpier: f((G, c) => { const [w, h, d] = c.size; G.box(w, 1.2, d, 0, 0, 0, 'plain', [.5, .49, .47], { back: 1 }); for (const s of [-1, 1]) G.box(1.4, h, 1.4, s * (w / 2 - .9), 0, 0, 'plain', [.62, .61, .58], { back: 1 }); G.box(w, 2.4, .7, 0, 1.2, 0, 'plain', [.56, .55, .52], { back: 1 }); }),
   // 멈춘 산악열차 한 칸
-  fcar: (g, c, st, rr) => { const old = () => fcar(g, c, st, rr); if (st > 1) return old(); K.blob(g, 0, 0, c.size[0] + 1.4, c.size[2] + 1.4, .5); putGlb(ctx, g, /푸른/.test(c.name) ? 'carblue' : 'carred', { dim: dim * (1 - st * .2), k: c.size[0] / 16.2 }).then(o => o || old()); },
+  fcar: turn((g, c, st, rr, put) => { const old = () => fcar(g, c, st, rr); if (st > 1) return old(); K.blob(g, 0, 0, c.size[0] + 1.4, c.size[2] + 1.4, .5); put(/푸른/.test(c.name) ? 'carblue' : 'carred', { dim: dim * (1 - st * .2), k: c.size[0] / 16.2 }, old); }),
+  // 산비켄 나무 창고: 조금 부서질 때까지는 모델, 그 뒤는 코드로 그린 것
+  bhouse: turn((g, c, st, rr, put) => { const old = () => base.bhouse(g, c, st, rr); if (st > 1 || c.size[0] !== 13 || !/나무 창고/.test(c.name)) return old(); f((G, c, st, rr) => { for (let i = 0; i < st * 14; i++) G.chunk(.3 + rr() * .6, (rr() - .5) * 16, 0, (rr() - .5) * 19, rr, [.3, .22, .17]); })(g, c, st, rr); put(/붉은/.test(c.name) ? 'bodred' : /흰/.test(c.name) ? 'bodwhite' : 'bodochre', { dim: dim * (1.05 - st * .25), lit: st ? 0 : lit && .9 }, old); }),
   // 생선 천막 줄: 멀쩡할 때는 모델, 부서지면 코드로 그린 것
-  stall: (g, c, st, rr) => { const n = Math.round(c.size[0] / 3.5), w = c.size[0] / n; if (st) return base.stall(g, c, st, rr); K.blob(g, 0, 0, c.size[0] + 1.4, c.size[2] + 1.4, .5); Promise.all(Array.from({ length: n }, (_, i) => putGlb(ctx, g, 'tent' + i % 2, { x: (i + .5 - n / 2) * w, dim, lit, k: 1.15 }))).then(r => r[0] || base.stall(g, c, st, rr)); },
+  stall: turn((g, c, st, rr, put) => { const n = Math.round(c.size[0] / 3.5), w = c.size[0] / n; if (st) return base.stall(g, c, st, rr); K.blob(g, 0, 0, c.size[0] + 1.4, c.size[2] + 1.4, .5); Promise.all(Array.from({ length: n }, (_, i) => put('tent' + i % 2, { x: (i + .5 - n / 2) * w, dim, lit, k: 1.15 }))).then(r => r[0] || base.stall(g, c, st, rr)); }),
 }; };
