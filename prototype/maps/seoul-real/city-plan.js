@@ -23,15 +23,18 @@ export const SIZES = { '100x60': { w: 100, h: 60, gap: 22 }, '200x120': { w: 200
 //   남쪽 큰길(z 26~60, 출발 자리) · 가운데 대로(x ±14) · 골목(폭 9~13m) · 북쪽 길 두 줄. 기체 폭 7m 가 어디든 지나감
 const CITY = [[14, 21, 4, 3, 3], [36, 21, 4, 3, 2], [58, 21, 3, 3, 4], [78, 21, 4, 3, 2], [14, 0, 3, 2, 2], [33, 0, 3, 2, 3], [52, 0, 4, 2, 1], [75, 0, 3, 2, 3],
   [14, -30, 4, 3, 4], [36, -30, 4, 3, 2], [58, -30, 4, 3, 3], [81, -30, 3, 3, 2], [22, -50, 3, 2, 2], [50, -50, 3, 2, 3], [73, -50, 4, 2, 2]];
+// 골목 전장: 남쪽 큰길을 낮은 가게 줄로 갈라 폭 14m 골목 두 줄과 폭 10m 샛길로 만듦
+const ALLEY = [[14, 43, 3, 2, 1], [34, 43, 3, 2, 1], [54, 43, 4, 2, 1], [77, 43, 3, 2, 1]];
 // 전장 동서쪽 바깥: 같은 길 줄을 따라 200m 너머까지 이어지는 가벼운 건물(부서지지 않음)
 function sides(q, t0) { const L = []; let n = 900; for (const z of [21, 0, -30, -52]) for (const s of [-1, 1]) for (let x = 107 + q() * 4; x < 196;) { const nx = 3 + Math.floor(q() * 3), W = nx * CW, nz = z ? 3 : 2; L.push({ x: s * (x + W / 2), z: z + t0, nx, nz, floors: 2 + Math.floor(q() * 3) + (x > 135 ? Math.floor(q() * q() * 8) : 0), style: Math.floor(q() * 6), seed: n++, ruin: q() < .3 ? 4 + q() * 5 : 0, lit: .1, tone: .92, ry: 0 }); x += W + (q() < .35 ? 9 : .5); } return L; }
 export function widePlan(key, VR) {
   const Z = SIZES[key]; if (!Z) return null; const { w, h } = Z, dz = h / 2 - 10.5, covers = [], q = rnd(VR.seed * 31 + w), city = key === '200x120'; let n = 0;
   const put = (x, z, nx, nz, floors) => { const W = nx * CW, D = nz * CW, H = GH + floors * FH; for (const s of [-1, 1]) covers.push({ id: 'shop' + (++n), type: 'shop', name: '상가 건물', pos: [s * (x + W / 2), 0, z], rotY: 0, size: [W, H, D], hp: 220 + nx * floors * 30, block: 1, destructible: true, b: { nx, nz, floors, style: Math.floor(q() * 6), seed: n + 11, hurt: [1, 0, 2, 1, 2, 0, 1][(n * 3) % 7], lit: 2, side: s, chamfer: city && x === 14 ? -s : 0 } }); };
-  if (city) for (const b of CITY) put(...b);
+  const open = VR.land === '빈터', list = open ? CITY.filter((b, i) => i !== 0 && i !== 4) : CITY;   // 빈터: 교차로를 둘러싼 건물 넷을 밀어 버림
+  if (city) for (const b of VR.land === '골목' ? [...list, ...ALLEY] : list) put(...b);
   // 옥상 감시탑을 세울 건물: [배치 표 번호, 편, 빛이 향하는 쪽 거리]. 교차로를 둘러싸고 셋
-  if (city) for (const [i, s, aim] of [[0, -1, 17], [5, 1, -19], [8, -1, 20], [2, 1, -22]]) covers[i * 2 + (s > 0 ? 1 : 0)].tower = aim;
+  if (city) for (const [i, s, aim] of [[open ? 1 : 0, -1, 17], [5, 1, -19], [8, -1, 20], [2, 1, -22]]) covers[list.indexOf(CITY[i]) * 2 + (s > 0 ? 1 : 0)].tower = aim;
   else for (let z = h / 2 - 34, r = 0; z > -h / 2 + 8; z -= 38, r++) { let x = r % 2 ? 9 : 14; while (x < w / 2 - 12) { const nx = 3 + Math.floor(q() * 2); put(x, z, nx, 2 + Math.floor(q() * 2), 1 + Math.floor(q() * (w > 150 ? 4 : 2))); x += nx * CW + (q() < .5 ? 9 : 15); } }
   // 출발: 200×120 은 교차로를 사이에 두고 64m, 앞뒤로 조금 어긋나게
-  return { key, dz, covers, tn: -5 - h - 2, rx: city ? 205 : w / 2 + 36, sides: city ? sides(q, -5 - h / 2) : [], cross: city ? [-17, 17] : null, city, field: { w, h, st: [VR.st[0], -5 - h / 2], spawn: city ? { A: [-Z.gap, 46], B: [Z.gap, 42] } : { A: [-Z.gap, h / 2 - 14], B: [Z.gap, h / 2 - 7] } } };
+  return { key, dz, covers, tn: -5 - h - 2, rx: city ? 205 : w / 2 + 36, sides: city ? sides(q, -5 - h / 2) : [], cross: city ? [-17, 17] : null, city, field: { w, h, st: [VR.st[0], -5 - h / 2], spawn: city ? VR.land === '골목' ? { A: [-29, 52], B: [29, 33] } : { A: [-Z.gap, 46], B: [Z.gap, 42] } : { A: [-Z.gap, h / 2 - 14], B: [Z.gap, h / 2 - 7] } } };
 }
