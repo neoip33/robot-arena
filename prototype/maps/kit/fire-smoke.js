@@ -36,7 +36,7 @@ void main() {
   vec4 w = modelMatrix * vec4(p, 1.); vec3 f = cameraPosition - w.xyz; vD = length(f) / k;
   if (K == 5) w.xyz += vec3(u.x, 0., -u.y) * s * k;                                   // 바닥에 눕힌 빛
   else if (K == 7) w.xyz += vec3(0., u.y * s * .8, u.x * s) * k;                        // 벽(x쪽을 보는 면)에 붙인 빛
-  else { vec3 r = normalize(cross(vec3(0., 1., 0.), f)), up = K == 0 || K == 6 ? vec3(0., 1., 0.) : normalize(cross(f, r)); if (K == 4) q *= max(s, vD * .0024); w.xyz += (r * q.x + up * q.y + lean) * k; }
+  else { vec3 r = normalize(cross(vec3(0., 1., 0.), f)), up = K == 0 || K == 6 ? vec3(0., 1., 0.) : normalize(cross(f, r)); if (K == 4) { q *= max(s, vD * .0024) * vec2(.8, 2.3); q.x += q.y * wind.x * .35; } w.xyz += (r * q.x + up * q.y + lean) * k; }
   if (K == 1 || K == 6) { a *= smoothstep(5., 15., vD); vec3 m = (viewMatrix * w).xyz - vec3(q * k, 0.); float R = s * (K == 1 ? .4 + 1.2 * vL : .5) * k; a *= clr(bA, m, R, k) * clr(bB, m, R, k); if (a < .02) return; }
   vK.y = a; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
@@ -55,7 +55,7 @@ void main() { vec3 c; float a, add = 0., haze = clamp((vD - 70.) / 260., 0., .75
     a = smoothstep(th, th + .13, d) * vK.y * uA * (1. - .62 * vL); }
   else if (K == 2) { float r = max(0., 1. - length(u) * 2.); a = r * r * .42 * vK.y * uG; c = vec3(1., .36, .08); add = 1.; }
   else if (K == 3) { float r = length(u) * 2., b = atan(u.y, u.x), z = max(0., 1. - r) * step(.55, n(vec2(b * 5., floor(t * 24.) + vK.z))) + smoothstep(.22, .0, r); a = clamp(z, 0., 1.) * vK.y; if (a < .02) discard; c = vec3(.62, .86, 1.); add = 1.; }
-  else if (K == 4) { if (abs(u.x) + abs(u.y) > .5) discard; c = vL < .35 ? vec3(1., .8, .36) : vL < .7 ? vec3(1., .46, .08) : vec3(.7, .16, .03); a = 1.; add = .4; }
+  else if (K == 4) { float d = length(vec2(u.x / (.32 + .5 * (u.y + .5)), u.y)) * 2.; if (d > 1.) discard; c = vL < .35 ? vec3(1., .8, .36) : vL < .7 ? vec3(1., .46, .08) : vec3(.7, .16, .03); a = smoothstep(1., .45, d) * (1. - .5 * vL); add = .6; }
   else if (K == 6) { float z = vK.w * 31. + vK.z * 17., s = n(vec2(u.x * 5. + z - t * .1, u.y * 2.4 + z)) * .6 + n(vec2(u.x * 11. - z, u.y * 5. + t * .12)) * .4, d = (1. - length(u * vec2(2., 2.))) + (s - .5) * .8; if (d < .06) discard; c = mix(cL * 1.5, fogC, haze); a = (smoothstep(.06, .34, d) * .7 + step(.42, d) * .3) * .42 * vK.y; }
   else { float r = length(u) * 2. + (n(u * 6. + vK.z * 20. + vec2(0., t * .9)) - .5) * .34; if (r > 1.) discard; a = (step(r, .36) * .09 + step(r, .66) * .08 + (1. - r) * .26) * vK.y * uG; c = vec3(1., .36, .07); add = 1.; }   // 비친 빛: 세 겹으로 일렁임
   gl_FragColor = vec4(c, 1.);

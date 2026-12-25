@@ -6,6 +6,7 @@
    ② 이족 다리 완파 — 주저앉아 남은 다리로 밀며 끌고 감, 바닥 긁는 불꽃
    ③ 캐터필러 — 가속·제동에 차체가 앞뒤로 출렁이고, 달리며 쏘면 차체가 받아 냄, 궤도 뒤 흙먼지
    ④ 4족 — 옆걸음 때 몸을 낮추고 가는 쪽으로 기울임 */
+import {SPARK_VS,SPARK_FS} from './spark-kit.js';
 (function(){
 const T=window.THREE;if(!T)return;
 const CFG={
@@ -38,10 +39,11 @@ function setup(b,L){
   fragmentShader:'varying vec4 vC;varying float vH;void main(){float h=clamp(vH,0.,1.);gl_FragColor=vec4(vC.rgb*(1.-h*.35),vC.a*pow(1.-h,1.4));}'});
  const inst=(g,m,n,at)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.layers.set(L);o.renderOrder=5;o.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('iC',a);b.scene.add(o);o.userData.a=a;return o};
- const lg=new T.BoxGeometry(1,1,1),lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:'attribute vec4 iC;varying vec4 vC;void main(){vC=vec4(iC.rgb,iC.a*(position.y+.5));gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec4 vC;void main(){gl_FragColor=vC;}'});
- F={b,fl:inst(fg,fm,32),ln:inst(lg,lm,CFG.max),nf:0,L:[],M:new T.Matrix4(),q:new T.Quaternion(),s:V(1,1,1)}}
+ const uH={value:900},lg=new T.PlaneGeometry(1,1),lm=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{uH},
+  vertexShader:`uniform float uH;attribute vec4 iC;varying vec4 vC;${SPARK_VS}void main(){vC=iC;mat4 m=viewMatrix*modelMatrix*instanceMatrix;vec3 c=m[3].xyz,d=m[1].xyz*.5;gl_Position=projectionMatrix*vec4(ribbon(c+d,c-d,position.xy,length(m[0].xyz)*.42,-2.*c.z/(projectionMatrix[1][1]*uH)),1.);}`,
+  fragmentShader:`varying vec4 vC;varying vec2 sQ;varying float sL,sF;${SPARK_FS}void main(){float a=vC.a;gl_FragColor=lit(spk(sQ,sL,(vC.rgb*mix(vec3(1.,.45,.3),vec3(1.),a)+vec3(.45)*a*a)*a,vC.rgb*a)*sF);}`});   // 불똥·빛줄기: 네모 막대 대신 끝이 가는 빛줄기(spark-kit.js)
+ F={b,fl:inst(fg,fm,32),ln:inst(lg,lm,CFG.max),uH,nf:0,L:[],M:new T.Matrix4(),q:new T.Quaternion(),s:V(1,1,1)}
+ F.ln.onBeforeRender=r=>{const t=r.getRenderTarget();uH.value=t?t.height:r.domElement.height;lm.uniformsNeedUpdate=true}}
 const ready=b=>{if(!b||!b.scene||!b.S)return false;if(!F||F.b!==b)setup(b,window.FEEL3&&FEEL3.L3||5);return true};
 
 function put(o,n,p,dir,sx,sy,col,a){F.q.setFromUnitVectors(UP,dir);F.s.set(sx,sy,sx);F.M.compose(p,F.q,F.s);o.setMatrixAt(n,F.M);const A=o.userData.a.array;A[n*4]=col[0];A[n*4+1]=col[1];A[n*4+2]=col[2];A[n*4+3]=a}
@@ -167,11 +169,11 @@ window.MOVE3={CFG,
   if(b.t-(R.nearT??-9)<C.cool)return false;R.nearT=b.t;return true},
  /* 근접 무기가 닿는 순간(arrive3): 멈칫, 흔들림, 불꽃 부채, 바닥 충격 고리, 파편, 밀림, 큰 글자 */
  smash(f){const b=F&&F.b;if(!b||b.cine)return;const R=b.R[f.tw];if(!R)return;const C=CFG.smash,e=f.e,pen=e.res==='pen',p=f.to,d=f.to.clone().sub(f.from);d.y=0;if(d.lengthSq()<.01)d.set(1,0,0);d.normalize();const s=V(-d.z,0,d.x),k=pen?1:.55,ms=f.gn&&f.gn.mace&&(f.gn.mace.style||'ram'),W=ms&&window.MELEE3&&MELEE3.CFG[ms]||{stop:1,shake:1,sparks:1};   // 무기별 묵직함
-  const HV=window.MELEE3&&MELEE3.heavy(f);b.stop=HV?pen?HV.t:HV.t*.6:Math.max(b.stop||0,C.stop*k*W.stop);if(HV&&pen&&HV.punch)b.punch=Math.max(b.punch||0,HV.punch);window.MELEE3&&MELEE3.hit(f,p,d,pen);window.FEEL3&&(FEEL3.kick(C.shake[0]*Math.min(1.3,W.shake),C.shake[1]*k*W.shake),pen&&FEEL3.zoom&&FEEL3.zoom(p));
-  for(let i=0;i<C.sparks*k*W.sparks;i++){const a=rnd(-1.5,1.5),sp=rnd(5,15);line(p.clone(),V(d.x*Math.cos(a)*sp+s.x*Math.sin(a)*sp,rnd(-2,8),d.z*Math.cos(a)*sp+s.z*Math.sin(a)*sp),{life:rnd(.18,.45),w:.038,len:.085,g:16,col:i%3?OR:WH})}
+  const HV=window.MELEE3&&MELEE3.heavy(f);b.stop=HV?pen?HV.t:HV.t*.6:Math.max(b.stop||0,C.stop*k*W.stop);if(HV&&pen&&HV.punch)b.punch=Math.max(b.punch||0,HV.punch);const BG=HV&&pen&&HV.big||1;window.MELEE3&&MELEE3.hit(f,p,d,pen);window.FEEL3&&(FEEL3.kick(C.shake[0]*Math.min(1.3,W.shake)*BG,C.shake[1]*k*W.shake*BG),pen&&FEEL3.zoom&&FEEL3.zoom(p));
+  for(let i=0;i<C.sparks*k*W.sparks*BG;i++){const a=rnd(-1.5,1.5),sp=rnd(5,15);line(p.clone(),V(d.x*Math.cos(a)*sp+s.x*Math.sin(a)*sp,rnd(-2,8),d.z*Math.cos(a)*sp+s.z*Math.sin(a)*sp),{life:rnd(.18,.45),w:.038,len:.085,g:16,col:i%3?OR:WH})}
   for(let i=0;i<8;i++){const a=i/8*6.28,v=V(Math.cos(a),Math.sin(a)*.6,Math.sin(a*2)*.3).normalize();line(p.clone().addScaledVector(v,1.1*k),V(0,0,0),{life:.13,w:.07*k,len:1.1*k,dir:s.clone().multiplyScalar(Math.cos(a)).add(V(0,Math.sin(a),0)).normalize(),col:WH,a:.9})}   // 닿은 자리에서 뻗는 섬광 살(빛 번쩍임 대신 짧은 선)
   const g=R.mirror.position.clone().setY((R.ey||0)+.1);for(let i=0;i<C.ring;i++){const a=i/C.ring*6.28,v=V(Math.cos(a),0,Math.sin(a));puff(g.clone().addScaledVector(v,.8),v.multiplyScalar(rnd(4.5,6.5)*k),rnd(.11,.18),rnd(.4,.6),{pal:1,flat:.5,wide:1.45,drag:4.2,rise:.05,er0:.18,er1:.45,op:.7,grow:2.2})}
-  if(pen){window.FEEL3&&FEEL3.shards&&FEEL3.shards(p,d,C.shards);R.reel=1}else R.reel=Math.max(R.reel||0,.5);R.reelP=HV&&pen?HV.reel:1;
+  if(pen){window.FEEL3&&FEEL3.shards&&FEEL3.shards(p,d,Math.round(C.shards*BG));if(HV&&HV.big&&window.FEEL3&&FEEL3.shards)FEEL3.shards(p.clone().addScaledVector(d,.9),d.clone().multiplyScalar(1.7),Math.round(8*BG));R.reel=1}else R.reel=Math.max(R.reel||0,.5);R.reelP=HV&&pen?HV.reel:1;
   R.kb&&R.kb.addScaledVector(d,C.push*k*(HV&&pen?HV.push:W.push??1));if(HV&&pen&&HV.push>=1.5)MELEE3.skid(R,d);
   if(pen&&window.RING3&&!RING3.state()&&b.t-(F.saidT??-9)>(ms==='sword'?3:C.cool)){F.saidT=b.t;const mm=Math.round(e.crush||e.melt||0);RING3.say(ms==='mace'&&HV&&mm?'장갑 분쇄':W.say||'근접 직격',(e.dmg?'피해 '+Math.round(e.dmg)+' · ':'')+(ms==='mace'&&mm?'장갑 −'+mm+'mm':'휘청임'),' brk')}},
  tick(b,dt){if(!ready(b))return;window.SHFX&&SHFX.tick(b);window.ANC3&&ANC3.tick(b,dt);window.APS3&&APS3.tick(b,dt);window.MELEE3&&MELEE3.tick(b,dt);window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
