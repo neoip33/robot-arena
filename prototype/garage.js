@@ -222,9 +222,10 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 로비·월드맵까지 한 흐름(flow.js). 조립 화면은 그 뒤에 그대로 살아 있음
   const FLOW = SLICE && FLOW_ON ? makeFlow({ on: {
     lobby() { save(); FLOW.open('lobby', lobbyOpt()); bgm('slice_hangar'); },
-    supply() { save(); FLOW.open('supply'); bgm('slice_hangar'); }, back() { FLOW.close(); boxBtn(); },   // 회수 상자 열기(supply.html). back = 승리 화면 위에서 열었을 때 그 화면으로
+    store(part) { save(); FLOW.open('store', { part }); bgm('slice_hangar'); },   // 보관함(storage.html). part = 먼저 펼칠 부위
+    supply(chip) { save(); FLOW.open('supply', { chip }); bgm('slice_hangar'); }, back() { FLOW.close(); boxBtn(); },   // 회수 상자 열기(supply.html). back = 승리 화면 위에서 열었을 때 그 화면으로
     map(fresh) { save(); FLOW.open('map', { done: (S.freed || []).filter(c => BU || c === 'seoul'), fresh, next: BU ? { seoul: nextOp('seoul'), busan: nextOp('busan') } : nextOp() }); bgm('slice_map'); },
-    async hangar() { if (!booted) await boot(true); else if (!picsOk) { await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); FLOW.hush(); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); FLOW.close(); renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
+    async hangar(part) { if (!booted) await boot(true); else if (!picsOk) { await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); FLOW.hush(); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
     async sortie(city) {
       if (!booted) { await boot('sortie'); LS.hide(); }
