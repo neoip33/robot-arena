@@ -59,3 +59,24 @@ const n2 = (x, y, s) => { const h = (a, b) => { const v = Math.sin(a * 127.1 + b
 function shade(p, H, seed) { const s = p[0] + p[2] * 1.3, blob = .66 + .5 * n2(s / 5.5, p[1] / 6, seed), top = p[1] < H + .05 ? 1 - .34 * Math.max(0, 1 - (H - p[1]) / 3.4) * n2(s / 2.6, 3, seed + 5) : 1, low = .55 + .45 * Math.min(1, p[1] / 5); return blob * top * low; }
 
 export const NIGHT = { key: 'night', cell: 256, win: WIN0, styles: STYLES, look: [.7, .69, .68], tint: [.375, .366, .361], cover: [.6, .56, .5], cap: .34, sill: .48, roof: .72, roofKit: .6, tank: .46, ac: .62, awn: .62, shopLit: .82, broken: .1, burnt: .96, neon: 1.5, litWin: .13, paint, shade };
+
+// 유리 고층(2026-12-25, 청계천·서울역 전장): 통유리 벽 세 가지(푸른 회색·청록·구릿빛)와 벽돌·미장 세 가지.
+//   glass = 통유리 벽 번호. war-city.js 가 이 번호의 벽은 창을 파지 않고 한 장으로 그림(높아도 가벼움)
+//   쓰는 법: 장소 파일(seoul-real/places.js)의 skin 에 넣고, 층수가 많은 건물의 style 을 glass 번호로
+const GLASS_STYLES = [
+  { base: '#33424d', trim: '#59646b', kind: 'glass', dirt: '#12171b', pane: [[74, 96, 112], [30, 42, 52]], rib: '#6d767b' }, STYLES[1], { base: '#2b4245', trim: '#4f5d5c', kind: 'glass', dirt: '#101614', pane: [[66, 100, 104], [22, 40, 44]], rib: '#262d30' },
+  STYLES[3], STYLES[4], { base: '#463c33', trim: '#6b5f52', kind: 'glass', dirt: '#17120e', pane: [[112, 92, 72], [44, 36, 30]], rib: '#80715f' },
+];
+function paintGlass(g, S, q, H) {
+  const B = paint(g, S, q, H), u = S / 192, { line, crack, blot, spk } = H; let st = null; const is = () => st && st.kind === 'glass', N = 3, SP = .24;   // 한 층 = 위 유리 + 아래 띠판(SP), 가로 N칸
+  const P = (k, f) => f(S * k / N, 0, S / N, S * (1 - SP)), dark = t => { P(t, (x, y, w, h) => { g.fillStyle = '#07090b'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(70,62,52,.55)'; g.fillRect(x, y + h * .06, w, 4 * u); g.fillStyle = 'rgba(40,36,32,.8)'; g.fillRect(x + w * .2, y + h * .62, w * .5, h * .38); for (let i = 0; i < 6; i++) { const X = x + q() * w, up = q() < .5, L = (10 + q() * 26) * u; g.fillStyle = 'rgba(120,140,150,.5)'; g.beginPath(); g.moveTo(X, up ? y : y + h); g.lineTo(X + 14 * u, up ? y : y + h); g.lineTo(X + 14 * u * q(), up ? y + L : y + h - L); g.fill(); } }); };
+  const ribs = () => { for (let k = 0; k <= N; k++) { const x = S * k / N; g.fillStyle = st.rib; g.fillRect(x - 2.4 * u, 0, 4.8 * u, S); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x + 2.4 * u, 0, 1.6 * u, S); } for (const y of [0, S * (1 - SP), S]) { g.fillStyle = st.rib; g.fillRect(0, y - 2.6 * u, S, 5.2 * u); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, y + 2.6 * u, S, 2 * u); } };
+  const wall = s => { st = s; if (!is()) return B.wall(s); g.fillStyle = s.base; g.fillRect(0, 0, S, S); const [a, b] = s.pane;
+    for (let k = 0; k < N; k++) P(k, (x, y, w, h) => { const t = .72 + q() * .55, gr = g.createLinearGradient(x, y, x + w * .5, y + h); gr.addColorStop(0, `rgb(${a.map(v => v * t | 0)})`); gr.addColorStop(.55, `rgb(${a.map((v, i) => (v + b[i]) / 2 * t | 0)})`); gr.addColorStop(1, `rgb(${b.map(v => v * t | 0)})`); g.fillStyle = gr; g.fillRect(x, y, w, h); if (q() < .4) { g.fillStyle = 'rgba(200,215,220,.10)'; g.beginPath(); g.moveTo(x + w * .3, y); g.lineTo(x + w * .62, y); g.lineTo(x + w * .3, y + h); g.lineTo(x, y + h); g.fill(); } if (q() < .35) { g.fillStyle = 'rgba(150,140,118,.22)'; g.fillRect(x, y, w, h * (.2 + q() * .4)); } });
+    g.fillStyle = s.trim; g.globalAlpha = .55; g.fillRect(0, S * (1 - SP), S, S * SP); g.globalAlpha = 1; for (let i = 0; i < 5; i++) blot(q() * S, q() * S, (20 + q() * 40) * u, s.dirt, .12 + q() * .14); spk(200, '#000', .1, 2 * u); ribs(); };
+  const glassDark = v => { if (!is()) return B.glassDark(v); if (v === 2) dark(q() * N | 0); if (v) crack(q() * S, S * .2, q() * 6, 5, 1.2); ribs(); };
+  const broken = () => { if (!is()) return B.broken(); const s = q() * N | 0; for (let k = 0; k < N; k++) if (k !== s) dark(k); g.fillStyle = 'rgba(8,8,9,.35)'; g.fillRect(0, S * (1 - SP), S, S * SP); ribs(); for (let i = 0; i < 3; i++) { const x = q() * S; line([[x, 0], [x + (q() - .5) * 30 * u, (30 + q() * 60) * u]], 2.4 * u, '#2a2d30'); } };
+  const scarred = (s, bullet) => { if (!is()) return B.scarred(s, bullet); dark(q() * N | 0); for (let k = 0; k < 7; k++) bullet(q() * S, q() * S, (1.4 + q() * 2) * u); for (let k = 0; k < 2; k++) crack(q() * S, q() * S * .6, q() * 6, 9, 1.4); ribs(); };
+  return { ...B, wall, frame: s => { if (s.kind !== 'glass') B.frame(s); }, glassDark, broken, scarred };
+}
+export const GLASS = { key: 'glass', styles: GLASS_STYLES, glass: [0, 2, 5], paint: paintGlass };

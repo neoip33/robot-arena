@@ -42,3 +42,5 @@
 @media (max-height:520px){.tabs button{width:calc(158*var(--u))}.tabs .im{width:calc(56*var(--u))}.tabs .tx{left:calc(61*var(--u))}.hm{top:47.5%!important}.tabs small,.tabs small em{font-size:10.5px}.rw,.rw b{font-size:10px}.nm{width:calc(290*var(--u))}.pg p,.cap p{font-size:11px}#snd{width:44px;height:44px;top:0;right:2px;padding:13px}#dm{left:50%;bottom:auto;top:calc(90*var(--u));transform:translateX(-50%);padding:3px 10px 3px 8px}#dm small{display:inline;margin-left:.8em}}
 @media (max-height:400px){.hm{top:49%!important}#asm{min-height:40px}#nx{bottom:calc(120*var(--u) + 44px)}}   /* 폰 주소 줄이 남아 있을 때: 메뉴가 위 진행 막대와 아래 기체 칸을 덮지 않게(menu 높이는 hud-menu.js) */
 @media (prefers-reduced-motion:reduce){#go .ch{animation:none}#msg,#load,#fade{transition:none}}
+/* 지은 이름(nick.js, 열두 자까지) */
+.tabs b.nk{overflow:hidden;text-overflow:ellipsis;font-size:calc(13*var(--u));line-height:calc(18*var(--u));letter-spacing:-.03em}

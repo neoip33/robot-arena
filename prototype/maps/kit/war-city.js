@@ -137,7 +137,7 @@ export function makeWarCity(THREE, K, opt = {}) {
           if (f >= 0 ? !isGone(i, f - 1) : false) { for (let k = 0; k < 5; k++) { const a = cw / 5, l0 = E(i + k * .7, f), l1 = E(i + k * .7 + .4, f); T([[x0 + k * a, y0], [x0 + (k + 1) * a, y0], [x0 + (k + 1) * a, y0 + l1], [x0 + k * a, y0 + l0]]); } }
           else if (f < 0) for (let k = 0; k < 5; k++) { const a = cw / 5, l0 = .3 + h3(i, f, k) * 1.7, l1 = .3 + h3(i, f, k + .5) * 1.7; T([[x0 + k * a, 0], [x0 + (k + 1) * a, 0], [x0 + (k + 1) * a, l1], [x0 + k * a, l0]]); }
           if (rr < .7 && f >= 0 && !isGone(i, f - 1)) for (let k = 0; k < 2; k++) { const p = pt(x0 + cw * (.2 + k * .5), y0 - .3, -.15); G.box(.06, 1.1 + rr, .06, ...p, 'plain', [.42, .24, .16], { rz: (rr - .3) * 1.6, rx: .5 }); } continue; }
-        const m = dist(...c), high = stage < 3 && nf > 5 && f > 3 && m >= 2.1, hot = m < 1.45, warm = m < 2.1 || (o.scars && rr < .3);
+        const m = dist(...c), high = stage < 3 && ((nf > 5 && f > 3) || (SK && SK.glass && SK.glass.includes(st))) && m >= 2.1, hot = m < 1.45, warm = m < 2.1 || (o.scars && rr < .3);
         if (f < 0) { // 1층
           if (!F.front && i !== 0) { G.quad(pt(x0, 0), pt(x0 + cw, 0), pt(x0 + cw, GH), pt(x0, GH), (rr < .4 ? 'p' : 'b') + st, undefined, wc); continue; }
           const lit = !hot && !stage && o.lit && rr < o.lit * .16, nm = hot || stage ? (rr < .5 ? 's4' : rr < .75 ? 's1' : 's2') : lit ? 's2' : 's' + [0, 5, 1, 2, 0, 3, 4][Math.floor(rr * 6.99)];
@@ -199,10 +199,12 @@ export function makeWarCity(THREE, K, opt = {}) {
     if (o.floors > 0) for (const s of [-1, 1]) if (q() < .62) { const t = words.tall[Math.floor(q() * words.tall.length)], h = Math.min(o.floors * FH - .4, t.length * 1.2 + .3); out.push({ t, v: 1, x: s * (1 - .7 / (W / 2)), y: GH + o.floors * FH - .3 - q() * .6, w: 1.15, h, c: Math.floor(q() * 5), on: q() < lit, tilt: q() < .14 ? s * -.1 : 0 }); } return out; }
 
   // 광고 칸 배치(kit/ad-slots.js 가 있을 때): 1층 가로 간판, 모서리 세로 간판(기체 눈높이인 2~3층에), 벽 광고판, 높은 건물의 켜진 전광판
+  const H0 = o => GH + o.floors * FH;
   function adsFor(o, lit) { const A = opt.ads, am = A.amount, q = rnd(o.seed * 53 + 5), W = o.nx * CW, out = []; let n = o.seed * 7; const put = (kind, x, y, w, h, on, tilt, v) => { const ad = A.pick(++n); out.push({ ad, kind, v, x: x / (W / 2), y, w, h, c: ad.c, on, tilt }); };
     for (let i = 0; i < o.nx; i += 1 + (q() < .45 ? 1 : 0)) if (q() < am.wide) put('wide', (i + .5) * CW - W / 2, GH - .08, 2.9, .85, q() < lit, q() < .18 ? (q() - .5) * .34 : 0);
     if (o.floors > 1) for (const s of [-1, 1]) if (q() < am.tall) put('tall', s * (W / 2 - .8), GH + Math.min(o.floors, 3) * FH - .4 - q() * .6, 1.5, 5.25, q() < lit, q() < .14 ? s * -.08 : 0, 1);
-    if (o.floors > 4 && o.nx > 2) { if (q() < am.led) put('board', (q() - .5) * (W - 8.6), GH + 5.6 * FH, 7.6, 4.28, lit > 0 && q() < lit + .35, 0); else if (q() < am.board) put('board', (q() - .5) * (W - 6.4), GH + 3.7 * FH, 5.6, 3.15, q() < lit, 0); }
+    if (o.big) put('board', 0, Math.min(H0(o) - 4.2, 29), Math.min(W - 1.2, 14.2), Math.min(W - 1.2, 14.2) * .5625, true, 0), out[out.length - 1].ad = A.list.find(b => b.name === o.big) || out[out.length - 1].ad;
+    else if (o.floors > 4 && o.nx > 2) { if (q() < am.led) put('board', (q() - .5) * (W - 8.6), GH + 5.6 * FH, 7.6, 4.28, lit > 0 && q() < lit + .35, 0); else if (q() < am.board) put('board', (q() - .5) * (W - 6.4), GH + 3.7 * FH, 5.6, 3.15, q() < lit, 0); }
     return out; }
   if (opt.ads) for (const b of opt.ads.list) { const p = new THREE.Color(b.bg), f = new THREE.Color(b.fg), h = {}; (Math.max(p.r, p.g, p.b) > .12 && Math.min(p.r, p.g, p.b) < .4 ? p : f).getHSL(h); b.c = h.h < .04 || h.h > .93 ? 3 : h.h < .18 ? 2 : h.h < .43 ? 4 : h.h < .7 ? 1 : 0; }   // 번지는 불빛 색은 다섯 가지 중 가장 가까운 것
 
