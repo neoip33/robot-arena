@@ -136,7 +136,7 @@ const C = {
   // 센서 포착(윤호 2026-12-24 "개활지가 아닌 랜덤 위치에서 서로 찾아서", "건물 뒤·잔해·먼지 속 등 센서가 안 좋으면 포착을 못 하게", "선공권을 뺏었다 뺏기고"). mode 'timer' = 예전(1.5~3초 뒤 무조건 알아봄)
   // 보이는 거리 = 탐지 거리 × (1 − 가림 + 모듈의 가림뚫기)(0~1). 가림 = 사선의 건물 occ.wall(낮은 엄폐물은 occ.low) + 먼지·연기 occ.dust + 날씨 occ[S.weather]. 보이는 거리 안에 식별 시간(same/up/down)만큼 있으면 포착,
   // 놓친 채 lose초 지나면 다시 미탐지(lost, 마지막 본 자리만 앎). 출발은 서로 건물에 가려진 자리 spawn m. 쏘면 섬광으로, 맞으면 바로 드러남(그대로). 관제 모듈이 마비되면 가림뚫기 0
-  sensor: { mode: 'sensor', occ: { wall: 1, low: .45, dust: .5, rain: .15, night: .25, fog: .4 }, pen: .3, stunDet: .5, lose: 2, spawn: [70, 120], search: 18, dust: { cover: [9, 7], blast: [.6, 3] } },
+  sensor: { mode: 'sensor', occ: { wall: 1, low: .45, dust: .5, rain: .15, night: .25, fog: .4 }, pen: .3, stunDet: .5, lose: 2, spawn: [70, 120], search: 18, dust: { cover: [9, 7], blast: [.6, 3] }, hunt: { on: 0, after: 12, per: .03, max: .6, leak: .5 } },   // hunt(12-25, 3탄 점검 "서로 못 찾아 45~75초 빔", "다 죽어 가는 상대가 숨으면 못 찾음"): 아무도 안 다친 지 after초부터 초당 per씩 가림뚫기가 늘어(최대 max) 점점 잘 찾음, 망가진 상대는 연기·열이 새어 (1 − 바디 남은 비율) × leak만큼 더 잘 보임. 0=꺼짐
   // 무너진 건물 = 잔해(윤호 2026-12-24 "건물이 무너져 길이 막히고, 그 막힌 길은 4족에게 유리해지고"): 키 minTall m 이상 건물이 무너지면 자리(spread배 넓게 흩어짐)에 잔해가 남음. 잔해는 안 부서지고 낮은 엄폐(맞을 확률 block, 센서 가림 occ.low),
   // 위를 지나갈 때 하체별 속도 move(4족은 다리로 디디고 넘음, 이족은 발 디딜 곳을 고르며 느려짐, 캐터필러는 궤도가 걸려 크게 느려짐). 옥상·공중에서는 잔해 위로 쏨
   // 근접 8종(윤호 2026-12-24 지시문, TRIAL-v0 44장): 찌르기(한손 창·랜스)는 일직선이라 상대가 옆으로 움직이면 피함 = 탄 회피와 같은 식(dodgeOf)에 날아오는 시간 대신 wind초. 할버드는 찌르기(관통 pen배)와 내려치기(팔·다리·무기 part배)를 번갈아
@@ -275,7 +275,8 @@ function canSee(S, a, b) {   // 센서 포착: 탐지 거리 × (1 − 가림 + 
   if (S.dust) for (const u of S.dust) { if (S.time > u.until) continue; const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((u.x - a.x) * dx + (u.y - a.y) * dy) / L2)); if (Math.hypot(a.x + dx * t - u.x, a.y + dy * t - u.y) < u.r) { O += K.occ.dust; break; } }
   if (S.weather && K.occ[S.weather]) O += K.occ[S.weather];
   const TB = typeOf(b.b), st = TB && TB.stealth && S.time > (b.revealT ?? -9) ? TB.stealth : 1;   // 스텔스 몸: 숨은 동안 덜 보임
-  return d <= sn.det * st * (stun ? K.stunDet : 1) * Math.max(0, Math.min(1, 1 - O + pen)); }
+  const H = K.hunt.on ? Math.min(K.hunt.max, Math.max(0, (S.time - (S.lastHurt ?? 0)) - K.hunt.after) * K.hunt.per) + K.hunt.leak * Math.max(0, 1 - b.hp.body / b.max.body) : 0;   // 오래 조용하면·망가진 상대면 더 잘 찾음
+  return d <= sn.det * st * (stun ? K.stunDet : 1) * Math.max(0, Math.min(1, 1 - O + pen + H)); }
 function ghostOf(S, a, b) {   // 못 본 상대 대신 쫓을 자리. 계산 함수에 넘길 때 다른 값은 진짜 상대 것(읽기만), 자리만 바꿈
   let p = a.last; if (!p || Math.hypot(p.x - a.x, p.y - a.y) < 6) { if (a.last) a.last = null; if (!a.search || Math.hypot(a.search.x - a.x, a.search.y - a.y) < 8) { const K = C.sensor.search; a.search = { x: C.arena / 2 + (S.R() * 2 - 1) * K * 2, y: C.depth / 2 + (S.R() * 2 - 1) * K }; } p = a.search; }
   const g = Object.create(b); g.x = p.x; g.y = p.y; g.vx = 0; g.vy = 0; return g; }
