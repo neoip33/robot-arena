@@ -59,10 +59,13 @@ function shoot(RA, shot, specs, team, looks) {
 const mix = (bg, bot) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); if (bot) g.drawImage(bot, 0, 0); return c; };
 const safeShoot = (...a) => { try { return shoot(...a); } catch (e) { console.warn('사이 장면 기체를 그리지 못함', e); return a[4].map(() => null); } };   // 그림이 안 돼도 다음 버튼은 눌려야 함
 
+const PEN = y => `<td class="${['x', 'm', 'y', 'y'][y]}">${['막힘', '근거리만', '뚫림', '녹임'][y]}</td>`;
+/* 3탄 관통 표는 눕힘(무기가 칸, 방향이 줄): 무기가 늘어도 높이가 그대로라 전장 그림을 덜 가림(윤호 2026-12-25 "이것도 크기 줄이고"). 무기가 여섯을 넘으면 폭이 모자라 세움 */
+const flat = rows => `<table class="fl"><tr><th>내 무기의 관통 범위</th>${rows.map(r => `<th>${r[0]}</th>`).join('')}</tr>${['정면', '옆', '뒤'].map((d, i) => `<tr><td>${d}</td>${rows.map(r => PEN(r[i + 1])).join('')}</tr>`).join('')}</table>`;
 export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무기, 정면, 옆, 뒤], 값 3=녹임 2=뚫림 1=근거리만 0=막힘 */
   `<div class="sc scout"><div class="bg"></div><div class="hd"><small>다음 상대 정찰</small><h2>${name}</h2><p>${line}</p></div>
 <div class="ft${foes.length === 1 ? ' one' : ''}">${foes.map(f => `<div class="e"><h3>${f.n}</h3><p>${f.l}</p><p class="w">${f.w}</p></div>`).join('')}
-<div class="a"><table><tr><th>내 무기의 관통 범위</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y', 'y'][y]}">${['막힘', '근거리만', '뚫림', '녹임'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
+<div class="a">${window.S3 && rows.length <= 6 && innerWidth > 900 && innerHeight > 520 ? flat(rows) : `<table><tr><th>내 무기의 관통 범위</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(PEN).join('')}</tr>`).join('')}</table>`}${note ? `<p class="nt">${note}</p>` : ''}
 <div class="bt"><button data-a="garage">기체 조립</button><button class="go" data-a="sortie">출격</button></div></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 /* 3탄은 판마다 전장이 다름: 배경 그림(v3/scout-1~3.jpg, 굽기 tools/scenes/bake-stages.js)과 기체 빛도 그 판의 시간대로 */
 const SCOUT3 = { 판1: { key: [0xfff2dc, 2.7], rim: 1.4, amb: [0xdfe8f0, 1.15] }, 판2: { key: [0xffa864, 2.6], rim: 1.3, amb: [0xe0b8b0, .85] }, 판3: { key: [0xff8a78, 1.9], rim: 2.6, amb: [0x9fb4dc, .75] } };

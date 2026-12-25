@@ -475,7 +475,9 @@ async function flowCheck(page, errs, tag, started) {
       e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const shut = COACHN.now === null && e.classList.contains('out'); COACHN.clear(); return shut ? '' : '쪽지를 눌러도 안 닫힘'; }); if (n) E('새 기능 안내 ' + n); }
   // 직접 조종(pilot.js): 처음에는 자동, Tab이면 수동으로 계산에 입력이 들어가고 다시 Tab이면 자동
   if (started) { const drv = v => page.waitForFunction(v => { const b = RA.B3; if (b && b.cine) b.cine.skip = true; return !!(b && b.S && window.PILOT3 && !!(b.S.drive && b.S.drive.A) === v); }, v, { timeout: 60000 }).then(() => true, () => false);
-    if (!await drv(false) || await page.evaluate(() => PILOT3.man)) E('직접 조종이 없거나 처음부터 수동임'); else { await page.keyboard.press('Tab'); if (!await drv(true)) E('Tab을 눌러도 수동으로 안 바뀜'); await page.keyboard.press('Tab'); if (!await drv(false)) E('다시 Tab을 눌러도 자동으로 안 돌아옴'); } }
+    if (!await drv(false) || await page.evaluate(() => PILOT3.man)) E('직접 조종이 없거나 처음부터 수동임'); else { await page.keyboard.press('Tab'); if (!await drv(true)) E('Tab을 눌러도 수동으로 안 바뀜');
+      else { const sp = () => page.evaluate(() => (document.querySelector('[data-s3].on') || {}).dataset?.s3), v0 = await sp(); await page.keyboard.press('Space'); if (await sp() !== v0) E('수동에서 Space(점프)를 눌렀는데 배속이 바뀜'); }   // 윤호 2026-12-25 "점프는 스페이스로"
+      await page.keyboard.press('Tab'); if (!await drv(false)) E('다시 Tab을 눌러도 자동으로 안 돌아옴'); } }
   // 이기면 회수 상자를 받고, 승리 화면 위에서 열었다가 그 화면으로 돌아옴. 뽑은 부품의 품질은 내 기체 전투 수치에만 들어감
   if (started) { await page.waitForFunction(() => !document.getElementById('cutGate'), null, { timeout: 60000 }).catch(() => E('출격 문이 안 열림'));
     const q = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')).team[0], b = { legStat: { hp: 100 }, bodyStat: { hp: 100 }, detect: 100, weapons: [{ key: r.weps[0].name }] }; localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 0, items: { [r.body]: { q: '걸작', up: 5 }, [r.weps[0].name]: { q: '걸작', up: 5 } } })); GACHA3.boost(b, r);

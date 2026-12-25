@@ -2802,7 +2802,14 @@ function hudS3(b){const M=b.M,rd=document.getElementById('b3rnd');
  for(const w of['A','B']){const B=b.S[w],el=document.getElementById('b3hud'+w);const bar=(k,hp,mx)=>{const r=mx?Math.max(0,hp)/mx:0;return `<div class="sb"><span>${k}</span><i><b style="width:${(r*100).toFixed(0)}%;background:${r>.6?'#5fd39a':r>.3?'#f2b134':'#ff5a4a'}"></b></i></div>`};
   const st=[B.hp.head<=0?'관제 모듈 파괴':B.t.head>0?'관제 모듈 고장':'',B.reloadT>0?'재장전':'',B.hp.legs<=0?'하체 파괴':'',B.guns.every(g=>B.hp[g.part]<=0)?'무기 파괴':''].filter(Boolean).join(' · ');
   const wp=B.guns.reduce((s,g)=>s+Math.max(0,B.hp[g.part]),0),wm=B.guns.reduce((s,g)=>s+B.max[g.part],0);
+  if(window.S3){hudMini3(b,w,B,el,bar,wp,wm);continue}
   el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b><small>${window.S3?gunShort3(B.guns):B.guns.map(g=>g.w.name).join(' + ')}${B.chip?' · '+({무기:'무기 우선',하체:'하체 우선',카이팅:'거리 유지',돌격:'근접 돌격'}[B.chip]||''):''}</small></h3>${st?`<p class="st">${st}</p>`:''}`+bar('바디',B.hp.body,B.max.body)+bar('하체',B.hp.legs,B.max.legs)+bar('무기',wp,wm)+bar('관제',B.hp.head,B.max.head)}}
+// 3탄·시험장 정보판(윤호 2026-12-25 "너무 방해된다 크기 줄여줘"): 이름과 얇은 막대 네 줄만. 부서지거나 고장 난 부위는 줄 이름 색으로 알림. 기체나 마우스가 판 뒤로 오면 비치게(.see)
+const _hq=new T.Vector3();function hudMini3(b,w,B,el,bar,wp,wm){const ko=(k,off,bad)=>`<em class="${off?'x':bad?'m':''}">${k}</em>`,off=B.guns.every(g=>B.hp[g.part]<=0);
+ el.innerHTML=`<h3><b>${w==='A'?nm3('A'):nm3('B')}</b>${B.reloadT>0&&!off?'<small>재장전</small>':''}</h3>`+bar(ko('바디',B.hp.body<=0),B.hp.body,B.max.body)+bar(ko('하체',B.hp.legs<=0),B.hp.legs,B.max.legs)+bar(ko('무기',off),wp,wm)+bar(ko('관제',B.hp.head<=0,B.t.head>0),B.hp.head,B.max.head);
+ const r=el.getBoundingClientRect(),o=b.ren.domElement.getBoundingClientRect(),hit=(x,y,mx,my)=>x>r.left-mx&&x<r.right+mx&&y>r.top-my&&y<r.bottom+my;
+ el.classList.toggle('see',!b.cine&&(hit(HUDM.x,HUDM.y,40,40)||['A','B'].some(k=>{if(!b.R[k])return false;_hq.copy(partPoint(b.R[k],0)).project(b.cam);return _hq.z<1&&hit(o.left+(_hq.x+1)/2*o.width,o.top+(1-_hq.y)/2*o.height,70,60)})))}
+const HUDM={x:-999,y:-999};addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){HUDM.x=e.clientX;HUDM.y=e.clientY}},{passive:true});
 window.__bake=bakeSet3;
 window.__b3={open:open3D,close:close3D,get B(){return B3},get Q(){return QUAL3},setBark(m){BK_MODE=m}};
 /* ════════ 조립 손맛 + 공장 조립 연출 ════════
