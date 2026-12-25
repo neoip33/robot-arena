@@ -38,7 +38,7 @@ body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14
 .g-pc.lock .im img{opacity:.35;filter:grayscale(1)}.g-pc.lock .im::after{content:'';position:absolute;right:10px;top:9px;width:20px;height:20px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff8a7c' stroke-width='2'%3E%3Crect x='5' y='11' width='14' height='9' rx='1.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}.g-pc .why{margin:2px 0 4px;font-size:11.5px;line-height:1.4;color:#ff8a7c;word-break:keep-all}
 .g-pc.on{border-color:#7fe8ff;box-shadow:0 0 0 1px #7fe8ff}.g-pc.sel{border-color:#f2b134;box-shadow:0 0 0 1px #f2b134,0 0 22px rgba(242,177,52,.25)}.g-pc.sel:not(.on) .bg{background:#f2b134;color:#1a1205}
 #garage .g-pc button{display:block;width:100%;min-height:32px;margin-top:8px;border:0;border-radius:5px;background:#f2b134;color:#1a1205;font-size:13px;font-weight:700}#garage .g-pc button.sw{margin-top:6px;background:none;border:1px solid #2c4a63;color:#e3ecf4;font-weight:500;font-size:12px}
-#gDet{margin:0 14px;padding:10px 0 12px;border-top:1px solid rgba(44,74,99,.5);font-size:12px;line-height:1.55;color:#b9cad8}#gDet b{color:#f2b134}
+#gDet{margin:0 14px;padding:10px 0 12px;border-top:1px solid rgba(44,74,99,.5);font-size:12px;line-height:1.55;color:#b9cad8;word-break:keep-all}#gDet b{color:#f2b134}
 body.slice .g-bot{height:70px;box-sizing:border-box;flex-wrap:nowrap;gap:10px;padding:0 16px;background:#0a111b;border-color:var(--ln)}
 body.slice .g-bot #gEn{flex-wrap:nowrap;gap:8px}body.slice .g-bot #gEn button{min-height:44px;padding:0 14px;border-radius:6px;border-color:var(--ln);text-align:left;font-size:11px;line-height:1.4;color:var(--mu);white-space:nowrap}
 .g-bot #gEn b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}body.slice .g-bot #gEn button.on{border-color:var(--cy);box-shadow:inset 0 -2px 0 var(--cy)}body.slice .g-bot #gEn button:disabled{opacity:.45;cursor:not-allowed}
@@ -235,7 +235,7 @@ export function sliceGarage(X) {
     if (MU && ptab === 'body' && kindOf(BY[use ? p.name : r.body])) { const q = BY[use ? p.name : r.body], K = kindOf(q); $('gDet').innerHTML = `<b>${q.name}</b> ${K.name}. ${q.pro}. ${q.con}. 무장은 <b>${K.carry}</b>까지 버텨요.${l.over ? ` ${use ? '달면 ' : ''}${f1(l.over)} 넘어 ${l.spdCut ? `속도가 ${Math.round(l.spdCut * 100)}% 떨어져요.` : '조금 무거워요.'}` : ''}`; return; }
     if (l.byBody) { $('gDet').innerHTML = `${who}이 바디가 버티는 무장 무게(${l.carry})를 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어져요.` : '조금 무거워요.'} 가벼운 무기로 바꾸거나 바디를 바꾸면 돌아와요.`; return; }
     if (use && MU && p.stats.미는힘 && !l.over) { $('gDet').innerHTML = `<b>${p.name}</b>는 가까이 붙은 상대를 쾅 쳐서 <b>7~11m</b> 밀어내요. 자폭 돌진도 넘어뜨려요. 멀리 있는 상대를 쫓아가지는 않아요. 달면 적재량이 <b>${f1(l.load - l.tot)}</b> 남아요.`; return; }
-    if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 속도가 그대로예요.`; return; }
+    if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 무게로 느려지지 않아요.`; return; }
     const alt = P3.list.filter(q => q.part === 'legs' && q.name !== n.legs).find(q => !load({ ...n, legs: q.name }).over);
     $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어${l.self > 0 ? '지고, ' : '져요. '}` : ''}${l.self > 0 ? '움직일 때 다리가 상해요. ' : '궤도는 상하지 않아요. '}그래도 장착할 수 있어요.${alt ? ` ${alt.name}(적재 ${alt.stats.적재})와 함께 쓰면 느려지지 않아요.` : ''}`;
   }
@@ -260,7 +260,7 @@ export const RESULT_CSS = `
 #b3end .rs{width:min(1034px,100%);text-align:center}#b3end .rs h3{font:400 54px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:10px;margin-right:-10px}#b3end .rs h3.lose{text-shadow:0 0 24px rgba(255,90,74,.45)}#b3end .rs h3.win{text-shadow:0 0 24px rgba(242,177,52,.4)}
 #b3end .why{display:inline-flex;align-items:center;gap:12px;margin:0 0 14px;padding:9px 18px 9px 10px;border:1px solid #2e6b63;border-radius:6px;background:rgba(14,40,38,.92);color:#e3ecf4;font:600 16px/1.4 'IBM Plex Sans KR',sans-serif;text-align:left;word-break:keep-all;animation:rsIn .4s ease-out}#b3end .why b{flex:none;padding:3px 9px;border-radius:4px;background:#5fe0d0;color:#06121a;font-size:12.5px}@media (max-width:760px){#b3end .why{font-size:14px;margin-bottom:10px}}
 #b3end .rs .esub{margin:8px 0 0;font-size:14px;color:#8aa0b4}
-.rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px 'Orbit',sans-serif;color:#e3ecf4}
+.rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px/28px 'Orbit','IBM Plex Sans KR',sans-serif;color:#e3ecf4}
 #b3end .rs .cards{grid-template-columns:repeat(var(--n,3),minmax(0,330px));justify-content:center;gap:18px;margin:20px 0 0}
 #b3end .rs .card{position:relative;padding:0;border:1px solid #2c4a63;border-radius:8px;background:#0f1a27;overflow:hidden;display:flex;flex-direction:column;animation:rsIn .32s ease-out backwards;animation-delay:calc(.12s + var(--i)*.14s)}
 @keyframes rsIn{from{opacity:0;transform:translateY(18px)}}#b3end .rs .card:hover{border-color:#7fe8ff}#b3end .rs .card:focus-visible{outline:2px solid #7fe8ff;outline-offset:2px}
@@ -276,7 +276,7 @@ export const RESULT_CSS = `
 @media (max-width:760px){#b3d.slice #b3end{align-items:flex-start;padding:14px 12px 20px}#b3end .rs h3{font-size:38px}.rs .rsRec{gap:18px}.rs .rsRec b{font-size:18px}#b3end .rs .cards{grid-template-columns:1fr;gap:10px}#b3end .rs .card{flex-direction:row}.rs .im,.rs.sup .im{width:92px;height:auto;flex:none;border:0}.rs.sup .im img{transform:none}.rs .im img{width:88px;height:88px;object-fit:contain}.rs .no{left:8px;top:6px;font-size:11px}.rs .bd{padding:10px 12px}.rs h4{font-size:15px}.rs.sup h4{padding-right:44px}.rs .sts{padding-bottom:8px}#b3end .rs .row button{flex:1;padding:0 10px}.rs kbd{display:none}}
 @media (prefers-reduced-motion:reduce){#b3end .rs .card{animation:none}}`;
 
-export const recHTML = c => `<div class="rsRec"><div><b>${Math.round(c.dealt)}</b>준 피해</div><div><b>${Math.round(c.taken)}</b>받은 피해</div>${c.aim ? `<div><b>${c.aim.n - c.aim.bounce} / ${c.aim.n}</b>조준 명중</div>` : `<div><b>${c.cnt} / ${Math.max(c.cnt, c.fore)}</b>카운터 성공</div>`}<div><b>${c.weak}</b>약점 적중</div></div>`;
+export const recHTML = c => `<div class="rsRec"><div><b>${Math.round(c.dealt)}</b>준 피해</div><div><b>${Math.round(c.taken)}</b>받은 피해</div>${c.aim ? `<div><b>${c.aim.n ? `${c.aim.n - c.aim.bounce} / ${c.aim.n}` : '안 씀'}</b>골라 쏜 탄 명중</div>` : `<div><b>${c.cnt} / ${Math.max(c.cnt, c.fore)}</b>카운터 성공</div>`}<div><b>${c.weak}</b>고장 낸 횟수</div></div>`;
 const S3 = () => !!window.S3;   // 3탄 결과 화면: 승패 요인 한 줄을 맨 위에, 단추는 크게(win-key.js KEY_CSS)
 export const whyHTML = t => t ? `<div class="why"><b>먹힌 설계</b>${t}</div>` : '';
 export const loseHTML = (sub, rec, cards, key) => `<div class="rs">${S3() ? keyHTML(key, false) : ''}<h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
