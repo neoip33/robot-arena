@@ -8,6 +8,7 @@ import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } fr
 import { SCENE_CSS, scoutHTML, scoutScene, scoutBg, endHTML, endScene, preload as preScene } from './slice-scenes.js';
 import { SLICE_CSS, RESULT_CSS, sliceGarage, loseHTML, supplyHTML, whyHTML } from './garage-slice.js';
 import { garageFeel } from './garage-feel.js';
+import { makeSparks } from './spark-kit.js';
 import { garageFire, ammoCol, cssCol } from './garage-fire.js';
 import { SLOT, slotOf as armOf, fixSlots } from './garage-mount.js';
 import { lootUI } from './loot.js';
@@ -359,23 +360,19 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
   }
   // 부품을 바꿀 때 손맛: 위에서 내려앉아(0.12초) 눌렸다 튀어 오르는 0.15초 탄성 바운스 + 결합 지점 스파크 + 철컥 소리
-  let BOUNCE = null, BNC = null; const SPK = [];
+  let BOUNCE = null, BNC = null;
   // 2탄 손맛(garage-feel.js): 꽂히는 시간 0.15초, 닿으면 기체가 움찔하고 용접 불꽃. 느린 기기(화질 낮음)는 불꽃 수만 줄임
   const lowQ = () => { try { const q = JSON.parse(localStorage.getItem('robotArena.q3') || 'null'); if (q && q.lv >= 3) return true; } catch (e) {} return ren.getPixelRatio() < Math.min(devicePixelRatio, 2) * UZ() - .1; };
   const FEEL = window.S2 ? garageFeel({ T, sc, cam, snd: SND3, lite: lowQ }) : null, HITT = FEEL ? .15 : .12, FAR = FEEL ? { legs: .5, body: .7, head: .7, w: .75 } : null; if (FEEL) window.__feel = FEEL;
   // 탄종 색·시험 사격(2탄). 발사 효과는 단추를 처음 누를 때 만듦
   let armUp = null;
   const FIRE = FEEL ? garageFire({ T, sc, cam, snd: SND3, feel: FEEL, lite: lowQ }) : null, gunList = () => S.team[S.cur].weps.map(w => ({ fam: isSh(w.name) ? '방패' : BY[w.name].family, ammo: w.ammo })); if (FIRE) window.__fire = FIRE;
-  const spkMat = new T.PointsMaterial({ color: 0xffd27a, size: .07, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  let SKT = null;   // 끼울 때 튀는 불똥(spark-kit.js): 처음 쓸 때 만듦
   function sparks(at, n = 26) {
-    const pos = new Float32Array(n * 3), vel = []; for (let i = 0; i < n; i++) { pos.set([at.x, at.y, at.z], i * 3); const a = Math.random() * Math.PI * 2, u = .6 + Math.random() * 2.2; vel.push(Math.cos(a) * u, 1 + Math.random() * 2.4, Math.sin(a) * u); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = new T.Points(g, spkMat.clone()); m.layers.enableAll(); sc.add(m); SPK.push({ m, vel, t: 0 });
+    if (!SKT) { SKT = makeSparks(T, { n: 120 }); SKT.mesh.layers.enableAll(); sc.add(SKT.mesh); }
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = .6 + Math.random() * 2.6; SKT.emit(at, { x: Math.cos(a) * u, y: 1 + Math.random() * 2.4, z: Math.sin(a) * u }, { life: .25 + Math.random() * .4, w: .006, g: 9 }); }
   }
-  function tickSparks(dt) {
-    for (let i = SPK.length - 1; i >= 0; i--) { const s = SPK[i]; s.t += dt; const P = s.m.geometry.attributes.position;
-      for (let j = 0; j < P.count; j++) { s.vel[j * 3 + 1] -= 9 * dt; P.setXYZ(j, P.getX(j) + s.vel[j * 3] * dt, P.getY(j) + s.vel[j * 3 + 1] * dt, P.getZ(j) + s.vel[j * 3 + 2] * dt); }
-      P.needsUpdate = true; s.m.material.opacity = Math.max(0, 1 - s.t / .4); if (s.t > .4) { sc.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); SPK.splice(i, 1); } }
-  }
+  const tickSparks = dt => { if (SKT) SKT.tick(dt); };
   function startBounce(b) {
     const R = robot; let o = null, ax = new T.Vector3(0, 1, 0), h = .45;
     if (b.kind === 'legs') { o = R.mirror; h = .3; } else if (b.kind === 'body') o = null; else if (b.kind === 'head') o = R.hd;
