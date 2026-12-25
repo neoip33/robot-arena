@@ -855,7 +855,7 @@ async function supplyCheck(page, errs, tag) {
   if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 9 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
   await page.click('#tx'); const box = () => page.evaluate(() => GACHA3.box()), a = await box(); await page.click('#go'); await page.click('#skip');
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
-  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(l.name)) E('결과 글이 저장과 다름');
+  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(await page.evaluate(n => PARTN.of(n), l.name))) E('결과 글이 저장과 다름');
   await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
 }
 
