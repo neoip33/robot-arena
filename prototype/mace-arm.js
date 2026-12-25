@@ -14,7 +14,7 @@ const STYLE={
   axe:   {up:[98,160,14], dn:.14,back:.8,  lift:.55,lean:1},
   plasma:{up:[-46,14,6],  dn:.16,back:.85, lift:.45,lean:.8}};
 const mix=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),mix3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
-const kindOf=(root,file)=>root.getObjectByName('heat_edge')?'sword':root.getObjectByName('plasma_coil')?'plasma':/axe/.test(file||'')?'axe':'mace';
+const kindOf=(root,file)=>root.getObjectByName('heat_edge')||/sword|khopesh|katana|muramasa/.test(file||'')?'sword':root.getObjectByName('plasma_coil')?'plasma':/axe/.test(file||'')?'axe':'mace';
 function bind(root,file){
   const s=root.getObjectByName('shoulder'),e=root.getObjectByName('elbow'),m=root.getObjectByName('mace');if(!s||!e||!m)return null;
   const style=kindOf(root,file),K=STYLE[style],arc=root.getObjectByName('plasma_arc')||null,R0=[REST[0],REST[1],0];

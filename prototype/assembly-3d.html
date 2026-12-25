@@ -1221,7 +1221,7 @@ P3.need=names=>Promise.all(withArm3(names).filter(n=>n&&P3.by[n]&&P3.by[n].file)
   const dir=p.boss?'models/boss/':p.std?'models/std/':'models/parts/',[w]=await Promise.all([load(dir+p.file),p.arm&&P3.need([p.arm]),p.obsName&&P3.need([p.obsName])]);   // 팔까지 온 뒤에야 바디를 받은 것으로 침(팔 없이 먼저 서지 않게)
   P3.src[p.name]={g:w,gt:null,box:new T.Box3().setFromObject(w),p,loadToon:p.std&&p.toon?()=>load(dir+p.toon):null};try{P3.onLoad&&P3.onLoad(p.name)}catch(e){console.warn(e)}})())));
 /* 체험판 기준(스탠다드) 부품: models/std/std.json. file이 없는 부품은 임시(코드로 그린 받침). slice=true면 부품 목록을 기준 부품만으로 바꿈(예전 46개는 숨김, 지우지 않음) */
-P3.loadStd=async slice=>{if(!P3.std){const d=await(await fetch('models/std/std.json')).json();NEW3.parts(d);/* 근접 새 무기·장갑 파괴 철퇴·미사일 탄막(lab-in-trial.js) */P3.std=d.parts;
+P3.loadStd=async slice=>{if(!P3.std){const d=await(await fetch('models/std/std.json')).json();NEW3.parts(d);/* 근접 새 무기·장갑 파괴 철퇴·미사일 탄막(lab-in-trial.js) */if(/[?&]lab\b/.test(location.search))await fetch('models/full/full.json').then(r=>r.json()).then(f=>d.parts.push(...f.parts)).catch(()=>{});/* 정식판 0.5~3성 부품: 시험장에서만 */P3.std=d.parts;
   if(!window.S2)d.parts=P3.std=d.parts.filter(p=>p.slice!==2);/* 2탄 전용 부품(4족·미사일·방패) */if(window.S2)for(const p of d.arms||[]){p.std=true;P3.by[p.name]=p}for(const p of d.parts){p.std=true;if(!window.S2){delete p.bodyType;delete p.arm}/* 바디 유형(인간형·포탑형·코어형)은 2탄부터 */if(window.S2&&p.stats2)Object.assign(p.stats,p.stats2);if(window.S2&&/[?&]load=wide/.test(location.search)&&p.stats.적재_넓게)p.stats.적재=p.stats.적재_넓게;/* 비교판 &load=wide: 하체별 적재량 격차를 넓힘(이족 80·4족 115·캐터필러 170), docs/TRIAL-v0.md 24장 *//* 2탄(200×120m)에서만 바뀌는 숫자, docs/TRIAL-WIDE.md 2장 */P3.by[p.name]=p;if(p.file&&p.sockets)P3.sockJSON[p.file]=p.sockets;/* 포탑형 바디에 얹으면 머리 대신 관측 장비 모습(2탄부터, 이름·수치는 같음) */if(window.S2&&p.obs){p.obsName=p.name+' (포탑)';P3.by[p.obsName]={...p,name:p.obsName,file:p.obs.file,toon:p.obs.toon,obs:null,obsName:null};P3.sockJSON[p.obs.file]=p.sockets}}}
  if(window.S2&&!P3.boss){P3.boss=await fetch('models/boss/boss.json').then(r=>r.json()).then(d=>d.parts).catch(()=>[]);for(const p of P3.boss){p.std=p.boss=true;P3.by[p.name]=p;P3.sockJSON[p.file]=p.sockets;if(window.S3&&p.stats3)Object.assign(p.stats,p.stats3)/* 3탄 보스 숫자(docs/TRIAL-3.md) */}}   // 2탄 보스 겉모습(부품 목록에는 안 나옴). 수치는 원래 부품 것을 그대로 씀(garage.js LOOK)
  if(slice)P3.list=P3.std;return P3.std};
@@ -2097,7 +2097,7 @@ function float3(w,txt,col,big,pos){const R=B3.R[w];
  B3.FL.push({p,txt,col,big,t:0,w,pos:!!pos})}
 /* 근접 무기 이름 → 소리(sound-map의 swing.*·hit.melee.*, 파일은 tools/sound/build_kit8.py) */
 const MEL3={도검:'sword',도끼:'axe','공성 철퇴':'mace','플라즈마 절단기':'plasma','유압 브레이커':'spear',랜스:'lance',할버드:'halberd',바디시:'bardiche'};
-const melee3=e=>window.S2&&e.kind==='근접'&&MEL3[(B3.R[e.who].spec.equip[Math.max(0,SIM.GUN_PARTS.indexOf(e.gun||'weapon'))]||{}).key];
+const melee3=e=>window.S2&&e.kind==='근접'&&(k=>MEL3[k]||(P3.by[k]||{}).swing)((B3.R[e.who].spec.equip[Math.max(0,SIM.GUN_PARTS.indexOf(e.gun||'weapon'))]||{}).key);
 function hitSnd3(f,big){const e=f.e,pn=pan3(f.tw),r=e.res;
  if(r==='miss'||r==='dodge'){if(big)SND.play('hit.miss',{pan:pn});else if(r==='dodge')SND.play('hit.dodge',{pan:pn});return}
  if(f.thru)SND.play('hit.cover',{pan:pn});
