@@ -1,33 +1,46 @@
-/* 새 인벤토리 화면(3탄, 주소 &inv=2). 2026-12-25 총괄 안, 윤호가 지금 화면과 번갈아 보고 정함. 기본은 꺼짐.
-   - 부품을 작은 칸으로 모두 한눈에 펼치고, 무게와 "달면 초과"를 고르기 전에 칸마다 보여 줌
-   - 위쪽 자리 줄(오른팔, 왼팔, 등…)에서 자리를 누르면 그 자리의 무기와 비교. 안 누르면 알맞은 자리를 알아서 고름
+/* 조립 화면 부품 고르기(3탄 기본, 2026-12-25). 윤호 "아이템의 대형 카테고리나 필터를 넣고 트리형식으로 부품 찾게해", "하체 설명은 카테고리 고를때 보이도록 하고"
+   - 왼쪽 나무: 하체, 바디, 관제 모듈, 무기 아래에 종류(기관포, 대구경 포…), 그 아래 갈래(한손, 양손). 부품이 늘면 pathOf()가 알아서 가지를 만듦
+   - 종류를 고르면 부품 칸 위에 그 종류의 설명(특기, 약점)이 나옴
+   - 부품을 작은 칸으로 펼치고, 무게와 "달면 초과"를 고르기 전에 칸마다 보여 줌. 등급, 적재량으로 거르고 정렬
+   - 무기는 위쪽 자리 줄(오른팔, 왼팔, 등…)에서 자리를 누르면 그 자리의 무기와 비교. 안 누르면 알맞은 자리를 알아서 고름
    - 아래 비교판: 마우스를 올리거나 누른 부품과 지금 달린 것의 차이, 하중 변화, 달기 단추
-   - 되돌리기, 종류별 거르기와 정렬
    끌어 붙이기·자석·빛나는 자리는 garage-mount.js 그대로 씀. 칸은 .g-pc를 그대로 써서 안내(garage-guide.js)와 집은 표시도 같이 돌아감.
-   주소에 &inv=가 있을 때만 켜지고(&inv=1은 예전 화면으로 시작), 위쪽 단추로 그 자리에서 번갈아 볼 수 있음. 예비 칸(loot.js)도 INV2.on을 읽음 */
+   예전 화면: 주소에 &inv=1 (위쪽 단추로 번갈아 볼 수 있음). 예비 칸(loot.js)도 INV2.on을 읽음 */
 import { SLOT, slotOf, slotIdx } from './garage-mount.js';
+import { PART_TIP } from './ammo-info.js';
 
 const Q = /[?&]inv=(\d)/.exec(location.search);
-export const INV2 = window.INV2 = window.INV2 || { has: !!Q && !!window.S3, on: !!Q && Q[1] === '2' && !!window.S3 };
+export const INV2 = window.INV2 = window.INV2 || { has: !!window.S3, on: !!window.S3 && !(Q && Q[1] < 2), sw: !!Q };
 
-const KIND = [['all', '전체'], ['gun', '사격'], ['chem', '화학'], ['melee', '근접'], ['shield', '방패']], FAM = { 소구경: 'gun', 대구경: 'gun', 미사일: 'gun', 화학: 'chem', 근접: 'melee', 방패: 'shield' }, ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
+const ROOT = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']], ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
+const FAM = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학', 근접: '근접', 방패: '방패' }, HEAD = { 저격수: '정찰', 돌격대장: '능동 방어', 유격대: '코어 바이저' };
+/* 무기 종류 설명(하체, 바디, 관제 모듈은 ammo-info.js PART_TIP). 숫자는 적지 않음 */
+const SAY = { 기관포: '가볍고 쉬지 않고 쏩니다. 장갑이 얇은 상대와 옆, 뒤를 노릴 때 좋습니다.', '대구경 포': '한 발이 크고 두꺼운 장갑도 뚫습니다. 무겁고 다시 장전하는 시간이 깁니다.', 미사일: '여러 발이 상대를 따라가 터집니다. 방패와 능동 방어에 막힙니다.', 화학: '두꺼운 장갑을 녹이고 상대의 움직임을 방해합니다.', 근접: '가까이 붙어 크게 때립니다. 포탑형 바디에는 휘두르는 무기를 달 수 없습니다.', '근접/양손': '두 팔로 쥐어 한 방이 크고 멀리 닿습니다. 인간형 바디에만 달 수 있고 방패와 함께 들 수 없습니다.', 방패: '정면에서 오는 탄을 막습니다. 쏘지는 못합니다.' };
 const SORT = [['kind', '종류별'], ['light', '가벼운 순'], ['dps', '초당 피해 순'], ['star', '등급 높은 순']];
-const short = n => n.replace('다총열 ', '').replace(/ (대구경 포|화학 분사기|분사포|하체|바디)$/, '');
+const short = n => PARTN.of(n);
 
 const CSS = `
 body.inv2 #gGuide:not(.do):not(.warn):not(.see){display:none}body.inv2 #gHint{display:none!important}
-#gBay,#gFil{display:none}
+#gBay,#gFil,#gTree,#gKd{display:none}#gTw,#gTr{display:contents}
+body.inv2 #gTw{display:flex!important;flex:1 1 0;min-height:70px}body.inv2 #gTr{display:flex;flex-direction:column;flex:1;min-width:0}
+body.inv2:not(.land) .g-side .g-ptabs{display:none}
+body.inv2 #gTree{display:block;flex:none;width:126px;box-sizing:border-box;padding:8px 0;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid rgba(44,74,99,.6);background:rgba(8,14,22,.55);scrollbar-width:thin}
+#garage #gTree button{display:flex;align-items:center;gap:5px;width:100%;min-height:29px;padding:0 8px 0 10px;border:0;border-left:3px solid transparent;border-radius:0;background:none;color:#b9cad8;font:500 13px/1.2 'IBM Plex Sans KR',sans-serif;text-align:left;white-space:nowrap}#garage #gTree button.l1{padding-left:22px}#garage #gTree button.l2{padding-left:36px;font-size:12.5px}#garage #gTree button.r{min-height:38px;color:#e3ecf4;font-size:14px;font-weight:600}
+#gTree small{margin-left:auto;font:12px 'Orbit',sans-serif;color:#8aa0b4}#gTree i{width:6px;height:6px;border-radius:50%;background:#7fe8ff}#gTree u{width:9px;font-size:9px;text-decoration:none;color:#8aa0b4}#garage #gTree button:hover{background:rgba(127,232,255,.07);color:#fff}#garage #gTree button.on{border-left-color:#7fe8ff;background:rgba(127,232,255,.13);color:#e3f8ff}#garage #gTree button.cue{border-left-color:#f2b134;color:#ffd27a;background:rgba(242,177,52,.12)}#gTree button:focus-visible{outline:2px solid #7fe8ff;outline-offset:-2px}
+body.inv2 #gKd:not(:empty){display:block;flex:none;margin:8px 10px 2px;padding:8px 11px;border-left:3px solid #7fe8ff;border-radius:0 6px 6px 0;background:rgba(20,38,54,.75);font-size:12.5px;line-height:18px;color:#c5d8e6;word-break:keep-all}#gKd b{display:block;font-size:14px;line-height:20px;color:#fff}#gKd p{margin:0}#gKd dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:4px 0 0}#gKd dt{color:#7fe8ff;font-weight:600;white-space:nowrap}#gKd dt.n{color:#ff9c90}#gKd dd{margin:0}
+#garage #gKd button{display:block;width:100%;min-height:0;padding:3px 0;border:0;background:none;color:#c5d8e6;font:400 12.5px/18px 'IBM Plex Sans KR',sans-serif;text-align:left;white-space:normal}#garage #gKd button b{display:inline;margin-right:7px;font-size:13px;color:#7fe8ff}#garage #gKd button:hover{color:#fff}
+#gList.i2 .kd{display:block;font-size:12px;line-height:16px;color:#8fb6c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gList.i2 .none{grid-column:1/-1;padding:18px 6px;font-size:13.5px;color:#9db1c3;text-align:center}#garage #gList.i2 .none button{display:block;margin:10px auto 0;min-height:36px;padding:0 16px;border:1px solid #7fe8ff;border-radius:6px;background:none;color:#bff2ff}
 body.inv2 .g-side{display:flex!important;flex-direction:column;overflow:hidden!important}body.inv2 .g-side>*{flex:none}
 body.inv2.i2w #gBay{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:6px;padding:10px 12px 8px}
 #garage #gBay button{position:relative;min-width:0;height:48px;padding:5px 8px;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);text-align:left;color:#e3ecf4;font:600 12.5px/1.25 'IBM Plex Sans KR',sans-serif;overflow:hidden}
 #gBay small{display:block;font-weight:400;font-size:12px;line-height:16px;color:#9db1c3;white-space:nowrap}#gBay b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #garage #gBay button.no{border-style:dashed;color:#9db1c3}#garage #gBay button.t{border-color:#f2b134;box-shadow:inset 0 0 0 1px #f2b134}#gBay button.t small{color:#f2b134}#garage #gBay button:hover{border-color:#7fe8ff}#gBay button:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
 #gBay p{grid-column:1/-1;margin:0;font-size:12.5px;line-height:17px;color:#9db1c3}#gBay p b{display:inline;color:#e3ecf4}body.land #gBay p:not(.x){display:none}
-body.inv2.i2w #gFil{display:flex;align-items:center;gap:4px;padding:0 12px 8px}
-#garage #gFil button{min-height:32px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:none;color:#9db1c3;font:500 13px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}#gFil button small{margin-left:4px;font:12px 'Orbit',sans-serif}#garage #gFil button.on{border-color:#7fe8ff;color:#e3f8ff;background:rgba(127,232,255,.1)}#garage #gFil button:hover{color:#e3ecf4}
-#gFil select{margin-left:auto;min-height:32px;padding:0 6px;border:1px solid #2c4a63;border-radius:5px;background:#0c1621;color:#c5d8e6;font:500 13px 'IBM Plex Sans KR',sans-serif}#gFil :focus-visible{outline:2px solid #7fe8ff}
-body.inv2.slice #gList.i2{flex:1 1 0;display:grid;min-height:70px;overflow-y:auto;overscroll-behavior:contain;gap:6px;padding:2px 12px 8px;grid-auto-rows:minmax(64px,112px);align-content:start;touch-action:pan-y}
-body.inv2 #gList.i2.w{grid-template-columns:repeat(4,1fr)}body.inv2 #gList.i2:not(.w){grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(112px,210px);padding-top:10px}
+body.inv2 #gFil{display:flex;align-items:center;gap:6px;padding:8px 10px 4px}
+#garage #gFil button{min-height:32px;padding:0 9px;border:1px solid #2c4a63;border-radius:5px;background:none;color:#9db1c3;font:500 13px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}#gFil button small{margin-left:4px;font:12px 'Orbit',sans-serif}#garage #gFil button.on{border-color:#7fe8ff;color:#e3f8ff;background:rgba(127,232,255,.1)}#garage #gFil button:hover{color:#e3ecf4}
+#gFil select{min-width:0;min-height:32px;padding:0 4px;border:1px solid #2c4a63;border-radius:5px;background:#0c1621;color:#c5d8e6;font:500 13px 'IBM Plex Sans KR',sans-serif}#gFil :focus-visible{outline:2px solid #7fe8ff}
+body.inv2.slice #gList.i2{flex:1 1 0;display:grid;min-height:70px;overflow-y:auto;overscroll-behavior:contain;gap:6px;padding:2px 12px 8px;grid-auto-rows:minmax(96px,122px);align-content:start;touch-action:pan-y}
+body.inv2 #gList.i2{grid-template-columns:repeat(3,1fr);padding:6px 10px 8px!important}body.inv2 #gList.i2:not(.w){grid-auto-rows:minmax(118px,170px)}
 body.inv2 #gList.i2 .g-pc{display:flex;flex-direction:column;min-width:0;padding:0;border-radius:6px;flex:none}
 body.inv2 #gList.i2 .im{position:relative;flex:1 1 0;min-height:0;height:auto!important;overflow:hidden}body.inv2 #gList.i2 .im img{position:absolute;left:6%;top:6%;width:88%!important;height:88%!important;margin:0!important;object-fit:contain}
 body.inv2 #gList.i2 .bd{flex:none;padding:0 7px 5px}body.inv2 #gList.i2 h4{display:block;font-size:12.5px;line-height:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -35,7 +48,7 @@ body.inv2 #gList.i2 .bd{flex:none;padding:0 7px 5px}body.inv2 #gList.i2 h4{displ
 #gList.i2 .cnt{position:absolute;left:0;top:0;z-index:1;padding:0 7px;border-radius:0 0 6px 0;background:#7fe8ff;color:#06121a;font:700 12px/18px 'IBM Plex Sans KR',sans-serif}#gList.i2 .g-pc.over:not(.on):not(.sel){border-color:rgba(255,106,90,.5)}#gList.i2 .say{display:none}
 body.inv2 #gEq{border-top:1px solid rgba(44,74,99,.5);padding:8px 12px;max-height:none}body.inv2.i2w #gEq{display:none}body.inv2.i2w.i2b #gEq{display:block;order:9;border:0;padding:0 14px 12px}body.inv2.i2w.i2b #gEq>*{display:none}body.inv2.i2w.i2b #gEq>.now{display:flex}body.inv2 #gEq .cur>b{display:none}
 body.inv2 #gDet{display:flex;flex-direction:column;gap:7px;margin:0;padding:10px 14px 12px;border-top:1px solid #2c4a63;background:rgba(9,16,25,.75);font-size:13px;line-height:1.45}
-#gDet .hd{display:flex;align-items:baseline;gap:7px}#gDet .hd h5{margin:0;font-size:16px;line-height:1.25;color:#fff;font-weight:600;white-space:nowrap}#gDet .hd em{font:normal 13px 'Orbit',sans-serif;color:#f2b134}#gDet .hd span{margin-left:auto;font-size:12.5px;color:#9db1c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gDet .hd{display:flex;align-items:baseline;gap:7px}#gDet .hd h5{margin:0;font-size:16px;line-height:1.25;color:#fff;font-weight:600;white-space:nowrap}#gDet .hd small{font-size:12.5px;color:#8fb6c8;white-space:nowrap}#gDet .hd em{font:normal 13px 'Orbit',sans-serif;color:#f2b134}#gDet .hd span{margin-left:auto;font-size:12.5px;color:#9db1c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.inv2 #gDet .st{padding:0;border:0;background:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px}#gDet .st div{white-space:nowrap}#gDet .st small{display:block;font-size:12px;line-height:16px;color:#9db1c3}#gDet .st b{font:400 15px/20px 'Orbit',sans-serif;color:#e3ecf4}#gDet .st i{margin-left:4px;font:normal 12px 'Orbit',sans-serif}#gDet .st .up{color:#5fd39a}#gDet .st .dn{color:#ff8a7c}
 #gDet .tx{color:#c5d8e6}#gDet .tx.bad{color:#ff9c90}#gDet .tx .am{display:flex;gap:4px}#gDet .am i{padding:0 7px;border:1px solid var(--c);border-radius:3px;color:var(--c);font:600 12px/20px 'IBM Plex Sans KR',sans-serif;cursor:help}
 #gDet .go2{display:flex;align-items:center;gap:12px}#gDet .ld2{flex:1;min-width:0;font-size:12.5px;color:#c5d8e6;white-space:nowrap}#gDet .ld2 span{float:right}#gDet .ld2 b{font:400 14px 'Orbit',sans-serif;color:#e3ecf4}#gDet .ld2 p{position:relative;height:6px;margin:5px 0 0;border-radius:3px;background:#1c2c3c;overflow:hidden}#gDet .ld2 p i{position:absolute;top:0;bottom:0;background:#7fe8ff}#gDet .ld2 p i.a{background:#f2b134}#gDet .ld2 p i.m{background:#2f7f73}#gDet .ld2.bad p i.a{background:#ff5a4a}#gDet .ld2.bad p i:only-child{background:#ff5a4a}#gDet .ld2.bad{color:#ff9c90}#gDet .ld2.bad b{color:#ff8a7c}
@@ -45,8 +58,8 @@ body.inv2:not(.land) .g-stats .load .sum{display:none}
 #gUndo[hidden],#gAsk[hidden]{display:none!important}
 /* 폰 가로: 화면이 약 0.84배로 줄어 보이므로 글자와 단추를 그만큼 크게 */
 body.inv2.land #gBay{padding:6px 10px!important;gap:5px!important}body.inv2.land #garage #gBay button{height:46px;padding:2px 8px;font-size:14px}body.land #gBay small{font-size:13px;line-height:16px}
-body.inv2.land #gFil{padding:0 10px 5px!important}body.land #garage #gFil button,body.land #gFil select{min-height:40px;font-size:14px}body.land #garage #gFil button{padding:0 8px}body.land #gFil button small{display:none}
-body.inv2.land.slice #gList.i2{padding:0 10px 5px;gap:5px;min-height:40px;grid-auto-rows:64px}body.inv2.land.i2b #gDet .go2{display:none}body.inv2.land #gGuide{padding:5px 10px;font-size:13px;line-height:1.35}body.inv2.land.i2few #gFil{display:none!important}body.inv2.land #gList.i2.w{grid-template-columns:repeat(5,1fr)}body.inv2.land #gList.i2:not(.w){grid-auto-rows:104px;padding-top:6px;flex:0 0 auto}body.inv2.land #gList.i2 h4{font-size:13px;line-height:16px}body.inv2.land #gList.i2 .bd{padding:0 6px 3px}body.inv2.land #gList.i2 .wt{font-size:13px;line-height:15px}
+body.inv2.land #gFil,body.inv2.land #gTree .r{display:none!important}body.inv2.land #gTree{width:104px;padding:2px 0}body.land #garage #gTree button{min-height:42px;font-size:14px;padding:0 6px 0 8px}body.land #garage #gTree button.l2{padding-left:18px;font-size:13.5px}body.land #gTree u{display:none}body.inv2.land #gTw{min-height:40px}body.inv2.land #gKd:not(:empty){margin:4px 8px 0;padding:4px 9px;font-size:13px;line-height:17px}body.inv2.land #gKd>b,body.inv2.land #gKd button:nth-child(n+4){display:none}body.inv2.land #gKd dl{margin-top:1px;gap:0 8px}body.land #gList.i2 .kd{display:none}
+body.inv2.land.slice #gList.i2{padding:0 10px 5px;gap:5px;min-height:40px;grid-auto-rows:64px}body.inv2.land.i2b #gDet .go2{display:none}body.inv2.land #gGuide{padding:5px 10px;font-size:13px;line-height:1.35}body.inv2.land #gList.i2{grid-template-columns:repeat(4,1fr)}body.inv2.land #gList.i2:not(.w){grid-template-columns:repeat(3,1fr)}body.inv2.land #gList.i2:not(.w){grid-auto-rows:104px;padding-top:6px;flex:1 1 0}body.inv2.land #gList.i2 h4{font-size:13px;line-height:16px}body.inv2.land #gList.i2 .bd{padding:0 6px 3px}body.inv2.land #gList.i2 .wt{font-size:13px;line-height:15px}
 body.inv2.land #gDet{padding:6px 12px 8px;gap:4px;font-size:13.5px}body.land #gDet .hd span,body.land #gDet .st small{font-size:13px}body.land #gDet .st i{font-size:13px}body.land #gDet .ld2{font-size:13.5px}body.inv2.land #gDet .tx{display:none}body.inv2.land #gDet .tx.bad,body.inv2.land:not(.i2w):not(.i2h) #gDet .tx{display:block}body.inv2.land.i2h #gEq .g-hint{display:none}body.land #garage #gDet .go2 button{min-height:46px;font-size:15px}
 body.inv2.land.i2w #gDet .hd span{margin-left:auto}body.inv2.land.slice #gEq{padding:6px 10px;max-height:none;flex-wrap:wrap}body.inv2.land.i2b #gEq{padding:0 10px 8px!important}`;
 
@@ -54,11 +67,12 @@ body.inv2.land.i2w #gDet .hd span{margin-left:auto}body.inv2.land.slice #gEq{pad
 export function inv2(C) {
   const { X, MU, GD, rec, clone, load, ROWS, f1, wide, maxW, strain } = C, { S, BY, P3 } = X, $ = id => document.getElementById(id), B = document.body, el = (id, tag = 'div') => Object.assign(document.createElement(tag), { id });
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
-  const bay = el('gBay'), fil = el('gFil'); $('gEq').before(bay); $('gList').before(fil);
-  let tab = '', pick = null, hov = null, kind = 'all', sort = 'kind', cur = -1;   // pick = 손으로 고른 자리(없으면 알아서), hov = 마우스를 올린 부품
+  const bay = el('gBay'), fil = el('gFil'); $('gEq').before(bay);
+  const tw = el('gTw'), tr = el('gTr'), tree = el('gTree', 'nav'), kd = el('gKd'); tree.setAttribute('aria-label', '부품 종류'); $('gList').before(tw); tr.append(fil, kd, $('gList')); tw.append(tree, tr);
+  let tab = '', pick = null, hov = null, sort = 'kind', cur = -1, star = 0, fit = false; const at0 = { legs: '', body: '', head: '', weapon: '' }, shut = new Set();   // pick = 손으로 고른 자리(없으면 알아서), hov = 마우스를 올린 부품
 
   // ── 위쪽 단추: 번갈아 보기, 되돌리기, 안내 ──
-  const sw = el('gInvT', 'button'); $('gHome').before(sw); sw.onclick = () => { if (MU.held) MU.drop(); INV2.on = !INV2.on; X.snd('ui.click'); X.renderAll(); };
+  const sw = el('gInvT', 'button'); $('gHome').before(sw); sw.hidden = !INV2.sw; sw.onclick = () => { if (MU.held) MU.drop(); INV2.on = !INV2.on; X.snd('ui.click'); X.renderAll(); };
   const undoB = el('gUndo', 'button'), ask = el('gAsk', 'button'); undoB.textContent = '↶ 되돌리기'; ask.textContent = '안내'; ask.onclick = () => GD.open(); setTimeout(() => { const b = $('gArmBox'); if (b) b.prepend(undoB, ask); });
 
   // ── 되돌리기: 편성이 바뀔 때마다 앞 모습을 쌓음. 회수품이 오간 뒤에는 부품이 사라지거나 늘지 않게 비움 ──
@@ -93,14 +107,44 @@ export function inv2(C) {
   /** renderEquip 뒤: 고른 자리의 무기 줄(탄, 떼기)만 보이게 */
   function equip(box) { note(); if (!INV2.on || !wide()) return; const r = rec(), i = pick == null ? -1 : slotIdx(r, pick); fire(); [...box.querySelectorAll('.cur')].forEach((d, n) => { d.classList.toggle('now', n === i); const x = d.querySelector('button[title="떼기"]'); if (x) { x.textContent = '떼기'; x.style.marginLeft = 'auto'; x.style.padding = '0 14px'; } }); }
 
-  // ── 거르기와 정렬 ──
-  const kOf = p => FAM[p.family] || 'gun';
-  function drawFil(ps) {
-    fil.innerHTML = ''; for (const [k, t] of KIND) { const n = k === 'all' ? ps.length : ps.filter(p => kOf(p) === k).length; if (!n) continue; const b = document.createElement('button'); b.type = 'button'; b.dataset.f = k; b.innerHTML = `${t}<small>${n}</small>`; b.className = kind === k ? 'on' : ''; b.setAttribute('aria-pressed', kind === k); b.onclick = () => { MU.drop(); kind = k; hov = null; list(tab); }; fil.appendChild(b); }
-    const s = document.createElement('select'); s.setAttribute('aria-label', '정렬'); s.innerHTML = SORT.map(([k, t]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${t}</option>`).join(''); s.onchange = () => { sort = s.value; list(tab); }; fil.appendChild(s);
+  // ── 나무: 큰 분류 → 종류 → 갈래 ──
+  /** 부품이 들어갈 가지. 갈래가 하나뿐인 종류는 grow()가 접어 버리므로 여기서는 늘 끝까지 적음 */
+  const pathOf = p => p.part === 'legs' ? [p.type] : p.part === 'body' ? [(C.kindOf(p) || {}).name || p.type] : p.part === 'head' ? [HEAD[p.type] || p.type] : [FAM[p.family] || p.type, ...(p.family === '근접' ? [two(p) ? '양손' : '한손'] : p.family === '화학' && p.stats.속성 ? [p.stats.속성] : [])];
+  function grow(t) {
+    const R = new Map(); for (const p of [...P3.list.filter(p => p.part === t)].sort(byKind)) { const [a, b] = pathOf(p); let n = R.get(a); if (!n) R.set(a, n = { k: a, t: a, L: [], sub: new Map() }); n.L.push(p); if (b) { let m = n.sub.get(b); if (!m) n.sub.set(b, m = { k: `${a}/${b}`, t: b, L: [], sub: new Map() }); m.L.push(p); } }
+    for (const n of R.values()) if (n.sub.size < 2) n.sub.clear(); return [...R.values()];
   }
-  const wt = p => p.stats.무게 || 0, power = p => p.family === '방패' ? 0 : C.dps(p), byKind = (a, b) => ORDER.indexOf(a.family) - ORDER.indexOf(b.family) || wt(a) - wt(b);
-  const arrange = ps => [...ps].sort({ kind: byKind, light: (a, b) => wt(a) - wt(b), dps: (a, b) => power(b) - power(a), star: (a, b) => b.star - a.star || byKind(a, b) }[sort]);
+  const inNode = (p, k) => !k || pathOf(p).join('/') === k || pathOf(p)[0] === k, goTab = t => { const b = $('gPT').querySelector(`[data-k=${t}]`); if (b) b.click(); };
+  function drawTree(t) {
+    const r = rec(), has = p => p.part === 'weapon' ? r.weps.some(w => w.name === p.name) : r[p.part] === p.name, top = tree.scrollTop; tree.innerHTML = '';
+    const row = (cls, key, text, L, open, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.dataset.n = key; b.innerHTML = `${open == null ? '' : `<u>${open ? '▼' : '▶'}</u>`}<span>${text}</span>${cls !== 'r' && L.some(has) ? '<i title="장착 중"></i>' : ''}<small>${L.length}</small>`; if (open != null) b.setAttribute('aria-expanded', open); b.onclick = () => { MU.drop(); X.snd('ui.click'); fn(); }; tree.appendChild(b); return b; };
+    const go = k => { at0[t] = k; hov = null; list(t); };
+    for (const [k, name] of ROOT) {
+      const L = P3.list.filter(p => p.part === k), on = k === t, b = row('r' + (on && !at0[t] ? ' on' : ''), k, name, L, on, () => { if (on) go(''); else { at0[k] = ''; goTab(k); } }); if (!on) continue; if (!at0[t]) b.setAttribute('aria-current', 'true');
+      if (B.classList.contains('land')) row('l1' + (at0[t] ? '' : ' on'), 'all', '전체', L, null, () => go(''));
+      for (const n of grow(k)) { const kids = n.sub.size ? !shut.has(n.k) : null; row('l1' + (at0[t] === n.k ? ' on' : ''), n.k, n.t, n.L, kids, () => { if (n.sub.size && at0[t] === n.k) shut.has(n.k) ? shut.delete(n.k) : shut.add(n.k); go(n.k); }); if (kids) for (const m of n.sub.values()) row('l2' + (at0[t] === m.k ? ' on' : ''), m.k, m.t, m.L, null, () => go(m.k)); } }
+    tree.scrollTop = top; cue();
+  }
+  // 첫 안내가 다음에 열 분류를 알려 줄 때(#gPT의 cue) 나무에도 같은 표시
+  const cue = () => { for (const b of $('gPT').children) { const q = tree.querySelector(`.r[data-n=${b.dataset.k}]`); if (q) q.classList.toggle('cue', b.classList.contains('cue')); } }; new MutationObserver(cue).observe($('gPT'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+  /** 고른 종류의 설명. 하체 전체를 볼 때는 세 종류를 한 줄씩 */
+  function drawKind(t, ps) {
+    const k = at0[t], tip = p => PART_TIP[p.name] && PART_TIP[p.name](X.SIM.C); kd.innerHTML = '';
+    if (!k) { if (t === 'legs') for (const n of grow(t)) { const i = tip(n.L[0]); if (!i) continue; const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${n.t}</b>${i.line}`; b.onclick = () => { MU.drop(); at0[t] = n.k; list(t); }; kd.appendChild(b); } return; }
+    if (t === 'weapon') { const s = SAY[k] || SAY[k.split('/')[0]]; if (s) kd.innerHTML = `<b>${k.replace('/', ' ')}</b><p>${s}</p>`; return; }
+    const p = P3.list.find(p => p.part === t && inNode(p, k) && tip(p)), i = p && tip(p); if (i) kd.innerHTML = `<b>${k}</b><p>${i.line}.</p><dl>${i.rows.map(([a, b]) => `<dt${/약점|한계/.test(a) ? ' class="n"' : ''}>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+  }
+
+  // ── 거르기와 정렬 ──
+  function drawFil(t, ps) {
+    fil.innerHTML = ''; const pickOne = (name, L, v, fn) => { const s = document.createElement('select'); s.setAttribute('aria-label', name); s.innerHTML = L.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${t}</option>`).join(''); s.onchange = () => { MU.drop(); fn(s.value); hov = null; list(tab); }; fil.appendChild(s); };
+    const stars = [...new Set(P3.list.filter(p => p.part === t).map(p => p.star))].sort((a, b) => a - b); if (star && !stars.includes(star)) star = 0;
+    pickOne('등급', [[0, '모든 등급'], ...stars.map(s => [s, `★${s}`])], star, v => { star = +v; });
+    pickOne('정렬', SORT.filter(([k]) => t === 'weapon' || k !== 'dps'), t === 'weapon' || sort !== 'dps' ? sort : 'kind', v => { sort = v; });
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '적재량 안'; b.title = '달아도 적재량을 넘지 않는 부품만 봅니다'; b.className = fit ? 'on' : ''; b.setAttribute('aria-pressed', fit); b.onclick = () => { MU.drop(); fit = !fit; hov = null; list(tab); }; fil.appendChild(b);
+  }
+  const wt = p => p.stats.무게 || 0, power = p => p.family === '방패' ? 0 : C.dps(p), byKind = (a, b) => ORDER.indexOf(a.family) - ORDER.indexOf(b.family) || (a.family === '근접' ? two(a) - two(b) : 0) || a.star - b.star || wt(a) - wt(b);
+  const arrange = ps => [...ps].sort({ kind: byKind, light: (a, b) => wt(a) - wt(b), dps: (a, b) => power(b) - power(a), star: (a, b) => b.star - a.star || byKind(a, b) }[sort === 'dps' && tab !== 'weapon' ? 'kind' : sort]);
 
   // 무기는 가늘어 네모 그림 가운데 조그맣게 찍힘: 빈 둘레를 잘라 칸에 꽉 차게(그림마다 한 번만)
   const CUT = new Map();
@@ -115,17 +159,19 @@ export function inv2(C) {
   // ── 부품 칸 ──
   function list(t) {
     const box = $('gList'), on = INV2.on && wide(); note(); sw.textContent = INV2.on ? '예전 화면 보기' : '새 화면 보기'; B.classList.toggle('inv2', on);
-    if (!on) { if (tab) { tab = ''; B.classList.remove('i2w', 'i2b', 'i2h', 'i2few'); box.className = 'g-list'; } return false; }
+    if (!on) { if (tab) { tab = ''; B.classList.remove('i2w', 'i2b', 'i2h'); box.className = 'g-list'; } return false; }
     const r = rec(), w = t === 'weapon', top = tab === t && cur === S.cur ? box.scrollTop : 0; if (tab !== t || cur !== S.cur) { pick = null; hov = null; } if (pick != null && pick >= maxW(r)) pick = null; tab = t; cur = S.cur;
     B.classList.toggle('i2w', w); B.classList.toggle('i2h', t === 'head'); if (!w || pick == null || slotIdx(r, pick) < 0) B.classList.remove('i2b'); equip($('gEq'));
     const cue = box.classList.contains('cue'); box.className = 'g-list i2' + (w ? ' w' : '') + (cue ? ' cue' : '');
-    let ps = P3.list.filter(p => p.part === t); if (w) { const few = ps.length <= 15; B.classList.toggle('i2few', few); if (few && B.classList.contains('land')) kind = 'all'; drawBay(r); drawFil(ps); if (kind !== 'all') ps = ps.filter(p => kOf(p) === kind); ps = arrange(ps); }
+    if (w) drawBay(r); drawTree(t); const all = P3.list.filter(p => p.part === t); drawFil(t, all); drawKind(t);
+    const own = p => w ? r.weps.some(q => q.name === p.name) : r[t] === p.name, land = B.classList.contains('land'), okFit = p => { if (own(p)) return true; const a = aimFor(r, p); return !a.no && !(a.l.over > 0); }; const ps = arrange(all.filter(p => inNode(p, at0[t]) && (land || (!star || p.star === star) && (!fit || okFit(p)))));   // 폰은 거르기 줄이 없으므로 종류로만
+    if (!ps.length) { box.innerHTML = '<div class="none">맞는 부품이 없습니다<button type="button">필터 풀기</button></div>'; box.querySelector('button').onclick = () => { star = 0; fit = false; list(t); }; det(t); return true; }
     const has = p => w ? r.weps.filter(q => q.name === p.name).length : +(r[t] === p.name);
     if (!ps.some(p => p.name === C.sel)) { const fit = p => { const a = aimFor(r, p); return !a.no && !(a.l.over > 0); }; C.sel = (ps.find(p => !has(p) && fit(p)) || ps.find(p => !has(p)) || ps[0]).name; }
     box.innerHTML = ''; for (const p of ps) {
       const n = has(p), a = aimFor(r, p), over = !a.no && !a.same && a.l.over > 0, c = document.createElement('div'), im = C.pic(p); c.className = 'g-pc' + (n ? ' on' : '') + (C.sel === p.name ? ' sel' : '') + (a.no ? ' lock' : '') + (over ? ' over' : ''); c.tabIndex = 0; c.dataset.part = p.name; c.setAttribute('role', 'button');
-      c.innerHTML = `${n ? `<span class="cnt">${n > 1 ? `${n}개 장착` : '장착'}</span>` : ''}<div class="im"><img alt="" data-n="${im}" class="${P3.src[im] ? '' : 'wait'}" src="${X.thumbOf(im)}"></div><div class="bd"><h4>${short(p.name)}</h4><div class="wt">${a.no ? '장착 불가' : over ? `<b>${f1(a.l.over)} 초과</b>` : p.part === 'legs' ? `적재 ${p.stats.적재}` : wt(p) ? `무게 ${f1(wt(p))}` : `장갑 ${p.stats.장갑_mm}mm`}<em>★${p.star}</em></div></div>`;
-      c.setAttribute('aria-label', `${p.name} ${c.querySelector('.wt').textContent.replace('★', ', 등급 ')}`);
+      c.innerHTML = `${n ? `<span class="cnt">${n > 1 ? `${n}개 장착` : '장착'}</span>` : ''}<div class="im"><img alt="" data-n="${im}" class="${P3.src[im] ? '' : 'wait'}" src="${X.thumbOf(im)}"></div><div class="bd"><h4>${short(p.name)}</h4><span class="kd">${PARTN.kind(p.name) || pathOf(p).join(' ')}</span><div class="wt">${a.no ? '장착 불가' : over ? `<b>${f1(a.l.over)} 초과</b>` : p.part === 'legs' ? `적재 ${p.stats.적재}` : wt(p) ? `무게 ${f1(wt(p))}` : `장갑 ${p.stats.장갑_mm}mm`}<em>★${p.star}</em></div></div>`;
+      c.setAttribute('aria-label', `${PARTN.full(p.name)} ${c.querySelector('.wt').textContent.replace('★', ', 등급 ')}`);
       const take = key => { if (MU.tapped()) return; const again = MU.held && MU.held.p === p; B.classList.remove('i2b'); if (pick != null && a.same) pick = null; if (C.sel !== p.name || !again) { C.sel = p.name; hov = null; list(t); } if (again) MU.drop(); else MU.pick(p, !!n, key); };
       c.onclick = () => take(); c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); take(true); } }; c.onpointerdown = e => MU.down(e, p, !!n);
       c.onpointerenter = e => { if (e.pointerType === 'mouse' && !MU.held && !MU.dragging && !B.classList.contains('i2b')) { hov = p.name; det(t); } }; box.appendChild(c); }
@@ -147,7 +193,7 @@ export function inv2(C) {
     const text = a.no ? `<div class="tx bad">${a.no}.</div>` : p.part === 'body' && K ? `<div class="tx">${K.name}. ${p.pro}. ${p.con}.</div>` : p.part === 'head' ? `<div class="tx">${C.spotSay(p)}</div>` : p.family === '근접' ? `<div class="tx">${C.meleeOf(p.name)[1]}</div>` : w && !X.isSh(p.name) ? `<div class="tx">${C.ammoRow(p)}</div>` : '';
     const l = a.l, m = Math.max(l.load, l.tot, now.tot), pc = v => `${Math.max(0, v / m * 100).toFixed(1)}%`, lo = Math.min(now.tot, l.tot), ch = !a.same && !a.no && (l.tot !== now.tot || l.load !== now.load);
     const bar = `<div class="ld2${l.over > 0 ? ' bad' : ''}">하중 <b>${ch ? `${f1(now.tot)} → ` : ''}${f1(l.tot)} / ${f1(l.load)}</b><span>${l.over > 0 ? l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : `${f1(l.over)} 초과` : `${f1(l.load - l.tot)} 남음`}</span><p><i style="left:0;width:${pc(lo)}"></i>${ch ? `<i class="${l.tot >= now.tot ? 'a' : 'm'}" style="left:${pc(lo)};width:${pc(Math.abs(l.tot - now.tot))}"></i>` : ''}</p></div>`;
-    D.innerHTML = `<div class="hd"><h5>${p.name}</h5><em>★${p.star}</em><span>${head}</span></div><div class="st">${st}</div>${text}<div class="go2">${bar}${eq ? '' : `<button type="button"${a.no || a.same ? ' disabled' : ''}>${a.no ? '장착 불가' : a.same ? '장착 중' : !w ? '바꿔 달기' : q ? `${spot} 무기와 바꾸기` : `${spot}에 달기`}</button>`}</div>`;
+    D.innerHTML = `<div class="hd"><h5>${short(p.name)}</h5><small>${PARTN.kind(p.name)}</small><em>★${p.star}</em><span>${head}</span></div><div class="st">${st}</div>${text}<div class="go2">${bar}${eq ? '' : `<button type="button"${a.no || a.same ? ' disabled' : ''}>${a.no ? '장착 불가' : a.same ? '장착 중' : !w ? '바꿔 달기' : q ? `${spot} 무기와 바꾸기` : `${spot}에 달기`}</button>`}</div>`;
     const b = D.querySelector('.go2 button'); if (b) b.onclick = () => { if (b.disabled) return; pick = null; hov = null; MU.mount(p, a.k); };
     return true;
   }

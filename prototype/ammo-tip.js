@@ -60,11 +60,11 @@ export function ammoTip({ C, parts = () => [], color = () => '#7fe8ff' }) {
   let cur = '', tm = 0, off = 0, watch = 0;
   const hide = () => { clearTimeout(tm); clearTimeout(off); clearInterval(watch); off = 0; cur = ''; el.classList.remove('on'); };
   function html(tip) {
-    const [mode, wn, key] = tip.split('|'); if (mode === 'part') { const p = PART_TIP[wn] && PART_TIP[wn](C); el.style.setProperty('--c', '#7fe8ff'); return p ? `<h5>${wn}</h5><p>${p.line}.</p><dl class="w">${p.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''; }
+    const [mode, wn, key] = tip.split('|'); if (mode === 'part') { const p = PART_TIP[wn] && PART_TIP[wn](C); el.style.setProperty('--c', '#7fe8ff'); return p ? `<h5>${PARTN.of(wn)}${PARTN.on ? `<small>${PARTN.kind(wn)}</small>` : ''}</h5><p>${p.line}.</p><dl class="w">${p.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''; }
     const w = C.weapons[wn], aim = mode !== 'base', fam = w ? w.kind : '', I = aim ? AMMO_INFO[key] : null, T = aim ? TIP[key] : TIP[`${key}:${fam}`] || TIP[key]; if (!T || aim && !I) return '';
     const bodies = parts().filter(p => p.part === 'body' && p.stats.정면_유효_mm).map(p => ({ name: p.name.replace(/ 바디$/, ''), mm: p.stats.정면_유효_mm })), rows = mode === 'sup' ? [] : aim ? aimRows(C, w, key) : baseRows(C, w, key, bodies);
     el.style.setProperty('--c', aim ? I.col : color(fam, key));
-    return `<h5>${aim ? I.name : baseName(key, fam)}<small>${esc(w ? wn : '')}</small></h5><p>${aim ? I.good : baseLine(key, fam)}.</p>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}<dl class="w"><dt class="g">유리한 상대</dt><dd>${T.good}</dd><dt class="b">불리한 상대</dt><dd>${T.bad}</dd></dl>`;
+    return `<h5>${aim ? I.name : baseName(key, fam)}<small>${esc(w ? PARTN.of(wn) : '')}</small></h5><p>${aim ? I.good : baseLine(key, fam)}.</p>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}<dl class="w"><dt class="g">유리한 상대</dt><dd>${T.good}</dd><dt class="b">불리한 상대</dt><dd>${T.bad}</dd></dl>`;
   }
   /* 자리: 부품 칸·탄 고르기 판의 왼쪽 → 오른쪽 → 위 → 아래. 넷 다 좁으면 왼쪽 끝. 단추를 가리지 않는 곳을 먼저 고르고 화면 밖으로는 나가지 않음 */
   function place(t) {

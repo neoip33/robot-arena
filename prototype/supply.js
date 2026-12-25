@@ -41,12 +41,12 @@ let D = null, V = null, F = null, busy = false; const qi = n => D.quality.findIn
 function own() {
   const B = G.box(), have = V.parts.filter(p => B.items[p.name]).sort((a, b) => B.items[b.name].up - B.items[a.name].up), n = B.tickets;
   $('#go small').textContent = n ? `회수 상자 ${n}개` : '회수 상자가 없습니다'; $('#go').disabled = busy || !n;
-  $('#own').innerHTML = `<h2>보유 부품 <em>${have.length}/${V.parts.length}</em></h2>${have.length ? `<ul>${have.map(p => { const i = B.items[p.name]; return `<li class="q${qi(i.q)}"><b>${p.name}</b><span>${star(p.star)} ${i.q}</span><small>${upTxt({ part: p.part, up: i.up })}</small></li>`; }).join('')}</ul><p>같은 부품은 가장 좋은 품질이 내 기체에 저절로 적용됩니다.</p>` : '<p>아직 얻은 부품이 없습니다. 얻은 부품의 품질은 내 기체에 저절로 적용됩니다.</p>'}
+  $('#own').innerHTML = `<h2>보유 부품 <em>${have.length}/${V.parts.length}</em></h2>${have.length ? `<ul>${have.map(p => { const i = B.items[p.name]; return `<li class="q${qi(i.q)}"><b>${PARTN.full(p.name)}</b><span>${star(p.star)} ${i.q}</span><small>${upTxt({ part: p.part, up: i.up })}</small></li>`; }).join('')}</ul><p>같은 부품은 가장 좋은 품질이 내 기체에 저절로 적용됩니다.</p>` : '<p>아직 얻은 부품이 없습니다. 얻은 부품의 품질은 내 기체에 저절로 적용됩니다.</p>'}
 <h2>상자 얻는 곳</h2><dl>${Object.entries(D.boxes).map(([k, b]) => `<dt>${PLACE[k]}</dt><dd>${b.again ? `승리할 때마다 ${b.again}개` : B.first[k] ? '받았습니다' : `첫 승리에 ${b.first}개`}</dd>`).join('')}</dl><p>결제와 광고는 없습니다.</p>`;
 }
 function result(o) {
   const r = $('#res'), part = o.kind === 'part', i = part ? qi(o.q) : 0; r.className = 'q' + i;
-  r.innerHTML = part ? `<div class="k">${G.PART_KO[o.part]} · ${star(o.star)}</div><h3>${o.name}</h3><div class="ql">${o.q}</div><p>${upTxt(o)}</p><small>${!o.old ? '새로 얻은 부품입니다' : o.best ? `${o.old.q}보다 좋아 바꿨습니다` : `가진 부품(${o.old.q})이 같거나 더 좋아 그대로 둡니다`}</small>`
+  r.innerHTML = part ? `<div class="k">${G.PART_KO[o.part]} · ${star(o.star)}</div><h3>${PARTN.full(o.name)}</h3><div class="ql">${o.q}</div><p>${upTxt(o)}</p><small>${!o.old ? '새로 얻은 부품입니다' : o.best ? `${o.old.q}보다 좋아 바꿨습니다` : `가진 부품(${o.old.q})이 같거나 더 좋아 그대로 둡니다`}</small>`
     : `<div class="k">회수 상자</div><h3>${G.AGAIN}</h3><p>상자를 하나 돌려받았습니다</p>`;
   r.hidden = false; $('#side').scrollTop = 0;
 }
@@ -60,7 +60,7 @@ function odds() {
 <p>체험판에는 2성과 2.5성 부품만 있습니다. ${moved.filter(g => g.to < g.star).length ? `${star(Math.min(...moved.filter(g => g.to < g.star).map(g => g.star)))} 이상은 2.5성으로, ` : ''}2성보다 낮은 등급은 2성으로 바뀌어 나옵니다. 능력치 재추첨권은 정식판에서만 나오며, 그 확률은 ${G.AGAIN}에 더했습니다.</p></section>
 <section><h3>부위별 <em>합계 ${fmt(V.total)}</em></h3><table>${V.kinds.map(k => row(k.name, k.p)).join('')}${row(G.AGAIN, V.again)}</table>
 <h3>품질별 <em>합계 ${fmt(V.qTotal)}</em></h3><table>${V.quality.map(q => row(q.name, q.pct, `<td class="f">+${q.up}%</td>`)).join('')}</table><p>부품이 나오면 품질을 한 번 더 정합니다. 품질은 ${Object.values(D.stat).join(', ')}를 올립니다.</p></section>
-<section class="w"><h3>부품별</h3>${groups.map(([k, L]) => `<h4>${G.PART_KO[k]}</h4><table>${L.map(p => row(`${p.name} <i>${star(p.star)}</i>`, p.p)).join('')}${k === 'weapon' ? row(RECOVER, 0) : ''}</table>`).join('')}<p>소수 셋째 자리에서 반올림한 값입니다.</p></section></div></div>`;
+<section class="w"><h3>부품별</h3>${groups.map(([k, L]) => `<h4>${G.PART_KO[k]}</h4><table>${L.map(p => row(`${PARTN.full(p.name)} <i>${star(p.star)}</i>`, p.p)).join('')}${k === 'weapon' ? row(PARTN.full(RECOVER), 0) : ''}</table>`).join('')}<p>소수 셋째 자리에서 반올림한 값입니다.</p></section></div></div>`;
   t.hidden = false; $('#tx').onclick = shut; $('#tx').focus(); sound('ui_click', { vol: .4 });
 }
 const shut = () => { $('#tab').hidden = true; $('#odds').focus(); };
