@@ -1,9 +1,9 @@
 /* 탄 설명 말풍선 (2026-12-25 윤호 "여기 탄약들 마우스 올리면 설명나오게 해줘")
    조립 화면 무기 목록의 탄 단추·무기 카드의 탄 이름, 전투의 지원 사격·약점 원 탄 단추가 함께 씀.
    글은 ammo-info.js, 숫자는 모두 전투 계산(SIM.C)과 부품 값에서 그때그때 읽음 → 수치를 바꾸면 설명도 따라 바뀜. 여기에 숫자를 적지 말 것
-   붙이는 법: 단추에 data-tip="base|무기 이름|탄종" 또는 data-tip="aim|무기 이름|탄 열쇠"(약점 원), "sup||탄 열쇠"(지원 사격, 여러 무기가 함께 쏘므로 숫자 없이 글만)
+   붙이는 법: 단추에 data-tip="base|무기 이름|탄종" 또는 data-tip="aim|무기 이름|탄 열쇠"(약점 원), "part|부품 이름"(부품 특기, ammo-info.js PART_TIP), "sup||탄 열쇠"(지원 사격, 여러 무기가 함께 쏘므로 숫자 없이 글만)
    마우스는 올리면, 손가락은 누르면 뜸. 말풍선은 누름을 받지 않아 아래 단추를 막지 않음 */
-import { AMMO_INFO, BASE_INFO, TIP } from './ammo-info.js';
+import { AMMO_INFO, BASE_INFO, PART_TIP, TIP } from './ammo-info.js';
 
 const f1 = v => String(Math.round(v * 10) / 10), pct = v => Math.round(v * 100) + '%', esc = s => String(s).replace(/[<>&"]/g, c => `&#${c.charCodeAt(0)};`);
 const CSS = `#amTip{position:fixed;left:0;top:0;z-index:9000;display:none;box-sizing:border-box;width:300px;padding:12px 14px;border:1px solid #2c4a63;border-left:3px solid var(--c);border-radius:6px;background:rgba(9,16,27,.97);color:#d3dfe9;font:400 13px/1.5 'IBM Plex Sans KR',sans-serif;text-align:left;word-break:keep-all;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}#amTip.on{display:block}
@@ -59,7 +59,8 @@ export function ammoTip({ C, parts = () => [], color = () => '#7fe8ff' }) {
   let cur = '', tm = 0, off = 0;
   const hide = () => { clearTimeout(tm); clearTimeout(off); off = 0; cur = ''; el.classList.remove('on'); };
   function html(tip) {
-    const [mode, wn, key] = tip.split('|'), w = C.weapons[wn], aim = mode !== 'base', fam = w ? w.kind : '', I = aim ? AMMO_INFO[key] : null, T = aim ? TIP[key] : TIP[`${key}:${fam}`] || TIP[key]; if (!T || aim && !I) return '';
+    const [mode, wn, key] = tip.split('|'); if (mode === 'part') { const p = PART_TIP[wn] && PART_TIP[wn](C); el.style.setProperty('--c', '#7fe8ff'); return p ? `<h5>${wn}</h5><p>${p.line}.</p><dl class="w">${p.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''; }
+    const w = C.weapons[wn], aim = mode !== 'base', fam = w ? w.kind : '', I = aim ? AMMO_INFO[key] : null, T = aim ? TIP[key] : TIP[`${key}:${fam}`] || TIP[key]; if (!T || aim && !I) return '';
     const bodies = parts().filter(p => p.part === 'body' && p.stats.정면_유효_mm).map(p => ({ name: p.name.replace(/ 바디$/, ''), mm: p.stats.정면_유효_mm })), rows = mode === 'sup' ? [] : aim ? aimRows(C, w, key) : baseRows(C, w, key, bodies);
     el.style.setProperty('--c', aim ? I.col : color(fam, key));
     return `<h5>${aim ? I.name : baseName(key, fam)}<small>${esc(w ? wn : '')}</small></h5><p>${aim ? I.good : baseLine(key, fam)}.</p>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}<dl class="w"><dt class="g">유리한 상대</dt><dd>${T.good}</dd><dt class="b">불리한 상대</dt><dd>${T.bad}</dd></dl>`;

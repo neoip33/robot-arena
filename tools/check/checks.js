@@ -49,6 +49,22 @@ check('부품 데이터(robot-parts.json)', () => {
   return `부품 ${n}개`;
 });
 
+// 2-1. 체험판 뽑기: 확률표의 합이 100%이고, 실제로 뽑은 비율이 표와 같고, 0%라고 적은 것은 안 나오는지
+check('뽑기 확률표와 실제 뽑기(gacha.js)', () => {
+  const G = require('../../prototype/gacha.js'), rp = JSON.parse(fs.readFileSync(path.join(ROOT, 'robot-parts.json'), 'utf8')), std = JSON.parse(fs.readFileSync(path.join(ROOT, 'prototype/models/std/std.json'), 'utf8'));
+  const near = (a, b, e) => Math.abs(a - b) <= e, parts = [...std.parts, ...std.melee8.filter(p => p.id !== 'std-mace-crush')], T = G.build(rp, parts), V = G.table(T);
+  must(near(V.fullTotal, 100, 1e-9), `정식판 확률 합 ${V.fullTotal}`); must(near(V.total, 100, 1e-9), `체험판 확률 합 ${V.total}`); must(near(V.qTotal, 100, 1e-9), `품질 확률 합 ${V.qTotal}`);
+  must(near(V.grades.reduce((s, g) => s + g.now, V.again), 100, 1e-9), '등급별 합이 100이 아님'); must(near(V.kinds.reduce((s, k) => s + k.p, V.again), 100, 1e-9), '부위별 합이 100이 아님');
+  must(JSON.stringify(G.BOXES) === JSON.stringify(rp.gachaTrial.boxes), 'gacha.js BOXES와 robot-parts.json boxes가 다름');
+  // 고르게 나눈 수로 20만 번: 무작위가 아니라 늘 같은 결과라 검사가 흔들리지 않음
+  const N = 200000, c = {}, q = {}; for (let i = 0; i < N; i++) { const o = G.draw(T, (i + .5) / N, (i * .6180339887) % 1); c[o.name] = (c[o.name] || 0) + 1; if (o.q) q[o.q] = (q[o.q] || 0) + 1; }
+  const names = new Set(T.out.map(o => o.name)); for (const k in c) must(names.has(k), `표에 없는 것이 나옴: ${k}`);
+  for (const o of T.out) must(near((c[o.name] || 0) / N * 100, o.p, .01), `${o.name}: 표 ${o.p.toFixed(3)}%, 실제 ${((c[o.name] || 0) / N * 100).toFixed(3)}%`);
+  const qn = Object.values(q).reduce((a, b) => a + b, 0); for (const x of V.quality) must(near(q[x.name] / qn * 100, x.pct, .3), `품질 ${x.name}: 표 ${x.pct}%, 실제 ${(q[x.name] / qn * 100).toFixed(2)}%`);
+  must(!c['팔 방패'], '확률표에 없는 팔 방패가 나옴');
+  return `${T.out.length}가지, ${N.toLocaleString()}번`;
+});
+
 // 3. v1.1 게임(index.html) 전투 계산: 경기가 끝나고 승자가 나오는지
 check('v1.1 전투 계산(index.html SIM)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -168,6 +184,21 @@ check('관제 모듈 3형태(정찰·중장갑·내장형)', () => {
   for (const f of ['정찰', '중장갑', '내장형']) { const p = by(f); must(p, `${f} 형태가 std.json에 없음`); for (const g of [p.file, p.toon]) must(fs.existsSync(path.join(STD, g)), `${p.name} 모델 파일 없음: ${g}`); num(p.stats.피탄_계수, p.name + ' 피탄_계수'); must(p.stats.피탄_계수 > 0 && p.stats.피탄_계수 <= 1, `${p.name} 피탄_계수 범위 밖`); }
   must(by('내장형').stats.피탄_계수 < by('중장갑').stats.피탄_계수 / 2, '내장형이 덜 맞지 않음'); must(by('중장갑').stats.장갑_mm > by('정찰').stats.장갑_mm, '중장갑 헤드 장갑이 더 두껍지 않음');
   return H.map(p => `${p.name} ${Math.round(p.stats.피탄_계수 * 100)}%`).join(' · ');
+});
+
+// 5-2. 큰 보스(어둑시니)의 예고 공격: 예고 → 본동작 순서, 한 판이 끝나는지, 끄면 아무 일도 안 하는지
+check('큰 보스의 예고 있는 공격(boss-ai.js)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), TI = require(path.join(ROOT, 'prototype', 'boss-ai.js')), keep = S.C.titan;
+  TI.install(S);
+  const mine = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0 }, boss = { ...mine, legs: '캐터필러', body: '중장갑', headGrade: 5, tall: 14.5 };
+  const one = (on, k, seed) => { S.C.titan.on = on; const f = S.create(mine, boss, seed, { quick: true }); f.B.max.body = f.B.hp.body = 2000; f.A.max.body = f.A.hp.body = 2000; let n = 0; while (!f.over && n++ < 3000) { if (k && f.B.tt && !f.B.tt.act && n % 160 === 0) { f.B.tt.next = 0; f.B.tt.force = k; f.B.pat.ph = null; f.B.t.stag = 0; } S.step(f); } if (!f.over) throw new Error(k + ' 판이 안 끝남'); if (f.nanAt) throw new Error(k + ' 자리가 숫자가 아님'); return f.events.filter(e => e.type === 'titan'); };
+  try {
+    if (one(0, '', 1).length) throw new Error('껐는데 보스 공격이 나옴');
+    for (const k of ['charge', 'pierce', 'rain', 'stomp']) { const L = one(1, k, 3).filter(e => e.k === k), go = L.filter(e => e.st === 'go'); if (!go.length) throw new Error(k + ' 본동작이 없음');
+      for (const g of go) { const t = L.find(e => e.id === g.id && e.st === 'tell'); if (!t || g.t - t.t < .9) throw new Error(k + ' 예고가 없거나 0.9초보다 짧음'); } }
+    if (!one(1, 'dark', 5).some(e => e.k === 'dark' && e.st === 'end')) throw new Error('어둠이 안 끝남');
+  } finally { S.setTitan(null); if (keep) S.C.titan = keep; else delete S.C.titan; }
+  return '돌진·관통 포격·미사일 비·발 구르기·어둠';
 });
 
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
