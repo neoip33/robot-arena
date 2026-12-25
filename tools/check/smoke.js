@@ -492,7 +492,7 @@ async function slice2(page, errs, tag) {
   const co = await coach(page); if (co) { errs.push('처음 안내: ' + co); return; }
   const cm = await chemTaste(page); if (cm) { errs.push('화학 무기 맛보기: ' + cm); return; }
   const lt = await lootPit(page); if (lt) { errs.push('노획: ' + lt); return; }
-  const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/판2/.test(ttl)) errs.push('2탄: 판2가 열리지 않음(' + ttl + ')');
+  const ttl = await page.evaluate(() => document.querySelector('#b3d .top h2').textContent); if (!/끊어진 다리/.test(ttl)) errs.push('2탄: 둘째 스테이지가 열리지 않음(' + ttl + ')');
 }
 /* 전리품 노획(loot.js, 2탄 기본): 상대가 부서지면 예비 칸이 먼저 열리고 부품이 쌓여 있으며, "정비 마치기"를 누르면 교체 창으로 넘어가는지 */
 async function lootPit(page) {
