@@ -29,7 +29,7 @@ export async function loadParts() {
   function info(r) {
     const all = [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].map(n => BY[n]), cap = BY[r.legs].stats.적재;
     const arms = r.weps.reduce((s, w) => s + (BY[w.name].family === '방패' ? SHIELD_WT * BY[w.name].stats.sim_shields : BY[w.name].stats.무게), 0), load = BY[r.body].stats.무게 + HEAD_WT + arms;
-    return { load: Math.round(load), cap, over: load > cap || arms > (CARRY[BY[r.body].bodyType] || Infinity), stars: all.reduce((s, p) => s + p.star, 0), avg: all.reduce((s, p) => s + p.star, 0) / all.length, legs: BY[r.legs], body: BY[r.body], weps: r.weps.map(w => BY[w.name]) };
+    return { load: Math.round(load * 10) / 10, cap, over: load > cap || arms > (CARRY[BY[r.body].bodyType] || Infinity), stars: all.reduce((s, p) => s + p.star, 0), avg: all.reduce((s, p) => s + p.star, 0) / all.length, legs: BY[r.legs], body: BY[r.body], weps: r.weps.map(w => BY[w.name]) };
   }
   async function build(r, fix) {
     const [L, B, H, ...Ws] = await Promise.all([r.legs, r.body, BY[r.body].bodyType === 'turret' && BY[r.head].obs ? r.head + ' (포탑)' : r.head, ...r.weps.map(w => w.name)].map(get)), armSrc = BY[r.body].arm ? await get(BY[r.body].arm) : null, V = a => new T.Vector3().fromArray(a), up = V([0, 1, 0]), root = new T.Group();
