@@ -4,6 +4,7 @@
 //     o.shops 구역 안 건물(WIDE.covers), o.block 다른 엄폐물, o.zt 전장 z → 거리 좌표, o.hide(재질) 카메라 앞 건물 비우기, o.stage(id) 건물 단계, o.pit [왼쪽 x, 오른쪽 x] 바닥 자국을 남기지 않을 물길
 // 규칙: 기체가 지나가는 길 위에는 높이 0.5m 이하만(밟고 지나가도 어색하지 않게). 키 큰 것(기운 전봇대, 뒤집힌 차, 기댄 벽)은 보도(건물에서 2.2m 안)에만.
 // 그리기 횟수: 덩어리 1 + 바닥 무늬 1 + 간판 1 = 3번(거울 바닥까지 두 배)
+import { CPU2D } from './map-kit.js';
 const CELL = 256, LAMPS0 = [];
 let GROUND = null, SIGNS = null;
 
@@ -11,7 +12,7 @@ export function roughen(shops) { shops.forEach((c, i) => { if (!c.b) return; c.b
 
 // 바닥 무늬 4칸: 그을음, 깨진 아스팔트, 궤도 자국, 유리·벽돌 부스러기
 function groundCanvas() {
-  if (GROUND) return GROUND; const cv = document.createElement('canvas'), S = CELL; cv.width = S * 4; cv.height = S; const g = cv.getContext('2d'); let sd = 41; const q = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  if (GROUND) return GROUND; const cv = document.createElement('canvas'), S = CELL; cv.width = S * 4; cv.height = S; const g = cv.getContext('2d', CPU2D); let sd = 41; const q = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   const cell = (n, f) => { g.save(); g.beginPath(); g.rect(n * S + 1, 1, S - 2, S - 2); g.clip(); g.translate(n * S, 0); f(); g.restore(); };
   const blot = (x, y, r, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(4,5,7,${a})`); k.addColorStop(.5, `rgba(5,6,8,${a * .7})`); k.addColorStop(1, 'rgba(5,6,8,0)'); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2); };
   cell(0, () => { blot(128, 128, 112, .85); for (let i = 0; i < 26; i++) { const a = q() * 6.28, r = 30 + q() * 50; blot(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 18 + q() * 26, .4); } g.lineCap = 'round'; for (let i = 0; i < 34; i++) { const a = q() * 6.28, r0 = 46 + q() * 20, r1 = r0 + 20 + q() * 34; g.strokeStyle = `rgba(4,5,7,${.25 + q() * .4})`; g.lineWidth = 2 + q() * 7; g.beginPath(); g.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); g.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); g.stroke(); } });
@@ -24,8 +25,8 @@ function groundCanvas() {
 // 떨어지거나 매달린 간판 글씨(일반 낱말)
 const WORDS = ['식당', '약국', '세탁', '분식', '철물', '다방', '전파사', '문구'], TINT = [['#ff6ac8', '#3a1238'], ['#5fe0f4', '#0e3444'], ['#ffc24a', '#3e2a0a'], ['#ff7a5a', '#40140e']];
 function signCanvas(ads) { if (SIGNS) return SIGNS;
-  if (ads) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'); for (let i = 0; i < 8; i++) { g.save(); g.translate((i % 4) * 256, (i < 4 ? 0 : 256) + 58); ads.draw(g, 256, 140, ads.list[(i * 3) % ads.list.length], 'board', 'on'); g.restore(); } return SIGNS = cv; }   // 광고 칸이 켜져 있으면 떨어진 간판도 같은 광고
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; WORDS.forEach((t, i) => { const x = (i % 4) * 128, y = i < 4 ? 0 : 128, [a, b] = TINT[i % 4]; g.fillStyle = b; g.fillRect(x, y, 128, 128); g.strokeStyle = a; g.lineWidth = 5; g.strokeRect(x + 7, y + 34, 114, 60); g.fillStyle = a; g.shadowColor = a; g.shadowBlur = 12; g.font = `bold ${t.length > 2 ? 34 : 46}px sans-serif`; g.fillText(t, x + 64, y + 65); g.shadowBlur = 0; }); return SIGNS = cv; }
+  if (ads) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d', CPU2D); for (let i = 0; i < 8; i++) { g.save(); g.translate((i % 4) * 256, (i < 4 ? 0 : 256) + 58); ads.draw(g, 256, 140, ads.list[(i * 3) % ads.list.length], 'board', 'on'); g.restore(); } return SIGNS = cv; }   // 광고 칸이 켜져 있으면 떨어진 간판도 같은 광고
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d', CPU2D); g.textAlign = 'center'; g.textBaseline = 'middle'; WORDS.forEach((t, i) => { const x = (i % 4) * 128, y = i < 4 ? 0 : 128, [a, b] = TINT[i % 4]; g.fillStyle = b; g.fillRect(x, y, 128, 128); g.strokeStyle = a; g.lineWidth = 5; g.strokeRect(x + 7, y + 34, 114, 60); g.fillStyle = a; g.shadowColor = a; g.shadowBlur = 12; g.font = `bold ${t.length > 2 ? 34 : 46}px sans-serif`; g.fillText(t, x + 64, y + 65); g.shadowBlur = 0; }); return SIGNS = cv; }
 
 export function makeWarScars(THREE, K, WC, o) {
   const q = K.rnd((o.seed || 1) * 97 + 13), group = new THREE.Group(), zt = o.zt, G = new WC.Geo(), Y = .1, PV = .2; group.name = 'warScars';

@@ -6,6 +6,7 @@
 //   b.setStage(0~3)  0 처음 모습, 1 한쪽이 뜯김, 2 위층이 무너짐, 3 폐허. 그리기 횟수는 건물마다 2~4번
 // 좌표: x 오른쪽, z 앞(+z 가 카메라 쪽), 단위 m. 재질은 kit 의 톤 조절(WET3)을 받지 않게 표시해 두고 여기 LOOK 숫자로 밝기를 정함.
 import { roofExtras } from './roof-kit.js';
+import { CPU2D } from './map-kit.js';
 import { makeFireSmoke } from './fire-smoke.js';
 const COLS = 16, ROWS = 8, WIN0 = { x0: .17, x1: .83, y0: .3, y1: .8 };   // 무늬 한 칸 192px(3.2m), 창 자리(칸 안의 비율, 아래→위)
 const STYLES0 = [
@@ -17,7 +18,7 @@ const ATLAS = {};   // 한 번 그린 그림은 다시 씀(판이 바뀌어도)
 
 function paintAtlas(doc, skin) { const key = skin ? skin.key : 'war';
   if (ATLAS[key]) return ATLAS[key]; const S = 192, CS = skin ? skin.cell : S, STYLES = skin ? skin.styles : STYLES0, WIN = skin ? skin.win : WIN0;
-  const cv = doc.createElement('canvas'); cv.width = CS * COLS; cv.height = CS * ROWS; const g = cv.getContext('2d'), map = {}; let n = 0, sd = 7; const q = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const cv = doc.createElement('canvas'); cv.width = CS * COLS; cv.height = CS * ROWS; const g = cv.getContext('2d', CPU2D), map = {}; let n = 0, sd = 7; const q = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   const INK = '#0a0e15', cell = (name, f) => { const x = (n % COLS) * S, y = Math.floor(n / COLS) * S; n++; map[name] = [x / S * CS, y / S * CS]; g.save(); g.scale(CS / S, CS / S); g.beginPath(); g.rect(x, y, S, S); g.clip(); g.translate(x, y); f(); g.restore(); };
   const line = (pts, w, c = INK) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); };
   const spk = (k, c, a, s = 2) => { g.globalAlpha = a; g.fillStyle = c; for (let i = 0; i < k; i++) g.fillRect(q() * S, q() * S, 1 + q() * s, 1 + q() * s); g.globalAlpha = 1; };
