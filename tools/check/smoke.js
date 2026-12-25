@@ -73,6 +73,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/part-name\.js$/, ['assembly-3d', 'hit-lab', 'lobby', 'supply', 'world-map', 'flow=1']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
@@ -254,14 +255,14 @@ async function sliceFlow(page, errs) {
   const tabs = await page.locator('#gPT button').allTextContents();
   if (tabs.length < 4) errs.push('체험판 부품 칸이 4개가 아님: ' + tabs.join(','));
   for (let i = 0; i < tabs.length; i++) {
-    await page.locator('#gPT button').nth(i).click();
+    await page.locator('#gPT button').nth(i).evaluate(b => b.click());   // 3탄은 이 줄을 나무 목록이 대신해서 화면에는 숨겨져 있음
     const good = await page.waitForFunction(() => { const c = [...document.querySelectorAll('#gList .g-pc')]; return c.length && c.every(x => { const m = x.querySelector('img'); return m && m.complete && m.naturalWidth > 0 && !m.classList.contains('wait'); }); }, null, { timeout: 60000 }).then(() => true, () => false);
     if (!good) errs.push(`체험판 부품 카드 그림이 안 보임(${tabs[i]}): ` + await page.evaluate(() => [...document.querySelectorAll('#gList .g-pc')].filter(x => { const m = x.querySelector('img'); return !m || !m.naturalWidth || m.classList.contains('wait'); }).map(x => x.dataset.part).join(',') || '카드 없음'));
   }
   // 3) 끌어 붙이기: 무기 카드를 마우스로 끌어 기체 위에 놓으면 설계도의 무기가 바뀌어야 함
   const wi = tabs.findIndex(t => t.includes('무기'));
   if (wi >= 0) {
-    await page.locator('#gPT button').nth(wi).click();
+    await page.locator('#gPT button').nth(wi).evaluate(b => b.click());   // 3탄은 이 줄을 나무 목록이 대신해서 화면에는 숨겨져 있음
     const before = await page.evaluate(() => JSON.stringify(__blueprint.get().weapons));
     const card = await page.locator('#gList .g-pc').first().boundingBox(), cv = await page.locator('#gcv').boundingBox();
     if (!card || !cv) errs.push('체험판 끌어 붙이기: 카드나 기체 화면을 못 찾음');
@@ -504,8 +505,25 @@ async function flowCheck(page, errs, tag, started) {
 // 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
 /* 처음 조립 화면과 전투 뒤 다시 온 조립 화면이 같은가(2026-12-25 윤호 "이어지는 조립하는곳은 깨지는게 많네"): 세 스테이지, 창 폭 1920과 1366에서
    이름표와 지시선(카메라 자리)이 처음과 같은 자리인지, 마우스 휠이 먹는지. 과적인 채 정찰 화면에서 바로 출격하면 확인 줄이 뜨며 조립 화면으로 돌아오는 길을 씀 */
+/* 조립 화면 나무 목록(inv2.js)·고유 이름(part-name.js)·전투 성향 줄: 가지마다 부품이 나오고, 하체는 고르면 설명이 나오고, 모든 부품에 고유 이름이 있고, 성향 줄이 늘 보이고 눌리는지 */
+async function partTree(page, errs) {
+  const bad = await page.evaluate(async () => {
+    const q = s => document.querySelector(s), out = [], cnt = () => document.querySelectorAll('#gList .g-pc').length, seen = new Set(), wait = () => new Promise(r => setTimeout(r, 60)), see = e => { const r = e && e.getBoundingClientRect(); return !!r && r.width > 20 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; };
+    if (!window.INV2 || !INV2.on) return ['나무 목록이 안 켜짐'];
+    for (const t of ['legs', 'body', 'head', 'weapon']) {
+      q(`#gPT [data-k=${t}]`).click(); await wait(); const all = cnt(), keys = [...document.querySelectorAll('#gTree .l1, #gTree .l2')].filter(b => b.dataset.n !== 'all').map(b => [b.dataset.n, b.classList.contains('l1')]); let sum = 0;
+      document.querySelectorAll('#gList h4').forEach(h => { if (seen.has(h.textContent)) out.push('이름이 겹침: ' + h.textContent); seen.add(h.textContent); }); document.querySelectorAll('#gList .g-pc').forEach(c => { if (!PARTN.kind(c.dataset.part)) out.push('고유 이름 없음: ' + c.dataset.part); });
+      if (keys.length < 2) out.push(t + ' 가지가 없음'); if (!see(q('#gChip'))) out.push(t + '에서 전투 성향이 안 보임');
+      for (const [k, top] of keys) { q(`#gTree [data-n="${k}"]`).click(); await wait(); const n = cnt(); if (!n) out.push(k + '에 부품이 없음'); if (top) sum += n; if ((t === 'legs' || t === 'weapon') && !q('#gKd').textContent) out.push(k + ' 설명이 없음'); }
+      if (sum !== all) out.push(`${t} 가지 합계 ${sum}개가 전체 ${all}개와 다름`);
+    }
+    const c = q('#gChip button:not(.on)'), k = c.textContent; c.click(); await wait(); if (!/on/.test([...document.querySelectorAll('#gChip button')].find(b => b.textContent === k).className)) out.push('전투 성향이 안 바뀜'); return out;
+  });
+  bad.forEach(m => errs.push('부품 나무 목록: ' + m));
+}
+
 async function garageAgain(page, errs) {
-  const E = m => errs.push('전투 뒤 조립 화면: ' + m), SIZE = [[1920, 1080], [1366, 768]], was = page.viewportSize(); await page.waitForFunction(() => window.__garageReady, null, { timeout: 120000 });
+  const E = m => errs.push('전투 뒤 조립 화면: ' + m), SIZE = [[1920, 1080], [1366, 768]], was = page.viewportSize(); await page.waitForFunction(() => window.__garageReady, null, { timeout: 120000 }); await partTree(page, errs);
   const heavy = ammo => page.evaluate(ammo => { const d = __blueprint.get(); d.weapons = [0, 1, 2, 3].map(slot => ({ id: 'std-cannon-1', ammo, slot })); __blueprint.set(d); }, ammo);
   const look = async () => { const out = []; for (const [width, height] of SIZE) { await page.setViewportSize({ width, height }); await page.waitForTimeout(1500);
     out.push(await page.evaluate(async () => { const co = document.getElementById('gCo'), ln = document.getElementById('gLines'), cv = document.getElementById('gcv'), wait = ms => new Promise(r => setTimeout(r, ms)), at = () => [...co.children].flatMap(e => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }).concat([...ln.querySelectorAll('circle')].flatMap(c => [+c.getAttribute('cx'), +c.getAttribute('cy')])), pos = at(), turn = async d => { const a = ln.innerHTML; cv.dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true })); for (let i = 0; i < 40; i++) { await wait(100); if (ln.innerHTML !== a) return true; } return false; };
@@ -837,7 +855,7 @@ async function supplyCheck(page, errs, tag) {
   if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 9 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
   await page.click('#tx'); const box = () => page.evaluate(() => GACHA3.box()), a = await box(); await page.click('#go'); await page.click('#skip');
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
-  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(l.name)) E('결과 글이 저장과 다름');
+  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(await page.evaluate(n => PARTN.of(n), l.name))) E('결과 글이 저장과 다름');
   await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
 }
 
