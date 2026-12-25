@@ -1,10 +1,10 @@
 /* 화끈한 폭발·건물 파괴 — 개발 2팀, 2026-12-24 (윤호 "폭발물들이 여기저기 터지고 건물도 부수고 하는 맛", "요격에 대해 찬성한것도 그 이유야")
    화면 전용. 승패 계산(엄폐물 내구도 포함)은 읽기만 하고 바꾸지 않는다.
-   지금은 시험장(lab=1)이나 주소에 &boom=1 을 붙였을 때만 켜짐. 윤호가 확인하면 BOOM3.on 기본값을 켜면 됨.
+   3탄(window.NEW4)과 시험장(lab=1)에서 켜짐. 2탄은 주소에 &boom=1 을 붙였을 때만.
      BOOM3.land(f)       큰 탄이 닿은 순간: 곁의 건물 벽이 터지고, 빗나간 탄은 뒤쪽 상가에서 한 번 더 터짐
      BOOM3.air(p, back)  요격 성공: 공중에서 두 번 터지고 불붙은 파편이 바닥까지 떨어짐
      BOOM3.drum(p)       빨간 드럼통이 터질 때 더 크게
-     BOOM3.drums(map)    시험장 전장에 더 놓을 드럼통 자리 [x, z, 빨강]
+     BOOM3.drums(map)    전장에 더 놓을 드럼통 자리 [x, z, 빨강]
      BOOM3.tick(b, dt)   조각·불·이어지는 폭발. 건물·차가 부서지는 단계도 여기서 지켜봄 */
 (function () {
   const T = window.THREE; if (!T) return;
@@ -135,5 +135,5 @@ function drums(map) {
       return true;
     });
   }
-  window.BOOM3 = { CFG, ground, dust: (p, out, n, s) => W && dustFall(p, out, n, s, haze(W.b, p), 1), chunks: (p, n, s) => W && slabs(p, V(0, 0, 0), n, s, 3, .8), on: /[?&](lab|boom)=1\b/.test(location.search), prep() { ready(); }, land, air, drum, drums, tick, stats: () => W && { slabs: W.L.length, fires: W.fires.length, queue: W.q.length } };
+  window.BOOM3 = { CFG, ground, dust: (p, out, n, s) => W && dustFall(p, out, n, s, haze(W.b, p), 1), chunks: (p, n, s) => W && slabs(p, V(0, 0, 0), n, s, 3, .8), on: !!window.NEW4 || /[?&](lab|boom)=1\b/.test(location.search), prep() { ready(); }, land, air, drum, drums, tick, stats: () => W && { slabs: W.L.length, fires: W.fires.length, queue: W.q.length } };
 })();
