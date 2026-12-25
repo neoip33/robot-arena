@@ -336,7 +336,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
 <script src="support-fire.js"></script><!-- 지원 사격 단추(2탄) -->
 <script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
-<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="biped-gait.js"></script><!-- 이족 걸음 --><script src="outrig.js"></script><!-- 캐터필러 앵커 지지대 -->
+<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="aim-laser.js"></script><!-- 옥상 저격 조준 레이저 --><script src="biped-gait.js"></script><!-- 이족 걸음 --><script src="outrig.js"></script><!-- 캐터필러 앵커 지지대 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="chem-state.js"></script><!-- 화학탄이 걸려 있는 동안: 이름 옆 남은 시간, 점착 덩어리 -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
@@ -1284,6 +1284,8 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
   if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
   for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
+  /* 등 부스터(편성 booster): 바디 등판에 붙고 바디와 같이 어두워지고 떨어짐. 모델 상자(G.box)에는 안 넣어 맞는 자리·카메라는 그대로. 불꽃·꼬리 꺾임은 move-fx.js가 R.boostG로 */
+  R.boostG=null;if(P.booster&&P3.src[P.booster]&&P3.by[P.body].std&&!P3.by[P.body].boss){const X=glbClone3(R,P.booster,0),at=(X.S.p.at||{})[P3.by[P.body].bodyType]||[0,.5,-.7];G.g.add(X.g);X.g.position.copy(V3(at));X.g.updateMatrixWorld(true);G.cols.push(...X.cols);R.boostG=X.g}
   const bw=(BS.waist_mount.w||sz.x*.4)*kb,r=Math.max(.2,Math.min(.55,Math.max(Math.min(bw,legW)*.6,Math.min(sz.x*kb,legW*2.2)*.2))),ov=SK.INSET*(sz.y*kb),rh=Math.max(.16,Math.min(.3,bodyH*.16));
   // 기준 부품(std)은 허리 톱니 링·목 링·옆 플랜지가 모델 안에 있어 코드로 만든 링·덧붙임을 붙이지 않음
   if(!P3.by[P.body].std){
@@ -2693,7 +2695,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&!b.dry&&CUT3.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);
  b.now=viewT3(b);const back3=blend3(b);try{   // 여기부터 카메라까지는 계산 걸음 사이를 이은 자리로 그림
- for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);moveSnd3();
+ for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);window.LASER3&&LASER3.tick(b,fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
  shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.CHEMST&&CHEMST.tick(b,fdt);window.BLAST3&&BLAST3.tick(fdt);window.HITFX&&HITFX.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);window.BOOM3&&BOOM3.tick(B3,fdt);window.FALL3&&FALL3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);

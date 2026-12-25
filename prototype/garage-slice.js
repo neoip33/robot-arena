@@ -111,9 +111,10 @@ export function sliceGarage(X) {
 
   // ── 빈 무기 자리: 호박 고리 + 화살표 ──
   const ring = new T.Group(); { const m = flat(0xf2b134, .95); add(ring, new T.TorusGeometry(.24, .022, 8, 40), m, 0, 0, .03); const d = add(ring, new T.CircleGeometry(.24, 40), flat(0xf2b134, .28), 0, 0, .032); d.material.side = T.DoubleSide; d.material.depthWrite = false; const a = add(ring, new T.ConeGeometry(.08, .18, 4), m, 0, 0, .46, -Math.PI / 2); ring.arrow = a; ring.traverse(o => o.layers.enableAll()); }
-  let anchors = [];
+  let anchors = [], rad = 1.2;   // rad = 기체를 한 바퀴 돌렸을 때 옆으로 차지하는 반지름(하체, 팔 달린 바디는 팔까지)(이름표를 그 바깥에 둠)
   function onRobot(R) {   // 새 기체를 만들 때마다: 빈 자리 고리와 지시선이 닿을 점을 한 번만 계산
     if (MU) MU.onRobot(R); ring.removeFromParent(); anchors = []; const r = rec(), root = R.mirror; root.updateMatrixWorld(true);
+    { const b = R.glb[1] && R.glb[1].box; rad = b ? Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2 : 1.2; for (const a of R.arms || []) if (a) rad = Math.max(rad, 1.55); }
     const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>★${star}</em></b>`, ...extra }); };
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
     pt('head', R.glb[3], `관제 모듈 · ${window.S2 ? '식별 ' + gradeKo(H) : H.type + ' 성향'}`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${frontMm(r)}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
@@ -132,7 +133,8 @@ export function sliceGarage(X) {
     if (t || !side || !R) return; cam.updateMatrixWorld(); const cx = (w - side) / 2, L = [], Q = [];
     $('gCo').style.visibility = $('gLines').style.visibility = busy || X.armor() || (MU && MU.held) ? 'hidden' : '';
     for (const a of anchors) { if (!a.w) { a.w = a.el.offsetWidth; a.hh = a.el.offsetHeight; } v.copy(a.p); R.mirror.localToWorld(v); v.project(cam); a.x = (v.x + 1) / 2 * w; a.y = (1 - v.y) / 2 * h; (a.side && a.x > cx ? Q : L).push(a); }
-    const place = (A, right) => { A.sort((a, b) => a.y - b.y); let y0 = right ? 62 : 14; for (const a of A) { a.ly = Math.max(y0, a.y - a.hh / 2 - 26); y0 = a.ly + a.hh + 12; } let y1 = h - 96; for (const a of [...A].reverse()) { a.ly = Math.min(a.ly, y1 - a.hh); y1 = a.ly - 12; } for (const a of A) a.lx = right ? Math.min(cx + 185, w - side - a.w - 14) : Math.max(16, cx - 190 - a.w); };
+    const out = Math.max(185, rad * .92 / Math.max(1, Math.hypot(cam.position.x, cam.position.z)) / Math.tan(cam.fov * Math.PI / 360) * h / 2 + 24);
+    const place = (A, right) => { A.sort((a, b) => a.y - b.y); let y0 = right ? 62 : 14; for (const a of A) { a.ly = Math.max(y0, a.y - a.hh / 2 - 26); y0 = a.ly + a.hh + 12; } let y1 = h - 96; for (const a of [...A].reverse()) { a.ly = Math.min(a.ly, y1 - a.hh); y1 = a.ly - 12; } for (const a of A) a.lx = right ? Math.min(cx + out, w - side - a.w - 14) : Math.max(16, cx - out - a.w); };
     place(L, false); place(Q, true); let svg = '';
     for (const a of anchors) { a.el.style.transform = `translate(${a.lx.toFixed(1)}px,${a.ly.toFixed(1)}px)`; const rt = Q.includes(a), sx = rt ? a.lx : a.lx + a.w, sy = a.ly + a.hh / 2, c = a.empty ? '#f2b134' : '#7fe8ff';
       svg += `<polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${(sx + (rt ? -22 : 22)).toFixed(1)},${sy.toFixed(1)} ${a.x.toFixed(1)},${a.y.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2" stroke-opacity=".85"${a.empty ? ' stroke-dasharray="4 3"' : ''}/><circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="3.5" fill="${c}"/><circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="8" fill="none" stroke="${c}" stroke-opacity=".5"/>`; }
