@@ -17,7 +17,7 @@ function paint(g, S, q, H) {
   // 흘러내린 물때: 위가 진하고 아래로 옅어지며 폭이 조금씩 좁아짐
   const run = (x, y, w, L, c, a) => { const gr = g.createLinearGradient(0, y, 0, y + L); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(.35, rgba(c, a * .62)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w * (.62 + q() * .2), y + L); g.lineTo(x + w * (.2 + q() * .15), y + L); g.fill(); };
   const wall = st => { g.fillStyle = st.base; g.fillRect(0, 0, S, S);
-    if (st.kind === 'brick') { const bh = 8 * u, bw = 20 * u; for (let y = 0, r = 0; y < S; y += bh, r++) for (let x = (r % 2) * -bw / 2; x < S; x += bw) { g.fillStyle = q() < .5 ? `rgba(0,0,0,${q() * .16})` : `rgba(255,214,180,${q() * .09})`; g.fillRect(x, y, bw, bh); g.fillStyle = 'rgba(16,12,10,.2)'; g.fillRect(x, y, bw, u); g.fillRect(x, y, u, bh); } }
+    if (st.kind === 'brick') { const bh = 4.8 * u, bw = 13 * u; for (let y = 0, r = 0; y < S; y += bh, r++) for (let x = (r % 2) * -bw / 2; x < S; x += bw) { g.fillStyle = q() < .5 ? `rgba(0,0,0,${q() * .16})` : `rgba(255,214,180,${q() * .09})`; g.fillRect(x, y, bw, bh); g.fillStyle = 'rgba(16,12,10,.2)'; g.fillRect(x, y, bw, .8 * u); g.fillRect(x, y, .8 * u, bh); } }
     else if (st.kind === 'panel') for (const x of [0, S / 2]) line([[x, 0], [x, S]], 1.6 * u, 'rgba(8,10,12,.4)');
     // 넓은 물 얼룩과 빛바랜 자리
     for (let i = 0; i < 7; i++) { g.save(); g.scale(1, 1.5); blot(q() * S, q() * S / 1.5, (22 + q() * 44) * u, q() < .68 ? st.dirt : '#b9b2a2', .05 + q() * .1); g.restore(); }
