@@ -4,6 +4,7 @@
 import { buildTag } from './build-tag.js';
 import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
+import { startPilot } from './pilot.js';
 import { setupLook } from './lab-look.js';
 import { STAGE } from './stage-text.js';
 
@@ -35,6 +36,7 @@ const TOGGLES = [], SLIDERS = [];
 const CHEM = [['', '보통(게임과 같음)'], ['acid', '부식액'], ['fire', '소이액'], ['emp', '전도 연무']];
 const addToggle = t => TOGGLES.push(t), addSlider = s => SLIDERS.push(s);
 const C = e => e.SIM.C;
+let pilot = null;   // 직접 조종(pilot.js)
 
 /* 회피 대시: 하체마다 '읽고 피할 확률'을 0으로 두면 꺼짐(근접 기체와 예전 이족 대시의 확률까지) */
 { let kept = null; const list = e => [C(e).boost, C(e).boost.melee, ...Object.values(C(e).boost.dodge || {})].filter(Boolean);
@@ -56,6 +58,7 @@ addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3�
 addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
 addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
+addToggle({ id: 'mouse', label: '수동일 때 마우스로 조준·사격(끄면 자동 조준)', get: () => !!(pilot && pilot.mouse), set: (e, v) => { pilot.setMouse(v); } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'bust', label: '숨은 상대 건물째 부수기(놓친 자리를 가린 엄폐물을 포·미사일로)', ready: e => !!C(e).bust, get: e => !!C(e).bust.on, set: (e, v) => { C(e).bust.on = v ? 1 : 0; } });
 addToggle({ id: 'tactic', label: '상식적인 움직임(행동마다 얻는 것과 위험을 재서 고름, 앵커 록은 뚜렷한 까닭이 있을 때만 풂)', ready: e => !!(C(e).tactic && e.SIM.tactics()), get: e => !!C(e).tactic.on, set: (e, v) => { C(e).tactic.on = v ? 1 : 0; } });
@@ -173,8 +176,8 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.
 #labRing i{position:absolute;inset:-2px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
 #labAnchor{position:absolute;left:18px;top:80px;color:#f2b134;font-weight:600;text-shadow:0 1px 3px #000}
 body.land #lab.open #labAnchor{top:112px}
-#labWhy{position:absolute;left:18px;top:102px;max-width:min(430px,44%);color:#cfe0ee;font-size:13px;text-shadow:0 1px 3px #000,0 0 6px #000}#labWhy div{margin:2px 0}#labWhy b{color:#5fe0d0;font-weight:600}#labWhy .foe b{color:#ff8a7a}#labWhy small{color:#9db4c2}
-body.land #lab.open #labWhy{top:134px}
+#labWhy{position:absolute;left:178px;top:110px;max-width:min(430px,44%);color:#cfe0ee;font-size:13px;text-shadow:0 1px 3px #000,0 0 6px #000}#labWhy div{margin:2px 0}#labWhy b{color:#5fe0d0;font-weight:600}#labWhy .foe b{color:#ff8a7a}#labWhy small{color:#9db4c2}
+body.land #labWhy{top:94px;font-size:12px}body.land #lab.open #labWhy{top:134px}
 body.land #labTag{top:66px}body.land #labBar button{height:50px;margin:0}body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:min(340px,46vw)}body.land #lab.open #labBar{left:calc((100% - min(340px,46vw))/2)}body.land #lab.open #labLoad{left:calc((100% - min(340px,46vw))/2)}body.land #labPan .phead{padding:4px 6px}body.land #labPan .pfoot{padding:4px 6px}body.land #lab.open #labBar button{min-height:44px}body.land #labPan input[type=range]{height:44px}
 `;
 
@@ -250,7 +253,7 @@ export async function startLab(X) {
 
   // 사람이 누른 조작(탄 쏘기·지원·자폭·명령)을 적어 두어야 '다시 보기'가 같은 장면이 됨
   const SIM0 = {}; let replayCall = false;
-  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult']) {
+  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult', 'drive']) {
     SIM0[fn] = SIM[fn];
     SIM[fn] = (S, ...args) => { const live = RA.B3 && S === RA.B3.S; if (live && replay && !replayCall && args[0] !== 'B') return false; if (live && !replay && !replayCall && args[0] !== 'B') log.push({ n: stepN, fn, args }); return SIM0[fn](S, ...args); };
   }
@@ -429,7 +432,7 @@ export async function startLab(X) {
     const sneak = (bot, name) => { const k = bot && SIM.C.stealth && bot.b.bodyType === 'core' && SIM.C.bodyType.core.stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속임!' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
     const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대'), live.place === 'random' && sneak(S.A, '내 스텔스'), live.place === 'random' && sneak(S.B, '상대 스텔스')].filter(Boolean).join(' · ') : '';
     if (note.textContent !== t) note.textContent = t;
-    { const th = on('why') && S && !S.over && SIM.C.tactic && SIM.C.tactic.on, one = (bot, name, c) => { const w = bot && !bot.dead && bot.tac && bot.tac.why; return w ? `<div class="${c}">${name}: <b>${w.act}</b> ${w.why || ''}${w.gain != null ? ` <small>얻는 것 ${w.gain} · 위험 ${w.risk}</small>` : ''}</div>` : ''; }, h = th ? one(S.A, '내 기체', 'me') + one(S.B, '상대', 'foe') : ''; if (h !== whyNow) whyBox.innerHTML = whyNow = h; }   // 왜 그렇게 움직였는지(tactics.js bot.tac.why)
+    { const th = on('why') && S && !S.over && SIM.C.tactic && SIM.C.tactic.on, one = (bot, name, c) => { const w = bot && !bot.dead && !(S.drive && S.drive[bot === S.A ? 'A' : 'B']) && bot.tac && bot.tac.why; return w ? `<div class="${c}">${name}: <b>${w.act}</b> ${w.why || ''}${w.gain != null ? ` <small>얻는 것 ${w.gain} · 위험 ${w.risk}</small>` : ''}</div>` : ''; }, h = th ? one(S.A, '내 기체', 'me') + one(S.B, '상대', 'foe') : ''; if (h !== whyNow) whyBox.innerHTML = whyNow = h; }   // 왜 그렇게 움직였는지(tactics.js bot.tac.why)
     requestAnimationFrame(watch);
   };
   // 3D가 안 그려질 때 검은 화면 대신 안내. 2초마다 그림을 아주 작게 줄여 비었는지 봄(윤호 2026-12-24 엣지 검은 화면)
@@ -458,6 +461,9 @@ export async function startLab(X) {
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
   window.LAB = { look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
+  pilot = startPilot({ RA, root: ui, busy: () => !!replay || paused || busy || !!window.LAB.touring, say: msg });
+  if (/[?&]drive=1/.test(location.search)) pilot.set(true);
+  window.LAB.pilot = pilot;
   SIM.C.maxT = 900;   // 시험장은 90초 시간 끝이 없음
   skip(); watch(); if (Q.get('look') === '1') LOOK.set(true);
   await restart();
