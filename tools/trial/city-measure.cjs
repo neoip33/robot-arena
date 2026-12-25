@@ -16,6 +16,7 @@ srv.listen(0, async () => {
       await p.evaluate(k => { __blueprint.set(__blueprint.get()); const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K) || 'null'); if (!S) throw new Error('저장이 없음'); S.enemy = k; S.freed = ['seoul']; localStorage.setItem(K, JSON.stringify(S)); }, key); await p.reload();
       await p.waitForFunction(() => window.__garageReady && window.__partsAll, null, { timeout: 90000 }); await p.evaluate(() => document.getElementById('gGo').click());
       await p.waitForFunction(() => window.RA && RA.B3 && RA.B3.M && RA.B3.S, null, { timeout: 90000 });
+      if (await p.evaluate(k => k === '부산10' && !RA.B3.M.en[0].build.boss, key)) throw new Error('보스 숫자를 못 읽음(models/boss/full/full.json 확인). 이대로 재면 보통 기체로 잼');
       const r = await p.evaluate(async ({ n, mode, sup, tune }) => {
         const b = RA.B3, SIM = RA.SIM, C = SIM.C, key = b.mapKey, M0 = b.M, rad = { A: [b.S.A.rad, b.S.A.wr], B: [b.S.B.rad, b.S.B.wr] }; b.hold = true; cancelAnimationFrame(0); window.requestAnimationFrame = () => 0;
         const T = tune || {}; for (const k in T.C || {}) { const q = k.split('.'), l = q.pop(); q.reduce((o, x) => o[x], C)[l] = T.C[k]; } const en = M0.en.map(e => { const d = { ...e.build }; if (T.grade) d.headGrade = T.grade; if (T.hp) { d.bodyStat = { ...d.bodyStat, hp: d.bodyStat.hp * T.hp }; d.legStat = { ...d.legStat, hp: d.legStat.hp * T.hp }; } const w = T.worn != null ? T.worn : null; return { name: e.name, build: d, boss: e.boss, hp0: w != null && !e.boss ? { body: d.bodyStat.hp * w } : e.hp }; });

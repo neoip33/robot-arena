@@ -9,7 +9,7 @@
   const CFG = {
     react: { 1: .95, 3: .55, 5: .3 }, ok: { 1: .5, 3: .78, 5: .93 }, snap: .35, look: 13,   // 상대 기체가 예고를 알아채는 시간·확률(관제 모듈 등급, boss-ai.js와 같은 값)
     breakAt: 45, breakStag: 1.8,
-    imugi: { name: '이무기', tall: 13.9, hp: { body: 980, legs: 640, weapon: 430, head: 365 }, phase: [.5], first: 4, gap: [2.6, 2], near: 30, speed: [6, 7],
+    imugi: { name: '이무기', tall: 13.9, hp: { body: 1050, legs: 680, weapon: 430, head: 365 }, phase: [.5], first: 4, gap: [2.6, 2], near: 30, speed: [6, 7],
       plant: { set: 1.6, off: 1.8, close: 17, stay: 3, cd: 5, front: .5, side: 1.15, rear: 1.5, front2: .35, blind: 4 },   // 박은 동안: 앞은 단단, 옆·뒤는 약함. 가까이 close 안에 stay초 있거나 상대를 blind초 동안 못 보면 지지대를 풀고 움직인다
       shell: { tell: 1.8, lock: .5, len: 150, w: 3.2, dmg: 145, wall: .7, rest: .7 }, wave: { tell: 2, v: 34, len: 110, w: 8, dmg: 75, push: 12, cd: 9 }, tail: { tell: 1.2, r: 13, dmg: 55, push: 9, at: 12, cd: 7 }, fog: { dur: 5, cd: 22 } },
     zmey: { name: '즈메이', tall: 14.5, hp: { body: 620, legs: 380 }, phase: [.5], first: 4.5, gap: [4, 3.2], near: 26, speed: [3.2, 3.8],
