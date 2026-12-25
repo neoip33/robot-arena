@@ -13,7 +13,6 @@ import './body-arm.js';
 import './lab-in-trial.js';
 
 const HEAD_WT = 5, SHIELD_WT = 10;   // garage.js headStat.wt, battle-sim.js C.shield.wt
-const CARRY = { humanoid: 130, turret: 180, core: 50 };   // 바디가 버티는 무장 무게(battle-sim.js C.bodyType의 carry)
 const ownArm = p => p.family === '근접';   // 자기 관절 팔이 달린 무기는 어깨에 바로(assembly-3d.html ownArm3)
 const KEY = TEAM_KEY, DEF = defTeam();   // 저장 열쇠와 추천 팀은 team-default.js
 export const CAP = 45, CLEAR = 3;   // 팀 별 상한(garage.js CAP), 서울 판 수
@@ -33,7 +32,7 @@ export async function loadParts() {
   function info(r) {
     const all = [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].map(n => BY[n]), cap = BY[r.legs].stats.적재;
     const arms = r.weps.reduce((s, w) => s + (BY[w.name].family === '방패' ? SHIELD_WT * BY[w.name].stats.sim_shields : BY[w.name].stats.무게), 0), load = BY[r.body].stats.무게 + HEAD_WT + arms + NEW3.extraWt(r, BY[r.body].stats);
-    return { load: Math.round(load * 10) / 10, cap, over: load > cap || arms > (CARRY[BY[r.body].bodyType] || Infinity), stars: all.reduce((s, p) => s + p.star, 0), avg: all.reduce((s, p) => s + p.star, 0) / all.length, legs: BY[r.legs], body: BY[r.body], weps: r.weps.map(w => BY[w.name]) };
+    return { load: Math.round(load * 10) / 10, cap, over: load > cap, stars: all.reduce((s, p) => s + p.star, 0), avg: all.reduce((s, p) => s + p.star, 0) / all.length, legs: BY[r.legs], body: BY[r.body], weps: r.weps.map(w => BY[w.name]) };
   }
   /** 지난 전투에서 깎인 정도(garage.js scarsOf). 그 뒤 조립을 바꿔 다른 부품이 된 자리는 새것으로 봄. 멀쩡하면 null */
   function scar(i) {
