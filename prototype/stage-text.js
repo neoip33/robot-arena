@@ -2,6 +2,7 @@
    "판2 판3 은 없애고 이번판에 대한 정찰보고", "그냥 스테이지 이름 지어서 스테이지 이름으로 바꿔")
    - 이름을 바꾸려면 STAGE만 고치면 조립 화면·정찰·보급·결과·로비·작전 지도가 모두 따라 바뀜. 코드 안의 열쇠 이름(판1~판3)은 저장 파일에 들어가므로 그대로 둠
    - 글은 처음 하는 사람이 바로 알아듣는 완전한 문장으로. 가운뎃점으로 낱말만 잇지 않음 */
+import { cell } from './busan-trial.js';   // 부산 스테이지의 이름과 글은 그 파일에 따로
 export const STAGE = { 판1: '잿빛 골목', 판2: '끊어진 다리', 판3: '어둑시니의 밤' };
 export const eul = s => s + ((s.charCodeAt(s.length - 1) - 44032) % 28 ? '을' : '를');
 
@@ -19,9 +20,9 @@ export const BRIEF = window.S2 ? {
 const KEY = { 판1: () => window.NEW3 && NEW3.on('stealth') ? "'순찰 포수'는 숨어서 다가옵니다. 포를 쏜 직후를 노리세요." : "'순찰 포수'의 포가 아픕니다. 재장전할 때를 노리세요.", 판2: () => '정면 장갑이 두껍습니다. 화학 분사기로 녹이거나 옆을 노리세요.', 판3: () => '화학 분사기로 장갑을 녹이고, 녹은 곳을 쏘세요.' };
 /** 조립 화면 맨 아래 정찰 보고(2026-12-25 윤호 "여기도 보기 편하게 개선해줘": 네 줄이 띠를 넘쳐 잘렸음).
     띠에는 상대 이름과 핵심 한 줄만, 긴 글과 받은 보급은 '자세히'를 누르면 위로 펼침. foes = [{ n 이름, l 하체, w 무기, hp 남은 내구도% }] */
-export const reportHTML = (k, i, n, bonus, foes) => `<div class="hd"><small>정찰 보고</small><strong>${STAGE[k]}</strong><span class="dots" role="img" aria-label="${n}개 스테이지 가운데 ${i + 1}번째">${Array.from({ length: n }, (_, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</span></div>
-<div class="sm"><div class="fs">${foes.map(f => `<span><b>${f.n}</b>${f.l}</span>`).join('')}</div><p>${window.S2 ? KEY[k]() : BRIEF[k][BRIEF[k].length - 1]}</p></div><button type="button" class="more" aria-expanded="false" aria-controls="gScoutTx">자세히</button>
-<div class="tx" id="gScoutTx"><div class="cs">${foes.map(f => `<div><b>${f.n}</b><span>${f.l}</span><span>${f.w}</span>${f.hp < 100 ? `<span>몸통 내구도 ${f.hp}%</span>` : ''}</div>`).join('')}</div>${BRIEF[k].map(t => `<p>${t}</p>`).join('')}${bonus ? `<p class="bn">받은 보급: ${bonus}</p>` : ''}</div>`;
+export const reportHTML = (k, i, n, bonus, foes) => { const c = cell(k), name = c ? c.name : STAGE[k], brief = c ? c.brief : BRIEF[k]; return `<div class="hd"><small>정찰 보고</small><strong>${name}</strong><span class="dots" role="img" aria-label="${n}개 스테이지 가운데 ${i + 1}번째">${Array.from({ length: n }, (_, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</span></div>
+<div class="sm"><div class="fs">${foes.map(f => `<span><b>${f.n}</b>${f.l}</span>`).join('')}</div><p>${c ? c.key : window.S2 ? KEY[k]() : brief[brief.length - 1]}</p></div><button type="button" class="more" aria-expanded="false" aria-controls="gScoutTx">자세히</button>
+<div class="tx" id="gScoutTx"><div class="cs">${foes.map(f => `<div><b>${f.n}</b><span>${f.l}</span><span>${f.w}</span>${f.hp < 100 ? `<span>몸통 내구도 ${f.hp}%</span>` : ''}</div>`).join('')}</div>${brief.map(t => `<p>${t}</p>`).join('')}${bonus ? `<p class="bn">받은 보급: ${bonus}</p>` : ''}</div>`; };
 
 /* PC와 폰 가로는 한 띠(폰은 상대 이름 줄을 뺌), 세로로 좁은 화면은 모두 펼친 채로 */
 export const REPORT_CSS = `

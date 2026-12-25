@@ -51,6 +51,7 @@ html.s3 body.land #b3d:has(#aim3.slow) .bot{opacity:.2}
   /* 그림이 글 칸에 다 가려지던 것 → 글 칸은 아래에 붙이고 그 위로 전장과 상대가 보이게(2026-12-25) */
   html.s3 body.land #b3end .sc.scout .hd{padding-bottom:8px}html.s3 body.land #b3end .sc.scout .hd p{display:block;margin:2px 0 0;font-size:13px}
   html.s3 body.land #b3end .sc.scout .ft{top:auto;max-height:calc(100% - 66px)}html.s3 body.land #b3end .sc.scout .bg{top:40px;bottom:auto;height:230px}html.s3 body.land #b3end .sc.scout .bg canvas{object-position:50% 26%}html.s3 body.land #b3end .sc.scout:has(.ft.one) .bg canvas{object-position:50% 6%}
+  html.s3 body.land #b3end .sc.scout .ft.two:not(.one){grid-template-columns:repeat(2,1fr) 356px}
   html.s3 body.land #b3end .sc.scout .ft td,html.s3 body.land #b3end .sc.scout .ft th{white-space:nowrap}
 }
 /* 폰 가로 예비 칸: 무기 줄의 "떼기"가 다음 줄로 떨어지던 것 */
@@ -73,7 +74,7 @@ html.s3 #b3d.slice .sb em{font-style:normal}html.s3 #b3d.slice .sb em.x{color:#f
 /* 정찰 화면 아래 띠를 낮게(2026-12-25 윤호 "이것도 크기 줄이고"): 전장과 상대가 더 보이게 */
 @media (min-width:901px) and (min-height:521px){
   html.s3 #b3end .sc.scout .ft{min-height:0;grid-template-columns:repeat(3,1fr) minmax(400px,auto);padding:10px 32px 20px}
-  html.s3 #b3end .sc.scout .ft.one{grid-template-columns:1fr minmax(400px,auto)}
+  html.s3 #b3end .sc.scout .ft.one{grid-template-columns:1fr minmax(400px,auto)}html.s3 #b3end .sc.scout .ft.two{grid-template-columns:repeat(2,1fr) minmax(400px,auto)}
   html.s3 #b3end .sc.scout .e{padding:0 16px}html.s3 #b3end .sc.scout .e:first-child{padding-left:0}
   html.s3 #b3end .sc.scout .e h3{font-size:16px;line-height:1.3}
   html.s3 #b3end .sc.scout .e p{margin-top:2px;font-size:13px;line-height:1.4}html.s3 #b3end .sc.scout .e p br{display:none}html.s3 #b3end .sc.scout .e p b{margin:0 2px 0 0}html.s3 #b3end .sc.scout .e p b:not(:first-child){margin-left:8px}
