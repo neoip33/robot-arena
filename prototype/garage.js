@@ -206,10 +206,10 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const FLOW = SLICE && FLOW_ON ? makeFlow({ on: {
     lobby() { save(); FLOW.open('lobby', lobbyOpt()); bgm('slice_hangar'); },
     map(fresh) { save(); FLOW.open('map', { done: S.freed || [], fresh: !!fresh, next: nextOp() }); bgm('slice_map'); },
-    async hangar() { if (!booted) await boot(true); try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} FLOW.close(); renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
+    async hangar() { if (!booted) await boot(true); else if (!picsOk) { await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); FLOW.hush(); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} FLOW.close(); renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
     async sortie() {
-      if (!booted) { await boot(true); LS.hide(); }
+      if (!booted) { await boot('sortie'); LS.hide(); }
       const ks = Object.keys(ENEMIES); if ((S.cleared || 0) >= ks.length) S.cleared = 0; S.enemy = ks[S.cleared || 0]; save(); renderAll();
       if ($('gGo').disabled) return FLOW.go('hangar');
       FLOW.curtain(''); $('gGo').click(); const t0 = performance.now();
@@ -235,15 +235,17 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   /* 3탄 불러오기(2026-12-25 윤호 "로딩이 너무 길어"): 시작을 누르면 로비만 열고, 조립 화면과 전투 준비는 로비·작전 지도를 보는 동안 뒤에서 조금씩 함.
      전에는 셋을 모두 끝낸 뒤에야 로비가 나왔음. 준비가 덜 됐을 때 조립·출격을 누르면 남은 만큼만 불러오기 화면이나 출격 막대로 기다림.
      뒤에서 재질을 못 만드는 컴퓨터(RA.slowGL3)와 폰은 화면이 굳거나 기억 공간이 모자라므로 미리 하지 않고 필요할 때 함 */
-  const LS = PREP3 ? loadScreen() : null, PHONE = matchMedia('(pointer:coarse)').matches; let booted = !PREP3, bootRun = null, bootFast = false, bootGo = null; const bootWait = new Promise(r => { bootGo = r; }); let bootDone = null; const bootEnd = new Promise(r => { bootDone = r; });
+  const LS = PREP3 ? loadScreen() : null, PHONE = matchMedia('(pointer:coarse)').matches; let booted = !PREP3, bootRun = null, bootFast = false, bootSkip = false, picsOk = !PREP3 || QS.has('notitle'), bootGo = null;   // bootSkip = 바로 출격: 조립 화면에만 쓰는 부품 그림은 나중에
+  const bootWait = new Promise(r => { bootGo = r; }); let bootDone = null; const bootEnd = new Promise(r => { bootDone = r; });
   const calmBg = () => !PHONE && !RA.slowGL3(), nextFrame = () => new Promise(r => { const t = setTimeout(r, 100); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
-  // 조립 화면 열기. fast = 사람이 기다리는 중: 불러오기 화면을 덮고 쉬지 않고 끝냄
-  async function boot(fast) { if (fast) { bootFast = true; if (!booted) { await LS.show(); if (FLOW) FLOW.hush(); await LS.to(.05, '조립 화면을 여는 중'); } } if (!bootRun) { bootRun = bootEnd.then(() => { booted = true; }); bootGo(); } await bootRun; if (fast) await LS.to(1, '준비 끝'); }
+  // 조립 화면 열기. fast = 사람이 기다리는 중: 불러오기 화면을 덮고 쉬지 않고 끝냄('sortie'면 출격에 필요한 것만)
+  async function boot(fast) { if (fast) { bootFast = true; bootSkip = fast === 'sortie'; if (!booted) { await LS.show(); if (FLOW) FLOW.hush(); await LS.to(.05, bootSkip ? '출격 준비 중' : '조립 화면을 여는 중'); } } if (!bootRun) { bootRun = bootEnd.then(() => { booted = true; }); bootGo(); } await bootRun; if (fast) await LS.to(1, '준비 끝'); }
   let bgOn = false;
   async function background() {
     if (bgOn || !calmBg()) return; bgOn = true;
     for (let i = 0; !FLOW.lobbyUp; i++) { if (i > 600 || FLOW.at !== 'lobby') return; await new Promise(r => setTimeout(r, 100)); }   // 로비가 나머지 그림까지 다 채운 뒤에 시작
-    await new Promise(r => setTimeout(r, 500)); await boot(false); if (FLOW.at !== 'curtain' && !/[?&]heat=0/.test(location.search)) heat();
+    await new Promise(r => setTimeout(r, 200)); bootSkip = true; await boot(false); if (FLOW.at !== 'curtain' && !/[?&]heat=0/.test(location.search)) await heat(0);   // 오래 걸리는 전투부터, 조립 화면의 부품 그림은 그다음
+    if (!picsOk && FLOW.at && FLOW.at !== 'curtain') { bootSkip = false; await pics(); }
   }
   async function openGarage() { await boot(true); LS.hide(); }
   function title() {
@@ -425,7 +427,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   ren.debug.checkShaderErrors = r2.debug.checkShaderErrors = !!navigator.webdriver;   // 재질 오류를 하나씩 되묻는 일은 자동 검사에서만(물을 때마다 화면이 기다림)
   const c2 = new T.PerspectiveCamera(28, 1, .01, 100);
   function thumbOf(name) {
-    if (THUMB[name]) return THUMB[name];
+    if (THUMB[name]) return THUMB[name]; if (!picsOk && !thumbOf.go) return BLANK;   // 아직 안 찍은 그림은 pics()가 채움
     {
       const p = BY[name], src = P3.src[p.name]; if (!src) return BLANK; const g = src.g.clone(true); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2 || (e2 = RA.envFor3(r2)); o.material.envMapIntensity = .8; } });
       const b = src.box, c = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3()), R = Math.max(sz.x, sz.y, sz.z);
@@ -438,8 +440,11 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   async function thumbSoft(name) {
     const src = P3.src[name]; if (THUMB[name] || !src) return; const g = src.g.clone(true); if (!e2) { e2 = RA.envFor3(r2); await rest(); }
     g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; o.material.envMapIntensity = .8; } });
-    try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); await rest(); thumbOf(name); await rest();
+    try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); await rest(); thumbOf.go = true; try { const u = thumbOf(name); for (const im of document.querySelectorAll('#gList img[data-n]')) if (im.dataset.n === name) { im.src = u; im.classList.remove('wait'); } } finally { thumbOf.go = false; } await rest();
   }
+  let picsRun = null; const pics = () => picsRun || (picsRun = (async () => { if (bootSkip) return; if (bootFast) await softAll(); for (const p of P3.list) { if (bootSkip) return; await thumbSoft(p.name); } picsOk = true; })().finally(() => { picsRun = null; }));
+  // 기다리는 사람이 있으면 부품 그림의 재질을 한꺼번에 맡김
+  async function softAll() { if (!e2) e2 = RA.envFor3(r2); const g = new T.Group(); for (const p of P3.list) if (P3.src[p.name] && !THUMB[p.name]) g.add(P3.src[p.name].g.clone(true)); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; } }); try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
   // 조립 화면의 첫 기체도 재질부터 뒤에서 만들고 그림을 한 장씩 올림
   async function softRobot() { shown = JSON.stringify(S.team[S.cur]); showRobot(); await rest(); try { await ren.compileAsync(sc, cam); await RA.gentle3(ren, sc, cam, bootFast ? { show: async () => {} } : {}); } catch (e) { console.warn('조립 화면 미리 맡기기 실패', e); } }
   P3.onLoad = name => { for (const im of document.querySelectorAll('#gList img[data-n]')) if (im.dataset.n === name) { im.src = thumbOf(name); im.classList.remove('wait'); } };
@@ -550,7 +555,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom();
     const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && BY[n] && BY[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
     const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } else if (BOUNCE) { if (robot) startBounce(BOUNCE); BOUNCE = null; }   // 같은 부품으로 바꿔도 꽂히는 느낌은 나게
-    if (ARM) renderArmor(); }
+    if (ARM) renderArmor();
+    if (!picsOk && booted && !(FLOW && FLOW.at) && !$('b3d').classList.contains('open') && !document.body.classList.contains('titleOn')) { bootSkip = false; bootFast = false; pics().catch(() => {}); } }   // 결과 화면에서 바로 조립으로 온 때: 카드를 보이는 동안 채움
   // 체험판 판 결과: 이기면 다음 판으로 바로, 지면 진 이유 카드 → 누르면 그 부품 칸이 깜빡이는 격납고
   const SLOT_OF = { legs: 'legs', body: 'body', head: 'head', weapon: 'weapon', ammo: 'weapon', shield: 'weapon', order: 'head' };
   function flashSlot(k) { ptab = SLOT_OF[k] || 'weapon'; renderAll(); const i = PART_T.findIndex(([q]) => q === ptab), btn = $('gPT').children[i]; if (btn) { btn.classList.remove('g-flash'); void btn.offsetWidth; btn.classList.add('g-flash'); } }
@@ -743,7 +749,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   if (!env) env = RA.envFor3(ren);
   else if (PREP3) booted = true;
   // 부품 카드 그림은 한 장씩: 재질을 뒤에서 만들어 두고 찍어 로비가 굳지 않게
-  if (PREP3 && !booted) { if (!bootFast) await P3.need(P3.list.map(p => p.name)).catch(() => {}); for (const p of P3.list) await thumbSoft(p.name); await softRobot(); }
+  if (PREP3 && !booted) { if (!bootFast) await P3.need(P3.list.map(p => p.name)).catch(() => {}); await pics(); if (!bootSkip) await softRobot(); }
   renderAll(); ld.remove(); window.__firstParts = Object.keys(P3.src).length;   // 검사용: 첫 화면에 받은 부품 수
   // 화면이 뜬 뒤 뒤에서: 우리 팀 나머지 → 고른 상대 팀 → 남은 부품 전부
   P3.loadAll([...S.team.flatMap(partsOf), ...ENEMIES[S.enemy].team.flatMap(partsOf)]).then(() => { window.__partsAll = true; return P3.needToon([...S.team, ...ENEMIES[S.enemy].team].flatMap(partsOf)); }).catch(() => {});
@@ -751,7 +757,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   reel = () => { if (!window.REEL3 || !BOSS) return; const N = ENEMIES.판1.team[0], Z = ENEMIES.판3.team[0], bot = (r, k) => ({ name: '', spec: { ...specOf(r), livery: LIVERY[k] }, build: buildOf(r), hp: null, dead: false });   // 제목 화면 예고편(title-reel.js): 내 1호, 순찰 이족, 어둑시니
     P3.needToon([S.team[0], N, Z].flatMap(partsOf)).then(() => REEL3.ready({ map: SLICE_MAP, variant: '판3', make: () => ({ my: [bot(S.team[0])], en: [bot(N, '판1'), bot(Z, '판3')] }) })).then(() => { if (!REEL3.on) heat(); }).catch(e => console.warn('예고편 준비 실패', e)); };
   // 조립하는 동안 전투용 셰이더를 뒤에서 미리 만들어 첫 출격이 멈추지 않게(1초 뒤, 출격을 누르면 바로 그만둠)
-  heat = () => { if (RA.heat3) setTimeout(() => P3.needToon([...S.team, ...ENEMIES[S.enemy].team].flatMap(partsOf)).then(() => { if (!$('gGo').disabled) RA.heat3({ map: SLICE_MAP, variant: S.enemy, make: () => matchOf(null), slice: true, keep: PREP3 }); }).catch(() => {}), 1000); };
+  heat = (ms = 1000) => { if (RA.heat3) return new Promise(r => setTimeout(r, ms)).then(() => P3.needToon([...S.team, ...ENEMIES[S.enemy].team].flatMap(partsOf)).then(() => { if (!$('gGo').disabled) return RA.heat3({ map: SLICE_MAP, variant: S.enemy, make: () => matchOf(null), slice: true, keep: PREP3 }); })).catch(() => {}); };
   // 2탄: 제목 뒤에서 조립 화면의 그림과 재질을 조금씩 그래픽카드에 맡겨 둔 다음 예고편을 준비(한꺼번에 몰리면 제목이 굳음)
   const onTitle = () => document.body.classList.contains('titleOn'), calm = async () => { if (window.S2 && RA.gentle3 && robot) { try { await ren.compileAsync(sc, cam); await RA.gentle3(ren, sc, cam, { dead: () => !onTitle() }); } catch (e) { console.warn('조립 화면 미리 맡기기 실패', e); } } if (onTitle()) reel(); };
   if (PREP3) bootDone(); else if (onTitle()) setTimeout(calm, 400); else if (SLICE) heat();
