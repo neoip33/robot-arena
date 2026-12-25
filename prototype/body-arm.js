@@ -25,7 +25,8 @@
       const A = arms[k]; if (!A || !A.g.parent) continue; if (A.live2) { A.live2 = false; continue; }   // 이번 화면에 양손 무기가 이미 움직임
       const w = st.gun(k), walk = st.mv ? Math.sin(st.t * 7 + (k ? 0 : Math.PI)) : 0;
       A.blockT = Math.max(0, A.blockT - st.dt); A.jolt = Math.max(0, A.jolt - st.dt * 9);
-      const on = w && w.live && !st.dead, q = st.dead ? LIMP : !on ? st.near ? FIST : REST : w.jam ? LIMP : w.shield ? A.blockT > 0 ? BLOCK : st.calm ? REST : GUARD : st.calm ? REST : w.reload ? RELOAD : AIM;
+      const on = w && w.live && !st.dead; let q = st.dead ? LIMP : !on ? st.near ? FIST : REST : w.jam ? LIMP : w.shield ? A.blockT > 0 ? BLOCK : st.calm ? REST : GUARD : st.calm ? REST : w.reload ? RELOAD : AIM;
+      const N = G.STANCE3 && G.STANCE3.gait; if (N) { if (q === AIM) q = N.arm; else if (q === REST && on && !w.shield) q = N.low; }   // 전투 자세(stance.js)
       const free = q === REST || q === LIMP, sw = walk * (q === REST ? .16 : .03), rate = 1 - Math.exp(-st.dt * (q === BLOCK ? 22 : 7));
       let y = q === REST ? A.sd * HANG.y : q === LIMP ? 0 : cl(wrap(st.foeYaw) + (q === GUARD || q === BLOCK ? -A.sd * .22 : 0), A.sd > 0 ? -.35 : -.95, A.sd > 0 ? .95 : .35);
       A.a += (q.a + sw - A.a) * rate; A.p += (q.p + sw * .6 - A.p) * rate; A.y += (y - A.y) * rate;
