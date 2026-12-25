@@ -108,8 +108,8 @@ html.s3 #loot .un{min-height:42px;border-color:#2c4a63;background:none;color:#c5
 html.s3 body.land #loot .ft{gap:10px;padding:5px 12px 9px}html.s3 body.land #loot .tabs button{width:172px;grid-template-columns:36px auto}html.s3 body.land #loot .tabs img{width:36px;height:46px}html.s3 body.land #loot .tabs .ps{gap:0 7px}
 @media (max-width:760px){html.s3 body:not(.land) #loot .tabs button{display:block;width:auto;padding:5px 8px}html.s3 body:not(.land) #loot .tabs img,html.s3 body:not(.land) #loot .tabs .ps>span{display:none}html.s3 body:not(.land) #loot .tabs .nm{display:block}html.s3 body:not(.land) #loot .tabs small{display:block}}
 /* 폰 가로 전투 배치(2026-12-25 윤호 "사격통제위치 바꿔야할듯", "체력바를 위쪽으로"): 내구도는 위 가운데 라운드 표시 양옆에 좁게, 비워진 아래 구석에 이동 패드(왼손)와 대시·하체 특기(오른손). 사격 통제 원 자리는 anchor-fx.js PAD, 약점 원이 단추를 비키는 것은 aim-shot.js pads */
-html.s3 body.land #b3d.slice .bot{top:10px;bottom:auto;left:50%;right:auto;width:528px;margin-left:-264px}
-html.s3 body.land #b3d.slice .bot .side{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;align-content:start;width:148px;padding:3px 8px 6px}
+html.s3 body.land #b3d.slice .bot{top:10px;bottom:auto;left:50%;right:auto;width:472px;margin-left:-236px}
+html.s3 body.land #b3d.slice .bot .side{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6px;align-content:start;width:120px;padding:3px 8px 6px}
 html.s3 body.land #b3d.slice .bot .side.en{border-width:0 2px 0 0}
 html.s3 body.land #b3d.slice .bot h3{grid-column:1/-1;margin:0}
 html.s3 body.land #b3d.slice .bot .sb{display:block;line-height:15px}html.s3 body.land #b3d.slice .bot .sb i{display:block}
