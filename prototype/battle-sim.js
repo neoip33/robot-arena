@@ -151,7 +151,8 @@ const C = {
   //   see 탐지 거리와 먼 거리 명중에 곱함. 1보다 작으면 모듈의 가림뚫기만큼 덜 깎임(센서가 좋은 모듈은 어둠을 덜 탐)
   //   hide 스텔스 몸이 숨었을 때 보이는 거리에 더 곱함, lit 방금 쏘았거나(dur초) 불붙은 상대는 어둠 대신 이 배율로 보임, glare 해 쪽 cone도 안의 상대를 볼 때 곱함(역광), back 자동 조종이 해를 등진 자리를 좋아하는 정도(tactics.js)
   //   reveal 스텔스가 쏜 뒤 드러나는 시간에 곱함, shade 스텔스가 멀리서 쏘면(내 탐지 거리 × 위장 × 이 값보다 멀면) 맞아도 쏜 자리만 알고 못 찾음
-  tod: { on: 0, day: { see: 1.35, hide: 1.5 }, dusk: { see: 1, hide: 1, glare: .4, cone: 50, back: 25 }, night: { see: .65, hide: .5, reveal: .35, shade: 2.1, lit: 1.2, dur: 3 } },
+  //   shadow 긴 그림자: 달리는 상대에게 쏜 탄의 명중에 곱함(상대 빠르기가 shadowV m/초면 다 걸리고 느리면 덜. 1 = 끔). 근접 공격과 옥상에서 쏜 탄은 안 걸림
+  tod: { on: 0, day: { see: 1.35, hide: 1.5 }, dusk: { see: 1, hide: 1, glare: .4, cone: 50, back: 25, shadow: .4, shadowV: 9 }, night: { see: .65, hide: .5, reveal: .35, shade: 2.1, lit: 1.2, dur: 3 } },
   stealth: { reveal: 3, decoy: { r: 35, n: 2, dur: 1.5, cd: 4 }, smoke: { on: 0, r: 10, dur: 6, cd: 15 } },
   // 바디 장갑 세 단계(윤호 12-24 "장갑 막대 전에 버튼식 세 단계로 임시"): 정면 mm = 지금 정면_유효 × mul, 무게 = 지금 무게 + k × 앞면적 × (mm − 지금 mm). 옆·뒤는 C.side 비율로 따라감
   armorStep: { k: .22, mm: { 92: [60, 160], 144: [100, 200], 29: [20, 60] }, mul: { thin: .4, base: 1, thick: 1.6 },   // 12-25 장갑 훑기(Sonnet 스레드) 제안 mm: 기본 정면 mm별 [얇게, 두껍게](로리카 92·모아이 144·알바트로스 29), 표에 없으면 mul. k(앞면적 1·1mm당 무게) .1195→.22: 두껍게가 실제 하중을 먹게(로리카 +20·모아이 +19·알바트로스 +8, 이족 포+기관포에 두껍게면 거의 꽉 참)
@@ -337,6 +338,9 @@ function todStep(S, a, b) {   // 시간대: a.todK = 내 눈·조준에 늘 걸�
   const TB = typeOf(b.b); if (K.lit && (S.time - (b.flashAt ?? -9) < (TB && TB.stealth ? Math.min(K.dur, C.stealth.reveal * (K.reveal || 1)) : K.dur) || b.t.burn > 0)) t = K.lit / dim(K.see);
   if (K.glare && S.tod.sun) { const d = dist(a, b) || 1; if (((b.x - a.x) * S.tod.sun[0] + (b.y - a.y) * S.tod.sun[1]) / d > Math.cos(K.cone * Math.PI / 180)) t *= dim(K.glare); }
   a.todK = dim(K.see); a.todT = t; }
+function todHit(S, a, b, w) {   // 노을의 긴 그림자(C.tod.dusk.shadow): 달리는 상대는 그림자와 섞여 맞히기 어려움. 옥상에서 내려다보면 몸과 그림자가 갈라져 보여 안 속음
+  const K = todOf(S); if (!K || !K.shadow || !(w.speed > 0) || onRoof(a)) return 1;
+  return 1 - (1 - K.shadow) * Math.min(1, Math.hypot(b.vx || 0, b.vy || 0) / K.shadowV); }
 function ghostOf(S, a, b) {   // 못 본 상대 대신 쫓을 자리. 계산 함수에 넘길 때 다른 값은 진짜 상대 것(읽기만), 자리만 바꿈
   let p = a.last; if (!p || Math.hypot(p.x - a.x, p.y - a.y) < 6) { if (a.last) a.last = null; if (!a.search || Math.hypot(a.search.x - a.x, a.search.y - a.y) < 8) { const K = C.sensor.search; a.search = { x: C.arena / 2 + (S.R() * 2 - 1) * K * 2, y: C.depth / 2 + (S.R() * 2 - 1) * K }; } p = a.search; }
   const g = Object.create(b); g.x = p.x; g.y = p.y; g.vx = 0; g.vy = 0; return g; }
@@ -711,7 +715,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
   const SM = opt && opt.storm; if (SM) { ev.storm = opt.n; a.st.stormShots = (a.st.stormShots || 0) + 1; }
   S.events.push(ev);
   const FO = a.fool; if (FO && FO.n > 0 && S.time < FO.until && !AM && !SM) { FO.n--; a.st.miss++; ev.res = 'decoy'; ev.to = FO.x; ev.toY = FO.y; return; }   // 잔상에 속음: 잔상 자리로 쏨
-  if (forceMiss || !sure && R() > (SM || accOf(a, w, d, fb) * bigOf(b, w))) { a.st.miss++; ev.res = 'miss'; if (ranged) { const o = SM ? (.3 + .7 * Math.sqrt(R())) * C.anchor.storm.spread : (.5 + R()) * C.blast.miss, t = R() * Math.PI * 2, x = b.x + Math.cos(t) * o, y = b.y + Math.sin(t) * o; if (SM) { ev.x = +x.toFixed(2); ev.y = +y.toFixed(2); } blast(S, a, b, aw, bw, w, ev, x, y); } return; }
+  if (forceMiss || !sure && R() > (SM || accOf(a, w, d, fb) * bigOf(b, w) * todHit(S, a, b, w))) { a.st.miss++; ev.res = 'miss'; if (ranged) { const o = SM ? (.3 + .7 * Math.sqrt(R())) * C.anchor.storm.spread : (.5 + R()) * C.blast.miss, t = R() * Math.PI * 2, x = b.x + Math.cos(t) * o, y = b.y + Math.sin(t) * o; if (SM) { ev.x = +x.toFixed(2); ev.y = +y.toFixed(2); } blast(S, a, b, aw, bw, w, ev, x, y); } return; }
   if (!ranged && offGround(b) && !reachUp(a, b)) { const c = b.roof.c, cd = w.dmg * C.roof.bash; ev.res = 'cover'; ev.cover = c.id; ev.dmg = ev.coverDmg = cd; ev.wall3 = 1; wallDamage(S, c, cd); return; }   // 옥상에 안 닿는 근접 무기는 건물 벽을 부숨
   if (ranged) {
     const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), p = dodgeOf(a, b, w, d, travel) * (SM ? C.anchor.storm.dodge : 1);
@@ -1425,7 +1429,7 @@ function aimPreview(S, who, part, k) {   // 화면 미리 보기(확률 없이 �
 }
 function aimHit(S, who, k) {   // 고리에 딱 맞추지 못했을 때 맞을 확률(딱 맞추면 늘 맞음). 난수를 쓰지 않음. 엄폐물은 넣지 않음
   const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me, k); if (!g) return null; if (!(g.w.speed > 0)) return 1;
-  const d = dist(me, op), fb = me.spotFirst && !me.firstShot ? C.spot.first : null; return +(Math.max(0, Math.min(1, accOf(me, g.w, d, fb) * bigOf(op, g.w))) * (1 - dodgeOf(me, op, g.w, d, d / g.w.speed))).toFixed(3);
+  const d = dist(me, op), fb = me.spotFirst && !me.firstShot ? C.spot.first : null; return +(Math.max(0, Math.min(1, accOf(me, g.w, d, fb) * bigOf(op, g.w) * todHit(S, me, op, g.w))) * (1 - dodgeOf(me, op, g.w, d, d / g.w.speed))).toFixed(3);
 }
 function aimBlock(S, who, k) {   // 지금 쏘면 엄폐물에 막혀 상대에게 닿지 않을 확률(뚫고 지나가는 포는 0). shoot과 같은 규칙
   const me = S[who], op = S[who === 'A' ? 'B' : 'A'], g = aimGun(me, k); if (!g || !(g.w.speed > 0)) return 0; const c = coverBetween(S, me, op); if (!c) return 0;
