@@ -401,7 +401,7 @@ async function labCheck(page, errs) {
   // 직접 조종(pilot.js): 수동이면 손을 떼고 서 있고, D를 누르면 화면 오른쪽(경기장 +x)으로 감. 다시 Tab이면 자동
   await page.evaluate(() => { document.querySelector('#labPan [data-close]').click(); document.activeElement.blur(); }); await page.keyboard.press('Tab');
   if (!await wait(() => RA.B3.S.drive && RA.B3.S.drive.A)) E('Tab을 눌러도 수동으로 안 바뀜');
-  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임');
+  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임: ' + await page.evaluate(x => { const S = RA.B3.S, A = S.A; return JSON.stringify({ t: S.time, dx: A.x - x, 지지대: A.anchor && A.anchor.ph, 하체: A.hp.legs, 입력: S.drive && S.drive.A, 걸음: LAB.stepN }); }, x0));
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
@@ -424,6 +424,10 @@ async function trial3(page, errs, tag) {
   // 시작을 누르면 전투 준비를 기다리지 않고 로비부터 열림(2026-12-25 윤호 "로딩이 너무 길어"). 전투 준비가 로비 앞에 다시 끼어들면 걸림
   await page.evaluate(() => document.getElementById('gStart').click());
   if (!await page.waitForFunction(() => { try { return __flow.at === 'lobby' && __flow.frame.contentWindow.__lobby.ready; } catch (e) { return false; } }, null, { timeout: 90000, polling: 50 }).then(() => true, () => false)) return E('시작을 눌러도 로비가 안 열림');
+  // 첫 시작이면 오프닝이 로비를 덮음: 글이 나오고, ESC로 건너뛰면 사라지고, 다시 누르면 안 나옴(저장)
+  if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 15000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
+  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 20000 /* 그래픽카드 없는 기계는 로비가 뜨는 동안 몇 초씩 굳음. 장면은 27초라 저절로 끝난 것과는 구별됨 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
+  if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음');
   if (await page.evaluate(() => !!(RA.B3 || document.querySelector('#s3load.on')))) E('로비가 열리기 전에 전투 준비를 하거나 불러오기 화면이 남음');
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
