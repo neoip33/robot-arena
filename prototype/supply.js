@@ -48,7 +48,7 @@ function pickStage() { const B = G.box(), n = k => B.stages.filter(x => x === k)
 function own() {
   pickStage(); const B = G.box(), have = V.parts.filter(p => B.items[p.name]).sort((a, b) => B.items[b.name].up - B.items[a.name].up), n = B.tickets, top = D.quality.at(-1).name;
   $('#go small').textContent = n ? `${PLACE[ST]} 상자` : '회수 상자가 없습니다'; $('#go').disabled = busy || !n; $('#all').hidden = busy || n < 2; $('#all').textContent = `모두 열기 (${Math.min(n, MANY)})`;
-  $('#own').innerHTML = `<h2>${D.chipName} <em>${B.chips}개</em></h2><p>${B.chips ? '아래에서 부품을 고르면 칩을 넣어 품질을 다시 정합니다.' : '부품의 능력치를 다시 뽑는 칩입니다. 상자에서 나옵니다.'}</p><h2>보유 부품 <em>${have.length}/${V.parts.length}</em></h2>${have.length ? `<ul>${have.map(p => { const i = B.items[p.name], can = B.chips && i.q !== top; return `<li class="q${qi(i.q)}"><button data-n="${p.name}"${can ? '' : ' disabled'}><b>${PARTN.full(p.name)}</b><span>${star(p.star)} ${i.q}</span><small>${upTxt({ part: p.part, up: i.up })}</small>${can ? '<u>품질 다시 정하기</u>' : ''}</button></li>`; }).join('')}</ul><p>같은 부품은 가장 좋은 품질이 내 기체에 저절로 적용됩니다.</p>` : '<p>아직 얻은 부품이 없습니다. 얻은 부품의 품질은 내 기체에 저절로 적용됩니다.</p>'}
+  $('#own').innerHTML = `<h2>${D.chipName} <em>${B.chips}개</em></h2><p>${B.chips ? '아래에서 부품을 고르면 칩을 넣어 품질을 다시 정합니다.' : '부품의 능력치를 다시 뽑는 칩입니다. 상자에서 나옵니다.'}</p><h2>보유 부품 <em>${V.parts.length}종 중 ${have.length}종</em></h2>${have.length ? `<ul>${have.map(p => { const i = B.items[p.name], can = B.chips && i.q !== top; return `<li class="q${qi(i.q)}"><button data-n="${p.name}"${can ? '' : ' disabled'}><b>${PARTN.full(p.name)}</b><span>${star(p.star)} ${i.q}</span><small>${upTxt({ part: p.part, up: i.up })}</small>${can ? '<u>품질 다시 정하기</u>' : ''}</button></li>`; }).join('')}</ul><p>같은 부품은 가장 좋은 품질이 내 기체에 저절로 적용됩니다.</p>` : '<p>아직 얻은 부품이 없습니다. 얻은 부품의 품질은 내 기체에 저절로 적용됩니다.</p>'}
 <h2>상자 얻는 곳</h2><dl>${Object.entries(D.boxes).map(([k, b]) => `<dt>${PLACE[k]}</dt><dd>${b.again ? `승리할 때마다 ${b.again}개` : B.first[k] ? '받았습니다' : `첫 승리에 ${b.first}개`}</dd>`).join('')}</dl><p>어려운 스테이지의 상자일수록 높은 등급이 잘 나옵니다. 결제와 광고는 없습니다.</p>`;
   for (const b of $('#own').querySelectorAll('li button')) b.onclick = () => chipPanel(b.dataset.n);
 }
@@ -105,7 +105,7 @@ async function run(f, many) { $('.cNote')?.remove(); busy = true; document.body.
 let onPop = null; async function show(o, play) { onPop = () => { pop(o); onPop = null; }; try { if (F) await play(hi(o)); } catch (e) { console.warn('공장 연출을 보여 주지 못함', e); } if (onPop) onPop(); sound('gacha_reveal', { vol: .5 }); }
 /** 저장까지 끝난 결과를 돌려줌: 연출 도중에 꺼도 잃지 않음 */
 const draw = () => { const o = G.open(D, G.rnd(), G.rnd()); if (!o) say('상자를 열지 못했습니다. 브라우저의 저장 공간을 확인해 주세요'); return o; };
-const factory = (o, fast) => i => F.make(o.kind === 'part' ? model(o.name) : o.kind === 'chip' ? F.chip() : null, i, QC[i], { fast, n: G.box().tickets });
+const factory = (o, fast) => i => F.make(o.kind === 'part' ? model(o.name) : o.kind === 'chip' ? F.chip() : null, i, QC[i], { fast, n: G.box().tickets, cut: o.kind !== 'chip' });
 async function openBox() { if (busy || !G.box().tickets) return; const o = draw(); if (!o) return; await run(() => show(o, factory(o, false))); result(o); }
 /** 쉬운 스테이지 상자부터 하나씩 이어 열기. 좋은 품질은 줄이지 않고 보여 주고, 끝나면 모아서 보여 줌 */
 let quit = false; async function openAll() {
