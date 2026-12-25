@@ -53,7 +53,7 @@ export default {
   weather: { env: { background: 0x92999b, fog: { color: 0x92999b, near: 70, far: 560, backdropFar: 560 }, lighting: { key: { c: 0xffffff, i: 1, dir: [-4, 12, 8] }, fill: { c: 0xffffff, i: 1, dir: [4, 6, -8] }, amb: { c: 0xffffff, i: 1 } } },
     sky: { top: 0x4f565d, mid: 0x6e757a, horizon: 0xa3a8a9, ground: 0x45443f, sunDir: [-.5, .62, -.6], sunColor: 0xb4b8b8, sunSize: 300, sunGlow: .1, stars: 0, clouds: 1, cloudColor: 0x5a6167 } },
   mood: { road: '#1b1c1e', mark: .62, light: { key: [1.02, 1.02, 1], fill: [.6, .68, .78], amb: [.9, .96, 1.04] } },
-  skin: { key: 'eulji', styles, brick: [4.8, 12], doors: 1, win: { x0: .15, x1: .85, y0: .26, y1: .78 }, look: [.94, .91, .85], broken: .36, burnt: .87, cap: .5, green: [.62, .66, .62] },
+  skin: { key: 'eulji', styles, win: { x0: .15, x1: .85, y0: .26, y1: .78 }, look: [.94, .91, .85], broken: .36, burnt: .87, cap: .5, green: [.62, .66, .62] },
   off: { front: 1, back: 1, towers: 1, lamps: 1, rail: 1, cars: 1, brook: 1, props: 1, cross: 1, south: 1 },
   plan: { av: 17, lanes: [-10.2, -6.8, -3.4, 3.4, 6.8, 10.2], roads: [22, -22.4], walks: [33, 9.6, -11.4, -33.2], cross: [-8, 8], city, alley: [], tower: [['tile4', 22], ['d3R', -30]],
     lamps: [[15.3, 37], [15.3, 9], [15.3, -16], [15.3, -34], [34.5, 28.4], [66.5, 12.4], [66.5, -14]], spawn: { A: [-30, 20], B: [30, 20] } },
