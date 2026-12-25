@@ -57,8 +57,8 @@ body.land .cNote{bottom:10px;max-width:min(322px,calc(100% - 28px));padding:7px 
     return n;
   }
   function drop(now) { if (!note) return; const n = note.el; note = null; last = now; n.classList.add('out'); setTimeout(() => n.remove(), 200); }
-  /* 지원 사격 단추가 떠 있으면 그 위로 비켜 줌 */
-  function seat() { const g = vis('#supGo.on'), L = note.el.parentNode; note.el.style.bottom = g ? L.clientHeight - g.offsetTop + 10 + 'px' : ''; }
+  /* 아래쪽에 지원 사격·자폭 단추나 수동 조종의 무기 줄이 떠 있으면 그 위로 비켜 줌 */
+  function seat() { const L = note.el.parentNode.getBoundingClientRect(), z = L.height / note.el.parentNode.clientHeight || 1, up = Math.max(0, ...['#supGo.on', '#lastGo.on', '#pilot.man .ft'].map(vis).filter(Boolean).map(e => L.bottom - e.getBoundingClientRect().top)); note.el.style.bottom = up ? up / z + 10 + 'px' : ''; }
   const once = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (x) { return {}; } };
 
   window.COACHN = {
