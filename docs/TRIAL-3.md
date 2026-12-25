@@ -49,6 +49,7 @@
 | stance | 전투 자세(`prototype/stance.js`): 손에 든 총·포 크게, 이족은 무릎을 굽혀 벌린 자세와 큰 발. 로비와 조립 화면도 같은 비율. 이족 발밑 반지름이 2.08에서 2.40m로 커져 엄폐물에서 조금 더 떨어져 섬 |
 | cover, ink | 방패로 몸 가리기(`shield-fx.js` `CFG.cover`), 로비 같은 먹선과 그늘(`battle-look.js`). 전부터 켜져 있던 것을 끌 수 있게 함 |
 | supauto | 내 지원 사격도 저절로(`C.support.autoA`): 15초가 지나거나 상대 바디가 60% 아래면 추천 탄으로 쏨. 그 전에 직접 눌러도 됨 |
+| alarm | 나를 노린 미사일·지원 사격이 날아올 때 낮은 경보음(`prototype/alarm-fx.js`, 소리만, 계산은 그대로) |
 | plasma | 플라즈마 절단기(화면 이름 마그마). 돌진해서 붙을 때 맞힌 것도 장갑을 녹임(std.json `돌진용해`, 철퇴는 전처럼 약점 강타와 제자리 공격만). 부품 수가 하나 늘어 회수 상자 확률표도 저절로 바뀜 |
 | armor, booster | 장갑 두께 창(`prototype/armor-dial.js`, 조립 화면 위 '장갑 두께' 단추. 예전 장갑 분석 대신)과 바디 칸의 등 부스터. 두께는 편성에 `plate`(-1 가장 얇게, 0 기본, 1 가장 두껍게)로 저장하고 mm는 `NEW3.mmOf`가 `C.armorStep.mm`으로 계산(옛 저장·상대 편성의 `armor` 세 단계도 읽음). 예전 단추 셋으로 보기 `&dial=0`. 부스터 모양은 `models/std/booster-back.glb`(std.json `arms`의 '등 부스터', `at` = 바디 유형별 붙는 자리). 대시 불꽃이 이 분사구에서 나옴 |
 | stealth, smoke | 알바트로스 스텔스와 연막. 1판 셋째 상대가 씀 |
