@@ -113,6 +113,7 @@ addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·�
 addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
 for (const [id, label, ks] of [['flinch', '큰 포탄에 움츠리기', ['flinch']], ['wreck', '크게 부서진 기체의 연기·불꽃, 무너진 건물의 흙먼지', ['wreck', 'dust']], ['film', '불빛 머금은 연기·탄착 흙기둥(밤 전장이 가장 잘 보임)', ['film']]])
   addToggle({ id: 'live_' + id, label, ready: e => !!e.win.LIVE3, get: e => !!e.win.LIVE3.CFG[ks[0]], set: (e, v) => { for (const k of ks) e.win.LIVE3.CFG[k] = v ? 1 : 0; } });   // prototype/live-fx.js
+addToggle({ id: 'night', label: '어둠 속 불빛(밤 전장·화질 높음: 안개와 젖은 바닥이 불빛을 머금음)', ready: e => !!(e.win.NIGHT3 && e.win.NIGHT3.stats()), get: e => !!e.win.NIGHT3.CFG.on, set: (e, v) => { e.win.NIGHT3.CFG.on = v ? 1 : 0; } });   // prototype/night-look.js
 /* 스텔스 몸(알바트로스): 숨은 동안 상대에게 보이는 거리 × stealth. 0이면 꺼짐(docs/TRIAL-v0.md 44장). 센서로 서로 찾는 판에서만 뜻이 있음 */
 const SBODY = e => C(e).stealth && C(e).bodyType.core;
 let stealthK = .55;
