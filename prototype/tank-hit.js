@@ -5,12 +5,12 @@
      3 맞은 자리 위로 뭉게뭉게 솟는 검은 연기 기둥: 까맣게 솟고 → 회색으로 풀리며 잠시 남음. 기체보다 뒤에 그려 윤곽을 가리지 않음
      4 짧은 멈칫, 카메라 흔들림, 낮은 폭발 잔향
    assembly-3d.html이 TANK3.hit(탄이 닿음), TANK3.kill(격파), TANK3.tick(매 화면)을 부름. 부위 파괴는 전투 이벤트에서 읽음.
-   그리기: 연기·먼지 묶음 1번. 시험장에서 기본으로 켜짐. 끄기 &tank=0, 3탄에서 미리 보기 &tank=1 */
+   그리기: 연기·먼지 묶음 1번. 시험장과 3탄에서 기본으로 켜짐. 끄기 &tank=0, 3탄은 &off=tank나 '새 기능' 창 */
 (function () {
   const T = window.THREE; if (!T) return;
   const q = new URLSearchParams(location.search);
   const CFG = {
-    on: q.get('tank') === '0' ? 0 : q.get('tank') === '1' || q.has('lab') ? 1 : 0,
+    on: q.get('tank') === '0' ? 0 : q.get('tank') === '1' || q.has('lab') || window.NEW3 && NEW3.on('tank') ? 1 : 0,
     max: 260,
     // 세기 단계: puff 한꺼번에 터지는 연기 덩이, flow 이어서 1초에 솟는 덩이, T 솟는 시간(초), up 솟는 속도, size 덩이 크기, life 남는 시간, dust 먼지 덩이, reach 먼지가 퍼지는 속도
     hit: { puff: 13, flow: 26, T: .5, up: 2.9, size: .66, life: [1.7, 2.7], dust: 34, reach: 11, sparks: 95, plates: 5, stop: .06, shake: [.16, .17], low: .5 },
@@ -18,7 +18,7 @@
     kill: { puff: 24, flow: 34, T: 1.8, up: 10, drag: 3.2, size: .85, life: [2.8, 4.6], dust: 56, reach: 15, sparks: 150, plates: 12, stop: 0, shake: [.32, .28], low: 1 },
     missile: .6, gap: .55,          // 미사일은 이만큼 작게, 같은 기체에 다시 붙기까지(초): 잇달아 맞을 때 화면이 연기로 차지 않게
     pace: { again: .4, half: .5, max: .5, up: 1.3, fx: .3 },   // 멈칫: again초 안에 이어지면 절반만 멈춤, 멈춘 만큼(최대 max초)은 조금 빠르게(up배) 돌려 따라잡음, 멈춘 동안 불꽃·연기는 fx배로 느리게
-    dip: { t: .22, vol: .4 }, warn: 2.6,                       // 큰 폭발 뒤 이만큼 기관포 소리를 낮춤(초, 배율), 나를 노린 미사일 경보 간격(초)
+    dip: { t: .22, vol: .4 },                                  // 큰 폭발 뒤 이만큼 기관포 소리를 낮춤(초, 배율)
     back: 1.15,                     // 연기를 기체 뒤로 물리는 거리
     soot: [.013, .012, .011], ash: [.085, .078, .07], sand: [.40, .27, .135], floor: .4,   // 갓 솟은 색, 풀린 색, 흙먼지 색, 밤에도 남는 최소 밝기
   };
@@ -118,7 +118,7 @@ void main(){float t=vS.y,r=length(u);if(r>1.)discard;vec3 A=max(amb.rgb,vec3(flo
 
   function tick(dt) {
     if (!CFG.on) { if (F) { F.L.length = F.E.length = 0; F.m.visible = false; F.S = null; } return; } const b = on(); if (!b || !b.S) return;
-    if (F.S !== b.S) { F.S = b.S; F.ev = b.S.events.length; F.L.length = F.E.length = 0; F.last = {}; F.warnT = -9; debt = 0; inStop = false; } for (; F.ev < b.S.events.length; F.ev++) { const e = b.S.events[F.ev]; if (e.type === 'broken' && !b.cine) part(e); else if (e.type === 'shot' && e.who === 'B' && e.kind === '미사일' && !b.reel && b.t - F.warnT > CFG.warn) { F.warnT = b.t; window.SND && SND.play('missile.incoming', { pan: -.2 }); } }
+    if (F.S !== b.S) { F.S = b.S; F.ev = b.S.events.length; F.L.length = F.E.length = 0; F.last = {}; debt = 0; inStop = false; } for (; F.ev < b.S.events.length; F.ev++) { const e = b.S.events[F.ev]; if (e.type === 'broken' && !b.cine) part(e); }
     const A = amt(); F.E = F.E.filter(q => { q.t += dt; if (q.t > q.C.T) return false; const p = q.src(); if (!p) return false; q.n += dt * q.C.flow * A; for (; q.n >= 1; q.n--) puff(p, q.C, q.k * (1 - .35 * q.t / q.C.T), 0); return true; });
     const cam = b.cam.position; F.L = F.L.filter(o => { if ((o.t += dt) >= o.life) return false; const g = Math.exp(-dt * o.drag); o.v.x = o.v.x * g + (o.k ? 0 : .3 * dt); o.v.y = o.v.y * g + o.rise * o.drag * dt * .6; o.v.z *= g; o.p.addScaledVector(o.v, dt); o.rot += o.roll * dt; o.d = o.p.distanceToSquared(cam); return true; });
     F.L.sort((x, y) => y.d - x.d); const G = F.m.geometry.attributes, P = G.iP.array, Z = G.iS.array, C = G.iC.array; let n = 0;
