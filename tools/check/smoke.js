@@ -401,7 +401,7 @@ async function labCheck(page, errs) {
   // 직접 조종(pilot.js): 수동이면 손을 떼고 서 있고, D를 누르면 화면 오른쪽(경기장 +x)으로 감. 다시 Tab이면 자동
   await page.evaluate(() => { document.querySelector('#labPan [data-close]').click(); document.activeElement.blur(); }); await page.keyboard.press('Tab');
   if (!await wait(() => RA.B3.S.drive && RA.B3.S.drive.A)) E('Tab을 눌러도 수동으로 안 바뀜');
-  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임: ' + x0 + ' ' + JSON.stringify(await page.evaluate(() => { const S = RA.B3.S, A = S.A; return [LAB.stepN, A.x, A.y, A.anchor && A.anchor.ph, A.hp.legs, A.t, S.drive]; })));
+  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임: ' + await page.evaluate(x => { const S = RA.B3.S, A = S.A; return JSON.stringify({ t: S.time, dx: A.x - x, 지지대: A.anchor && A.anchor.ph, 하체: A.hp.legs, 입력: S.drive && S.drive.A, 걸음: LAB.stepN }); }, x0));
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
