@@ -62,8 +62,8 @@
     { n: 'land', len: () => CFG.len.land + CFG.len.hold, enter(o) { foe(false); for (const c of o.S0.covers) c.hp = c.max; put(o.S0, [92, ROAD + 2], [134, ROAD]); show('B', false); kit.cine({ k: 'entry', w: 'A', sit: 'round_start', len: CFG.len.land }); }, sim: 0, who: 'A' },
     { n: 'over', cut: 1, free: 1, len: () => CFG.len.over, enter(o) { show('A', true); show('B', true); put(o.S0, [94, ROAD + 2], [116, ROAD - 1]); }, sim: 1, fov: 40,
       tick(o, t, once) { for (let i = 0; i < 7; i++) if (once('v' + i, .2 + i * .3)) volley('A', '소구경'); const q = pos('B'); if (once('b1', .45)) kit.boom(V(q.x, 1.9, q.z), .6); if (once('b2', 1.5)) kit.boom(V(q.x - .4, 1.4, q.z + .5), .8); },
-      cam(o, t) { const a = o.p.a, c = o.p.b, d = c.clone().sub(a).setY(0).normalize(), s = V(-d.z, 0, d.x), u = t / CFG.len.over; return { pos: a.clone().addScaledVector(d, -3.9 + .5 * u).addScaledVector(s, 1.75).setY(1.75 - .25 * u), look: a.clone().lerp(c, .62).setY(1.75) }; } },
-    { n: 'fall', cut: 1, len: () => CFG.len.fall, enter(o) { const c = o.S0.covers.find(c => c.id === SHOP[o.loop % SHOP.length]); o.shop = c; put(o.S0, [c.x + 7, 101], [c.x - 1, 90]); o.S0.A.hL = o.S0.A.hT = -2.2; o.b.slow = .8; }, sim: .4, fov: 44,
+      cam(o, t) { const a = o.p.a, c = o.p.b, d = c.clone().sub(a).setY(0).normalize(), s = V(-d.z, 0, d.x), u = t / CFG.len.over; return { pos: a.clone().addScaledVector(d, -5 + .6 * u).addScaledVector(s, 2.1).setY(1.9 - .25 * u), look: a.clone().lerp(c, .62).setY(1.75) }; } },
+    { n: 'fall', cut: 1, len: () => CFG.len.fall, enter(o) { const c = o.S0.covers.find(c => c.id === SHOP[o.loop % SHOP.length]); o.shop = c; put(o.S0, [c.x + 12, 101], [c.x - 1, 90]); o.S0.A.hL = o.S0.A.hT = -2.2; o.b.slow = .8; }, sim: .4, fov: 44,
       tick(o, t, once) {
         const c = o.shop, [x, z] = kit.w3(c.x, c.y), hx = c.w * kit.k / 2, fz = z + c.d * kit.k / 2 + .2;
         if (once('b1', .15)) { kit.boom(V(x - hx * .5, 2.9, fz), .7); c.hp = c.max * .5; } if (once('b2', .55)) { kit.boom(V(x + hx * .45, 1.9, fz), .75); c.hp = c.max * .2; }

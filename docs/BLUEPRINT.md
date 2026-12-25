@@ -18,6 +18,7 @@
 | 칸 | 뜻 |
 |---|---|
 | `format`, `version` | 형식 이름과 번호. 읽는 쪽보다 새 번호면 거절 |
+| `nick` | 직접 지은 기체 이름(열두 자까지, 없을 수 있음). 없는 설계도를 불러오면 그 칸의 이름을 그대로 둠 |
 | `parts` | 하체·바디·머리 부품 id (`prototype/models/parts.json`의 `id`) |
 | `weapons[].id` | 무기 부품 id |
 | `weapons[].ammo` | 탄종 이름 |
