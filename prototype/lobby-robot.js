@@ -9,6 +9,7 @@ import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder
 import { mate, WEAPON_SLOTS, slotsOf } from './sockets.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
+import './lab-in-trial.js';
 
 const HEAD_K = .7, HEAD_WT = 5, SHIELD_WT = 10;   // assembly-3d.html STD_HEAD, garage.js headStat.wt, battle-sim.js C.shield.wt
 const CARRY = { humanoid: 130, turret: 180, core: 50 };   // 바디가 버티는 무장 무게(battle-sim.js C.bodyType의 carry)
@@ -17,19 +18,20 @@ const KEY = TEAM_KEY, DEF = defTeam();   // 저장 열쇠와 추천 팀은 team-
 export const CAP = 45, CLEAR = 3;   // 팀 별 상한(garage.js CAP), 서울 판 수
 
 export async function loadParts() {
-  const std = await (await fetch('models/std/std.json')).json(), BY = {}; for (const p of [...std.parts, ...(std.arms || [])]) BY[p.name] = p;
+  const std = NEW3.parts(await (await fetch('models/std/std.json')).json()), BY = {}; for (const p of [...std.parts, ...(std.arms || [])]) BY[p.name] = p;
   for (const p of std.parts) if (p.obs) BY[p.name + ' (포탑)'] = { ...p, file: p.obs.file };   // 포탑형에 얹은 관제 모듈의 겉모습
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const src = {}, get = n => src[n] || (src[n] = loader.loadAsync('models/std/' + BY[n].file).then(g => { const w = new T.Group(); g.scene.rotation.y = BY[n].fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); w.updateMatrixWorld(true); return { g: w, box: new T.Box3().setFromObject(w) }; }));
   // 조립 화면에서 저장한 내 팀. 없거나 모르는 부품이 있으면 추천 조립
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (S && Array.isArray(S.team)) S.team.forEach(r => NEW3.mend(r, BY));
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   const saved = !!(S && Array.isArray(S.team) && S.team.length === 3 && S.team.every(ok)); if (!saved) S = { team: DEF, cur: 0 };
   const pick = i => { S.cur = i; if (saved) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
   function info(r) {
     const all = [r.legs, r.body, r.head, ...r.weps.map(w => w.name)].map(n => BY[n]), cap = BY[r.legs].stats.적재;
-    const arms = r.weps.reduce((s, w) => s + (BY[w.name].family === '방패' ? SHIELD_WT * BY[w.name].stats.sim_shields : BY[w.name].stats.무게), 0), load = BY[r.body].stats.무게 + HEAD_WT + arms;
+    const arms = r.weps.reduce((s, w) => s + (BY[w.name].family === '방패' ? SHIELD_WT * BY[w.name].stats.sim_shields : BY[w.name].stats.무게), 0), load = BY[r.body].stats.무게 + HEAD_WT + arms + NEW3.extraWt(r, BY[r.body].stats);
     return { load: Math.round(load * 10) / 10, cap, over: load > cap || arms > (CARRY[BY[r.body].bodyType] || Infinity), stars: all.reduce((s, p) => s + p.star, 0), avg: all.reduce((s, p) => s + p.star, 0) / all.length, legs: BY[r.legs], body: BY[r.body], weps: r.weps.map(w => BY[w.name]) };
   }
   /** 지난 전투에서 깎인 정도(garage.js scarsOf). 그 뒤 조립을 바꿔 다른 부품이 된 자리는 새것으로 봄. 멀쩡하면 null */

@@ -1,0 +1,111 @@
+/* 시험장 기능을 체험판 3탄에 켜는 한 곳 (2026-12-25 윤호 "우선 시험장에 있는거 전부 넣어줘. 종합적으로 한 번 해볼게").
+   - 3탄(?slice=3)에서는 아래 LIST가 모두 켜짐. 하나씩 끄기: 게임 안 '새 기능' 단추(저장됨) 또는 주소 &off=knock,smoke (그때만). 전부 끄기 &new4=0
+   - 1·2탄은 그대로 꺼짐. 시험장(&lab=1)은 lab.js가 따로 켜고 끔
+   - 전투 숫자는 battle-sim.js에 있는 값을 켜기만 함. 여기서 정하는 숫자는 시험장이 쓰던 값(넉백 4, 다리 몫 .24, 스텔스 .55)과 미사일 탄막 BARRAGE뿐
+   - 로비(lobby-robot.js)와 작전 지도(world-holo.js)도 부품 목록을 여기 parts()로 맞춤
+   보통 <script>로도, import './lab-in-trial.js'로도 읽을 수 있게 export 없이 window.NEW3에 둠 */
+(function () {
+  if (window.NEW3) return;
+  const Q = location.search, S3 = /[?&]slice=3/.test(Q), LAB = /[?&]lab\b/.test(Q), ALL = S3 && !LAB && !/[?&]new4=0/.test(Q), KEY = 'robotArena.new3.off.v1';
+  const LIST = [   // [열쇠, 이름, 설명]
+    ['melee', '근접 무기 다섯 가지', '도검, 도끼, 랜스, 할버드, 바디시를 달 수 있어요'],
+    ['crush', '장갑을 부수는 철퇴', '공성 철퇴가 맞은 자리의 장갑을 찌그러뜨려요'],
+    ['smash', '근접 무기의 약점 공격', '도끼는 부위를, 철퇴는 장갑을 더 크게 부숴요'],
+    ['feel', '무기마다 다른 타격감', '맞는 순간의 멈칫, 카메라, 밀려남이 무기마다 달라요'],
+    ['knock', '방패로 막으면 밀려남', '방패로 포탄을 막은 로봇이 뒤로 밀려요'],
+    ['armor', '바디 장갑 두께 고르기', '바디 칸에서 얇게, 기본, 두껍게를 골라요'],
+    ['booster', '등 부스터', '바디 칸에서 달아요. 대시가 빠르고 잦아지는 대신 무거워져요'],
+    ['stealth', '스텔스 몸', '알바트로스 바디가 숨어서 다가가고, 피할 때 잔상을 남겨요'],
+    ['smoke', '스텔스 연막', '숨어 있던 알바트로스가 들키면 연막을 터뜨려요'],
+    ['barrage', '미사일 탄막', '미사일을 여러 발 쏟아부어 건물까지 부숴요'],
+    ['boom', '큰 폭발과 무너지는 건물', '폭발이 커지고 건물이 층째 무너져요'],
+    ['jump4', '네 다리 로봇의 점프', '옥상으로 뛰어오르고 길을 뛰어 건너요'],
+    ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아가요'],
+    ['legblast', '폭발에 덜 부서지는 다리', '빗나간 포탄의 폭발이 다리에 주는 피해가 줄어요'],
+    ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 박을 때 카메라가 다가가요'],
+    ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 골라요'],
+  ];
+  const BARRAGE = { 일제사격_발: 10, 탄창: 10, 일제사격_간격: .25, 재장전초: 10, 피해: 12, 엄폐물피해_배율: 3 };
+  let saved = []; try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(a)) saved = a; } catch (e) {}
+  const url = (/[?&]off=([\w,]*)/.exec(Q) || [, ''])[1].split(',').filter(Boolean), off = new Set([...saved, ...url]);
+  const on = id => ALL && !off.has(id);
+
+  // 전투 계산에 켜기(battle-sim.js 다음에 읽힘. 로비처럼 계산이 없는 화면에서는 건너뜀)
+  const SIM = window.BattleSim;
+  if (SIM && ALL) { const C = SIM.C;
+    if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
+    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24;
+    if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
+  window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
+
+  /** std.json을 받은 뒤 부품 목록 맞추기. d = std.json 전체, d.parts를 고쳐 돌려줌 */
+  function parts(d) {
+    const add = LAB || on('melee');
+    if (add) for (const p of d.melee8 || []) {
+      const m = { 랜스: 'lance', 할버드: 'halberd', 바디시: 'bardiche' }[p.name];
+      if (m && !p.file) Object.assign(p, { file: `melee-${m}.glb`, toon: `melee-${m}-toon.glb`, sockets: { mount_point: { p: [0, -.12, 0], n: [0, 1, 0], w: .35 }, muzzle: { p: [0, 0, 3], n: [0, 0, 1] } } });
+      if (!LAB && p.id === 'std-mace-crush') continue;   // 3탄은 철퇴 하나가 장갑 파괴를 맡음(아래). 시험장은 둘을 나란히 비교
+      if (!d.parts.some(q => q.name === p.name)) d.parts.push(p);
+    }
+    const by = n => d.parts.find(p => p.name === n), mace = by('공성 철퇴'), cr = (d.melee8 || []).find(p => p.id === 'std-mace-crush'), ms = by('4연장 미사일');
+    if (on('crush') && mace && cr) { mace.stats = { ...cr.stats }; mace.desc = '느리지만 맞은 자리의 장갑을 찌그러뜨려 깎음'; }
+    if (on('barrage') && ms) { Object.assign(ms.stats, BARRAGE); ms.desc = `한꺼번에 ${BARRAGE.일제사격_발}발을 쏟아부음. 건물을 잘 부숨`; }
+    return d;
+  }
+  /** 화면 연출 켜기(연출 파일이 다 읽힌 뒤 garage.js가 한 번 부름) */
+  function apply() { if (!ALL) return; if (window.ANC3) ANC3.CFG.show = on('anchor') ? 1 : 0; if (window.MELEE3) MELEE3.feel = on('feel'); }
+
+  // ── 양손 무기 규칙(시험장 rig()와 같음): 두 팔로 잡으므로 0번(오른팔)에 두고 1번(왼팔)을 비움. 방패·다른 근접 무기와 같이 못 닮 ──
+  const two = p => !!(p && p.part === 'weapon' && p.stats.손 === '양손');
+  /** 편성 r을 규칙에 맞춤. max = 무기 칸 수, keep = 방금 단 무기(그것을 살림). 돌려주는 값 = 떼어 낸 무기들 */
+  function hands(r, BY, max, keep) {
+    const W = r && r.weps; if (!Array.isArray(W) || !W.some(w => two(BY[w.name]))) return [];
+    W.forEach((w, i) => { w.slot = w.slot ?? i; });
+    const T = keep && two(BY[keep.name]) ? keep : W.find(w => two(BY[w.name])), out = [];
+    if (keep && T !== keep && /근접|방패/.test(BY[keep.name].family)) { for (const w of [...W]) if (two(BY[w.name])) { W.splice(W.indexOf(w), 1); out.push(w); } return out; }
+    for (const w of [...W]) if (w !== T && /근접|방패/.test(BY[w.name].family)) { W.splice(W.indexOf(w), 1); out.push(w); }
+    for (const w of [...W]) if (w !== T && (w.slot < 2 || w.slot === T.slot)) { const f = [2, 3, 4, 5].find(k => k < max && !W.some(q => q !== w && q !== T && q.slot === k)); if (f == null) { W.splice(W.indexOf(w), 1); out.push(w); } else { w.slot = f; delete w.at; } }
+    T.slot = 0; delete T.at; return out;
+  }
+  /** 꺼 둔 무기가 저장된 편성에 남아 있으면 비슷한 것으로 바꿈(편성이 통째로 처음 값으로 돌아가지 않게) */
+  function mend(r, BY) { if (r && Array.isArray(r.weps)) for (const w of r.weps) if (w && !BY[w.name] && /^(도검|도끼|랜스|할버드|바디시)$/.test(w.name)) { w.name = '유압 브레이커'; w.ammo = '철갑탄'; } }
+  /** 로비처럼 전투 계산이 없는 화면에서 더할 무게(battle-sim.js C.armorStep·C.booster와 같은 식) */
+  function extraWt(r, st) { const m = on('armor') && { thin: .4, thick: 1.6 }[r.armor], mm = st.정면_유효_mm; return (m ? .1195 * (st.앞면적 || 1) * (Math.round(mm * m) - mm) : 0) + (on('booster') && r.booster ? 10 : 0); }
+
+  // ── 상대도 새 부품을 들고나옴. 끈 기능은 원래 편성으로 ──
+  function foes(E, TXT, BRIEF) {
+    if (!ALL || !E.판1) return; const [a1, a2, a3] = E.판1.team, [b1, b2, b3] = E.판2.team, W = (name, slot) => ({ name, ammo: '철갑탄', slot }), S1 = TXT && TXT.scout2 && TXT.scout2.판1[1], S2 = TXT && TXT.scout2 && TXT.scout2.판2[1];
+    const say = (L, i, t) => { if (L) L[i] = t; };
+    if (on('melee')) { a1.weps = [W('도검', 0), W('다총열 기관포', 1)]; say(S1, 0, '도검을 들고 빠르게 파고듭니다. 붙기 전에 하체를 노리세요.'); }
+    if (on('booster')) a1.booster = 1;
+    if (on('armor')) { a2.armor = 'thin'; b3.armor = 'thick'; }
+    if (on('stealth')) { a3.body = '알바트로스 바디'; a3.weps = [W('컬버린 대구경 포', 0)]; say(S1, 2, '숨어서 다가오는 스텔스 로봇입니다. 포를 쏘고 나면 잠깐 모습이 드러납니다.'); if (BRIEF && BRIEF.판1) BRIEF.판1[2] = "'순찰 포수'는 모습을 숨기는 스텔스 로봇입니다. 포를 쏘고 나면 잠깐 드러나니 그때를 노리세요."; }
+    if (on('melee')) { b3.weps = [W('할버드', 0), W('4연장 미사일', 2)]; say(S2, 2, '두 손으로 할버드를 휘두르고 미사일도 쏩니다. 멀리서는 건물 뒤에 숨고, 붙으면 옆으로 도세요.'); }
+  }
+
+  // ── 켜고 끄는 창 ──
+  const CSS = `#new3{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.72);color:#e3ecf4;font:14px/1.5 'IBM Plex Sans KR',sans-serif;word-break:keep-all}
+#new3 .bx{display:flex;flex-direction:column;box-sizing:border-box;width:min(760px,94vw);max-height:92%;padding:16px 18px;border:1px solid #2c4a63;border-radius:8px;background:#0c1521}#new3 h2{margin:0;font-size:18px}#new3 p{margin:4px 0 10px;color:#9db0c0;font-size:13px}
+#new3 .ls{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+#new3 .ls button{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid #2c4a63;border-radius:6px;background:rgba(14,24,36,.92);color:inherit;font:inherit;text-align:left;cursor:pointer}#new3 .ls span{flex:1}#new3 .ls b{display:block;font-weight:600}#new3 .ls small{color:#8aa0b4;font-size:12px}
+#new3 .ls i{flex:none;min-width:44px;padding:4px 0;border-radius:4px;text-align:center;font-style:normal;font-size:12px;background:#22303f;color:#8aa0b4}#new3 .ls [aria-pressed=true]{border-color:#3d8f86}#new3 .ls [aria-pressed=true] i{background:#5fe0d0;color:#06222c;font-weight:700}
+#new3 .ft{display:flex;gap:8px;margin-top:12px}#new3 .ft button{min-height:46px;padding:0 16px;border:1px solid #2c4a63;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}#new3 .ft .go{flex:1;border:0;background:#f2b134;color:#14100a;font-weight:700}#new3 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#garage .g-equip .n3{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}#garage .g-equip .n3 b{min-width:34px;font-weight:600;font-size:13px}#garage .g-equip .n3 button{flex:1 1 0;min-height:44px;padding:3px 6px;border:1px solid #2c4a63;border-radius:6px;background:rgba(14,24,36,.92);font-size:13px;line-height:1.3;white-space:nowrap}#garage .g-equip .n3 button small{display:block;color:#8aa0b4;font-size:11px}#garage .g-equip .n3 button.on{border-color:#5fe0d0;color:#5fe0d0}`;
+  const css = () => { if (document.getElementById('new3css')) return; const s = document.createElement('style'); s.id = 'new3css'; s.textContent = CSS; document.head.appendChild(s); };
+  function panel() {
+    css(); const cur = new Set(off), d = document.createElement('div'), back = document.activeElement; d.id = 'new3'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '새 기능 켜고 끄기');
+    d.innerHTML = `<div class="bx"><h2>새 기능 켜고 끄기</h2><p>마음에 안 드는 것만 눌러서 끄세요. 조립한 로봇은 그대로 남아요.</p><div class="ls">${LIST.map(([k, n, t]) => `<button type="button" data-k="${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`).join('')}</div><div class="ft"><button type="button" data-a="all">모두 켜기</button><button type="button" data-a="no">닫기</button><button type="button" class="go" data-a="ok">적용하고 다시 열기</button></div></div>`;
+    const draw = () => d.querySelectorAll('[data-k]').forEach(b => { const v = !cur.has(b.dataset.k); b.setAttribute('aria-pressed', v); b.lastChild.textContent = v ? '켬' : '끔'; }), close = () => { d.remove(); if (back && back.focus) back.focus(); };
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) { if (e.target === d) close(); return; } const k = b.dataset.k, a = b.dataset.a; if (k) { cur.has(k) ? cur.delete(k) : cur.add(k); draw(); } else if (a === 'all') { cur.clear(); draw(); } else if (a === 'no') close(); else { try { localStorage.setItem(KEY, JSON.stringify([...cur])); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('off'); if (u.href === location.href) location.reload(); else location.replace(u.href); } };
+    d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); draw(); document.body.appendChild(d); d.querySelector('[data-k]').focus();
+  }
+  /** 조립 화면 바디 칸: 장갑 두께 셋과 등 부스터. el = 넣을 자리, r = 편성, body = 바디 부품, done = 바꾼 뒤 부를 것 */
+  function bodyRow(el, r, body, done) {
+    if (!on('armor') && !on('booster')) return; css(); const d = document.createElement('div'); d.className = 'n3';
+    const btn = (t, small, sel, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t}<small>${small}</small>`; b.className = sel ? 'on' : ''; b.setAttribute('aria-pressed', !!sel); b.onclick = () => { fn(); done(); }; d.appendChild(b); return b; };
+    if (on('armor')) { d.insertAdjacentHTML('beforeend', '<b>장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { if (k === 'base') delete r.armor; else r.armor = k; }).dataset.armor = k; } }
+    if (on('booster')) btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset.booster = 1;
+    el.appendChild(d);
+  }
+  window.NEW3 = { all: ALL, on, LIST, parts, apply, two, hands, mend, extraWt, foes, panel, bodyRow };
+})();
