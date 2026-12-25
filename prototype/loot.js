@@ -40,6 +40,7 @@ export function strip(rec, n, isSh) {
 }
 
 export const LOOT_CSS = `
+#loot .foe button.i2{position:relative;padding:5px 10px 7px 66px}#loot .foe button.i2 small{white-space:nowrap}#loot .foe button.i2 img{position:absolute;left:4px;top:4px;width:56px;height:calc(100% - 8px);object-fit:contain}#loot .foe button.i2 .ad{color:#7fe8ff}#loot .foe button.i2 .ad.bad{color:#ff9c90}#loot .foe button.h .ad{color:#2b2310!important}#loot .foe button.good{border-color:#5fe0d0;box-shadow:inset 3px 0 0 #5fe0d0}#loot .foe .rcm{position:absolute;left:4px;top:4px;z-index:1;padding:0 6px;border-radius:3px;background:#5fe0d0;color:#06121a;font-size:12px;line-height:18px;text-decoration:none}
 #loot{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,#1b3048 0,#0c1826 55%,#060c15 100%);color:#eef6fc;font:14px 'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}#loot.on{display:flex}
 #loot .hd{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid #22384f;background:rgba(8,15,25,.7)}#loot h3{margin:0;font:600 22px 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;letter-spacing:2px;white-space:nowrap}#loot .hd p{flex:1;margin:0;color:#c5d8e6}#loot .hd b{color:#7fe8ff;font-weight:400;white-space:nowrap}
 #loot .vw{position:relative;flex:1;min-height:0;overflow:hidden}#loot .vw canvas{position:absolute;inset:0;width:100%;height:100%}#loot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#loot .pad{position:absolute;inset:0;touch-action:none;cursor:default}
@@ -79,6 +80,7 @@ export function lootUI(X) {
   function showMine() {
     if (G.R) { G.my.remove(G.R.mirror); wipe(G.R); } const r = G.M.my[G.i]; G.rec = { asm: r.asm, hp: r.hp, max: SIM.makeBot(r.build, 0, 1).max };
     G.R = X.make(r.asm, r.spec, 'A'); G.R.mirror.rotation.y = wide() ? .5 : .35; G.my.add(G.R.mirror); burnt(G.R, r.hp || G.rec.max, G.rec.max); G.over = SIM.loadOf(r.build); G.my.updateMatrixWorld(true); G.mh = boxOf(G.R.mirror).max.y - G.my.position.y + .3; pop(); F.load(G.over.over / G.over.load);
+    if (window.INV2 && INV2.on && G.cards) labels();   // 견준 글은 지금 기체 기준이라 다시 씀
   }
 
   // ── 열기 ──
@@ -127,9 +129,20 @@ export function lootUI(X) {
   function labels() {
     const box = $('.foe'), top = box.scrollTop, left = box.scrollLeft; box.innerHTML = '<h4>예비 칸</h4>'; G.cards = [];
     for (const it of [...G.items].sort((a, b) => b.hp / b.max - a.hp / a.max)) { const c = G.cards.find(c => c.name === it.name); if (c) c.all.push(it); else G.cards.push({ name: it.name, part: it.part, all: [it] }); }
-    G.cards.sort((a, b) => ORD[kind(a.part)] - ORD[kind(b.part)]); for (const c of G.cards) { const it = c.all[0], b = document.createElement('button'), v = pct(it.hp, it.max); b.dataset.loot = it.part; b.className = it.wreck ? 'w' : ''; b.innerHTML = `${c.all.length > 1 ? `<em>×${c.all.length}</em>` : ''}${X.short(it.name)}${star(it.name)}<small>내구도 ${v}%, ${stat(it.name)}</small><i><u class="${v > 60 ? '' : v > 25 ? 'm' : 'l'}" style="width:${v}%"></u></i>`; for (const x of c.all) x.b = b; box.appendChild(b);
+    if (window.INV2 && INV2.on && X.thumb) for (const c of G.cards) c.ad = advise(c.all[0]);
+    const good = c => c.ad && c.ad.good ? 0 : 1; G.cards.sort((a, b) => good(a) - good(b) || ORD[kind(a.part)] - ORD[kind(b.part)]); for (const c of G.cards) { const it = c.all[0], b = document.createElement('button'), v = pct(it.hp, it.max); b.dataset.loot = it.part; b.className = it.wreck ? 'w' : ''; const ad = c.ad; if (ad) { b.classList.add('i2'); if (ad.good) b.classList.add('good'); }
+      b.innerHTML = `${ad ? `<img alt="" src="${X.thumb(it.name)}">${ad.good ? '<u class="rcm">추천</u>' : ''}` : ''}${c.all.length > 1 ? `<em>×${c.all.length}</em>` : ''}${X.short(it.name)}${star(it.name)}<small>내구도 ${v}%${ad && BY[it.name].part === 'weapon' ? `, 무게 ${BY[it.name].stats.무게}` : `, ${stat(it.name)}`}</small>${ad ? `<small class="ad${ad.bad ? ' bad' : ''}">${ad.t}</small>` : ''}<i><u class="${v > 60 ? '' : v > 25 ? 'm' : 'l'}" style="width:${v}%"></u></i>`; for (const x of c.all) x.b = b; box.appendChild(b);
       b.addEventListener('pointerdown', e => { if (e.button > 0) return; if (e.pointerType !== 'touch') e.preventDefault(); b.focus({ preventScroll: true }); grab(e, it, true); }); b.onclick = e => { if (!e.detail) pick(it); }; }   // detail 0 = 자판으로 누름
     box.scrollTop = top; box.scrollLeft = left;
+  }
+  /** 새 인벤토리 화면(inv2.js): 고르기 전에 지금 고른 기체와 견줌. 같은 부위가 더 상했으면 추천, 무기는 달았을 때 하중(빈자리 먼저) */
+  function advise(it) {
+    const r = G.M.my[G.i], M = G.rec.max, H = G.rec.hp || M, max = X.wepMax ? X.wepMax(G.rec.asm) : 4, v = pct(it.hp, it.max), l = k => SIM.loadOf(X.build(graft(G.rec, it, k, isSh, max).asm, G.i));
+    if (it.part === 'legs' || it.part === 'head') { const c = pct(H[it.part] ?? M[it.part], M[it.part]), q = l(it.part), bad = q.over > 0; return { good: v >= c + 20 && !bad, bad, t: bad ? `바꾸면 적재량 ${f1(q.over)} 초과` : `지금 ${X.short(G.rec.asm[it.part])} ${c ? c + '%' : '파괴됨'}` }; }
+    if (X.cant && X.cant(G.rec.asm, it.name)) return { bad: true, t: '이 바디에는 장착 불가' };
+    const W = G.rec.asm.weps.map((w, n) => { const p = isSh(w.name) ? 'shield' : GUN[n]; return { n, w, v: pct(H[p] ?? M[p], M[p]) }; }), low = W.filter(x => x.w.name === it.name || !x.v).sort((a, b) => a.v - b.v)[0];
+    if (low && v >= low.v + 20) { const q = l(slotOf(G.rec.asm, low.n)); if (q.over <= 0) return { good: true, t: `${where(low.n)} ${low.v ? low.v + '%' : '파괴됨'}, 교체하면 ${v}%` }; }
+    const free = Array.from({ length: max }, (_, k) => k).find(k => slotIdx(G.rec.asm, k) < 0), q = l(free ?? 0), bad = q.over > 0; return { bad, t: `${free == null ? `${SLOT[0]} 무기와 바꾸면` : '더 달면'} ${bad ? `적재 ${f1(q.over)} 초과` : `적재 ${f1(q.load - q.tot)} 남음`}` };
   }
   /** 예비 칸 부품의 3D 그림: 그 부품이 달려 있던 기체를 한 번 만들어 그 부위만 꺼냄 */
   function fetchObj(it) {

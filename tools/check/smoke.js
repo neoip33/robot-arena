@@ -70,6 +70,7 @@ const ONLY = [
   [/^prototype\/toon-compare\//, ['toon-compare']],
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
+  [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'flow=1']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
@@ -399,11 +400,11 @@ async function labCheck(page, errs) {
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
-  // 끝나기 1초 전부터는 배속을 낮추고, 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
+  // 끝나기 2초 전부터는 배속을 1보다 낮추고(느린 기계는 한 장에 열 걸음을 넘김), 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
   // 느린 기계에서도 걸음이 늘고 있으면 더 기다리고, 60초 동안 한 걸음도 안 늘면 멈춘 것으로 봄(그래도 모두 합쳐 5분까지만)
   let done = false, last = -1;
   for (const t0 = Date.now(); !done && Date.now() - t0 < 300000;) {
-    done = await page.waitForFunction(end => { if (LAB.stepN > end - 20) LAB.rate = 2; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
+    done = await page.waitForFunction(end => { if (LAB.stepN > end - 40) LAB.rate = .5; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
     const n = await page.evaluate(() => LAB.stepN); if (!done && n === last) break; last = n;
   }
   if (!done) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
