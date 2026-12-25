@@ -40,11 +40,11 @@
   function pop() { const r = HEAP[0], l = HEAP.pop(); if (HEAP.length) { HEAP[0] = l; let i = 0; for (;;) { let m = i, c = 2 * i + 1; if (c < HEAP.length && HEAP[c][0] < HEAP[m][0]) m = c; c++; if (c < HEAP.length && HEAP[c][0] < HEAP[m][0]) m = c; if (m === i) break; const t = HEAP[m]; HEAP[m] = HEAP[i]; HEAP[i] = t; i = m; } } return r; }
   function route(S, a, tx, ty, expo, vis) {
     const G = grid(S), T = a.tac, s0 = free(G, at(G, a.x, a.y)), g0 = free(G, at(G, tx, ty)); if (s0 < 0 || g0 < 0) return null;
-    const N = G.bad.length, cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), rub = 1 / (C.rubble.move[a.b.legs] || 1) - 1, W = G.w, gx = cx(G, g0), gy = cy(G, g0);
+    const N = G.bad.length, cost = new Float64Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), rub = 1 / (C.rubble.move[a.b.legs] || 1) - 1, W = G.w, gx = cx(G, g0), gy = cy(G, g0);
     HEAP.length = 0; cost[s0] = 0; push(0, s0); T.plans = (T.plans || 0) + 1;
-    while (HEAP.length) { const [, k] = pop(); if (k === g0) break; if (from[k] === -2) continue; const x = k % W, y = (k - x) / W, c0 = cost[k];
+    while (HEAP.length) { const [, k] = pop(); if (k === g0) break; if (done[k]) continue; done[k] = 1; const x = k % W, y = (k - x) / W, c0 = cost[k];
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const i = x + di, j = y + dj; if (i < 0 || j < 0 || i >= W || j >= G.h) continue; const q = j * W + i;
-        if (G.bad[q] || (di && dj && (G.bad[y * W + i] || G.bad[j * W + x]))) continue;
+        if (G.bad[q] || done[q] || (di && dj && (G.bad[y * W + i] || G.bad[j * W + x]))) continue;
         let m = 1 + (vis && vis[q] ? expo : 0) + G.slow[q] * rub + K.vary * ((Math.imul((j / 5 | 0) * 997 + (i / 5 | 0) + 1, T.salt) >>> 16) & 255) / 255;   // 판마다 다른 길은 15m 덩어리로(칸마다 다르면 갈지자로 걸음)
         for (const u of T.burn) if ((cx(G, q) - u.x) ** 2 + (cy(G, q) - u.y) ** 2 < K.burnR * K.burnR) m += K.burn;
         const c = c0 + (di && dj ? 1.414 : 1) * m; if (c < cost[q]) { cost[q] = c; from[q] = k; push(c + Math.hypot(cx(G, q) - gx, cy(G, q) - gy) / G.s, q); } } }

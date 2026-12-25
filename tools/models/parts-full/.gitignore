@@ -1,0 +1,17 @@
+pl.py
+guns.py
+heads.py
+two.py
+w3.py
+aps_std.py
+onehand.py
+twohand.py
+raw/
+bake/
+out/
+spec/
+view/shots/
+view/_*.json
+view/cat.html
+node_modules
+__pycache__/
