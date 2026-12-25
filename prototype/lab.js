@@ -4,6 +4,8 @@
 import { buildTag } from './build-tag.js';
 import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
+import { setupLook } from './lab-look.js';
+import { STAGE } from './stage-text.js';
 
 const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
   SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', VIPER = '바이퍼 화학 분사기', MACE = '공성 철퇴', HB = '유압 브레이커', AB = '알바트로스 바디', LA = '랜스', HD = '할버드', BR = '바디시';
@@ -176,10 +178,15 @@ export async function startLab(X) {
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
   if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1;   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
+  const V = await import('./maps/seoul-real/seoul-real-variants.js'), Q = new URLSearchParams(location.search);
+  /* 3탄 전장 목록: STAGE3에 판이 늘면 저절로 한 줄 늘어남. PLACE는 실제 장소 이름과 주소 값(?map=), 없으면 판 이름을 그대로 씀 */
+  const PLACE = { 골목: ['을지로', 'eulji'], 물길: ['청계천', 'cheong'], 빈터: ['서울역', 'station'] };
+  const FIELDS = Object.entries(V.STAGE3).map(([stage, o]) => ({ stage, weather: o.weather, land: o.land, slug: (PLACE[o.land] || [, stage])[1], name: PLACE[o.land] ? `${PLACE[o.land][0]}(${STAGE[stage] || o.name})` : STAGE[stage] || o.name || stage }));
+  const fieldOf = c => FIELDS.find(f => f.stage === c.stage && f.land === c.land && f.weather === (c.weather || V.VARIANTS[c.stage].weather[0]));
+  const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '', land: /[?&]canal=1/.test(location.search) ? '물길' : '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
-  const cfg = def();
-  const V = await import('./maps/seoul-real/seoul-real-variants.js');
+  const cfg = def(); { const m = Q.get('map'), f = m && FIELDS.find(f => [f.slug, f.stage, f.land, STAGE[f.stage]].includes(m)); if (f) setField(cfg, f); }
   // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
   const copy = o => JSON.parse(JSON.stringify(o));
   let live = copy(cfg), auto = false, sneakPlace = false,   /* 스텔스 조합이 시작 위치를 '서로 찾기'로 바꿔 둔 상태 */
@@ -263,6 +270,7 @@ export async function startLab(X) {
     },
     onClose: () => { if (!closing) { open(true); msg('전투를 닫았어요. 다시 시작을 눌러 주세요'); } },
     onFrame: b => look(b),
+    cam: (b, ov, dt) => LOOK.cam(b, ov, dt),
     timeScale: () => paused ? 0 : replay ? .5 * rate : rate,
     progress: (t, k) => loading(t, k),
   });
@@ -281,7 +289,7 @@ export async function startLab(X) {
     } catch (e) { console.error(e); if (/webgl/i.test(e.message || e)) gpuNote('이 브라우저에서 3D를 켜지 못했어요'); else msg('못 열었어요: ' + (e.message || e)); }
     loading(); busy = false; render();
   }
-  function restart() { if (busy) return; live = copy(cfg); replay = null; log = []; seed = 1 + Math.floor(Math.random() * 1e9); paused = false; return start(); }
+  function restart() { if (busy) return; live = copy(cfg); if (LOOK.on) LOOK.title(); replay = null; log = []; seed = 1 + Math.floor(Math.random() * 1e9); paused = false; return start(); }
   function startReplay() { if (!RA.B3 || busy) return; const end = replay ? replay.end : stepN; replay = { log: replay ? replay.log : log, i: 0, end }; paused = false; start(); }
   function endReplay() { log = replay.log.slice(); replay = null; msg('다시 보기 끝 · 이어서 진행', 2); render(); }
 
@@ -292,6 +300,12 @@ export async function startLab(X) {
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s);
   $('#labTag').textContent = buildTag().replace(/^3탄/, '시험장');
+  const LOOK = setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name: () => (fieldOf(live) || { name: `${live.stage} ${V.VARIANTS[live.stage].name}` }).name,
+    /* 크기 비교용 기체가 설 자리(전투 좌표): 두 기체가 싸움을 시작하는 가운데 둘레. 서울역은 버스·승강장이 나란히 보이는 네거리 */
+    spots: (S, i) => { const c = live.land === '빈터' ? [SIM.C.arena / 2 + 23, SIM.C.depth / 2 - 6] : [(S.A.x + S.B.x) / 2, (S.A.y + S.B.y) / 2]; return [c[0] + (live.land === '물길' ? [-31, -18, 18, 32] : [-18, -6, 6, 20])[i], c[1]];   /* 물길은 가운데 도랑을 피해 양쪽 길에 */ },
+    fight: () => { LOOK.set(false); restart(); } });
+  ui.addEventListener('lookmenu', () => { tab = 'mech'; const o = !ui.classList.contains('open'); open(o); if (o) $('#labFields').scrollIntoView({ block: 'start' }); });
+  const goField = f => { setField(cfg, f); restart(); };
   const TABS = [['mech', '기체·전장'], ['sys', '시스템'], ['num', '수치 조절']];
   $('#labPan').innerHTML = `<div class="phead">${TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}<button data-close aria-label="닫기">×</button></div><div class="pbody"></div>`
     + `<div class="pfoot"><textarea data-text hidden readonly></textarea><div class="row"><button data-apply class="go">적용 후 다시</button><button data-copy>값 복사</button><button data-reset>처음 값으로</button></div></div>`;
@@ -337,9 +351,10 @@ export async function startLab(X) {
   function render() {
     if (!ui.classList.contains('open') || !RA.B3) return;
     const pan = $('#labPan'), box = pan.querySelector('.pbody'), top = drawn === tab ? box.scrollTop : 0, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-    const mech = () => `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
+    const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">3탄 전장</h3><div class="tg">${FIELDS.map((f, i) => `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name} · ${f.weather}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>`; };
+    const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
       + `<label>상대 행동${sel('mode', [['fight', '싸움(게임과 같음)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 해요.</p>' : '')
-      + `<h3>전장</h3><label>지형${sel('land', [['', '서울 큰길(2탄과 같음)'], ['골목', '도심 골목(3탄 1판)'], ['물길', '물길·아치 다리(3탄 2판)'], ['빈터', '어둑시니 빈터(3탄 3판)']])}</label><label>구역${sel('stage', Object.entries(V.VARIANTS).map(([k, v]) => [k, `${k} ${v.name}`]))}</label><label>배치${sel('layout', Object.entries(V1.layouts).map(([k, v]) => [k, v.name]))}</label><label>날씨${sel('weather', [...V1.weather, ...Object.values(V.STAGE3).map(s => s.weather)].map(w => [w, w]))}</label>`
+      + `<h3>전장 섞어 보기</h3><label>지형${sel('land', [['', '서울 큰길(2탄과 같음)'], ...FIELDS.map(f => [f.land, f.name])])}</label><label>구역${sel('stage', Object.entries(V.VARIANTS).map(([k, v]) => [k, `${k} ${v.name}`]))}</label><label>배치${sel('layout', Object.entries(V1.layouts).map(([k, v]) => [k, v.name]))}</label><label>날씨${sel('weather', [...V1.weather, ...Object.values(V.STAGE3).map(s => s.weather)].map(w => [w, w]))}</label>`
       + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '임의 · 서로 찾기(게임과 같음)']])}</label>`
       + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`;
     const sys = () => `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`;
@@ -377,6 +392,8 @@ export async function startLab(X) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.tab) { tab = d.tab; render(); }
     else if (d.arm) { const [k, v] = d.arm.split(':'); cfg[k].armor = v; if (auto) restart(); else render(); }
+    else if (d.field) goField(FIELDS[+d.field]);
+    else if (d.look !== undefined) { LOOK.set(!LOOK.on); if (LOOK.on && matchMedia('(pointer:coarse)').matches) open(false); render(); }
     else if (d.close !== undefined) open(false);
     else if (d.apply !== undefined) restart();
     else if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = fromPreset(+i); if (cfg[k].body === AB && SBODY(env)) { SBODY(env).stealth = stealthK; cfg.place = 'random'; sneakPlace = true; } else if (sneakPlace) { cfg.place = 'mid'; sneakPlace = false; } restart(); }
@@ -414,7 +431,7 @@ export async function startLab(X) {
     if (cv !== watched) { watched = cv;
       cv.addEventListener('webglcontextlost', () => { clearTimeout(lostT); msg('그래픽이 끊겨서 되살리는 중…'); lostT = setTimeout(() => { msg(''); gpuNote('그래픽카드 연결이 끊겨 3D를 그릴 수 없어요'); }, 5000); });
       cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); gpuBox.hidden = true; msg('그래픽을 되살렸어요', 2); }); }
-    const now = performance.now(); if (busy || b.hold || b.cine || paused || document.hidden || b.ren.getContext().isContextLost() || now - eyeT < 2000) return; eyeT = now;
+    const now = performance.now(); if (busy || b.hold || b.cine || paused || LOOK.on || document.hidden || b.ren.getContext().isContextLost() || now - eyeT < 2000) return; eyeT = now;
     eye.clearRect(0, 0, 24, 12); eye.drawImage(cv, 0, 0, 24, 12); const d = eye.getImageData(0, 0, 24, 12).data; let a = 0, lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { a += d[i + 3]; const v = Math.max(d[i], d[i + 1], d[i + 2]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
     if (a > 0 && hi - lo > 2) { blank = 0; if (!lostT || gpuBox.dataset.b) gpuBox.hidden = true; delete gpuBox.dataset.b; return; }
     if (++blank < 2) return;   // 한 번은 그림이 지워진 틈일 수 있음
@@ -424,9 +441,9 @@ export async function startLab(X) {
   // 등장 장면을 끄면 바로 넘김
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
-  window.LAB = { addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
+  window.LAB = { look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   SIM.C.maxT = 900;   // 시험장은 90초 시간 끝이 없음
-  skip(); watch();
+  skip(); watch(); if (Q.get('look') === '1') LOOK.set(true);
   await restart();
   defaults = {}; for (const s of SLIDERS) if (!s.ready || s.ready(env)) defaults[s.id] = num(s, s.get(env));
   marks(); window.LAB.ready = true;
