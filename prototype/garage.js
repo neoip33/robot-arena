@@ -362,7 +362,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     sc.add(robot.mirror);
     // 기체 전체가 보이게: 키에 맞춰 바라보는 높이·거리(아래 능력치 카드에 하체가 가리지 않게 조금 위로 올려 보이게)
     { robot.mirror.updateMatrixWorld(true); const bx = new T.Box3(); robot.mirror.traverse(o => { if (o.isMesh && o.visible && !o.userData.outline) bx.expandByObject(o); });
-      if (!bx.isEmpty()) { const h = bx.max.y - Math.max(0, bx.min.y); const nd = Math.max(8.6, h * 2.58);   /* 거리는 하체 종류와 상관없이 거의 같게: 덩치 큰 하체일수록 화면을 더 채움(2026-12-25). 키 큰 이족만 날개가 안 잘리게 조금 물러남. 넓은 기체가 이름표에 가리는 것은 garage-slice.js가 이름표를 바깥으로 밀어 막음 */ camY = Math.max(1, h * .385); if (Math.abs(nd - fitD) > .3) { dist = dist * nd / fitD; fitD = nd; } } }
+      if (!bx.isEmpty()) { const h = bx.max.y - Math.max(0, bx.min.y); const nd = Math.max(8.6, h * 2.58);   /* 거리는 하체 종류와 상관없이 거의 같게: 덩치 큰 하체일수록 화면을 더 채움(2026-12-25). 키 큰 이족만 날개가 안 잘리게 조금 물러남. 넓은 기체가 이름표에 가리는 것은 garage-slice.js가 이름표를 바깥으로 밀어 막음 */ camY = Math.max(1, h * .385); dist *= nd / fitD; fitD = nd;   /* 늘 새 거리에 맞춤: 차이가 작을 때 옛 거리를 두면 앞서 본 기체·모델 도착 순서에 따라 같은 기체가 다른 크기로 보임 */ } }
     if (SG) SG.onRobot(robot); if (FIRE) FIRE.tint(robot, gunList());
     if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
   }
@@ -551,8 +551,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     for (const p of list) {
       const on = ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name;
       const b = document.createElement('button'); b.className = 'g-card' + (on ? ' on' : '');
-      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] || !p.file ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${p.name}</b><span class="st">${p.star}성</span><small>${p.placeholder ? '임시 모델<br>' : ''}${cardSub(p)}</small>`;
-      b.title = `${p.name} · ${p.origin}`;
+      b.innerHTML = `<img alt="" data-n="${p.name}" class="${P3.src[p.name] || !p.file ? '' : 'wait'}" src="${thumbOf(p.name)}"><b>${PARTN.plain(p.name)}</b><span class="st">${p.star}성</span><small>${p.placeholder ? '임시 모델<br>' : ''}${cardSub(p)}</small>`;
+      b.title = `${PARTN.plain(p.name)} · ${p.origin}`;
       // 카드를 누르면 바로 장착: 무기는 비어 있는 다음 추천 자리(오른팔→왼팔→등 오른쪽→등 왼쪽)에. 붙은 뒤 끌어서 위치 미세 조정
       b.onclick = async () => {
         if (ptab === 'weapon' && r.weps.length >= wepMax(r)) return;
@@ -697,7 +697,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     for (const f of [...FIX].sort((a, b) => late(a) - late(b))) { const [re, slot, ttl, tip, hint] = f; if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title) && !(/고장 나/.test(y.title) && +num(y.title) < 1)); /* 1초도 안 되는 고장은 진 이유가 아님 */ if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint], /튕겼/.test(x.title)); if (used.has(y[0])) continue; used.add(y[0]); shown.push(String(re)); rs.push({ ...x, slot: y[0], ia, title: `${NM(ia)}: ${ttl(x.title)}`, tip: y[1], hint: y[2] }); }
     S.seenWhy = shown; save();
     const PART = (k, T0) => k === 'legs' ? T0.legs : k === 'weapon' ? T0.weps[0].name : T0.head, GO = { legs: '하체 바꾸기', head: '관제 모듈 바꾸기', order: '전투 성향 바꾸기', weapon: '무기 바꾸기', ult: '다시 싸우기', retry: '다시 싸우기', aim: '다시 싸우기' };
-    const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => w.name).join(' + ') : k === 'order' ? `전투 성향 ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지'])[1]}` : PART(k, T0);
+    const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => PARTN.of(w.name)).join(' + ') : k === 'order' ? `전투 성향 ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지'])[1]}` : PART(k, T0);
     if (!rs.length) rs.push({ slot: 'order', ia: li, title: `${JO(li, '이가')} ${r.round}라운드에 먼저 쓰러짐`, tip: '상대에게 약점 원이 뜨면 바로 누르고 탄을 고르세요. 전투 성향을 바꾸면 싸우는 거리가 달라집니다.', hint: '성향 바꾸기' });   // 너무 빨리 져서 기록이 모자라도 한 장은 보여 줌
     if (AIM) { const c = aimLose(AW); rs.forEach(x => { x.title = plain(x.title); x.tip = plain(x.tip); }); if (c) rs.splice(rs[0].slot === 'legs' && /과적/.test(rs[0].title) ? 1 : 0, 0, { ...c, ia: li }); rs.length = Math.min(3, rs.length); r.rec = { ...r.rec, aim: AW }; }
     // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이기고, 분사포와 철퇴는 한 기체에 함께 달아야 세짐(기획 2팀 측정: 1호에 함께 45%, 다른 기체에 나누면 2~15%) → 맨 앞에서 권함
@@ -736,7 +736,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
     d.innerHTML = `<span>${o.map(([n, l]) => `${n} 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
   // 전리품 노획(2탄). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
-  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), thumb: n => thumbOf(n), cant: noSwing, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => window.S3 ? PARTN.of(n) : n.replace('다총열 ', '').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
+  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), thumb: n => thumbOf(n), cant: noSwing, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => window.S3 ? PARTN.of(n) : n.replace('다총열 ', '').replace('4연장 미사일', '미사일').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
     make: (r, spec, team) => { RA.P3.env = env; RA.P3.toon = false; try { return RA.makeRobot3D({ ...spec, team }); } finally { RA.P3.env = null; RA.P3.toon = true; } },
     build: r => buildOf(r), rebuild: (r, i) => { const b = tune(buildOf(r), r); if (BONUS[RUNB]) BONUS[RUNB].ap(b, i); return { spec: specOf(r), build: b }; },
     taken: (i, r) => { if (!S.base) S.base = JSON.parse(JSON.stringify(S.team)); S.team[i] = JSON.parse(JSON.stringify(r)); save(); },
