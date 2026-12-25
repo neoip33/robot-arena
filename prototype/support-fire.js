@@ -17,7 +17,7 @@
   let list = '', shot;
   function ammos(S) {
     const ks = RA.SIM.supportAmmo(S, 'A'), rec = RA.SIM.supportPick(S, 'A'), k = ks + '|' + rec; if (k === list) return; list = k;
-    go.lastChild.style.setProperty('--n', Math.min(3, ks.length)); go.lastChild.innerHTML = ks.map(k => { const a = AMMO_INFO[k]; return `<button type="button" data-am="${k}" class="${k === rec ? 'amR' : ''}" style="--c:${a.col}">${a.name}<small>${k === rec ? '추천<i> · ' + a.use + '</i>' : a.use}</small></button>`; }).join('');
+    go.lastChild.style.setProperty('--n', Math.min(3, ks.length)); go.lastChild.innerHTML = ks.map(k => { const a = AMMO_INFO[k]; return `<button type="button" data-am="${k}" data-tip="sup||${k}" class="${k === rec ? 'amR' : ''}" style="--c:${a.col}">${a.name}<small>${k === rec ? '추천<i> · ' + a.use + '</i>' : a.use}</small></button>`; }).join('');
   }
   function setup() {
     if (go) return true; const st = document.getElementById('b3stage'); if (!st) return false; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));

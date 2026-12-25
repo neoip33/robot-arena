@@ -8,10 +8,12 @@ import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } fr
 import { SCENE_CSS, scoutHTML, scoutScene, scoutBg, endHTML, endScene, preload as preScene } from './slice-scenes.js';
 import { SLICE_CSS, RESULT_CSS, sliceGarage, loseHTML, supplyHTML, whyHTML } from './garage-slice.js';
 import { garageFeel } from './garage-feel.js';
+import { makeSparks } from './spark-kit.js';
 import { garageFire, ammoCol, cssCol } from './garage-fire.js';
 import { SLOT, slotOf as armOf, fixSlots } from './garage-mount.js';
 import { lootUI } from './loot.js';
 import { FLOW_ON, makeFlow } from './flow.js';
+import { ammoTip, baseName } from './ammo-tip.js';
 import { nickOf, callOf, setNick, cleanNick } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import { loadScreen } from './load-screen.js';
@@ -359,23 +361,19 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
   }
   // 부품을 바꿀 때 손맛: 위에서 내려앉아(0.12초) 눌렸다 튀어 오르는 0.15초 탄성 바운스 + 결합 지점 스파크 + 철컥 소리
-  let BOUNCE = null, BNC = null; const SPK = [];
+  let BOUNCE = null, BNC = null;
   // 2탄 손맛(garage-feel.js): 꽂히는 시간 0.15초, 닿으면 기체가 움찔하고 용접 불꽃. 느린 기기(화질 낮음)는 불꽃 수만 줄임
   const lowQ = () => { try { const q = JSON.parse(localStorage.getItem('robotArena.q3') || 'null'); if (q && q.lv >= 3) return true; } catch (e) {} return ren.getPixelRatio() < Math.min(devicePixelRatio, 2) * UZ() - .1; };
   const FEEL = window.S2 ? garageFeel({ T, sc, cam, snd: SND3, lite: lowQ }) : null, HITT = FEEL ? .15 : .12, FAR = FEEL ? { legs: .5, body: .7, head: .7, w: .75 } : null; if (FEEL) window.__feel = FEEL;
   // 탄종 색·시험 사격(2탄). 발사 효과는 단추를 처음 누를 때 만듦
   let armUp = null;
   const FIRE = FEEL ? garageFire({ T, sc, cam, snd: SND3, feel: FEEL, lite: lowQ }) : null, gunList = () => S.team[S.cur].weps.map(w => ({ fam: isSh(w.name) ? '방패' : BY[w.name].family, ammo: w.ammo })); if (FIRE) window.__fire = FIRE;
-  const spkMat = new T.PointsMaterial({ color: 0xffd27a, size: .07, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  let SKT = null;   // 끼울 때 튀는 불똥(spark-kit.js): 처음 쓸 때 만듦
   function sparks(at, n = 26) {
-    const pos = new Float32Array(n * 3), vel = []; for (let i = 0; i < n; i++) { pos.set([at.x, at.y, at.z], i * 3); const a = Math.random() * Math.PI * 2, u = .6 + Math.random() * 2.2; vel.push(Math.cos(a) * u, 1 + Math.random() * 2.4, Math.sin(a) * u); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = new T.Points(g, spkMat.clone()); m.layers.enableAll(); sc.add(m); SPK.push({ m, vel, t: 0 });
+    if (!SKT) { SKT = makeSparks(T, { n: 120 }); SKT.mesh.layers.enableAll(); sc.add(SKT.mesh); }
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = .6 + Math.random() * 2.6; SKT.emit(at, { x: Math.cos(a) * u, y: 1 + Math.random() * 2.4, z: Math.sin(a) * u }, { life: .25 + Math.random() * .4, w: .006, g: 9 }); }
   }
-  function tickSparks(dt) {
-    for (let i = SPK.length - 1; i >= 0; i--) { const s = SPK[i]; s.t += dt; const P = s.m.geometry.attributes.position;
-      for (let j = 0; j < P.count; j++) { s.vel[j * 3 + 1] -= 9 * dt; P.setXYZ(j, P.getX(j) + s.vel[j * 3] * dt, P.getY(j) + s.vel[j * 3 + 1] * dt, P.getZ(j) + s.vel[j * 3 + 2] * dt); }
-      P.needsUpdate = true; s.m.material.opacity = Math.max(0, 1 - s.t / .4); if (s.t > .4) { sc.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); SPK.splice(i, 1); } }
-  }
+  const tickSparks = dt => { if (SKT) SKT.tick(dt); };
   function startBounce(b) {
     const R = robot; let o = null, ax = new T.Vector3(0, 1, 0), h = .45;
     if (b.kind === 'legs') { o = R.mirror; h = .3; } else if (b.kind === 'body') o = null; else if (b.kind === 'head') o = R.hd;
@@ -462,6 +460,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const AMMO = { 소구경: ['철갑탄', '고폭탄', '초경심탄'], 대구경: ['철갑탄', '고폭탄', '지연작약탄'], 화학: ['철갑탄', '용해부식액'], 미사일: ['철갑탄', '이중관통탄두'] };
   const AMMO_KO = { 철갑탄: '철갑', 고폭탄: '고폭', 초경심탄: '초경심', 지연작약탄: '지연작약', 용해부식액: '용해', 이중관통탄두: '이중' };
 
+  ammoTip({ C: SIM.C, parts: () => P3.list, color: (f, a) => cssCol(ammoCol(f, a)) });   // 탄 단추에 마우스를 올리면 설명
+
   // ── 장갑 보기: 고른 공격 무기·탄종·거리로 부위마다 초록(관통)·노랑(각도 따라 튕김)·빨강(못 뚫음). 색 말고 글자로도 표시 ──
   const THREAT = [['소구경', '철갑탄'], ['소구경', '초경심탄'], ['대구경', '철갑탄'], ['대구경', '지연작약탄'], ['미사일', '이중관통탄두']];
   const THREAT_W = { 소구경: '말벌', 대구경: '대포' }; var ARM = null;   // var: 그리기 반복이 이 줄보다 먼저 시작돼도 읽을 수 있게
@@ -519,7 +519,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (SLICE && ptab !== 'weapon') return;
     r.weps.forEach((w, i) => {
       const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${N3 && N3.two(p) ? '두 팔' : SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
-      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
+      for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.dataset.tip = `base|${p.name}|${a}`; b.setAttribute('aria-label', baseName(a, p.family)); b.setAttribute('aria-pressed', (w.ammo || '철갑탄') === a); b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a, p.family); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });
@@ -617,7 +617,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (LOOP && r.my.every(m => m.asm)) { S.scars = scarsOf(r.my); save(); }
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy], key = window.S3 ? keyLine(WK, r.won) : null;
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !(S.freed || []).includes('seoul'); if (last) S.freed = [...new Set([...(S.freed || []), 'seoul'])]; save();
-      if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(12초)이 끝나면 이어서
+      if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(5초)이 끝나면 이어서
       if (!last) { SND3('supply.in'); preScene(scoutBg(S.enemy)); if (PREP3 && calmBg()) setTimeout(() => RA.city3(SLICE_MAP, ks[i + 1]), 1200); }   // 3탄: 보급·정찰 화면을 보는 동안 다음 도시를 뒤에서 조금씩 지어 출격을 앞당김
       const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why))
         : supplyHTML(`${eul(E.name)} 되찾았습니다. 보급을 하나 고르면 다음 스테이지에서 쓸 수 있어요`, why, supplyCards()));
@@ -728,7 +728,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (S.enemy === '판1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf)).catch(e => { GOING = false; throw e; });   // 경기에 나올 부품은 모두 받은 뒤 시작
     if (LOOT) LOOT.warm(E.team[0], { ...specOf(E.team[0]), livery: LIVERY[S.enemy] });
-    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: E.name, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { GOING = false; b.innerHTML = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: E.name, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: 'seoul_' + S.enemy[1], final: 'seoul_' + S.enemy[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { GOING = false; b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;

@@ -1,5 +1,5 @@
 /* 체험판 소리 점검: 사람 귀 대신, 한 판을 자동으로 돌리며 "언제 무슨 소리가 실제로 울렸는지" 적고 같은 소리를 파일로 다시 만듦
- 쓰기: node tools/sound/play_check.js [나올 폴더] [--fast] [--part=1|2|3|4|5|6|7]  (3 = 판3 보스 승리와 엔딩만. 4·5는 2탄(?slice=2): 4 = 격납고 부품 장착, 5 = 판3 어둑시니 등장, 6 = 소리 시험대, 7 = 시험장에서 근접 8종. 각각 1분 안.
+ 쓰기: node tools/sound/play_check.js [나올 폴더] [--fast] [--part=1|2|3|4|5|6|7|8]  (3 = 판3 보스 승리와 엔딩만. 4·5는 2탄(?slice=2): 4 = 격납고 부품 장착, 5 = 판3 어둑시니 등장, 6 = 소리 시험대, 7 = 시험장에서 근접 8종, 8 = 시험장에서 한 번 이기고 한 번 지기. 각각 1분 안.
      6 = 소리 시험대: 판3에서 계산을 멈추고 관통·튕김·연사·화학탄·지원 사격·보스 포를 2.5초마다 하나씩 울림. 무엇이 몇 초에 났는지는 log.json의 '화면' 줄)
    (판1 쪽과 판2 쪽을 따로 동시에 돌리면 빠름. --part 없이 부르면 둘을 동시에 돌려 하나로 이어 붙임)
    → log.json(재생 기록표) · mix.wav(게임과 같은 음량·겹침으로 만든 소리) · 요약은 화면에 출력
@@ -71,11 +71,11 @@ function inject() {
 }
 
 (async () => {
-  await new Promise(r => server.listen(0, r)); const url = `http://localhost:${server.address().port}/prototype/assembly-3d.html?${PART === 7 ? 'slice=3&lab=1&flow=0&notitle=1' : 'slice=' + (S2 ? 2 : 1)}${PART === 7 ? '&coach=0' : S2 ? '&coach=0&flow=0' : ''}`;
+  await new Promise(r => server.listen(0, r)); const url = `http://localhost:${server.address().port}/prototype/assembly-3d.html?${PART >= 7 ? 'slice=3&lab=1&flow=0&notitle=1' : 'slice=' + (S2 ? 2 : 1)}${PART >= 7 ? '&coach=0' : S2 ? '&coach=0&flow=0' : ''}`;
   const br = await require('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await (await br.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); pg.setDefaultTimeout(120000);
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('response', r => { if (r.status() >= 400 && /sounds/.test(r.url())) errs.push('파일 없음 ' + r.url()); });
   await pg.addInitScript(inject); await pg.clock.install({ time: 0 });
-  await pg.goto(url); if (PART === 7) await pg.waitForFunction(() => window.LAB && LAB.ready); else if (PART > 1) { await pg.waitForFunction(() => window.__garageReady); await pg.evaluate(() => document.querySelector('#gStart').click()); await pg.evaluate(([PART, k, guns]) => { const s = JSON.parse(localStorage.getItem(k) || '{}'); if (guns) { const r = { legs: '캐터필러 하체', body: '로리카 바디', head: '정찰 헤드', weps: guns.map((name, slot) => ({ name, ammo: '철갑탄', slot })) }; Object.assign(s, { team: [r, r, r].map(q => JSON.parse(JSON.stringify(q))), cur: 0 }); } localStorage.setItem(k, JSON.stringify({ ...s, cleared: PART - 1, enemy: '판' + PART })); }, [STAGE, SAVE, PART > 4 ? ['컬버린 대구경 포', '다총열 기관포', '바이퍼 화학 분사기'] : null]); await pg.reload(); } if (PART < 7) await pg.waitForFunction(() => window.__garageReady && !document.querySelector('#gGo').disabled);
+  await pg.goto(url); if (PART >= 7) await pg.waitForFunction(() => window.LAB && LAB.ready); else if (PART > 1) { await pg.waitForFunction(() => window.__garageReady); await pg.evaluate(() => document.querySelector('#gStart').click()); await pg.evaluate(([PART, k, guns]) => { const s = JSON.parse(localStorage.getItem(k) || '{}'); if (guns) { const r = { legs: '캐터필러 하체', body: '로리카 바디', head: '정찰 헤드', weps: guns.map((name, slot) => ({ name, ammo: '철갑탄', slot })) }; Object.assign(s, { team: [r, r, r].map(q => JSON.parse(JSON.stringify(q))), cur: 0 }); } localStorage.setItem(k, JSON.stringify({ ...s, cleared: PART - 1, enemy: '판' + PART })); }, [STAGE, SAVE, PART > 4 ? ['컬버린 대구경 포', '다총열 기관포', '바이퍼 화학 분사기'] : null]); await pg.reload(); } if (PART < 7) await pg.waitForFunction(() => window.__garageReady && !document.querySelector('#gGo').disabled);
   await pg.evaluate(() => { window.__nodraw = true; }); await pg.clock.pauseAt(await pg.evaluate(() => Date.now() + 1500));
   const mark = k => { console.log(k); return pg.evaluate(k => __snd.mark(k), k); }, ev = f => pg.evaluate(f);
   // 초 단위로 시계를 넘김. 파일 받기는 진짜 시간이 걸리므로 넘길 때마다 조금 쉼
@@ -140,9 +140,18 @@ function inject() {
       await mark('▶ ' + n); let k = 0;
       for (const res of ['pen', 'pen', 'block']) { await pg.evaluate(([n, res, h]) => { const S = RA.B3.S; RA.B3.R.A.spec.equip[0].key = n; S.events.push({ t: S.time, arrive: S.time, type: 'shot', who: 'A', kind: '근접', gun: 'weapon', part: 'body', dmg: 20, res, from: S.A.x, fromY: S.A.y, to: S.B.x, ...(h ? { halberd: h } : {}) }); }, [n, res, n === '할버드' && (k++ % 2 ? 'chop' : 'thrust')]); await run(1.25); } }
   };
+  // 시험장 승패: 시작하자마자 한쪽 내구를 5로 낮춰 끝내고, 결과 뒤 7초까지 들음
+  const labEnd = async () => {
+    await pg.mouse.click(640, 300); await ev(() => SND.init());
+    for (const [n, w] of [['승리', 'B'], ['패배', 'A']]) {
+      await ev(() => { window.__b0 = RA.B3.S; delete document.getElementById('b3d').dataset.result; LAB.restart(); }); for (let i = 0; i < 200 && await ev(() => RA.B3.S === __b0); i++) { await run(.25); await new Promise(r => setTimeout(r, 50)); }
+      await mark('▶ ' + n); let r = null;
+      for (let i = 0; i < 400 && !r; i++) { await run(.5); r = await pg.evaluate(w => { const b = RA.B3; if (!b || !b.S) return null; if (b.cine && b.cine.k !== 'final') b.cine.skip = true; if (b.S.time > 1 && !b.cine) { const o = w === 'A' ? 'B' : 'A'; for (const k in b.S[w].hp) b.S[w].hp[k] = Math.min(b.S[w].hp[k], 5); b.S[o].hp.body = Math.max(b.S[o].hp.body, 200); } return document.getElementById('b3d').dataset.result; }, w); }
+      await mark('결과 ' + r); await run(7); }
+  };
   let fail = null;
   try {
-    if (PART === 7) await melee(); else if (PART === 4) await attach(); else if (PART === 5) { await click('#gGo'); await entrance(); } else if (PART === 6) { await click('#gGo'); await bench(); }
+    if (PART === 7) await melee(); else if (PART === 8) await labEnd(); else if (PART === 4) await attach(); else if (PART === 5) { await click('#gGo'); await entrance(); } else if (PART === 6) { await click('#gGo'); await bench(); }
     else if (PART === 1) { await click('#gGo'); await battle('판1', 'win', FAST ? 8 : 25); await run(14);
       await pg.mouse.move(...await at('#b3end [data-b]')); await run(.5); await click('#b3end [data-b]'); await run(1.5);
       await mark('정찰'); await click('#b3end [data-a=next]'); await run(5); }

@@ -13,9 +13,10 @@ const CFG={
  sweep:  {in:[1.1,0],out:[2.5,-.55],col:[1,.55,.18],a:.62,keep:.24,stop:1,shake:1.1,sparks:1.2,say:'휩쓸었다!'},
  ram:   {stop:1,shake:1,sparks:1,say:'밀어냈다!'}};
 /* 무기별 손맛 표 [윤호 2026-12-24 15:44 지시문]: t 멈칫(초), punch 카메라가 앞으로 툭(0이면 없음), push 밀려남(배), reel 상체 젖혀짐(배). 도탄이면 멈칫 0.6배, 나머지는 약하게.
+   big = 양손 무기만(윤호 2026-12-25 "붙고나서도 데미지가 너무약해"): 뚫었을 때 흔들림·파편·불똥에 곱하고, 맞은 자리 뒤로 장갑 조각이 뿜어져 나감
    지금은 시험장에서만 켜짐(윤호가 해 보고 확인하면 3탄에도) */
 const FEEL={sword:{t:.04,punch:0,push:.5,reel:.8},axe:{t:.04,punch:.6,push:.7,reel:1},mace:{t:.1,punch:1.5,push:1.2,reel:1.5},plasma:{t:.03,punch:0,push:.15,reel:.6},
- ram:{t:.07,punch:.9,push:1.8,reel:1.7},lance:{t:.1,punch:1.7,push:2.4,reel:2},thrust:{t:.06,punch:.7,push:1.1,reel:1.2},chop:{t:.09,punch:1.5,push:1,reel:1.5},sweep:{t:.07,punch:.9,push:1.1,reel:1.2}};
+ ram:{t:.07,punch:.9,push:1.8,reel:1.7},lance:{t:.17,punch:2.3,push:3,reel:2.6,big:1.5},thrust:{t:.09,punch:1.3,push:1.5,reel:1.7,big:1},chop:{t:.14,punch:2,push:1.2,reel:2.1,big:1.25},sweep:{t:.13,punch:1.7,push:1.6,reel:2,big:1.25}};
 let feelOn=/[?&](lab|feel)=?/.test(location.search);
 function heavy(f){if(!feelOn||!f.gn||!f.gn.mace)return null;const s=f.gn.mace.style||'ram';return FEEL[s==='halberd'?(f.gn.hb==='chop'?'chop':'thrust'):s]||null}
 /* 세게 밀려날 때 발밑이 긁힘: 두 발 자리에서 불꽃과 먼지가 밀리는 쪽 반대로 */
