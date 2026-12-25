@@ -2779,11 +2779,7 @@ function overlay3(dt){fitOv3();const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3
  if(b.whiteT>0){g.fillStyle=`rgba(255,255,255,${Math.min(.85,b.whiteT*2.2)})`;g.fillRect(0,0,W,H);b.whiteT-=dt}
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
-<<<<<<< HEAD
- const crT=(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c))?b.map.credit3?b.map.credit3:b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)':'';if(window.S3)credit3(crT);
-=======
- const crT=(b.map&&!b.map.virtual&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c))?b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)':'';if(window.S3)credit3(crT);
->>>>>>> origin/main
+ const crT=(b.map&&!b.map.virtual&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c))?b.map.credit3?b.map.credit3:b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)':'';if(window.S3)credit3(crT);
  else if(crT){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(crT,8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
