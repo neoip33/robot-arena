@@ -8,12 +8,13 @@
 const SPRING = { w: 27, z: .34 };   // 움찔: 빠르기(1/초)와 잦아드는 정도. 약 0.1초에 가장 낮고 0.3초 안에 돌아옴
 const DEEP = { legs: .17, body: .2, head: .08, w: .12, off: .05 };   // 부품별 가라앉는 깊이(칸)
 
+import { makeSparks } from './spark-kit.js';
 const SAG = { min: .09, per: .28, max: .2 };   // 과적 자세: 조금만 넘어도 눈에 띄게, 두 배로 실어도 바닥에 닿지 않게
 
 export function garageFeel({ T, sc, cam, snd, lite }) {
-  // ── 용접 불꽃: 갈래 6개. 갈래마다 긴 불줄기 하나와 뒤따르는 작은 조각들 ──
+  // ── 용접 불꽃: 갈래 6개. 갈래마다 긴 불줄기 하나와 뒤따르는 가는 불똥들(spark-kit.js) ──
   const CAP = 48, geo = new T.BoxGeometry(1, 1, 1), mk = c => { const m = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .95, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending }), CAP); m.count = 0; m.frustumCulled = false; m.layers.enableAll(); m.instanceMatrix.setUsage(T.DynamicDrawUsage); sc.add(m); return m; };
-  const SET = [{ m: mk(0xff8a24), L: [] }, { m: mk(0xfff3d6), L: [] }];
+  const SP = makeSparks(T, { n: 160 }); SP.mesh.layers.enableAll(); sc.add(SP.mesh);
   const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(.25, 'rgba(255,176,80,.75)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending })); m.visible = false; m.renderOrder = 9; m.layers.enableAll(); sc.add(m); return m; })();
   let glowT = 9, glowS = 1;
@@ -22,18 +23,15 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
   arcM.material.depthTest = false; arcM.renderOrder = 10;
   const V = () => new T.Vector3(), q = new T.Quaternion(), X1 = new T.Vector3(1, 0, 0), M = new T.Matrix4(), s3 = V(), d3 = V();
   function weld(at, k = 1) {
-    const p = at.clone().addScaledVector(V().subVectors(cam.position, at).normalize(), .3), few = lite(), arms = few ? 4 : 6, kids = few ? 1 : 4, a0 = Math.random() * 6.283, rt = V().setFromMatrixColumn(cam.matrixWorld, 0), up = V().setFromMatrixColumn(cam.matrixWorld, 1), fw = V().setFromMatrixColumn(cam.matrixWorld, 2);
+    const p = at.clone().addScaledVector(V().subVectors(cam.position, at).normalize(), .3), few = lite(), arms = few ? 4 : 6, kids = few ? 3 : 9, a0 = Math.random() * 6.283, rt = V().setFromMatrixColumn(cam.matrixWorld, 0), up = V().setFromMatrixColumn(cam.matrixWorld, 1), fw = V().setFromMatrixColumn(cam.matrixWorld, 2);
     for (let i = 0; i < arms; i++) {   // 화면에서 보이는 쪽으로 고르게 갈라짐
       const a = a0 + (i + Math.random() * .5) / arms * 6.283, dir = V().addScaledVector(rt, Math.cos(a)).addScaledVector(up, Math.sin(a) * .8 + .35).addScaledVector(fw, .25 + Math.random() * .3).normalize();
-      for (let j = 0; j <= kids; j++) { const S = SET[(i + (j > 1 ? 1 : 0)) % 2]; if (S.L.length >= CAP) S.L.shift(); const sp = (j ? 2 + Math.random() * 3 : 5.2 + Math.random() * 1.6) * k;
-        S.L.push({ p: p.clone(), v: dir.clone().multiplyScalar(sp).add(V().set(Math.random() - .5, Math.random() - .3, Math.random() - .5).multiplyScalar(j ? 1.5 : .3)), t: 0, life: j ? .3 + Math.random() * .35 : .26 + Math.random() * .1, w: j ? .014 : .03, big: !j }); } }
+      for (let j = 0; j <= kids; j++) { const sp = (j ? 2 + Math.random() * 3 : 5.2 + Math.random() * 1.6) * k;
+        SP.emit(p, dir.clone().multiplyScalar(sp).add(V().set(Math.random() - .5, Math.random() - .3, Math.random() - .5).multiplyScalar(j ? 2.4 : .3)), { life: j ? .25 + Math.random() * .45 : .3 + Math.random() * .12, w: j ? .0055 : .013, g: 9.5 }); } }
     glow.position.copy(p); glowT = 0; glowS = .95 * k;
   }
   function tickWeld(dt) {
-    for (const S of SET) { S.L = S.L.filter(o => (o.t += dt) < o.life); let n = 0;
-      for (const o of S.L) { o.v.y -= 9.5 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < .02 && o.v.y < 0) { o.p.y = .02; o.v.y *= -.35; o.v.x *= .6; o.v.z *= .6; }
-        const f = 1 - o.t / o.life, sp = o.v.length(); q.setFromUnitVectors(X1, d3.copy(o.v).divideScalar(sp || 1)); M.compose(o.p, q, s3.set(Math.min(o.big ? .5 : .16, sp * .07) * (.4 + .6 * f), o.w * f, o.w * f)); S.m.setMatrixAt(n++, M); }
-      S.m.count = n; S.m.visible = n > 0; if (n) S.m.instanceMatrix.needsUpdate = true; }
+    SP.tick(dt);
     glowT += dt; const g = Math.max(0, 1 - glowT / .13); glow.visible = g > 0; if (g > 0) { glow.quaternion.copy(cam.quaternion); glow.scale.setScalar(glowS * (1.15 - g * .4)); glow.material.opacity = g; }
   }
 
@@ -43,7 +41,7 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
     for (let i = 0; i < bolts; i++) { const p = V().set(a.x + rn(.2), a.y + rn(.2), a.z + rn(.2)), e = V().set(b.x + rn(.34), b.y + rn(.34), b.z + rn(.34)), L = p.distanceTo(e), N = 6; let u = p.clone();
       for (let j = 1; j <= N && n < ACAP; j++) { const w = V().lerpVectors(p, e, j / N); if (j < N) w.add(V().set(rn(1), rn(1), rn(1)).multiplyScalar(.05 + L * .1)); d3.subVectors(w, u); const l = d3.length() || 1e-3; q.setFromUnitVectors(X1, d3.divideScalar(l)); const th = (.014 + .012 * k) * (i ? .7 : 1); M.compose(V().lerpVectors(u, w, .5), q, s3.set(l * 1.05, th, th)); arcM.setMatrixAt(n++, M); u = w; } }
     arcM.count = n; arcM.visible = n > 0; arcM.instanceMatrix.needsUpdate = true;
-    if (bolts && Math.random() < .4 + k * .6) for (let i = few ? 1 : 2 + Math.round(k * 4); i--;) { const S = SET[Math.random() < .55 ? 0 : 1]; if (S.L.length < CAP) S.L.push({ p: a.clone().add(V().set(rn(.12), rn(.12), rn(.12))), v: V().set(rn(3.2), rn(2.2) + 1.4, rn(3.2)), t: 0, life: .22 + Math.random() * .25, w: .02 }); }
+    if (bolts && Math.random() < .4 + k * .6) for (let i = few ? 1 : 2 + Math.round(k * 4); i--;) { SP.emit(a.clone().add(V().set(rn(.12), rn(.12), rn(.12))), V().set(rn(3.2), rn(2.2) + 1.4, rn(3.2)), { life: .22 + Math.random() * .3, w: .006 }); }
     if (!bolts) return; glow.position.copy(a); glowT = .05; glowS = .3 + k * .35;
   }
   function tickArc(dt) { if (!ARC.live) return; ARC.live = Math.max(0, ARC.live - dt); if (!ARC.live) { arcM.count = 0; arcM.visible = false; } }
@@ -82,5 +80,5 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
     else if (R.quad) { const D = .1 * (R.lk || 1); R.quad.state.crouch = Math.min(1.4, low / D); R.root.position.y = (R.lk || 1) * R.quad.step(1e-4, { crouch: Math.min(1.4, low / D) }); done = 1; }
     B.position.y += -up - (done ? 0 : low * .55); B.position.x = b.x + side.x * x * .5 + lean.x; B.position.z = b.z + side.z * x * .5 + lean.z; B.rotation.z = b.rz - side.x * x * .35 - lean.x * .5; B.rotation.x = b.rx + x * .22 + sit * .22 + (shake ? Math.sin(shake * 70) * shake * .012 : 0);   // 버티느라 앞으로 조금 숙이고, 막 넘었을 때 한 번 부르르 떪
   }
-  return { hit, lock, off, recoil: (depth, dir) => kick(depth, dir), load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SET.some(s => s.L.length) || glowT < .13; }, get state() { return { x, sit, want, n: SET.map(s => s.L.length) }; } };
+  return { hit, lock, off, recoil: (depth, dir) => kick(depth, dir), load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SP.live > 0 || glowT < .13; }, get state() { return { x, sit, want, n: [SP.live] }; } };
 }

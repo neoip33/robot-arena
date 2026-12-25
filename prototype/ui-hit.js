@@ -23,7 +23,8 @@
     const dt = Math.min(.05, (now - last) / 1000); last = now; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
     P = P.filter(p => (p.t += dt) < p.dur);
     for (const p of P) { if (p.t < 0) continue; const k = p.t / p.dur, a = 1 - k; g.globalAlpha = a;
-      if (p.k === 'spark') { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 2.5 * dt; g.strokeStyle = p.c; g.lineWidth = p.w * a + .4; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); g.stroke(); }
+      if (p.k === 'spark') { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 2.5 * dt; const x = p.x - p.vx * .022, y = p.y - p.vy * .022, l = Math.hypot(p.vx, p.vy) || 1, w = p.w * a * .5 + .3, nx = -p.vy / l * w, ny = p.vx / l * w;   // 머리는 둥글고 꼬리는 뾰족한 줄기
+        g.fillStyle = p.c; g.beginPath(); g.moveTo(x, y); g.lineTo(p.x + nx, p.y + ny); g.arc(p.x, p.y, w, 0, 6.3); g.lineTo(p.x - nx, p.y - ny); g.fill(); g.globalAlpha = a * .22; g.beginPath(); g.arc(p.x, p.y, w * 3.2, 0, 6.3); g.fill(); }
       else if (p.k === 'flash') { const r = p.r * (.6 + k * .6), G = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); G.addColorStop(0, 'rgba(255,250,232,1)'); G.addColorStop(.3, 'rgba(255,196,96,.7)'); G.addColorStop(1, 'rgba(242,120,40,0)'); g.fillStyle = G; g.fillRect(p.x - r, p.y - r, r * 2, r * 2); }
       else if (p.k === 'ring') { const e = 1 - Math.pow(1 - k, 3); g.strokeStyle = p.c; g.lineWidth = 7 * a + .5; g.beginPath(); g.arc(p.x, p.y, 12 + p.r * e, 0, 6.3); g.stroke(); }
       else if (p.k === 'scar') { g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(8,10,14,.85)'; g.beginPath(); g.arc(p.x, p.y, 3.2, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(255,170,70,.9)'; g.lineWidth = 1.4; g.beginPath(); g.arc(p.x, p.y, 4.6, 0, 6.3); g.stroke(); g.globalCompositeOperation = 'lighter'; }

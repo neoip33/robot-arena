@@ -5,6 +5,7 @@
    좌표: 기체 자리가 원점, 카메라 쪽이 +z, 1칸 = 2.4m(기체 키 약 3.3칸 = 8m) */
 import * as T from 'three';
 import { mergeGeometries } from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
+import { makeSparks } from './spark-kit.js';
 
 const C = { wall: 0x3d484a, wall2: 0x323c3f, beam: 0x3b464a, beamD: 0x293236, deck: 0x4c5759, crane: 0x9a6a3c, craneD: 0x705030, rail: 0xa98238, wood: 0x6f5a40, woodD: 0x4e3c2a, dark: 0x262e33, steel: 0x7b878a, red: 0x5f332c, blue: 0x33464f, green: 0x55604a, rubber: 0x1d2225, roof: 0x2b3539 };
 
@@ -205,7 +206,7 @@ export function buildHangar({ lite = false } = {}) {
   // 등 주변 번짐
   { const n = lamps.length + 2, g = new T.InstancedBufferGeometry(); g.index = new T.PlaneGeometry(1, 1).index; g.setAttribute('position', new T.PlaneGeometry(1, 1).attributes.position); const o = new Float32Array(n * 4), c = new Float32Array(n * 3); lamps.forEach(([x, y, z, l, w], i) => { o.set([x, y, z, w ? 1.5 : 2.5], i * 4); c.set(w ? [.10, .12, .12] : [.08, .11, .13], i * 3); });
     g.setAttribute('o', new T.InstancedBufferAttribute(o, 4)); g.setAttribute('c', new T.InstancedBufferAttribute(c, 3)); weld.forEach((w, i) => { w.k = lamps.length + i; o.set([w.p.x, w.p.y, w.p.z, 1.15], w.k * 4); });
-    const m = new T.Mesh(g, fmat('attribute vec4 o;attribute vec3 c;varying vec2 v;varying vec3 k;varying float z;void main(){v=position.xy*2.;k=c;vec4 p=modelViewMatrix*vec4(o.xyz,1.);p.xy+=position.xy*o.w;z=-p.z;gl_Position=projectionMatrix*p;}', 'varying vec2 v;varying vec3 k;varying float z;void main(){float r=length(v);float a=pow(max(0.,1.-r),2.6);if(k.r>k.b*1.5){vec2 q=abs(v);a=pow(max(0.,1.-r),5.)*.75+pow(max(0.,1.-r),2.)*(exp(-q.x*42.)+exp(-q.y*42.)+exp(-abs(q.x-q.y)*48.)*.5)*.55;}gl_FragColor=vec4(k*a*soft(z-.5,.6),1.);}')); m.frustumCulled = false; fx.add(m); weld.glow = g.attributes.c; }
+    const m = new T.Mesh(g, fmat('attribute vec4 o;attribute vec3 c;varying vec2 v;varying vec3 k;varying float z;void main(){v=position.xy*2.;k=c;vec4 p=modelViewMatrix*vec4(o.xyz,1.);p.xy+=position.xy*o.w;z=-p.z;gl_Position=projectionMatrix*p;}', 'uniform float t;varying vec2 v;varying vec3 k;varying float z;void main(){float r=length(v);float a=pow(max(0.,1.-r),2.6);if(k.r>k.b*1.5){float s=(atan(v.y,v.x)/6.2832+.5)*13.,i=floor(s),T=floor(t*24.),n=fract(sin(i*41.3+T*17.7)*4375.85),L=.12+.62*n*n,y=smoothstep(.32*(1.-r/L),0.,abs(fract(s)-.5))*step(r,L)*(1.-r/L);a=pow(max(0.,1.-r),5.)*.55+y*.55;gl_FragColor=vec4((k*a+vec3(1.,.86,.62)*k.r*exp(-r*r*260.)*1.2)*soft(z-.5,.6),1.);return;}gl_FragColor=vec4(k*a*soft(z-.5,.6),1.);}')); m.frustumCulled = false; fx.add(m); weld.glow = g.attributes.c; }
   let smoke = null;
   // 김·연기: 뭉게뭉게 찢어진 가장자리(둥근 공 금지)
   { const src = [[-2.6, 3.4, -4, 1.5, .55], [-1.9, 4.3, -4.6, 1.9, .5], [-4.6, .5, -4.4, 1.7, .6], [-3.6, .35, -5.4, 2.1, .55], [-5.2, .4, -2.2, 1.5, .5], [2.2, .5, -5.4, 2.2, .6], [1.3, .4, -6.4, 2.2, .5], [3.6, 1.6, -4.6, 1.6, .4], [4.0, 3.5, -5.6, 1.7, .5], [5.0, .6, -2.8, 1.7, .5], [-2.0, .22, 1.9, 1.3, .3], [2.2, .2, 1.7, 1.3, .3], [0, 5.4, -6.4, 3.2, .4], [4.9, 1.0, .1, 1.2, .35], [-4.6, 3.3, -6.6, 2, .45], [.3, .3, -4.2, 2.4, .4], [0, -9, 0, 0, .75], [0, -9, 0, 0, .75]];
@@ -214,19 +215,14 @@ export function buildHangar({ lite = false } = {}) {
     const m = new T.Mesh(g, fmat('attribute vec4 o;attribute vec3 d;uniform float t;varying vec2 v;varying vec3 q;varying float z;void main(){float a=fract(t/9.+d.x);v=position.xy*2.;q=vec3(a,d.y,d.z);vec4 p=modelViewMatrix*vec4(o.xyz+vec3(sin(d.z)*.5*a,a*1.1,0.),1.);p.xy+=position.xy*vec2(1.35,1.)*o.w*(.55+a*.9);z=-p.z;gl_Position=projectionMatrix*p;}',
       'uniform float t;varying vec2 v;varying vec3 q;varying float z;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.5+n(p*2.1+3.)*.28+n(p*4.3+9.)*.15+n(p*8.7)*.07;}void main(){float r=length(v);if(r>1.)discard;vec2 p=v*1.5+q.z;float f=fb(p+vec2(0.,-t*.16)+fb(p*1.3+t*.07)*.9);float a=smoothstep(.32,.78,f+(1.-r)*.45-.18)*(1.-smoothstep(.55,1.,r));a*=smoothstep(0.,.2,q.x)*(1.-smoothstep(.5,1.,q.x))*q.y*soft(z,.7);vec3 c=mix(vec3(.13,.18,.21),vec3(.30,.36,.37),smoothstep(.35,.8,f)*.7+v.y*.15);gl_FragColor=vec4(c,a*.4);}', false)); m.frustumCulled = false; fx.add(m);
     smoke = (i, p, s) => { const a = g.attributes.o; for (let j = 0; j < k; j++) a.setXYZW((src.length - 2 + i) * k + j, p.x, p.y, p.z, s); a.needsUpdate = true; }; }
-  // 불꽃: 가는 줄(중력으로 떨어지며 바닥에서 튐)
-  const SN = lite ? 110 : 190, sp = Array.from({ length: SN }, () => ({ a: 9, life: 1, p: new T.Vector3(), v: new T.Vector3() })), sg = new T.BufferGeometry(), sa = new Float32Array(SN * 12), sc = new Float32Array(SN * 16);   // 줄 하나 = 네 점
-  { const ix = []; for (let i = 0; i < SN; i++) { const k = i * 4; ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } sg.setIndex(ix); sg.setAttribute('position', new T.BufferAttribute(sa, 3).setUsage(T.DynamicDrawUsage)); sg.setAttribute('c', new T.BufferAttribute(sc, 4).setUsage(T.DynamicDrawUsage)); const m = new T.Mesh(sg, fmat('attribute vec4 c;varying vec4 k;varying float z;void main(){k=c;vec4 p=modelViewMatrix*vec4(position,1.);z=-p.z;gl_Position=projectionMatrix*p;}', 'varying vec4 k;varying float z;void main(){gl_FragColor=vec4(k.rgb*k.a*soft(z-.15,.1),1.);}', true, T.DoubleSide)); m.frustumCulled = false; fx.add(m); }
+  // 불똥: 가는 빛줄기(spark-kit.js). 떨어지며 식고 바닥에서 튐
+  const SP = makeSparks(T, { n: lite ? 150 : 280, gain: 2.4, tail: .085, rim: .45, floor: .03, decl: 'uniform vec2 res;', h: 'res.y', fade: 'soft(z-.15,.1)', wrap: (vs, fs) => fmat(vs, fs, true, T.DoubleSide) }); fx.add(SP.mesh);
   // 부서진 기체에서 피어오르는 연기 두 줄기: 김 자리의 마지막 둘을 비워 두고 smoke()로 옮김
-  let si = 0; const spark = w => { const s = sp[si++ % SN], a = rnd() * 6.283, u = rr(.5, 2.6); s.p.copy(w.p); s.v.set(Math.cos(a) * u, rr(-.3, 3), Math.sin(a) * u * .7 + .4); s.a = 0; s.life = rr(.45, 1.3); };
+  const vel = new T.Vector3(), spark = w => { const a = rnd() * 6.283, big = rnd() < .22, u = big ? rr(2.2, 4.6) : rr(.4, 2.4); vel.set(Math.cos(a) * u, rr(-.4, 2.6) + (big ? .8 : 0), Math.sin(a) * u * .6 + .4); SP.emit(w.p, vel, { life: big ? rr(.5, 1.1) : rr(.25, .9), w: big ? .0065 : .004, g: 5.4 }); };
   function tick(dt, t) {
     U.t.value = t;
-    for (const w of weld) { w.on -= dt; const burn = w.on > 0; if (w.on < -w.rest || w.rest == null) { w.on = rr(1.6, 3.8); w.rest = rr(.5, 1.6); } const f = burn ? (.55 + .45 * Math.sin(t * 61 + w.k) * Math.sin(t * 37)) : 0; w.l += (f - w.l) * Math.min(1, dt * 30); w.light.intensity = w.l * 16; const c = weld.glow; c.setXYZ(w.k, 2.6 * w.l, 1.35 * w.l, .5 * w.l); c.needsUpdate = true; if (burn) for (let n = dt * (lite ? 26 : 44) + rnd(); n >= 1; n--) spark(w); }
-    for (let i = 0; i < SN; i++) { const s = sp[i]; s.a += dt; const k = 1 - s.a / s.life, o = i * 12, q = i * 16; if (k <= 0) { sa.fill(0, o, o + 12); sc.fill(0, q, q + 16); continue; }
-      s.v.y -= 5.2 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < .03) { s.p.y = .03; s.v.y *= -.35; s.v.x *= .6; s.v.z *= .6; }
-      const L = .035, w = .006, vx = s.v.x * L, vy = s.v.y * L, vz = s.v.z * L, l = Math.hypot(vx, vy) || 1, nx = -vy / l * w, ny = vx / l * w;
-      sa.set([s.p.x + nx, s.p.y + ny, s.p.z, s.p.x - nx, s.p.y - ny, s.p.z, s.p.x - vx + nx, s.p.y - vy + ny, s.p.z - vz, s.p.x - vx - nx, s.p.y - vy - ny, s.p.z - vz], o); const hot = [5, 2.7 * k + .9, .9 * k * k, Math.min(1, k * 1.6)]; sc.set(hot, q); sc.set(hot, q + 4); sc.set([hot[0], hot[1], hot[2], hot[3] * .15], q + 8); sc.set([hot[0], hot[1], hot[2], hot[3] * .15], q + 12); }
-    sg.attributes.position.needsUpdate = sg.attributes.c.needsUpdate = true;
+    for (const w of weld) { w.on -= dt; const burn = w.on > 0; if (w.on < -w.rest || w.rest == null) { w.on = rr(1.6, 3.8); w.rest = rr(.5, 1.6); } const f = burn ? (.55 + .45 * Math.sin(t * 61 + w.k) * Math.sin(t * 37)) : 0; w.l += (f - w.l) * Math.min(1, dt * 30); w.light.intensity = w.l * 16; const c = weld.glow; c.setXYZ(w.k, 2.6 * w.l, 1.35 * w.l, .5 * w.l); c.needsUpdate = true; if (burn) for (let n = dt * (lite ? 45 : 80) + rnd(); n >= 1; n--) spark(w); }
+    SP.tick(dt);
   }
   return { scene, fx, turn, tick, spark: p => spark({ p }), smoke, key, U, weld, discY: .15 };
 }
