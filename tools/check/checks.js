@@ -49,6 +49,22 @@ check('부품 데이터(robot-parts.json)', () => {
   return `부품 ${n}개`;
 });
 
+// 2-1. 체험판 뽑기: 확률표의 합이 100%이고, 실제로 뽑은 비율이 표와 같고, 0%라고 적은 것은 안 나오는지
+check('뽑기 확률표와 실제 뽑기(gacha.js)', () => {
+  const G = require('../../prototype/gacha.js'), rp = JSON.parse(fs.readFileSync(path.join(ROOT, 'robot-parts.json'), 'utf8')), std = JSON.parse(fs.readFileSync(path.join(ROOT, 'prototype/models/std/std.json'), 'utf8'));
+  const near = (a, b, e) => Math.abs(a - b) <= e, parts = [...std.parts, ...std.melee8.filter(p => p.id !== 'std-mace-crush')], T = G.build(rp, parts), V = G.table(T);
+  must(near(V.fullTotal, 100, 1e-9), `정식판 확률 합 ${V.fullTotal}`); must(near(V.total, 100, 1e-9), `체험판 확률 합 ${V.total}`); must(near(V.qTotal, 100, 1e-9), `품질 확률 합 ${V.qTotal}`);
+  must(near(V.grades.reduce((s, g) => s + g.now, V.again), 100, 1e-9), '등급별 합이 100이 아님'); must(near(V.kinds.reduce((s, k) => s + k.p, V.again), 100, 1e-9), '부위별 합이 100이 아님');
+  must(JSON.stringify(G.BOXES) === JSON.stringify(rp.gachaTrial.boxes), 'gacha.js BOXES와 robot-parts.json boxes가 다름');
+  // 고르게 나눈 수로 20만 번: 무작위가 아니라 늘 같은 결과라 검사가 흔들리지 않음
+  const N = 200000, c = {}, q = {}; for (let i = 0; i < N; i++) { const o = G.draw(T, (i + .5) / N, (i * .6180339887) % 1); c[o.name] = (c[o.name] || 0) + 1; if (o.q) q[o.q] = (q[o.q] || 0) + 1; }
+  const names = new Set(T.out.map(o => o.name)); for (const k in c) must(names.has(k), `표에 없는 것이 나옴: ${k}`);
+  for (const o of T.out) must(near((c[o.name] || 0) / N * 100, o.p, .01), `${o.name}: 표 ${o.p.toFixed(3)}%, 실제 ${((c[o.name] || 0) / N * 100).toFixed(3)}%`);
+  const qn = Object.values(q).reduce((a, b) => a + b, 0); for (const x of V.quality) must(near(q[x.name] / qn * 100, x.pct, .3), `품질 ${x.name}: 표 ${x.pct}%, 실제 ${(q[x.name] / qn * 100).toFixed(2)}%`);
+  must(!c['팔 방패'], '확률표에 없는 팔 방패가 나옴');
+  return `${T.out.length}가지, ${N.toLocaleString()}번`;
+});
+
 // 3. v1.1 게임(index.html) 전투 계산: 경기가 끝나고 승자가 나오는지
 check('v1.1 전투 계산(index.html SIM)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

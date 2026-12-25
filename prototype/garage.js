@@ -214,6 +214,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 로비·월드맵까지 한 흐름(flow.js). 조립 화면은 그 뒤에 그대로 살아 있음
   const FLOW = SLICE && FLOW_ON ? makeFlow({ on: {
     lobby() { save(); FLOW.open('lobby', lobbyOpt()); bgm('slice_hangar'); },
+    supply() { save(); FLOW.open('supply'); bgm('slice_hangar'); }, back() { FLOW.close(); boxBtn(); },   // 회수 상자 열기(supply.html). back = 승리 화면 위에서 열었을 때 그 화면으로
     map(fresh) { save(); FLOW.open('map', { done: S.freed || [], fresh: !!fresh, next: nextOp() }); bgm('slice_map'); },
     async hangar() { if (!booted) await boot(true); else if (!picsOk) { await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); FLOW.hush(); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) { const ks = Object.keys(ENEMIES); S.enemy = ks[(S.cleared || 0) % ks.length]; } FLOW.close(); renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
@@ -526,7 +527,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });
-    if (SLICE) { if (r.weps.length) { const h = document.createElement('span'); h.className = 'g-hint'; h.id = 'gFireN'; h.innerHTML = fireSay(r); el.prepend(h); } return; }
+    if (SLICE) { if (r.weps.length) { const h = document.createElement('span'); h.className = 'g-hint'; h.id = 'gFireN'; h.innerHTML = fireSay(r); el.prepend(h); } if (SG && SG.inv) SG.inv.equip(el); return; }
     const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = ptab === 'weapon' ? (r.weps.length < wepMax(r) ? (SLICE ? '카드를 누르면 무기를 장착합니다. 장착한 무기는 끌어서 옮기고, 기체 밖으로 끌면 뗍니다' : '카드를 누르면 무기를 장착합니다(최대 4개). 장착한 무기는 끌어서 옮깁니다') : '무기는 4개까지 답니다. ✕로 떼고 바꾸세요') : '무기 탭에서 무기를 달고 뗍니다'; el.appendChild(h);
   }
   function renderList() {
@@ -616,7 +617,11 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 결과·정찰 화면에서 바로 다음 출격으로: 문이 닫히는 동안에도 가려진 조립 화면은 그리지 않음
   const hop = () => { GOING = bootSkip = true; RA.close3D(); renderAll(); if ($('gGo').disabled) { GOING = false; return; } $('gGo').click(); };
   const refight = k => { S.enemy = k; save(); hop(); };
+  // 회수 상자(gacha.js): 이기면 받고, 뽑은 부품의 품질을 내 기체에만 더함
+  const BOX = !!(FLOW && window.S3 && window.GACHA3 && GACHA3.on()), tune = (b, r) => BOX ? GACHA3.boost(b, r) : b;
+  const boxBtn = () => { const b = document.querySelector('#b3end [data-a=box]'), n = GACHA3.box().tickets; if (b) { b.textContent = n ? `회수 상자 열기 (${n})` : '보급 보기'; } };
   function sliceEnd(r) {
+    if (BOX && r.won) GACHA3.award(S.enemy);
     if (LOOP && r.my.every(m => m.asm)) { S.scars = scarsOf(r.my); save(); }
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy], key = window.S3 ? keyLine(WK, r.won) : null;
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !(S.freed || []).includes('seoul'); if (last) S.freed = [...new Set([...(S.freed || []), 'seoul'])]; save();
@@ -626,6 +631,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
         : supplyHTML(`${eul(E.name)} 되찾았습니다. 다음 스테이지에서 쓸 보급을 하나 고르세요`, why, supplyCards()));
       if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '작전 지도로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
       if (LOOP) be.querySelector('[data-a=garage]').firstChild.textContent = '로비로';
+      if (BOX && GACHA3.box().tickets) { const m = document.createElement('button'), g = be.querySelector('[data-a=garage]'); m.className = last ? '' : 'alt'; m.dataset.a = 'box'; g.before(m); m.onclick = () => FLOW.open('supply', { over: true }); boxBtn(); }
       if (last) endScene(be, RA, S.team.map(specOf));
       be.querySelectorAll('[data-b]').forEach(c => { c.onmouseenter = () => SND3('supply.hover'); c.onclick = () => { S.bonus = c.dataset.b; save(); SND3('supply.pick'); be.querySelectorAll('[data-b]').forEach(x => x.classList.toggle('pick', x === c)); be.querySelector('[data-a=next]').classList.remove('wait'); }; });
       // 보급을 고르기 전에 나가면 보급을 잃으므로, 카드만 한 번 반짝이고 기다림
@@ -713,15 +719,15 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     e.stopImmediatePropagation(); e.preventDefault(); hideOver(); const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
     d.innerHTML = `<span>${o.map(([n, l]) => `${n} 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
   // 전리품 노획(2탄). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
-  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace('다총열 ', '').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
+  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), thumb: n => thumbOf(n), cant: noSwing, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace('다총열 ', '').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
     make: (r, spec, team) => { RA.P3.env = env; RA.P3.toon = false; try { return RA.makeRobot3D({ ...spec, team }); } finally { RA.P3.env = null; RA.P3.toon = true; } },
-    build: r => buildOf(r), rebuild: (r, i) => { const b = buildOf(r); if (BONUS[RUNB]) BONUS[RUNB].ap(b, i); return { spec: specOf(r), build: b }; },
+    build: r => buildOf(r), rebuild: (r, i) => { const b = tune(buildOf(r), r); if (BONUS[RUNB]) BONUS[RUNB].ap(b, i); return { spec: specOf(r), build: b }; },
     taken: (i, r) => { if (!S.base) S.base = JSON.parse(JSON.stringify(S.team)); S.team[i] = JSON.parse(JSON.stringify(r)); save(); },
     spare: { get: () => S.spare || [], set: L => { if (!S.base) S.base = JSON.parse(JSON.stringify(S.team)); S.spare = JSON.parse(JSON.stringify(L)); save(); } } }) : null;
   const lootBack = () => { if (LOOT && S.base) { S.team = S.base; delete S.base; delete S.spare; shown = null; save(); renderAll(); } }; if (LOOT) window.__loot = LOOT;
   // 지금 편성과 고른 상대로 한 판에 나올 기체들(bon = 이번 판 보급)
   const matchOf = bon => { const E = ENEMIES[S.enemy]; return {
-      my: S.team.map((r, i) => { const b = buildOf(r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: NM(i), spec: specOf(r), build: b, hp: null, dead: false, ...(LOOT ? { asm: JSON.parse(JSON.stringify(r)) } : {}) }; }),
+      my: S.team.map((r, i) => { const b = tune(buildOf(r), r); if (SLICE && BONUS[bon]) BONUS[bon].ap(b, i); return { name: NM(i), spec: specOf(r), build: b, hp: null, dead: false, ...(LOOT ? { asm: JSON.parse(JSON.stringify(r)) } : {}) }; }),
       en: E.team.map((r, i) => ({ key: S.enemy, name: E.names ? E.names[i] : `${E.name.replace(' 팀', '')} ${i + 1}`, spec: { ...specOf(r), livery: LIVERY[S.enemy] }, build: buildOf(r), boss: !!lookOf(r), hp: r.worn ? { body: Math.round(buildOf(r).bodyStat.hp * r.worn) } : null, dead: false, ...(LOOT ? { asm: r } : {}) })) }; };   // worn = 낡은 기체(바디를 깎인 채 출격)
   $('gGo').onclick = async () => {
     if (LOOP && (S.cleared || 0) >= Object.keys(ENEMIES).length && S.enemy === Object.keys(ENEMIES)[0]) S.cleared = 0;   // 다 되찾은 뒤 첫 스테이지부터 다시(위 sortie와 같음)

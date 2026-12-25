@@ -128,7 +128,7 @@ export function mountUI(X) {
 
   return {
     say(t) { if (held) say.textContent = t || TIP(); },
-    put, drop, hold, frame, aimAt, why, cant, get held() { return held; }, get dragging() { return !!drag && drag.on; }, tapped: () => performance.now() - noClick < 60,
+    put, mount, drop, hold, frame, aimAt, why, cant, get held() { return held; }, get dragging() { return !!drag && drag.on; }, tapped: () => performance.now() - noClick < 60,
     onRobot(q) { drop(); R = q; },
     /** 카드 누르기: 집기 ↔ 내려놓기. 이미 붙어 있는 하체·바디·관제 모듈은 집을 까닭이 없음 */
     pick(p, on, key) { if (held && held.move == null && held.p === p) return drop(); if (on && p.part !== 'weapon') return drop(); hold(p); X.snd('asm.arm'); if (key && B[0]) (B.find(o => !o.b.disabled) || B[0]).b.focus(); },

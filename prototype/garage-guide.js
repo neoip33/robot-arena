@@ -37,7 +37,7 @@ export function garageGuide({ S, save, setTab, wide, CAP }) {
   let tab = 'legs', at = -1, note = null, timer = 0, seeT = 0;
   const btn = (t, fn, c = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = c; b.onclick = fn; box.appendChild(b); };
   function draw() {
-    const st = !note && STEPS[at]; box.className = note ? note.k === 'see' ? '' : 'warn' : st ? 'do' : ''; $('gList').classList.toggle('cue', !!st && st[0] === tab); $('gGo').classList.toggle('cue', !!st && st[0] === 'go');
+    const st = !note && STEPS[at]; box.className = note ? note.k === 'see' ? 'see' : 'warn' : st ? 'do' : ''; $('gList').classList.toggle('cue', !!st && st[0] === tab); $('gGo').classList.toggle('cue', !!st && st[0] === 'go');
     for (const b of $('gPT').children) b.classList.toggle('cue', !!st && b.dataset.k === st[0]);
     if (note && note.k === 'see') box.innerHTML = `<p>${note.t}</p>`;
     else if (note) { box.innerHTML = `<p>${note.t}</p>`; btn('확인', () => { note = null; draw(); }); }
@@ -51,7 +51,7 @@ export function garageGuide({ S, save, setTab, wide, CAP }) {
   $('gGo').addEventListener('click', () => { if (at >= 0) stop(); });
   return {
     /** 첫 방문이면 하체부터 */
-    start() { if (!S.coach) go(0); },
+    start() { if (!S.coach) go(0); }, open() { go(0); },
     onTab(k) { tab = k; const i = STEPS.findIndex(s => s[0] === k); if (at >= 0 && i >= 0 && i !== at) { clearTimeout(timer); at = i; } draw(); }   /* 안내 중에 다른 칸을 직접 열면 안내도 그 칸을 따라감 */,
     /** 부품을 붙인 뒤: 지금 단계의 부위면 다음으로(붙는 모습을 본 다음) */
     placed(part) { if (at < 0 || STEPS[at][0] !== part) return; const n = at; clearTimeout(timer); timer = setTimeout(() => { if (at === n) go(n + 1); }, 900); },
