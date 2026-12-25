@@ -2,7 +2,7 @@
    Tripo 3D 모델이 있는 0.5~2성 부품 46개(models/parts.json)로 로봇 3대를 조립하고, 상대 팀·경기장을 골라 3D 전멸전으로 보냄.
    전투·연출은 assembly-3d.html의 3D 전투(window.RA)를 그대로 씀. 부품 수치는 robot-parts.json 값을 전투 계산(battle-sim.js) 단위로 옮김 */
 import { newWhy, tally, pickWhy } from './win-why.js';
-import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
+import { newKey, keyTally, keyLine, keyHTML, putReport, KEY_CSS } from './win-key.js';
 import { STAGE, BRIEF, eul } from './stage-text.js';
 import { BUSAN, cell, cityOf, fieldOf, musicOf, boxOf, busanFoes, ready as bossReady, dress } from './busan-trial.js';
 import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } from './aim-flow.js';
@@ -108,7 +108,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 @media (max-width:900px){body.titleOn .g-view canvas{left:0;width:100%;height:58%}#gTitle{background:linear-gradient(0deg,rgba(6,10,18,.96) 42%,rgba(6,10,18,0) 66%)}#gTitle .tbox{left:22px;top:auto;bottom:24px;transform:none}#gTitle h1{font-size:44px}#gTitle .eng{font-size:11px;letter-spacing:.4em}#gTitle .lore{margin-bottom:16px;font-size:13px}#gTitle .mn{width:100%;height:46px}#gTitle .mn.go{height:52px}#gTitle .sub2{width:100%}#gTitle .foot,#gTitle .ver{display:none}#gTitle .tag{right:12px;top:12px}}${window.S2 ? `
 /* 2탄 제목 뒤 그림은 예고편 첫 장면(기체까지 그림에 있음)이라 격납고 기체는 숨김 */
 ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#gTitleV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}#gTitleV.on{opacity:1}@media (max-width:900px){#gTitle .ver{display:block;right:12px;bottom:6px;font-size:10px}}' : ''}body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn .g-view{background-image:url(scenes/v2/title-m.jpg)}}` : ''}`;
-  if (SLICE) { await P3.loadStd(true); for (const p of P3.list) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
+  if (SLICE) { await P3.loadStd(true); for (const p of P3.std) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const N3 = window.NEW3; if (N3) N3.apply();   // 시험장 기능 켜기(lab-in-trial.js)
   if (N3 && N3.on('drive')) import('./pilot.js').then(m => { window.PILOT3 = m.startPilot({ RA, root: document.getElementById('b3stage'), trial: true, busy: () => !!document.getElementById('b3quit'), say: t => window.RING3 && RING3.say('직접 조종', t) }); if (QS.has('drive')) window.PILOT3.set(true); });   // 직접 조종(기본은 자동)
   const lookOf = r => r.look && P3.by[r.look.body] ? r.look : null;   // 보스 모델 목록을 못 받으면 원래 부품 모습으로
@@ -120,7 +120,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     gunsOf = r => r.weps.filter(w => !isSh(w.name)), shLast = r => { r.weps.sort((a, b) => isSh(a.name) - isSh(b.name)); };   // 방패는 무기 자리를 하나 쓰지만 쏘지 않으므로 목록 맨 뒤에 둠(무기 번호와 전투 계산의 총 번호를 맞춤)
   const qOf = (r, i) => r.weps[i] && isSh(r.weps[i].name) ? 4 : i ? 4 + i : 2;   // 무기 번호 → 부위 번호(assembly-3d.html DSLOT)
   const TPL = { 소구경: '말벌', 대구경: '대포', 근접: '검', 화학: '부식포' };
-  for (const p of [...P3.list, ...(P3.boss || [])]) if (p.part === 'weapon' && p.family !== '방패') {
+  for (const p of [...(SLICE ? P3.std : P3.list), ...(P3.boss || [])]) if (p.part === 'weapon' && p.family !== '방패') {
     const st = p.stats, fam = p.family;
     const b = fam === '미사일' ? { kind: '미사일', range: 45, speed: 28, acc: .85, pref: 22 } : { ...SIM.C.weapons[TPL[fam]] };
     const w = { ...b, name: p.name, kind: fam, grade: p.star, wt: st.무게, hp: st.무기내구도, dmg: st.피해, rof: 1 / st.발사간격, range: st.사거리 ?? b.range, mag: st.탄창 ?? b.mag, reload: st.재장전초 ?? b.reload };
@@ -193,8 +193,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 옛 저장: 관제 모듈 이름이 바뀜(2026-12-22)
   const OLD_HEAD = { '렌즈형 머리': HL, '장갑형 머리': HA };
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_HEAD[r.head]) r.head = OLD_HEAD[r.head];
-  const OLD_BODY = { '콘도르 바디': '알바트로스 바디', '앙코르 바디': '모아이 바디' };   // 이름 확정(2026-12-23 윤호)
-  if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
+  const OLD_BODY = { '콘도르 바디': '알바트로스 바디', '앙코르 바디': '모아이 바디' };   // 이름 확정(2026-12-23 윤호). 3탄에는 같은 이름의 다른 부품이 있어 바꾸지 않음
+  if (SLICE && !window.S3 && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
   // 포탑형 바디는 팔이 없어 휘두르는 무기를 못 닮(전투 계산 noSwing). 달려 있으면 같은 자리의 유압 브레이커로 바꿔 둠: 유형이 나뉘기 전에 저장한 팀, 설계도, 바디를 갈아 끼울 때. 돌려주는 값 = 바꿨는지
   const HB = '유압 브레이커';
   const noSwing = (r, n) => !!(window.S2 && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing && BY[n] && BY[n].family === '근접' && !BY[n].stats.미는힘 || window.S2 && BY[r.body] && N3 && N3.two(BY[n]) && !(SIM.C.bodyType[BY[r.body].bodyType] || {}).arm);   // 유압 브레이커는 휘두르지 않고 앞으로 밀어 치므로 포탑형도 닮
@@ -215,6 +215,9 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   /** 회수한 부품을 조립 화면에서 뗐을 때 예비 칸에 넣을 모양(loot.js keepOf와 같음) */
   const lootItem = (r, s) => { const b = buildOf(r), part = s.part !== 'weapon' ? s.part : isSh(s.name) ? 'shield' : ['weapon', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6'][s.i], max = SIM.makeBot(b, 0, 1).max[part] || 1; return { part, name: s.name, hp: max, max, src: { asm: JSON.parse(JSON.stringify(r)), spec: specOf(r), team: 'A' } }; };
   if (COUNT) { startParts(S); bindParts(S, { grant: true }); save(); hbLeft = () => (left().get(HB) || []).length; }
+  /** 조립 화면 목록 새로 고치기: 상자에서 새 부품을 얻었으면 넣고, 그 그림을 다시 찍게 함 */
+  const restock = () => { if (!window.S3 || !N3) return; const L = N3.mine(P3.std, [...S.team, ...(S.base || [])]), add = L.some(p => !P3.list.includes(p)); P3.list = L; if (add && booted) picsOk = false; };
+  if (window.S3 && N3) P3.list = N3.mine(P3.std, [...S.team, ...(S.base || [])]);
   ld.textContent = '기체 불러오는 중…'; await P3.need(partsOf(S.team[S.cur]));
 
   // ── 화면 ──
@@ -233,7 +236,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     store(part) { save(); FLOW.open('store', { part }); bgm('slice_hangar'); },   // 보관함(storage.html). part = 먼저 펼칠 부위
     supply(chip) { save(); FLOW.open('supply', { chip }); bgm('slice_hangar'); }, back() { FLOW.close(); boxBtn(); },   // 회수 상자 열기(supply.html). back = 승리 화면 위에서 열었을 때 그 화면으로
     map(fresh) { save(); FLOW.open('map', { done: (S.freed || []).filter(c => BU || c === 'seoul'), fresh, next: BU ? { seoul: nextOp('seoul'), busan: nextOp('busan') } : nextOp() }); bgm('slice_map'); },
-    async hangar(part) { if (!booted) await boot(true); else if (!picsOk) { FLOW.hush(); await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); if (COUNT) save(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
+    async hangar(part) { restock(); if (!booted) await boot(true); else if (!picsOk) { FLOW.hush(); await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); if (COUNT) save(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
     async sortie(city) {
       if (!booted) { await boot('sortie'); LS.hide(); }
@@ -472,7 +475,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   }
   // 부품을 셀 때는 조립 화면 목록에 나올 것(남은 부품과 기체에 단 것)만 미리 찍음. 나중에 가져온 부품은 목록에 처음 나올 때 thumbOf가 찍음
   const picList = () => { if (!COUNT) return P3.list; const on = new Set([...left().keys(), ...S.team.flatMap(partsOf)]); return P3.list.filter(p => on.has(p.name)); };
-  let picsRun = null; const pics = () => picsRun || (picsRun = (async () => { if (bootSkip) return; if (bootFast) await softAll(); for (const p of picList()) { if (bootSkip) return; await thumbSoft(p.name); } picsOk = true; })().finally(() => { picsRun = null; }));
+  let picsRun = null; const pics = () => picsRun || (picsRun = (async () => { if (bootSkip) return; if (booted) await P3.need(picList().map(p => p.name)).catch(() => {}); if (bootFast) await softAll(); for (const p of picList()) { if (bootSkip) return; await thumbSoft(p.name); } picsOk = true; })().finally(() => { picsRun = null; }));
   // 기다리는 사람이 있으면 부품 그림의 재질을 한꺼번에 맡김
   async function softAll() { if (!e2) e2 = RA.envFor3(r2); const g = new T.Group(); for (const p of picList()) if (P3.src[p.name] && !THUMB[p.name]) g.add(P3.src[p.name].g.clone(true)); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; } }); try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
   // 조립 화면의 첫 기체도 재질부터 뒤에서 만들고 그림을 한 장씩 올림
@@ -493,7 +496,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const armTags = document.createElement('div'); armTags.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1';
   function armorRows() {
     const r = S.team[S.cur], bot = SIM.makeBot(buildOf(r), 0, 1), [fam, ammoK] = THREAT[+$('gArmW').value], d = +$('gArmD').value;
-    const wn = THREAT_W[fam] || (P3.list.find(p => p.family === fam) || {}).name, w = SIM.C.weapons[wn], am = SIM.C.ammo[ammoK] || SIM.C.ammo.철갑탄;
+    const wn = THREAT_W[fam] || ((SLICE ? P3.std : P3.list).find(p => p.family === fam) || {}).name, w = SIM.C.weapons[wn], am = SIM.C.ammo[ammoK] || SIM.C.ammo.철갑탄;
     if (!w || !w.pen) return [];
     let pen = (w.pen[0] + (w.pen[1] - w.pen[0]) * Math.min(1, d / w.range)) * am.pen; if (am.near) pen *= am.near[0] + (am.near[1] - am.near[0]) * Math.min(1, d / w.range);
     const t0 = SIM.C.ang.ricFrom * (am.ric || 1), k0 = 1 / Math.cos(t0 * Math.PI / 180);
@@ -597,7 +600,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gMap').innerHTML = ''; for (const k in RA.MAPS3) { const M = RA.MAPS3[k], b = document.createElement('button'); b.textContent = M.name; b.title = M.sub; b.className = S.map === k ? 'on' : ''; b.onclick = () => { S.map = k; save(); renderBottom(); }; $('gMap').appendChild(b); }
   }
   let shown = null;
-  function renderAll() { renderTabs(); if (window.S3) renderChip(); renderEquip(); renderList(); renderStats(); renderBottom();
+  function renderAll() { restock(); renderTabs(); if (window.S3) renderChip(); renderEquip(); renderList(); renderStats(); renderBottom();
     const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && P3.by[n] && P3.by[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
     const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } else if (BOUNCE) { if (robot) startBounce(BOUNCE); BOUNCE = null; }   // 같은 부품으로 바꿔도 꽂히는 느낌은 나게
     if (ARM) renderArmor();
@@ -663,6 +666,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       if (!last) { SND3('supply.in'); preScene(scoutBg(S.enemy)); if (BRIDGE()) STORY.warm(BRIDGE()); if (PREP3 && calmBg()) setTimeout(() => RA.city3(SLICE_MAP, fieldOf(ks[i + 1])), 1200); }   // 3탄: 보급·정찰 화면을 보는 동안 다음 도시를 뒤에서 조금씩 지어 출격을 앞당김
       const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why), city, BU)
         : supplyHTML(`${eul(E.name)} 되찾았습니다. ${rest ? '사직야구장 정비소에 들러 기체를 모두 수리했습니다. ' : ''}다음 스테이지에서 쓸 보급을 하나 고르세요`, why, supplyCards()));
+      if (window.S3) putReport(be, WK, true);
       if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '작전 지도로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first && city); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
       if (LOOP) be.querySelector('[data-a=garage]').firstChild.textContent = '로비로';
       if (BOX && GACHA3.box().tickets) { const m = document.createElement('button'), g = be.querySelector('[data-a=garage]'); m.className = last ? '' : 'alt'; m.dataset.a = 'box'; g.before(m); m.onclick = () => FLOW.open('supply', { over: true }); boxBtn(); }
@@ -743,6 +747,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (r.boom) { rs.unshift({ slot: 'retry', ia: li, title: `${lookOf(E.team[0]) ? E.names[0] : '상대'}의 자폭에 함께 쓰러짐`, tip: '함께 쓰러지면 자폭한 쪽이 승리합니다. 달려오는 동안 맞혀 넘어뜨리면 자폭을 막을 수 있습니다.', hint: '돌진 막기' }); rs.length = Math.min(3, rs.length); }
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
     const be = RA.endPanel(loseHTML(`${E.name}에서 졌습니다. ${r.round}라운드에 ${JO(li, '이가')} 쓰러졌습니다`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 바꾸지 않아도 됩니다' : x.slot === 'ult' ? '궁극기 사용 0번' : `지금 ${NM(x.ia)}: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint })), key && key.t));
+    if (window.S3) putReport(be, WK, false);
     be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
     if (FLOW) { const l = document.createElement('button'); l.className = 'alt'; l.dataset.a = 'lobby'; l.textContent = '로비로'; be.querySelector('.row').appendChild(l); l.onclick = toLobby; }
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
@@ -777,7 +782,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: fieldOf(S.enemy), make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: E.name, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: musicOf(S.enemy), final: musicOf(S.enemy), win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { GOING = false; b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
-  const ID = {}; for (const p of P3.list) ID[p.id] = p;
+  const ID = {}; for (const p of SLICE ? P3.std : P3.list) ID[p.id] = p;
   const toBlueprint = (r, nick) => ({ format: 'robot-arena.blueprint', version: 1, ...(nick ? { nick } : {}), name: [r.legs, r.body, r.head].map(PARTN.of).join('·'),
     parts: { legs: BY[r.legs].id, body: BY[r.body].id, head: BY[r.head].id },
     ...(r.armor ? { armor: r.armor } : {}), ...(r.plate ? { plate: r.plate } : {}), ...(r.booster ? { booster: 1 } : {}),
