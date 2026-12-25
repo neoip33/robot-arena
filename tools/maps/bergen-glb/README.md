@@ -21,6 +21,9 @@
 | mathallen, zacharias, kjott | 어시장 건물, 물가 창고 줄, 고기 장터 | 건물 가운데, 땅 높이 |
 | skansen | 스칸센 옛 소방서 | 건물 가운데, 땅 높이 |
 | carred, carblue | 플뢰이바넨 차(길이 16.2m) | 차 가운데, 선로 높이 |
+| mast, station, rest | 울리켄 송신탑(72m)과 기계동, 케이블카 윗역, 전망 식당 | 셋 다 송신탑 가운데, +x = 동쪽 |
+| cabyel, cabred, pylon | 케이블카 칸(노랑, 빨강), 줄을 받치는 철탑 | 칸 바닥 가운데(줄은 6.7m 위), 철탑 밑 가운데(머리 30m) |
+| bodred, bodwhite, bodochre | 산비켄 나무 창고(폭 13m, 길이 16m, 높이 15m) | 건물 가운데, 앞 박공이 +z |
 | tent0, tent1 | 어시장 붉은 천막 한 칸 | 천막 가운데 |
 
 ## 다시 굽기
@@ -28,5 +31,7 @@
 1. 공유 폴더 `design/bergen-places/만드는법/`의 파이썬 파일과 이 폴더의 `glbx.py`를 한 폴더에 둡니다. 실제 지도 자료 준비는 그 폴더의 `dl.py`에 있습니다.
 2. `python glbx.py bryggen johannes …` 한 번에 여러 개도 되지만 `skansen`은 땅 기준점을 바꾸므로 `church`, `kjott`과 따로 돌립니다.
 3. 게임용 압축: `npx -y @gltf-transform/cli@4 meshopt glb/web/X.glb prototype/models/bergen/X.glb --level medium --quantize-position 16`
+
+엄폐물로 쓰는 모델(창고, 차, 천막)은 `glbNow`로 바로 붙여야 합니다. 부서지는 순간보다 한 박자 늦게 붙으면 게임이 전투 카메라 층을 못 입혀 화면에서 사라집니다.
 
 창살은 실제(약 5cm)보다 굵은 13~17cm입니다. 게임 화면의 점 하나가 10cm 안팎이라 실제 굵기로는 선이 끊겨 보였습니다.
