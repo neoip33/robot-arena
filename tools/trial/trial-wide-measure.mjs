@@ -248,6 +248,18 @@ if (WHAT === 'chem') {   // 분사기를 하체 셋에: 상대 유형별 승률.
   const F = process.env.ONLYF ? Object.fromEntries(Object.entries(FOE).filter(([k]) => k.startsWith(process.env.ONLYF))) : FOE, rows = []; let sd = 1;
   for (const k in ME) { const [lg, ...w] = ME[k], A = buildOf({ legs: lg, body: SB, head: HA, weps: w }), r = { 조립: k }; for (const f in F) { const [fl, fh, ...fw] = F[f], B = buildOf({ legs: fl, body: SB, head: fh, weps: fw }); let v = 0; for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE); const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; v += sw ? 1 - wA : wA; } r[f] = Math.round(100 * v / N); } rows.push(r); }
   console.table(rows); process.exit(0); }
+if (WHAT === 'booster') {   // 등 부스터(C.booster): 내 조립에 부스터 있음/없음 × 상대 5, 승률·1대1당 대시 수·맞은 비율
+  const MC = '공성 철퇴', TB = '모아이 바디';
+  const ME = { '이족 기관포+방패': [LB, SB, HA, SM, SH], '이족 포+기관포': [LB, SB, HL, SC, SM], '4족 포+기관포': [LQ, SB, HL, SC, SM], '이족 철퇴+방패': [LB, SB, HA, MC, SH], '캐터 포2': [LT, SB, HA, SC, SC] };
+  const FOE = { '이족 포+기관포': [LB, SB, HL, SC, SM], '캐터 포탑 포2': [LT, TB, HA, SC, SC], '4족 포+기관포': [LQ, SB, HL, SC, SM], '이족 철퇴+방패': [LB, SB, HA, MC, SH], '캐터 미사일2': [LT, SB, HA, SR, SR] };
+  const rows = []; let sd = 1;
+  for (const k in ME) for (const bo of [0, 1]) { const [lg, bd, hd, ...w] = ME[k], A = { ...buildOf({ legs: lg, body: bd, head: hd, weps: w }), ...(bo ? { booster: 1 } : {}) }, r = { 조립: k, 부스터: bo ? '있음' : '없음' }; let t = 0, dash = 0, hit = 0, sh = 0, n = 0;
+    for (const f in FOE) { const [fl, fb, fh, ...fw] = FOE[f], B = buildOf({ legs: fl, body: fb, head: fh, weps: fw }); let v = 0;
+      for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE), me = sw ? 'B' : 'A'; const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; v += sw ? 1 - wA : wA; n++;
+        for (const e of s.events) { if (e.type === 'boost' && e.who === me) dash++; if (e.type === 'shot' && e.who !== me) { sh++; if (e.res && e.res !== 'miss' && e.res !== 'dodge' && e.res !== 'decoy') hit++; } } }
+      r[f] = Math.round(100 * v / N); t += v / N; }
+    r.평균 = Math.round(100 * t / 5); r['대시/판'] = +(dash / n).toFixed(1); r['맞은%'] = Math.round(100 * hit / Math.max(1, sh)); rows.push(r); }
+  console.table(rows); process.exit(0); }
 if (WHAT === 'support') {   // 지원 사격 탄 고르기(C.support.ammo): 지원 기체(포·분사기) × 상대, 탄마다 승률·지원 한 번 피해
   C.support.ammo = 1; const SUP = { '지원 포': [LB, SB, HA, SC], '지원 분사기': [LB, SB, HA, VP], '지원 기관포': [LB, SB, HA, SM] }, ME = [LB, SB, HA, SM, SH];
   const FOE = { '캐터 모아이 포': [LT, '모아이 바디', HA, SC], '이족 철퇴+방패': [LB, SB, HA, '공성 철퇴', SH], '4족 포+기관포': [LQ, SB, HL, SC, SM] };
