@@ -2522,6 +2522,24 @@
    "pitch": 0.04,
    "max": 2,
    "note": "3탄 단추에서 손을 뗌. 예전 = asm.lever를 높게"
+  },
+  "alarm.lock": {
+   "files": [
+    "alarm_lock"
+   ],
+   "vol": 0.7,
+   "pitch": 0,
+   "max": 1,
+   "note": "나를 겨눈 미사일 일제사격이 시작될 때 한 번"
+  },
+  "alarm.support": {
+   "files": [
+    "alarm_support"
+   ],
+   "vol": 0.75,
+   "pitch": 0,
+   "max": 1,
+   "note": "나에게 오는 지원 사격이 떨어지기 1.7초 전"
   }
  }
 }

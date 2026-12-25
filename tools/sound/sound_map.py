@@ -482,6 +482,11 @@ EV.update({
   'ui.tap':     v(['ui_tap'], .75, .04, 3, note='2·3탄 단추 누름(ui-hit.js). 예전 = hit.block을 높게'),
   'ui.release': v(['ui_rel'], .6, .04, 2, note='3탄 단추에서 손을 뗌. 예전 = asm.lever를 높게'),
 })
+# ---- 12단계(2026-12-25, 윤호 "경보만 넣자"): 피격 경보(alarm-fx.js, build_kit11.py). 무전 치직음 radio_static_1·2, radio_drop은 파일만 만들어 두고 여기 넣지 않음(윤호 "일단 소스만") ----
+EV.update({
+  'alarm.lock':    v(['alarm_lock'], .7, 0, 1, note='나를 겨눈 미사일 일제사격이 시작될 때 한 번'),
+  'alarm.support': v(['alarm_support'], .75, 0, 1, note='나에게 오는 지원 사격이 떨어지기 1.7초 전'),
+})
 # 같은 키 안에서 번갈아 나는 파일끼리 크기를 맞추는 배율(ffmpeg ebur128 순간 최대 음량으로 잰 값의 가운데에 맞춤, 최대 ±8dB). 2026-12-22 소리 점검
 TRIM = {
   'hit.cover': {'debris_3': .82, 'debris_4': .94, 'debris_1': 2.5, 'debris_2': 1.06},

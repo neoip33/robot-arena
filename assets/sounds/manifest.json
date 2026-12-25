@@ -6694,6 +6694,81 @@
    "loop": false,
    "ogg": "sfx/ogg/box_reveal.ogg",
    "mp3": "sfx/mp3/box_reveal.mp3"
+  },
+  {
+   "name": "alarm_lock",
+   "cat": "연출",
+   "ko": "미사일이 날아옴: 낮고 거친 버저 세 번(같은 높이)",
+   "dur": 0.34,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/alarm_lock.ogg",
+   "mp3": "sfx/mp3/alarm_lock.mp3"
+  },
+  {
+   "name": "alarm_support",
+   "cat": "연출",
+   "ko": "지원 사격이 떨어지기 직전: 더 낮고 긴 버저 두 번(같은 높이)",
+   "dur": 0.66,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/alarm_support.ogg",
+   "mp3": "sfx/mp3/alarm_support.mp3"
+  },
+  {
+   "name": "radio_static_1",
+   "cat": "무전",
+   "ko": "무전 치직(짧게): 켜짐, 잡음, 끊김",
+   "dur": 0.32,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/radio_static_1.ogg",
+   "mp3": "sfx/mp3/radio_static_1.mp3"
+  },
+  {
+   "name": "radio_static_2",
+   "cat": "무전",
+   "ko": "무전 치직(두 번 끊기며)",
+   "dur": 0.52,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/radio_static_2.ogg",
+   "mp3": "sfx/mp3/radio_static_2.mp3"
+  },
+  {
+   "name": "radio_drop",
+   "cat": "무전",
+   "ko": "무전이 끊김: 거친 잡음이 가늘어지다 뚝",
+   "dur": 0.69,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/radio_drop.ogg",
+   "mp3": "sfx/mp3/radio_drop.mp3"
   }
  ],
  "music": [
