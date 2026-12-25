@@ -44,6 +44,7 @@
     ['live', '부서진 로봇의 연기와 불꽃', '크게 부서진 자리에서 짙은 연기와 불꽃이 나고, 무너진 건물에서 흙먼지가 퍼집니다. 큰 포탄에는 로봇이 몸을 움츠립니다'],
     ['night', '밤 전투의 불빛', '밤에는 불과 포구 섬광이 안개와 젖은 바닥을 물들입니다. 화질이 높음일 때만 보입니다'],
     ['ink', '로비처럼 칠한 전투 기체', '전투에서도 로봇에 먹선과 그늘을 그립니다. 화질이 높음일 때만 보입니다'],
+    ['rush', '붙으면 몰아치는 근접', '근접 로봇이 붙은 뒤 치고 빠지지 않고 계속 때립니다(바디가 많이 상하거나 상대 근접이 더 세면 물러남). 휘두르는 속도도 1.3배'],
     ['apblast', '철갑탄은 관통, 고폭탄은 폭압', '대구경 철갑탄은 빗나가도 주변을 거의 안 터뜨려 다리가 덜 부서집니다. 주변과 다리를 깎는 것은 고폭탄입니다'],
     ['fast', '빠른 이족·4족', '두 다리·네 다리 로봇이 1.5배 빨리 걷고, 대시가 빠르고 잦아집니다. 캐터필러는 그대로입니다'],
     ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
@@ -60,7 +61,7 @@
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1; if (!on('rain')) C.support.barrage.on = 0;
     if (on('knock')) C.shield.knock = 6; if (on('pen')) C.shield.pen = .3; if (on('supauto')) C.support.autoA = 1; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
-    if (on('glue')) glue(C); if (on('fast') && SIM.fastOn) SIM.fastOn(); if (on('apblast')) C.ammoHE.on = 1; if (on('titan') && C.titan) C.titan.on = 1;
+    if (on('glue')) glue(C); if (on('fast') && SIM.fastOn) SIM.fastOn(); if (on('apblast')) C.ammoHE.on = 1; if (on('rush')) C.rush.on = 1; if (on('titan') && C.titan) C.titan.on = 1;
     if (on('tactic') && C.tactic) C.tactic.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)

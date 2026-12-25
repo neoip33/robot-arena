@@ -10,14 +10,14 @@
   const q = new URLSearchParams(location.search);
   const CFG = {
     on: q.get('film') === '0' ? 0 : q.get('film') === '1' || q.has('lab') ? 1 : 0,
-    max: 620,
+    max: 900,
     ball: { n: 15, r: 1.0, life: [.42, .85], v: 5.2, drag: 5.5 },   // 불덩이: 덩이 수, 크기, 남는 시간, 퍼지는 속도
     sparks: { shell: 70, melee: 80, small: 5 }, embers: 14, chunks: 9,
     core: .26,                                // 하얀 심지가 화면 높이에서 차지하는 최대 몫(눈부심 상한, PR 499와 같은 뜻)
     heat: { shell: 1.3, melee: .95, T: .62 },    // 기체에 비치는 불빛의 세기와 시간
     slow: { on: 1, k: .2, T: .42, back: .35, cool: 2.4 },   // 근접이 제대로 들어간 순간: 이만큼 느리게, 이만큼 동안, 마지막 몫은 풀리는 시간, 다시 걸리기까지(초)
     ribbon: .42, wide: 1.15,                              // 휘두른 길에 불길이 남는 시간
-    tails: 2, dust: .4,                       // 예전 폭발의 연기 꼬리는 이 개수만, 바닥 먼지 덩이는 이 몫만 남김(불덩이가 묻히지 않게)
+    tails: 2, dust: .4, tank: [0, .15],                       // 예전 폭발의 연기 꼬리는 이 개수만, 바닥 먼지 덩이는 이 몫만 남김(불덩이가 묻히지 않게)
   };
   const AMOUNT = { pc: { 높음: 1, 보통: .7, 낮음: .4 }, phone: { 높음: .5, 보통: .4, 낮음: .25 } };   // PC는 넉넉하게, 폰은 가볍게
   const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 600;
@@ -72,6 +72,10 @@ void main(){float t=vS.z,o=vS.w*(k==3||k==4?vN:1.),r=length(u);vec3 c=vC.rgb;vec
   }
   function shower(p, dir, n, sp, w, col, o = {}) { for (let i = Math.round(n * amt()); i-- > 0;) { const v = V(S(), S(), S()).multiplyScalar(w).add(dir).normalize().multiplyScalar(sp * (.25 + Math.random() * Math.random() * 1.35)); v.y += rnd(0, 2.5); put(K.spark, p, rnd(.35, 1.15) * (o.life || 1), { v, g: -9, drag: 1.5, s0: rnd(.03, .065), len: o.len || .055, col, hold: .45, a: 1.15 }); } }
   function chunks(p, dir, n, col) { for (let i = Math.round(n * amt()); i-- > 0;) { const v = V(S(), S() + .35, S()).normalize().addScaledVector(dir, .5).multiplyScalar(rnd(3, 9)); put(K.chunk, p, rnd(.6, 1.1), { v, g: -11, drag: .6, s0: rnd(.1, .3), col, h: 1.1, roll: S() * 16, hold: .85 }); } }
+  /* 전차 피격 폭발(tank-hit.js)이 부름: 사방으로 곧게 뻗는 긴 불똥, 위로 튀는 검은 쇳조각 */
+  function sparks(p, n) { if (!on()) return; F.f.setFromMatrixColumn(F.b.cam.matrixWorld, 2); const at = p.clone().addScaledVector(F.f, .4); shower(at, V(0, .25, 0), n * .6, 21, 3, [1, .5, .16], { len: .075, life: .8 }); shower(at, V(0, .5, 0), n * .4, 9, 2.4, FIRE, { len: .03, life: 1.6 }); }
+  function plates(p, n) { if (!on()) return; for (let i = Math.round(n * amt()); i-- > 0;) put(K.chunk, p, rnd(.9, 1.5), { v: V(S() * 9, rnd(5, 12), S() * 6), g: -12, drag: .4, s0: rnd(.16, .42), h: .7, roll: S() * 18, hold: .85 }); }
+  function burst(p, k) { if (!CFG.on || !on()) return false; ball(p, V(0, .35, 0), k, FIRE, amt()); return true; }
   const core = (p, s, life, col) => put(K.core, p, life, { s0: s * .7, s1: s * 1.15, col, hold: .3, a: .95 });
 
   /* 탄이나 무기가 몸에 닿은 순간(assembly-3d.html arrive3) */
@@ -137,7 +141,7 @@ void main(){float t=vS.z,o=vS.w*(k==3||k==4?vN:1.),r=length(u);vec3 c=vC.rgb;vec
   let tails = null;
   function tick(dt) {
     const rate = Math.max(.05, CFG.on && F && F.b.S ? time(F.b) : 1);
-    if (window.BLAST3) { const B = BLAST3.CFG; if (CFG.on && !tails) { tails = { t: { ...B.trails }, d: { ...B.dust } }; for (const k in B.trails) B.trails[k] = Math.min(B.trails[k], CFG.tails); for (const k in B.dust) B.dust[k] = Math.round(B.dust[k] * CFG.dust); } else if (!CFG.on && tails) { Object.assign(B.trails, tails.t); Object.assign(B.dust, tails.d); tails = null; } }
+    if (window.BLAST3) { const B = BLAST3.CFG, tk = !!(window.TANK3 && TANK3.CFG.on), [nt, nd] = tk ? CFG.tank : [CFG.tails, CFG.dust]; if (tails && tails.tk !== tk) { Object.assign(B.trails, tails.t); Object.assign(B.dust, tails.d); tails = null; } if (CFG.on && !tails) { tails = { tk, t: { ...B.trails }, d: { ...B.dust } }; for (const k in B.trails) B.trails[k] = Math.min(B.trails[k], nt); for (const k in B.dust) B.dust[k] = Math.round(B.dust[k] * nd); } else if (!CFG.on && tails) { Object.assign(B.trails, tails.t); Object.assign(B.dust, tails.d); tails = null; } }
     if (!CFG.on) { if (F) { F.m.visible = false; F.L.length = 0; for (const r of F.R) { r.m.visible = false; r.L.length = 0; } } return; }
     const b = on(); if (!b) return; F.f.setFromMatrixColumn(b.cam.matrixWorld, 2);
     F.R = F.R.filter(r => { let o = r.g.g; while (o.parent) o = o.parent; if (o === b.scene) return true; r.m.removeFromParent(); r.G.dispose(); r.m.material.dispose(); return false; }); ribbons(dt, b);
@@ -151,5 +155,5 @@ void main(){float t=vS.z,o=vS.w*(k==3||k==4?vN:1.),r=length(u);vec3 c=vC.rgb;vec
     }
     F.m.geometry.instanceCount = n; F.m.visible = n > 0 || F.warm > 0; if (F.warm > 0) F.warm--; if (n) for (const k in A) if (k !== 'position') { A[k].clearUpdateRanges(); A[k].addUpdateRange(0, n * 4); A[k].needsUpdate = true; } F.n = n;
   }
-  window.FILM3 = { CFG, ARMS, AMOUNT, phone: PHONE, hit, tick, time, prep: () => on(), stats: () => F && { n: F.n || 0, ribbons: F.R.length } };
+  window.FILM3 = { CFG, ARMS, AMOUNT, phone: PHONE, hit, tick, time, sparks, plates, burst, prep: () => on(), stats: () => F && { n: F.n || 0, ribbons: F.R.length } };
 })();
