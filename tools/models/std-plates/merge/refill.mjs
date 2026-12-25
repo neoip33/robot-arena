@@ -1,0 +1,14 @@
+// 줄이다가 망가진 전투용(-toon) 조각을 조립용 모델에서 다시 가져옴. 그림·재질·노드 이름은 전투용 그대로 두고 모양(점·면)만 바꿈
+//   node refill.mjs 조립용.glb 전투용.glb 나올.glb 이름정규식=남길비율 [이름정규식=남길비율 ...]      비율 1 = 줄이지 않음
+// lighten-battle.js는 떨어져 있는 조각도 이어 붙여 줄이므로(Permissive), 작은 등이 여러 개인 빛 조각은 긴 띠로 뭉개질 수 있음. 그런 조각은 비율 1로. 줄일 때는 그림이 어긋나는 값을 lighten-battle보다 세 배 무겁게 쳐서 찢긴 무늬를 막음
+import{NodeIO}from'@gltf-transform/core';import{ALL_EXTENSIONS}from'@gltf-transform/extensions';import{weld,meshopt}from'@gltf-transform/functions';import{MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier as S}from'meshoptimizer';
+const[SRC,TOON,OUT,...R]=process.argv.slice(2),rules=R.map(r=>{const i=r.lastIndexOf('=');return[new RegExp(r.slice(0,i)),+r.slice(i+1)]});await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready,S.ready]);
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder}),src=await io.read(SRC),d=await io.read(TOON);await src.transform(weld());await d.transform(weld());
+const buf=d.getRoot().listBuffers()[0],arr=(A,z)=>{const o=new Float32Array(A.getCount()*z),t=[];for(let i=0;i<A.getCount();i++){A.getElement(i,t);for(let j=0;j<z;j++)o[i*z+j]=t[j]}return o};
+for(const n of d.getRoot().listNodes()){const r=n.getMesh()&&rules.find(([re])=>re.test(n.getName()));if(!r)continue;const s=src.getRoot().listNodes().find(q=>q.getName()===n.getName()&&q.getMesh());if(!s)throw new Error('조립용에 없음 '+n.getName());
+ const P=s.getMesh().listPrimitives(),Q=n.getMesh().listPrimitives();if(P.length!==1||Q.length!==1)throw new Error('조각이 하나가 아님 '+n.getName());const p=P[0],q=Q[0],was=q.getIndices().getCount()/3,pos=arr(p.getAttribute('POSITION'),3),nor=arr(p.getAttribute('NORMAL'),3),uv=p.getAttribute('TEXCOORD_0')&&arr(p.getAttribute('TEXCOORD_0'),2),N=pos.length/3;let ix=new Uint32Array(p.getIndices().getArray());
+ if(r[1]<1){const at=new Float32Array(N*5);for(let i=0;i<N;i++){at.set(nor.subarray(i*3,i*3+3),i*5);if(uv)at.set(uv.subarray(i*2,i*2+2),i*5+3)}ix=S.simplifyWithAttributes(ix,pos,3,at,5,[.5,.5,.5,2,2],null,Math.round(ix.length/3*r[1])*3,.02,['Permissive'])[0]}
+ const map=new Map(),keep=[],out=new Uint32Array(ix.length);ix.forEach((v,i)=>{if(!map.has(v)){map.set(v,keep.length);keep.push(v)}out[i]=map.get(v)});
+ for(const[k,a,z]of[['POSITION',pos,3],['NORMAL',nor,3],['TEXCOORD_0',uv,2]]){if(!a){q.setAttribute(k,null);continue}const o=new Float32Array(keep.length*z);keep.forEach((v,i)=>o.set(a.subarray(v*z,v*z+z),i*z));q.setAttribute(k,d.createAccessor().setType('VEC'+z).setArray(o).setBuffer(buf))}
+ q.setIndices(d.createAccessor().setType('SCALAR').setArray(out).setBuffer(buf));n.setTranslation(s.getTranslation()).setRotation(s.getRotation()).setScale(s.getScale());console.log(n.getName(),was,'→',out.length/3)}
+for(const A of d.getRoot().listAccessors())if(A.listParents().length<2)A.dispose();await d.transform(meshopt({encoder:MeshoptEncoder,level:'high'}));await io.write(OUT,d);

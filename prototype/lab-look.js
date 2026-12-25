@@ -129,5 +129,5 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
     title();
   }
   function title() { marks(); $('#lookTop b').textContent = name(); $('#lookTop small').textContent = touch ? '한 손가락 돌리기 · 두 손가락 옮기기·당기기 · 기체를 누르고 땅을 누르면 옮김' : '끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 당기기 · 기체를 클릭하고 땅을 클릭하면 옮김'; }
-  return { set, cam, title, get on() { return on; }, placed, get view() { return view; }, set view(v) { view = v; } };
+  return { set, cam, title, name, get on() { return on; }, placed, get view() { return view; }, set view(v) { view = v; } };
 }

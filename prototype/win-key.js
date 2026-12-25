@@ -30,7 +30,7 @@ const RULE = [
   [w => w.boom, () => '자폭 돌진으로 상대와 함께 파괴', () => '상대의 자폭 돌진에 함께 파괴'],
   [w => w.melt >= 20 && w.meltPen >= w.dmg * .3, w => `플라즈마로 장갑 ${Math.round(w.melt)}mm를 녹이고 격파`, w => `상대 플라즈마에 장갑 ${Math.round(w.melt)}mm가 녹아 관통당함`],
   [w => w.lance >= w.dmg * .3, w => w.lanceFront >= w.lance * .5 ? '랜스 돌진으로 정면 돌파' : '랜스 돌진으로 옆과 뒤를 관통', () => '상대의 랜스 돌진에 관통당함'],
-  [w => w.storm >= w.dmg * .3, w => `앵커 록 집중 사격 '강철 폭우'로 격파(피해의 ${pc(w.storm, w.dmg)}%)`, w => `상대의 집중 사격 '강철 폭우'에 격파당함(받은 피해의 ${pc(w.storm, w.dmg)}%)`],
+  [w => w.storm >= w.dmg * .3, w => `앵커 록 '강철 폭우'로 격파(피해의 ${pc(w.storm, w.dmg)}%)`, w => `상대의 '강철 폭우'에 격파당함(받은 피해의 ${pc(w.storm, w.dmg)}%)`],
   [w => w.roof >= w.dmg * .35, w => `옥상을 차지하고 사격해 승리(피해의 ${pc(w.roof, w.dmg)}%)`, w => `옥상을 차지한 상대의 사격에 격파당함(받은 피해의 ${pc(w.roof, w.dmg)}%)`],
   [w => w.acid >= 20 && w.acidPen >= w.dmg * .3, w => `부식액으로 장갑 ${Math.round(w.acid)}mm를 녹이고 격파`, w => `상대 부식액에 장갑 ${Math.round(w.acid)}mm가 녹아 관통당함`],
   [w => w.flank >= w.dmg * .5, w => `장갑이 얇은 옆과 뒤를 노려 격파(피해의 ${pc(w.flank, w.dmg)}%)`, w => `장갑이 얇은 옆과 뒤를 공격당함(받은 피해의 ${pc(w.flank, w.dmg)}%)`],

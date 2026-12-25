@@ -118,8 +118,8 @@ function stormTick(b,dt,R,B,E,w){const st=R.st,C=CFG.storm;if(!st)return;st.t+=d
  if(st.k>=C.salvos||!B.anchor||B.dead){if(!st.q.length){st.end+=dt;veil(b).classList.remove('on');if(!B.dead&&!R.dead3)cool(R,B,dt,Math.max(0,1-st.end/C.cool));if(st.end>=C.cool)R.st=null}}}
 
 function tagOf(w){let el=tags[w];if(!el){el=tags[w]=document.createElement('div');el.className='ancTag';if(!css.parentNode)document.head.append(css)}return el}
-function ringEl(){if(!ring){ring=document.createElement('button');ring.type='button';ring.className='ancRing';ring.setAttribute('aria-label','집중 사격: 고리가 겹칠 때 누르기');ring.innerHTML='<i></i><b>고리가 겹칠 때 누르세요</b>';if(!css.parentNode)document.head.append(css);
-  ring.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const b=window.__B3&&window.__B3();if(!b||!b.S)return;const g=window.RA.SIM.anchorHit(b.S,'A');ring.style.display='none';ring.done=1;if(g==='good')say('집중 사격 성공','잠시 명중률 상승');else if(g==='miss')say('집중 사격 실패','타이밍이 어긋남',' good')}}return ring}
+function ringEl(){if(!ring){ring=document.createElement('button');ring.type='button';ring.className='ancRing';ring.setAttribute('aria-label','사격 통제: 고리가 겹칠 때 누르기');ring.innerHTML='<i></i><b>고리가 겹칠 때 누르세요</b>';if(!css.parentNode)document.head.append(css);
+  ring.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const b=window.__B3&&window.__B3();if(!b||!b.S)return;const g=window.RA.SIM.anchorHit(b.S,'A');ring.style.display='none';ring.done=1;if(g==='good')say('사격 통제 성공','잠시 명중률 상승');else if(g==='miss')say('사격 통제 실패','타이밍이 어긋남',' good')}}return ring}
 
 function tick(b,dt){if(!b||!b.R||!b.S)return;const S=b.S,live=!b.cine&&!S.over;
  const game=!window.LAB&&!b.reel&&window.RA&&window.RA.SIM&&window.RA.SIM.anchorHit;if(game&&S.anchorUI===undefined)S.anchorUI={A:true};
