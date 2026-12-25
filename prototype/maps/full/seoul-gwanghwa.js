@@ -32,7 +32,7 @@ async function build(ctx) {
   P.floor('granite', -70, 12, -18, 230, { name: 'plaza' }); P.floor('asphalt', 12, 45, -18, 230, { y: P.Y - .02, name: 'road' }); P.floor('asphalt', -230, 230, -56, -18, { y: P.Y - .02, name: 'road2' }); P.floor('paver', 45, 72, -18, 230); P.floor('granite', -150, 150, -132, -56, { name: 'front' });
   P.floor('grass', 72, 150, -18, 60, { y: P.Y - .01, col: [.95, .95, .95] }); P.floor('paver', -150, -70, -18, 100, { y: P.Y - .02 }); for (const [a, b, c, d] of [[-460, -150, -132, 260], [150, 460, -132, 260], [-150, -70, 100, 260], [72, 150, 60, 260]]) P.floor('asphalt', a, b, c, d, { y: P.Y - .06, step: 60, col: .8 }); P.floor('grass', -460, 460, -560, -132, { y: P.Y - .06, step: 60, col: [.7, .68, .6] });
   for (const x of [15.4, 18.7, 22, 32.2, 35.5, 38.8, 42]) P.lane(x, -14, 200); for (const x of [26.9, 27.3]) P.lane(x, -14, 200, { gap: 0, col: P.YELLOW }); for (const z of [-24, -27.3, -30.6, -43.6, -47, -50.3]) P.lane(z, -220, 220, { across: 1 }); for (const z of [-36.9, -37.3]) P.lane(z, -220, 220, { across: 1, gap: 0, col: P.YELLOW });
-  P.zebra(14, 44, -16.6, -12.6); P.zebra(-20, 8, -57, -53); P.zebra(-60, -56, -54, -20, 1); for (const [x, r] of [[20.3, 0], [23.7, 0], [33.8, Math.PI], [37.1, Math.PI]]) P.arrow(x, 14, r);
+  P.zebra(14, 44, -16.6, -12.6); P.zebra(-20, 8, -57, -53); P.zebra(-60, -56, -54, -20, 1); for (const [x, r] of [[20.3, Math.PI], [23.7, Math.PI], [33.8, 0], [37.1, 0]]) P.arrow(x, 14, r);
   X.box(.3, .17, 240, 12, 0, 104, 'conc', [.7, .69, .66]); X.box(.3, .17, 240, 45, 0, 104, 'conc', [.7, .69, .66]); X.box(300, .17, .3, 0, 0, -56, 'conc', [.7, .69, .66]);
 
   /* ── 광화문: 돌축대에 홍예 셋, 그 위에 2층 문루(정면 3칸 23.6m, 측면 2칸 6.2m, 우진각지붕). 실제 자리 북쪽 119m ── */
