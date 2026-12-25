@@ -74,7 +74,7 @@ const ONLY = [
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
-  [/^prototype\/gacha\.js$/, ['supply', 'lobby', 'world-map', 'assembly-3d']],
+  [/^prototype\/gacha\.js$/, ['supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
   [/^robot-parts\.json$/, ['supply', 'assembly-3d', 'index.html', 'v1.html']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
   [/^prototype\/hit-lab\.(html|js)$/, ['hit-lab']],
