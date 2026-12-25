@@ -666,7 +666,7 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 | 언제 | 키 | 소리 |
 |---|---|---|
 | 상대가 나를 겨눠 미사일 일제사격을 시작 | `alarm.lock` | alarm_lock: 낮고 거친 버저 세 번(172Hz, 0.34초) |
-| 나에게 오는 지원 사격이 떨어지기 1.7초 전 | `alarm.support` | alarm_support: 더 낮고 긴 버저 두 번(128Hz, 0.66초) |
+| 나에게 오는 지원 사격이 떨어지기 1.7초 전(그보다 빨리 오면 부르자마자) | `alarm.support` | alarm_support: 더 낮고 긴 버저 두 번(128Hz, 0.66초) |
 
 - 22장 기준대로 같은 높이만 되풀이하고 위로 올라가지 않음. 경보 사이 최소 3초(`prototype/alarm-fx.js`의 `CFG`)
 - 내가 쏜 것, 건물을 겨눈 것, 못 찾고 쏜 미사일에는 울리지 않음. 승패 계산은 안 건드림
