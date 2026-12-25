@@ -5,6 +5,9 @@
 const T=window.THREE;if(!T)return;
 const CFG={feet:[1.45,1.3],       // 지지대가 박히는 자리(앞뒤, 좌우)
  sparks:22,debris:6,ring:14,      // 박힐 때 발 하나당 불꽃·자갈, 먼지 고리
+ show:0,                          // 1 = 박을 때 카메라가 다가가고 차체가 눌렸다 버티며 접을 때 먼지(시험장에서만 켬. 3탄은 윤호 확인 뒤). 다가가는 것은 한 판에 처음 한 번만(매번이면 상대가 자꾸 화면 밖으로 나감)
+ hold:.45,                        // 박힌 뒤 카메라가 머무는 시간(초)
+ sink:.13,                        // 박히는 순간 차체가 내려앉는 깊이(칸)
  glow:12,                         // 앵커 록 중 무기 청록 빛(초당)
  storm:{salvos:3,first:.3,gap:.52,   // 일제 사격 횟수, 첫 발까지와 사이(초)
   power:[1,1.25,1.65],                // 발이 거듭될수록 섬광·흔들림·폭발이 커짐
@@ -39,6 +42,12 @@ function slam(R,B){for(const p of feet(R,B)){for(let i=0;i<CFG.sparks;i++){const
   for(let i=0;i<CFG.debris;i++){const a=rnd(0,6.283);line(p.clone(),V(Math.cos(a)*rnd(1,4),rnd(2,6),Math.sin(a)*rnd(1,4)),{life:rnd(.35,.7),w:.1,len:.015,g:17,col:ROCK,a:1})}
   for(let i=0;i<CFG.ring/2;i++){const a=i/(CFG.ring/2)*6.283,v=V(Math.cos(a),0,Math.sin(a));puff(p.clone().addScaledVector(v,.2),v.clone().multiplyScalar(rnd(2,3.5)),rnd(.1,.17),rnd(.4,.7),{pal:1,flat:.55,wide:1.4,drag:3.6,er0:.18,er1:.45,op:.65,grow:2.2})}}
  kick(.26,.2)}
+/* 지지대를 뽑는 순간: 발 네 곳에서 흙먼지가 낮게 퍼지고 자갈이 조금 튐 */
+function pull(R,B){for(const p of feet(R,B)){for(let i=0;i<(lite()?3:7);i++){const a=rnd(0,6.283),v=V(Math.cos(a),0,Math.sin(a));puff(p.clone().addScaledVector(v,.15),v.multiplyScalar(rnd(.8,2)).setY(rnd(.2,.8)),rnd(.12,.2),rnd(.5,.9),{pal:1,flat:.7,drag:3,er0:.18,er1:.45,op:.6,grow:2})}
+  for(let i=0;i<3;i++){const a=rnd(0,6.283);line(p.clone(),V(Math.cos(a)*rnd(.5,2),rnd(1.5,3.5),Math.sin(a)*rnd(.5,2)),{life:rnd(.3,.55),w:.09,len:.015,g:17,col:ROCK,a:1})}}}
+/* 차체 높이: 펴는 동안 살짝 들렸다가, 박히는 순간 내려앉고 출렁이며 버팀 */
+function sit(R,ph,an,dt){R.ancT=(R.ancT||0)+dt;const u=R.ancT,h=ph==='set'?.05*Math.max(0,1-an.t/(an.dur||1)):ph==='on'?.05-CFG.sink*Math.exp(-u*5)*Math.cos(u*15):ph==='off'?.05*Math.max(0,an.t/(an.dur||1)):0;
+ if(h||R.ancY)R.root.position.y=h;R.ancY=h}
 const muzzle=(R,B,g)=>{const p=g.g.getWorldPosition(V(0,0,0)),f=V(Math.cos(B.hT),0,Math.sin(B.hT));return{p:p.addScaledVector(f,.9*(R.hk||1)),f}};
 /* 무기들이 청록으로 빛남 */
 function glow(R,B,dt){for(const g of R.guns||[]){if(Math.random()>dt*CFG.glow||!g.g.visible)continue;const m=muzzle(R,B,g),s=V(-m.f.z,0,m.f.x);line(m.p.clone().addScaledVector(m.f,-rnd(.2,1)).addScaledVector(s,rnd(-.12,.12)),V(0,0,0),{life:.22,w:.05,len:rnd(.35,.8),dir:m.f,col:CY,a:.9})}}
@@ -115,6 +124,8 @@ function ringEl(){if(!ring){ring=document.createElement('button');ring.type='but
 function tick(b,dt){if(!b||!b.R||!b.S)return;const S=b.S,live=!b.cine&&!S.over;
  const game=!window.LAB&&!b.reel&&window.RA&&window.RA.SIM&&window.RA.SIM.anchorHit;if(game&&S.anchorUI===undefined)S.anchorUI={A:true};
  for(const w of['A','B']){const R=b.R[w],B=S[w];if(!R||!B)continue;const an=B.dead||R.dead3?null:B.anchor,ph=an?an.ph:'',was=R.ancPh||'';
+  if(CFG.show&&R.outrig){if(ph!==was){R.ancT=0;if(ph==='off')R.ancSeen=1}sit(R,ph,an,dt);if(live&&w==='A'&&!R.ancStorm&&!R.ancSeen&&(ph==='set'||ph==='on'&&R.ancT<CFG.hold)&&window.CAM2)CAM2.closeup({x:R.mirror.position.x,z:R.mirror.position.z,y:R.ey||0});
+   if(live&&ph!==was){if(ph==='set'){snd('hydraulic',{vol:.9});snd('asm.arm',{delay:.35,vol:.6})}else if(ph==='on'){snd('asm.clamp',{vol:1});snd('land',{delay:.02,vol:.9})}else if(ph==='off'){pull(R,B);snd('hydraulic',{vol:.7})}}}
   if(ph!==was){R.ancPh=ph;if(live){if(ph==='on'){slam(R,B);if(w==='A')say('앵커 록','지지대를 박고 자리를 잡음')}
     else if(ph==='off'&&w==='A')say(B.hp.legs<=0?'앵커 록 불가':'앵커 록 해제',B.hp.legs<=0?'하체가 부서짐':'지지대를 접는 중',' good')}}
   const storm=!!(an&&B.storm>0);if(storm!==!!R.ancStorm){R.ancStorm=storm;if(storm&&live)start(b,R,B,w)}
