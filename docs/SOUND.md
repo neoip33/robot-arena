@@ -608,3 +608,26 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 - 충격은 미리 받아 두는 효과음(`end`), 선율은 음악(`win`)으로 나눔. 음악 파일이 조금 늦게 풀려도 이긴 순간의 울림은 제때 남
 - 체험판 패배 화면(`defeat.hit` + `slice_lose`)은 이미 낮고 조용해서 그대로 둠
 - 저음만으로 만들면 노트북·폰 스피커에서 안 들리므로, 150~1000Hz의 쇳소리와 금관을 함께 넣을 것
+
+## 21. 배경 음악 다시 편곡 (2026-12-25, 방향은 총괄 안)
+
+윤호가 승리 소리를 "너무 오락실 게임같아"라고 한 기준을 배경 음악에 그대로 적용함. 만들기 `python3 tools/sound/score/build.py [이름]` 다음 `python3 tools/sound/sound_map.py score_이름`. 크기·음 높이·박자는 숫자로만 확인했고 사람이 들어 본 확인은 따로 필요함.
+
+**되돌리기**: `prototype/sound3.js`의 `MUSIC_SET`을 `'old'`로 바꾸거나 주소 끝에 `&bgm=old`. 예전 곡은 배정표의 `old`에 남아 있음.
+
+| 장면(역할) | 예전 곡에서 걸린 점(잰 값) | 새 곡 |
+|---|---|---|
+| 제목 slice_title | 161 BPM으로 잡히는 빠른 신스, 1초에 4.2번 때림 | score_title 76 BPM. 차가운 도시 → 낮은 금관이 주제를 부름 → 기계가 틀리게 흉내 |
+| 로비·격납고 slice_hangar | 신스 히어로풍, 앞선 음이 1173Hz로 높음 | score_hangar 80 BPM. 낮은 피아노와 첼로, 먼 쇠 두드리는 소리 |
+| 작전 지도 slice_map | 앞부분이 -42 LUFS라 거의 안 들리다 -11까지 커짐 | score_map 64 BPM. 낮은 맥박과 먼 호른 |
+| 잿빛 골목 seoul_1 | 161 BPM, 1초에 6.7번, 5kHz 위가 가장 많음(-12.5dB) | score_seoul1 96 BPM. 울림이 짧고 마름, 순찰대의 쇳소리 발걸음 |
+| 끊어진 다리 seoul_2 | 장조, 밋밋하게 이어짐 | score_seoul2 84 BPM 셋잇단. 물결 같은 현, 먼 종, 첼로 선율 |
+| 어둑시니의 밤 seoul_3 | 장조 메탈, 1초에 7.6번 | score_seoul3 104 BPM. 반음으로 부딪히는 낮은 덩어리, 합창, 끝에 저항군의 노래 |
+| 진 이유 slice_lose | 거의 저음뿐이라 작은 스피커에서 안 들림 | score_lose 60 BPM. 느린 피아노와 첼로 |
+| 시험장 battle / final·boss | 록·메탈 | score_seoul1 / score_seoul3. 시험장은 고른 전장의 곡이 나옴(`lab.js` pre의 music) |
+| 이야기 story_open·bridge·end | 없음 | score_open 25초, score_bridge 8초, score_ending 41초 |
+
+- 승리(win_embers)와 보급(after_embers)은 20장에서 이미 바꿔 그대로 둠
+- 뺀 것: 신스 아르페지오·선율, 하이햇과 백비트 드럼, 삑삑거리는 신호음, 찌그러뜨린 기타, 라5까지 치솟는 트럼펫. 새 곡은 5kHz 위의 소리가 예전 곡보다 1~12dB 적음(패배 곡만 예외: 예전 곡이 거의 저음뿐이었음)
+- 주제 선율(레-파-도, 시b-솔-라)은 그대로, 한 옥타브 낮춤. 기계(어둑시니)가 부르면 끝이 반음 어긋남(라→솔#)
+- 크기: 전투·제목 -16, 로비·지도 -17, 패배 -17.5 LUFS. 반복 곡은 앞뒤를 돌려 붙인 채 크기를 맞추고, `score_` 곡은 배정표를 만들 때 다시 크기를 맞추지 않음(이음매가 튀지 않게)

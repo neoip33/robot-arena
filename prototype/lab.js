@@ -253,7 +253,7 @@ export async function startLab(X) {
   }
 
   const pre = () => ({
-    map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', seed, simOpt: simOpt(), onStep,
+    map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', music: (i => i < 0 ? null : { battle: 'seoul_' + (i + 1), final: 'seoul_' + (i + 1) })(FIELDS.findIndex(f => f.land === live.land)), seed, simOpt: simOpt(), onStep,
     onStart: (S, b) => {
       place(S);
       S.anchorUI = { A: on('hand') };

@@ -23,21 +23,32 @@
    "loop": true
   },
   "battle": {
-   "file": "battle_fight_better_future",
+   "file": "score_seoul1",
    "loop": true,
-   "alt": [
-    "battle_arcade_metal",
-    "battle_determination"
-   ]
+   "note": "시험장 등 판이 정해지지 않은 전투",
+   "old": {
+    "file": "battle_fight_better_future",
+    "loop": true
+   }
   },
   "boss": {
-   "intro": "boss_metal8_opening",
-   "file": "boss_metal8_loop",
-   "loop": true
+   "file": "score_seoul3",
+   "loop": true,
+   "note": "보스전",
+   "old": {
+    "intro": "boss_metal8_opening",
+    "file": "boss_metal8_loop",
+    "loop": true
+   }
   },
   "final": {
-   "file": "final_mega_boss",
-   "loop": true
+   "file": "score_seoul3",
+   "loop": true,
+   "note": "마지막 1대1. 시험장은 대부분 이 곡",
+   "old": {
+    "file": "final_mega_boss",
+    "loop": true
+   }
   },
   "win": {
    "file": "win_embers",
@@ -156,41 +167,65 @@
    ]
   },
   "slice_title": {
-   "file": "title_epic_main_menu",
+   "file": "score_title",
    "loop": true,
-   "alt": [
-    "title_play_now"
-   ],
-   "note": "제목 화면"
+   "note": "제목 화면",
+   "old": {
+    "file": "title_epic_main_menu",
+    "loop": true,
+    "note": "제목 화면"
+   }
   },
   "slice_hangar": {
-   "file": "assembly_hero_preparing",
+   "file": "score_hangar",
    "loop": true,
-   "alt": [
-    "base_factory"
-   ],
-   "note": "격납고 조립. 낮게 amb.base를 겹쳐도 좋음"
+   "note": "로비·격납고",
+   "old": {
+    "file": "assembly_hero_preparing",
+    "loop": true,
+    "note": "격납고 조립. 낮게 amb.base를 겹쳐도 좋음"
+   }
   },
   "slice_map": {
-   "file": "city_bleak_terminal",
+   "file": "score_map",
    "loop": true,
-   "note": "작전 지도(서울 3판 고르기)"
+   "note": "작전 지도·정찰",
+   "old": {
+    "file": "city_bleak_terminal",
+    "loop": true,
+    "note": "작전 지도(서울 3판 고르기)"
+   }
   },
   "seoul_1": {
-   "file": "ai_open_warfare",
+   "file": "score_seoul1",
    "loop": true,
-   "note": "서울 1판 순찰조: 긴장 낮음"
+   "note": "잿빛 골목(낮, 을지로)",
+   "old": {
+    "file": "ai_open_warfare",
+    "loop": true,
+    "note": "서울 1판 순찰조: 긴장 낮음"
+   }
   },
   "seoul_2": {
-   "file": "ai_savage_ambush",
+   "file": "score_seoul2",
    "loop": true,
-   "note": "서울 2판 중간보스: 더 빠르게"
+   "note": "끊어진 다리(노을, 청계천)",
+   "old": {
+    "file": "ai_savage_ambush",
+    "loop": true,
+    "note": "서울 2판 중간보스: 더 빠르게"
+   }
   },
   "seoul_3": {
-   "intro": "boss_metal9_opening",
-   "file": "boss_metal9_loop",
+   "file": "score_seoul3",
    "loop": true,
-   "note": "서울 3판 보스: 가장 세게"
+   "note": "어둑시니의 밤(밤비, 서울역)",
+   "old": {
+    "intro": "boss_metal9_opening",
+    "file": "boss_metal9_loop",
+    "loop": true,
+    "note": "서울 3판 보스: 가장 세게"
+   }
   },
   "slice_win": {
    "file": "win_embers",
@@ -203,9 +238,29 @@
    "note": "보급 고르기 화면. 승리 곡의 여운이 이어지는 느낌"
   },
   "slice_lose": {
-   "file": "base_cold_silence",
+   "file": "score_lose",
    "loop": true,
-   "note": "패배·진 이유 화면(조용히 다시 고치러 가는 느낌)"
+   "note": "진 이유 화면",
+   "old": {
+    "file": "base_cold_silence",
+    "loop": true,
+    "note": "패배·진 이유 화면(조용히 다시 고치러 가는 느낌)"
+   }
+  },
+  "story_open": {
+   "file": "score_open",
+   "loop": false,
+   "note": "이야기 시작 25초: 차갑고 조용하다가 끝 6초에 결의"
+  },
+  "story_bridge": {
+   "file": "score_bridge",
+   "loop": false,
+   "note": "스테이지 사이 8초: 낮은 긴장"
+  },
+  "story_end": {
+   "file": "score_ending",
+   "loop": false,
+   "note": "서울 탈환 41초: 정적에서 따뜻해지고 34초쯤부터 불안한 한 음"
   }
  },
  "events": {
