@@ -8,6 +8,7 @@ import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder
 import { makeFactory } from './supply-factory.js';
 import { hudMenu } from './hud-menu.js';
 import { inFlow, flowOpt } from './flow.js';
+import { storeOn, saved, usedBy } from './part-store.js';
 import { BUSAN, BOX_NAME } from './busan-trial.js';
 
 const Q = new URLSearchParams(location.search), $ = (s, r = document) => r.querySelector(s), G = window.GACHA3, FLOW = inFlow(), OVER = !!flowOpt().over;   // OVER = 승리 화면 위에 뜬 것: 돌아가면 그 화면 그대로
@@ -45,17 +46,19 @@ const STAGES = Object.keys(PLACE), OPEN = STAGES.filter(k => BUSAN || !BOX_NAME[
 /** 여는 상자의 스테이지 고르기. 가진 상자가 있는 곳만 누를 수 있음 */
 function pickStage() { const B = G.box(), n = k => B.stages.filter(x => x === k).length; if (!n(ST)) { const k = [...STAGES].reverse().find(n); if (k) use(k); }
   $('#stg').innerHTML = STAGES.filter(k => !BOX_NAME[k] || n(k)).map(k => `<button data-k="${k}" aria-pressed="${k === ST}"${n(k) ? '' : ' disabled'}>${PLACE[k]} <b>${n(k)}</b></button>`).join(''); for (const b of $('#stg').children) b.onclick = () => { use(b.dataset.k); sound('ui_click', { vol: .4 }); own(); }; $('#stg').hidden = busy || !B.tickets; }
-/** 오른쪽 목록: 부품마다 가장 좋은 품질 하나 */
+/** 뽑은 부품 묶음 [{ id, name, q, up, n: 개수, by: 달고 있는 기체 }]. 이름·품질·달린 기체가 같은 것끼리 */
+function groups(B) { const by = storeOn() ? usedBy(saved()) : new Map(), M = new Map(); for (const u of B.units) { if (!u.q || !partOf[u.name]) continue; const k = [u.name, u.q, by.get(u.id)].join(), g = M.get(k); if (g) g.n++; else M.set(k, { ...u, n: 1, by: by.get(u.id) }); } return [...M.values()].sort((a, b) => b.up - a.up || (a.by || 9) - (b.by || 9)); }
+/** 오른쪽 목록: 뽑은 부품. 누르면 그 한 개에 칩을 넣음 */
 function own() {
-  pickStage(); const B = G.box(), have = V.parts.filter(p => B.items[p.name]).sort((a, b) => B.items[b.name].up - B.items[a.name].up), n = B.tickets, top = D.quality.at(-1).name;
+  pickStage(); const B = G.box(), have = groups(B), n = B.tickets, top = D.quality.at(-1).name;
   $('#go small').textContent = n ? `${PLACE[ST]} 상자` : '회수 상자가 없습니다'; $('#go').disabled = busy || !n; $('#all').hidden = busy || n < 2; $('#all').textContent = `모두 열기 (${Math.min(n, MANY)})`;
-  $('#own').innerHTML = `<h2>${D.chipName} <em>${B.chips}개</em></h2><p>${B.chips ? '아래에서 부품을 고르면 칩을 넣어 품질을 다시 정합니다.' : '부품의 능력치를 다시 뽑는 칩입니다. 상자에서 나옵니다.'}</p><h2>보유 부품 <em>${V.parts.length}종 중 ${have.length}종</em></h2>${have.length ? `<ul>${have.map(p => { const i = B.items[p.name], can = B.chips && i.q !== top; return `<li class="q${qi(i.q)}"><button data-n="${p.name}"${can ? '' : ' disabled'}><b>${PARTN.full(p.name)}</b><span>${star(p.star)} ${i.q}</span><small>${upTxt({ part: p.part, up: i.up })}</small>${can ? '<u>품질 다시 정하기</u>' : ''}</button></li>`; }).join('')}</ul><p>같은 부품은 가장 좋은 품질이 내 기체에 저절로 적용됩니다.</p>` : '<p>아직 얻은 부품이 없습니다. 얻은 부품의 품질은 내 기체에 저절로 적용됩니다.</p>'}
+  $('#own').innerHTML = `<h2>${D.chipName} <em>${B.chips}개</em></h2><p>${B.chips ? '아래에서 부품을 고르면 칩을 넣어 품질을 다시 정합니다.' : '부품의 능력치를 다시 뽑는 칩입니다. 상자에서 나옵니다.'}</p><h2>뽑은 부품 <em>${have.reduce((s, g) => s + g.n, 0)}개</em></h2>${have.length ? `<ul>${have.map(i => { const p = partOf[i.name], can = B.chips && i.q !== top; return `<li class="q${qi(i.q)}"><button data-n="${i.id}"${can ? '' : ' disabled'}><b>${PARTN.full(p.name)}${i.n > 1 ? ` ×${i.n}` : ''}</b><span>${star(p.star)} ${i.q}</span><small>${upTxt({ part: p.part, up: i.up })}${i.by ? ` · ${i.by}호 장착 중` : ''}</small>${can ? '<u>품질 다시 정하기</u>' : ''}</button></li>`; }).join('')}</ul><p>뽑은 부품은 보관함에 한 개씩 쌓입니다. 격납고로 옮겨 기체에 장착하면 품질이 적용됩니다.</p>` : '<p>아직 얻은 부품이 없습니다. 상자를 열면 나온 부품이 보관함에 쌓입니다.</p>'}
 <h2>상자 얻는 곳</h2><dl>${Object.entries(D.boxes).filter(([k]) => OPEN.includes(k)).map(([k, b]) => `<dt>${PLACE[k]}</dt><dd>${b.again ? `승리할 때마다 ${b.again}개` : B.first[k] ? '받았습니다' : `첫 승리에 ${b.first}개`}</dd>`).join('')}</dl><p>어려운 스테이지의 상자일수록 높은 등급이 잘 나옵니다. 결제와 광고는 없습니다.</p>`;
-  for (const b of $('#own').querySelectorAll('li button')) b.onclick = () => chipPanel(b.dataset.n);
+  for (const b of $('#own').querySelectorAll('li button')) b.onclick = () => chipPanel(+b.dataset.n);
 }
 function result(o) {
   const r = $('#res'), part = o.kind === 'part', i = hi(o); r.className = 'q' + i;
-  const note = o.chip ? (o.best ? `${o.old.q}에서 올랐습니다` : `${o.q} 품질이 나와 지금 품질(${o.old.q})을 지켰습니다`) : !o.old ? '새로 얻은 부품입니다' : o.best ? `${o.old.q}보다 좋아 바꿨습니다` : `가진 부품(${o.old.q})이 같거나 더 좋아 그대로 둡니다`, sh = o.chip && !o.best ? { ...o, ...o.old } : o;
+  const note = o.chip ? (o.best ? `${o.old.q}에서 올랐습니다` : `${o.q} 품질이 나와 지금 품질(${o.old.q})을 지켰습니다`) : o.count > 1 ? `보관함에 넣었습니다. 이제 ${o.count}개 있습니다` : '새로 얻은 부품입니다. 보관함에 넣었습니다', sh = o.chip && !o.best ? { ...o, ...o.old } : o;
   r.innerHTML = part ? `<div class="k">${G.PART_KO[o.part]} · ${star(o.star)}</div><h3>${PARTN.full(o.name)}</h3><div class="ql">${sh.q}</div><p>${upTxt(sh)}</p><small>${note}</small>`
     : o.kind === 'chip' ? `<div class="k">재료</div><h3>${o.name}</h3><p>부품의 능력치를 다시 뽑습니다</p><small>여러 개를 한 번에 넣을수록 ${D.quality.at(-1).name} 확률이 오릅니다</small>` : `<div class="k">회수 상자</div><h3>${G.AGAIN}</h3><p>상자를 하나 돌려받았습니다</p>`;
   r.hidden = false; $('#side').scrollTop = 0;
@@ -64,17 +67,17 @@ function result(o) {
 function pop(o) { const p = $('#pop'), i = hi(o); p.className = 'q' + i; p.innerHTML = o.kind === 'part' ? `<b>${o.q}</b><span>${star(o.star)} ${PARTN.full(o.name)}</span>` : `<b>${o.name}</b>`; p.getAnimations().forEach(a => a.cancel()); p.animate(calm ? [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }] : [{ opacity: 0, transform: `translateX(-50%) scale(${1.6 + i * .5})` }, { opacity: 1, transform: 'translateX(-50%) scale(1)', offset: .1 }, { opacity: 1, transform: 'translateX(-50%) scale(1.03)', offset: .82 }, { opacity: 0, transform: 'translateX(-50%) scale(1.05)' }], { duration: [1100, 1300, 1900, 3200][i], easing: 'cubic-bezier(.2,.9,.3,1)' }); }
 
 // ── 초기화 칩 ── 넣을 개수를 고르면 그 개수의 품질 확률을 쓰기 전에 보여 줌
-function chipPanel(name, n = 1) {
-  const c = $('#chip'), B = G.box(), it = B.items[name], max = Math.min(B.chips, Math.max(...Object.keys(D.chip))); n = Math.max(1, Math.min(max, n));
+function chipPanel(id, n = 1) {
+  const c = $('#chip'), B = G.box(), it = B.units.find(u => u.id === id), name = it.name, max = Math.min(B.chips, Math.max(...Object.keys(D.chip))); n = Math.max(1, Math.min(max, n));
   c.innerHTML = `<div class="bx"><h2>${PARTN.full(name)}</h2><p>지금 품질 <b class="q${qi(it.q)}">${it.q}</b> · ${upTxt({ part: partOf[name].part, up: it.up })}</p>
 <div class="n"><button data-d="-1" aria-label="하나 빼기"${n > 1 ? '' : ' disabled'}>−</button><output>${n}개</output><button data-d="1" aria-label="하나 더 넣기"${n < max ? '' : ' disabled'}>+</button></div><p>가진 ${D.chipName} ${B.chips}개 · 한 번에 최대 ${Math.max(...Object.keys(D.chip))}개</p>
 <table>${D.quality.map((q, i) => `<tr class="q${i}"><th>${q.name}</th><td class="bar"><i style="width:${D.chip[n][i]}%"></i></td><td>${fmt(D.chip[n][i])}</td></tr>`).join('')}</table><p>부품의 능력치를 다시 뽑습니다. 지금보다 낮은 품질이 나오면 지금 품질을 지킵니다. 넣은 칩은 사라집니다.</p>
 <div class="b"><button data-x>취소</button><button data-ok class="bigGo">${n}개 넣기</button></div></div>`;
-  c.hidden = false; for (const b of c.querySelectorAll('[data-d]')) b.onclick = () => { sound('ui_click', { vol: .5, rate: 1 + n * .08 }); chipPanel(name, n + +b.dataset.d); };
-  $('[data-x]', c).onclick = chipShut; $('[data-ok]', c).onclick = () => { chipShut(); useChip(name, n); }; $('[data-ok]', c).focus({ preventScroll: true });
+  c.hidden = false; for (const b of c.querySelectorAll('[data-d]')) b.onclick = () => { sound('ui_click', { vol: .5, rate: 1 + n * .08 }); chipPanel(id, n + +b.dataset.d); };
+  $('[data-x]', c).onclick = chipShut; $('[data-ok]', c).onclick = () => { chipShut(); useChip(id, n); }; $('[data-ok]', c).focus({ preventScroll: true });
 }
 const chipShut = () => { $('#chip').hidden = true; }; $('#chip').onclick = e => { if (e.target.id === 'chip') chipShut(); };
-async function useChip(name, n) { if (busy) return; const o = G.chip(D, name, n, G.rnd()); if (!o) return say('칩을 넣지 못했습니다. 브라우저의 저장 공간을 확인해 주세요'); Object.assign(o, { part: partOf[name].part, star: partOf[name].star }); await run(() => show(o, i => F.tune(model(name), i, QC[i], n))); result(o); }
+async function useChip(id, n) { if (busy) return; const u = G.box().units.find(u => u.id === id), name = u && u.name, o = u && G.chip(D, name, n, G.rnd(), id); if (!o) return say('칩을 넣지 못했습니다. 브라우저의 저장 공간을 확인해 주세요'); Object.assign(o, { part: partOf[name].part, star: partOf[name].star }); await run(() => show(o, i => F.tune(model(name), i, QC[i], n))); result(o); }
 
 // ── 확률 보기 ──
 function odds() {
@@ -128,7 +131,7 @@ async function main() {
     F.idle(G.box().tickets); await F.ready; stock();
   } catch (e) { F = null; console.warn('3D 화면을 열지 못함. 연출 없이 결과만 보여 줌', e); }
   if (window.COACHN) COACHN.once('gacha', ui);   // 처음 한 번 안내(coach-new.js가 있을 때만)
-  const pk = flowOpt().chip || Q.get('pick'); if (pk && G.box().items[pk] && G.box().chips) chipPanel(pk);   // 보관함에서 '초기화 칩 넣기'를 누르고 온 것
+  const pk = +(flowOpt().chip || Q.get('pick')); if (G.box().units.some(u => u.id === pk && u.q) && G.box().chips) chipPanel(pk);   // 보관함에서 '초기화 칩 넣기'를 누르고 온 것
   document.body.classList.add('ok');
 }
 window.__supply = { ready: false, get busy() { return busy; }, get F() { return F; }, get V() { return V; }, open: openBox, openAll, chip: useChip, get D() { return D; }, skip };

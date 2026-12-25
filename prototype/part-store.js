@@ -1,21 +1,66 @@
-/* 보관함과 조립 화면이 함께 읽는 것(2026-12-25 윤호 "아이템 보관하는 인벤토리에서 조립할 거만 조립공간으로 가져가면 될거같은데", "격납고로 이동 이런식으로")
-   부품은 모두 보관함에 있고, 격납고로 옮긴 것만 조립 화면 목록에 보임. 기체에 달려 있는 부품은 늘 격납고에 있음
-     저장 robotArena.slice3Store.v1 = { out: [부품 이름] }   이름은 std.json의 name. 품질은 뽑기 저장(gacha.js box().items)에만 있음
-     처음에는 추천 팀(team-default.js)이 쓰는 부품만 격납고에 있음
-   끄기: 주소 &store=0(조립 화면에 모든 부품), 뽑기를 끄거나 한 흐름(flow.js)이 없으면 저절로 꺼짐 */
-import { TEAM_KEY, LOW_KEY, defTeam } from './team-default.js';
-const KEY = 'robotArena.slice3Store.v1' + LOW_KEY;
+/* 보관함과 조립 화면이 함께 읽는 것(2026-12-25 윤호 "아이템 보관하는 인벤토리에서 조립할 거만 조립공간으로 가져가면 될거같은데", "아이템은 하나 장착하면 없어지게")
+   부품은 한 개씩 셈. 가진 것은 gacha.js box().units(번호, 이름, 품질)에, 누가 달고 있는지는 편성에 번호로 적음:
+     하체·바디·관제 모듈 r.u = { legs: [이름, 번호], … }, 무기 r.weps[i].u = 번호. 'L' = 전투에서 회수한 것(이번 도시에서만 쓰고 가진 것으로 세지 않음)
+   편성이 바뀔 때마다 bind()가 번호 없는 자리에 남은 것 가운데 가장 좋은 한 개를 채움. 떼면 그 번호가 비므로 저절로 돌아옴
+   격납고(조립 화면 목록)에 있는 것은 robotArena.slice3Store.v1 = { ids: [번호] }. 기체에 달린 것은 늘 격납고에 있음
+   처음 주는 것: 추천 팀(team-default.js)이 쓰는 만큼 + EXTRA. 표는 docs/TRIAL-3.md "보관함"
+   끄기: 주소 &store=0(모든 부품을 몇 개든 달 수 있음), 뽑기를 끄거나 한 흐름(flow.js)이 없으면 저절로 꺼짐 */
+import { TEAM_KEY, LOW, LOW_KEY, defTeam } from './team-default.js';
+const KEY = 'robotArena.slice3Store.v1' + LOW_KEY, BODY = ['legs', 'body', 'head'], LOOT = 'L';
+/** 추천 팀이 쓰는 것 말고 더 주는 부품: 첫 상자를 열기 전에도 바꿔 볼 것이 있게. 하체·바디·관제 모듈은 뗄 수 없어서, 남는 것이 하나는 있어야 기체끼리 맞바꿀 수 있음 */
+export const EXTRA = LOW ? ['피스톤', '만리', '하이에나', '모노코크 바디', '투견', '니들', '케페시'] : ['이족 하체', '캐터필러 하체', '4족 하체', '로리카 바디', '중장갑 헤드', '다총열 기관포', '도검'];
 export const ROOT = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']], ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
 export const FAM = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학', 근접: '근접', 방패: '방패' }, HEAD = { 저격수: '정찰', 돌격대장: '능동 방어', 유격대: '코어 바이저' };
 
-const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, used = T => T.flatMap(r => [r.legs, r.body, r.head, ...r.weps.map(w => w.name)]);
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, count = L => { const m = {}; for (const n of L) m[n] = (m[n] || 0) + 1; return m; }, G = () => window.GACHA3;
 export const storeOn = () => /[?&]slice=3/.test(location.search) && !/[?&]store=0/.test(location.search) && !!(window.GACHA3 && GACHA3.on());
-const team = () => { const S = read(TEAM_KEY); return S && Array.isArray(S.team) && S.team.length === 3 ? S.team : defTeam(); };
-/** 몇 호가 달고 있는지: [1, 3] */
-export const usedBy = name => team().map((r, i) => used([r]).includes(name) ? i + 1 : 0).filter(Boolean);
-/** 격납고에 있는 부품 이름(Set). T = 지금 편성(조립 화면은 저장 전 값을 넘김). 한 번 단 부품은 떼어도 격납고에 남음 */
-export function hangar(T = team()) {
-  const v = read(KEY), old = v && Array.isArray(v.out) ? v.out : used(defTeam()), s = new Set([...old, ...used(T)]); if (!v || s.size > old.length) put(s); return s;
+/** 기체 한 대의 자리들. id를 읽고 쓰면 편성에 바로 적힘 */
+const slots = r => [...BODY.map(p => ({ part: p, name: r[p], get id() { return idOf(r, p); }, set id(v) { r.u = { ...r.u, [p]: [r[p], v] }; } })), ...r.weps.map((w, i) => ({ part: 'weapon', i, name: w.name, get id() { return w.u; }, set id(v) { w.u = v; } }))];
+/** 하체·바디·관제 모듈 자리에 적힌 번호. 부품이 바뀌었으면 없음 */
+export const idOf = (r, part) => r.u && r.u[part] && r.u[part][0] === r[part] ? r.u[part][1] : undefined;
+export const setId = (r, part, id) => { r.u = { ...r.u, [part]: [r[part], id] }; };
+const names = T => T.flatMap(slots).map(s => s.name), own = x => typeof x === 'number', isLoot = it => !own(it.u);
+
+/** 격납고에 있는 번호(Set) */
+export function hangar() {
+  const v = read(KEY); if (v && Array.isArray(v.ids)) return new Set(v.ids); const U = G().box().units;
+  return new Set(U.filter(u => v && Array.isArray(v.out) ? v.out.includes(u.name) : !u.q).map(u => u.id));   // 이름으로 적던 예전 저장
 }
-const put = s => { try { localStorage.setItem(KEY, JSON.stringify({ out: [...s] })); return true; } catch (e) { return false; } };
-export function move(name, toHangar) { const s = hangar(); if (toHangar) s.add(name); else { if (usedBy(name).length) return false; s.delete(name); } return put(s); }
+const keep = s => { try { localStorage.setItem(KEY, JSON.stringify({ ids: [...s] })); return true; } catch (e) { return false; } };
+
+/** 처음 한 번 기본 부품을 줌. 이 규칙이 생기기 전부터 하던 사람은 달고 있던 만큼도 함께 받음. S = { team, base } 또는 없음 */
+export function start(S) {
+  const b = G().box(); if (b.start) return; const old = S && (S.base || S.team), need = count([...names(defTeam()), ...EXTRA]), used = old ? count(names(old)) : {}, ids = hangar();
+  const have = count(b.units.map(u => u.name)); for (const u of b.units) if (used[u.name]) ids.add(u.id);   // 전에 뽑아 달고 쓰던 것은 품질이 그대로 이어지게 격납고로
+  for (const n of new Set([...Object.keys(need), ...Object.keys(used)])) for (let i = Math.max(need[n] || 0, (used[n] || 0) - (have[n] || 0)); i > 0; i--) ids.add(G().add(b, n).id);
+  b.start = 1; if (G().put(b)) keep(ids);
+}
+/** 편성의 자리마다 번호를 맞춤. opt.grant = 가진 것이 없는데 달려 있으면 한 개 줌(처음 읽을 때만).
+    opt.was = 바꾸기 전 편성, opt.item(기체, 자리) = 예비 칸에 넣을 모양: 회수한 부품을 떼면 예비 칸으로 돌아감 */
+export function bind(S, opt = {}) {
+  const b = G().box(), U = new Map(b.units.map(u => [u.id, u])), H = hangar(), used = new Set(), L = S.team.flatMap(slots), n0 = H.size; let more = false;
+  for (const s of L) { const u = own(s.id) && U.get(s.id); if (u && u.name === s.name && !used.has(s.id)) used.add(s.id); else if (s.id !== LOOT || !S.base) s.id = undefined; }
+  for (const s of L) if (s.id === undefined) {
+    const u = b.units.filter(u => u.name === s.name && !used.has(u.id)).sort((x, y) => H.has(y.id) - H.has(x.id) || (y.up || 0) - (x.up || 0))[0], k = u || !S.base ? -1 : (S.spare || []).findIndex(it => it.name === s.name && isLoot(it));
+    if (u) { s.id = u.id; used.add(u.id); } else if (k >= 0) { S.spare.splice(k, 1); s.id = LOOT; } else if (S.base) s.id = LOOT; else if (opt.grant) { s.id = G().add(b, s.name).id; used.add(s.id); more = true; }
+  }
+  if (S.base && opt.was && opt.item) { const now = count(L.filter(s => s.id === LOOT).map(s => s.name)); for (const r of opt.was) for (const s of slots(r)) if (s.id === LOOT && (now[s.name] = (now[s.name] || 0) - 1) < 0) (S.spare = S.spare || []).push({ ...opt.item(r, s), u: LOOT }); }
+  if (S.spare) S.spare = S.spare.filter(it => !own(it.u) || U.has(it.u) && !used.has(it.u));   // 예비 칸에 둔 내 부품을 조립 화면에서 다시 달았으면 예비 칸에서 뺌
+  if (more) G().put(b); for (const id of used) H.add(id); if (H.size !== n0 || !read(KEY)) keep(H);
+}
+/** 조립 화면에서 지금 달 수 있는 것: 이름 → [부품 …](좋은 것부터). 격납고에 있고 아무도 안 단 것 + 이번 도시에서 회수해 예비 칸에 둔 것 */
+export function free(S) {
+  const H = hangar(), used = new Set(S.team.flatMap(slots).map(s => s.id)), m = new Map(), put = (n, u) => { if (!m.has(n)) m.set(n, []); m.get(n).push(u); };
+  for (const u of G().box().units.filter(u => H.has(u.id) && !used.has(u.id)).sort((a, b) => (b.up || 0) - (a.up || 0))) put(u.name, u); for (const it of S.base && S.spare || []) if (isLoot(it)) put(it.name, { loot: 1 }); return m;
+}
+/** 보관함에 있는(격납고로 안 옮긴) 그 부위 부품 수. BY = 이름 → 부품 */
+export function stored(part, BY) { const H = hangar(); return G().box().units.filter(u => !H.has(u.id) && BY[u.name] && BY[u.name].part === part).length; }
+/** 기체 하나를 now에서 next로 바꾸는 데 모자라는 부품 이름(없으면 ''). F = free(S) */
+export function lack(F, now, next) { const a = count(names([now])), c = count(names([next])); return Object.keys(c).find(n => c[n] - (a[n] || 0) > (F.get(n) || []).length) || ''; }
+
+// ── 보관함 화면(storage.js) ──
+/** 저장된 편성을 읽어 번호를 맞춘 것. 저장하지는 않음(편성은 조립 화면이 저장함) */
+export function saved() { const S = read(TEAM_KEY), ok = S && Array.isArray(S.team) && S.team.length === 3 ? S : { team: defTeam() }; start(ok); bind(ok, { grant: true }); return ok; }
+/** 번호 → 달고 있는 기체(1, 2, 3) */
+export const usedBy = S => new Map(S.team.flatMap((r, i) => slots(r).filter(s => own(s.id)).map(s => [s.id, i + 1])));
+export function move(id, toHangar) { const s = hangar(); if (toHangar) s.add(id); else s.delete(id); return keep(s); }

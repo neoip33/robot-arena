@@ -94,7 +94,7 @@
     const [d, F] = await Promise.all([get('models/std/std.json'), on('more') ? get('models/full/full.json') : null]); parts(d); return F ? more(d, F) : d;
   }
   /** 조립 화면에 늘어놓을 부품: 새 부품은 얻었거나 달고 있는 것만(전부 받으면 50MB). 0.5성부터 시작(&start=low)이면 모든 부품이 그렇음 */
-  function mine(L, team) { const I = window.GACHA3 ? GACHA3.box().items : {}, T = new Set((team || []).flatMap(r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [])); const low = /[?&]start=low/.test(location.search); return L.filter(p => !p.full && !low || T.has(p.name) || (Array.isArray(I[p.name]) ? I[p.name].length : I[p.name])); }
+  function mine(L, team) { const T = new Set(window.GACHA3 ? GACHA3.box().units.map(u => u.name) : []); for (const n of (team || []).flatMap(r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [])) T.add(n); const low = /[?&]start=low/.test(location.search); return L.filter(p => !p.full && !low || T.has(p.name)); }
   /** 화면 연출 켜기(연출 파일이 다 읽힌 뒤 garage.js가 한 번 부름) */
   function apply() { if (!ALL) return; if (window.ANC3) ANC3.CFG.show = on('anchor') ? 1 : 0; if (window.MELEE3) MELEE3.feel = on('feel'); }
 
