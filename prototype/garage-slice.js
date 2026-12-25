@@ -197,7 +197,7 @@ export function sliceGarage(X) {
         if (i === S.cur) { b.title = '눌러서 이름 짓기'; b.onclick = () => { if (MU) MU.drop(); /* 저장할 때 칸을 다시 만들지 않음: 다른 칸을 눌러 저장하면 그 누름이 사라지므로 글자만 바꿈 */ editNick(b, { value: nickOf(S, i), auto, n: i + 1, done: v => { if (v != null && v !== nickOf(S, i)) { setNick(S, i, v); X.save(); m.firstChild.textContent = v || auto; X.named(); } } }); }; $('gTabs').appendChild(b); return; }
       }
       b.onclick = () => { if (MU) MU.drop(); S.cur = i; sel = null; X.bounce({ kind: 'legs' }); X.save(); X.renderAll(); }; $('gTabs').appendChild(b); });
-    $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.dataset.k = k; b.onclick = () => { if (MU) MU.drop(); setTab(k); }; $('gPT').appendChild(b); }
+    $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${INV && INV.mine ? INV.mine(k).length : P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.dataset.k = k; b.onclick = () => { if (MU) MU.drop(); setTab(k); }; $('gPT').appendChild(b); }
     const tot = S.team.reduce((s, r) => s + X.starsOf(r), 0), c = $('gCap'); c.className = tot > X.CAP ? 'over' : '';
     c.innerHTML = `<div>팀 등급 합계<b>${tot.toFixed(1)} / ${X.CAP}</b></div><p>${Array.from({ length: X.CAP }, (_, i) => `<i class="${i + 1 <= tot ? 'a' : i < tot ? 'h' : ''}"></i>`).join('')}</p>`; if (GD) { GD.onTab(ptab); GD.stars(tot); }
   }
@@ -211,7 +211,7 @@ export function sliceGarage(X) {
   const pic = p => p.part === 'head' && (P3.by[S.team[S.cur].body] || {}).bodyType === 'turret' && (P3.by[p.name] || {}).obsName || p.name;
   function list(ptab) {
     if (INV && INV.list(ptab)) { selTab = ptab; return; }
-    const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; const sx = el.scrollLeft, keepX = selTab === ptab; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon' || ptab === 'head'); el.classList.toggle('hd', ptab === 'head');
+    const r = rec(), el = $('gList'), ps = INV ? INV.mine(ptab) : P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; const sx = el.scrollLeft, keepX = selTab === ptab; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon' || ptab === 'head'); el.classList.toggle('hd', ptab === 'head');
     if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const fits = p => { if (ptab === 'weapon' && (r.weps.length >= maxW(r) || MU && X.noSwing(r, p.name))) return false; const n = clone(r); put(n, p); return !load(n).over; }, nw = ps.filter(p => !has(p)), o = nw.find(fits) || (ptab === 'weapon' && ps.find(fits)) || nw[0]; sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }   // 처음 골라 두는 카드는 적재량 안에 드는 것부터(진 이유에서 넘어왔을 때 그대로 달아도 느려지지 않게)
     const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
     for (const p of ps) {
