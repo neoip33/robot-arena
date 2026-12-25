@@ -2,12 +2,12 @@
    화면 전용. 승패 계산은 읽지도 바꾸지도 않는다. 빛 번짐을 쓰는 화질('높음')의 어두운 전장에서만, 그린 그림 위에 한 번 더 칠한다(물체를 다시 그리지 않음).
      점마다 깊이로 실제 자리를 구해 ① 불빛에서 먼 곳은 검게 가라앉히고 ② 불빛 가까운 면은 그 색으로 밝히고 ③ 카메라와 그 점 사이의 안개가 머금은 빛을 더하고 ④ 젖은 바닥에는 불빛을 세로로 길게 비춘다.
      빛 = 순간 조명(포구 섬광·폭발) 여섯 + 전장 불·등불 가까운 것 열(live-fx.js의 LIVE3.fires, 전장이 준 map.nightLamps)
-   시험장에서 기본으로 켜짐. 끄기 &night=0, 3탄에서 미리 보기 &night=1 */
+   시험장과 3탄에서 기본으로 켜짐. 끄기 &night=0, 3탄은 '새 기능' 창이나 &off=night */
 (function () {
   const T = window.THREE; if (!T) return;
   const q = new URLSearchParams(location.search), N = 20;
   const CFG = {
-    on: q.get('night') === '0' ? 0 : q.get('night') === '1' || q.has('lab') ? 1 : 0,
+    on: q.get('night') === '0' ? 0 : q.get('night') === '1' || q.has('lab') || window.NEW3 && NEW3.on('night') ? 1 : 0,
     base: .24, lamp: [.42, .3, .5],        // 불빛이 닿지 않는 곳의 밝기
     tint: [.86, .93, 1.12],   // 그늘의 색(차가운 남색)
     far: [16, 70, .3],  // 이 거리부터 이 거리까지 먼 건물이 이 밝기로 가라앉음(창 불빛은 그대로)
