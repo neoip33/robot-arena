@@ -890,8 +890,8 @@ function stepBot(S, a, b, aw, bw, dt) {
   let vx = 0, vy = 0; const gd = Math.hypot(gx - a.x, gy - a.y), tracked = a.b.legs === '캐터필러';
   if (gd > .6) { const sl = mode === '거리' ? Math.min(1, gd / C.move.ease) : 1; vx = (gx - a.x) / gd * spd * sl; vy = (gy - a.y) / gd * spd * sl; }   // 목표 거리 근처에선 앞뒤로 덜컥거리지 않게 부드럽게 줄임
   if (mode === '거리' || mode === '돌기' || a.order === '피해라') {
-    const st = a.L.strafe * bm * (1 - a.ld.spdCut) * legMul * stop * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
-    vx += Math.cos(pa) * st; vy += Math.sin(pa) * st; }
+    const st = a.L.strafe * bm * (1 - a.ld.spdCut) * legMul * stop * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1) * (a.order === '피해라' ? 2 : 1), pa = toE + Math.PI / 2 * a.zdir;
+    vx += Math.cos(pa) * st; vy += Math.sin(pa) * st; }   // 점착액은 옆걸음도 묶음(전엔 옆걸음이 점착을 안 받아 이족·4족이 거의 그대로 다님)
   // 목표 거리에 닿아도 서지 않음: 모자란 속도만큼 상대 둘레를 도는 방향(원)으로 채움. 숨은 동안·붙기·돌진은 빼고
   // 상대 몸에 닿아 있으면 안쪽으로 미는 힘은 버림(맞닿아 밀기만 하면 제자리). 남은 속도는 아래에서 옆으로 도는 데 씀
   const touch = d < minGap(a, b) + .6;
