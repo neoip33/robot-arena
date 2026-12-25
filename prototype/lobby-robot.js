@@ -7,6 +7,7 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mate, seatHead, LEG_K, WEAPON_SLOTS, slotsOf } from './sockets.js';
+import { nickOf } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
 
@@ -62,5 +63,5 @@ export async function loadParts() {
     root.updateMatrixWorld(true); const box = new T.Box3().setFromObject(root); root.children.forEach(c => { c.position.y -= box.min.y; }); box.translate(new T.Vector3(0, -box.min.y, 0));
     return { root, torso, neck, legs, part, box, ty: torso.position.y };
   }
-  return { S, BY, get, info, build, pick, scar, looted };
+  return { S, nick: i => saved ? nickOf(S, i) : '', BY, get, info, build, pick, scar, looted };
 }

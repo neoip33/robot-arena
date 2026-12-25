@@ -3,7 +3,7 @@
    도시 순서·보스는 docs/CITIES.md, 보상은 docs/CAMPAIGN-FULL.md 4장. 게임과는 flow.js가 이음(여기서는 onSortie·onMenu로 넘겨주기만 함).
    땅·국경 모양은 Natural Earth, 산맥은 AWS Terrain Tiles로 미리 구운 그림(tools/world-map/, 출처 docs/CREDITS.md) */
 import * as THREE from 'three';
-import { createHolo } from './world-holo.js';
+import { createHolo, squadNames } from './world-holo.js';
 import { hudMenu } from './hud-menu.js';
 const HERE = new URL('.', import.meta.url).href;
 /* need: 이 도시들을 모두 되찾아야 열림. icon: 지도를 다 볼 때 겹치지 않게 표시를 실제 자리에서 떼어 놓는 거리(px, 확대하면 0). label: 표시에서 이름까지
@@ -109,7 +109,7 @@ export function createWorldMap(opt = {}) {
     pn.className = 'wm-pn ' + s; pn.innerHTML = `<div class="hd">작전 브리핑</div><h2>목표: ${c.name}</h2><p class="xy">${WORD[s]}${c.id === 'dome' ? '' : `, ${ns} ${c.lat.toFixed(1)}° 동경 ${c.lon.toFixed(1)}°`}</p>
 <div class="wm-fig">${c.play ? '<canvas></canvas><svg><path stroke="#f2b134" fill="none"/><path stroke="#f2b134" fill="none"/></svg><em class="c0">궤도포</em><em class="c1">4연장 발사구</em>' : '<div class="no">보스 도면 미확보</div>'}</div>
 <dl><div><dt>보스</dt><dd><em>${c.boss}</em> <small>${c.sub}</small></dd></div><div><dt>작전 목표</dt><dd>${c.goal}${c.stages ? `<br class="ds"><small class="ds">${c.stages}</small>` : ''}</dd></div><div class="ds"><dt>위협 수준</dt><dd><em>${c.threat[0]}</em> <small>${c.threat[1]}</small></dd></div>
-<div><dt>예상 보상</dt><dd class="rw">${I(c.gain ? '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 8v8M8 12h8"/>' : '<path d="M3 9h18v11H3zM5 4h14l2 5H3zM12 9v5"/>')}<span>${c.gain || '보스 상자 ' + c.box}</span></dd></div><div><dt>출전 편성</dt><dd class="wm-sq">${[1, 2, 3].map(i => `<figure><canvas></canvas><figcaption>${i}호</figcaption></figure>`).join('')}</dd></div></dl><button class="wm-go"${go_[0] ? '' : ' disabled'}>${go_[1]}</button>`;
+<div><dt>예상 보상</dt><dd class="rw">${I(c.gain ? '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 8v8M8 12h8"/>' : '<path d="M3 9h18v11H3zM5 4h14l2 5H3zM12 9v5"/>')}<span>${c.gain || '보스 상자 ' + c.box}</span></dd></div><div><dt>출전 편성</dt><dd class="wm-sq">${squadNames().map(n => `<figure><canvas></canvas><figcaption title="${n}">${n}</figcaption></figure>`).join('')}</dd></div></dl><button class="wm-go"${go_[0] ? '' : ' disabled'}>${go_[1]}</button>`;
     pn.querySelector('.wm-go').onclick = () => sortie(c); fig = pn.querySelector('.wm-fig canvas'); sizeFig(); squadDraw();
   }
   function sizeFig() { const d = Math.min(devicePixelRatio || 1, 2); if (fig) { fig.width = Math.round(fig.clientWidth * d); fig.height = Math.round(fig.clientHeight * d); } for (const c of pn.querySelectorAll('.wm-sq canvas')) { c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); } if (squad) squadDraw(); }

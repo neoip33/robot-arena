@@ -423,6 +423,9 @@ async function flowCheck(page, errs, tag, started) {
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
   // 3탄은 인물 대사가 없음(2026-12-24 윤호)
   if (await page.evaluate(() => window.S3 && document.getElementById('b3bark').textContent !== '대사 끄기')) E('3탄에 인물 대사가 켜져 있음');
+  // 기체 이름 짓기(2026-12-25 윤호): 고른 칸을 눌러 쓰고 Enter로 저장. 태그 글자는 글로만, 이름은 전투까지 이어짐(아래에서 확인)
+  if (started) { await page.locator('#gTabs button.on').click(); await page.keyboard.type('<b>불곰'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    const n = await page.evaluate(() => { const k = document.querySelector('#gTabs button.on'); return [k.querySelector('.m b').textContent, k.querySelectorAll('b').length, !!document.getElementById('gNick'), document.getElementById('b3d').classList.contains('open')].join(); }); if (n !== '＜b＞불곰,1,false,false') E('기체 이름을 지었는데 칸이 다름: ' + n); }
   // 화면 배율 125%(윈도우)에서 조립 화면 캔버스를 매 장 다시 잡지 않는지: 다시 잡으면 검게 깜빡임(2026-12-24)
   if (started) { const n = await page.evaluate(async () => { const c = document.getElementById('gcv'), d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'), dpr = window.devicePixelRatio; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1.3333 });
       await new Promise(r => setTimeout(r, 1500)); let n = 0; Object.defineProperty(c, 'width', { configurable: true, get() { return d.get.call(this); }, set(v) { n++; d.set.call(this, v); } }); await new Promise(r => setTimeout(r, 2500)); delete c.width; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => dpr }); return n; });
@@ -433,6 +436,7 @@ async function flowCheck(page, errs, tag, started) {
   await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
   if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
+  if (started && !await page.evaluate(() => RA.B3.M.my.some(r => r.name === '＜b＞불곰'))) E('지은 기체 이름이 전투에 안 나옴');
   // 불러올 때 지은 도시를 첫 판에 다시 쓸 때 하늘·안개가 기본값(거의 검정)으로 돌아가지 않는지(2026-12-25)
   if (started && await page.evaluate(() => { const c = RA.B3 && RA.B3.scene, d = 0x05090f; return !!c && (c.background.getHex() === d || c.fog.color.getHex() === d); })) E('첫 판의 하늘이나 안개가 기본값이라 먼 건물이 까맣게 묻힘');
   // 3탄: 전투를 그만두면 조립 화면이 아니라 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀")

@@ -128,7 +128,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
         for (let i = num(230 * k * dt); i-- > 0;) { const q = Math.random() < .5 ? 1 : -1, a = at[Math.floor(Math.random() * at.length)]; line(a.clone(), V(-s.dir.z * q * rnd(1, 5), rnd(1.4, 5), s.dir.x * q * rnd(1, 5)).addScaledVector(s.dir, s.v * rnd(0, .5)), rnd(.35, .7), rnd(.01, .02), .035, DROP, 12, .5); }
       },
       cam(s, t) {
-        const C = CFG.slide, e = out(t / LEN, 2), rx = s.x + s.R.dx; const look = V(s.x + (rx - s.x) * (.78 - .2 * e), C.look + .3 * s.rise + s.R.dropY * .3, s.z), pos = s.eye.clone().sub(V(s.x, 0, s.z)).multiplyScalar(1 - .1 * e).add(V(s.x, 0, s.z)); pos.y = C.y + .25 * e;
+        const C = CFG.slide, e = out(t / LEN, 2), rx = s.x + s.R.dx; const look = V(s.x + (rx - s.x) * (.78 - .2 * e), C.look * s.f + .3 * s.rise + s.R.dropY * .3, s.z), pos = s.eye.clone().sub(V(s.x, 0, s.z)).multiplyScalar(1 - .1 * e).add(V(s.x, 0, s.z)); pos.y = C.y + .25 * e;
         look.addScaledVector(s.right, .3 * s.wide * sm((t - .9) / .5)); return { pos, look }; },
       screen: (s, t) => ({ blur: .05 * cl(s.v / 9) + (s.u < 0 ? .03 : 0), dark: 0, tear: 0, dim: .85 - .6 * sm((t - 1) / .4) }),
       pose(s, R) {
@@ -243,6 +243,8 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   const wide = b => { if (b.cam.fov !== CFG.fov) { b.cam.fov = CFG.fov; b.cam.updateProjectionMatrix(); } };   // 자리를 고르기 전에도 부름: 옆이 막혔는지를 실제로 보일 넓은 화각으로 재야 함
   /* 미끄러져 들어올 길에 건물이 있으면 그만큼 짧게 */
   function room(s) { const bx = kit.boxes ? kit.boxes() : [], p = V(0, 1, 0); for (const k of [1, .75, .5, .3]) { let ok = true; for (let i = 1; i <= 6 && ok; i++) { p.set(s.x - s.side * 6 * k * i / 6, 1.2, s.z); ok = !bx.some(b => b.max.y > 1.5 && b.containsPoint(p)); } if (ok) return k; } return .2; }
+  /* 착지 장면은 화면 위쪽이 약 3.5m에서 끝남 → 그보다 큰 기체(등에 세운 무기까지)는 키만큼 물러나고 시선도 올림. 하체 비율이 바뀌어도 저절로 맞음 */
+  function tall(R) { const p = V(0, 0, 0), bx = new T.Box3(); let top = 0; R.mirror.updateMatrixWorld(true); p.setFromMatrixPosition(R.mirror.matrixWorld); R.mirror.traverseVisible(o => { if (!o.isMesh || !o.geometry || o.userData.xray) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); top = Math.max(top, bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).max.y - p.y); }); R.topY = top; return Math.max(1, Math.min(1.5, top / 3.4)); }
   const choose = (w, R) => BOARDS[FORCE] ? FORCE : w === 'A' ? 'slide' : (R.hk || 1) > 1.4 ? 'titan' : window.SPOT3 && SPOT3.on ? 'spot' : 'prowl';
 
   const css = `#entry3{position:absolute;left:0;bottom:13%;z-index:7;pointer-events:none;padding:16px 90px 16px 44px;font-family:'IBM Plex Sans KR',sans-serif;color:#eef6fc;background:linear-gradient(90deg,rgba(6,10,16,.86),rgba(6,10,16,.5) 55%,transparent);animation:entryIn .22s ease-out both}
@@ -267,7 +269,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
     play(c, dt, o) {
       const { b, R } = o; ready(b); if (!st || st.c !== c) {
         finish(b); const w = c.w, s = st = { c, b, R, w, x: o.x, z: o.z, side: o.side, legs: R.quad ? '4족' : R.spec.legsKo || R.spec.legs, K: b.cam.aspect < 1 ? 1.75 : 1, wide: b.cam.aspect < 1 ? .1 : 1, dir: V(o.side, 0, 0), v: 0, u: -1, rise: 0 }; b.fov0 = b.fov0 || b.cam.fov;
-        c.board = s.board = BOARDS[c.board] ? c.board : choose(w, R); s.B = BOARDS[s.board]; if (s.B.LEN && !c.len) c.dur = s.B.LEN; s.room = room(s); const C = CFG[s.board]; wide(b); place(s, C.dist, C.y, C.look || 1.7);
+        c.board = s.board = BOARDS[c.board] ? c.board : choose(w, R); s.B = BOARDS[s.board]; if (s.B.LEN && !c.len) c.dur = s.B.LEN; s.room = room(s); const C = CFG[s.board]; wide(b); s.f = s.board === 'slide' ? tall(R) : 1; place(s, C.dist * s.f, C.y, (C.look || 1.7) * s.f);
         const J = R.legJ; if (J && J.ankle_L) { R.mirror.updateMatrixWorld(true); R.ankY = R.ankY ?? Math.min(...['ankle_L', 'ankle_R'].map(n => J[n].o.getWorldPosition(V(0, 0, 0)).y)) - R.mirror.position.y; }
       }
       xray(R, false); if (R.teamRing) R.teamRing.visible = false;   // 발밑 편 고리와 가림 빗금은 등장이 끝난 뒤에

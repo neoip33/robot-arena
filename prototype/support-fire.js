@@ -25,7 +25,7 @@
     if (AM) { go.className = 'am'; go.setAttribute('role', 'group'); go.setAttribute('aria-label', '지원 사격 탄 고르기'); go.addEventListener('click', e => { const b = e.target.closest('[data-am]'); if (b) fire(b.dataset.am); }); } else { go.type = 'button'; go.addEventListener('click', () => fire()); }
     say = Object.assign(document.createElement('div'), { id: 'supSay' }); say.setAttribute('aria-live', 'polite'); st.append(go, say); return true;
   }
-  setInterval(() => { const S = live(); if (!S && !go) return; if (!setup()) return; go.classList.toggle('on', !!S); if (S) { const t = `부서진 ${S.sup.A.name}가 뒤에서 쏴 줘요. 라운드마다 한 번 쓸 수 있어요`; const sm = go.querySelector(':scope>small'); if (sm.textContent !== t) sm.textContent = t; if (AM) ammos(S); } if (off && performance.now() > off) { off = 0; say.classList.remove('on'); } }, 100);
+  setInterval(() => { const S = live(); if (!S && !go) return; if (!setup()) return; go.classList.toggle('on', !!S); if (S) { const t = `부서진 ${JO3(S.sup.A.name,'이가')} 뒤에서 쏴 줘요. 라운드마다 한 번 쓸 수 있어요`; const sm = go.querySelector(':scope>small'); if (sm.textContent !== t) sm.textContent = t; if (AM) ammos(S); } if (off && performance.now() > off) { off = 0; say.classList.remove('on'); } }, 100);
   addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && live()) { e.preventDefault(); fire(); } });
   window.SUP3 = {
     /** 부서진 기체 가운데 남은 원거리 무기의 한 번 피해가 가장 큰 것. 없으면 null */
