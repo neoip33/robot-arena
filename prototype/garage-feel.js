@@ -78,8 +78,8 @@ export function garageFeel({ T, sc, cam, snd, lite }) {
     const B = R.bd.g, b = R.feel0 || (R.feel0 = { x: B.position.x, z: B.position.z, rz: B.rotation.z, rx: B.rotation.x }), low = Math.max(0, x + sit), up = Math.min(0, x + sit);
     // 무릎을 굽혀 낮아짐(발은 바닥에 붙어 있음). 관절이 없는 하체는 바디만 받침 위에서 내려앉음
     let done = 0;
-    if (R.gait) { const o = R.gait.step(0, { crouch: low }); R.root.position.y = o.y - o.crouch; done = 1; }
-    else if (R.quad) { const D = .1; R.quad.state.crouch = Math.min(1.4, low / D); R.root.position.y = R.quad.step(1e-4, { crouch: Math.min(1.4, low / D) }); done = 1; }
+    if (R.gait) { const o = R.gait.step(0, { crouch: low / (R.lk || 1) }); R.root.position.y = (o.y - o.crouch) * (R.lk || 1); done = 1; }
+    else if (R.quad) { const D = .1 * (R.lk || 1); R.quad.state.crouch = Math.min(1.4, low / D); R.root.position.y = (R.lk || 1) * R.quad.step(1e-4, { crouch: Math.min(1.4, low / D) }); done = 1; }
     B.position.y += -up - (done ? 0 : low * .55); B.position.x = b.x + side.x * x * .5 + lean.x; B.position.z = b.z + side.z * x * .5 + lean.z; B.rotation.z = b.rz - side.x * x * .35 - lean.x * .5; B.rotation.x = b.rx + x * .22 + sit * .22 + (shake ? Math.sin(shake * 70) * shake * .012 : 0);   // 버티느라 앞으로 조금 숙이고, 막 넘었을 때 한 번 부르르 떪
   }
   return { hit, lock, off, recoil: (depth, dir) => kick(depth, dir), load, arc, tug, letGo, tick, weld, get busy() { return x !== 0 || sit !== want || shake > 0 || ARC.live > 0 || lean.x !== 0 || lean.z !== 0 || SET.some(s => s.L.length) || glowT < .13; }, get state() { return { x, sit, want, n: SET.map(s => s.L.length) }; } };

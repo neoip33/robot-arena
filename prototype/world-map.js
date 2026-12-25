@@ -8,8 +8,9 @@ import { hudMenu } from './hud-menu.js';
 const HERE = new URL('.', import.meta.url).href;
 /* need: 이 도시들을 모두 되찾아야 열림. icon: 지도를 다 볼 때 겹치지 않게 표시를 실제 자리에서 떼어 놓는 거리(px, 확대하면 0). label: 표시에서 이름까지
    강철 돔은 실제 위치가 없는 가상 경기장이라 자리는 제안값 */
+import { STAGE } from './stage-text.js';
 export const CITIES = [
-  { id: 'seoul', name: '서울', lon: 126.98, lat: 37.57, icon: [-38, -30], label: [40, -54], need: [], play: true, boss: '어둑시니', sub: '바라볼수록 커지는 어둠', goal: '어둑시니를 부수고 도심 되찾기', stages: '3판: 순찰조, 종지기, 어둑시니', threat: ['높음', '키 14m, 정면 장갑이 아주 두꺼움'], gain: '판을 이길 때마다 보급 하나 고르기' },
+  { id: 'seoul', name: '서울', lon: 126.98, lat: 37.57, icon: [-38, -30], label: [40, -54], need: [], play: true, boss: '어둑시니', sub: '바라볼수록 커지는 어둠', goal: '어둑시니를 부수고 도심 되찾기', stages: Object.values(STAGE).join(', '), threat: ['높음', '키 14m, 정면 장갑이 아주 두꺼움'], gain: '스테이지를 이길 때마다 보급을 하나 골라요' },
   { id: 'busan', name: '부산', lon: 129.08, lat: 35.18, icon: [4, 50], label: [38, 2], need: ['seoul'], boss: '이무기', sub: '용이 되지 못하고 물속에 숨은 뱀', goal: '항구를 되찾고 바닷길 열기', stages: '10칸, 약 50분', threat: ['높음', '멀리서만 쏘고 뒤가 튼튼함'], box: '2.5~3.5성' },
   { id: 'murmansk', name: '무르만스크', lon: 33.08, lat: 68.97, label: [34, -44], need: ['busan'], boss: '즈메이', sub: '머리 셋 달린 용', goal: '얼어붙은 북방 조선소 되찾기', threat: ['매우 높음', '무기 3문을 한꺼번에 쏨'], box: '3~4성' },
   { id: 'bergen', name: '베르겐', lon: 5.32, lat: 60.39, label: [-30, 36], need: ['busan'], boss: '드라우그', sub: '바다에서 돌아오는 뱃사람', goal: '피오르의 나무 부두 되찾기', threat: ['매우 높음', '맞으면서 밀고 들어옴'], box: '3~4성' },
