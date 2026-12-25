@@ -16,7 +16,7 @@
   // 모양 번호
   const K = { spark: 0, glow: 1, flash: 2, ring: 3, wave: 4, puff: 5, star: 6, wedge: 7, cloud: 8, jet: 9, bolt: 10, zig: 11, goo: 12, slash: 13, dots: 14, glint: 15, band: 16, drop: 17, focus: 18 };
   // 자국 번호
-  const D = { crater: 1, pock: 2, gouge: 3, crack: 4, hole: 5, scoop: 6, soot: 7, acid: 8, volt: 9 };
+  const D = { cut: 10, burn: 11, crater: 1, pock: 2, gouge: 3, crack: 4, hole: 5, scoop: 6, soot: 7, acid: 8, volt: 9 };
   const HOT = [1, .40, .06], GOLD = [1, .64, .18], PALE = [1, .86, .58], BLUE = [.16, .46, 1], INK = [.012, .014, .03], GREEN = [.30, .85, .10];
 
   const NOISE = `float h1(float n){return fract(sin(n*127.1)*43758.5453);}
@@ -77,7 +77,7 @@ void main(){float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec3 c=vC.rgb;vec4 f
 
   /* ── 맞은 자국: 기체 재질 안에서 칠함(새 메쉬 없음). 맞은 면의 방향을 따라 눕혀 붙임 ── */
   const N = CFG.spots, HEAD = `
-uniform int hxN;uniform mat4 hxI[${N}];uniform vec4 hxS[${N}];uniform vec4 hxT[${N}];uniform vec4 hxF;varying vec3 vHx;
+uniform int hxN;uniform mat4 hxI[${N}];uniform vec4 hxS[${N}];uniform vec4 hxT[${N}];uniform vec4 hxF;uniform vec4 hxL;uniform vec3 hxC;varying vec3 vHx;
 float xh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float xn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(xh(i),xh(i+vec3(1,0,0)),f.x),mix(xh(i+vec3(0,1,0)),xh(i+vec3(1,1,0)),f.x),f.y),mix(mix(xh(i+vec3(0,0,1)),xh(i+vec3(1,0,1)),f.x),mix(xh(i+vec3(0,1,1)),xh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main() {`;
@@ -117,10 +117,15 @@ void main() {`;
    else if(z<.5){float bb=xn(vec3(q*8.,ag*2.4)),wet=exp(-ag/5.);vec3 go=mix(vec3(.05,.13,.02),vec3(.32,.62,.10),smoothstep(.2,.8,h*bb*1.5))+vec3(.5,.6,.35)*smoothstep(.80,.92,bb)*wet;float eat=smoothstep(.55,.2,d+(n-.5)*.8);
     go=mix(go,mix(vec3(.10,.09,.07),vec3(.42,.40,.36),step(.5,xn(vec3(q*11.,sd))))*(.4+.6*L),eat*.85);outgoingLight=mix(outgoingLight,go*lm,smoothstep(.03,.14,h)*k);}
    else{float et=smoothstep(.03,.30,h);outgoingLight=mix(outgoingLight,mix(vec3(.10,.10,.095),vec3(.25,.24,.21),n)*(.45+.6*L)*lm,et*.9*k);outgoingLight+=vec3(.05,.10,.015)*et*exp(-ag/2.5);outgoingLight=mix(outgoingLight,vec3(.10,.045,.02),smoothstep(.10,.0,abs(h-.10))*.8*k);}}
+  else if(kd>9.5&&kd<10.5){float x1=1.-q.x*q.x,w=.075*sqrt(max(0.,x1))*(.55+n),e=abs(q.y+.06*sin(q.x*4.+sd)),g=exp(-ag/1.7),s1=step(abs(q.x),1.);   // 벤 자리: 갈라진 틈 가장자리가 쇳물처럼 달아 있다 식음(film-hit.js)
+   outgoingLight*=mix(1.,.2,smoothstep(w*4.5,w,e)*s1*k);if(e<w)outgoingLight=mix(outgoingLight,vec3(.008),s1*k);outgoingLight+=(vec3(3.4,1.35,.32)*smoothstep(w*.9+.01,0.,abs(e-w))+vec3(1.5,.27,.025)*smoothstep(w*5.,w,e)*(.35+n)+vec3(2.4,1.,.25)*step(e,w)*step(.45,xn(vec3(q*8.,ag*2.))))*g*s1*k;}
+  else if(kd>10.5){float md=d+(n-.5)*.95+(af-.5)*.2,fr=.34+.42*(1.-exp(-ag/.55)),g=exp(-ag/1.25),is=abs(xn(vec3(q*5.,sd+2.))-.52);   // 타들어 가는 자리: 불길이 가장자리로 번지고 속은 숯이 됨
+   outgoingLight*=mix(1.,.16+.3*n,smoothstep(fr+.1,fr-.12,md)*k);outgoingLight+=(vec3(3.2,1.1,.2)*smoothstep(.085,0.,abs(md-fr))+vec3(2.6,.75,.1)*smoothstep(.06,0.,is)*step(md,fr)+vec3(1.1,.2,.02)*smoothstep(fr,fr-.5,md))*g*k;}
   else{float z=hxT[i].z,jp=z>.5&&z<1.5?floor(ag*11.)*3.7:0.,e1=abs(xn(vec3(q*(z>.5&&z<1.5?4.5:3.2),sd+jp))-.5),e2=abs(xn(vec3(q*7.,sd+5.))-.5),v=hxT[i].y;                          // 전기: 표면을 기는 줄기와 탄 자국
    float m1=smoothstep(z>.5&&z<1.5?.05:.035,.0,e1)*smoothstep(1.2,.2,d),m2=smoothstep(.03,0.,e2)*smoothstep(.9,.1,d);
    if(z>.5&&z<1.5){if(m1>.02&&v>.02)outgoingLight=m1>.45?vec3(.62,.80,.90):vec3(.04,.34,.85);}else{outgoingLight*=mix(1.,.30,max(m1,m2)*k*min(1.,ag*3.));outgoingLight+=vec3(.45,.95,2.4)*(m1+m2*.7)*v;}}
  }
+ if(hxL.w>.01){vec3 lv=(viewMatrix*vec4(hxL.xyz,1.)).xyz+vViewPosition;float l2=dot(lv,lv);outgoingLight+=(diffuseColor.rgb*.85+.05)*hxC*hxL.w*(.22+.95*max(0.,dot(normal,lv/sqrt(l2+.01))))/(1.+l2*.16);}   // 불빛이 몸을 물들임
  if(hxF.a>.01)outgoingLight=mix(outgoingLight,hxF.rgb,hxF.a);
 #include <opaque_fragment>`;
   function patch(m, U) {
@@ -138,7 +143,7 @@ void main() {`;
   }
   function robot(R0) {
     let X = R0.hfx; if (X) return X; const vs = () => Array.from({ length: N }, () => new T.Vector4());
-    X = R0.hfx = { spots: [], fl: 0, flL: 1, flc: [1, 1, 1], x: 0, v: 0, a: 0, av: 0, d: V(1, 0, 0), k: 120, c: 13, jit: 0, eye: 0, chk: 0, U: { hxN: { value: 0 }, hxI: { value: Array.from({ length: N }, () => new T.Matrix4()) }, hxS: { value: vs() }, hxT: { value: vs() }, hxF: { value: new T.Vector4() } } };
+    X = R0.hfx = { spots: [], fl: 0, flL: 1, flc: [1, 1, 1], x: 0, v: 0, a: 0, av: 0, d: V(1, 0, 0), k: 120, c: 13, jit: 0, eye: 0, chk: 0, U: { hxN: { value: 0 }, hxI: { value: Array.from({ length: N }, () => new T.Matrix4()) }, hxS: { value: vs() }, hxT: { value: vs() }, hxF: { value: new T.Vector4() }, hxL: { value: new T.Vector4() }, hxC: { value: new T.Vector3() } } };
     patchAll(R0, X); skins(R0); return X;
   }
   function patchAll(R0, X) { X.chk = 1; R0.mirror.traverse(o => { if (o.isMesh && !o.userData.outline || o.userData.bat) for (const m of [].concat(o.material)) patch(m, X.U); }); }
@@ -180,7 +185,7 @@ void main() {`;
   function flash(c, col, a, life) { const X = robot(c.R); X.flc = col; X.fl = X.flL = life; X.flA = a; }
 
   /* 자국: 맞은 조각에 붙어 함께 움직임 */
-  const KEEP = { 2: 0, 9: 1, 3: 2, 6: 2, 7: 3, 4: 3, 1: 4, 5: 4, 8: 4 };
+  const KEEP = { 10: 3, 11: 2, 2: 0, 9: 1, 3: 2, 6: 2, 7: 3, 4: 3, 1: 4, 5: 4, 8: 4 };
   function spot(c, kind, r, o = {}) {
     const X = robot(c.R); let node = c.node || c.R.bd.g; node.updateWorldMatrix(true, false); const z = c.n.clone().normalize(), y = o.along ? null : V(0, 1, 0), x = o.along ? c.rf.clone().addScaledVector(z, -c.rf.dot(z)).normalize() : V(0, 1, 0).cross(z).normalize(); if (x.lengthSq() < .1) x.set(1, 0, 0); const yy = z.clone().cross(x).normalize(), at = new T.Matrix4().makeBasis(x, yy, z).setPosition(c.p), s = { kind, r, t: 0, seed: Math.floor(R() * 40), node, loc: node.matrixWorld.clone().invert().multiply(at), wp: c.p.clone(), wn: z.clone(), n0: z.clone().transformDirection(node.matrixWorld.clone().invert()), k: o.k || 1, ember: 0, z: o.st || 0, drip: 0, fade: o.fade || 0 };
     if (X.spots.length >= N) X.spots.splice(X.spots.reduce((b, q, i) => KEEP[q.kind] < KEEP[X.spots[b].kind] ? i : b, 0), 1); X.spots.push(s); return s;
@@ -361,7 +366,7 @@ void main() {`;
     for (const w of ['A', 'B']) {
       const R0 = b.R[w]; if (!R0) continue; if (style === 'mix') robot(R0); const X = R0.hfx; if (!X) continue; if ((X.chk -= dt) <= 0) patchAll(R0, X); const U = X.U; X.spots = X.spots.filter(s => (s.t += dt, !s.fade || s.t < s.fade));
       X.spots.forEach((s, i) => { s.node.updateWorldMatrix(true, false); _m.multiplyMatrices(s.node.matrixWorld, s.loc); s.wp.setFromMatrixPosition(_m); s.wn.copy(s.n0).transformDirection(s.node.matrixWorld); U.hxI.value[i].copy(_m).invert(); s.drip = 1 - Math.exp(-s.t / 1.2); U.hxS.value[i].set(s.kind, s.k * (s.fade ? Math.min(1, (s.fade - s.t) / .3) : 1), s.r * (s.kind === D.acid ? .6 + .4 * Math.min(1, s.t / .4) : 1), s.seed); U.hxT.value[i].set(s.t, s.ember, s.z, s.drip); });
-      U.hxN.value = X.spots.length; X.fl = Math.max(0, X.fl - dt); U.hxF.value.set(X.flc[0], X.flc[1], X.flc[2], X.fl > 0 ? X.flA * Math.min(1, X.fl / X.flL * 1.6) : 0);
+      U.hxN.value = X.spots.length; if (X.ht > 0) { X.ht -= dt; const h = Math.max(0, X.ht / X.hT); U.hxL.value.set(X.hp.x, X.hp.y, X.hp.z, X.hk * h * h * (.88 + .12 * Math.sin(X.ht * 70))); } else U.hxL.value.w = 0; X.fl = Math.max(0, X.fl - dt); U.hxF.value.set(X.flc[0], X.flc[1], X.flc[2], X.fl > 0 ? X.flA * Math.min(1, X.fl / X.flL * 1.6) : 0);
       // 밀림(멈칫하는 동안은 그대로). 시안은 R.dx·R.dz로 옮기고(다음 화면의 pose3가 읽음), 실제 전투(mix)는 등장·파괴 컷이 그 값을 쓰므로 자세가 정해진 뒤 자리에 얹음
       if (!(b.stop > 0) && dt > 0) { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { X.v += (-X.k * X.x - X.c * X.v) * h; X.x += X.v * h; X.av += (-X.k * X.a - X.c * X.av) * h; X.a += X.av * h; }
         X.jit = Math.max(0, X.jit - dt); X.eye = Math.max(0, X.eye - dt); const j = Math.min(1, X.jit) * .05;
@@ -385,7 +390,10 @@ void main() {`;
   // 탄종 연출(ammo-fx.js)과 겹치지 않게: 시안은 모두 끄고, 섞기는 금속으로 그린 탄만 끔
   const ah = window.AMMO3 && AMMO3.hit, drawn = e => { const L = kit && kit.B && kit.B.S ? kit.B.S.events : []; for (let i = L.length - 1; i >= 0 && L[i].t > e.t - 1; i--) if (L[i].type === 'shot' && L[i].aim === e.aim && L[i].who !== e.who) return mine(L[i]); return false; };
   if (ah) AMMO3.hit = e => { if (!SET[style] || style === 'mix' && !drawn(e)) ah(e); };
-  window.HITFX = { CFG, init(k) { const s = k.snd; kit = Object.create(k, { snd: { value: (n, w) => style === 'mix' && /^(hit\.|explode)/.test(n) ? 0 : s(n, w) } }); }, take, broke, tick, warm: R0 => { if (on()) robot(R0); },
+  /* 불타는 타격(film-hit.js): 불빛이 몸을 물들임, 달아오른 자국 */
+  function heat(w, p, k, col, life) { if (!on()) return; const R0 = F.b.R[w]; if (!R0 || R0.dead3) return; const X = robot(R0); if (X.ht > 0 && X.hk * X.ht / X.hT > k) return; X.hp = p.clone(); X.hk = k; X.ht = X.hT = life; X.U.hxC.value.set(...col); }
+  function burn(f, kind, r, dir) { if (!on() || !F.b.R[f.tw]) return; const c = contact(f); if (!c.node) return; if (dir) c.rf = dir.clone(); spot(c, D[kind], r, { along: !!dir }); }
+  window.HITFX = { CFG, heat, burn, init(k) { const s = k.snd; kit = Object.create(k, { snd: { value: (n, w) => style === 'mix' && /^(hit\.|explode)/.test(n) ? 0 : s(n, w) } }); }, take, broke, tick, warm: R0 => { if (on()) robot(R0); },
     get style() { return style; }, set style(v) { style = v; },
     clear() { if (!kit || !kit.B || !on()) return; F.L = []; F.P = []; F.E = []; for (const w of ['A', 'B']) { const R0 = F.b.R[w], X = R0 && R0.hfx; if (X) { Object.assign(X, { spots: [], fl: 0, x: 0, v: 0, a: 0, av: 0, jit: 0, eye: 0 }); R0.dx = R0.dz = 0; R0.eyeK = 1; } } },
     kinds: () => F ? F.L.reduce((o, q) => (o[q.k] = (o[q.k] || 0) + 1, o), {}) : null, stats: () => F ? { fx: F.n, plates: F.P.length } : null };

@@ -1,11 +1,13 @@
 /* 전리품 노획(2탄 기본, 주소 &loot=0 이면 예전 수리. 2026-12-23 윤호 "1번 4번이 좋은데", "응 켜줘").
    부순 적 기체의 성한 부품이 모두 예비 칸에 쌓이고, 정비 때마다(교체 창보다 먼저) 골라서 끌어다 붙인다. 몇 개든 됨. 떼어 낸 내 부품도 성하면 예비 칸으로.
+   u = 부품 번호(part-store.js). 내 부품을 떼면 번호를 들고 다니고, 회수한 것은 'L'.
    예비 칸은 세 판 동안 이어짐(spare.get/set으로 저장). 같은 이름은 한 칸에 모으고 가장 성한 것부터 씀.
      const L = lootUI({ T, RA, BY, SIM, ren, cv, make, build, isSh, short, snd, lite, UZ, need, taken, spare });
      L.open(M, foe, done)   // M = 경기(my, ia), foe = 이번에 부서진 적 기체(없으면 null). 예비 칸이 비었으면 false. done(알림 글 또는 '')
    격납고의 그리기 화면(ren, cv)을 잠깐 빌려 써서 새 셰이더를 만들지 않음. 닫으면 제자리에 돌려놓음.
    무엇을 가져올 수 있는지는 전투 계산의 SIM.lootParts(build, hp)가 정함(없으면 내구도가 남은 부품 모두) */
 import { SLOT, slotOf, slotIdx, fixSlots } from './garage-mount.js';
+import { idOf, setId } from './part-store.js';
 import { garageFeel } from './garage-feel.js';
 
 const GUN = ['weapon', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6'], Q = { body: 0, legs: 1, weapon: 2, head: 3, shield: 4, weapon2: 5, weapon3: 6, weapon4: 7, weapon5: 8, weapon6: 9 };
@@ -19,9 +21,9 @@ const wepOf = (asm, part, isSh) => part === 'shield' ? asm.weps.findIndex(w => i
 /** 부품 하나를 갈아 끼운 새 조립과 내구도. rec = { asm, hp, max }, it = { part, name, hp }, k = 무기 자리 번호. 나머지 부품의 내구도는 그대로 따라감 */
 export function graft(rec, it, k, isSh, max = 4) {
   const asm = clone(rec.asm), hp = { ...(rec.hp || rec.max) }, old = p => hp[p] ?? rec.max[p];
-  if (it.part === 'legs' || it.part === 'head') { const out = [{ part: it.part, name: asm[it.part], hp: old(it.part), max: rec.max[it.part] }]; asm[it.part] = it.name; hp[it.part] = it.hp; return { asm, hp, out }; }
-  fixSlots(asm); const N = { name: it.name, ammo: '철갑탄', slot: k }, sh = isSh(it.name);
-  const L = asm.weps.map((w, i) => { const p = isSh(w.name) ? 'shield' : GUN[i]; return { w, p, hp: old(p) }; }), out = [], off = x => out.push({ part: x.p, name: x.w.name, hp: x.hp, max: rec.max[x.p] });
+  if (it.part === 'legs' || it.part === 'head') { const out = [{ part: it.part, name: asm[it.part], hp: old(it.part), max: rec.max[it.part], u: idOf(asm, it.part) }]; asm[it.part] = it.name; setId(asm, it.part, it.u || 'L'); hp[it.part] = it.hp; return { asm, hp, out }; }
+  fixSlots(asm); const N = { name: it.name, ammo: '철갑탄', slot: k, u: it.u || 'L' }, sh = isSh(it.name);
+  const L = asm.weps.map((w, i) => { const p = isSh(w.name) ? 'shield' : GUN[i]; return { w, p, hp: old(p) }; }), out = [], off = x => out.push({ part: x.p, name: x.w.name, hp: x.hp, max: rec.max[x.p], u: x.w.u });
   if (sh) { const o = L.findIndex(x => isSh(x.w.name) && x.w.slot !== k); if (o >= 0) off(L.splice(o, 1)[0]); }   // 방패는 하나만
   const i = L.findIndex(x => x.w.slot === k); if (i >= 0) { off(L[i]); L[i] = { w: N, hp: it.hp }; } else L.push({ w: N, hp: it.hp });
   if (window.NEW3 && window.RA) for (const g of NEW3.hands({ weps: L.map(x => x.w) }, RA.P3.by, max, N)) off(L.splice(L.findIndex(x => x.w === g), 1)[0]);   // 양손 무기 규칙(lab-in-trial.js)
@@ -36,7 +38,7 @@ export function strip(rec, n, isSh) {
   fixSlots(asm); const L = asm.weps.map((w, i) => { const p = isSh(w.name) ? 'shield' : GUN[i]; return { w, p, hp: old(p) }; }), [x] = L.splice(n, 1);
   for (const p of [...GUN, 'shield']) delete hp[p];
   L.forEach((y, i) => { hp[isSh(y.w.name) ? 'shield' : GUN[i]] = y.hp; }); asm.weps = L.map(y => y.w);
-  return { asm, hp, out: { part: x.p, name: x.w.name, hp: x.hp, max: rec.max[x.p] } };
+  return { asm, hp, out: { part: x.p, name: x.w.name, hp: x.hp, max: rec.max[x.p], u: x.w.u } };
 }
 
 export const LOOT_CSS = `
@@ -84,7 +86,7 @@ export function lootUI(X) {
   }
 
   // ── 열기 ──
-  const keepOf = it => ({ part: it.part, name: it.name, hp: it.hp, max: it.max, src: it.src, tag: it.tag }), save = () => X.spare.set(G.items.map(keepOf));
+  const keepOf = it => ({ part: it.part, name: it.name, hp: it.hp, max: it.max, src: it.src, tag: it.tag, u: it.u }), save = () => X.spare.set(G.items.map(keepOf));
   function open(M, foe, done) {
     const i = !M.my[M.ia].dead ? M.ia : M.my.findIndex(r => !r.dead), items = X.spare.get().map(it => ({ ...it })); let max = null, hp = null, got = 0;
     if (foe) {

@@ -9,9 +9,9 @@
   const CFG = {
     react: { 1: .95, 3: .55, 5: .3 }, ok: { 1: .5, 3: .78, 5: .93 }, snap: .35, look: 13,   // 상대 기체가 예고를 알아채는 시간·확률(관제 모듈 등급, boss-ai.js와 같은 값)
     breakAt: 45, breakStag: 1.8,
-    imugi: { name: '이무기', tall: 13.9, hp: { body: 520, legs: 340 }, phase: [.5], first: 4, gap: [3.4, 2.7], near: 30, speed: [3, 3.6],
-      plant: { set: 1.6, off: 1.8, close: 17, stay: 3, cd: 5, front: .5, side: 1.15, rear: 1.5, front2: .35 },   // 박은 동안: 앞은 단단, 옆·뒤는 약함. 가까이 close 안에 stay초 있으면 지지대를 푼다
-      shell: { tell: 1.8, lock: .8, len: 150, w: 2.2, dmg: 105, wall: .35, rest: .7 }, wave: { tell: 2, v: 34, len: 110, w: 8, dmg: 45, push: 12, cd: 13 }, tail: { tell: 1.2, r: 13, dmg: 55, push: 9, at: 12, cd: 7 }, fog: { dur: 5, cd: 22 } },
+    imugi: { name: '이무기', tall: 13.9, hp: { body: 860, legs: 560, weapon: 380, head: 320 }, phase: [.5], first: 4, gap: [2.6, 2], near: 30, speed: [6, 7],
+      plant: { set: 1.6, off: 1.8, close: 17, stay: 3, cd: 5, front: .5, side: 1.15, rear: 1.5, front2: .35, blind: 4 },   // 박은 동안: 앞은 단단, 옆·뒤는 약함. 가까이 close 안에 stay초 있거나 상대를 blind초 동안 못 보면 지지대를 풀고 움직인다
+      shell: { tell: 1.8, lock: .5, len: 150, w: 3.2, dmg: 130, wall: .7, rest: .7 }, wave: { tell: 2, v: 34, len: 110, w: 8, dmg: 65, push: 12, cd: 9 }, tail: { tell: 1.2, r: 13, dmg: 55, push: 9, at: 12, cd: 7 }, fog: { dur: 5, cd: 22 } },
     zmey: { name: '즈메이', tall: 14.5, hp: { body: 620, legs: 380 }, phase: [.5], first: 4.5, gap: [4, 3.2], near: 26, speed: [3.2, 3.8],
       volley: { tell: 1.9, lock: .7, every: .3, len: 130, w: 2, dmg: 62, turn: .2 }, flame: { tell: 1.4, r: 24, half: .6, dmg: 28, n: 3, every: .28, at: 23, cd: 8 }, vent: { dur: 3.2, rear: 1.6, all: 1.15, after: 2 }, plow: { tell: 1.7, lock: .8, v: 18, len: 44, w: 4.8, dmg: 100, push: 8, rest: 1.4, cd: 12 } },
     draug: { name: '드라우그', tall: 14.2, hp: { body: 480, legs: 300, shield: 320 }, phase: [.5], first: 3.5, gap: [3.8, 3], near: 9, speed: [5, 6],
@@ -50,8 +50,8 @@
     const KIT = {
       imugi: {
         step(S, a, b, aw, bw, dt, T, tt) { const P = T.plant, d = dist(a, b), pl = tt.plant; if (tt.fog && tt.now < tt.fog) lose(S, b, bw, a, aw); else if (tt.fog) { tt.fog = 0; b.ttDark = 0; say(S, aw, a, 'fog', 'end', {}); }
-          if (!pl) { if (d > P.close && a.hp.legs > 0 && !tt.act && !wait(tt, 'plant') && tt.now > 2 && !(a.t.stag > 0)) { tt.plant = { st: 'set', t: 0, ang: angTo(a, b), near: 0 }; say(S, aw, a, 'plant', 'go', { dur: P.set }); note(S, aw, a, 'plant'); } return; }
-          pl.t += dt; if (pl.st === 'set' && pl.t >= P.set) { pl.st = 'on'; say(S, aw, a, 'plant', 'on', {}); } if (pl.st === 'on') { a.hL = turnTo(a.hL, pl.ang, 1.5 * dt); pl.near = d < P.close ? pl.near + dt : Math.max(0, pl.near - dt); if (a.hp.legs <= 0 || pl.near > P.stay && !tt.act) { pl.st = 'off'; pl.t = 0; say(S, aw, a, 'plant', 'off', { dur: P.off, broke: a.hp.legs <= 0 ? 1 : 0 }); note(S, aw, a, a.hp.legs <= 0 ? 'legs' : 'unplant'); } } else if (pl.st === 'off' && pl.t >= P.off) { tt.plant = null; used(tt, 'plant', P.cd); } },
+          if (!pl) { if (d > P.close && a.spot !== false && a.hp.legs > 0 && !tt.act && !wait(tt, 'plant') && tt.now > 2 && !(a.t.stag > 0)) { tt.plant = { st: 'set', t: 0, ang: angTo(a, b), near: 0 }; say(S, aw, a, 'plant', 'go', { dur: P.set }); note(S, aw, a, 'plant'); } return; }
+          pl.t += dt; if (pl.st === 'set' && pl.t >= P.set) { pl.st = 'on'; say(S, aw, a, 'plant', 'on', {}); } if (pl.st === 'on') { a.hL = turnTo(a.hL, pl.ang, 1.5 * dt); pl.near = d < P.close ? pl.near + dt : Math.max(0, pl.near - dt); pl.lost = a.spot === false ? (pl.lost || 0) + dt : 0; if (a.hp.legs <= 0 || (pl.near > P.stay || pl.lost > P.blind) && !tt.act) { pl.st = 'off'; pl.t = 0; say(S, aw, a, 'plant', 'off', { dur: P.off, broke: a.hp.legs <= 0 ? 1 : 0 }); note(S, aw, a, a.hp.legs <= 0 ? 'legs' : 'unplant'); } } else if (pl.st === 'off' && pl.t >= P.off) { tt.plant = null; used(tt, 'plant', P.cd); } },
         hurt(S, a, part, dmg, T, tt) { const pl = tt.plant, P = T.plant; if (!pl || part === 'head' || part === 'shield') return dmg; const b = S.A === a ? S.B : S.A, g = Math.abs(wrap(angTo(a, b) - a.hL)); if (pl.st === 'off') return dmg * P.rear; return dmg * (g < Math.PI / 4 ? tt.ph ? P.front2 : P.front : g > Math.PI * .75 ? P.rear : P.side); },
         still: tt => !!tt.plant,
         pick(S, a, b, T, tt, d) { const pl = tt.plant; if (pl && pl.st !== 'on') return null; if (d < T.tail.at && !wait(tt, 'tail')) return 'tail'; if (tt.ph && !wait(tt, 'fog') && d > 20) return 'fog'; if (!wait(tt, 'wave') && d > 18) return 'wave'; return pl && a.hp.weapon > 0 ? 'shell' : d < 40 ? null : 'shell'; },
@@ -147,6 +147,8 @@
   };
   /* 빌드에 보스를 입힘: 내구, 키, 스텔스 바디 */
   function dress(SIM, build, name, hpMul) { const T = SIM.C.kits[name], m = hpMul || 1; build.boss = name; build.tall = T.tall || 0; build.headGrade = 5; build.bodyStat = { ...build.bodyStat, hp: Math.round(T.hp.body * m) }; build.legStat = { ...build.legStat, hp: Math.round(T.hp.legs * m) };
+    if (T.hp.weapon) for (const w of build.weapons || []) if (SIM.C.weapons[w.key]) SIM.C.weapons[w.key].hp = Math.round(T.hp.weapon * m);   // 보스 포의 내구도(보스 무기는 이름이 따로라 다른 기체에는 영향 없음)
+    if (T.hp.head) build.headStat = { ...build.headStat, hp: Math.round(T.hp.head * m) };
     if (T.hp.shield && build.shield) build.shields = T.hp.shield / (build.bodyStat.hp * SIM.C.shield.hpRatio); if (T.stealth) build.bodyType = 'shadow'; return build; }
   const api = { CFG, make, dress, install(SIM) { const C = SIM.C; C.kits = JSON.parse(JSON.stringify(CFG)); C.titan.on = 1; C.bodyType.shadow = { ...C.bodyType.core, name: '위장막', stealth: .35 }; SIM.setTitan(make); return SIM; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KITS3 = api;
