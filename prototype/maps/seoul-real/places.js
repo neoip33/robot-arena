@@ -1,0 +1,18 @@
+// 3탄 스테이지의 실제 장소를 고르는 한 곳. 장소마다 파일 하나(place-*.js)이고, 값이 null이면 예전 서울 거리 그대로.
+// 장소 파일이 줄 수 있는 것(모두 없어도 됨):
+//   field   { w, h }                 전장 크기(m). 기본 200×120
+//   plan    { av, roads, walks, cross, city, alley, tower, lamps, spawn }   city-plan.js S3PLAN을 덮어씀. city를 주면 tower는 [건물 id, 빛 방향]
+//   sides   []                       동서쪽 바깥 건물(farBlock 목록, 거리 좌표). 안 주면 저절로
+//   data(d) → d                      지도 자료 바꿔 끼우기(channel, water, bridges, roads, marks, near, far). 빈 배열도 됨
+//   covers(VR) → []                  거리 엄폐물을 직접 줌(전장 좌표, pos [x, 0, z]). 안 주면 변형 a·b·c의 엄폐물
+//   skin, mood                       벽 스킨과 하늘·안개·빛에 덮어쓸 값. skin.key를 새로 지으면 벽 무늬 판이 따로 생김
+//   off     { front, back, towers, lamps, rail, scars, dress, props, cars, brook }
+//                                    true면 예전 거리의 그 부분을 안 놓음(앞줄 상가, 뒷줄, 앞줄 감시탑, 북쪽 가로등, 남쪽 난간과 돌벽, 길가 잔해, 점령 꾸밈, 변형 소품, 버스와 차, 갈래 물길)
+//   canal   {}                       물길 숫자(seoul-real.js CANAL_ROAD)를 덮어씀. 물길 스테이지만
+//   street(ctx) → { front, back }    앞줄·뒷줄 건물 목록을 직접 줌(streetPlan과 같은 모양)
+//   builders(ctx) → { 종류: fn }     새 엄폐물 그림
+//   build(ctx)                       그 장소만의 구조물. ctx.g에 담으면 전장 좌표. ctx 전체는 seoul-real.js에서 PL.build를 부르는 자리
+import eulji from './place-eulji.js';
+import cheong from './place-cheong.js';
+import station from './place-station.js';
+export const PLACES = { 골목: eulji, 물길: cheong, 빈터: station };

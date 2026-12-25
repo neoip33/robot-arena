@@ -13,7 +13,7 @@ export const HEIGHT = {
 const mix = (seed, [a, b]) => { const v = Math.sin(seed * 91.7 + 13.1) * 43758.5; return a + Math.floor((v - Math.floor(v)) * (b - a + 1)); };
 
 export function raiseCovers(covers, H = HEIGHT) {
-  for (const c of covers) if (c.b && c.b.floors > H.low) { c.b.floors = mix(c.b.seed, H.cover); c.size[1] = 4 + c.b.floors * 3.2; }
+  for (const c of covers) if (c.b && !c.fix && c.b.floors > H.low) { c.b.floors = mix(c.b.seed, H.cover); c.size[1] = 4 + c.b.floors * 3.2; }
 }
 export function raiseStreet({ front, back }, H = HEIGHT) {
   for (const o of front) o.floors = mix(o.seed, H.front);
