@@ -79,7 +79,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
 
   function tick() {
     requestAnimationFrame(tick);
-    const S = live(), b = RA.B3, cine = b && b.cine, on = !!S && !busy(); el.hidden = !S || !!cine;
+    const S = live(), b = RA.B3, cine = b && b.cine, on = !!S && !busy(); el.hidden = !S || !!cine || !!(window.LAB && LAB.touring);
     if (window.CAM2 && CAM2.pilot) CAM2.pilot(on && P.man);
     if (!on) { if (!S) { sentS = null; sent = ''; } $('.ar').hidden = $('.cr').hidden = true; return; }
     if (S !== sentS) { sentS = S; sent = 'auto'; }

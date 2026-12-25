@@ -40,10 +40,13 @@ export function mountUI(X) {
     if (window.NEW3) for (const w of NEW3.hands(r, BY, X.wepMax(r), N)) offSh = offSh || X.isSh(w.name);   // 양손 무기: 오른팔 자리에 잡고 왼팔을 비움(lab-in-trial.js)
     X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N), offSh };
   }
-  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return '팔이 없어 못 휘두름'; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기라 방패 못 듦'; if (p.part === 'weapon' && k === 1 && !two(p.name) && BY[p.name].family !== '근접' && r.weps.some(w => two(w.name))) return '두 손을 다 쓰는 중'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
+  // 못 다는 까닭 [카드, 자세한 설명(무기 이름 뒤에 이어짐), 자리 단추, 집었을 때]. 양손 무기는 자기 팔이 없어 바디의 두 팔로 쥐고, 포탑형은 휘두르는 무기를 못 닮(윤호 2026-12-23)
+  const cant = n => two(n) ? ['두 손으로 쥐는 무기예요. 두 팔이 있는 로리카 바디에 달 수 있어요', '두 손으로 쥐는 무기예요. 바디를 <b>로리카</b>로 바꾸면 달 수 있어요. 도끼나 도검은 무기에 팔이 붙어 있어 다른 바디에도 달려요.', '두 팔이 있어야 함', '두 손으로 쥐는 무기예요. 로리카 바디에 달 수 있어요']
+    : ['포탑형 바디는 휘두르는 무기를 못 달아요', '휘두르는 무기라 포탑형 바디에는 못 달아요. 붙는 상대가 걱정이면 <b>유압 브레이커</b>를 달아 보세요.', '포탑형은 못 휘두름', '포탑형 바디는 휘두르는 무기를 못 달아요. 유압 브레이커는 달 수 있어요'];
+  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return cant(p.name)[2]; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기라 방패 못 듦'; if (p.part === 'weapon' && k === 1 && !two(p.name) && BY[p.name].family !== '근접' && r.weps.some(w => two(w.name))) return '두 손을 다 쓰는 중'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
   async function mount(p, k) {
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = '이 바디는 팔이 없어, 휘두르는 무기를 유압 브레이커로 바꿔 달았어요';
+    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = '이 바디가 못 쥐는 근접 무기를 유압 브레이커로 바꿔 달았어요';
   }
 
   // ── 집기·내려놓기 ──
@@ -52,10 +55,9 @@ export function mountUI(X) {
     B = ks.map((k, n) => { const b = document.createElement('button'), i = wp ? slotIdx(r, k) : -1, no = move == null && why(r, p, k), now = wp ? i < 0 ? '비어 있음' : `지금 ${short(r.weps[i].name)}` : `지금 ${r[p.part]}`; b.innerHTML = `${wp ? two(p.name) ? '두 팔' : SLOT[k] : PART[k]}<small>${no || now}</small>`; b.disabled = !!no; b.dataset.slot = k;
       b.onclick = e => { e.stopPropagation(); if (held && held.move == null) mount(p, k); }; b.onpointerenter = () => { if (!drag && !b.disabled) target(o); }; b.onfocus = () => target(o); box.appendChild(b);
       const o = { b, k, i, x: 0, y: 0, w: 0, h: 0 }; return o; });
-    say.textContent = TIP(); if (wp && X.noSwing(r, p.name)) say.textContent = NO_ARM; box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
+    say.textContent = TIP(); if (wp && X.noSwing(r, p.name)) say.textContent = cant(p.name)[3]; box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
   }
-  const NO_ARM = '이 바디는 팔이 없어 휘두르는 무기를 못 달아요. 유압 브레이커는 달 수 있어요';
-  const TIP = () => held.p.part === 'weapon' && X.noSwing(rec(), held.p.name) ? NO_ARM : held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
+  const TIP = () => held.p.part === 'weapon' && X.noSwing(rec(), held.p.name) ? cant(held.p.name)[3] : held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
   const short = n => n.replace(/ (대구경 포|기관포|화학 분사기|분사포|미사일)$/, '');
   function drop(quiet) { if (!held) return; release(true); cur = null; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
   const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on && !c.classList.contains('lock') ? '집었어요. 빛나는 자리를 고르세요' : s.dataset.t; });
@@ -126,7 +128,7 @@ export function mountUI(X) {
 
   return {
     say(t) { if (held) say.textContent = t || TIP(); },
-    put, drop, hold, frame, aimAt, why, get held() { return held; }, get dragging() { return !!drag && drag.on; }, tapped: () => performance.now() - noClick < 60,
+    put, drop, hold, frame, aimAt, why, cant, get held() { return held; }, get dragging() { return !!drag && drag.on; }, tapped: () => performance.now() - noClick < 60,
     onRobot(q) { drop(); R = q; },
     /** 카드 누르기: 집기 ↔ 내려놓기. 이미 붙어 있는 하체·바디·관제 모듈은 집을 까닭이 없음 */
     pick(p, on, key) { if (held && held.move == null && held.p === p) return drop(); if (on && p.part !== 'weapon') return drop(); hold(p); X.snd('asm.arm'); if (key && B[0]) (B.find(o => !o.b.disabled) || B[0]).b.focus(); },

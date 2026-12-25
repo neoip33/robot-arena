@@ -69,13 +69,13 @@ const C = {
   aps: { charges: 2, ammo: 12, recharge: 6, arc: 90, minD: 8, kinds: ['대구경', '미사일'], react: .28, vi: 80, acc: .83 },
   shield: { wt: 10, hpRatio: .4, armor: 80, cut: .8, aimLegs: 0, pen: 0, knock: 0, knockImm: .8 },   // knock(시험, 0=꺼짐, 윤호 12-24 "충격량이 흡수될 뿐 상쇄하는 게 아니니"): 방패로 막은 원거리 탄은 피해 × knock만큼의 미는 힘(C.shove와 같은 식)으로 뒤로 밀림, knockImm초 동안은 다시 안 밀림   // pen(시험, 0=꺼짐): 방패 장갑을 뚫은 탄은 피해 × pen이 몸통으로(윤호 12-24 "경심철갑도 있지 않았나")   // aimLegs: 골라 쏜 탄이 하체를 노리면 방패 밑으로(0) / 하체도 방패 몫만큼 막힘(1)
   // 바디 유형(윤호 2026-12-23 밤 지시문, docs/BODY-TYPES.md). 빌드의 bodyType이 없으면(1탄·보스·옛 시제품) 예전 규칙 그대로.
-  // turn 조준 회전 °/초, arc 사격 가능 각(몸통·포탑 정면 ±°), waist 하체 기준 허리가 비틀리는 한계(없으면 360도), shieldArc 방패가 막는 각, carry 바디가 버티는 무장 무게 합(넘으면 과적)
+  // turn 조준 회전 °/초, arc 사격 가능 각(몸통·포탑 정면 ±°), waist 하체 기준 허리가 비틀리는 한계(없으면 360도), shieldArc 방패가 막는 각. 바디별 무장 무게 한도(carry)는 2026-12-25 윤호가 없앰: 무게는 하체 적재량 하나로만 봄
   // arm 팔: hp = 바디 내구 비율, area = 바디 맞는 면적 중 팔 둘의 몫. ring 포탑 링: 약점 원이 뜨고, 게이지가 차면 jam초 걸림, 부서지면 회전 × broken
   // 새 유형(정면 요새형 fortress, 중장비형 heavy_arm)은 여기에 한 줄 더하면 됨
   bodyType: {
-    humanoid: { name: '인간형', turn: 75, arc: 75, waist: 120, shieldArc: 75, carry: 130, sway: .35, arm: { hp: .3, armor: 40, area: .2, jam: 2 } },
-    turret: { name: '포탑형', turn: 45, arc: 20, shieldArc: 35, carry: 180, freeGuns: 0, noSwing: true, ring: { hp: .65, armor: 60, area: .06, jam: 3, broken: .25 } },
-    core: { name: '코어형', turn: 110, arc: 60, shieldArc: 45, carry: 50, move: 1.22, sense: 1, stealth: 0 },   // stealth(시험 중 기본 0): 스텔스 몸 안(윤호 2026-12-24 "스텔스로 가자 한 가지 몸은"), 상대 탐지 거리 × stealth, C.stealth
+    humanoid: { name: '인간형', turn: 75, arc: 75, waist: 120, shieldArc: 75, sway: .35, arm: { hp: .3, armor: 40, area: .2, jam: 2 } },
+    turret: { name: '포탑형', turn: 45, arc: 20, shieldArc: 35, freeGuns: 0, noSwing: true, ring: { hp: .65, armor: 60, area: .06, jam: 3, broken: .25 } },
+    core: { name: '코어형', turn: 110, arc: 60, shieldArc: 45, move: 1.22, sense: 1, stealth: 0 },   // stealth(시험 중 기본 0): 스텔스 몸 안(윤호 2026-12-24 "스텔스로 가자 한 가지 몸은"), 상대 탐지 거리 × stealth, C.stealth
   },
   // 새 조작(create opt.aim, 주소 ?aim=1): 적 노출 부위 타겟을 누르고 탄종을 골라 쏘는 "한 발". 전술 명령·궁극기는 양쪽 모두 없음.
   // 근거: docs/BALANCE.md 31장, tools/balance/ammo-physics.js. 관통은 단면적당 운동 에너지 E/A ∝ mm(다총열 철갑 73mm에 눈금 한 번),
@@ -209,9 +209,9 @@ function loadOf(b) {
   const L = legsOf(b);
   const T = typeOf(b), FG = T && T.freeGuns ? wlist(b).map(x => C.weapons[x.key].wt).sort((p, q) => q - p).slice(0, T.freeGuns).reduce((s, v) => s + v, 0) : 0;   // 포탑형 freeGuns: 가장 무거운 무기 n개는 포탑 링이 받쳐 하체 적재에 안 셈(윤호 2026-12-24 "포탑형에는 2개를 기본적으로", 시험 중 기본 0)
   const tot = (b.body ? bodyOf(b).wt : 0) + headOf(b).wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b) + (b.extra || 0) + (b.booster ? C.booster.wt : 0) - FG;
-  const arms = wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b), carry = T ? T.carry : Infinity;
-  const legOver = Math.max(0, tot - L.load), armOver = Math.max(0, arms - carry), byBody = armOver > legOver, over = Math.max(legOver, armOver), r = byBody ? over / carry : over / L.load;   // 하체 적재량과 바디가 버티는 무장 무게 중 더 많이 넘은 쪽
-  return { tot, load: L.load, arms, carry, byBody, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: (typeof C.overload.self === 'number' ? C.overload.self : C.overload.self[b.legs] ?? .06) * r };
+  const arms = wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b);
+  const over = Math.max(0, tot - L.load), r = over / L.load;
+  return { tot, load: L.load, arms, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: (typeof C.overload.self === 'number' ? C.overload.self : C.overload.self[b.legs] ?? .06) * r };
 }
 
 function makeBot(b, x, dir, y) {
