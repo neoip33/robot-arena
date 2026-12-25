@@ -30,7 +30,7 @@ function burst(p,n,k){for(let i=0;i<n;i++){const a=rnd(0,6.28),v=V(Math.cos(a)*r
 const find=e=>{const[x,z]=w3(e.to,e.toY);return L.filter(G=>G.main&&Math.hypot(G.p.x-x,G.p.z-z)<2.5).pop()};
 function aim(e){const[x,z]=w3(e.to,e.toY),G=find(e);return V(x+rnd(-.3,.3),(G?G.p.y:0)+rnd(1.4,2.3),z+rnd(-.3,.3))}
 /* 속은 탄: 잔상을 그대로 꿰뚫고 지나감. 잔상은 찢기듯 흔들림 */
-function hit(f){const G=find(f.e),p=f.to;burst(p.clone(),14,1);if(G){G.shake=.25;G.life=Math.min(G.life,G.t+.55);if(!G.said){G.said=1;return'잔상!'}}return null}
+function hit(f){const G=find(f.e),p=f.to;burst(p.clone(),14,1);if(G){G.shake=.25;G.life=Math.min(G.life,G.t+.55);if(!G.said){G.said=1;return'잔상'}}return null}
 function tick(b,dt){const S=b&&b.S;if(!S||!b.R)return;uT.value+=dt;if(S!==S0){L.forEach(kill);L=[];S0=S;ev=0}
  for(;ev<S.events.length;ev++){const e=S.events[ev];if(e.type!=='stealth'&&e.type!=='decoy')continue;const R=b.R[e.who];if(!R||R.dead3||b.cine)continue;const p=R.mirror.position.clone().add(V(0,1.8*(R.hk||1),0));
   if(e.type==='stealth'){if(e.who==='B'&&S.A.spot===false)continue;

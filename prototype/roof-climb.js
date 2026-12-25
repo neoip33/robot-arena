@@ -23,8 +23,8 @@
     event(e) { if (!kit) return; const b = kit.B, R = b.R[e.who]; if (!R) return; const p = at(R), y = R.ey || 0, puffs = (k, s, h) => { for (let i = 0; i < k; i++) { const a = i / k * 6.283; kit.smoke3(p.x + Math.cos(a) * s, h + .15, p.z + Math.sin(a) * s, 0, .42, .9); } };
       if (window.QJUMP3 && QJUMP3.event(e)) return;   // 4족 점프는 먼지·소리를 따로 냄
       if (e.type === 'climb') { puffs(6, .9, 0); kit.snd('push', e.who, { vol: .8 }); }
-      else if (e.type === 'roofOn') { puffs(8, 1.1, e.h * kit.SC3); kit.snd('land', e.who, { vol: .6 }); b.shake = Math.max(b.shake, CFG.shake.on); kit.float3(e.who, '옥상 점거!', CFG.col.on, 1); }
+      else if (e.type === 'roofOn') { puffs(8, 1.1, e.h * kit.SC3); kit.snd('land', e.who, { vol: .6 }); b.shake = Math.max(b.shake, CFG.shake.on); kit.float3(e.who, '옥상 점거', CFG.col.on, 1); }
       else if (e.type === 'roofFall') { puffs(12, 1.4, y); kit.burst3(p.x, y, p.z, 20, 'debris'); kit.snd('cover.dust', e.who, {}); b.shake = Math.max(b.shake, CFG.shake.land); }
-      else if (e.type === 'roofLand') { puffs(CFG.land[0], 1.2, 0); if (e.fall) { kit.burst3(p.x, .2, p.z, CFG.land[1], 'debris'); kit.float3(e.who, '추락!' + (e.dmg > 0 ? ' 하체 -' + e.dmg : ''), CFG.col.fall, 1); } kit.snd('land', e.who, { vol: e.fall ? 1 : .7 }); b.shake = Math.max(b.shake, e.fall ? CFG.shake.fall : CFG.shake.land); } },
+      else if (e.type === 'roofLand') { puffs(CFG.land[0], 1.2, 0); if (e.fall) { kit.burst3(p.x, .2, p.z, CFG.land[1], 'debris'); kit.float3(e.who, '추락' + (e.dmg > 0 ? ' 하체 -' + e.dmg : ''), CFG.col.fall, 1); } kit.snd('land', e.who, { vol: e.fall ? 1 : .7 }); b.shake = Math.max(b.shake, e.fall ? CFG.shake.fall : CFG.shake.land); } },
     keep(S) { const o = []; for (const w of ['A', 'B']) { const r = S[w].roof; if (r && r.ph !== 'go') o.push(r.id); } return o; } };
 })();

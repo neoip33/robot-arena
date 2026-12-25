@@ -84,14 +84,14 @@
   function clear() { now = ''; if (L) for (const d of [...L.children]) { if (d.classList.contains('cutOut')) continue; d.classList.add('cutOut'); setTimeout(() => d.remove(), 180); } }
   const left = l => l.filter(r => !r.dead).length;
   /* 파괴 원인: 마지막으로 바디·머리에 피해를 준 사건을 계산 기록에서 그대로 읽음(지어내지 않음). 모르면 빈 글 */
-  const GUN = { 소구경: '소구경 포가', 대구경: '대구경 포가', 미사일: '미사일이', 근접: '근접 무기가', 화학: '화학 무기가' };
+  const GUN = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 근접: '근접 무기', 화학: '화학 무기' };
   function cause(b, w) {
     const S = b.S, M = b.M, by = w === 'A' ? M.en[M.ib].name : M.my[M.ia].name, ev = S.events;
     for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.who === w || !(e.dmg > 0)) continue;
-      if (e.type === 'ultHit') return [by + '의 궁극기 ', e.name || '', '에 맞았어요'];
+      if (e.type === 'ultHit') return [by + '의 궁극기 ', e.name || '', ' 명중'];
       if (e.type !== 'shot' || e.part !== 'body' || !GUN[e.kind]) continue;   // 기체는 바디가 0이 되면 부서짐
-      const at = (window.BattleSim && BattleSim.PART_KO[e.part] || '바디') + ' ' + (e.side || '');
-      return [`${by}의 ${GUN[e.kind]} `, at.trim(), e.res === 'pen' ? '을 뚫었어요' : '을 때렸어요']; }
+      const at = (window.BattleSim && BattleSim.PART_KO[e.part] || '바디') + ' ' + ({ 측면: '옆', 후면: '뒤' }[e.side] || e.side || '');
+      return [`${by}의 ${GUN[e.kind]}, `, at.trim(), e.res === 'pen' ? ' 관통' : ' 명중']; }
     return null;
   }
   function killText(b, c) {
@@ -104,7 +104,7 @@
   }
   function endText(b, won) {
     document.getElementById('b3d').classList.toggle('cutLose', !won);
-    if (!won) return show('end', '패배', RED, `내 ${b.M.my.length}대가 모두 쓰러졌어요`, 'cutEnd');
+    if (!won) return show('end', '패배', RED, `내 기체 ${b.M.my.length}대 전멸`, 'cutEnd');
     const d = show('end', '승리', GOLD, '', 'cutSide cutWin'); if (!d) return;
     const pre = document.createElement('span'); pre.className = 'cutPre'; pre.textContent = (document.querySelector('#b3d .top h2') || {}).textContent || ''; d.prepend(pre); d.querySelector('small').remove();
     const h = document.createElement('div'); h.className = 'cutHp';   // 바디 내구도: 경기 끝난 순간의 실제 값
@@ -182,7 +182,7 @@
       if (b.mapBeams) { const hide = !!(c && /^(entry|kill|final|ult)$/.test(c.k)); if (hide !== b.beamHid) { b.beamHid = hide; for (const o of b.mapBeams) o.visible = !hide; } }
       el.classList.toggle('cutting', !!(c && !(c.k === 'round' && c.t > (c.go || CFG.text.round)) || b.result));
       if (c && c.k === 'round') {
-        if (c.t < (c.go || CFG.text.round)) { const last = left(M.my) === 1 && left(M.en) === 1; show('r' + M.round, 'ROUND ' + M.round, WHITE, (last ? '마지막 대결 · ' : '') + `${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`, 'cutUp'); }
+        if (c.t < (c.go || CFG.text.round)) { const last = left(M.my) === 1 && left(M.en) === 1; show('r' + M.round, 'ROUND ' + M.round, WHITE, (last ? '최종전 · ' : '') + `${M.my[M.ia].name}  VS  ${M.en[M.ib].name}`, 'cutUp'); }
         else show('go' + M.round, '전투 개시', GOLD, '', 'cutUp');
       } else if (c && c.k === 'kill' && c.t >= CFG.text.kill) {
         killText(b, c);

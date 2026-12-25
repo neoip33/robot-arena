@@ -12,7 +12,7 @@ const CSS = `#s3load{position:fixed;inset:0;z-index:70;display:none;background:#
 #s3load .s3tip{margin:0;color:#c8d6e2}
 @media (max-width:900px){#s3load .s3in{left:24px;right:24px;bottom:32px}#s3load h2{font-size:22px}}`;
 /* 처음 하는 사람이 꼭 알아야 할 것만. 글은 전투 안내(coach.js)와 같은 말 */
-const TIPS = ['적에게 뜬 원을 누르면 시간이 느려져요. 그때 탄을 고르면 약점을 정확히 쏴요.', '탄이 튕기면 다른 탄을 써 보세요. 부식액은 두꺼운 장갑을 녹여요.', '적이 바짝 붙으면 유압 브레이커가 쳐서 밀어내요.', '4족 기체는 건물 벽을 타고 옥상에서 쏴요.'];
+const TIPS = ['상대에게 뜬 약점 원을 누르면 시간이 느려집니다. 그때 탄을 골라 약점을 쏘세요.', '탄이 튕기면 다른 탄을 쓰세요. 부식액은 두꺼운 장갑을 녹입니다.', '유압 브레이커는 가까이 붙은 상대를 밀쳐 냅니다.', '4족 기체는 건물 벽을 타고 옥상에 올라가 사격합니다.'];
 export function loadScreen() {
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
   const el = document.createElement('div'); el.id = 's3load'; el.setAttribute('role', 'status');

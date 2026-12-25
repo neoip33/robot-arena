@@ -19,7 +19,7 @@ export function baseRows(C, w, key, bodies = []) {
   if (w.pen) {
     const n = a.near || [1, 1], p0 = w.pen[0] * a.pen * n[0], p1 = w.pen[1] * a.pen * n[1];
     R.push(['관통', Math.round(p0) === Math.round(p1) ? `${Math.round(p0)}mm` : `가까이 ${Math.round(p0)}mm, 멀리 ${Math.round(p1)}mm`]);
-    for (const b of bodies) R.push([`${b.name} 정면 ${b.mm}mm`, p1 >= b.mm ? '<span class="g">뚫음</span>' : p0 >= b.mm ? '가까이서만 뚫음' : '<span class="b">못 뚫음</span>']);
+    for (const b of bodies) R.push([`${b.name} 정면 ${b.mm}mm`, p1 >= b.mm ? '<span class="g">뚫음</span>' : p0 >= b.mm ? '근거리에서만 뚫음' : '<span class="b">못 뚫음</span>']);
     if (a.fail >= .3) R.push(['못 뚫어도', `피해 ${pct(a.fail)}는 들어감`]);
   }
   if (a.breaker > 1) R.push(['하체·무기·방패', `피해 ${a.breaker}배`]);
@@ -43,7 +43,7 @@ export function aimRows(C, w, key) {
     if (key === 'acid') R.push(['녹이는 장갑', `${P.mm}mm`]);
     if (key === 'fire') R.push(['불타는 시간', `${P.burn}초`]);
     if (key === 'emp') R.push(['마비 시간', `${C.headStun.dur}초`]);
-    if (key === 'slow') R.push(['묶는 시간', `${P.dur}초`], ['그동안 속도', `평소의 ${pct(P.spd)}`]);
+    if (key === 'slow') R.push(['이동 방해 시간', `${P.dur}초`], ['그동안 속도', `평소의 ${pct(P.spd)}`]);
   }
   if (A) R.push(['쏠 수 있는 횟수', `${A.max}번, 다시 쏘기까지 ${A.cool}초`]);
   return R;
@@ -62,7 +62,7 @@ export function ammoTip({ C, parts = () => [], color = () => '#7fe8ff' }) {
     const [mode, wn, key] = tip.split('|'), w = C.weapons[wn], aim = mode !== 'base', fam = w ? w.kind : '', I = aim ? AMMO_INFO[key] : null, T = aim ? TIP[key] : TIP[`${key}:${fam}`] || TIP[key]; if (!T || aim && !I) return '';
     const bodies = parts().filter(p => p.part === 'body' && p.stats.정면_유효_mm).map(p => ({ name: p.name.replace(/ 바디$/, ''), mm: p.stats.정면_유효_mm })), rows = mode === 'sup' ? [] : aim ? aimRows(C, w, key) : baseRows(C, w, key, bodies);
     el.style.setProperty('--c', aim ? I.col : color(fam, key));
-    return `<h5>${aim ? I.name : baseName(key, fam)}<small>${esc(w ? wn : '')}</small></h5><p>${aim ? I.good : baseLine(key, fam)}.</p>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}<dl class="w"><dt class="g">좋은 상대</dt><dd>${T.good}</dd><dt class="b">나쁜 상대</dt><dd>${T.bad}</dd></dl>`;
+    return `<h5>${aim ? I.name : baseName(key, fam)}<small>${esc(w ? wn : '')}</small></h5><p>${aim ? I.good : baseLine(key, fam)}.</p>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}<dl class="w"><dt class="g">유리한 상대</dt><dd>${T.good}</dd><dt class="b">불리한 상대</dt><dd>${T.bad}</dd></dl>`;
   }
   /* 자리: 부품 칸·탄 고르기 판의 왼쪽 → 오른쪽 → 위 → 아래. 넷 다 좁으면 왼쪽 끝. 단추를 가리지 않는 곳을 먼저 고르고 화면 밖으로는 나가지 않음 */
   function place(t) {

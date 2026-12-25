@@ -42,7 +42,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e) || busy() || !live()) return;
     if (is('mode', e.code)) { e.preventDefault(); if (!e.repeat) set(!P.man); return; }
     const mv = ['up', 'down', 'left', 'right'].some(k => is(k, e.code));
-    if (!P.man) { if (mv && !e.repeat && performance.now() - hintT > 6000) { hintT = performance.now(); say('Tab을 누르면 수동으로 바뀌고 직접 움직일 수 있어요', 3); } return; }
+    if (!P.man) { if (mv && !e.repeat && performance.now() - hintT > 6000) { hintT = performance.now(); say('Tab을 누르면 수동으로 바뀝니다. 직접 움직일 수 있습니다', 3); } return; }
     if (!mv && !is('dash', e.code) && !is('act', e.code) && !is('ring', e.code)) return;
     e.preventDefault(); if (e.repeat) return;
     if (mv) { held.add(e.code); unpin(); } else if (is('dash', e.code)) dash = true; else if (is('act', e.code)) act = true;
@@ -101,8 +101,8 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
     const A = S.A, leg = A.b.legs, legs = A.hp.legs > 0, an = A.anchor, ready = legs && !(A.boostCD > 0) && !an && !(A.t.stick > 0), pin = an && an.ph !== 'off';
     const skill = leg === '캐터필러' ? pin ? '지지대 풀기' : '앵커 록' : leg === '4족' ? SIM.onRoof(A) ? '내려오기' : '점프 · 옥상 오르기' : '도약', sOk = leg === '캐터필러' ? legs && (pin || !an && !(A.anchorCD > 0)) : SIM.onRoof(A) || ready;
     const stuck = !legs && !((leg === '이족' ? SIM.C.move.bipedDrag : SIM.C.v03.legBroken) > 0);
-    if (stuck && !wasStuck) say('다리가 부서져 더는 움직일 수 없어요. 사격은 계속해요', 4); wasStuck = stuck;
-    const g = [['W A S D', legs ? '이동' : stuck ? '다리가 부서져 못 움직임' : '이동(다리 부서져 느림)', !stuck], ['Shift', '대시 · 회피', ready], ['F', skill, sOk], ...(leg === '캐터필러' ? [['E', '사격 통제 맞추기', an && an.ring]] : []), ...(P.mouse ? [['왼쪽 단추', '누르는 동안 사격', 1]] : []), ['Tab', '자동으로', 1]].map(([k, t, ok]) => `<b class="${ok ? '' : 'off'}">${k}</b><span class="${ok ? '' : 'off'}">${t}</span>`).join('');
+    if (stuck && !wasStuck) say('하체가 파괴되어 움직일 수 없습니다. 사격은 계속합니다', 4); wasStuck = stuck;
+    const g = [['W A S D', legs ? '이동' : stuck ? '하체 파괴로 이동 불가' : '이동(하체 파괴로 느림)', !stuck], ['Shift', '대시 · 회피', ready], ['F', skill, sOk], ...(leg === '캐터필러' ? [['E', '사격 통제 맞추기', an && an.ring]] : []), ...(P.mouse ? [['왼쪽 단추', '누르는 동안 사격', 1]] : []), ['Tab', '자동으로', 1]].map(([k, t, ok]) => `<b class="${ok ? '' : 'off'}">${k}</b><span class="${ok ? '' : 'off'}">${t}</span>`).join('');
     if (g !== guide) { guide = g; $('.gd').innerHTML = g; const ta = $('[data-t=act]'); ta.textContent = skill.replace(' · 옥상 오르기', ''); ta.classList.toggle('off', !sOk); $('[data-t=dash]').classList.toggle('off', !ready); }
   }
   set(false); tick();

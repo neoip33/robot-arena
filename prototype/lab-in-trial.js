@@ -8,26 +8,26 @@
   if (window.NEW3) return;
   const Q = location.search, S3 = /[?&]slice=3/.test(Q), LAB = /[?&]lab\b/.test(Q), ALL = S3 && !LAB && !/[?&]new4=0/.test(Q), KEY = 'robotArena.new3.off.v1';
   const LIST = [   // [열쇠, 이름, 설명]
-    ['melee', '근접 무기 다섯 가지', '도검, 도끼, 랜스, 할버드, 바디시를 달 수 있어요'],
-    ['crush', '장갑을 부수는 철퇴', '공성 철퇴가 맞은 자리의 장갑을 찌그러뜨려요'],
-    ['smash', '근접 무기의 약점 공격', '도끼는 부위를, 철퇴는 장갑을 더 크게 부숴요'],
-    ['feel', '무기마다 다른 타격감', '맞는 순간의 멈칫, 카메라, 밀려남이 무기마다 달라요'],
-    ['knock', '방패로 막으면 밀려남', '방패로 포탄을 막은 로봇이 뒤로 밀려요'],
-    ['armor', '바디 장갑 두께 고르기', '바디 칸에서 얇게, 기본, 두껍게를 골라요'],
-    ['booster', '등 부스터', '바디 칸에서 달아요. 대시가 빠르고 잦아지는 대신 무거워져요'],
-    ['stealth', '스텔스 몸', '알바트로스 바디가 숨어서 다가가고, 피할 때 잔상을 남겨요'],
-    ['smoke', '스텔스 연막', '숨어 있던 알바트로스가 들키면 연막을 터뜨려요'],
-    ['barrage', '미사일 탄막', '미사일을 여러 발 쏟아부어 건물까지 부숴요'],
-    ['boom', '큰 폭발과 무너지는 건물', '폭발이 커지고 건물이 층째 무너져요'],
-    ['jump4', '네 다리 로봇의 점프', '옥상으로 뛰어오르고 길을 뛰어 건너요'],
-    ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아가요'],
-    ['legblast', '폭발에 덜 부서지는 다리', '빗나간 포탄의 폭발이 다리에 주는 피해가 줄어요'],
-    ['size', '커진 다리, 작아진 관제 모듈', '모습이 바뀐 만큼 다리는 더 잘 맞고 관제 모듈은 덜 맞아요. 다리 장갑도 두꺼워져요'],
-    ['bust', '숨은 상대는 건물째 부수기', '상대가 숨으면 포와 미사일로 가린 건물을 부숴요'],
-    ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아내요'],
-    ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 박을 때 카메라가 다가가요'],
-    ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 골라요'],
-    ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 못 움직여요. 돌고 쏘기는 돼요'],
+    ['melee', '근접 무기 다섯 가지', '도검, 도끼, 랜스, 할버드, 바디시를 달 수 있습니다'],
+    ['crush', '장갑을 부수는 철퇴', '공성 철퇴가 맞은 자리의 장갑을 얇게 만듭니다'],
+    ['smash', '근접 무기의 약점 공격', '도끼는 부위를, 철퇴는 장갑을 더 크게 부숩니다'],
+    ['feel', '무기마다 다른 타격감', '맞는 순간의 멈춤, 카메라, 밀려나는 정도가 무기마다 다릅니다'],
+    ['knock', '방패로 막으면 밀려남', '방패로 포탄을 막은 로봇이 뒤로 밀려납니다'],
+    ['armor', '바디 장갑 두께 고르기', '바디 칸에서 얇게, 기본, 두껍게 가운데 고릅니다'],
+    ['booster', '등 부스터', '바디 칸에서 답니다. 대시가 빠르고 잦아지는 대신 무거워집니다'],
+    ['stealth', '스텔스 몸', '알바트로스 바디가 숨어서 다가가고, 피할 때 잔상을 남깁니다'],
+    ['smoke', '스텔스 연막', '숨어 있던 알바트로스가 들키면 연막을 터뜨립니다'],
+    ['barrage', '미사일 탄막', '미사일을 여러 발 쏘아 건물까지 부숩니다'],
+    ['boom', '큰 폭발과 무너지는 건물', '폭발이 커지고 건물이 층째 무너집니다'],
+    ['jump4', '네 다리 로봇의 점프', '옥상으로 뛰어오르고 길을 뛰어 건넙니다'],
+    ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아갑니다'],
+    ['legblast', '폭발에 덜 부서지는 하체', '빗나간 포탄의 폭발이 하체에 주는 피해가 줄어듭니다'],
+    ['size', '커진 하체, 작아진 관제 모듈', '크기가 바뀐 만큼 하체는 더 잘 맞고 관제 모듈은 덜 맞습니다. 하체 장갑도 두꺼워집니다'],
+    ['bust', '숨은 상대는 건물째 부수기', '상대가 숨으면 포와 미사일로 가린 건물을 부숩니다'],
+    ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아냅니다'],
+    ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 펼 때 카메라가 다가갑니다'],
+    ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 고릅니다'],
+    ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
   ];
   // 점착액 세게(윤호 12-25 "거의 못 움직이는 수준이 돼야"): 이동 35% → 12%, 한 번 8초 → 5초(다시 맞으면 이어짐, 최대 10초). 대시·회피·4족 점프는 원래 막힘
   const glue = C => { Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); C.aim.ammo.slow.desc = '발이 바닥에 붙어 5초 동안 거의 못 움직임(속도 12%), 대시·회피·점프 못 함. 돌고 쏘기는 됨. 화학 무기 전용'; };
@@ -101,7 +101,7 @@
   const css = () => { if (document.getElementById('new3css')) return; const s = document.createElement('style'); s.id = 'new3css'; s.textContent = CSS; document.head.appendChild(s); };
   function panel() {
     css(); const cur = new Set(off), d = document.createElement('div'), back = document.activeElement; d.id = 'new3'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '새 기능 켜고 끄기');
-    d.innerHTML = `<div class="bx"><h2>새 기능 켜고 끄기</h2><p>마음에 안 드는 것만 눌러서 끄세요. 조립한 로봇은 그대로 남아요.</p><div class="ls">${LIST.map(([k, n, t]) => `<button type="button" data-k="${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`).join('')}</div><div class="ft"><button type="button" data-a="all">모두 켜기</button><button type="button" data-a="no">닫기</button><button type="button" class="go" data-a="ok">적용하고 다시 열기</button></div></div>`;
+    d.innerHTML = `<div class="bx"><h2>새 기능 켜고 끄기</h2><p>원하지 않는 기능만 눌러서 끄세요. 조립한 로봇은 그대로 남습니다.</p><div class="ls">${LIST.map(([k, n, t]) => `<button type="button" data-k="${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`).join('')}</div><div class="ft"><button type="button" data-a="all">모두 켜기</button><button type="button" data-a="no">닫기</button><button type="button" class="go" data-a="ok">적용하고 다시 열기</button></div></div>`;
     const draw = () => d.querySelectorAll('[data-k]').forEach(b => { const v = !cur.has(b.dataset.k); b.setAttribute('aria-pressed', v); b.lastChild.textContent = v ? '켬' : '끔'; }), close = () => { d.remove(); if (back && back.focus) back.focus(); };
     d.onclick = e => { const b = e.target.closest('button'); if (!b) { if (e.target === d) close(); return; } const k = b.dataset.k, a = b.dataset.a; if (k) { cur.has(k) ? cur.delete(k) : cur.add(k); draw(); } else if (a === 'all') { cur.clear(); draw(); } else if (a === 'no') close(); else { try { localStorage.setItem(KEY, JSON.stringify([...cur])); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('off'); if (u.href === location.href) location.reload(); else location.replace(u.href); } };
     d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); draw(); document.body.appendChild(d); d.querySelector('[data-k]').focus();

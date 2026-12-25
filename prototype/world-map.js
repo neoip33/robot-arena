@@ -10,15 +10,15 @@ const HERE = new URL('.', import.meta.url).href;
    강철 돔은 실제 위치가 없는 가상 경기장이라 자리는 제안값 */
 import { STAGE } from './stage-text.js';
 export const CITIES = [
-  { id: 'seoul', name: '서울', lon: 126.98, lat: 37.57, icon: [-38, -30], label: [40, -54], need: [], play: true, boss: '어둑시니', sub: '바라볼수록 커지는 어둠', goal: '어둑시니를 부수고 도심 되찾기', stages: Object.values(STAGE).join(', '), threat: ['높음', '키 14m, 정면 장갑이 아주 두꺼움'], gain: '스테이지를 이길 때마다 보급을 하나 골라요' },
-  { id: 'busan', name: '부산', lon: 129.08, lat: 35.18, icon: [4, 50], label: [38, 2], need: ['seoul'], boss: '이무기', sub: '용이 되지 못하고 물속에 숨은 뱀', goal: '항구를 되찾고 바닷길 열기', stages: '10칸, 약 50분', threat: ['높음', '멀리서만 쏘고 뒤가 튼튼함'], box: '2.5~3.5성' },
-  { id: 'murmansk', name: '무르만스크', lon: 33.08, lat: 68.97, label: [34, -44], need: ['busan'], boss: '즈메이', sub: '머리 셋 달린 용', goal: '얼어붙은 북방 조선소 되찾기', threat: ['매우 높음', '무기 3문을 한꺼번에 쏨'], box: '3~4성' },
-  { id: 'bergen', name: '베르겐', lon: 5.32, lat: 60.39, label: [-30, 36], need: ['busan'], boss: '드라우그', sub: '바다에서 돌아오는 뱃사람', goal: '피오르의 나무 부두 되찾기', threat: ['매우 높음', '맞으면서 밀고 들어옴'], box: '3~4성' },
-  { id: 'dome', name: '강철 돔', lon: 68, lat: 47.5, label: [34, -14], need: ['murmansk', 'bergen'], boss: '마루', sub: '배신자 감독, 정식전', goal: '마루의 에이스 기체 꺾기', threat: ['극도로 높음', '에이스 한 대가 너무 셈'], box: '3.5~4.5성' },
-  { id: 'tokyo', name: '도쿄', lon: 139.69, lat: 35.69, icon: [16, -2], label: [36, -20], need: ['dome'], boss: '가마이타치', sub: '넘어뜨리고, 베고, 고치는 바람 셋', goal: '고가도로 아래 교차로 되찾기', threat: ['극도로 높음', '옆으로 파고들어 연속으로 벰'], box: '3.5~4.5성' }];
+  { id: 'seoul', name: '서울', lon: 126.98, lat: 37.57, icon: [-38, -30], label: [40, -54], need: [], play: true, boss: '어둑시니', sub: '어둠 속에서 몸집을 키우는 요괴', goal: '어둑시니를 부수고 도심 되찾기', stages: Object.values(STAGE).join(', '), threat: ['높음', '키 14m, 정면 장갑이 아주 두꺼움'], gain: '스테이지 승리마다 보급 1개 선택' },
+  { id: 'busan', name: '부산', lon: 129.08, lat: 35.18, icon: [4, 50], label: [38, 2], need: ['seoul'], boss: '이무기', sub: '용이 되지 못하고 물속에 숨은 뱀', goal: '항구를 되찾고 바닷길 열기', stages: '약 50분', threat: ['높음', '먼 거리에서 포격, 후면 장갑이 두꺼움'], box: '2.5~3.5성' },
+  { id: 'murmansk', name: '무르만스크', lon: 33.08, lat: 68.97, label: [34, -44], need: ['busan'], boss: '즈메이', sub: '머리 셋 달린 용', goal: '얼어붙은 북방 조선소 되찾기', threat: ['매우 높음', '무기 3문 동시 사격'], box: '3~4성' },
+  { id: 'bergen', name: '베르겐', lon: 5.32, lat: 60.39, label: [-30, 36], need: ['busan'], boss: '드라우그', sub: '바다에서 돌아오는 뱃사람', goal: '피오르의 나무 부두 되찾기', threat: ['매우 높음', '피해를 견디며 돌진'], box: '3~4성' },
+  { id: 'dome', name: '강철 돔', lon: 68, lat: 47.5, label: [34, -14], need: ['murmansk', 'bergen'], boss: '마루', sub: '인류를 배신한 정비감독', goal: '마루의 에이스 기체 꺾기', threat: ['극도로 높음', '에이스 기체 1대의 성능이 압도적'], box: '3.5~4.5성' },
+  { id: 'tokyo', name: '도쿄', lon: 139.69, lat: 35.69, icon: [16, -2], label: [36, -20], need: ['dome'], boss: '가마이타치', sub: '셋이 한 조로 움직이는 바람의 요괴', goal: '고가도로 아래 교차로 되찾기', threat: ['극도로 높음', '측면으로 파고들어 연속 공격'], box: '3.5~4.5성' }];
 const ROUTES = [['seoul', 'busan', .5], ['busan', 'murmansk', -.14], ['murmansk', 'bergen', .3], ['bergen', 'dome', -.16], ['dome', 'tokyo', .26]];   // 무르만스크와 베르겐은 순서를 바꿔 가도 됨
 const NAMES = [['바렌츠해', 30, 75.3], ['랍테프해', 126, 75.6], ['오호츠크해', 148, 55], ['동해', 134.6, 40.2], ['아라비아해', 63, 15], ['벵골만', 88, 14], ['지중해', 18, 35], ['남중국해', 113.5, 14], ['몽골', 103, 46.6, 1], ['인도', 78, 22, 1], ['중국', 101, 34.5, 1], ['러시아', 96, 62, 1]];
-const WORD = { done: '해방', open: '작전 중', lock: '보수(MEND) 점령' }, COL = { done: '#5fe0d0', open: '#f2b134', lock: '#e5533d' };
+const WORD = { done: '탈환', open: '작전 중', lock: 'AI 점령' }, COL = { done: '#5fe0d0', open: '#f2b134', lock: '#e5533d' };
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
 const Y = lat => 138.3 * Math.tan(lat * Math.PI / 360), LAT = y => Math.atan(y / 138.3) * 360 / Math.PI;   // 갈 입체도법. 가로 1 = 경도 1도
 const X0 = -33.75, X1 = 191.25, Y1 = Y(82), Y0 = Y(-30), eun = s => s + ((s.charCodeAt(s.length - 1) - 0xAC00) % 28 ? '은' : '는'), eul = s => s + ((s.charCodeAt(s.length - 1) - 0xAC00) % 28 ? '을' : '를');
@@ -35,15 +35,15 @@ export function createWorldMap(opt = {}) {
   const root = document.createElement('div'); root.className = 'wmap';
   root.innerHTML = `<canvas class="wm-cv" aria-label="작전 지도. 끌어서 옮기고 휠로 확대"></canvas><div class="wm-vg"></div><svg class="wm-ov" aria-hidden="true"></svg><div class="wm-names" aria-hidden="true"></div><div class="wm-mks"></div>
 <div class="wm-bot"><div class="wm-pos">${I('<path d="M4 20 10 14M8 9l7 7M14 4l6 6-3 3-6-6zM5 12l3-3 7 7-3 3z"/>')}<div><b>유라시아 작전 구역</b><span></span></div></div><div class="wm-zm"><button data-z="1" aria-label="확대">＋</button><button data-z="-1" aria-label="축소">－</button><button data-z="0">전체 보기</button></div></div>
-<header class="wm-top"><div class="wm-id">${I('<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>')}<div><h1>작전 지도</h1><p>보수 점령지 탈환</p></div></div><div class="wm-cnt"></div><div class="wm-ph"><svg viewBox="0 0 348 48" preserveAspectRatio="none"><path d="M0 0h348l-34 47H34z" fill="#12293b" stroke="#47748a"/><path d="M-14 0l32 45M362 0l-32 45" stroke="#2b4a5e" fill="none" stroke-width="3"/></svg><b></b><div class="wm-bar"></div></div></header>
+<header class="wm-top"><div class="wm-id">${I('<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>')}<div><h1>작전 지도</h1><p>AI 점령지 탈환</p></div></div><div class="wm-cnt"></div><div class="wm-ph"><svg viewBox="0 0 348 48" preserveAspectRatio="none"><path d="M0 0h348l-34 47H34z" fill="#12293b" stroke="#47748a"/><path d="M-14 0l32 45M362 0l-32 45" stroke="#2b4a5e" fill="none" stroke-width="3"/></svg><b></b><div class="wm-bar"></div></div></header>
 <section class="wm-pn" aria-label="작전 브리핑"></section><div class="wm-win"><b></b></div><div class="wm-msg" role="status"></div><div class="wm-out"></div><div class="wm-ld">작전 지도를 펼치는 중…</div>
-<div class="wm-turn">${I('<rect x="4" y="2.500" width="8" height="14" rx="1.500" stroke-opacity=".45"/><rect x="7" y="13" width="14" height="8" rx="1.500" fill="#0a1422"/><path d="M15 4.500a5 5 0 0 1 4.500 5M17.500 8l2 2 2-2" stroke-width="1.300"/>')}<span>화면을 가로로 돌려 주세요</span></div>`;
+<div class="wm-turn">${I('<rect x="4" y="2.500" width="8" height="14" rx="1.500" stroke-opacity=".45"/><rect x="7" y="13" width="14" height="8" rx="1.500" fill="#0a1422"/><path d="M15 4.500a5 5 0 0 1 4.500 5M17.500 8l2 2 2-2" stroke-width="1.300"/>')}<span>폰을 가로로 돌려 주세요</span></div>`;
   host.append(root); const $ = s => root.querySelector(s), cv = $('.wm-cv'), ov = $('.wm-ov'), pn = $('.wm-pn'), by = id => CITIES.find(c => c.id === id);
   const st = { done: new Set(opt.done || []), pick: null, t: 0, paused: false, dead: false, built: false };
   const stateOf = c => st.done.has(c.id) ? 'done' : c.need.every(n => st.done.has(n)) ? 'open' : 'lock', now = () => CITIES.find(c => stateOf(c) === 'open') || CITIES[CITIES.length - 1];
 
   /* ── 지도 그리기 ── */
-  let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('.wm-ld').textContent = '이 기기에서는 작전 지도를 그릴 수 없어요. 크롬이나 엣지 최신판에서 열어 주세요.'; const p = Promise.reject(e); p.catch(() => {}); return { ready: p, dispose() { root.remove(); } }; }
+  let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('.wm-ld').textContent = '이 기기에서는 작전 지도를 표시할 수 없습니다. 크롬이나 엣지 최신판에서 열어 주세요.'; const p = Promise.reject(e); p.catch(() => {}); return { ready: p, dispose() { root.remove(); } }; }
   R.outputColorSpace = THREE.LinearSRGBColorSpace;   // 구운 그림 색을 그대로 씀
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10), U = { uT: { value: 0 }, uPx: { value: .2 }, uMap: { value: null }, uC: { value: CITIES.map(() => new THREE.Vector4()) }, uK: { value: CITIES.map(() => new THREE.Vector3()) }, uW: { value: new THREE.Vector4(0, 0, 0, 0) }, uIn: { value: 0 } };
   const lineMat = (rgb, a) => new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { uIn: U.uIn, uA: { value: a }, uRGB: { value: new THREE.Color().setRGB(...rgb) } }, vertexShader: 'varying float x;void main(){x=position.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float x;uniform float uA,uIn;uniform vec3 uRGB;void main(){gl_FragColor=vec4(uRGB,uA*uIn*(1.-smoothstep(178.,190.,x)));}' });
@@ -66,7 +66,7 @@ export function createWorldMap(opt = {}) {
   }
 
   /* ── 보는 자리: s = 경도 1도의 화면 길이(px) ── */
-  const menu = hudMenu({ el: root, active: 'map', onPick(id) { if (id !== 'map' && !(opt.onMenu && opt.onMenu(id))) say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id] || '아직 준비 중이에요'); } });
+  const menu = hudMenu({ el: root, active: 'map', onPick(id) { if (id !== 'map' && !(opt.onMenu && opt.onMenu(id))) say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id] || '준비 중입니다'); } });
   let W = 1, H = 1, small = false, L = { l: 90, r: 310, t: 56, b: 46 }; const v = { x: 72, y: 60, s: 5 }; let fly = null, drag = null, wave = null, fx = null, msgT = 0, moved = false;
   const css = n => parseFloat(getComputedStyle(root).getPropertyValue(n)) || 0;
   function fit() { const lk = small ? .62 : 1, s = Math.max((W - L.l - L.r - (small ? 34 + 108 : L.t > 60 ? 70 + 212 : 62 + 168)) / 134.4, (H - L.t) / (Y(80) - Y(-28))), left = L.l + (small ? 30 : 60); const top = small ? L.t + 44 : L.t + H * .135; return { x: 5.3 + (W / 2 - left) / s, y: Y(68.97) - (H / 2 - top) / s, s }; }
@@ -86,8 +86,8 @@ export function createWorldMap(opt = {}) {
       mk.set(c.id, { c, e, lb: e.querySelector('.wm-lb'), ln: S('path', { stroke: COL[s], 'stroke-width': 1.5 }), dot: S('circle', { r: small ? 2.4 : 3.2, fill: COL[s] }), tick: S('path', { stroke: COL[s], 'stroke-opacity': .9, 'stroke-width': 1.2 }) }); }
     CITIES.forEach((c, i) => { const s = stateOf(c); U.uC.value[i].set(c.lon, Y(c.lat), s === 'lock' ? (c.id === 'tokyo' ? 6.5 : 10) : s === 'open' ? 5 : 5, s === 'lock' ? 1 : .8); const k = new THREE.Color(COL[s]).convertLinearToSRGB(); U.uK.value[i].set(k.r, k.g, k.b); });
     const n = { done: 0, open: 0, lock: 0 }; for (const c of CITIES) n[stateOf(c)]++; const cur = now(), ph = CITIES.indexOf(cur) + 1;
-    $('.wm-cnt').innerHTML = [['done', SHIELD], ['open', TARGET], ['lock', LOCK]].map(([k, d]) => `<div style="color:${COL[k]}" title="${WORD[k]}">${I(d)}<span>${k === 'lock' ? '보수 점령' : WORD[k]}<b>${n[k]}곳</b></span></div>`).join('');
-    $('.wm-ph b').textContent = n.lock + n.open ? `${ph}단계: ${cur.name} 탈환 작전` : '모든 도시 해방'; $('.wm-bar').innerHTML = CITIES.map(c => `<i class="${stateOf(c)}"></i>`).join(''); st.dirty = true;
+    $('.wm-cnt').innerHTML = [['done', SHIELD], ['open', TARGET], ['lock', LOCK]].map(([k, d]) => `<div style="color:${COL[k]}" title="${WORD[k]}">${I(d)}<span>${k === 'lock' ? 'AI 점령' : WORD[k]}<b>${n[k]}곳</b></span></div>`).join('');
+    $('.wm-ph b').textContent = n.lock + n.open ? `${ph}단계: ${cur.name} 탈환 작전` : '모든 도시 탈환'; $('.wm-bar').innerHTML = CITIES.map(c => `<i class="${stateOf(c)}"></i>`).join(''); st.dirty = true;
   }
   const sx = x => (x - v.x) * v.s + W / 2, sy = y => H / 2 - (y - v.y) * v.s, at = c => { const f = fit().s, k = (small ? .62 : L.t > 60 ? 1.2 : 1) * (1 - sm(f * 1.15, f * 3.2, v.s)), o = c.icon || [0, 0]; return [sx(c.lon) + o[0] * k, sy(Y(c.lat)) + o[1] * k]; };
   function layout() {
@@ -107,9 +107,9 @@ export function createWorldMap(opt = {}) {
   function brief(c) {
     const s = stateOf(c), go_ = s === 'lock' ? [0, why(c)] : c.play ? [1, (s === 'done' ? '다시 투입' : '작전 투입') + (opt.next ? `<small>${opt.next}</small>` : '')] : [0, `${eun(c.name)} 정식판에서 이어집니다`], ns = c.lat >= 0 ? '북위' : '남위';
     pn.className = 'wm-pn ' + s; pn.innerHTML = `<div class="hd">작전 브리핑</div><h2>목표: ${c.name}</h2><p class="xy">${WORD[s]}${c.id === 'dome' ? '' : `, ${ns} ${c.lat.toFixed(1)}° 동경 ${c.lon.toFixed(1)}°`}</p>
-<div class="wm-fig">${c.play ? '<canvas></canvas><svg><path stroke="#f2b134" fill="none"/><path stroke="#f2b134" fill="none"/></svg><em class="c0">궤도포</em><em class="c1">4연장 발사구</em>' : '<div class="no">보스 도면 미확보</div>'}</div>
+<div class="wm-fig">${c.play ? '<canvas></canvas><svg><path stroke="#f2b134" fill="none"/><path stroke="#f2b134" fill="none"/></svg><em class="c0">궤도포</em><em class="c1">4연장 발사구</em>' : '<div class="no">보스 정보 없음</div>'}</div>
 <dl><div><dt>보스</dt><dd><em>${c.boss}</em> <small>${c.sub}</small></dd></div><div><dt>작전 목표</dt><dd>${c.goal}${c.stages ? `<br class="ds"><small class="ds">${c.stages}</small>` : ''}</dd></div><div class="ds"><dt>위협 수준</dt><dd><em>${c.threat[0]}</em> <small>${c.threat[1]}</small></dd></div>
-<div><dt>예상 보상</dt><dd class="rw">${I(c.gain ? '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 8v8M8 12h8"/>' : '<path d="M3 9h18v11H3zM5 4h14l2 5H3zM12 9v5"/>')}<span>${c.gain || '보스 상자 ' + c.box}</span></dd></div><div><dt>출전 편성</dt><dd class="wm-sq">${squadNames().map(n => `<figure><canvas></canvas><figcaption title="${n}">${n}</figcaption></figure>`).join('')}</dd></div></dl><button class="wm-go"${go_[0] ? '' : ' disabled'}>${go_[1]}</button>`;
+<div><dt>예상 보상</dt><dd class="rw">${I(c.gain ? '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 8v8M8 12h8"/>' : '<path d="M3 9h18v11H3zM5 4h14l2 5H3zM12 9v5"/>')}<span>${c.gain || '보스 상자 ' + c.box}</span></dd></div><div><dt>출격 편성</dt><dd class="wm-sq">${squadNames().map(n => `<figure><canvas></canvas><figcaption title="${n}">${n}</figcaption></figure>`).join('')}</dd></div></dl><button class="wm-go"${go_[0] ? '' : ' disabled'}>${go_[1]}</button>`;
     pn.querySelector('.wm-go').onclick = () => sortie(c); fig = pn.querySelector('.wm-fig canvas'); sizeFig(); squadDraw();
   }
   function sizeFig() { const d = Math.min(devicePixelRatio || 1, 2); if (fig) { fig.width = Math.round(fig.clientWidth * d); fig.height = Math.round(fig.clientHeight * d); } for (const c of pn.querySelectorAll('.wm-sq canvas')) { c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); } if (squad) squadDraw(); }
@@ -126,7 +126,7 @@ export function createWorldMap(opt = {}) {
   function sortie(c) { if (st.leaving) return; st.leaving = true; $('.wm-out').classList.add('on'); setTimeout(() => { opt.onSortie && opt.onSortie(c.id); st.leaving = false; }, still ? 0 : 420); }
   /* 되찾는 장면: 도시로 다가감 → 붉은 점령이 걷히고 청록이 퍼짐 → 물러나며 다음 작전지로 */
   function reclaim(id = 'seoul') { const c = by(id); if (!st.built || fx || !c || st.done.has(id)) return; fx = { c, t: 0 }; moved = true; root.classList.add('fx'); go(near(c, Math.max(20, fit().s * 3.2)), 1.5); }
-  function runFx(dt) { const f = fx, t = (f.t += dt) - 1.6, w = $('.wm-win'); if (t > 0 && !f.a) { f.a = 1; st.done.add(f.c.id); marks(); w.firstChild.textContent = f.c.name + ' 해방'; w.classList.add('on'); wave = { c: f.c, t: 0 }; } if (t > 2.4 && !f.b) { f.b = 1; w.classList.remove('on'); moved = false; go(fit(), 1.6); } if (t > 4) { fx = null; root.classList.remove('fx'); pick(now().id); opt.onReclaimed && opt.onReclaimed(f.c.id); } }
+  function runFx(dt) { const f = fx, t = (f.t += dt) - 1.6, w = $('.wm-win'); if (t > 0 && !f.a) { f.a = 1; st.done.add(f.c.id); marks(); w.firstChild.textContent = f.c.name + ' 탈환'; w.classList.add('on'); wave = { c: f.c, t: 0 }; } if (t > 2.4 && !f.b) { f.b = 1; w.classList.remove('on'); moved = false; go(fit(), 1.6); } if (t > 4) { fx = null; root.classList.remove('fx'); pick(now().id); opt.onReclaimed && opt.onReclaimed(f.c.id); } }
   const offs = [], on = (e, n, f, o) => { e.addEventListener(n, f, o); offs.push(() => e.removeEventListener(n, f, o)); };
   const zoom = (k, x = (L.l + W - L.r) / 2, y = H / 2) => { if (fx) return; const s = cl(v.s * k, fit().s, 30), gx = v.x + (x - W / 2) / v.s, gy = v.y - (y - H / 2) / v.s; moved = s > fit().s * 1.001; fly = null; Object.assign(v, bound({ x: gx - (x - W / 2) / s, y: gy + (y - H / 2) / s, s })); st.dirty = true; };
   const pts = new Map(); let pin = 0;
@@ -150,10 +150,10 @@ export function createWorldMap(opt = {}) {
   const cssOk = new Promise(r => { const l = document.getElementById('wmap-css'); if (l.sheet) r(); else { l.addEventListener('load', r); l.addEventListener('error', r); } });
   const ready = (async () => {
     const [land, borders, tex] = await Promise.all([J('land.json'), J('borders.json'), new THREE.TextureLoader().loadAsync(HERE + 'world-map/relief.webp'), cssOk, document.fonts ? Promise.race([Promise.all(["600 19px 'IBM Plex Sans KR'", "14px 'IBM Plex Sans KR'", '20px Orbit'].map(f => document.fonts.load(f, '서울'))).catch(() => {}), new Promise(r => setTimeout(r, 1500))]) : 0]);
-    if (st.dead) return; build(land, borders, tex); $('.wm-pos span').textContent = '지도 위에 마우스를 올리면 좌표가 나옵니다'; marks(); st.pick = now().id; brief(now()); mk.get(st.pick).e.classList.add('sel'); resize(); step(.001); $('.wm-ld').classList.add('off'); raf = requestAnimationFrame(loop);
+    if (st.dead) return; build(land, borders, tex); $('.wm-pos span').textContent = '마우스를 올리면 좌표 표시'; marks(); st.pick = now().id; brief(now()); mk.get(st.pick).e.classList.add('sel'); resize(); step(.001); $('.wm-ld').classList.add('off'); raf = requestAnimationFrame(loop);
     api.models = (async () => { holo = createHolo(); [boss, squad] = await Promise.all([holo.boss(), holo.squad()]); squadDraw(); })().catch(e => console.warn('도면 모델을 못 불러옴', e));   // 없어도 지도는 그대로 씀
   })();
-  ready.catch(e => { console.error(e); $('.wm-ld').textContent = '작전 지도를 불러오지 못했어요. 새로고침해 주세요.'; });
+  ready.catch(e => { console.error(e); $('.wm-ld').textContent = '작전 지도를 불러오지 못했습니다. 새로 고침해 주세요.'; });
   const api = { ready, pick, reclaim, step, pause: p => { st.paused = p; }, stateOf: id => stateOf(by(id)), get view() { return { ...v, fit: fit().s, pick: st.pick, busy: !!(fly || fx), done: [...st.done], models: !!(boss && squad) }; },
     set(done) { if (fx || !st.built) return; st.done = new Set(done); marks(); moved = false; go(fit(), .4); pick(now().id); },
     dispose() { st.dead = true; cancelAnimationFrame(raf); ro.disconnect(); offs.forEach(f => f()); scene.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); U.uMap.value && U.uMap.value.dispose(); holo && holo.dispose(); R.dispose(); root.remove(); } };

@@ -56,7 +56,7 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
         Object.assign(S, { x, y, moving: false }); S.hL = S.hT = Math.PI / 2;   // 카메라가 있는 남쪽을 봄
         placed.set(m[0], p);
       }
-    } catch (e) { console.error(e); msg('기체를 세우지 못했어요: ' + (e.message || e), 4); } finally { adding = false; marks(); }
+    } catch (e) { console.error(e); msg('기체를 세우지 못했습니다: ' + (e.message || e), 4); } finally { adding = false; marks(); }
   }
   /* 전장 전체가 한 화면에 들어오는 높은 시점(열 때 기본) */
   function whole() {
@@ -104,7 +104,7 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
     const b = RA.B3; if (!b || field !== b) return; let best = null, bd = 1e9; const q = b.ren.domElement.getBoundingClientRect();
     for (const [id, p] of placed) { const at = h => { const v = p.R.mirror.position.clone(); v.y += h * k; v.project(b.cam); return [q.left + (v.x + 1) / 2 * q.width, q.top + (1 - v.y) / 2 * q.height, v.z]; }, a = at(0), c = at(p.h), H = Math.abs(a[1] - c[1]); if (a[2] < 1 && py < a[1] + 8 && py > c[1] - 24 && Math.abs(px - (a[0] + c[0]) / 2) < H * .45 + 6 && a[2] < bd) { bd = a[2]; best = id; } }
     if (best) { sel = sel === best ? null : best; if (sel) msg(`${placed.get(sel).m[1]}: 세울 땅을 ${touch ? '눌러' : '클릭해'} 주세요`, 4); return; }
-    if (!sel) return; const g = ground(px, py), p = placed.get(sel); if (!g || g[0] < 0 || g[1] < 0 || g[0] > SIM.C.arena || g[1] > SIM.C.depth) return msg('전장 바깥에는 세울 수 없어요', 2);
+    if (!sel) return; const g = ground(px, py), p = placed.get(sel); if (!g || g[0] < 0 || g[1] < 0 || g[0] > SIM.C.arena || g[1] > SIM.C.depth) return msg('전장 밖에는 세울 수 없습니다', 2);
     p.S.x = g[0]; p.S.y = g[1]; msg('');   // 건물에 겹쳐도 누른 자리에 그대로 세움(들어가는지 보려는 것이라)
   }
   const pts = new Map(); let moved = 0, multi = false;
