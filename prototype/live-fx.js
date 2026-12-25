@@ -1,16 +1,14 @@
-/* 전장에서 버티는 로봇 연출 — 2026-12-25 (윤호 지시문 1·2: 엄폐물 뒤에서 상체와 사격 팔만 내밀기, 큰 포탄에 움츠리기, 무너진 건물의 흙먼지, 크게 부서진 로봇의 연기와 불꽃)
+/* 전장에서 버티는 로봇 연출 — 2026-12-25 (윤호 지시문 1·2: 큰 포탄에 움츠리기, 무너진 건물의 흙먼지, 크게 부서진 로봇의 연기와 불꽃)
    화면 전용. 승패 계산(battle-sim.js)은 읽기만 하고 아무것도 바꾸지 않는다.
-     숨는 자세는 계산이 "지금 상대의 탄을 이 엄폐물이 막는다"고 보는 동안에만 나옴(coverBetween, 완전히 가리는 것만). 건물을 뚫는 포탄이 오는 중이면 바로 풂.
+   지시문 1의 엄폐 자세(벽 뒤에서 상체만 내밀기)는 만들어 보고 뺌(윤호 2026-12-25 "엄폐는 빼자 그럼": 계산이 가려 주는 때가 한 판에 1초 안팎이라 거의 안 보임).
    assembly-3d.html이 LIVE3.pose(기체 자세를 다 정한 뒤)와 LIVE3.tick(매 화면)을, feel3.js가 LIVE3.hit(탄이 닿는 순간)을, boom-fx.js가 LIVE3.ground(건물이 내려앉은 순간)를 부름.
    시험장에서 기본으로 켜짐. 끄기 &live=0, 3탄에서 미리 보기 &live=1. 양은 화질과 기기(폰)로 나눔: 아래 AMOUNT */
 (function () {
   const T = window.THREE; if (!T) return;
   const q = new URLSearchParams(location.search), START = q.get('live') === '0' ? 0 : q.get('live') === '1' || q.has('lab') ? 1 : 0;
   const CFG = {
-    peek: START, wreck: START, dust: START, film: START,
-    cover: { gap: 5, reach: 3.6, every: .1, in: 5, out: 6, tilt: .25, shift: .2, tuck: .45, crouch: [.24, .1], lead: .3, hold: .35,   // gap 엄폐물에서 이 거리(m) 안, reach 모서리까지 이보다 멀면 내밀지 않고 숨기만, tilt 기울기(라디안), shift 상체를 옆으로 옮김, tuck 숨을 때 반대로 기우는 몫, crouch 무릎(숨을 때, 내밀 때), lead 쏘기 이만큼 전(초)부터 내밂
-      legs: { 이족: 1, '4족': .75, 캐터필러: .5 } },
-    flinch: { lead: .24, up: 9, down: 3.2, duck: .2, crouch: .26, k: 95, c: 9, push: 3.1, max: .3 },   // lead 닿기 이만큼 전부터 움츠림(초), duck 숙임, k·c 흔들렸다 돌아오는 힘·줄어듦, push 맞은 세기
+    flinch: START, wreck: START, dust: START, film: START,
+    duck: { lead: .24, up: 9, down: 3.2, duck: .2, crouch: .26, k: 95, c: 9, push: 3.1, max: .3 },   // lead 닿기 이만큼 전부터 움츠림(초), duck 숙임, k·c 흔들렸다 돌아오는 힘·줄어듦, push 맞은 세기
     hurt: { at: [.5, .28], smoke: [2.2, 8], spark: [1.5, .55], size: [.15, .27], back: .75 },   // at 남은 내구가 이 아래면 반파·중파, smoke 1초에 나오는 연기(가벼울 때, 심할 때), spark 불꽃 사이 시간(초), back 연기를 기체 뒤로 물리는 거리
     fog: { life: [5.5, 8.5], w: [1.5, 3.1], h: [.5, 1.05], v: [3, 7.5], drag: 1.15, a: .5 },   // 바닥에 깔리는 흙먼지: 남는 시간, 폭, 높이(기체 키 3.3칸), 퍼지는 속도, 진하기
     lit: { amb: [.12, 1.05], r: 1.7, k: .085, fire: [5.2, .62], night: .34, idle: 14, idleMax: 2, after: [.55, 11] },   // 불빛 쓰기(윤호 2026-12-25 참고 그림 "이런 연출"): r 순간 조명이 연기에 닿는 거리(조명 거리의 배), k 연기에 묻는 세기, fire 전장 불이 닿는 거리·세기, night 하늘 밝기가 이보다 어두우면 밤, idle 쉬는 조명을 기체 곁 불에 빌려주는 세기, after 폭발 뒤 남는 붉은 빛(초, 세기)
@@ -25,44 +23,23 @@
   const line = (p, v, o) => window.MOVE3 && MOVE3.line(p, v, o), puff = (...a) => window.FEEL3 && FEEL3.puff(...a);
   let kit = null;
   const LIT = window.FXLIT || (window.FXLIT = { P: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 1)) }, C: { value: Array.from({ length: 8 }, () => V(0, 0, 0)) }, A: { value: new T.Vector4(1, 1, 1, 0) } });   // feel3.js 연기와 같이 씀
-  const st = R => R.live3 || (R.live3 = { k: 0, o: 0, sg: 0, t: 0, hold: 0, c: null, need: 9, br: 0, p: V(0, 0, 0), v: V(0, 0, 0), rz: 0, wt: [], sm: 0 });
+  const st = R => R.live3 || (R.live3 = { br: 0, p: V(0, 0, 0), v: V(0, 0, 0), rz: 0, wt: [], sm: 0 });
 
-  /* ── 엄폐: 계산이 완전히 가려 준다고 보는 엄폐물과, 가까운 쪽 모서리 ── */
-  function look(S, me, foe, s) {
-    const SIM = window.RA.SIM; s.c = null;
-    if (me.elev > 0 || me.spot === false && !me.last) return;   // 상대를 본 적이 없으면 어느 쪽에 숨는지도 모름
-    const c = SIM.coverBetween(S, foe, me); if (!c || !c.w || c.block != null && c.block < 1 || c.max && c.hp <= c.max * .33) return;   // 낮은 엄폐물과 반파된 건물은 일부만 가리므로 숨은 자세를 하지 않음
-    if (Math.hypot(Math.max(0, Math.abs(me.x - c.x) - c.w / 2), Math.max(0, Math.abs(me.y - c.y) - c.d / 2)) > CFG.cover.gap) return;
-    const at = me.spot === false ? me.last : foe, l = Math.hypot(at.x - me.x, at.y - me.y) || 1, sx = -(at.y - me.y) / l, sy = (at.x - me.x) / l; let hi = -1e9, lo = 1e9;
-    for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = (c.x + i * c.w / 2 - me.x) * sx + (c.y + j * c.d / 2 - me.y) * sy; hi = Math.max(hi, o); lo = Math.min(lo, o); }
-    const n = { 1: hi, '-1': -lo }, sg = hi < -lo ? 1 : -1; if (!s.sg || n[sg] < n[s.sg] - .8) s.sg = sg;
-    s.c = c; s.need = n[s.sg]; s.dx = sx * s.sg; s.dz = sy * s.sg;
-  }
-  /* 곧 쏘거나 방금 쏨. 엄폐물에 붙어서도 계산은 계속 쏘게 하므로(빗나감·모서리 맞힘·건물 관통) 그때만 내밈 */
-  const firing = (R, B) => (B.guns || []).some((g, i) => B.hp[g.part] > 0 && g.w.kind !== '근접' && (R.guns[i] && R.guns[i].kick > .1 || !(g.reloadT > 0) && !(g.jam > 0) && g.cd > 0 && g.cd < CFG.cover.lead));
   const _m = new T.Matrix4(), _a = V(0, 0, 0), _b = V(0, 0, 0);
 
+  /* ── 움츠림: 큰 포탄·미사일이 닿기 직전에 상체를 숙이고, 맞으면 맞은 방향으로 흔들렸다 돌아옴 ── */
   function pose(R, B, w, dt) {
-    const b = window.__B3 && window.__B3(), g = R.bd && R.bd.g; if (!b || !g) return; const s = st(R), S = b.S, F = S[w === 'A' ? 'B' : 'A'];
-    if (!CFG.peek || b.cine || B.dead || S.over || R.pose === 'win' || B.b.tall) { if (s.rz) { g.rotation.z = 0; s.rz = 0; } s.k = s.o = s.br = 0; s.p.set(0, 0, 0); s.v.set(0, 0, 0); return; }
-    const C = CFG.cover, H = CFG.flinch, d0 = Math.max(0, dt), cv = R.cv, sh = cv ? cv.k : 0, plant = cv ? cv.pl : 0;
-    // 날아오는 탄: 나를 맞힐 탄(건물 관통 포함)이면 숨은 자세를 풀고, 큰 탄이면 닿기 직전에 움츠림
-    let seen = false, duck = 0; for (const f of b.FX) { if (f.done || f.tw !== w || f.t1 <= S.time) continue; const e = f.e, big = BIG.test(e.kind); if (/^(pen|bounce|block|chem)$/.test(e.res)) seen = true; if (big && f.t1 - S.time < H.lead && e.res !== 'intercept' && e.res !== 'decoy') duck = 1; }
-    if ((s.t -= d0) <= 0) { s.t = C.every; look(S, B, F, s); }
-    const busy = B.boost || B.shove || B.boom || B.anchor && B.anchor.ph !== 'off' && B.anchor.ph, fast = Math.hypot(B.vx || 0, B.vy || 0), want = s.c && !seen && !busy ? cl(1.35 - fast * .09, .35, 1) : 0;
-    s.k = go(s.k, want, C.in * d0, (seen ? 12 : C.out) * d0);
-    if (s.c && s.need < C.reach && B.spot !== false && firing(R, B)) s.hold = C.hold; else s.hold = Math.max(0, s.hold - d0); s.o = go(s.o, s.hold > 0 ? 1 : 0, C.in * d0, C.in * .7 * d0);
+    const b = window.__B3 && window.__B3(), g = R.bd && R.bd.g; if (!b || !g) return; const s = st(R), S = b.S;
+    if (!CFG.flinch || b.cine || B.dead || S.over || R.pose === 'win' || B.b.tall) { if (s.rz) { g.rotation.z = 0; s.rz = 0; } s.br = 0; s.p.set(0, 0, 0); s.v.set(0, 0, 0); return; }
+    const H = CFG.duck, d0 = Math.max(0, dt), cv = R.cv;
+    const duck = b.FX.some(f => !f.done && f.tw === w && f.t1 > S.time && f.t1 - S.time < H.lead && BIG.test(f.e.kind) && f.e.res !== 'intercept' && f.e.res !== 'decoy');
+    const busy = B.boost || B.shove || B.boom || B.anchor && B.anchor.ph !== 'off' && B.anchor.ph;
     s.br = go(s.br, duck && !busy ? 1 : 0, H.up * d0, H.down * d0);
     for (let n = Math.ceil(d0 / .012), h = d0 / (n || 1), i = 0; i < n; i++) { s.v.addScaledVector(s.p, -H.k * h).multiplyScalar(Math.max(0, 1 - H.c * h)); s.p.addScaledVector(s.v, h); } if (s.p.length() > H.max) s.p.setLength(H.max);
-    const L = C.legs[R.spec.legs] || .6, k = ease(s.k) * (1 - plant), o = ease(s.o), a = k * (o - (1 - o) * C.tuck) * L, br = ease(s.br) * (cv && cv.tk > 0 ? .35 : 1);
-    // 기울기 = 모서리 쪽(내밀 때)이나 엄폐물 쪽(숨을 때) + 맞은 충격. 세계 방향으로 더한 뒤 몸통 기준으로 바꿈
-    g.updateWorldMatrix(true, false); const tilt = _a.set((s.dx || 0) * C.tilt * a, 0, (s.dz || 0) * C.tilt * a).add(s.p), m = tilt.length(); let rx = 0, rz = 0;
-    if (m > 1e-4) { const t = _b.copy(tilt).transformDirection(_m.copy(g.matrixWorld).invert()); rx = t.z * m; rz = -t.x * m; }
-    if (Math.abs(a) > .001) { const t = _b.set(s.dx, 0, s.dz).transformDirection(_m.copy(g.parent.matrixWorld).invert()); g.position.addScaledVector(t, C.shift * a * (R.slotK || 1)); }
+    const br = ease(s.br) * (cv && cv.tk > 0 ? .35 : 1), m = s.p.length(); let rx = 0, rz = 0;   // 방패로 버티는 중에는 조금만
+    if (m > 1e-4) { g.updateWorldMatrix(true, false); const t = _b.copy(s.p).transformDirection(_m.copy(g.matrixWorld).invert()); rx = t.z * m; rz = -t.x * m; }   // 세계 방향의 충격을 몸통 기준으로 바꿈
     g.rotation.x += rx + H.duck * br; const own = R.reel > 0 ? g.rotation.z : 0; g.rotation.z = own + rz; s.rz = rz || own ? 1 : 0;   // 허리의 rotation.z는 매 화면 0으로 돌아오지 않으므로 더하지 않고 정함(맞고 휘청이는 동안만 pose3가 정한 값에 더함)
-    const low = k * (C.crouch[0] + (C.crouch[1] - C.crouch[0]) * o) + H.crouch * br; if (R.gait && !R.glide) R.crouch = (R.crouch || 0) + low; else g.position.y -= low * .28;
-    // 사격 팔: 내밀 때 앞으로 뻗고, 숨을 때 몸에 붙임. 방패를 든 기체의 팔은 shield-fx.js가 정한 그대로 둠
-    if (R.arms && !(sh > 0) && !R.guns.some(g => g.mace && g.mace.two) && k > .01) for (const A of R.arms) if (A && A.gun && !A.gun.mace && A.g.parent) A.set(A.a + k * (o * .62 - (1 - o) * .22), A.p + k * ((1 - o) * .34 + o * (.14 - A.p)), A.y);
+    const low = H.crouch * br; if (R.gait && !R.glide) R.crouch = (R.crouch || 0) + low; else g.position.y -= low * .28;
   }
 
   /* 닿는 순간: 맞은 방향으로 상체가 흔들렸다 돌아옴. 지금 있는 휘청임(reel)·밀림은 그대로 두고 옆 방향만 보탬 */
@@ -70,10 +47,10 @@
     const b = window.__B3 && window.__B3(); if (CFG.film && b && !b.cine && !f.e.storm) { const m = /^(miss|dodge)$/.test(f.e.res), big = BIG.test(f.e.kind), d = _a.copy(f.to).sub(f.from).setY(0).normalize();   // 빗나간 탄은 상대 뒤 바닥에 박힘(assembly-3d.html arrive3와 같은 자리)
       if (m && big && f.to.y < 2.6) dirt(_b.copy(f.to).addScaledVector(d, f.e.blast ? 0 : 3), 1, d); else if (m && f.e.kind === '소구경') dirt(_b.copy(f.to).addScaledVector(d, rnd(1, 4)), 0, d);
       if (big && f.e.res !== 'decoy') kit.light3(V(f.to.x, f.to.y + .4, f.to.z), 0xff5a1c, CFG.lit.after[1], CFG.lit.after[0]); }
-    if (!CFG.peek || !b || b.cine || !BIG.test(f.e.kind)) return; const R = b.R[f.tw], B = b.S[f.tw]; if (!R || R.dead3 || !B || B.dead) return; const e = f.e, s = st(R);
+    if (!CFG.flinch || !b || b.cine || !BIG.test(f.e.kind)) return; const R = b.R[f.tw], B = b.S[f.tw]; if (!R || R.dead3 || !B || B.dead) return; const e = f.e, s = st(R);
     let n = { pen: 1, bounce: .6, block: .35 }[e.res] || 0; const d = _a.copy(f.to).sub(f.from).setY(0);
     if (!n && e.blast) { const x = B.x - e.blast.x, z = B.y - e.blast.y, l = Math.hypot(x, z), r = e.blast.r * 1.3; if (l > r) return; n = .75 * (1 - l / r) + .15; d.set(x, 0, z); }   // 가까이에서 터짐: 터진 자리 반대쪽으로
-    if (!n || d.lengthSq() < 1e-4) return; s.br = Math.max(s.br, .6 * n); s.v.addScaledVector(d.normalize(), CFG.flinch.push * n);
+    if (!n || d.lengthSq() < 1e-4) return; s.br = Math.max(s.br, .6 * n); s.v.addScaledVector(d.normalize(), CFG.duck.push * n);
   }
 
   /* ── 크게 부서진 로봇: 부위마다 불꽃, 가장 심한 곳에서 짙은 연기 ── */
