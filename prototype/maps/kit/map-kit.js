@@ -135,7 +135,7 @@ export function makeKit(THREE, opt = {}) {
   const shadowMat = (a = .5) => memo('sh' + a, () => new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   const PLANE = new THREE.PlaneGeometry(1, 1);
   // 카메라 쪽(+z)을 보는 빛 번짐 판
-  const glow = (parent, x, y, z, w, h, c, a = 1, o = {}) => { const m = new THREE.Mesh(PLANE, glowMat(c, a)); m.scale.set(w, h, 1); m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; m.renderOrder = 3; parent.add(m); return m; };
+  const glow = (parent, x, y, z, w, h, c, a = 1, o = {}) => { const m = new THREE.Mesh(PLANE, glowMat(c, a)); m.scale.set(w, h, 1); m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; m.renderOrder = 3; parent.add(m); if (a >= .3 && globalThis.NIGHT3 && NIGHT3.CFG.on) (window.GLOW3 ||= []).push({ parent, x, y, z, w, h, c, a }); return m; };   // GLOW3 = 등불 자리 목록: 밤 화면의 안개와 젖은 바닥이 읽음(night-look.js)
   const pool = (parent, x, z, w, d, c, a = .5, y = .03) => { const m = new THREE.Mesh(PLANE, glowMat(c, a)); m.scale.set(w, d, 1); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 2; parent.add(m); return m; };
   const blob = (parent, x, z, w, d, a = .5, y = .02) => { const m = new THREE.Mesh(PLANE, shadowMat(a)); m.scale.set(w, d, 1); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 1; parent.add(m); return m; };
   // 빛줄기(조명탑 아래 원뿔). 더하기라 겹쳐도 하얗게 타지 않게 약하게

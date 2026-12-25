@@ -88,11 +88,11 @@ async function build(ctx) {
   J.zebra(-18, -30, 18, -30, 5); J.zebra(-18, 36, 18, 36, 5); P.mark(.6, -24.6, 17, -24.1); P.mark(-17, 30, -.6, 30.5); for (const [x, z, r] of [[-9, 24, 0], [9, -16, Math.PI], [3, -46, Math.PI]]) P.arrow(x, z, r);
 
   /* ── 철교: 아치 없는 납작한 짙은 초록 강철 거더, 붉은 벽돌 받침, 노란 높이 제한 틀 ── */
-  const Z = -67.5, Y = 12, H = 28.5, G = [.11, .42, .3], GD = [.06, .24, .17], via = J.viaduct([[-300, Z], [300, Z]], { w: 10.5, y: Y, rail: 2, pier: 14, col: [.44, .42, .4], cut: [[300 - H, 300 + H]] });
+  const Z = -67.5, Y = 12, H = 28.5, G = [.10, .40, .13], GD = [.055, .22, .075], via = J.viaduct([[-300, Z], [300, Z]], { w: 10.5, y: Y, rail: 2, pier: 14, col: [.44, .42, .4], cut: [[300 - H, 300 + H]] });
   for (const z of [Z + 4.8, Z, Z - 4.8]) { X.box(H * 2, 3, .12, 0, Y - 3, z, 'plain', G); for (const y of [Y - 3.1, Y - .1]) X.box(H * 2, .16, .7, 0, y, z, 'plain', GD, { under: 1 }); if (z > Z) for (let x = -H + .8; x < H; x += 1.6) X.box(.16, 2.8, .4, x, Y - 2.95, z + .1, 'plain', Math.round((x + H) / 1.6) % 4 ? G : GD); }
   X.box(H * 2, .3, 10, 0, Y - .5, Z, 'plain', GD, { under: 1 }); for (const o of [-2.6, 2.6]) for (const e of [-.53, .53]) X.box(H * 2, .16, .08, 0, Y, Z + o + e, 'plain', [.42, .44, .46]);
   for (const y of [.55, 1.05]) X.box(H * 2, .07, .07, 0, Y + y, Z + 5.2, 'plain', G); for (let x = -H; x <= H; x += 1.6) X.box(.08, 1.1, .08, x, Y, Z + 5.2, 'plain', G); for (let x = -H; x <= H; x += 14.25) { for (const e of [-4.9, 4.9]) X.box(.2, 6.4, .2, x, Y, Z + e, 'plain', [.42, .44, .46]); X.box(.2, .25, 10, x, Y + 6.2, Z, 'plain', [.42, .44, .46]); }
-  L.box(H * 2, .07, .08, 0, Y - 3.25, Z + 5.2, 'plain', [.35, .75, .6]);
+  L.box(H * 2, .07, .08, 0, Y - 3.25, Z + 5.2, 'plain', [.38, .72, .38]);
   for (const s of [-1, 1]) { P.prism([[s * H, Z - 5.6], [s * (H + 5), Z - 5.6], [s * (H + 5), Z + 5.6], [s * H, Z + 5.6]], 0, Y - 3.1, 'brick', [1, .72, .66]); X.box(5.6, .6, 11.8, s * (H + 2.5), Y - 3.5, Z, 'conc', [.55, .52, .48]); for (const z of [Z + 5.75]) X.box(5.2, 1.2, .3, s * (H + 2.5), 0, z, 'conc', [.5, .48, .45]); }
   J.train(via, 226, 7, { y: Y, off: 2.6, col: [1.1, .82, .05] });
   // 멀리서도 보이게 전철의 노란 띠와 창 불빛을 한 겹 더(간판과 같은 밝기)
