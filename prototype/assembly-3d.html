@@ -310,6 +310,7 @@ window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(locat
 <script src="phone-land.js"></script>
 <script src="fps-meter.js"></script><!-- 속도 숫자판(&fps=1) -->
 <script src="battle-sim.js"></script>
+<script>window.NEW4=!!window.S3&&!/[?&]new4=0/.test(location.search);if(window.NEW4){const C=BattleSim.C;C.jump4.on=1;C.aim.smash.trait=1;C.support.ammo=1}/* 3탄 본편에서 켜는 시험장 기능(2026-12-25 윤호): 4족 점프, 근접 강타 무기 특성, 지원 사격 탄 고르기, 폭발·건물 파괴(boom-fx.js). 전후 비교는 &new4=0 */</script>
 <script src="sound3.js"></script>
 <script type="module">
 import * as T0 from 'three';
