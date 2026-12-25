@@ -13,5 +13,5 @@ spec/
 view/shots/
 view/_*.json
 view/cat.html
-node_modules/
+node_modules
 __pycache__/
