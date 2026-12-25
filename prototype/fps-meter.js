@@ -30,15 +30,18 @@
   const LT = []; if (LTOK) try { new PerformanceObserver(l => { for (const e of l.getEntries()) { LT.push([e.startTime, e.startTime + e.duration]); for (const s of M.stalls) if (e.startTime < s.b && e.startTime + e.duration > s.a) s.js += Math.min(s.b, e.startTime + e.duration) - Math.max(s.a, e.startTime); } if (LT.length > 60) LT.splice(0, 30); }).observe({ type: 'longtask' }); } catch (e) {}
   const ren = () => window.RA && RA.B3 && RA.B3.ren;
   function where() { const fl = window.__flow && __flow.at; if (fl === 'lobby' || fl === 'map') return (fl === 'map' ? '월드맵' : '로비') + (window.RA && RA.B3 && RA.B3.heat ? '(전투 준비)' : ''); const b = window.RA && RA.B3; if (!b) return document.getElementById('gStart') ? '제목' : '격납고';
-    if (b.reel) return b.heat ? '격납고(전투 준비)' : '제목'; if (b.hold) return '출격 준비'; if (b.pit) return '정비'; if (b.result) return '결과';
+    if (b.reel) return b.heat ? '격납고(전투 준비)' : '제목'; if (b.hold || M.step && b.cine) return '출격 준비'; if (b.pit) return '정비'; if (b.result) return '결과';
     const r = b.M ? b.M.round + '라운드 ' : ''; const x = busy(b); if (b.cine) return r + ({ entry: '등장', round: '시작 글자', kill: '파괴 장면', final: '마지막 장면', ult: '궁극기' }[b.cine.k] || '장면') + x; return r + (b.S ? b.S.time.toFixed(0) + '초' : '') + x; }
   // 무거울 만한 일이 벌어지는 중인지: 폭발(터진 뒤 0.8초), 무너지는 건물, 미사일 떼
   function busy(b) { if (!b.S) return ''; const n = b.S.time, w = []; if (n < boomT - 5) boomT = -9; for (const f of b.FX || []) if (f.e && f.e.blast && f.t1 <= n + .05) boomT = Math.max(boomT, f.t1);
     if (n - boomT < .8) w.push('폭발'); if (window.FALL3 && FALL3.falling && FALL3.falling(Infinity)) w.push('건물 붕괴'); const v = window.VOLLEY3 && VOLLEY3.stats().fly; if (v > 5) w.push('미사일 ' + v + '발'); return w.length ? ' · ' + w.join('·') : ''; }
   // 전투 밖(격납고·로비·작전 지도)은 저마다 그리는 곳이 달라, 그래픽카드에 보내는 그리기 명령을 직접 셈. 로비와 지도는 안쪽 창(iframe)이라 그 창 것도 셈
-  const undo = [], seen = new WeakSet();
+  const undo = [], seen = new WeakSet(); let held = {}, step0 = '';
   function tap(w) { let P; try { P = w.WebGL2RenderingContext && w.WebGL2RenderingContext.prototype; } catch (e) { return; } if (!P || seen.has(P)) return; seen.add(P);
-    for (const [k, n, i] of [['drawElements', 1, 0], ['drawArrays', 2, 0], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) { const o = P[k]; P[k] = function (...a) { dc++; if (a[0] === 4) dt3 += a[n] / 3 * (i ? a[i] : 1); return o.apply(this, a); }; undo.push(() => { P[k] = o; }); } }
+    for (const [k, n, i] of [['drawElements', 1, 0], ['drawArrays', 2, 0], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) { const o = P[k]; P[k] = function (...a) { dc++; if (a[0] === 4) dt3 += a[n] / 3 * (i ? a[i] : 1); return o.apply(this, a); }; undo.push(() => { P[k] = o; }); }
+    // 답을 받아야 넘어가는 물음과 자료 올리기: 앞에 밀린 일이 있으면 여기서 화면이 굳으므로, 한 장 안에서 쓴 시간을 종류별로 모아 멈칫 기록에 붙임
+    for (const [name, ks] of Object.entries({ '그래픽카드 대답': ['getParameter', 'getExtension', 'getError', 'checkFramebufferStatus'], '재질 확인': ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform', 'getUniformLocation', 'getActiveAttrib', 'getAttribLocation'], '점 읽기': ['readPixels'], '재질 맡기기': ['compileShader', 'linkProgram'], '그림 올리기': ['texImage2D', 'texSubImage2D', 'generateMipmap'], '모양 올리기': ['bufferData', 'bufferSubData'] }))
+      for (const k of ks) { const o = P[k]; if (!o) continue; P[k] = function (...a) { const t = performance.now(), v = o.apply(this, a), d = performance.now() - t; if (d > .5) held[name] = (held[name] || 0) + d; return v; }; undo.push(() => { P[k] = o; }); } }
   tap(window);
   function level() { try { const v = JSON.parse(localStorage.getItem('robotArena.q3') || 'null') || { lv: 1 }; return ['높음', '보통', '낮음', '낮음 (선명도 80%)', '낮음 (선명도 64%)', '낮음 (선명도 50%)'][v.lv] + (v.lite ? ' · 덜어내기 ' + v.lite : '') + (v.pick ? ' · 직접 고름' : ' · 자동'); } catch (e) { return '-'; } }
   M.start = r => { c0 = performance.now(); const g = r.getContext();
@@ -51,8 +54,8 @@
     if (document.hidden || d > 60000) { t0 = now; M.n = M.worst = 0; return; }
     if (d) { LOG.push([now, d, where(), C, K]); while (LOG.length && LOG[0][0] < now - 3e4) LOG.shift(); }
     M.n++; M.worst = Math.max(M.worst, d);
-    if (d > 80) { const add = Math.max(0, progs - prevProgs); const a = now - d; M.stalls.push({ s: +(d / 1000).toFixed(2), at: where() + (M.step ? '(' + M.step + ')' : ''), add, a, b: now, js: LT.reduce((n, [p, q]) => n + Math.max(0, Math.min(q, now) - Math.max(p, a)), 0) }); if (M.stalls.length > 200) M.stalls.shift(); }
-    prevProgs = progs;
+    if (d > 80) { const add = Math.max(0, progs - prevProgs); const a = now - d, st = step0 && M.step !== step0 ? step0 + (M.step ? '~' + M.step : '') : M.step, h = Object.entries(held).sort((x, y) => y[1] - x[1])[0]; M.stalls.push({ s: +(d / 1000).toFixed(2), at: where() + (st ? '(' + st + ')' : ''), add, held: h && h[1] > d * .2 ? h[0] + ' ' + (Math.min(h[1], d) / 1000).toFixed(2) + '초' : '', a, b: now, js: LT.reduce((n, [p, q]) => n + Math.max(0, Math.min(q, now) - Math.max(p, a)), 0) }); if (M.stalls.length > 200) M.stalls.shift(); }
+    prevProgs = progs; held = {}; step0 = M.step;
     if (now - t0 < 500) return;
     for (const f of document.querySelectorAll('iframe')) try { tap(f.contentWindow); } catch (e) {}
     const f = M.n / (now - t0) * 1000; M.fps = Math.round(f); M.gpu = gn ? gs / gn : null; M.cpuMs = M.cn ? M.cpu / M.cn : null;
@@ -61,7 +64,7 @@
       + `그리기 ${Math.round(av(3))}번 · 삼각형 ${man(av(4))}\n화질 ${level()}\n${card + (LIST ? par : '')}` + (LIST ? `\n${br}\n` + stalls(4) : '');
     t0 = now; M.n = M.worst = M.cpu = M.cn = gs = gn = 0; }
   const man = n => n >= 1e4 ? (n / 1e4).toFixed(1) + '만' : String(Math.round(n));
-  const stalls = n => `멈칫 ${M.stalls.length}번, 모두 ${M.stalls.reduce((a, x) => a + x.s, 0).toFixed(1)}초` + M.stalls.slice().sort((x, y) => y.s - x.s).slice(0, n).map(x => `\n  ${x.s}초 · ${x.at}${x.add ? ' · 재질 +' + x.add : ''}${!LTOK ? '' : x.js > x.s * 500 ? ' · 계산' : ' · 그래픽카드'}`).join('');
+  const stalls = n => `멈칫 ${M.stalls.length}번, 모두 ${M.stalls.reduce((a, x) => a + x.s, 0).toFixed(1)}초` + M.stalls.slice().sort((x, y) => y.s - x.s).slice(0, n).map(x => `\n  ${x.s}초 · ${x.at}${x.add ? ' · 재질 +' + x.add : ''}${!LTOK ? '' : x.js > x.s * 500 ? ' · 계산' : ' · 그래픽카드'}${x.held ? ' · ' + x.held : ''}`).join('');
   /* 복사할 글: 기기, 최근 30초 전체와 장면별 속도, 가장 느린 순간 다섯, 켠 뒤로 쌓인 멈칫 */
   M.report = () => { const now = performance.now(), all = LOG.slice(), T = all.reduce((n, x) => n + x[1], 0) || 1, r = ren(), by = new Map(), top = [];
     for (const x of all) { const k = x[2].replace(/^\d+라운드 /, '').replace(/^\d+초/, '전투').replace(/ · 미사일 \d+발|·미사일 \d+발/, ' · 미사일').replace(/\(.*/, ''), g = by.get(k) || by.set(k, [0, 0, 0, 0, 0]).get(k); g[0]++; g[1] += x[1]; g[2] = Math.max(g[2], x[1]); g[3] += x[3]; g[4] += x[4]; }
@@ -71,7 +74,7 @@
       `기기: ${card || '?'}${par} · ${br} · 화면 ${innerWidth}×${innerHeight}(배율 ${+devicePixelRatio.toFixed(2)})${r ? ` · 그린 크기 ${r.domElement.width}×${r.domElement.height}` : ''}${phone ? ' · 터치' : ''}`,
       `화질: ${level()}`, `최근 ${Math.round(T / 1000)}초: 평균 초당 ${Math.round(all.length / T * 1000)}장${M.cpuMs == null ? '' : ` · 마지막 한 장 계산 ${M.cpuMs.toFixed(1)}ms, 그래픽카드 ${M.gpu == null ? '못 잼' : M.gpu.toFixed(1) + 'ms'}`}`, '',
       '장면별 속도', ...[...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 10).map(([k, g]) => `  ${k}: 초당 ${Math.round(g[0] / g[1] * 1000)}장, 가장 긴 틈 ${Math.round(g[2])}ms, 그리기 ${Math.round(g[3] / g[0])}번, 삼각형 ${man(g[4] / g[0])}`), '',
-      '가장 느린 순간', ...top.map(x => `  ${Math.round(x[1])}ms · ${x[2]} · 그리기 ${x[3]}번 · 삼각형 ${man(x[4])} · ${((now - x[0]) / 1000).toFixed(0)}초 전`), '', '켠 뒤로 ' + stalls(6)].join('\n'); };
+      '가장 느린 순간', ...top.map(x => `  ${Math.round(x[1])}ms · ${x[2]} · 그리기 ${x[3]}번 · 삼각형 ${man(x[4])} · ${((now - x[0]) / 1000).toFixed(0)}초 전`), '', '켠 뒤로 ' + stalls(8)].join('\n'); };
   const cb = box.querySelector('[data-c]'), say = t => { cb.textContent = t; setTimeout(() => { cb.textContent = '기록 복사'; }, 2000); };
   cb.onclick = async () => { const t = M.report(); try { await navigator.clipboard.writeText(t); return say('복사했어요'); } catch (e) {}
     const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;inset:10% 10%;z-index:99999;font:13px/1.5 sans-serif;padding:10px;background:#0a1422;color:#d8e6f2'; document.body.appendChild(a); a.focus(); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
