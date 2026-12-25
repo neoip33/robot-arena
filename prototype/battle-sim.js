@@ -174,6 +174,7 @@ const C = {
   // 상식적인 움직임(윤호 12-25 "전투난이도가 아니라 전략전술을 상식적으로"): 어디로 갈지만 바꿈, 규칙은 tactics.js, 설명 docs/TACTICS.md. on 0=꺼짐. 피해·명중·센서 숫자는 그대로
   //   cell 길 찾기 칸(m), gap 길을 다시 찾기까지 최소 초, keep 같은 길을 쓰는 초, expo 상대에게 보이는 칸을 몇 배 멀게 볼지(역할별), burn* 들킨 자리 둘레를 피함(반지름 m·초), hideR 숨을 자리를 찾는 반지름
   //   H = 까닭·위험을 내다보는 초, think 다시 생각하는 간격, commit 고른 행동을 밀고 나가는 최소 초, margin 이만큼 나아야 행동을 바꿈, later 숨었다가 나중에 싸울 때 남는 이득의 몫, ghostPlus 숨는 몸이 돌거나 숨을 때 덤, open 숨는 몸이 훤히 드러난 동안의 벌점, nook 한두 걸음 옆에 가릴 곳이 없는 사격 자리의 벌점(m), cross 상대가 이쪽을 볼 때 훤한 곳으로 나서기 전 기다리는 최대 초, debt 숨어 있던 1초마다 숨는 이득이 주는 양, watch 길목에서 기다리는 초, stay 앵커 록에서 상대가 다시 나타나길 기대하는 초(클수록 오래 버팀), site 앵커 록 자리 점수
+  rush: { on: 0, low: .35, foe: 1.2, rof: 1.3 },   // 몰아치기(윤호 12-25 "붙었을 때 휘몰아쳐야 하는데 때리고 도망가고 반복", "근접무기 공격속도 올려야겠다"): 붙은 근접 기체는 바디 low 아래이거나 상대 근접이 foe배 넘게 셀 때만 물러남, 근접 무기 치는 속도 × rof(유압 브레이커 제외). 시험장·3탄 켬
   fast: { on: 0, mul: { 이족: 1.5, '4족': 1.5 }, dash: { v: 1.2, cd: .75 } },   // 빠른 이족·4족(윤호 12-25 "다른 기체의 이동속도를 올리는게 더 좋을듯"): 걷기·옆걸음 × mul, 근접·회피 대시 속도 × dash.v, 근접 대시 쉬는 시간 × dash.cd. fastOn()으로 켬(시험장·3탄)
   tactic: { on: 0, cell: 3, body: 1.8, gap: .8, keep: 3, vary: .5, expo: { ghost: 14, melee: 3, shield: 2, track: 1, sniper: 2, line: 2 }, burnR: 12, burn: 4, burnT: 20, hideR: 34, flank: 1.2, ghostR: 26, watch: 7, sector: 20, H: 9, think: .6, commit: 1.6, margin: .07, later: .55, ghostPlus: .12, open: .15, nook: 12, cross: 1.5, debt: .05, stay: 5,
     site: { reach: 24, far: 60, open: 40, back: 18, walk: .7 } },
@@ -234,7 +235,7 @@ function loadOf(b) {
 
 function makeBot(b, x, dir, y) {
   const L = legsOf(b), B = bodyOf(b), H = headOf(b), w = gw(b);
-  const WL = wlist(b).map(x => ({ ...gradeW(x.key, x.grade, x.up), ammoKey: x.ammo || b.ammo })).map(x => b.rangeMul && x.speed > 0 && x.kind !== '근접' ? { ...x, range: x.range * b.rangeMul } : x);   // 저격(정찰 헤드 사거리_배율): 원거리 무기 사거리가 늘어남, 관제 모듈이 부서지면 원래대로   // 무기마다 탄을 따로 고름
+  const WL = wlist(b).map(x => ({ ...gradeW(x.key, x.grade, x.up), ammoKey: x.ammo || b.ammo })).map(x => C.rush.on && x.kind === '근접' && !ramOnly(x) && x.rof ? { ...x, rof: x.rof * C.rush.rof } : x).map(x => b.rangeMul && x.speed > 0 && x.kind !== '근접' ? { ...x, range: x.range * b.rangeMul } : x);   // 저격(정찰 헤드 사거리_배율): 원거리 무기 사거리가 늘어남, 관제 모듈이 부서지면 원래대로   // 무기마다 탄을 따로 고름
   const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: H.hp, shield: b.shield ? B.hp * C.shield.hpRatio * (b.shields || 1) : 0 };
   WL.forEach((x, i) => { if (i) hp[GUN_PARTS[i]] = x.hp; });
   const wArm = x => x.kind === '근접' ? (x.hands === 2 ? C.weaponArmor.양손 : C.weaponArmor.한손) : C.weaponArmor.원거리;
@@ -857,6 +858,8 @@ function shoveStep(S, a, dt) { const V = C.shove, s = a.shove, at = t => { const
   if (s.t >= V.t) { a.shove = null; a.vx = a.vy = 0; } }
 
 // 자폭 돌진: 무기를 다 잃었을 때만, 경기당 한 번. 피해 = 내 바디 남은 내구도 × dmgK(최소 min), 다른 부위마다 그 shock배 충격. 반경 r 밖이면(시간 초과로 그 자리에서 터짐) 피해 없음
+function rushOut(a, b) {   // 몰아치기(C.rush): 붙은 근접 기체는 까닭이 있을 때만 물러남. 내 바디가 low 아래, 또는 상대 근접이 내 것보다 더 세게 침
+  if (a.hp.body < a.max.body * C.rush.low) return true; const md = q => Math.max(0, ...q.guns.filter(g => q.hp[g.part] > 0 && g.w.kind === '근접' && !ramOnly(g.w)).map(g => g.w.dmg * g.w.rof)); return md(b) > md(a) * C.rush.foe; }
 function fastOn() { if (C.fast.on) return; C.fast.on = 1; const F = C.fast.dash; for (const k of ['이족', '4족']) { const m = C.boost.melee.legs[k], d = C.boost.dodge[k]; m.v *= F.v; m.cd *= F.cd; d.v *= F.v; } }   // 두 번 불러도 한 번만
 function selfDestruct(S, who) { const a = S[who]; if (!a || a.dead || a.boom || a.boomUsed || armed(a) || TITAN && C.titan && C.titan.on && a.b.tall) return false;
   a.boomUsed = true; a.boom = { t: 0 }; S.events.push({ t: S.time, type: 'boomStart', who }); return true; }
@@ -1035,7 +1038,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     else if (a.ttDash) { k = 'dash'; dx = a.ttDash.dx; dy = a.ttDash.dy; a.ttDash = null; a.dodgeDash = 1; }
     else if (big && a.b.tall) { /* 큰 보스는 대시하지 않음 */ }
     else if (ug && (!TON || a.spot !== false && !coverBetween(S, a, b)) && S.R() < Math.min(1, (MB ? MB.read : DG ? DG.read : C.boost.read) * (a.b.booster ? C.booster.read : 1)) * brain(a).dodge) { let zd = a.zdir; if (TON && tg && gd > 2) { const c = Math.cos(toE + Math.PI / 2) * (gx - a.x) + Math.sin(toE + Math.PI / 2) * (gy - a.y); if (Math.abs(c) > 1) zd = c > 0 ? 1 : -1; } const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * zd; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음. 상식적인 움직임(TON): 안 보이는 상대에게는 안 피하고, 피할 때는 가던 쪽으로
-    else if (MB && !a.mOut && (a.mClose >= MB.stay || a.mHit)) { a.mOut = true; a.mHit = 0; a.mClose = 0; const pa = away + (S.R() - .5) * .9; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }   // 치고 빠지기
+    else if (MB && !a.mOut && (C.rush.on ? rushOut(a, b) : a.mClose >= MB.stay || a.mHit)) { a.mOut = true; a.mHit = 0; a.mClose = 0; const pa = away + (S.R() - .5) * .9; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }   // 치고 빠지기
     else if (MB && a.mOut) { a.mOut = false; a.mClose = 0; if (d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); } }   // 쉬는 시간이 끝나면 다시 붙음
     else if (MB && d > reach + MB.gap) { k = 'dash'; const pa = tg && gd > 1 ? Math.atan2(gy - a.y, gx - a.x) : toE; dx = Math.cos(pa); dy = Math.sin(pa); }
     else if (LM.dash && tg && tg.dash && !MB && gd > 5) { k = 'dash'; dx = (gx - a.x) / gd; dy = (gy - a.y) / gd; }   // 숨거나 돌아갈 때 그 길로 대시
