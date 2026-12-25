@@ -23,7 +23,7 @@ const KEY = TEAM_KEY, DEF = defTeam();   // 저장 열쇠와 추천 팀은 team-
 export const CAP = 45, CLEAR = 3;   // 팀 별 상한(garage.js CAP), 서울 판 수
 
 export async function loadParts() {
-  const std = NEW3.parts(await (await fetch('models/std/std.json')).json()), BY = {}; for (const p of [...std.parts, ...(std.arms || [])]) BY[p.name] = p;
+  const std = await NEW3.load(), BY = {}; for (const p of [...std.parts, ...(std.arms || [])]) BY[p.name] = p;
   for (const p of std.parts) if (p.obs) BY[p.name + ' (포탑)'] = { ...p, file: p.obs.file };   // 포탑형에 얹은 관제 모듈의 겉모습
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const src = {}, get = n => src[n] || (src[n] = loader.loadAsync('models/std/' + BY[n].file).then(g => { const w = new T.Group(); g.scene.rotation.y = BY[n].fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); w.updateMatrixWorld(true); return { g: w, box: new T.Box3().setFromObject(w) }; }));

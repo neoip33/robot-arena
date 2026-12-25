@@ -24,11 +24,11 @@ export function makeFlow({ on }) {
   el.style.setProperty('--fk', Math.min(1.28, Math.max(1, 1000 / Math.max(screen.width, screen.height))).toFixed(3));
   const pics = [];
   let cur = null, fr = null, nap = null, opt = {}; const phone = matchMedia('(pointer:coarse)').matches;
-  const wake = (f, v) => { f.classList.toggle('zz', !v); try { f.contentWindow.__lobby.sleep(!v); return true; } catch (e) { return false; } };
+  const wake = (f, v, hold = true) => { f.classList.toggle('zz', !v); try { f.contentWindow.__lobby.sleep(!v, hold); return true; } catch (e) { return false; } };
   // 지금 액자를 치움. 다 열린 로비는 재워 두고, all이면 그것까지 버림
   const drop = all => { const p = el.querySelector('p'); if (p) p.remove(); if (fr && !all && cur === 'lobby' && !phone && wake(fr, false)) nap = { f: fr, key: opt.key }; else if (fr) fr.remove(); fr = null; if (all) free(); }, free = () => { if (nap) { nap.f.remove(); nap = null; } };
   const frame = src => { const f = document.createElement('iframe'); f.title = '로비'; f.allow = 'autoplay; fullscreen'; f.src = src; el.appendChild(f); return f; };
-  const query = (o = {}) => { const s = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}), ...(Q.has('off') ? { off: Q.get('off') } : {}), ...(Q.has('gacha') ? { gacha: Q.get('gacha') } : {}), ...(Q.has('store') ? { store: Q.get('store') } : {}), ...o }).toString(); return s ? '?' + s : ''; };
+  const query = (o = {}) => { const s = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}), ...(Q.has('off') ? { off: Q.get('off') } : {}), ...(Q.has('gacha') ? { gacha: Q.get('gacha') } : {}), ...(Q.has('start') ? { start: Q.get('start') } : {}), ...(Q.has('store') ? { store: Q.get('store') } : {}), ...o }).toString(); return s ? '?' + s : ''; };
   const show = v => { el.classList.toggle('on', v); el.classList.toggle('nap', !v && !!nap); document.body.classList.toggle('flowOn', v); };
   function open(k, o = {}) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
@@ -39,7 +39,7 @@ export function makeFlow({ on }) {
   }
   if (window.S3) for (const u of ['scenes/v3/lobby.jpg', 'scenes/scout.jpg']) { const i = new Image(); i.src = u; i.decode().catch(() => {}); pics.push(i); }   // 바탕 그림은 미리 받아 둠: 누른 순간 검은 화면이 안 보이게
   /* 제목이 떠 있는 동안 로비를 안 보이게 미리 열어 둠(3탄): 시작을 누르면 바로 보임. 덜 됐을 때 누르면 만들던 것을 그대로 이어서 씀 */
-  function preload(o) { if (cur || nap) return; opt = o; const n = nap = { f: frame('lobby.html' + query()), key: o.key, early: true }; n.f.classList.add('zz'); show(false); const t = setInterval(() => { if (nap !== n || wake(n.f, false)) clearInterval(t); }, 60); }
+  function preload(o) { if (cur || nap) return; opt = o; const n = nap = { f: frame('lobby.html' + query()), key: o.key, early: true }; n.f.classList.add('zz'); show(false); const t = setInterval(() => { if (nap !== n || wake(n.f, false, false)) clearInterval(t); }, 60); }
   const lobbyUp = () => { try { return cur === 'lobby' && fr.contentWindow.__lobby.full; } catch (e) { return false; } };
   const api = { open, preload, hush() { if (cur === 'lobby' && fr) wake(fr, false); },   // 불러오기 화면이 덮는 동안 로비 그리기를 쉼
      get lobbyUp() { return lobbyUp(); }, close() { drop(); cur = null; show(false); }, curtain(t) { drop(true); cur = 'curtain'; show(true); el.classList.remove('pic'); el.classList.toggle('sea', !!window.S3); const p = document.createElement('p'); p.textContent = t; el.appendChild(p); },
