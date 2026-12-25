@@ -3,6 +3,7 @@
    수치는 모두 전투 계산(SIM.C.weapons, SIM.loadOf)과 부품 데이터에서 읽는다(시안의 예시 숫자는 쓰지 않음) */
 import { keyHTML } from './win-key.js';
 import { reportHTML, REPORT_CSS } from './stage-text.js';
+import { cityOf } from './busan-trial.js';
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
 import { nickOf, setNick, editNick, nickBusy, NICK_CSS, PEN } from './nick.js';
@@ -274,7 +275,7 @@ export function sliceGarage(X) {
   let foldScout = () => {}; addEventListener('pointerdown', e => { if (!e.target.closest('#gScout')) foldScout(); }); addEventListener('keydown', e => { if (e.key === 'Escape') foldScout(); });
   function bottom(ENEMIES, BONUS) {
     // 아직 못 가는 스테이지 단추는 두지 않고, 지금 싸울 스테이지의 정찰 보고 하나만(2026-12-25 윤호). 지난 스테이지는 첫 화면의 '스테이지 고르기'에서
-    const ks = Object.keys(ENEMIES), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '', foesOf(ENEMIES[S.enemy]));
+    const ks = Object.keys(ENEMIES).filter(k => cityOf(k) === cityOf(S.enemy)), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '', foesOf(ENEMIES[S.enemy]));
     const more = box.querySelector('.more'), fold = on => { box.classList.toggle('open', on); more.setAttribute('aria-expanded', on); more.textContent = on ? '닫기' : '자세히'; }; more.onclick = () => fold(!box.classList.contains('open')); foldScout = () => fold(false);
     $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }

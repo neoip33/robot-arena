@@ -53,7 +53,7 @@
     b.chips -= n; if (best) b.items[name] = { q: q.name, up: q.up }; b.log.unshift({ name, q: q.name, up: q.up, chip: n }); b.log.length = Math.min(b.log.length, LOG); return put(b) ? { kind: 'part', name, q: q.name, up: q.up, old, best, chip: n } : null;
   }
   // 이기는 순간에는 robot-parts.json을 받지 않으므로 같은 값을 적어 둠. 두 값이 같은지는 자동 검사가 봄
-  const BOXES = { 판1: { first: 1, again: 0 }, 판2: { first: 1, again: 1 }, 판3: { first: 1, again: 1 } };
+  const BOXES = { 판1: { first: 1, again: 0 }, 판2: { first: 1, again: 1 }, 판3: { first: 1, again: 1 }, 부산앞: { first: 1, again: 1 }, 부산뒤: { first: 1, again: 1 }, 부산끝: { first: 1, again: 1 } };
 
   /** 가진 부품의 품질을 전투 수치에 더함. build = garage.js buildOf(편성), r = 편성. 상대 기체에는 부르지 않음 */
   function boost(b, r) {
