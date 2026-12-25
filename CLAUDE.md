@@ -37,6 +37,7 @@
 - 3탄 부산(2026-12-25): 서울 뒤에 이어지는 10개 스테이지와 이무기. 자료는 `prototype/busan-trial.js`, 설명은 `docs/TRIAL-3.md` "부산", 끄기 `&off=busan`
 - 어둑시니 보스전(3탄, 2026-12-25): 행동은 `prototype/boss-ai.js`, 화면은 `prototype/boss-fx.js`, 설명은 `docs/BOSS-NIGHT.md`. 밸런스에서 나중에 볼 것은 `docs/BALANCE-PATCH.md`에 모음
 - 정식판 보스 여섯(시험장만, `lab.html?boss=이름`, 2026-12-25): 기종마다 하나씩 특화. 행동 `prototype/boss-kits.js`, 화면 `boss-kits-fx.js`, 표와 숫자는 `docs/BOSS-KITS.md`
+- 전투 시간대(시험장만, 2026-12-25): 낮·노을·밤을 고르면 보이는 거리·먼 거리 명중·스텔스가 달라짐. 숫자와 대인전 주사위 규칙은 `docs/TIME-OF-DAY.md`
 - `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
 

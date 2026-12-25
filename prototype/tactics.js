@@ -108,6 +108,7 @@
   function pickSpot(S, a, E, r, want) { const G = grid(S), T = a.tac, me = angTo(E, a); let best = null, bs = 1e9;
     for (let i = 0; i < 20; i++) for (const m of [.75, 1]) { const th = i / 20 * Math.PI * 2, x = E.x + Math.cos(th) * r * m, y = E.y + Math.sin(th) * r * m; if (x < 3 || y < 3 || x > C.arena - 3 || y > C.depth - 3 || G.bad[at(G, x, y)] || !clear(S, x, y, E.x, E.y)) continue;
       const turn = wrap(th - me); let sc = Math.hypot(x - a.x, y - a.y) + S.R() * 8 - (T.act && T.act.x != null && Math.hypot(x - T.act.x, y - T.act.y) < 6 ? 10 : 0);   // 가던 자리를 먼저(생각할 때마다 목적지가 흔들리지 않게)
+      if (S.tod && C.tod.on && S.tod.sun && (C.tod[S.tod.k] || {}).glare) sc -= C.tod[S.tod.k].back * (Math.cos(th) * S.tod.sun[0] + Math.sin(th) * S.tod.sun[1]);   // 노을: 해를 등진 자리(상대가 역광으로 보게)
       if (want === 'back') { sc = sc * .5 + (E.hT != null ? (Math.cos(wrap(th - E.hT)) + 1) * 22 : 0) + (turn * T.side < 0 ? 10 : 0); for (const u of T.burn) if (Math.hypot(x - u.x, y - u.y) < K.burnR * 1.5) sc += 25; }
       if (T.role === 'ghost' && K.nook && peeks(a)) { const V = seen(S, a, E, G), k = at(G, x, y); let nk = 0; for (const u of [-1, 1, -G.w, G.w, -2, 2, -2 * G.w, 2 * G.w]) if (V[k + u] === 0 && !G.bad[k + u]) nk = 1; if (!nk) sc += K.nook; }   // 숨는 몸은 한두 걸음 옆이 가려진 자리에서 쏨
       if (sc < bs) { bs = sc; best = { x, y }; } }
