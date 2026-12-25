@@ -1014,7 +1014,9 @@ function stepBot(S, a, b, aw, bw, dt) {
     const m1 = Math.hypot(vx, vy); if (m1 > .05 && m1 < m0) { vx *= m0 / m1; vy *= m0 / m1; } } }
   if (a.anchor) { vx = 0; vy = 0; a.boost = null; a.hL = a.anchor.hull; }   // 앵커 록: 차체는 박힌 채, 상체만 돎
   // 몸통은 하체와 따로 상대를 향해 돔(바디 무게·머리 통제에 따라). 도망치면서 뒤로 쏠 수 있음
-  const toA = DV && DV.aim && !DV.lock ? angTo(a, DV.aim) : seenAng(a, b);   // 못 찾은 상대는 몸통도 마지막 본 자리 쪽으로만(건물 너머로 따라 돌지 않음) if (a.T) aimBody(a, toA, br, dt); else a.hT = turnTo(a.hT, toA, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
+  const toA = DV && DV.aim && !DV.lock ? angTo(a, DV.aim) : seenAng(a, b);   // 못 찾은 상대는 몸통도 마지막 본 자리 쪽으로만(건물 너머로 따라 돌지 않음)
+  if (DV && DV.aim && a.T && a.T.waist && vm <= .2 && !a.boost && !a.anchor && a.hp.legs > 0 && Math.abs(wrap(toA - a.hL)) > a.T.waist * .6 * Math.PI / 180) a.hL = turnTo(a.hL, toA, a.L.turn * Math.PI / 180 * dt);   // 직접 조준: 서 있을 때 허리가 많이 비틀리면 발을 디뎌 하체도 돌아섬(뒤를 겨눠도 허리 한계에 안 걸림)
+  if (a.T) aimBody(a, toA, br, dt); else a.hT = turnTo(a.hT, toA, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
   a.vx = vx; a.vy = vy; const ox0 = a.x, oy0 = a.y;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
   const md = minGap(a, b), nd = dist(a, b); if (nd < md && !offGround(b)) { a.x = Math.max(1, Math.min(C.arena - 1, a.x - Math.cos(toE) * (md - nd))); a.y = Math.max(1, Math.min(C.depth - 1, a.y - Math.sin(toE) * (md - nd))); }
@@ -1221,7 +1223,7 @@ function reasons(S, who) {
   if (me.st.weaponLost && me.guns.every(g => me.hp[g.part] <= 0))
     out.push({ s: .7, bad: true, slot: 'shield', title: me.guns.length > 1 ? '무기가 모두 부서져 박치기로 싸웠습니다' : '내 무기가 부서져 박치기로 싸웠습니다', tip: me.w.kind === '근접' ? '근접 무기도 대구경 포와 화학 무기에는 부서집니다.' : '원거리 무기의 장갑은 5mm로 얇습니다. 무기 앞에 방패를 다세요.' });
   if (me.st.enemyShots > 10 && me.st.iDodged / me.st.enemyShots < .08 && op.w.speed > 0)
-    out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했습니다`, tip: `${op.w.name}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어렵습니다. 장갑이나 방패로 버티는 편이 낫습니다.' : '느린 편입니다. 이족 하체와 "피해라" 지시로 더 피할 수 있습니다.'}` });
+    out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했습니다`, tip: `${op.w.name.replace('4연장 ', '')}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어렵습니다. 장갑이나 방패로 버티는 편이 낫습니다.' : '느린 편입니다. 이족 하체와 "피해라" 지시로 더 피할 수 있습니다.'}` });
   if ((me.st.flanked || 0) > 6 && me.st.enemyHits && me.st.flanked / me.st.enemyHits > .25)
     out.push({ s: .3 + me.st.flanked / me.st.enemyHits, bad: true, slot: 'body', title: `옆·뒤를 ${me.st.flanked}번 맞았습니다`, tip: `옆은 장갑 70%, 뒤는 45%만 막고 약점이 2~3배로 찹니다. 몸통이 빨리 도는 가벼운 바디로 바꾸거나, "벌려라"로 벽을 등지면 뒤를 잡히지 않습니다.` });
   if ((me.st.flank || 0) > 6 && me.st.hits && me.st.flank / me.st.hits > .25)
