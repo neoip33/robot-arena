@@ -69,13 +69,32 @@
   function dust(F, p, out, n, s) { if (!window.BOOM3) return; BOOM3.dust(p, out, n, s); }
   function drop(F) { F.b.scene && F.holder.parent && F.holder.parent.remove(F.holder); F.holder.traverse(o => { if (o.isMesh) { for (const n in o.geometry.attributes) o.geometry.deleteAttribute(n); o.geometry.dispose(); } }); if (F.live) { F.mc.group.scale.y = F.sy; F.live = 0; } }
 
+  /* 다 내려앉은 더미는 더 움직이지 않으므로 재질마다 한 덩어리로 합침. 고층 한 채가 층마다 두 조각씩 20번 넘게 따로 그려져, 건물 넷이 무너지면 그리기가 90번쯤 늘었음(2026-12-25).
+     합친 뒤에는 화면 밖에 있을 때 그리지도 않음 */
+  function fuse(F) {
+    const H = F.holder, inv = new T.Matrix4(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3(), by = new Map(); H.updateMatrixWorld(true); inv.copy(H.matrixWorld).invert();
+    H.traverse(o => { if (!o.isMesh) return; const A = o.geometry.attributes, k = o.material.uuid + Object.keys(A).sort().map(n => n + A[n].itemSize).join(); let L = by.get(k); if (!L) by.set(k, L = []); L.push(o); });
+    const add = [], del = [];
+    for (const os of by.values()) {
+      if (os.length < 2) continue; const names = Object.keys(os[0].geometry.attributes), out = {}, idx = []; for (const n of names) out[n] = []; let base = 0;
+      for (const o of os) {
+        const A = o.geometry.attributes, I = o.geometry.index.array, at = new Map(); M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
+        for (const i of I) { let j = at.get(i); if (j === undefined) { at.set(i, j = base + at.size); for (const n of names) { const a = A[n]; if (n === 'position' || n === 'normal') { v.fromBufferAttribute(a, i); n === 'normal' ? v.applyNormalMatrix(N) : v.applyMatrix4(M); out[n].push(v.x, v.y, v.z); } else for (let c = 0; c < a.itemSize; c++) out[n].push(a.getComponent(i, c)); } } idx.push(j); }
+        base += at.size; del.push(o);
+      }
+      const g = new T.BufferGeometry(); for (const n of names) g.setAttribute(n, new T.Float32BufferAttribute(out[n], os[0].geometry.attributes[n].itemSize)); g.setIndex(idx); g.computeBoundingSphere();
+      const m = new T.Mesh(g, os[0].material); m.layers.mask = os[0].layers.mask; m.renderOrder = os[0].renderOrder; add.push(m);
+    }
+    for (const o of del) { o.parent.remove(o); for (const n in o.geometry.attributes) o.geometry.deleteAttribute(n); o.geometry.dispose(); } for (const m of add) H.add(m);
+  }
+
   function down(F, dt) {
     const D = .5 * CFG.g * F.t * F.t, byF = []; for (const p of F.P) byF[p.f] = Math.max(p.pile, p.y0 - D);
     for (const p of F.P) { const y = byF[p.f], up = byF[p.f + 1] ?? Math.max(p.pile + F.pl, p.y0 + p.h - D), k = Math.min(1, Math.max(.1, (up - y) / p.h)), u = Math.min(1, D / Math.max(1, p.y0 + p.h)), e = u * u; p.g.position.set(p.pv.x + p.dx * e, y, p.pv.z + p.dz * e); p.g.scale.set(1 + .06 * e, k, 1 + .06 * e); p.g.rotation.set(p.tx * e, p.ry * e, p.tz * e); }
     const top = Math.max(.6, F.H - D); F.puff -= dt; if (F.t < F.T && F.puff <= 0) { F.puff = .07; const a = rnd(0, 6.283), o = V(Math.cos(a), 0, Math.sin(a)); dust(F, world(F, o.x * F.W * .52, rnd(.3, Math.max(.6, top * .7)), o.z * F.D * .52), o.clone().applyQuaternion(F.holder.quaternion).multiplyScalar(1.6), 3, 1.1); }
     const r = Math.min(1, Math.max(.12, (F.t - F.T * .55) / (F.T * .6))); F.mc.group.scale.y = F.sy * r;
     if (!F.hit && F.t >= F.T) { F.hit = 1; BOOM3.ground && BOOM3.ground(F.b, world(F, 0, .3, 0), F.W * .5 * F.k, F.D * .5 * F.k); }
-    if (F.t > F.T + .35) { F.mc.group.scale.y = F.sy; F.live = 0; F.done = 1; const n = CFG.keep[Q()] || 2, K = L.filter(x => x.done); for (let i = 0; i < K.length - n; i++) K[i].gone = 1; }
+    if (F.t > F.T + .35) { F.mc.group.scale.y = F.sy; F.live = 0; F.done = 1; fuse(F); const n = CFG.keep[Q()] || 2, K = L.filter(x => x.done); for (let i = 0; i < K.length - n; i++) K[i].gone = 1; }
   }
   function tip(F, dt) {
     if (!F.dir) { const d = aim(F); if (d) F.dir = d; else if (F.t > .06) F.dir = V(S() * .5, 0, 1).normalize(); else return; }
