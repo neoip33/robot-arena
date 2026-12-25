@@ -42,7 +42,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [45, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
@@ -376,7 +376,7 @@ async function sliceFlow(page, errs) {
 }
 
 // 2탄 한 흐름(flow.js): 제목 → 로비 → 격납고 → 로비 → 월드맵 서울 투입 → 전투가 열리고 액자가 사라짐. 첫 해방 뒤 지도에 서울이 남음. 전투 자체는 '체험판 2탄'이 봄
-// 체험판 3탄: 제목에서는 굽지 않고, 시작을 누르면 불러오기 화면 하나가 끝까지 찬 뒤 로비가 열림. 새 저장 자리와 새 기본 팀인지도 봄. 그다음은 2탄과 같은 길
+// 체험판 3탄: 제목에서는 조립·전투를 준비하지 않고, 시작을 누르면 로비부터 열림. 새 저장 자리와 새 기본 팀인지도 봄. 그다음은 2탄과 같은 길
 // 전투 시험장(docs/LAB.md): 바로 전투가 시작되고, 기체를 바꾸면 다시 시작하고, '방금 장면'이 같은 자리로 돌아오는지
 async function labCheck(page, errs) {
   const E = m => errs.push('시험장: ' + m), wait = (f, t = 90000) => page.waitForFunction(f, null, { timeout: t }).then(() => true, () => false);
@@ -401,10 +401,10 @@ async function trial3(page, errs, tag) {
   if (!await page.waitForFunction(() => window.__titleReady, null, { timeout: 60000 }).then(() => true, () => false)) return E('제목이 안 뜸');
   const t = await page.evaluate(() => ({ ver: document.querySelector('#gTitle .ver').textContent, early: !!window.__garageReady || !!RA.B3, vid: !!document.getElementById('gTitleV') }));
   if (!/^3탄 · /.test(t.ver)) E('제목 구석에 판 번호가 없음: ' + t.ver); if (t.early) E('시작을 누르기 전에 조립·전투 화면을 만들기 시작함'); if (tag === 'pc' && !t.vid) E('제목 배경 영상이 없음');
-  // 화면이 뜨는지는 페이지 안에서 바로 기록: 검사를 여러 개 함께 돌리면 뒤이은 무거운 준비에 밀려 밖에서 5초 안에 못 물어보는 때가 있었음
-  await page.evaluate(() => { const t0 = performance.now(); new MutationObserver((l, o) => { if (document.querySelector('#s3load.on')) { window.__s3on = performance.now() - t0; o.disconnect(); } }).observe(document.body, { subtree: true, childList: true, attributes: true }); document.getElementById('gStart').click(); });
-  if (!await page.waitForFunction(() => window.__s3on != null && window.__s3on < 5000, null, { timeout: 30000, polling: 200 }).then(() => true, () => false)) return E('불러오기 화면이 안 뜸');
-  if (!await page.waitForFunction(() => window.__garageReady && !document.querySelector('#s3load.on'), null, { timeout: 150000 }).then(() => true, () => false)) return E('불러오기가 안 끝남: ' + await page.evaluate(() => document.querySelector('#s3load .s3st').textContent));
+  // 시작을 누르면 전투 준비를 기다리지 않고 로비부터 열림(2026-12-25 윤호 "로딩이 너무 길어"). 전투 준비가 로비 앞에 다시 끼어들면 걸림
+  await page.evaluate(() => document.getElementById('gStart').click());
+  if (!await page.waitForFunction(() => { try { return __flow.at === 'lobby' && __flow.frame.contentWindow.__lobby.ready; } catch (e) { return false; } }, null, { timeout: 90000, polling: 50 }).then(() => true, () => false)) return E('시작을 눌러도 로비가 안 열림');
+  if (await page.evaluate(() => !!(RA.B3 || document.querySelector('#s3load.on')))) E('로비가 열리기 전에 전투 준비를 하거나 불러오기 화면이 남음');
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });
   if (!k || !/브레이커/.test(k[0]) || !/모아이/.test(k[1]) || !/4족/.test(k[2])) E('기본 팀이 다름: ' + JSON.stringify(k));
@@ -413,7 +413,7 @@ async function trial3(page, errs, tag) {
 async function flowCheck(page, errs, tag, started) {
   if (tag === 'phone') await page.setViewportSize({ width: 844, height: 390 }); const E = m => errs.push('한 흐름: ' + m);
   await page.evaluate(() => { localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true })); Element.prototype.requestFullscreen = undefined; });
-  await page.waitForFunction(() => window.__garageReady && window.__partsAll && window.__flow, null, { timeout: 120000 });
+  if (!started) await page.waitForFunction(() => window.__garageReady && window.__partsAll && window.__flow, null, { timeout: 120000 });   // 3탄은 조립 화면을 처음 열 때 준비함
   // 액자 안 화면이 다 열릴 때까지 기다렸다가 그 틀을 돌려줌
   const frame = async (k, ready) => { const end = Date.now() + 60000; while (Date.now() < end) { const f = page.frames().find(q => q.url().includes(k)); if (f && await f.evaluate(ready).catch(() => false)) return f; await page.waitForTimeout(200); } E(k + ' 화면이 안 열림'); return null; };
   const lobby = () => frame('lobby.html', () => !!(window.__lobby && __lobby.ready)), map = () => frame('world-map.html', () => !!(window.__worldMap && __worldMap.view && __worldMap.view.pick)), press = (f, q) => f.evaluate(q => document.querySelector(q).click(), q).catch(() => {});   // 누르는 순간 액자가 사라질 수 있음
@@ -423,6 +423,9 @@ async function flowCheck(page, errs, tag, started) {
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
   // 3탄은 인물 대사가 없음(2026-12-24 윤호)
   if (await page.evaluate(() => window.S3 && document.getElementById('b3bark').textContent !== '대사 끄기')) E('3탄에 인물 대사가 켜져 있음');
+  // 기체 이름 짓기(2026-12-25 윤호): 고른 칸을 눌러 쓰고 Enter로 저장. 태그 글자는 글로만, 이름은 전투까지 이어짐(아래에서 확인)
+  if (started) { await page.locator('#gTabs button.on').click(); await page.keyboard.type('<b>불곰'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    const n = await page.evaluate(() => { const k = document.querySelector('#gTabs button.on'); return [k.querySelector('.m b').textContent, k.querySelectorAll('b').length, !!document.getElementById('gNick'), document.getElementById('b3d').classList.contains('open')].join(); }); if (n !== '＜b＞불곰,1,false,false') E('기체 이름을 지었는데 칸이 다름: ' + n); }
   // 화면 배율 125%(윈도우)에서 조립 화면 캔버스를 매 장 다시 잡지 않는지: 다시 잡으면 검게 깜빡임(2026-12-24)
   if (started) { const n = await page.evaluate(async () => { const c = document.getElementById('gcv'), d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'), dpr = window.devicePixelRatio; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1.3333 });
       await new Promise(r => setTimeout(r, 1500)); let n = 0; Object.defineProperty(c, 'width', { configurable: true, get() { return d.get.call(this); }, set(v) { n++; d.set.call(this, v); } }); await new Promise(r => setTimeout(r, 2500)); delete c.width; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => dpr }); return n; });
@@ -433,6 +436,7 @@ async function flowCheck(page, errs, tag, started) {
   await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
   if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
+  if (started && !await page.evaluate(() => RA.B3.M.my.some(r => r.name === '＜b＞불곰'))) E('지은 기체 이름이 전투에 안 나옴');
   // 불러올 때 지은 도시를 첫 판에 다시 쓸 때 하늘·안개가 기본값(거의 검정)으로 돌아가지 않는지(2026-12-25)
   if (started && await page.evaluate(() => { const c = RA.B3 && RA.B3.scene, d = 0x05090f; return !!c && (c.background.getHex() === d || c.fog.color.getHex() === d); })) E('첫 판의 하늘이나 안개가 기본값이라 먼 건물이 까맣게 묻힘');
   // 3탄: 전투를 그만두면 조립 화면이 아니라 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀")
