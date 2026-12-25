@@ -4,10 +4,14 @@ import './lab-in-trial.js';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
+import { callOf } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import { seatHead, LEG_K } from './sockets.js';
 const HERE = new URL('.', import.meta.url).href;
 const get = u => fetch(HERE + u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+
+/** 출전 3대의 이름(지은 이름, 없으면 N호) */
+export function squadNames() { let S = null; try { S = JSON.parse(localStorage.getItem(TEAM_KEY) || 'null'); } catch (e) {} return [0, 1, 2].map(i => callOf(S, i)); }
 
 export function createHolo() {
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 200), ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); R.setPixelRatio(1); R.setClearColor(0, 0);

@@ -5,8 +5,9 @@ import { keyHTML } from './win-key.js';
 import { reportHTML, REPORT_CSS } from './stage-text.js';
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
+import { nickOf, setNick, editNick, nickBusy, NICK_CSS, PEN } from './nick.js';
 import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf } from './ammo-info.js';
-export const SLICE_CSS = MOUNT_CSS + REPORT_CSS + `
+export const SLICE_CSS = MOUNT_CSS + NICK_CSS + REPORT_CSS + `
 body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
 body.slice .g-top{height:58px;box-sizing:border-box;padding:0 16px;background:#0a111b;border-color:var(--ln);z-index:2}
 body.slice .g-top h1{font-size:22px;white-space:nowrap}body.slice .g-top .tabs{gap:8px;margin-left:10px}
@@ -173,8 +174,14 @@ export function sliceGarage(X) {
   const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? window.S2 ? p.type : `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
     setT = k => { if (MU) MU.drop(); setTab(k); };
+    if (nickBusy()) document.activeElement.blur();   // 이름을 쓰던 중에 다시 그리면 쓴 데까지 저장
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
       b.innerHTML = `<span class="n">${i + 1}호</span><span class="m"><b>${L.type} · ${SHORT[w.family] || w.family}</b>${L.type === '캐터필러' && w.family === '대구경' ? '포격형' : ROLE[BY[r.head].type]}</span><span class="s">${X.starsOf(r).toFixed(1)}</span>`;
+      if (window.S3) {   // 3탄: 이름(지은 이름, 없으면 자동 이름)을 크게, 순번은 작게. 고른 칸을 한 번 더 누르면 이름을 씀
+        const m = b.querySelector('.m'), auto = m.firstChild.textContent, role = m.lastChild.textContent; b.classList.add('nk'); m.firstChild.textContent = nickOf(S, i) || auto;
+        m.lastChild.replaceWith(Object.assign(document.createElement('span'), { className: 'r2', innerHTML: `<span class="n">${i + 1}호</span>${role}<span class="s">${X.starsOf(r).toFixed(1)}</span>${i === S.cur ? PEN : ''}` })); b.lastChild.remove(); b.firstChild.remove();
+        if (i === S.cur) { b.title = '눌러서 이름 짓기'; b.onclick = () => { if (MU) MU.drop(); /* 저장할 때 칸을 다시 만들지 않음: 다른 칸을 눌러 저장하면 그 누름이 사라지므로 글자만 바꿈 */ editNick(b, { value: nickOf(S, i), auto, n: i + 1, done: v => { if (v != null && v !== nickOf(S, i)) { setNick(S, i, v); X.save(); m.firstChild.textContent = v || auto; X.named(); } } }); }; $('gTabs').appendChild(b); return; }
+      }
       b.onclick = () => { if (MU) MU.drop(); S.cur = i; sel = null; X.bounce({ kind: 'legs' }); X.save(); X.renderAll(); }; $('gTabs').appendChild(b); });
     $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<small>${P3.list.filter(p => p.part === k).length}</small>`; b.className = k === ptab ? 'on' : ''; b.dataset.k = k; b.onclick = () => { if (MU) MU.drop(); setTab(k); }; $('gPT').appendChild(b); }
     const tot = S.team.reduce((s, r) => s + X.starsOf(r), 0), c = $('gCap'); c.className = tot > X.CAP ? 'over' : '';

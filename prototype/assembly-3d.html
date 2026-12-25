@@ -311,7 +311,7 @@ window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(locat
 <script src="phone-land.js"></script>
 <script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
-<script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;/* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
+<script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;if(window.S3&&!/[?&]hunt=0/.test(location.search))BattleSim.C.sensor.hunt.on=1;/* 오래 조용하면 점점 잘 찾기, 끄기 &hunt=0 *//* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
 <script src="lab-in-trial.js"></script><!-- 시험장 기능을 3탄에 켜는 한 곳(2026-12-25 윤호). 하나씩 끄기 &off=이름, 전부 끄기 &new4=0 -->
 <script src="sound3.js"></script>
 <script type="module">
@@ -2208,25 +2208,32 @@ function thinGeo3(n,cell){const P=n.attributes.position.array,c=P.length/3,at=ne
  n.setIndex(new T.BufferAttribute(new Uint32Array(out),1))}
 function batchRobot3(R){if(!R.glb||!P3.toon)return;const bins=new Map();R.mirror.updateMatrixWorld(true);const md=R.mirror.matrixWorld.determinant();
  R.mirror.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isBatchedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.userData.xray||!(o.layers.mask&(1<<L3)))return;const M=o.material;let k=null;
-  if(M===OLM3||M===OLB3)k='외곽';else if(M.isMeshToonMaterial&&!M.transparent&&M.side===T.FrontSide&&!M.vertexColors){if(M.map){if(o.userData.glbSlot==null||(R.legU&&!R.legJ&&o.userData.glbSlot===1))return;/* 다리를 셰이더로 흔드는 옛 하체만 빼고 묶음 */k='그림'+o.userData.glbSlot+M.map.uuid+M.color.getHexString()}else if(M.emissive.getHex()===0)k='민'+(M.gradientMap?M.gradientMap.uuid:'')}
+  if(M===OLM3||M===OLB3)k='외곽';else if(M.isMeshToonMaterial&&!M.transparent&&M.side===T.FrontSide&&!M.vertexColors){if(M.map){if(o.userData.glbSlot==null||(R.legU&&!R.legJ&&o.userData.glbSlot===1))return;/* 다리를 셰이더로 흔드는 옛 하체만 빼고 묶음 */k='그림'+o.userData.glbSlot+M.map.uuid+M.color.getHexString()}else if(M.emissive.getHex()===0)k='민'+(M.gradientMap?M.gradientMap.uuid:'')}else if(M.isMeshBasicMaterial&&o.userData.glbSlot!=null&&!M.map&&!M.transparent&&M.side===T.FrontSide)k='빛';   // 눈·코어처럼 빛나는 작은 조각: 색만 다르므로 한 번에 그림(기체마다 약 20번이던 것)
   if(k){if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o)}});
- R.bat=[];for(const[k,os]of bins){if(os.length<2)continue;const thin=[0,0,.02,.02,.026,.03][LV3.lv],gs=os.map(o=>{const n=o.geometry.index?o.geometry.index.count:0;const b=batGeo3(o.geometry,n<1500||!thin||LV3.lv<2?0:(k==='외곽'?thin*1.5:thin)/Math.max(1e-6,o.matrixWorld.getMaxScaleOnAxis()));return o.matrixWorld.determinant()*md<0?flipGeo3(b):b}),uq=[...new Set(gs)];let v=0,ix=0;for(const g of uq){v+=g.attributes.position.count;ix+=g.index.count}
-  const plain=k[0]==='민',mat=plain?new T.MeshToonMaterial({gradientMap:os[0].material.gradientMap}):os[0].material,B=new T.BatchedMesh(os.length,v,ix,mat);B.frustumCulled=false;B.perObjectFrustumCulled=false;B.sortObjects=false;B.layers.set(L3);B.renderOrder=R.xrayM?2:0;B.userData.outline=1;B.userData.bat=1;B.raycast=()=>{};
-  const id=new Map(uq.map(g=>[g,B.addGeometry(g)])),rec=os.map((o,i)=>({o,g:o.geometry,i:B.addInstance(id.get(gs[i])),c:null,on:true}));R.mirror.add(B);R.bat.push({B,rec,plain,ol:k==='외곽'});
+ R.bat=[];for(const[k,os]of bins){const tri=o=>o.geometry.index?o.geometry.index.count:0;if(os.length<2&&tri(os[0])<4500)continue;const thin=[0,0,.02,.02,.026,.03][LV3.lv],wide=k==='외곽'?1.5:1;
+  // 조각마다 세 벌: 가까이서 쓰는 것과, 멀 때 쓰는 가벼운 것 둘(LOD3). 바꾸는 때는 lodOf3
+  const cut=(o,cell,min)=>{const b=batGeo3(o.geometry,!cell||tri(o)<min?0:cell*wide/Math.max(1e-6,o.matrixWorld.getMaxScaleOnAxis()));return o.matrixWorld.determinant()*md<0?flipGeo3(b):b},gs=os.map(o=>cut(o,thin,1500)),far=LOD3.map(c=>os.map((o,i)=>c>thin?cut(o,c,300):gs[i])),uq=[...new Set([gs,...far].flat())];let v=0,ix=0;for(const g of uq){v+=g.attributes.position.count;ix+=g.index.count}
+  const lit=k==='빛',plain=lit||k[0]==='민',mat=lit?new T.MeshBasicMaterial():plain?new T.MeshToonMaterial({gradientMap:os[0].material.gradientMap}):os[0].material,B=new T.BatchedMesh(os.length,v,ix,mat);B.frustumCulled=false;B.perObjectFrustumCulled=false;B.sortObjects=false;B.layers.set(L3);B.renderOrder=R.xrayM?2:0;B.userData.outline=1;B.userData.bat=1;B.raycast=()=>{};
+  const id=new Map(uq.map(g=>[g,B.addGeometry(g)])),rec=os.map((o,i)=>({o,g:o.geometry,i:B.addInstance(id.get(gs[i])),L:[gs[i],...far.map(f=>f[i])].map(g=>id.get(g)),l:0,c:null,on:true}));R.mirror.add(B);R.bat.push({B,rec,plain,ol:k==='외곽'});
   // 2탄: 건물에 가린 곳만 팀색 빗금으로 비침(겉껍질을 한 번 더 그림. 맵 다음, 기체 앞 순서)
   if(window.S2&&k==='외곽'&&R.xrayM){const xm=xrayTeam(R.spec.team);xm.vertexShader='#include <batching_pars_vertex>\nvoid main(){vec3 transformed=position;mat4 bm=mat4(1.);\n#ifdef USE_BATCHING\nbm=getBatchingMatrix(getIndirectIndex(gl_DrawID));\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*bm*vec4(transformed,1.);}';
    // 빗금은 성긴 무늬라 모양을 굵게 줄여도 같아 보임. 모든 화질에서 윤곽 삼각형의 4분의 1쯤으로 그림(2026-12-25)
-   const xg=new Map(gs.map((g,i)=>[g,batGeo3(g,.1/Math.max(1e-6,os[i].matrixWorld.getMaxScaleOnAxis()))])),xu=[...new Set(xg.values())];v=ix=0;for(const g of xu){v+=g.attributes.position.count;ix+=g.index.count}
+   const xq=[...new Set(gs)],xg=new Map(gs.map((g,i)=>[g,batGeo3(g,.1/Math.max(1e-6,os[i].matrixWorld.getMaxScaleOnAxis()))])),xu=[...new Set(xg.values())];v=ix=0;for(const g of xu){v+=g.attributes.position.count;ix+=g.index.count}
    const X=new T.BatchedMesh(os.length,v,ix,xm);X.frustumCulled=false;X.perObjectFrustumCulled=false;X.sortObjects=false;X.layers.set(L3);X.renderOrder=1;X.userData.outline=1;X.userData.bat=1;X.userData.xray=true;X.raycast=()=>{};
-   const xi=new Map(uq.map(g=>[g,X.addGeometry(xg.get(g))]));R.mirror.add(X);R.bat.push({ol:true,B:X,rec:os.map((o,i)=>({o,g:o.geometry,i:X.addInstance(xi.get(gs[i])),c:null,on:true})),plain:false})}}}
+   const xi=new Map(xq.map(g=>[g,X.addGeometry(xg.get(g))]));R.mirror.add(X);R.bat.push({ol:true,B:X,rec:os.map((o,i)=>({o,g:o.geometry,i:X.addInstance(xi.get(gs[i])),c:null,on:true})),plain:false})}}}
+/* 멀 때 가벼운 기체: 모양을 뭉개는 칸(cell)에서 점이 움직이는 거리(보통 칸의 3분의 1)가 화면에서 1점보다 작아질 때만 그 벌을 씀(눈으로 가릴 수 없는 크기). 다가가면 바로 되돌리고, 경계에서 왔다 갔다 하지 않게 조금 넉넉히 둠.
+   화면 크기로 재므로 해상도가 낮은 폰은 더 일찍, 큰 화면은 더 늦게 바뀜. 끄고 비교하려면 LOD3.off=true */
+const LOD3=[.03,.042],_lp=new T.Vector3();window.LOD3=LOD3;
+function lodOf3(R){const b=B3;if(LOD3.off||!b||!b.cam)return LOD3.off?LOD3.force||0:0;const e=R.bat[0].rec[0].o.matrixWorld.elements,H=b.ren.domElement.height,px=(c,h)=>h/(2*Math.tan(c.fov*Math.PI/360)*Math.max(.5,_lp.set(e[12],e[13],e[14]).distanceTo(c.position)-1.6));
+ let k=px(b.cam,H);if(b.hc&&b.hcam&&b.R[b.hc.w]===R)k=Math.max(k,px(b.hcam,H*.25));let l=0;for(let i=0;i<LOD3.length;i++)if(LOD3[i]*.35*k<((R.lod||0)>i?1.05:.95))l=i+1;return R.lod=l}
 const _bi=new T.Matrix4(),_bm=new T.Matrix4();let BSN3=0;
 /* three.js는 "투명 + 양면" 재질을 뒷면·앞면으로 두 번 그리고, 그때마다 재질을 새것처럼 다시 확인함(높음에서 한 장에 127번, 약 1.7ms).
    빛을 더하기만 하는 재질과 평평한 판은 한 번에 그려도 그림이 같으므로 한 번만 그리게 함 */
 const flat3=g=>!!g&&(/^(Plane|Circle|Ring|Shape)Geometry$/.test(g.type)||((g.index||g.attributes.position||{}).count||9)<=6);   // 6 = 삼각형 두 개짜리 판
 function once3(scene){scene.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||flat3(o.geometry)))m.forceSinglePass=true})}
-function batchSync3(R){if(!R||!R.bat||!R.mirror.visible)return;R.mirror.updateMatrixWorld();_bi.copy(R.mirror.matrixWorld).invert();const n=++BSN3,shown=p=>{if(p===R.mirror)return 1;if(!p)return-1;if(p._bsn!==n){const u=shown(p.parent);p._bsv=u<0?-1:p.visible?u:0;p._bsn=n}return p._bsv};   // 1 보임 / 0 숨김 / -1 기체에서 떨어짐. 답은 물체에 적어 둠(장마다 표를 새로 만들지 않게)
+function batchSync3(R){if(!R||!R.bat||!R.mirror.visible)return;R.mirror.updateMatrixWorld();_bi.copy(R.mirror.matrixWorld).invert();const lod=R.bat.length?lodOf3(R):0,n=++BSN3,shown=p=>{if(p===R.mirror)return 1;if(!p)return-1;if(p._bsn!==n){const u=shown(p.parent);p._bsv=u<0?-1:p.visible?u:0;p._bsn=n}return p._bsv};   // 1 보임 / 0 숨김 / -1 기체에서 떨어짐. 답은 물체에 적어 둠(장마다 표를 새로 만들지 않게)
  for(const{B,rec,plain}of R.bat){for(const r of rec){const o=r.o,v=shown(o),own=v<0||o.geometry!==r.g,on=v===1&&!own;if(own){if(!o.layers.mask)o.layers.set(L3)}else o.layers.mask=0;
-   if(on!==r.on){r.on=on;B.setVisibleAt(r.i,on)}if(!on)continue;B.setMatrixAt(r.i,_bm.multiplyMatrices(_bi,o.matrixWorld));if(plain){const c=o.material.color,h=c.r*7+c.g*131+c.b*2011;if(h!==r.c){r.c=h;B.setColorAt(r.i,c)}}}
+   if(on!==r.on){r.on=on;B.setVisibleAt(r.i,on)}if(!on)continue;if(r.L&&r.l!==lod){if(r.L[r.l]!==r.L[lod])B.setGeometryIdAt(r.i,r.L[lod]);r.l=lod}B.setMatrixAt(r.i,_bm.multiplyMatrices(_bi,o.matrixWorld));if(plain){const c=o.material.color,h=c.r*7+c.g*131+c.b*2011;if(h!==r.c){r.c=h;B.setColorAt(r.i,c)}}}
   if(plain&&B.material.emissive)B.material.emissive.setScalar(R.glbE||0)}}
 function dropRobot3(R){if(R&&R.bat)for(const{B,plain}of R.bat){B.dispose();if(plain)B.material.dispose()}if(!R)return;B3.scene.remove(R.mirror);B3.scene.remove(R.shadow);R.mirror.traverse(o=>{if(o.geometry)o.geometry.dispose()});R.shadow.geometry.dispose()}
 function clearChunks3(){for(const c of B3.chunks||[]){chunkDel3(c);B3.scene.remove(c.m);c.m.traverse(o=>o.geometry&&o.geometry.dispose())}B3.chunks=[]}
@@ -2342,7 +2349,7 @@ const PIT_T=15,PIT_PARTS=[['body','바디'],['legs','하체'],['weapon','무기'
 function maxOf3(r){return SIM.makeBot(r.build,0,1).max}
 function repair3(r,k){const mx=maxOf3(r);if(!r.hp)r.hp={...mx};const cur=r.hp[k]??mx[k],lost=mx[k]-cur;if(!(lost>0))return 0;const add=lost*(cur<=0?SIM.C.repair.broken:SIM.C.repair.ratio);r.hp[k]=cur+add;return add}
 // 받침에 맞는 조사: jo3('순찰 2','이가') → '순찰 2가', jo3('종지기 포병','으로로') → '종지기 포병으로'
-function jo3(s,p){const c=s.charCodeAt(s.length-1),j=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:({0:21,1:8,3:16,6:1,7:8,8:8})[s.slice(-1)]||0;return s+(p==='이가'?(j?'이':'가'):j&&j!==8?'으로':'로')}
+window.JO3=jo3;function jo3(s,p){const c=s.charCodeAt(s.length-1),j=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:({0:21,1:8,3:16,6:1,7:8,8:8,l:8,L:8,r:8,R:8,m:16,M:16,n:4,N:4})[s.slice(-1)]||0;return s+(p==='이가'?(j?'이':'가'):j&&j!==8?'으로':'로')}
 const legsKo3=s=>s.legsKo||s.legs;   // 화면 글자용 하체 이름(spec.legs는 그리기용이라 4족이 '이족'으로 들어옴)
 const PIT_SEEN='robotArena.pitSeen',pitGain3=(mx,hp,k)=>{const c=hp[k]??mx[k];return 100*(mx[k]-c)*(c<=0?SIM.C.repair.broken:SIM.C.repair.ratio)/mx[k]};   // 수리로 오르는 %p
 // 정비 추천 하나(2탄): 쓰러졌거나 바디가 35% 아래면 가장 성한 기체로 교체, 아니면 가장 값진 수리(바디 먼저), 고칠 곳이 5%p도 안 되면 그대로
