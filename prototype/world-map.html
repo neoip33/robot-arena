@@ -15,8 +15,9 @@ html,body{margin:0;height:100%;background:#0a1422;overflow:hidden}#wm{position:f
 import { createWorldMap } from './world-map.js';
 import { inFlow, flowOpt } from './flow.js';
 import { GAME_URL, TAN } from './team-default.js';
-const q = new URLSearchParams(location.search), PLAY = GAME_URL, FLOW = inFlow(), $ = i => document.getElementById(i);
-const wm = window.__worldMap = createWorldMap({ el: $('wm'), done: (q.get('done') || '').split(',').filter(Boolean), next: flowOpt().next, onSortie: () => { if (FLOW) FLOW('sortie'); else location.href = PLAY; }, onMenu: id => id === 'hangar' && (FLOW ? (FLOW('lobby'), true) : (location.href = 'lobby.html' + (TAN === 3 ? '?slice=3' : ''), true)) });
+import './lab-in-trial.js'; import './gacha.js';
+const q = new URLSearchParams(location.search), PLAY = GAME_URL, FLOW = inFlow(), BOX = GACHA3.on(), $ = i => document.getElementById(i);
+const wm = window.__worldMap = createWorldMap({ el: $('wm'), done: (q.get('done') || '').split(',').filter(Boolean), next: flowOpt().next, onSortie: () => { if (FLOW) FLOW('sortie'); else location.href = PLAY; }, locked: BOX ? ['versus'] : undefined, onMenu: id => BOX && id === 'supply' ? (FLOW ? FLOW('supply') : (location.href = 'supply.html?slice=3'), true) : id === 'hangar' && (FLOW ? (FLOW('lobby'), true) : (location.href = 'lobby.html' + (TAN === 3 ? '?slice=3' : ''), true)) });
 if (q.get('fresh')) wm.ready.then(() => setTimeout(() => q.get('fresh').split(',').forEach(id => wm.reclaim(id)), 500));   // 방금 되찾은 도시: 해방 장면부터
 $('t').hidden = q.get('test') !== '1';
 $('win').onclick = () => { if (wm.view.done.includes('seoul')) wm.set([]); wm.reclaim('seoul'); }; $('zero').onclick = () => wm.set([]);
