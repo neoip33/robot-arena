@@ -84,6 +84,9 @@ addToggle({ id: 'tactic', label: '상식적인 움직임(행동마다 얻는 것
 addToggle({ id: 'sea', label: '바다 변수(밀물에 잠기면 느려짐, 바다 안개가 센서를 가림. 부산 바닷가 전장)', again: true, ready: () => !!seaSpec, value: true });
 for (const [k, f, label, unit, min, max, step] of [['tide', 'hold', '물이 차 있는 시간', '초', 4, 40, 1], ['tide', 'slope', '물이 깊어지는 정도(클수록 빨리 느려짐)', '', .01, .12, .01], ['fog', 'occ', '안개가 센서를 가리는 정도', '', 0, 1, .05], ['fog', 'v', '안개가 지나가는 빠르기', 'm/초', 2, 12, .5]])
   addSlider({ id: 'sea_' + k + f, group: '바다 변수', label, unit, min, max, step, ready: e => !!(C(e).sea && seaSpec && seaSpec[k]), get: e => C(e).sea[k][f], set: (e, v) => { C(e).sea[k][f] = v; } });
+addToggle({ id: 'tod', label: '시간대 효과(낮·노을·밤에 따라 보이는 거리, 먼 거리 명중, 스텔스가 달라짐. 양쪽에 똑같이)', again: true, ready: e => !!C(e).tod, get: e => !!C(e).tod.on, set: (e, v) => { C(e).tod.on = v ? 1 : 0; } });
+for (const [k, f, label, unit, min, max, step] of [['day', 'see', '낮: 보이는 거리와 먼 거리 명중', '배', .5, 1.6, .05], ['day', 'hide', '낮: 스텔스 몸이 보이는 거리(클수록 잘 들킴)', '배', .5, 1.8, .05], ['dusk', 'see', '노을: 보이는 거리와 먼 거리 명중', '배', .5, 1.6, .05], ['dusk', 'glare', '노을: 해를 마주 볼 때 보이는 거리(역광)', '배', .2, 1, .05], ['dusk', 'cone', '노을: 역광이 걸리는 각도(해에서 좌우로)', '도', 10, 90, 5], ['night', 'see', '밤: 보이는 거리와 먼 거리 명중', '배', .3, 1.2, .05], ['night', 'hide', '밤: 스텔스 몸이 보이는 거리(작을수록 잘 숨음)', '배', .3, 1.2, .05], ['night', 'shade', '밤: 멀리서 쏜 스텔스를 알아채는 거리(작을수록 쏘고도 안 들킴)', '배', .5, 4, .1], ['night', 'lit', '밤: 방금 쏘았거나 불붙은 상대가 보이는 거리', '배', .3, 2, .05], ['night', 'dur', '밤: 총구 불빛으로 드러나는 시간', '초', 0, 10, .5]])
+  addSlider({ id: 'tod_' + k + f, group: '전투 시간대', label, unit, min, max, step, ready: e => !!C(e).tod, get: e => C(e).tod[k][f], set: (e, v) => { C(e).tod[k][f] = v; } });
 addToggle({ id: 'why', label: '왜 그렇게 움직였는지 글로 보기', value: true });
 for (const [f, label, unit, min, max, step] of [['margin', '행동을 바꾸려면 이만큼 나아야 함(클수록 덜 바꿈)', '', 0, .4, .01], ['commit', '고른 행동을 밀고 나가는 시간', '초', 0, 6, .1], ['H', '앞을 내다보는 시간', '초', 3, 20, 1], ['stay', '앵커 록에서 상대를 기다리는 시간(클수록 오래 버팀)', '초', 1, 20, .5], ['ghostPlus', '스텔스가 돌거나 숨기를 좋아하는 정도', '', 0, .5, .02], ['watch', '캐터필러가 길목에서 기다리는 시간', '초', 0, 30, 1]])
   addSlider({ id: 'tac_' + f, group: '상식적인 움직임', label, unit, min, max, step, ready: e => !!C(e).tactic, get: e => C(e).tactic[f], set: (e, v) => { C(e).tactic[f] = v; } });
@@ -191,7 +194,7 @@ body.labOpen #b3d{right:340px}body.labOpen.land #b3d{right:min(340px,46vw)}body.
 #labPan input[type=range]{width:100%;height:28px;accent-color:#f2b134}
 #labPan summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:#cfe0ee}#labPan summary::before{content:'▸ ';color:#5fe0d0;white-space:pre}#labPan details[open]>summary::before{content:'▾ '}body.land #labPan summary{min-height:48px}
 #labPan textarea{width:100%;box-sizing:border-box;height:120px;background:#0a1422;color:#e6f0f8;border:1px solid #2f4b66;font:12px monospace}
-#labPan .tg{display:flex;flex-direction:column;gap:5px}#labPan .tg button{text-align:left}
+#labPan .tg{display:flex;flex-direction:column;gap:5px}#labPan .tg button{text-align:left}#labPan .tg.row3{flex-direction:row}#labPan .tg.row3 button{flex:1;text-align:center}
 #labTag{position:absolute;left:18px;top:58px;color:#7f93a8;font-size:11px;text-shadow:0 1px 3px #000}
 #labMsg{position:absolute;left:50%;top:64px;transform:translateX(-50%);padding:5px 14px;border:1px solid #f2b134;border-radius:4px;background:rgba(10,20,34,.92);color:#f2b134;white-space:nowrap;display:none}
 #b3close{display:none!important}
@@ -210,6 +213,7 @@ export async function startLab(X) {
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
   SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .18; SIM.C.size.on = 1; SIM.C.jump4.h = SIM.C.jump4.over = 7; SIM.C.shield.knock = 6; SIM.C.shield.pen = .3; SIM.C.multiFire = 0; { const M = BY['4연장 미사일'], W = SIM.C.weapons['4연장 미사일']; if (M) Object.assign(M.stats, { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12 }); if (W) Object.assign(W, { mag: 8, rof: 4, reload: 12 }); }   /* 12-25 윤호 시험 설정을 기본으로(총괄 추천): 다리 몫 .18, 점프 7m, 방패 밀림 6·관통 .3, 동시 사격 감속 0, 미사일 8발·.25초·12초 */ SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  SIM.C.tod.on = 1;   // 전투 시간대(윤호 12-25)
   if (SIM.tactics()) SIM.C.tactic.on = 1;   // 상식적인 움직임(tactics.js)
   const SEA = installSea(SIM), seaDraw = seaView(SIM);   // 밀물·바다 안개(sea-vars.js)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
@@ -220,6 +224,9 @@ export async function startLab(X) {
   for (const f of (await import('./maps/full/index.js')).FULL) FIELDS.push({ ...f, stage: '판3', short: f.short || f.name });   // 정식판 도시 전장(maps/full, 시험장에서만)
   const CITIES = [...new Set(FIELDS.map(f => f.city))];
   const fieldOf = c => FIELDS.find(f => f.stage === c.stage && f.land === c.land);
+  // 시간대(윤호 12-25 "전투 시간을 고를 수 있게"). 원래 시간대면 그 전장의 하늘 그대로, 다르면 낮·노을·밤 공용 하늘. fixTime = 시간대가 그 스테이지의 얼굴이라 못 바꾸는 곳
+  const TIMEKO = { day: '낮', dusk: '노을', night: '밤' }, timeK = w => V.timeOf(w).k, fixTime = f => !!f && (f.fixTime || f.land === '빈터');
+  function setTime(c, k) { const f = fieldOf(c); if (fixTime(f)) return false; c.weather = f && timeK(f.weather) === k ? f.weather : V.TIMES.find(t => t[1] === k)[0]; return true; }
   const SKYKO = { 해진직후: '해 진 직후', 갠밤: '맑은 밤', 비: '비 오는 밤', 밤비: '비 쏟아지는 밤', 붉은안개: '붉은 안개', 정전: '불 꺼진 밤' }, sky = w => SKYKO[w] || w;
   const { PLACES, placeOf } = await import('./maps/seoul-real/places.js');
   const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
@@ -233,7 +240,7 @@ export async function startLab(X) {
     if (c.boss === 'lord') { build.bodyStat = { ...build.bodyStat, hp: Math.round(build.bodyStat.hp * m) }; SIM.C.titan.on = 1; } else window.KITS3.dress(SIM, build, c.boss, m); return { name: bossName(c.boss), spec, build, hp: null, dead: false }; }
   const def = () => ({ boss: '', bossHp: 100, me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
   function fromPreset(i, list = PRESETS) { const [, legs, body, head, ...w] = list[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
-  const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); const k = Q.get('boss'); if (BOSSES.some(b => b[0] === k)) setBoss(cfg, k); }
+  const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); const k = Q.get('boss'); if (BOSSES.some(b => b[0] === k)) setBoss(cfg, k); const t = V.TIMES.find(t => t.includes(Q.get('time'))); if (t && setTime(cfg, t[1])) cfg.place = 'random'; }   // &time=day|dusk|night: 시간대를 골라 서로 찾기부터
   function setBoss(c, k) { c.boss = k; const st = /^kama/.test(k); if (st) c.place = 'random'; else if (c.place === 'random') c.place = 'mid'; }   // 스텔스 보스는 서로 찾기부터
   for (const k of ['me', 'foe']) { const i = Q.get(k); if (i && KITS[i - 1] && (BY[KITS[i - 1][1]] || {}).full) cfg[k] = fromPreset(i - 1, KITS); }   // 주소 &me=1~36 &foe=1~36: 등급별 조립으로 시작
   // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
@@ -264,10 +271,11 @@ export async function startLab(X) {
 
   // ── 한 판 차리기 ──
   let seed = 1, stepN = 0, log = [], replay = null, rate = 1, paused = false, closing = false, busy = false, shownVariant = null, anchor = null;
-  const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}${live.land ? '/' + live.land : ''}`;
+  const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}${live.land ? '/' + live.land : ''}${live.land && live.weather !== (fieldOf(live) || live).weather ? '/1' : ''}`;
   const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: on('sup') ? { A: { build: buildOf(rig(live.me)), name: '지원 기체' }, B: { build: buildOf(rig(foeRig(live))), name: '상대 지원' } } : undefined });
   const on = id => TOGGLES.find(t => t.id === id).value;
 
+  function setTod(S) { const m = RA.B3 && RA.B3.map, t = V.timeOf(live.weather, m && m.sky); S.tod = SIM.C.tod.on ? { k: t.k, sun: t.sun } : null; S.weather = SIM.C.tod.on ? t.wx : null; }   // 고른 하늘을 계산에도: 낮·노을·밤, 비·안개
   function place(S) {   // 시작 거리·자리. 게임 무작위를 고르면 계산이 정한 자리를 그대로 씀
     const A = S.A, B = S.B;
     if (live.place !== 'random') {
@@ -299,7 +307,7 @@ export async function startLab(X) {
   const pre = () => ({
     map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', music: (i => i < 0 ? null : { battle: 'seoul_' + (i + 1), final: 'seoul_' + (i + 1) })(FIELDS.findIndex(f => f.land === live.land)), seed, simOpt: simOpt(), onStep,
     onStart: (S, b) => {
-      place(S); SEA.begin(S, on('sea') ? seaSpec : null);
+      place(S); setTod(S); SEA.begin(S, on('sea') ? seaSpec : null);
       S.anchorUI = { A: on('hand') };
       if (live.ammo) S.aimKit = { ...S.aimKit, B: [live.ammo] };   // 상대가 골라 쏘는 탄을 그것만으로
       if (live.mode === 'still') hold(S);
@@ -408,9 +416,11 @@ export async function startLab(X) {
     const pan = $('#labPan'), box = pan.querySelector('.pbody'), top = drawn === tab ? box.scrollTop : 0, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
     /* 세부: 전장을 고르면 다 맞춰지므로 접어 둠. 엄폐물 자리는 장소 파일이 직접 놓은 전장에서는 고를 것이 없어 숨김 */
     const detail = now => { const own = PLACES[cfg.land] && (typeof PLACES[cfg.land] === 'function' || PLACES[cfg.land].covers), base = now ? now.weather : V1.weather[0], ws = [...new Set([base, ...Object.values(V.STAGE3).map(s => s.weather), ...V1.weather])], w = V.pickVariant(cfg.stage, { layout: cfg.layout, weather: cfg.weather, land: cfg.land }).weather;
-      return `<details data-g="field"${opened.has('field') ? ' open' : ''}><summary>자세히(선택)</summary><label>시간·날씨${sel('weather', ws.map(x => [x, sky(x) + (x === base ? ' (원래)' : '')]))}</label><p>${w.note || '맑게 갠 밤, 간판 절반이 켜짐'}. 화면 분위기만 바뀝니다.</p>`
+      return fixTime(now) ? '' : `<details data-g="field"${opened.has('field') ? ' open' : ''}><summary>자세히(선택)</summary><label>시간·날씨${sel('weather', ws.map(x => [x, sky(x) + (x === base ? ' (원래)' : '')]))}</label><p>${w.note || '맑게 갠 밤, 간판 절반이 켜짐'}. 화면과 함께 보이는 거리도 바뀝니다(비·안개는 센서를 더 가림).</p>`
         + (own ? '' : `<label>엄폐물 자리${sel('layout', Object.entries(V1.layouts).map(([k, v], i) => [k, `${i + 1}번 · ${v.name}`]))}</label><p>숨을 수 있는 차·방호벽·초소가 놓이는 위치입니다. 게임에서는 셋 가운데 하나가 무작위로 나옵니다.</p>`) + '</details>'; };
-    const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3>${CITIES.length > 1 ? `<label>도시<select data-city>${CITIES.map((c, i) => `<option value="${i}"${now && now.city === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<div class="tg">${FIELDS.map((f, i) => now && f.city !== now.city ? '' : `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + detail(now); };
+    const TIP = { day: '멀리까지 잘 보이고 먼 거리 사격이 잘 맞습니다. 스텔스는 잘 들킵니다', dusk: '해를 마주 보면 눈이 부셔 상대가 잘 안 보입니다. 해를 등지는 쪽이 먼저 찾습니다', night: '보이는 거리가 짧고 먼 사격이 덜 맞습니다. 스텔스가 잘 숨고, 쏘면 불빛에 자리가 드러납니다' };
+    const times = now => { const k = timeK(cfg.weather), fx = fixTime(now); return `<h3>전투 시간대</h3><div class="tg row3">${V.TIMES.map(([, t]) => `<button data-time="${t}" class="${k === t ? 'on' : ''}"${fx && k !== t ? ' disabled' : ''}>${TIMEKO[t]}</button>`).join('')}</div><p>${fx ? '이 전장은 시간대가 정해져 있습니다. ' : ''}${SIM.C.tod.on ? TIP[k] + '.' : '시간대 효과를 꺼 두어 하늘만 바뀝니다.'}</p>`; };
+    const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3>${CITIES.length > 1 ? `<label>도시<select data-city>${CITIES.map((c, i) => `<option value="${i}"${now && now.city === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<div class="tg">${FIELDS.map((f, i) => now && f.city !== now.city ? '' : `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + times(now) + detail(now); };
     const bossMoves = () => { const L = live.boss && live.boss === cfg.boss && live.boss !== 'lord' ? Object.keys(SIM.C.kits[live.boss]).filter(k => window.KITFX.SAY[k] || /^(fog|jam|vent|mend)$/.test(k)) : []; return L.length ? `<p>공격 하나를 바로 보기</p><div class="row">${L.map(k => `<button data-atk="${k}">${(window.KITFX.SAY[k] || window.KITFX.NOTE[k])[0]}</button>`).join('')}</div>` : ''; };
     const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + `<h3>보스</h3><label>상대할 보스<select data-boss>${BOSSES.map(([k, n]) => `<option value="${k}"${cfg.boss === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` + (cfg.boss ? `<div class="sl"><div><span>보스 내구</span><b data-out="bossHp">${cfg.bossHp}%</b></div><input type="range" min="40" max="200" step="10" value="${cfg.bossHp}" data-bosshp></div>` + bossMoves() : side('foe', '상대'))
       + `<label>상대 행동${sel('mode', [['fight', '전투(기본)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 합니다.</p>' : '')
@@ -458,6 +468,7 @@ export async function startLab(X) {
     if (d.tab) { tab = d.tab; render(); }
     else if (d.arm) { const [k, v] = d.arm.split(':'); cfg[k].armor = v; if (auto) restart(); else render(); }
     else if (d.field) goField(FIELDS[+d.field]);
+    else if (d.time) { if (setTime(cfg, d.time)) { cfg.place = 'random'; sneakPlace = false; restart(); } }   // 시간대는 서로 찾는 싸움에서 드러나므로 시작 위치도 '서로 찾기부터'로
     else if (d.look !== undefined) { LOOK.set(!LOOK.on); if (LOOK.on && matchMedia('(pointer:coarse)').matches) open(false); render(); }
     else if (d.close !== undefined) open(false);
     else if (d.apply !== undefined) restart();
@@ -473,13 +484,15 @@ export async function startLab(X) {
   const whyBox = $('#labWhy'); let whyNow = '';
   const ring = $('#labRing'), note = $('#labAnchor'), GRADE = { perfect: '성공, 강철 폭우', good: '양호, 명중 상승', miss: '빗나감' };
   ring.onpointerdown = e => { e.preventDefault(); if (!RA.B3 || replay || paused) return; const g = SIM.anchorHit(RA.B3.S, 'A'); if (g) msg(GRADE[g], 1.5); };
+  let eyesAt = 0, eyesT = '';
   const watch = () => {
     const S = RA.B3 && RA.B3.S, A = S && !S.over && S.A, an = A && A.anchor, r = an && an.ring;
     ring.hidden = !(r && S.anchorUI && S.anchorUI.A && !replay);
     if (!ring.hidden) ring.firstChild.style.transform = `scale(${1 + Math.max(0, r.act - S.time) / SIM.C.anchor.ctl.lead})`;
     const say = (bot, name) => bot && bot.anchor ? `${name}: ${bot.storm > 0 ? '강철 폭우' : { set: '지지대 박는 중', on: '앵커 록', off: '지지대 푸는 중' }[bot.anchor.ph]}` : '';
     const sneak = (bot, name) => { const k = bot && SIM.C.stealth && /^(core|shadow)$/.test(bot.b.bodyType) && SIM.C.bodyType[bot.b.bodyType].stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속음' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
-    const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대'), live.place === 'random' && sneak(S.A, '내 스텔스'), live.place === 'random' && sneak(S.B, '상대 스텔스')].filter(Boolean).join(' · ') : '';
+    const eyes = S => { if (performance.now() - eyesAt > 400) { eyesAt = performance.now(); eyesT = `내가 보는 거리 ${Math.round(SIM.seeRange(S, S.A, S.B))}m, 상대가 보는 거리 ${Math.round(SIM.seeRange(S, S.B, S.A))}m`; } return eyesT; };
+    const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대'), live.place === 'random' && sneak(S.A, '내 스텔스'), live.place === 'random' && sneak(S.B, '상대 스텔스'), live.place === 'random' && S.tod && !S.A.dead && !S.B.dead && `${TIMEKO[S.tod.k]}: ${eyes(S)}`].filter(Boolean).join(' · ') : '';
     if (note.textContent !== t) note.textContent = t;
     { const th = on('why') && S && !S.over && SIM.C.tactic && SIM.C.tactic.on, one = (bot, name, c) => { const w = bot && !bot.dead && !(S.drive && S.drive[bot === S.A ? 'A' : 'B']) && bot.tac && bot.tac.why; return w ? `<div class="${c}">${name}: <b>${w.act}</b> ${w.why || ''}${w.gain != null ? ` <small>얻는 것 ${w.gain} · 위험 ${w.risk}</small>` : ''}</div>` : ''; }, h = th ? one(S.A, '내 기체', 'me') + one(S.B, '상대', 'foe') : ''; if (h !== whyNow) whyBox.innerHTML = whyNow = h; }   // 왜 그렇게 움직였는지(tactics.js bot.tac.why)
     requestAnimationFrame(watch);
@@ -510,7 +523,7 @@ export async function startLab(X) {
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
   /* 재기 도구: 조립 i번(PRESETS)과 보스 k를 화면 없이 seed로 한 판. 지금 열린 전장과 켜 둔 시스템 그대로(사람 조작 없음) */
-  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildOf(rig(fromPreset(i))), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); SEA.begin(S, on('sea') ? seaSpec : null); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
+  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildOf(rig(fromPreset(i))), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); setTod(S); SEA.begin(S, on('sea') ? seaSpec : null); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
   window.LAB = { duel, presets: PRESETS.map(p => p[0]), look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   pilot = startPilot({ RA, root: ui, busy: () => !!replay || paused || busy || !!window.LAB.touring, say: msg });
   if (/[?&]drive=1/.test(location.search)) pilot.set(true);

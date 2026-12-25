@@ -147,6 +147,11 @@ const C = {
   // 스텔스 몸(안, 윤호 12-24 "위장막은 좋은 듯", "잔상 미끼랑 교란을 섞으면"): 숨은 동안 상대 센서의 보이는 거리 × 바디 stealth, 쏘면 reveal초 드러남.
   // 잔상(decoy, 윤호 06:20 "교란은 빼고 잔상만"): 회피 대시 때 r m 안 상대가 속을 확률 = 1 − 상대 가림뚫기(정찰 .55면 45%), 속으면 상대 자동 조준의 다음 n발(dur초 안)이 잔상으로. 타이밍 원 사격·능동 방어는 안 속음. cd초마다
   // 연막(smoke, 시험용 on 0, 윤호 "해 보고 정하자"): 상대에게 들킨 순간 제자리에 먼지 구름(r m, dur초, cd초마다). 이미 있는 먼지 가림을 씀
+  // 전투 시간대(안, 윤호 12-25 "전투 시간을 고를 수 있게, 야간에는 스텔스 능력이 강화"): 숫자는 스레드 제안, 양쪽에 똑같이. S.tod = { k: 'day'|'dusk'|'night', sun: [x, y] 해가 있는 쪽 } (판을 만든 뒤 화면이 넣음, 없으면 아무 일도 없음)
+  //   see 탐지 거리와 먼 거리 명중에 곱함. 1보다 작으면 모듈의 가림뚫기만큼 덜 깎임(센서가 좋은 모듈은 어둠을 덜 탐)
+  //   hide 스텔스 몸이 숨었을 때 보이는 거리에 더 곱함, lit 방금 쏘았거나(dur초) 불붙은 상대는 어둠 대신 이 배율로 보임, glare 해 쪽 cone도 안의 상대를 볼 때 곱함(역광), back 자동 조종이 해를 등진 자리를 좋아하는 정도(tactics.js)
+  //   reveal 스텔스가 쏜 뒤 드러나는 시간에 곱함, shade 스텔스가 멀리서 쏘면(내 탐지 거리 × 위장 × 이 값보다 멀면) 맞아도 쏜 자리만 알고 못 찾음
+  tod: { on: 0, day: { see: 1.35, hide: 1.5 }, dusk: { see: 1, hide: 1, glare: .4, cone: 50, back: 25 }, night: { see: .65, hide: .5, reveal: .35, shade: 2.1, lit: 1.2, dur: 3 } },
   stealth: { reveal: 3, decoy: { r: 35, n: 2, dur: 1.5, cd: 4 }, smoke: { on: 0, r: 10, dur: 6, cd: 15 } },
   // 바디 장갑 세 단계(윤호 12-24 "장갑 막대 전에 버튼식 세 단계로 임시"): 정면 mm = 지금 정면_유효 × mul, 무게 = 지금 무게 + k × 앞면적 × (mm − 지금 mm). 옆·뒤는 C.side 비율로 따라감
   armorStep: { k: .22, mm: { 92: [60, 160], 144: [100, 200], 29: [20, 60] }, mul: { thin: .4, base: 1, thick: 1.6 },   // 12-25 장갑 훑기(Sonnet 스레드) 제안 mm: 기본 정면 mm별 [얇게, 두껍게](로리카 92·모아이 144·알바트로스 29), 표에 없으면 mul. k(앞면적 1·1mm당 무게) .1195→.22: 두껍게가 실제 하중을 먹게(로리카 +20·모아이 +19·알바트로스 +8, 이족 포+기관포에 두껍게면 거의 꽉 참)
@@ -273,7 +278,9 @@ function supportFire(S, who, ammo) {   // 지원 사격: 대기 기체의 원거
 function lootParts(build, hp, all) {   // 노획할 수 있는 부위: 바디 말고 내구가 C.loot.min(5%) 넘게 남은 것(개발 4팀: 1% 안 남은 부품이 0%로 보이며 붙음) [{part, hp, max}]. all이면 부서진 것(hp 0, 뜯어 수리 재료로만)도
   const bot = makeBot(build, 0, 1), h = hp || bot.max; return C.loot.parts.filter(k => bot.max[k] > 0 && (all || (h[k] ?? bot.max[k]) >= bot.max[k] * C.loot.min)).map(k => ({ part: k, hp: Math.max(0, Math.round(h[k] ?? bot.max[k])), max: Math.round(bot.max[k]) })); }
 function senseGrade(a) { const det = a.b.detect || C.sense.detect, g = a.b.senseGrade || (det >= C.spot.g3 ? 3 : det >= C.spot.g2 ? 2 : 1); return Math.min(3, g + (a.T && a.T.sense || 0)); }   // 식별 등급 1~3
-function spotNow(S, a, b, aw, by) { if (a.spot !== false || a.dead || a.ttDark) return; a.spot = true; const first = by === 'radar' && a.spotT === b.spotT ? null : b.spot === false ? true : false;
+function shaded(S, a, b) {   // 밤의 스텔스(C.tod.night.shade): 총구 불빛이나 맞은 것만으로는 가까울 때만 들키고, 멀면 쏜 자리만 알려짐
+  const K = todOf(S), TB = typeOf(b.b); return !!(K && K.shade && TB && TB.stealth && C.sensor.mode === 'sensor' && a.spotT != null && dist(a, b) > senseOf(a).det * Math.min(1, TB.stealth * K.hide) * K.shade); }
+function spotNow(S, a, b, aw, by) { if (a.spot !== false || a.dead || a.ttDark) return; if ((by === 'flash' || by === 'hit') && shaded(S, a, b)) { a.last = { x: b.x, y: b.y }; return; } a.spot = true; const first = by === 'radar' && a.spotT === b.spotT ? null : b.spot === false ? true : false;
   a.spotAt = S.time; a.spotFirst = first === true; a.cruise = true; const TB = typeOf(b.b), SK = C.stealth.smoke; if (TB && TB.stealth && SK.on && !b.dead && S.time >= (b.smokeT ?? -9)) { b.smokeT = S.time + SK.cd; addDust(S, b.x, b.y, SK.r, SK.dur); S.events.push({ t: S.time, type: 'smoke', who: aw === 'A' ? 'B' : 'A', x: b.x, y: b.y, r: SK.r, dur: SK.dur }); }   // 스텔스 연막(시험용)
   S.events.push({ t: S.time, type: 'spot', who: aw, foe: aw === 'A' ? 'B' : 'A', first, by, lead: +((first ? Math.max(S.time, b.spotT) - S.time : (b.spotAt ?? S.time) - S.time)).toFixed(2) }); }   // 처음 알아본 순간(개발 2팀 이름). first true=선제·false=나중·null=동시, by radar|flash|hit, lead=상대보다 몇 초 빨랐나(음수=늦음)
 function meltArmor(S, b, part, w, ev) {   // 플라즈마: 닿은 부위 장갑을 직접 녹임(경기 끝까지, 부위당 meltMax까지). 이벤트 shot.melt = 녹인 mm
@@ -281,14 +288,22 @@ function meltArmor(S, b, part, w, ev) {   // 플라즈마: 닿은 부위 장갑�
 function apsChance(b, d, v) {   // 능동 방어가 거리 d에서 초속 v 탄을 막을 확률과 만나는 자리(기체에서 x m, 쏜 뒤 t초)
   const K = C.aps, tr = b.b.apsReact ?? K.react, vi = b.b.apsV ?? K.vi, acc = b.b.apsAcc ?? K.acc, t = (d + vi * tr) / (v + vi), x = Math.max(0, vi * (t - tr));
   return { p: acc * Math.max(0, Math.min(1, (x - K.minD) / K.minD)), x, t }; }
-function canSee(S, a, b) {   // 센서 포착: 탐지 거리 × (1 − 가림 + 가림뚫기)
-  const K = C.sensor, sn = senseOf(a), stun = a.t.head > 0, pen = stun ? 0 : a.b.sensePen ?? K.pen, d = dist(a, b); let O = 0;
+function canSee(S, a, b) { return dist(a, b) <= seeRange(S, a, b); }   // 센서 포착
+function seeRange(S, a, b) {   // 지금 a가 b를 볼 수 있는 거리(m): 탐지 거리 × (1 − 가림 + 가림뚫기)
+  const K = C.sensor, sn = senseOf(a), stun = a.t.head > 0, pen = stun ? 0 : a.b.sensePen ?? K.pen; let O = 0;
   const c = coverBetween(S, a, b); if (c) O += coverBlock(c) >= 1 ? K.occ.wall : K.occ.low; else if (rubbleBetween(S, a, b)) O += K.occ.low;
   if (S.dust) for (const u of S.dust) { if (S.time > u.until) continue; const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((u.x - a.x) * dx + (u.y - a.y) * dy) / L2)); if (Math.hypot(a.x + dx * t - u.x, a.y + dy * t - u.y) < u.r) { O += K.occ.dust; break; } }
   if (S.weather && K.occ[S.weather]) O += K.occ[S.weather]; if (SEA && S.sea) O += SEA.occ(S, a, b);
-  const TB = typeOf(b.b), st = TB && TB.stealth && S.time > (b.revealT ?? -9) ? TB.stealth : 1;   // 스텔스 몸: 숨은 동안 덜 보임
+  const TB = typeOf(b.b), st = TB && TB.stealth && S.time > (b.revealT ?? -9) ? Math.min(1, TB.stealth * (todOf(S) ? todOf(S).hide : 1)) : 1;   // 스텔스 몸: 숨은 동안 덜 보임(시간대에 따라 더 또는 덜)
   const H = K.hunt.on ? Math.min(K.hunt.max, Math.max(0, (S.time - (S.lastHurt ?? 0)) - K.hunt.after) * K.hunt.per) + K.hunt.leak * Math.max(0, 1 - b.hp.body / b.max.body) : 0;   // 오래 조용하면·망가진 상대면 더 잘 찾음
-  return d <= sn.det * st * (stun ? K.stunDet : 1) * Math.max(0, Math.min(1, 1 - O + pen + H)); }
+  return sn.det * (a.todT || 1) * st * (stun ? K.stunDet : 1) * Math.max(0, Math.min(1, 1 - O + pen + H)); }
+function todOf(S) { return C.tod.on && S.tod && C.tod[S.tod.k] || null; }
+function todStep(S, a, b) {   // 시간대: a.todK = 내 눈·조준에 늘 걸리는 배율(senseOf), a.todT = 지금 이 상대를 볼 때만 더 걸리는 배율(역광, 총구 불빛)
+  const K = todOf(S); if (!K) { a.todK = a.todT = 1; return; }
+  const pen = a.t.head > 0 ? 0 : a.b.sensePen ?? C.sensor.pen, dim = m => m < 1 ? 1 - (1 - m) * (1 - pen) : m; let t = 1;
+  const TB = typeOf(b.b); if (K.lit && (S.time - (b.flashAt ?? -9) < (TB && TB.stealth ? Math.min(K.dur, C.stealth.reveal * (K.reveal || 1)) : K.dur) || b.t.burn > 0)) t = K.lit / dim(K.see);
+  if (K.glare && S.tod.sun) { const d = dist(a, b) || 1; if (((b.x - a.x) * S.tod.sun[0] + (b.y - a.y) * S.tod.sun[1]) / d > Math.cos(K.cone * Math.PI / 180)) t *= dim(K.glare); }
+  a.todK = dim(K.see); a.todT = t; }
 function ghostOf(S, a, b) {   // 못 본 상대 대신 쫓을 자리. 계산 함수에 넘길 때 다른 값은 진짜 상대 것(읽기만), 자리만 바꿈
   let p = a.last; if (!p || Math.hypot(p.x - a.x, p.y - a.y) < 6) { if (a.last) a.last = null; if (!a.search || Math.hypot(a.search.x - a.x, a.search.y - a.y) < 8) { const K = C.sensor.search; a.search = { x: C.arena / 2 + (S.R() * 2 - 1) * K * 2, y: C.depth / 2 + (S.R() * 2 - 1) * K }; } p = a.search; }
   const g = Object.create(b); g.x = p.x; g.y = p.y; g.vx = 0; g.vy = 0; return g; }
@@ -301,7 +316,7 @@ function rubbleBetween(S, a, b) {   // 사선이 잔해 위를 낮게 지나면 
   for (const c of S.rubble) { const st = slab(a.x, dx, c.x - c.rubble.w / 2, c.x + c.rubble.w / 2, .15, .92); if (st === null) continue; if (slab(a.y, dy, c.y - c.rubble.d / 2, c.y + c.rubble.d / 2, st[0], st[1]) !== null && !rubbleAt(S, a.x, a.y) && !rubbleAt(S, b.x, b.y)) return c; }   // 잔해 속에 선 쪽은 잔해 너머로 쏘고 맞음(가림 아님)
   return null; }   // 무너진 건물·엄폐물 자리에 먼지
 function addDust(S, x, y, r, dur) { (S.dust || (S.dust = [])).push({ x, y, r, until: S.time + dur }); if (S.dust.length > 24) S.dust = S.dust.filter(u => S.time <= u.until); S.events.push({ t: S.time, type: 'dust', x: +x.toFixed(1), y: +y.toFixed(1), r: +r.toFixed(1), dur }); }
-function senseOf(a) { const k = (a.hp.head <= 0 ? C.headDead.sense : 1) * (onRoof(a) ? C.roof.see : 1); return { det: (a.b.detect || C.sense.detect) * k, fall: (a.b.accFall || C.accFall) * k }; }   // 관제 모듈 형태별 탐지 거리·먼 거리 명중 감소 거리
+function senseOf(a) { const k = (a.hp.head <= 0 ? C.headDead.sense : 1) * (onRoof(a) ? C.roof.see : 1) * (a.todK || 1); return { det: (a.b.detect || C.sense.detect) * k, fall: (a.b.accFall || C.accFall) * k }; }   // 관제 모듈 형태별 탐지 거리·먼 거리 명중 감소 거리
 function headMul(bot, k) { return (bot.hp.head <= 0 ? C.headDead[k] : 1) * (bot.t.head > 0 ? C.headStun[k] : 1); }
 
 // 도시 맵(서울 도심·부산 항구): 맵 스레드 layout.json의 엄폐물을 전투 좌표(x 0~40, y 0~8.4)로 옮김. w×d 상자 판정.
@@ -442,12 +457,12 @@ function overRoof(a, b, c, t) {   // 옥상에서 쏘거나 옥상을 쏠 때: �
   return (c.tall || 3) < eyeH(a) * (1 - t) + eyeH(b) * t; }
 function bustShot(S, a, b, aw, bw, w, c, part, at) {   // 숨은 상대를 가린 엄폐물을 쏨: 엄폐물 피해는 보통 사격이 엄폐물에 막힐 때와 같음, 폭발도 그 자리에서
   const p = at || a.last, vx = p.x - a.x, vy = p.y - a.y, L2 = vx * vx + vy * vy || 1, tt = Math.max(0, Math.min(1, ((c.x - a.x) * vx + (c.y - a.y) * vy) / L2)), x = a.x + vx * tt, y = a.y + vy * tt;
-  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal; a.st.shots++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');
+  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal * (todOf(S) && todOf(S).reveal || 1); a.st.shots++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');
   const ev = { t: S.time, arrive: S.time + Math.hypot(x - a.x, y - a.y) / (w.speed || 200), type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: x, toY: y, gun: part, bust: 1, res: 'cover', cover: c.id };
   S.events.push(ev); const cd = w.dmg * (w.kind === '대구경' ? 2 : 1); ev.dmg = ev.coverDmg = cd; wallDamage(S, c, cd); blast(S, a, b, aw, bw, w, ev, x, y, false, c); }
 function freeShot(S, a, b, aw, bw, w, p, part) {   // 직접 조준: 상대가 아닌 곳을 쏨. 가린 엄폐물이 있으면 그것을, 없으면 그 자리(사거리 안)에 떨어짐
   const d = Math.hypot(p.x - a.x, p.y - a.y) || 1, k = Math.min(1, w.range / d), q = { x: a.x + (p.x - a.x) * k, y: a.y + (p.y - a.y) * k }, c = coverBetween(S, a, q) || S.covers.find(c => c.hp > 0 && c.w && rectGap(q, c) <= 0 && !(a.roof && a.roof.c === c)); if (c) return bustShot(S, a, b, aw, bw, w, c, part, q);
-  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal; a.st.shots++; a.st.miss++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');
+  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal * (todOf(S) && todOf(S).reveal || 1); a.st.shots++; a.st.miss++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');
   const ev = { t: S.time, arrive: S.time + d * k / (w.speed || 200), type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: q.x, toY: q.y, x: +q.x.toFixed(2), y: +q.y.toFixed(2), gun: part, free: 1, res: 'miss' }; S.events.push(ev); blast(S, a, b, aw, bw, w, ev, q.x, q.y); }
 function coverBetween(S, a, b) {   // a→b 직선이 엄폐물을 지나면 그 엄폐물
   const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
@@ -647,7 +662,7 @@ function blast(S, a, b, aw, bw, w, ev, x, y, direct, skip) { const AM = S._aim &
 function accOf(a, w, d, fb) {
   const sn = senseOf(a), heatPen = (w.rof >= 1.5 && a.b.legs === '이족' ? (a.recoilHeat || 0) * C.mount.recoilAcc * (a.b.mountOff ?? (a.T && a.T.sway || 0)) : 0);   // 캐터필러는 차체가 무거워, 4족은 네 발로 버텨 반동으로 흔들리지 않음(4족 = 윤호 2026-12-23 "이동 중에도 명중률 페널티 없게")   // 편중 장착 반동: 연사할수록 명중 ↓
   const AN = a.anchor && a.anchor.ph === 'on';
-  return (w.acc + brain(a).acc + (fb ? fb.acc : 0) - C.overload.acc * a.ld.r * (AN ? 1 - C.anchor.load : 1) - heatPen) * (AN ? C.anchor.acc * (a.t.ctl > 0 ? C.anchor.ctl.hit : 1) : 1) * (w.kind === '미사일' ? 1 : Math.max(.1, 1 - d / sn.fall)) * (d > sn.det ? C.sense.out : 1) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1);
+  return (w.acc + brain(a).acc + (fb ? fb.acc : 0) - C.overload.acc * a.ld.r * (AN ? 1 - C.anchor.load : 1) - heatPen) * (AN ? C.anchor.acc * (a.t.ctl > 0 ? C.anchor.ctl.hit : 1) : 1) * (w.kind === '미사일' ? 1 : Math.max(.1, 1 - d / sn.fall)) * (d > sn.det * (a.todT || 1) ? C.sense.out : 1) * headMul(a, 'acc') * (a.t.blind > 0 ? C.v03.blindAcc : 1);
 }
 function dodgeOf(a, b, w, d, travel) {   // 회피 = 탄이 날아오는 동안 탄 방향의 옆으로 움직인 거리(실제 이동 속도)
   const ux = (b.x - a.x) / (d || 1), uy = (b.y - a.y) / (d || 1), perp = Math.abs(b.vx * uy - b.vy * ux);
@@ -655,8 +670,8 @@ function dodgeOf(a, b, w, d, travel) {   // 회피 = 탄이 날아오는 동안 
 }
 function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 0) w = { ...w, range: w.range * C.roof.range };   // 고지대: 사거리 늘어남
   const R = S.R, d = dist(a, b), ammo = C.ammo[w.ammoKey || a.b.ammo] || C.ammo.철갑탄, AM = S._aim && S[S._aim.who] === a ? S._aim : null, sure = AM && AM.grade === 'perfect';
-  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal;   // 스텔스: 쏘면 잠깐 드러남
-  a.st.shots++; b.st.enemyShots++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');   // 총구 섬광으로 역탐지
+  const TS = typeOf(a.b); if (TS && TS.stealth) a.revealT = S.time + C.stealth.reveal * (todOf(S) && todOf(S).reveal || 1);   // 스텔스: 쏘면 잠깐 드러남
+  if (w.speed > 0) a.flashAt = S.time; a.st.shots++; b.st.enemyShots++; if (b.spot === false) spotNow(S, b, a, bw, 'flash');   // 총구 섬광으로 역탐지
   const fb = a.spotFirst && !a.firstShot ? C.spot.first : null; if (a.spotFirst) a.firstShot = true;   // 먼저 알아본 쪽 첫 발
   const ranged = w.speed > 0, travel = ranged ? d / w.speed : 0;
   const ev = { t: S.time, arrive: S.time + travel, type: 'shot', who: aw, kind: w.kind, from: a.x, fromY: a.y, to: b.x };
@@ -841,7 +856,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.fore && !a.fore.shown && S.time >= a.fore.at) { a.fore.shown = true; if (a.fore.ok) S.events.push({ t: S.time, type: 'forecast', who: aw, foe: a.fore.foe, kind: a.fore.kind, txt: a.fore.txt, counter: a.fore.counter, until: a.fore.until, act: a.fore.act, lead: +Math.max(0, a.fore.act - S.time).toFixed(3), win: a.fore.win, part: chancePart(b, a.fore.kind) }); else if (a.fore.blind) S.events.push({ t: S.time, type: 'blindFore', who: aw, until: a.fore.until }); }   // 화면: "센서 파손 — 분석 불가"
   if (a.fore && S.time > a.fore.until) a.fore = null;
   if (a.chance && a.t.chance <= 0) a.chance = null;
-  const SEN = C.sensor.mode === 'sensor' && a.spotT != null;
+  const SEN = C.sensor.mode === 'sensor' && a.spotT != null; todStep(S, a, b);
   { const TT = typeOf(a.b); if (TT && TT.stealth) { const h = S.time > (a.revealT ?? -9); if (a.hid !== h) { a.hid = h; S.events.push({ t: S.time, type: 'stealth', who: aw, on: h ? 1 : 0 }); } } }   // 스텔스 몸: 숨음(on 1)·드러남(on 0)
   if (SEN) { const see = canSee(S, a, b);
     if (a.spot === false) { a.seeT = see ? (a.seeT || 0) + dt : 0; if (a.seeT >= a.spotT) spotNow(S, a, b, aw, 'sensor'); }
@@ -1402,7 +1417,7 @@ function aiAim(S, who) {
 let TITAN = null;
 function setTitan(make) { TITAN = make ? make({ C, dist, angTo, wrap, turnTo, damagePart, coverDust, coverBetween, gradeOf, offGround, shAlive }) : null; }
 const API = { C, setTitan, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
-  setTactics: t => { TAC = t; }, setSea: t => { SEA = t; }, sea: () => SEA, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
+  setTactics: t => { TAC = t; }, setSea: t => { SEA = t; }, sea: () => SEA, seeRange, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);

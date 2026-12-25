@@ -27,6 +27,7 @@ const CANAL_ROAD = { x0: -11, x1: -2.2, z1: 24.6, zf: -62, z0: -124, decks: [[-2
   covers: [['cnlS', 'bank', '물길 돌난간', [-4.9, 0, 25.1], [7.2, 1.9, 1.3], 160, .45], ['cnlBus', 'busfall', '물길로 떨어진 버스', [-3.7, 0, 21.4], [10.2, 3.2, 2.8], 220, .8], ['cnlE1', 'bank', '물길 돌난간', [-1.8, 0, -7.2], [1.3, 1.9, 10.6], 160, .45], ['cnlE2', 'bank', '물길 돌난간', [-1.8, 0, -35.7], [1.3, 1.9, 7], 160, .45]]
     .map(([id, type, name, pos, size, hp, block]) => ({ id, type, name, pos, rotY: 0, size, hp, block, destructible: true })) };
 
+function swapSky(W, P) { const f = W.env && W.env.fog, g = P && P.env && P.env.fog; return { ...W, env: f ? { ...W.env, fog: { ...f, near: Math.max(f.near, g ? g.near : 0), far: Math.max(f.far, g ? g.far : 0), backdropFar: Math.max(f.backdropFar || 0, g ? g.backdropFar || g.far : 0) } } : W.env }; }
 export async function buildSeoulReal(THREE, opt = {}) {
   // 도시 한 채를 짓는 데 약 1초: 한 번에 붙잡으면 제목·로비가 굳으므로 0.012초 넘게 쓴 자리마다 화면에 차례를 넘김(opt.br이 없으면 그냥 이어서 지음)
   const br = opt.br || (() => {});
@@ -34,12 +35,13 @@ export async function buildSeoulReal(THREE, opt = {}) {
   const PL0 = opt.variant && opt.variant.land ? (opt.place !== undefined ? opt.place : await placeOf(opt.variant.land)) : null, OLD = !(PL0 && PL0.off && PL0.off.old);   // OLD = 청계천 동네(바닥·건물·가로수·먼 산)를 그리는가
   const [data0, layout0] = await Promise.all([opt.data || !OLD && { license: '', channel: [], water: [], bridges: [], roads: [], marks: [], near: [], far: [], origin: {} } || J(opt.dataUrl || './seoul-real-data.json'), opt.layout || J(opt.layoutUrl || './seoul-real-layout.json')]);
   // 판별 변형(seoul-real-variants.js 의 pickVariant 결과): 구간 자리·엄폐물·소품·날씨를 바꿔 끼움. 안 주면 원래 모습
-  const VR = opt.variant || null, PL = PL0, WX = { ...(VR && VR.weather), ...(PL && PL.weather) }, OFF = (PL && PL.off) || {}, fk0 = opt.field || '80x24';
+  const VR = opt.variant || null, PL = PL0, SWAP = !!(VR && VR.swap),   // 원래와 다른 시간대를 고른 판(시험장): 장소 파일의 하늘·색보다 고른 시간대가 이김. 안개가 걷히는 거리만 장소 것(먼 산·바다가 사라지지 않게)
+    WX = SWAP ? swapSky(VR.weather, PL && PL.weather) : { ...(VR && VR.weather), ...(PL && PL.weather) }, OFF = (PL && PL.off) || {}, fk0 = opt.field || '80x24';
   // 전장 크기: 체험판 2탄(?slice=2)이나 &field=200x120 이면 200x120(교차로·골목·부서지는 건물 30채), 그 밖에는 80x21 거리. 100x60·400x400 은 시험용. 남쪽 가장자리(청계천 난간)는 그대로 두고 북쪽으로 넓힘
   const WIDE = VR ? widePlan(opt.size || (typeof location === 'undefined' ? '' : (q => q.get('field') || (/^[23]$/.test(q.get('slice')) ? '200x120' : ''))(new URLSearchParams(location.search))), VR, PL) : null;
   // 건물 높이: 3탄과 시험장은 실제 서울 도심만큼(height.js 한 곳에서 정함), 2탄은 예전 그대로
   const TALL = !!(WIDE && WIDE.city) && (opt.tall ?? (typeof location === 'undefined' || new URLSearchParams(location.search).get('slice') !== '2')); if (TALL) { raiseCovers(WIDE.covers); addLedges(WIDE.covers); raiseSides(WIDE.sides); }
-  const MOOD = WIDE && WIDE.city && WX.mood ? { ...WX.mood, ...(PL && PL.mood) } : null, SKIN = WIDE && WIDE.city ? MOOD ? { ...NIGHT, ...MOOD.skin, ...(PL && PL.skin) } : NIGHT : null;   // 2탄 전장: 낡은 벽과 회갈색 밤거리(kit/war-skin.js)
+  const MOOD = WIDE && WIDE.city && WX.mood ? SWAP ? { ...WX.mood } : { ...WX.mood, ...(PL && PL.mood) } : null, SKIN = WIDE && WIDE.city ? MOOD ? SWAP ? { ...NIGHT, ...(PL && PL.skin), ...MOOD.skin } : { ...NIGHT, ...MOOD.skin, ...(PL && PL.skin) } : NIGHT : null;   // 2탄 전장: 낡은 벽과 회갈색 밤거리(kit/war-skin.js)
   // 2탄 전장: 가운데 큰길 왼쪽을 파낸 물길(kit/canal-road.js). 교차로 바로 북쪽에서 시작해 화면 끝까지. 단위 m, 전장 좌표
   const CNL = SKIN && VR.canalRoad ? { ...CANAL_ROAD, ...(PL && PL.canal) } : null;
   const LAND = WIDE && WIDE.city ? VR.land : '', CDZ = WIDE ? WIDE.dz - (LAND === '빈터' ? 27 : 0) : 0, onShop = c => LAND === '골목' && WIDE.covers.some(b => Math.abs(b.pos[0] - c.pos[0]) < (b.size[0] + c.size[0]) / 2 + 5.5 && Math.abs(b.pos[2] - c.pos[2] - CDZ) < (b.size[2] + c.size[2]) / 2 + 5.5);   // 빈터: 거리 엄폐물을 교차로 광장으로 옮김. 골목: 가게와 겹치거나 샛길을 막는 엄폐물은 뺌
@@ -639,6 +641,6 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
     for (const w of wrecks) { BB.add(w, w.group); const burn = w.burn; w.burn = () => { BB.drop(w); burn(); }; }
     await br(); BC.build(); await br(); BB.build(); await br(); batches = [BC, BB]; }
   // 물길 자리(전장 좌표 m): 화면이 기체 발 높이와 잔해 바닥에 씀. 승패 계산에는 안 들어감
-  return { canal: canal && { pit: canal.pit, holes: holeR.map(r => [r.x, r.y, r.z, r.w]), floorAt: canal.floorAt, stand: canal.stand }, look: SKIN, mood: MOOD, blocks: WC ? WC.blocks : null, shops: WIDE ? WIDE.covers.map(c => ({ id: c.id, x: c.pos[0], z: c.pos[2] + WIDE.field.st[1], W: c.size[0], H: c.size[1], D: c.size[2] })) : null, wrecks, batches, wetFloor: PL && PL.wetFloor ? PL.wetFloor : STREET ? { holes: holeR.map(r => [r.x, r.y, r.z, r.w]), w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, fxQuality: q => WC && WC.fx.quality(q), setViewCut, setBlock,
+  return { canal: canal && { pit: canal.pit, holes: holeR.map(r => [r.x, r.y, r.z, r.w]), floorAt: canal.floorAt, stand: canal.stand }, look: SKIN, mood: MOOD, sky: WX.sky || null, blocks: WC ? WC.blocks : null, shops: WIDE ? WIDE.covers.map(c => ({ id: c.id, x: c.pos[0], z: c.pos[2] + WIDE.field.st[1], W: c.size[0], H: c.size[1], D: c.size[2] })) : null, wrecks, batches, wetFloor: PL && PL.wetFloor ? PL.wetFloor : STREET ? { holes: holeR.map(r => [r.x, r.y, r.z, r.w]), w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, fxQuality: q => WC && WC.fx.quality(q), setViewCut, setBlock,
     applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: PL && PL.license || data.license, cam: PL && PL.cam || null, credit3: OFF.old && PL.license ? '지도: ' + PL.license : '', virtual: !!(PL && PL.virtual) };
 }

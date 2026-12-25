@@ -360,6 +360,7 @@ if (WHAT === 'melee') {   // 근접 8종 표(TRIAL-v0 44장): 근접 조립 × �
   process.exit(0); }
 if (WHAT === 'trace') { (await import('./tactic-trace.mjs')).default({ SIM, C, buildOf, ROOT, require }); process.exit(0); }
 if (WHAT === 'tactic') { (await import('./tactic-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 상식적인 움직임 켬·끔 비교(docs/TACTICS.md)
+if (WHAT === 'tod') { (await import('./tod-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 전투 시간대 비교(docs/TIME-OF-DAY.md)
 if (WHAT === 'grid') {   // 종합 표: 대표 조합 9 × 관제 모듈 3을 모두 맞붙임(쌍마다 N판, 자리 번갈아). 조합끼리 승률, 조합별 모듈 승률, 1대1 길이·첫 사격·주도권 바뀜
   const BLD = { '이족 기관포+방패': [LB, SM, SH], '이족 철퇴+기관포': [LB, MC, SM], '이족 철퇴+방패': [LB, MC, SH], '4족 저격(포+기관포)': [LQ, SC, SM], '4족 화학(분사기+기관포)': [LQ, VP, SM], '캐터 포탑 6문(포2+기관포4)': ['T', LT, SC, SC, SM, SM, SM, SM], '캐터 양팔 방패+대구경2': [LT, SH, SH, SC, SC], '이족 브레이커+기관포': [LB, HB, SM], '4족 미사일+기관포': [LQ, SR, SM] };
   const HD = { 정찰: HL, '능동 방어': HA, '코어 바이저': '내장형 코어 바이저' }, L = [];
