@@ -2,7 +2,7 @@
    방패의 가운데와 앞쪽은 부품 목록 sockets.guard에서 읽어, guard가 있는 방패는 모두 같은 자세가 붙음(없으면 모델 크기로 어림).
    모델에서 'shield' 노드 밖의 것은 옆으로 들던 때의 받침이라 감추고, 팔에서 방패 뒷면까지 지지대로 이음 */
 (function(G){
-const TOP=.12,LOW={이족:-.45,'4족':.15,캐터필러:.02},BACK=.14,FIST=.42;   // 관제 모듈보다 위로 나오는 높이, 방패 밑의 한계(허리 기준, 다리·궤도와 안 겹치게), 판 가운데에서 뒷면까지, 손목에서 주먹 끝까지(판을 뚫고 나오지 않게)
+const TOP=.12,LOW={이족:-.28,'4족':.15,캐터필러:.02},BACK=.14,FIST=.42;   // 관제 모듈보다 위로 나오는 높이, 방패 밑의 한계(허리 기준, 다리·궤도와 안 겹치게), 판 가운데에서 뒷면까지, 손목에서 주먹 끝까지(판을 뚫고 나오지 않게)
 function make(T){const V=(x,y,z)=>new T.Vector3(x,y,z),Y=V(0,1,0);
 const boxIn=(g,host)=>{const B=new T.Box3(),b=new T.Box3(),M=new T.Matrix4(),I=host.matrixWorld.clone().invert();g.traverse(o=>{if(!o.isMesh||o.userData.outline||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();B.union(b.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(I,o.matrixWorld)))});return B};
 /* g = 방패 모델, w = 그 모델을 담은 무기 묶음, gd = sockets.guard */
@@ -13,7 +13,7 @@ function read(g,w,gd){const own=boxIn(g,w),z=own.getSize(V(0,0,0));let C,N;if(gd
 function place(s,{kb,legs,body,head,sets}){const sd=s.sd=s.arm?s.arm.sd:Math.sign(s.w.position.x)||1,lim=q=>((legs==='이족'?q.low:null)??LOW[legs]??-.3)*kb+s.h,top=Math.max(body.max.y,head?Math.min(head.max.y,body.max.y+.5*kb):0),y=Math.max(top+TOP*kb-s.h,lim({}));
   s.P=sets.map(q=>({at:V(sd*q.x*kb,Math.max(y+q.y*kb,lim(q)),body.max.z+q.z*kb),yaw:-sd*q.yaw}));if(!s.arm)return s;
   s.sol=s.P.map(P=>{const m=back(s,P,0),H=G.BodyArm.hand;let best=1e9,r;   // 손목이 방패 뒷면에 닿는 팔 각도(높이는 어디든 됨)
-    for(let a=-.5;a<=.55;a+=.1)for(let p=-.1;p<=.7;p+=.1)for(let q=-.4;q<=1.65;q+=.1){const h=H(s.arm.sock,sd,kb,a,p,-sd*q),tip=Math.max(0,h[2]+FIST*Math.cos(p)*Math.cos(q)*kb-m.z+.14*kb),dx=Math.max(0,Math.abs(h[0]-m.x)-.12*kb),dz=h[2]-(m.z-.06*kb),d=dx*dx+dz*dz*3+tip*tip*12+.05*(h[1]-m.y)**2+.004*(a*a+p*p);if(d<best){best=d;r=[a,p,-sd*q]}}return r});return s}
+    for(let a=-.5;a<=.55;a+=.1)for(let p=-.1;p<=.7;p+=.1)for(let q=-.4;q<=1.65;q+=.1){const h=H(s.arm.sock,sd,kb,a,p,-sd*q),tip=Math.max(0,h[2]+FIST*Math.cos(p)*Math.cos(q)*kb-m.z+.34*kb),dx=Math.max(0,Math.abs(h[0]-m.x)-.12*kb),dz=h[2]-(m.z-.06*kb),d=dx*dx+dz*dz*1.5+tip*tip*12+.05*(h[1]-m.y)**2+.004*(a*a+p*p);if(d<best){best=d;r=[a,p,-sd*q]}}return r});return s}
 /* 방패가 그 자리에 왔을 때 무기 묶음의 자리(바디 기준), 방패 뒷면의 자리 */
 const mountAt=(s,P,turn)=>{const o=s.C.clone();o.y=s.cy;return P.at.clone().applyAxisAngle(Y,turn).sub(o.applyAxisAngle(Y,P.yaw+turn-s.N))};
 const back=(s,P,turn)=>P.at.clone().applyAxisAngle(Y,turn).addScaledVector(V(0,0,1).applyAxisAngle(Y,P.yaw+turn),-BACK);
