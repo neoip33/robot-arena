@@ -2587,7 +2587,7 @@ function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan((B3.fov0||c.fo
 function camBoxes3(){const b=B3;if(b.camBox&&b.t-b.camBoxT<.5)return b.camBox;const out=[];
  const add=g=>{if(!g||!g.visible)return;const bx=new T.Box3().setFromObject(g);if(!bx.isEmpty())out.push(bx.expandByScalar(.2))};
  if(b.map)for(const id in b.map.covers)add(b.map.covers[id].group);for(const g of b.covers||[])add(g);b.camBox=out;b.camBoxT=b.t;return out}
-const _ray=new T.Ray(),_hit=new T.Vector3();
+const _ray=new T.Ray(),_hit=new T.Vector3(),_up3=new T.Vector3(0,1,0);
 // 맵 구조물(끝 벽·창고·크레인·건물 줄)도 연출 카메라를 가리지 않게 광선으로 검사
 const _rc3=new T.Raycaster();_rc3.layers.enableAll();
 function camMeshes3(){const b=B3;if(b.camMesh)return b.camMesh;const out=[],src=b.map?[b.map.groups.edge]:(b.domeObjs||[]);
@@ -2604,7 +2604,9 @@ function camSides3(ov){const ms=camMeshes3();if(!ms.length)return ov;const c=B3.
 function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};ov=camSides3(ov);const bx=camBoxes3();if(!bx.length)return ov;const pos=ov.pos.clone(),look=ov.look;
  for(let k=0;k<2;k++){const dir=pos.clone().sub(look),L=dir.length();if(L<1e-3)break;dir.divideScalar(L);_ray.set(look,dir);let best=null,bd=L;
   for(const b of bx){if(b.containsPoint(look))continue;if(_ray.intersectBox(b,_hit)){const d=_hit.distanceTo(look);if(d<bd){bd=d;best=b}}}
-  if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else{pos.y=Math.max(pos.y,best.max.y+.9)}}
+  if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else if(best.max.y-look.y<5)pos.y=Math.max(pos.y,best.max.y+.9);else{   // 높은 건물은 위로 넘지 않고(하늘에서 내려다보게 됨) 옆으로 돌아 트인 쪽에서 봄
+   let to=null,far=0;for(const a of[.5,-.5,1,-1,1.6,-1.6,2.3,-2.3]){const d=dir.clone().applyAxisAngle(_up3,a);_ray.set(look,d);let f=L;for(const b of bx)if(!b.containsPoint(look)&&_ray.intersectBox(b,_hit))f=Math.min(f,_hit.distanceTo(look));if(f>far+.4){far=f;to=d}if(f>=L)break}
+   if(to)pos.copy(look).addScaledVector(to,Math.max(.8,far-(far<L?.3:0)))}}
  return{pos,look}}
 function camera3(dt,ov){const c=B3.cam,st=stdCam3();if(ov&&!ov.free)ov=camGuard3(ov);B3.shake=Math.max(0,B3.shake-dt);const s=B3.shake*.25,jit=()=>(Math.random()-.5)*s;
  if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;B3.cz=st.cz;window.FEEL3&&FEEL3.cam(c,B3,dt,true);viewCut3(c,ov.look);if(window.S2){CAM2.reset();fogAt3(0)}return}
