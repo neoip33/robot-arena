@@ -4,12 +4,12 @@
 //   같은 지도의 물 자료로 호수·섬·길의 모양(g), 물가 선(shore·old), 나무 자리(trees)를 덧붙였음
 // 치수(실측 = 자료에서 찾음, 추정 = 못 찾아 사진 기억과 비율로 맞춤)
 //   초고층 탑: 높이 555m·123층·랜턴(107~123층) 120m = 실측(skyscrapercenter.com, 위키백과). 바닥 한 변 70m, 네 귀 홈 1m→10m, 42층 위부터 좁아짐 = 실측(enr.com). 바닥 윤곽·자리(전장에서 616m)는 지도 그대로
-//     꼭대기 폭(바닥의 약 42%)과 곡선의 중간값, 벌어진 틈의 각도는 추정. 틈은 실제로 서북서·동남동을 봐서 여기서는 옆모습만 보임 → 탑만 제자리에서 돌려(TURN) 갈라진 꼭대기가 보이게 함
+//     꼭대기 폭(바닥의 약 42%)과 곡선의 중간값, 벌어진 틈의 각도는 추정. 틈은 실제로 서북서·동남동을 봐서 여기서는 옆모습만 보임 → 탑만 돌려(TURN) 갈라진 꼭대기가 보이게 함. 616m에서는 꼭대기가 화면 밖이라 같은 방향으로 FAR배 멀리 세움(크기는 실제 그대로)
 //   호수: 둘레 약 2.5km = 실측(서울시 내 손안에 서울), 윤곽은 지도. 낙하 탑 70m, 물길 열차 21m = 실측(itwiki). 섬의 성(높이 38m)과 레일 모양은 추정이고, 비슷한 새 모양으로 지음
 // 지어낸 것: 침공군이 호수 남쪽을 흙으로 메운 둔치와, 그 가운데 남은 웅덩이(엄폐물 pool). 기체는 물에 못 들어가고 탄은 물 위를 지나감 → 북쪽 둑길과 남쪽 산책로, 물가를 도는 길 두 갈래
 import { makePlaceKit } from '../kit/place-kit.js';
 import station from '../seoul-real/place-station.js';
-const Q = Math.PI / 2, V = import.meta.url, TURN = 1.3, ROAD = .57;   // ROAD: 석촌호수로가 비스듬한 각도
+const Q = Math.PI / 2, V = import.meta.url, TURN = 1.3, FAR = 3, ROAD = .57;   // ROAD: 석촌호수로가 비스듬한 각도
 // 부서지는 낮은 건물: [x, z, 가로 칸, 세로 칸, 위층 수, 무늬, 손상] (한 칸 3.2m, 높이 4 + 3.2×위층. 1~2층은 4족이 오름)
 const BLD = [[-52, 36, 4, 5, 1, 3, 1], [53, -24, 4, 4, 2, 1, 0], [53, 47, 4, 4, 1, 4, 1]];
 const BUS = [11.2, 3.4, 2.7], JER = [8, 1.8, 2.2], CAR = [4.4, 1.6, 2], TWR = [3.4, 13, 3.4], BOX = [6.5, 2.6, 2.6], POOL = [-16, -18, 36, 20];
@@ -68,7 +68,7 @@ async function build(ctx) {
   for (const p of D.g.fill) along([[...p, p[0]]], 2.4, (x, z) => { if (x < -66 || z < -58) for (let k = 0; k < 2; k++) X.chunk(.7 + q() * .9, x + (q() - .5) * 2, -1 + q() * .5, z + (q() - .5) * 2, q, [.5 + q() * .12, .45 + q() * .1, .4 + q() * .08]); });
 
   /* ── 초고층 탑: 바닥 윤곽은 지도, 층마다 줄어드는 곡선. 두 귀의 홈이 위로 갈수록 벌어지고 랜턴(435m 위)에서 둘로 갈라짐 ── */
-  { const [tx, tz] = D.towerAt, foot = D.tower, a0 = Math.atan2(11.5, 45), rad = a => { let r = 0; for (let i = 0; i < foot.length; i++) { const [x0, z0] = foot[i], [x1, z1] = foot[(i + 1) % foot.length], dx = x1 - x0, dz = z1 - z0, c = Math.cos(a), s = Math.sin(a), k = c * dz - s * dx; if (Math.abs(k) < 1e-6) continue; const t = (x0 * dz - z0 * dx) / k, u = Math.abs(dx) > Math.abs(dz) ? (t * c - x0) / dx : (t * s - z0) / dz; if (t > 0 && u >= -.001 && u <= 1.001) r = Math.max(r, t); } return r || 40; };
+  { const [tx, tz] = D.towerAt.map(v => v * FAR), foot = D.tower, a0 = Math.atan2(11.5, 45), rad = a => { let r = 0; for (let i = 0; i < foot.length; i++) { const [x0, z0] = foot[i], [x1, z1] = foot[(i + 1) % foot.length], dx = x1 - x0, dz = z1 - z0, c = Math.cos(a), s = Math.sin(a), k = c * dz - s * dx; if (Math.abs(k) < 1e-6) continue; const t = (x0 * dz - z0 * dx) / k, u = Math.abs(dx) > Math.abs(dz) ? (t * c - x0) / dx : (t * s - z0) / dz; if (t > 0 && u >= -.001 && u <= 1.001) r = Math.max(r, t); } return r || 40; };
     const F = [[0, 1], [60, .992], [120, .965], [190, .92], [250, .88], [310, .815], [370, .745], [435, .65], [475, .585], [515, .515], [540, .465], [555, .425]], N = 13, M = P.bufs();
     // 은빛 유리와 흰 세로살, 층 띠(4.5m). 벽 무늬 한 장에 8층 × 4칸
     const tex = ctx.K.canvasTex(256, 512, g => { const r = ctx.K.rnd(12); for (let f = 0; f < 8; f++) for (let c = 0; c < 4; c++) { const x = c * 64, y = f * 64, v = r(); g.fillStyle = `rgb(${134 + v * 26 | 0},${160 + v * 24 | 0},${178 + v * 22 | 0})`; g.fillRect(x, y, 64, 64); g.fillStyle = 'rgba(70,96,116,.55)'; g.fillRect(x, y + 48, 64, 16); g.fillStyle = 'rgba(236,244,248,.5)'; g.fillRect(x, y + 45, 64, 4); g.fillStyle = '#eef2f2'; g.fillRect(x, y, 9, 64); g.fillStyle = 'rgba(40,60,76,.45)'; g.fillRect(x + 9, y, 5, 64); } }, { linear: true, repeat: true });
@@ -77,7 +77,7 @@ async function build(ctx) {
         const open = y > 435 ? (y - 435) / 120 * 9 + 1.5 : 0, ax = [Math.cos(a0 + side * Math.PI + Q), Math.sin(a0 + side * Math.PI + Q)], b = out[N - 1], e = out[0]; for (const p of [b, e]) { const m = [p[0] * dep * (y > 435 ? .8 : 1), p[1] * dep * (y > 435 ? .8 : 1)], d = m[0] * ax[0] + m[1] * ax[1]; out.push([m[0] + ax[0] * (open - d), m[1] + ax[1] * (open - d)]); }
         return [y, rot(out, TURN).map(([x, z]) => [tx + x, tz + z]).reverse()]; });
       for (let k = 0; k < rings.length - 1; k++) { const [y0, A] = rings[k], [y1, B] = rings[k + 1], n = A.length; let u = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, w = Math.max(1, Math.round(Math.hypot(rings[0][1][j][0] - rings[0][1][i][0], rings[0][1][j][1] - rings[0][1][i][1]) / 3)) / 4, nx = -(A[j][1] - A[i][1]), nz = A[j][0] - A[i][0], l = Math.hypot(nx, nz) || 1, li = .8 + .3 * Math.max(-.6, (-nx * .55 + nz * .6) / l), c = i === 1 ? [.3, .36, .42] : i === 0 || i === n - 1 || i === 2 && 0 ? [li * .62, li * .66, li * .7] : [li, li * 1.01, li * 1.03]; P.quad(M, [A[i][0], y0, A[i][1]], [A[j][0], y0, A[j][1]], [B[j][0], y1, B[j][1]], [B[i][0], y1, B[i][1]], u, y0 / 36, u + w, y1 / 36, c); u += w; } }
-      if (side) { const m = P.mesh(M, P.tone(tex, [1, 1, 1], { side: ctx.THREE.DoubleSide })); m.name = 'tower'; ctx.groups.buildings.add(m); }
+      if (side) { const m = P.mesh(M, P.tone(tex, [.74, .8, .86], { side: ctx.THREE.DoubleSide, fog: false })); m.name = 'tower'; ctx.groups.buildings.add(m); }
       // 귀를 따라 흐르는 흰 테
       for (const e of [0, 2, N, N + 1]) if (e >= 2 && e <= N + 1) P.tube(rings.map(([y, p]) => [p[Math.min(e, N + 1)][0], y, p[Math.min(e, N + 1)][1]]), .9, [.95, .96, .95], 4);
       P.tube(rings[F.length - 1][1].slice(2).map(([x, z]) => [x, 555, z]), .8, [.95, .96, .95], 4); }
@@ -134,5 +134,5 @@ export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-26, 46], B: [40, -40] } }, sides: [], covers, cam: { el: [10, 13], lift: [.28, .34] },
   weather: { note: '맑은 한낮, 멀리 연기', sky: { top: 0x3f86bd, mid: 0x86b6d2, horizon: 0xcfdde0, ground: 0x6a665c, sunDir: [-.5, .7, -.5], sunColor: 0xfff6e0, sunSize: 300, sunGlow: .4, stars: 0, clouds: .5, cloudColor: 0xf0f2f0 }, env: { background: HZ, fog: { color: HZ, near: 260, far: 2600, backdropFar: 2600 }, lighting: { key: lit([-4, 12, 8]), fill: lit([4, 6, -8]), amb: lit() } } },
   off: { old: 1, front: 1, back: 1, towers: 1, lamps: 1, rail: 1, scars: 1, dress: 1, props: 1, cars: 1, brook: 1 }, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 },
-  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation', builders, build,
+  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles(SRTM, USGS 제공)', builders, build,
 };

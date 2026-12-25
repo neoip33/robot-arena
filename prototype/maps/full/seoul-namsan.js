@@ -117,8 +117,7 @@ async function build(ctx) {
 
   /* ── 싸움터 바닥: 골목 아스팔트와 집터. 집터 자리는 실제 집 윤곽 ── */
   P.floor('asphalt', -67, 67, -62, 66, { col: [.96, .94, .92], name: 'yard' }); P.floor('asphalt', -520, 520, 66, 300, { y: P.Y - .05, step: 60, col: .8 });
-  const pads = {}; lots.forEach((p, i) => { const pm = P.pad(i % 3 === 1 ? 'dirt' : 'concrete', p, { y: P.Y + .012 + (i % 5) * .0008, col: i % 3 === 1 ? [.5, .66, .82] : [.92, .86, .8], name: i % 3 === 1 ? 'lotD' : 'lotC' }); (pads[pm.name] = pads[pm.name] || []).push(pm); p.forEach((a, k) => { const e = p[(k + 1) % p.length], w = Math.hypot(e[0] - a[0], e[1] - a[1]); if (w < 2) return; const n = Math.ceil(w / 2.4); for (let j = 0; j < n; j++) if (q() < .5) { const t = (j + .5) / n; X.box(w / n - .1, .12 + q() * q() * .5, .24, mix(a[0], e[0], t), 0, mix(a[1], e[1], t), 'plain', q() < .7 ? [.44, .22, .16] : [.55, .53, .49], { ry: -Math.atan2(e[1] - a[1], e[0] - a[0]) }); } }); });
-  for (const l of Object.values(pads)) { const B = P.bufs(), par = l[0].parent; for (const m of l) { const g = m.geometry, n = B.P.length / 3; B.P.push(...g.attributes.position.array); B.U.push(...g.attributes.uv.array); B.C.push(...g.attributes.color.array); for (const i of g.index.array) B.I.push(n + i); par.remove(m); } const m = P.mesh(B, l[0].material); m.name = l[0].name; m.userData.noMirror = true; par.add(m); }   // 집터를 한 덩어리로(그리기 횟수 줄이기)
+  lots.forEach((p, i) => { P.pad(i % 3 === 1 ? 'dirt' : 'concrete', p, { y: P.Y + .012 + (i % 5) * .0008, col: i % 3 === 1 ? [.52, .62, .72] : [.8, .77, .74], name: i % 3 === 1 ? 'lotD' : 'lotC' }); p.forEach((a, k) => { const e = p[(k + 1) % p.length], w = Math.hypot(e[0] - a[0], e[1] - a[1]); if (w < 2) return; const n = Math.ceil(w / 2.4); for (let j = 0; j < n; j++) if (q() < .5) { const t = (j + .5) / n; X.box(w / n - .1, .12 + q() * q() * .5, .24, mix(a[0], e[0], t), 0, mix(a[1], e[1], t), 'plain', q() < .7 ? [.44, .22, .16] : [.55, .53, .49], { ry: -Math.atan2(e[1] - a[1], e[0] - a[0]) }); } }); });
 
   /* ── 전봇대와 처진 전선 ── */
   const poles = [[-41.8, -61.2], [-49, -98], [-72, -158], [41.8, -61.2], [49, -98], [70, -158], [-66, -8], [-66, 34], [66, 6], [66, 48], [4.4, -61], [3.4, -100]], wire = (a, b, y0, y1, sag) => { const n = 7, pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([mix(a[0], b[0], t), mix(a[1] + y0, b[1] + y1, t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]); } P.tube(pts, .035, [.06, .06, .07], 3); }, PP = poles.map(([x, z]) => [x, G(x, z), z]);
@@ -140,7 +139,7 @@ async function build(ctx) {
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-30, 42], B: [30, -46] } }, sides: [], covers, cam: { el: [10, 13], lift: [.3, .34] },
   off: { old: 1, front: 1, back: 1, towers: 1, lamps: 1, rail: 1, scars: 1, dress: 1, props: 1, cars: 1, brook: 1 }, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 },
-  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles', builders, build,
+  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles(SRTM, USGS 제공)', builders, build,
   signs: (o, c) => +c.id.replace(/\D/g, '') % 2 ? [] : null,   // 절반은 가게가 없는 살림집
   // 새벽안개: 동쪽(오른쪽)에서 막 밝아 오는 옅은 살구빛 하늘
   weather: { sky: { top: 0x7d95ab, mid: 0xb4bec6, horizon: 0xe2cdb8, ground: 0x6a6a64, sunDir: [.8, .12, -.6], sunColor: 0xffdcb0, sunSize: 500, sunGlow: .7, stars: 0, clouds: .5, cloudColor: 0xd8d0cc },

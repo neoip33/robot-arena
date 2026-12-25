@@ -50,7 +50,7 @@ async function build(ctx) {
     for (const s of [-1, 1]) for (let i = 0; i < 13; i++) { const x = gx + s * (SW / 2 + 5 + i * 10); X.box(10, 4.2, 1.4, x, 0, gz + 2, 'plain', st.map(v => v * (.84 + q() * .1))); X.box(10.1, .5, 2.4, x, 4.2, gz + 2, 'plain', [.34, .35, .37]); X.box(10.1, .5, 1.1, x, 4.7, gz + 2, 'plain', [.42, .43, .45]); }
     X.box(9, 5.4, 9, 128, 0, -108, 'plain', st); P.dancheong(128, -108, 5.6, 5.6, 5.4, 2.6, 3); P.giwa({ x: 128, z: -108, w: 9.4, d: 9.4, y: 8, h: 3.2, ridge: .06 }); }
   // 월대(길이 48.7m, 폭 29.7m)와 난간, 어도, 해치 한 쌍
-  { const z0 = zf, z1 = zf + 48.7, zc = (z0 + z1) / 2; X.box(29.7, .7, 48.7, gx, 0, zc, 'conc', [.5, .485, .45]); X.box(7, .04, 48.7, gx, .7, zc, 'conc', [.62, .6, .55]); for (const s of [-1, 1]) for (let i = 0; i < 20; i++) { const z = z0 + 1.5 + i * 2.42; X.box(.36, 1.35, .36, gx + s * 14.5, .7, z, 'plain', st); if (i < 19) X.box(.24, .3, 2.1, gx + s * 14.5, 1.35, z + 1.21, 'plain', st); }
+  { const z0 = zf, z1 = zf + 48.7, zc = (z0 + z1) / 2; X.box(29.7, .7, 48.7, gx, 0, zc, 'plain', [.54, .525, .485]); X.box(7, .04, 48.7, gx, .7, zc, 'plain', [.63, .61, .56]); for (const s of [-1, 1]) for (let i = 0; i < 20; i++) { const z = z0 + 1.5 + i * 2.42; X.box(.36, 1.35, .36, gx + s * 14.5, .7, z, 'plain', st); if (i < 19) X.box(.24, .3, 2.1, gx + s * 14.5, 1.35, z + 1.21, 'plain', st); }
     for (let k = 0; k < 3; k++) X.box(26, .24, .5, gx, 0, z1 + .3 + k * .45, 'conc', [.56, .54, .5]); for (const s of [-1, 1]) { const x = gx + s * 17.6, z = z1 + 1; X.box(2.6, 1.5, 3.4, x, 0, z, 'plain', st); X.box(1.4, 1.3, 2, x, 1.5, z - .2, 'plain', [.7, .69, .64]); X.box(1.2, 1.5, .9, x, 1.9, z + .7, 'plain', [.72, .71, .66]); X.box(1.35, 1.1, 1.2, x, 2.9, z + 1, 'plain', [.76, .75, .7]); } }
   // 근정전 지붕이 문 뒤로 보임
   P.giwa({ x: 4, z: -330, w: 42, d: 30, y: 13, h: 5, ridge: .7 }); P.dancheong(4, -330, 30, 21, 6, 7, 5); P.dancheong(4, -330, 25, 16, 17, 3.6, 5); P.giwa({ x: 4, z: -330, w: 36, d: 24, y: 20.6, h: 9, ridge: .52 });
@@ -76,5 +76,5 @@ async function build(ctx) {
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-22, 46], B: [30, -42] } }, sides: [], covers, cam: { el: [13, 18], lift: [.12, .26] },
   off: { old: 1, front: 1, back: 1, towers: 1, lamps: 1, rail: 1, scars: 1, dress: 1, props: 1, cars: 1, brook: 1 }, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 },
-  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation', builders, build,
+  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles(SRTM, USGS 제공)', builders, build,
 };

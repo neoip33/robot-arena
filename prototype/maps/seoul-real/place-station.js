@@ -89,7 +89,7 @@ function builders({ K, WC, Q: SQ, ADV }) {
 
 /* ── 전장 밖과 바닥 ── */
 async function build({ THREE, K, WC, Q: SQ, ADV, groups, ground: shift, fx: gb, tick, stage, br }) {
-  const B = groups.buildings, S = groups.signs, D = groups.detail, SG = groups.street, q = K.rnd(777), C = THREE.Color, D0 = await (await fetch(new URL('./place-station-data.json', V))).json(), ticks = { push: (...f) => f.forEach(tick) }, Y = .085;
+  const B = groups.buildings, S = groups.signs, D = groups.detail, SG = groups.detail, q = K.rnd(777), C = THREE.Color, D0 = await (await fetch(new URL('./place-station-data.json', V))).json(), ticks = { push: (...f) => f.forEach(tick) }, Y = .085;
   const tone = (tex, col, o = {}) => { const m = new THREE.MeshToonMaterial({ map: tex, gradientMap: K.grad, vertexColors: true, color: new C(...col), ...o }); m.userData.wet = 1; return m; };
   const bufs = () => ({ P: [], U: [], C: [], I: [] }), quad = (M, a, b, c, d, u0, v0, u1, v1, lo, hi = lo) => { const n = M.P.length / 3; M.P.push(...a, ...b, ...c, ...d); M.U.push(u0, v0, u1, v0, u1, v1, u0, v1); M.C.push(...lo, ...lo, ...hi, ...hi); M.I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   const mesh = (M, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(M.U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setIndex(M.I); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };

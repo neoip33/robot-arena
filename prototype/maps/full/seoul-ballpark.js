@@ -159,6 +159,6 @@ export const make = state => { const S2 = state === 2; return {
   weather: S2 ? { sky: { top: 0x1a2634, mid: 0x36434f, horizon: 0x6c6560, ground: 0x22282e, sunDir: [.9, .06, -.3], sunColor: 0xa07058, sunSize: 900, sunGlow: .4, stars: 0, clouds: .95, cloudColor: 0x2c3742 }, env: E(0x46505a, 90, 1700) }
     : { sky: { top: 0x5f86ad, mid: 0xbfb49a, horizon: 0xf2bd78, ground: 0x6a5a48, sunDir: [.8, .17, -.55], sunColor: 0xffd08a, sunSize: 700, sunGlow: 1.1, stars: 0, clouds: .55, cloudColor: 0xe8b98c }, env: E(0xdcb68c, 160, 2600) },
   mood: S2 ? { skin: { look: [.72, .76, .84], tint: [.4, .44, .5], cover: [.62, .66, .74], litWin: .04 }, light: { key: [1, 1.05, 1.2], fill: [1.1, .8, .7], amb: [.9, 1, 1.2] }, rain: .7 } : { skin: { look: [1.2, 1.06, .92], tint: [1.1, .94, .78], cover: [1.12, 1, .86], cap: .55, neon: .5, litWin: .02, shopLit: .3 }, light: { key: [1.6, 1.24, .84], fill: [.8, .8, .95], amb: [1.12, 1.05, 1.12] }, sun: [9, 7, 5] },
-  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation', builders: builders(S2), build: build(S2),
+  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles(SRTM, USGS 제공)', builders: builders(S2), build: build(S2),
 }; };
 export default make(1);

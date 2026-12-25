@@ -44,7 +44,7 @@ function builders(ctx) { const { K, WC } = ctx; return { ...station.builders(ctx
   grove(g, c, st, rr) { const [w, h, d] = c.size, G = new WC.Geo(); K.blob(g, 0, 0, w + 1.2, d + 1.2, .4); G.box(w, .7, d, 0, 0, 0, 'conc', [.44, .43, .41]); G.box(w - .5, h - .9, d - .5, 0, .7, 0, 'conc', [.2, .17, .12]); G.box(w - 1.6, .4, d - 1.4, 0, h - .3, 0, 'plain', [.15, .2, .09]); for (let i = 0; i < 40; i++) G.box(.07, .4 + rr() * .7, .07, (rr() - .5) * (w - 1), h - .2, (rr() - .5) * (d - 1), 'plain', [.3, .34, .14], { rz: (rr() - .5) * .9 }); for (let i = 0; i < 10; i++) G.chunk(.2 + rr() * .4, (rr() - .5) * (w + 2), 0, (rr() > .5 ? 1 : -1) * (d / 2 + rr() * .8), rr, [.4, .39, .37]); g.add(G.mesh(WC.wallM)); } }; }
 
 async function build(ctx) {
-  const D = await (await fetch(new URL('./seoul-yeouido.json', V))).json(), P = makePlaceKit(ctx, { seed: 724, look: [.5, .56, .7], gnd: [.36, .37, .41], war: .3, dmg: .3, lit: .16, leafK: .62, warm: [[-24, 14, 26, .3], [30, -30, 30, .3], [44, 8, 24, .25]] }), { X, L, T, q } = P, { K, groups } = ctx, SG = groups.street;
+  const D = await (await fetch(new URL('./seoul-yeouido.json', V))).json(), P = makePlaceKit(ctx, { seed: 724, look: [.5, .56, .7], gnd: [.36, .37, .41], war: .3, dmg: .3, lit: .16, leafK: .62, warm: [[-24, 14, 26, .3], [30, -30, 30, .3], [44, 8, 24, .25]] }), { X, L, T, q } = P, { K, groups } = ctx, SG = groups.detail;
   // 실제 경위도 → 전장. geo(동, 북)은 기준점(126.924, 37.525)에서의 거리(m)
   const ca = Math.cos(-79.5 * Math.PI / 180), sa = Math.sin(-79.5 * Math.PI / 180), geo = ([e, n]) => { const x = e + 119.2, z = 23.8 - n; return [x * ca - z * sa, x * sa + z * ca]; };
   const far = (x, z) => { const d = Math.hypot(x, z); return z > 40 ? 1 : 1 + 1.4 * Math.min(1, Math.max(0, (d - 125) / 65)); }, mid = p => [p.reduce((a, v) => a + v[0], 0) / p.length, p.reduce((a, v) => a + v[1], 0) / p.length];
@@ -152,5 +152,5 @@ export default {
   off: { old: 1, front: 1, back: 1, towers: 1, lamps: 1, rail: 1, scars: 1, dress: 1, props: 1, cars: 1, brook: 1 }, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 },
   weather: { sky: { top: 0x0a1228, mid: 0x1a2a50, horizon: 0x4a4a68, ground: 0x0a0c10, sunDir: [.3, .1, -1], sunColor: 0x2a2a3a, sunSize: 2, sunGlow: .2, stars: .4, clouds: .4, cloudColor: 0x26304a },
     env: { background: 0x1c2740, fog: { color: 0x26304c, near: 120, far: 2600, backdropFar: 2600 }, lighting: { key: { c: 0xffffff, i: 1, dir: [-4, 12, 8] }, fill: { c: 0xffffff, i: 1, dir: [4, 6, -8] }, amb: { c: 0xffffff, i: 1 } } } },
-  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation', builders, build,
+  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles(SRTM, USGS 제공)', builders, build,
 };
