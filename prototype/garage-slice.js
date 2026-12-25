@@ -22,6 +22,8 @@ body.slice .g-body{display:block;position:relative;overflow:hidden}
 body.slice:not(.titleOn) .g-view{position:absolute;inset:0;border:0}
 body.slice .g-name{display:none}
 body.slice #gArmBox{right:476px!important;top:14px!important}
+.g-view>#gChip{position:absolute;right:476px;top:58px;z-index:1;display:flex;align-items:center}.g-view>#gChip b{margin-right:10px;font-size:12.5px;font-weight:500;color:#9db1c3;text-shadow:0 0 6px #06101a}#garage #gChip button{min-height:34px;padding:0 11px;border:1px solid #2c4a63;border-radius:0;margin-left:-1px;background:rgba(12,22,33,.9);color:#c5d8e6;font-size:13px;white-space:nowrap}#garage #gChip button:first-of-type{border-radius:6px 0 0 6px}#garage #gChip button:last-child{border-radius:0 6px 6px 0}#garage #gChip button.on{position:relative;z-index:1;border-color:#7fe8ff;background:#12384a;color:#e3f8ff;font-weight:600}
+#gChip.cue button{animation:guideCue2 .5s ease-in-out 6 alternate}@keyframes guideCue2{to{border-color:#f2b134;background:rgba(242,177,52,.3)}}body.titleOn #gChip,body.gHold #gChip{visibility:hidden}
 body.slice .g-stats{left:16px;right:auto;bottom:14px;display:flex;gap:8px}
 body.slice .g-stats div{min-width:104px;height:68px;box-sizing:border-box;padding:8px 12px;border-color:var(--ln);border-radius:6px;background:var(--pn)}
 body.slice .g-stats b{font-size:17px;font-weight:400}body.slice .g-stats b span{font-size:13px;color:var(--mu)}
@@ -54,9 +56,9 @@ body.slice .g-bot .go{flex:none;width:200px;height:52px;padding:0;border:0;borde
 #gCo div{position:absolute;left:0;top:0;padding:5px 10px 6px;border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:4px;background:rgba(10,18,28,.88);font-size:11px;line-height:1.45;color:#8aa0b4;white-space:nowrap}
 #gCo b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}#gCo em{margin-left:6px;font:normal 11px 'Orbit',sans-serif;color:#f2b134}#gCo .empty{border:1px dashed #f2b134;border-left:3px solid #f2b134;background:rgba(40,28,6,.8)}#gCo .empty b{color:#f2b134}
 #gGhost{position:fixed;left:0;top:0;z-index:30;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
-@media (max-width:1180px) and (min-width:901px){body.slice .g-top .tabs button{width:136px}body.slice .g-side{width:380px}body.slice #gArmBox{right:416px!important}.g-stats .load~div:last-child{display:none}}
+@media (max-width:1180px) and (min-width:901px){body.slice .g-top .tabs button{width:136px}body.slice .g-side{width:380px}body.slice #gArmBox,.g-view>#gChip{right:416px!important}.g-stats .load~div:last-child{display:none}}
 @media (max-width:900px){body.slice .g-top{height:auto;padding:8px 12px}body.slice .g-top .tabs{margin:0;gap:6px}body.slice .g-top .tabs button{width:auto;height:46px;gap:6px;padding:0 7px}.g-top .tabs .n{font-size:13px}.g-top .tabs .m{font-size:11px;overflow:hidden}.g-top .tabs .m b{font-size:11px;letter-spacing:-.03em}.g-top .tabs .s{display:none}
-#gCap{order:4;width:100%;margin:0}body.slice:not(.titleOn) .g-view{position:relative}#gLines,#gCo{display:none}body.slice #gArmBox{right:12px!important}
+#gCap{order:4;width:100%;margin:0}body.slice:not(.titleOn) .g-view{position:relative}#gLines,#gCo{display:none}body.slice #gArmBox,.g-view>#gChip{right:12px!important}
 body.slice .g-stats{position:static;display:grid;grid-template-columns:1fr 1fr 1fr;padding:8px 12px 10px}body.slice .g-stats div{min-width:0;height:auto}body.slice .g-stats .load{grid-column:1/-1;width:auto}
 body.slice .g-side{position:static;width:auto;border-width:1px 0;border-radius:0}body.slice .g-ptabs button{min-height:48px}#garage .g-pc button{min-height:44px}#gHint{display:none}.g-bot .go small{display:none}body.slice .g-equip .cur button{min-height:40px;min-width:40px}
 body.slice .g-bot{height:auto;flex-wrap:wrap;padding:10px 12px 80px}body.slice .g-bot .grp{width:100%}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{flex:1;min-height:44px}#gScout{width:100%}body.slice .g-bot .go{width:auto}}
@@ -116,10 +118,10 @@ export function sliceGarage(X) {
   function onRobot(R) {   // 새 기체를 만들 때마다: 빈 자리 고리와 지시선이 닿을 점을 한 번만 계산
     if (MU) MU.onRobot(R); ring.removeFromParent(); anchors = []; const r = rec(), root = R.mirror; root.updateMatrixWorld(true);
     { const b = R.glb[1] && R.glb[1].box; rad = b ? Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2 : 1.2; for (const a of R.arms || []) if (a) rad = Math.max(rad, 1.55); }
-    const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>★${star}</em></b>`, ...extra }); };
+    const loc = v => root.worldToLocal(v.clone()), mid = Gq => loc(new T.Box3().setFromObject(Gq.slot === 3 && Gq.g.getObjectByName('glass') || Gq.g).getCenter(new T.Vector3())), pt = (k, Gq, ko, name, star, extra) => { if (Gq) anchors.push({ k, p: mid(Gq), h: `${ko}<b>${name}<em>★${star}</em></b>`, ...extra }); }, WHAT = n => window.PARTN && PARTN.on && PARTN.kind(n);   // 이름표 첫 줄에 종류를 적어 고유 이름만으로는 모를 때도 알아보게
     const H = BY[r.head], B = BY[r.body], L = BY[r.legs];
-    pt('head', R.glb[3], `관제 모듈 · ${window.S2 ? '식별 ' + gradeKo(H) : H.type + ' 성향'}`, H.name, H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${frontMm(r)}mm`, B.name, B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, L.name, L.star);
-    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${koOf(r, i)} · 방패` : `${koOf(r, i)} 무기 · ${{ 근접: meleeOf(w.name)[0], 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, w.name, BY[w.name].star, { side: true }));
+    pt('head', R.glb[3], `관제 모듈 · ${window.S2 ? '식별 ' + gradeKo(H) : H.type + ' 성향'}`, PARTN.of(H.name), H.star); pt('body', R.glb[0], `바디 · 정면 장갑 ${frontMm(r)}mm`, PARTN.of(B.name), B.star); pt('legs', R.glb[1], `하체 · ${L.type}`, PARTN.of(L.name), L.star);
+    r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${koOf(r, i)} · 방패` : `${koOf(r, i)} ${WHAT(w.name) || '무기'} · ${{ 근접: meleeOf(w.name)[0], 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, PARTN.of(w.name), BY[w.name].star, { side: true }));
     const ek = window.NEW3 && r.weps.some(w => NEW3.two(BY[w.name])) ? null : MU ? [0, 1].find(k => slotIdx(r, k) < 0) : r.weps.length < 2 ? r.weps.length : null, e = ek != null && (R.slotAt || [])[ek]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${(MU ? SLOT : SLOT_KO)[ek]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
     $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
@@ -135,7 +137,7 @@ export function sliceGarage(X) {
     $('gCo').style.visibility = $('gLines').style.visibility = busy || X.armor() || (MU && MU.held) ? 'hidden' : '';
     for (const a of anchors) { if (!a.w) { a.w = a.el.offsetWidth; a.hh = a.el.offsetHeight; } v.copy(a.p); R.mirror.localToWorld(v); v.project(cam); a.x = (v.x + 1) / 2 * w; a.y = (1 - v.y) / 2 * h; (a.side && a.x > cx ? Q : L).push(a); }
     const out = Math.max(185, rad * .92 / Math.max(1, Math.hypot(cam.position.x, cam.position.z)) / Math.tan(cam.fov * Math.PI / 360) * h / 2 + 24);
-    const place = (A, right) => { A.sort((a, b) => a.y - b.y); let y0 = right ? 62 : 14; for (const a of A) { a.ly = Math.max(y0, a.y - a.hh / 2 - 26); y0 = a.ly + a.hh + 12; } let y1 = h - 96; for (const a of [...A].reverse()) { a.ly = Math.min(a.ly, y1 - a.hh); y1 = a.ly - 12; } for (const a of A) a.lx = right ? Math.min(cx + out, w - side - a.w - 14) : Math.max(16, cx - out - a.w); };
+    const place = (A, right) => { A.sort((a, b) => a.y - b.y); let y0 = right ? window.S3 ? 106 : 62 : 14; for (const a of A) { a.ly = Math.max(y0, a.y - a.hh / 2 - 26); y0 = a.ly + a.hh + 12; } let y1 = h - 96; for (const a of [...A].reverse()) { a.ly = Math.min(a.ly, y1 - a.hh); y1 = a.ly - 12; } for (const a of A) a.lx = right ? Math.min(cx + out, w - side - a.w - 14) : Math.max(16, cx - out - a.w); };
     place(L, false); place(Q, true); let svg = '';
     for (const a of anchors) { a.el.style.transform = `translate(${a.lx.toFixed(1)}px,${a.ly.toFixed(1)}px)`; const rt = Q.includes(a), sx = rt ? a.lx : a.lx + a.w, sy = a.ly + a.hh / 2, c = a.empty ? '#f2b134' : '#7fe8ff';
       svg += `<polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${(sx + (rt ? -22 : 22)).toFixed(1)},${sy.toFixed(1)} ${a.x.toFixed(1)},${a.y.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2" stroke-opacity=".85"${a.empty ? ' stroke-dasharray="4 3"' : ''}/><circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="3.5" fill="${c}"/><circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="8" fill="none" stroke="${c}" stroke-opacity=".5"/>`; }
@@ -153,7 +155,7 @@ export function sliceGarage(X) {
     X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N) };
   }
   async function equip(p, at) {
-    if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
+    if (!P3.src[p.name]) { $('gMsg').textContent = PARTN.of(p.name) + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
     X.bounce(put(rec(), p, at)); sel = null; X.save(); X.renderAll();
   }
   // 카드를 끌어 기체 위에 놓기. 조금(8px) 움직이기 전에는 그냥 누르기
@@ -183,14 +185,14 @@ export function sliceGarage(X) {
     할버드: ['찌르기·찍기', '찌르기와 내려치기 반복', '찌르기는 장갑을 깊게 뚫고, 내려치기는 팔, 하체, 무기에 큰 피해를 줍니다. 두 공격을 번갈아 합니다.'],
     바디시: ['횡베기', '하체와 무기를 한 번에 절단', '옆으로 넓게 베어 방패를 피해 들어갑니다. 팔, 하체, 무기에 맞으면 한 번에 잘라 낼 만큼 피해가 큽니다.'] }, meleeOf = n => MELEE[n] || ['근접', '가까이에서 타격', '가까이 붙어서 공격합니다.'];
   const kindOf = p => p.bodyType && SIM.C.bodyType[p.bodyType], tagOf = p => kindOf(p) ? `<span class="tag ${p.bodyType}">${kindOf(p).name}</span>` : '', prosOf = p => kindOf(p) && wide() ? `<div class="pc"><b>장점</b> ${p.pro}</div><div class="pc n"><b>단점</b> ${p.con}</div>` : '';
-  const typeOf = p => p.part === 'weapon' ? `${p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? window.S2 ? p.type : `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
+  const typeOf = p => p.part === 'weapon' ? `${PARTN.on && PARTN.kind(p.name) || p.type.replace('포', '')} · 무게 ${p.stats.무게}` : p.part === 'legs' ? `${p.type} · ${p.stats.형상}` : p.part === 'body' ? window.S2 ? p.type : `${p.type} · 무게 ${p.stats.무게}` : p.desc || `${p.type} 성향 · ${p.stats.단계}`;
   function tabs(PART_T, ptab, setTab) {
     setT = k => { if (MU) MU.drop(); setTab(k); };
     if (nickBusy()) document.activeElement.blur();   // 이름을 쓰던 중에 다시 그리면 쓴 데까지 저장
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'), w = BY[r.weps[0].name], L = BY[r.legs]; b.className = i === S.cur ? 'on' : '';
       b.innerHTML = `<span class="n">${i + 1}호</span><span class="m"><b>${L.type} · ${SHORT[w.family] || w.family}</b>${L.type === '캐터필러' && w.family === '대구경' ? '포격형' : ROLE[BY[r.head].type]}</span><span class="s">${X.starsOf(r).toFixed(1)}</span>`;
       if (window.S3) {   // 3탄: 이름(지은 이름, 없으면 자동 이름)을 크게, 순번은 작게. 고른 칸을 한 번 더 누르면 이름을 씀
-        const m = b.querySelector('.m'), auto = m.firstChild.textContent, role = m.lastChild.textContent; b.classList.add('nk'); m.firstChild.textContent = nickOf(S, i) || auto;
+        const m = b.querySelector('.m'), auto = m.firstChild.textContent, role = X.chipKo(r); b.classList.add('nk'); m.firstChild.textContent = nickOf(S, i) || auto;
         m.lastChild.replaceWith(Object.assign(document.createElement('span'), { className: 'r2', innerHTML: `<span class="n">${i + 1}호</span>${role}<span class="s">${X.starsOf(r).toFixed(1)}</span>${i === S.cur ? PEN : ''}` })); b.lastChild.remove(); b.firstChild.remove();
         if (i === S.cur) { b.title = '눌러서 이름 짓기'; b.onclick = () => { if (MU) MU.drop(); /* 저장할 때 칸을 다시 만들지 않음: 다른 칸을 눌러 저장하면 그 누름이 사라지므로 글자만 바꿈 */ editNick(b, { value: nickOf(S, i), auto, n: i + 1, done: v => { if (v != null && v !== nickOf(S, i)) { setNick(S, i, v); X.save(); m.firstChild.textContent = v || auto; X.named(); } } }); }; $('gTabs').appendChild(b); return; }
       }
@@ -218,7 +220,7 @@ export function sliceGarage(X) {
       let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const o = base && base.find(q => q[0] === k), d = o ? f1(val - o[1]) : 0; return `<div class="r">${k}<b>${typeof val === 'number' ? f1(val) : val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (no) rows = '<div class="why">' + MU.cant(p.name)[0] + '</div>' + rows; else if (s && (!on || ptab === 'weapon')) { const n = clone(r), wp = ptab === 'weapon', full = wp && r.weps.length >= maxW(r), at1 = bestAt(r, p) ?? (full ? 0 : undefined);   // 이미 단 무기의 카드는 '하나 더' 달았을 때라고 밝힘(2026-12-24 윤호 "적재 계산이 잘못된듯": 두 개 단 포의 카드에 '붙이면 193'만 보였음)
         if (!(full && r.weps[at1].name === p.name)) { put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 != null ? wp ? `${koOf(r, at1)}과 바꾸면` : '바꾸면' : on ? '하나 더 달면' : wp ? '달면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${f1(l.tot)} / ${f1(l.load)}</b></div>`; } }
-      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${p.name}${window.S3 && PART_TIP[p.name] ? `<i class="pq" role="button" tabindex="0" aria-label="${p.name} 특기 보기" data-tip="part|${p.name}">?</i>` : ''}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
+      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${PARTN.of(p.name)}${window.S3 && PART_TIP[p.name] ? `<i class="pq" role="button" tabindex="0" aria-label="${p.name} 특기 보기" data-tip="part|${p.name}">?</i>` : ''}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
       if (MU); else if (s && ptab === 'weapon' && !(on && X.isSh(p.name))) { const b1 = bestAt(r, p), add = () => { if (r.weps.length < maxW(r)) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
       else if (s && !on) btn('장착', 'eq', () => equip(p));
@@ -249,16 +251,16 @@ export function sliceGarage(X) {
     if (INV && INV.det(ptab)) return;
     document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see'));
     if (aimA) {   // 겨눈 자리에 놓으면 하중이 얼마가 되는지
-      const n = clone(rec()); MU.put(n, aimA.p, aimA.k); const l = load(n); strain(l, true); const at = typeof aimA.k === 'number' ? `${SLOT[aimA.k]}에 ` : ''; $('gDet').innerHTML = `${at}<b>${aimA.p.name}</b>${eul(aimA.p.name)} 달면 하중 <b>${f1(l.tot)} / ${f1(l.load)}</b>${l.over ? l.spdCut ? ` · 초과로 속도 -${Math.round(l.spdCut * 100)}%` : ' · 적재량 초과' : ''}`; MU.say(`하중 ${f1(l.tot)} / ${f1(l.load)}${l.over ? l.spdCut ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : ' · 적재량 초과' : ''}`); return; }
+      const n = clone(rec()); MU.put(n, aimA.p, aimA.k); const l = load(n); strain(l, true); const at = typeof aimA.k === 'number' ? `${SLOT[aimA.k]}에 ` : ''; $('gDet').innerHTML = `${at}<b>${PARTN.of(aimA.p.name)}</b>${eul(PARTN.of(aimA.p.name))} 달면 하중 <b>${f1(l.tot)} / ${f1(l.load)}</b>${l.over ? l.spdCut ? ` · 초과로 속도 -${Math.round(l.spdCut * 100)}%` : ' · 적재량 초과' : ''}`; MU.say(`하중 ${f1(l.tot)} / ${f1(l.load)}${l.over ? l.spdCut ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : ' · 적재량 초과' : ''}`); return; }
     if (MU) { MU.say(); const box = $('gStats').querySelector('.load.look'), l = load(rec()); if (box) gauge(box, l); strain(l); }   // 아래 한 줄: 고른 부품을 붙이면 어떻게 되는지. 막지는 않음
-    const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < maxW(r) : r[ptab] !== p.name); const at1 = use ? bestAt(r, p) : null; if (use) put(n, p, at1); const l = load(n), who = use ? `${p.name}${eul(p.name)} ${at1 == null ? '달면' : `${SLOT_KO[at1]} 무기와 바꾸면`} ` : '지금 기체는 ';
-    if (window.S2 && ptab === 'head' && !l.over) { $('gDet').innerHTML = `${use ? p.name + eul(p.name) + ' 달면 ' : '지금 기체는 '}${spotSay(use ? p : BY[r.head])}`; return; }
-    if (use && MU && ptab === 'weapon' && X.noSwing(r, p.name)) { $('gDet').innerHTML = `<b>${p.name}</b>${eul(p.name) === '을' ? '은' : '는'} ${MU.cant(p.name)[1]}`; return; }
-    if (MU && ptab === 'body' && kindOf(BY[use ? p.name : r.body])) { const q = BY[use ? p.name : r.body], K = kindOf(q); $('gDet').innerHTML = `<b>${q.name}</b> ${K.name}. ${q.pro}. ${q.con}.${l.over ? ` ${use ? '달면 ' : ''}적재량을 ${f1(l.over)} ${l.spdCut ? `넘어 속도가 ${Math.round(l.spdCut * 100)}% 떨어집니다.` : '넘지만 속도는 그대로입니다.'}` : ''}`; return; }
-    if (use && MU && p.family === '근접' && !l.over) { $('gDet').innerHTML = `<b>${p.name}</b>. ${meleeOf(p.name)[2]} 달면 적재량이 <b>${f1(l.load - l.tot)}</b> 남습니다.`; return; }
+    const r = rec(), p = sel && BY[sel], n = clone(r), use = p && (ptab === 'weapon' ? r.weps.length < maxW(r) : r[ptab] !== p.name); const at1 = use ? bestAt(r, p) : null; if (use) put(n, p, at1); const l = load(n), who = use ? `${PARTN.of(p.name)}${eul(PARTN.of(p.name))} ${at1 == null ? '달면' : `${SLOT_KO[at1]} 무기와 바꾸면`} ` : '지금 기체는 ';
+    if (window.S2 && ptab === 'head' && !l.over) { $('gDet').innerHTML = `${use ? PARTN.of(p.name) + eul(PARTN.of(p.name)) + ' 달면 ' : '지금 기체는 '}${spotSay(use ? p : BY[r.head])}`; return; }
+    if (use && MU && ptab === 'weapon' && X.noSwing(r, p.name)) { $('gDet').innerHTML = `<b>${PARTN.of(p.name)}</b>${eul(PARTN.of(p.name)) === '을' ? '은' : '는'} ${MU.cant(p.name)[1]}`; return; }
+    if (MU && ptab === 'body' && kindOf(BY[use ? p.name : r.body])) { const q = BY[use ? p.name : r.body], K = kindOf(q); $('gDet').innerHTML = `<b>${PARTN.of(q.name)}</b> ${K.name}. ${q.pro}. ${q.con}.${l.over ? ` ${use ? '달면 ' : ''}적재량을 ${f1(l.over)} ${l.spdCut ? `넘어 속도가 ${Math.round(l.spdCut * 100)}% 떨어집니다.` : '넘지만 속도는 그대로입니다.'}` : ''}`; return; }
+    if (use && MU && p.family === '근접' && !l.over) { $('gDet').innerHTML = `<b>${PARTN.of(p.name)}</b>. ${meleeOf(p.name)[2]} 달면 적재량이 <b>${f1(l.load - l.tot)}</b> 남습니다.`; return; }
     if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남습니다. 속도는 그대로입니다.`; return; }
     const alt = P3.list.filter(q => q.part === 'legs' && q.name !== n.legs).find(q => !load({ ...n, legs: q.name }).over);
-    $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어${l.self > 0 ? '지고, ' : '집니다. '}` : ''}${l.self > 0 ? '움직일 때 하체가 손상됩니다. ' : '하체는 손상되지 않습니다. '}장착은 할 수 있습니다.${alt ? ` ${alt.name}(적재 ${alt.stats.적재})를 쓰면 느려지지 않습니다.` : ''}`;
+    $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어${l.self > 0 ? '지고, ' : '집니다. '}` : ''}${l.self > 0 ? '움직일 때 하체가 손상됩니다. ' : '하체는 손상되지 않습니다. '}장착은 할 수 있습니다.${alt ? ` ${alt.type} 하체(적재 ${alt.stats.적재})를 쓰면 느려지지 않습니다.` : ''}`;
   }
   const eul = s => (s.charCodeAt(s.length - 1) - 44032) % 28 ? '을' : '를';
   function stats() {

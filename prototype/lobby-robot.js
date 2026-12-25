@@ -10,6 +10,7 @@ import { mate, seatHead, LEG_K, WEAPON_SLOTS, slotsOf } from './sockets.js';
 import { nickOf } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
+import './part-name.js';
 import './lab-in-trial.js';
 
 const HEAD_WT = 5, SHIELD_WT = 10;   // garage.js headStat.wt, battle-sim.js C.shield.wt

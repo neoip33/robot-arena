@@ -21,7 +21,7 @@ body.slice .g-bot .go.cue{animation:guideGo .7s ease-in-out infinite alternate}@
 
 const how = w => window.LAND && LAND() ? '카드를 왼쪽으로 끌면' : w ? '카드를 기체로 끌면' : '카드를 위로 끌면';
 const STEPS = [
-  ['legs', w => `<b>하체부터</b> 고르세요. ${how(w)} 장착됩니다.${window.S3 ? ' 이름 옆 <b>?</b>에서 특기를 볼 수 있습니다.' : ''}`],
+  ['legs', w => `<b>하체부터</b> 고르세요. ${how(w)} 장착됩니다.${!window.S3 ? '' : window.INV2 && INV2.on ? ' 종류를 누르면 특기가 나옵니다.' : ' 이름 옆 <b>?</b>에서 특기를 볼 수 있습니다.'}`],
   ['body', () => '다음은 <b>바디</b>입니다. 장갑이 두꺼울수록 잘 버티지만 무겁습니다.' + (window.NEW3 && NEW3.on('armor') ? ' 장갑 두께와 등 부스터도 여기서 고릅니다.' : '')],
   ['head', () => '<b>관제 모듈</b>은 상대를 찾고 조준합니다. 식별 등급이 높으면 먼저 찾습니다.'],
   ['weapon', () => '<b>무기</b>를 빛나는 자리에 놓으세요. 색 글자는 전투에서 골라 쏠 수 있는 탄입니다.'],
