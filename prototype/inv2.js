@@ -19,13 +19,14 @@ body.inv2 #gGuide:not(.do):not(.warn):not(.see){display:none}body.inv2 #gHint{di
 #gBay,#gFil{display:none}
 body.inv2 .g-side{display:flex!important;flex-direction:column;overflow:hidden!important}body.inv2 .g-side>*{flex:none}
 body.inv2.i2w #gBay{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:6px;padding:10px 12px 8px}
-#garage #gBay button{position:relative;min-width:0;height:62px;padding:5px 8px;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);text-align:left;color:#e3ecf4;font:600 12.5px/1.25 'IBM Plex Sans KR',sans-serif;overflow:hidden}
-#gBay small{display:block;font-weight:400;font-size:12px;line-height:16px;color:#9db1c3;white-space:nowrap}#gBay b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gBay i{display:block;font:400 12px/16px 'IBM Plex Sans KR',sans-serif;color:var(--am,#9db1c3);white-space:nowrap}
+#garage #gBay button{position:relative;min-width:0;height:48px;padding:5px 8px;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);text-align:left;color:#e3ecf4;font:600 12.5px/1.25 'IBM Plex Sans KR',sans-serif;overflow:hidden}
+#gBay small{display:block;font-weight:400;font-size:12px;line-height:16px;color:#9db1c3;white-space:nowrap}#gBay b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #garage #gBay button.no{border-style:dashed;color:#9db1c3}#garage #gBay button.t{border-color:#f2b134;box-shadow:inset 0 0 0 1px #f2b134}#gBay button.t small{color:#f2b134}#garage #gBay button:hover{border-color:#7fe8ff}#gBay button:focus-visible{outline:2px solid #7fe8ff;outline-offset:1px}
+#gBay p{grid-column:1/-1;margin:0;font-size:12.5px;line-height:17px;color:#9db1c3}#gBay p b{display:inline;color:#e3ecf4}body.land #gBay p:not(.x){display:none}
 body.inv2.i2w #gFil{display:flex;align-items:center;gap:4px;padding:0 12px 8px}
 #garage #gFil button{min-height:32px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:none;color:#9db1c3;font:500 13px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}#gFil button small{margin-left:4px;font:12px 'Orbit',sans-serif}#garage #gFil button.on{border-color:#7fe8ff;color:#e3f8ff;background:rgba(127,232,255,.1)}#garage #gFil button:hover{color:#e3ecf4}
 #gFil select{margin-left:auto;min-height:32px;padding:0 6px;border:1px solid #2c4a63;border-radius:5px;background:#0c1621;color:#c5d8e6;font:500 13px 'IBM Plex Sans KR',sans-serif}#gFil :focus-visible{outline:2px solid #7fe8ff}
-body.inv2.slice #gList.i2{flex:1 1 0;display:grid;min-height:70px;overflow-y:auto;overscroll-behavior:contain;gap:6px;padding:2px 12px 8px;grid-auto-rows:minmax(69px,112px);align-content:start;touch-action:pan-y}
+body.inv2.slice #gList.i2{flex:1 1 0;display:grid;min-height:70px;overflow-y:auto;overscroll-behavior:contain;gap:6px;padding:2px 12px 8px;grid-auto-rows:minmax(64px,112px);align-content:start;touch-action:pan-y}
 body.inv2 #gList.i2.w{grid-template-columns:repeat(4,1fr)}body.inv2 #gList.i2:not(.w){grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(112px,210px);padding-top:10px}
 body.inv2 #gList.i2 .g-pc{display:flex;flex-direction:column;min-width:0;padding:0;border-radius:6px;flex:none}
 body.inv2 #gList.i2 .im{position:relative;flex:1 1 0;min-height:0;height:auto!important;overflow:hidden}body.inv2 #gList.i2 .im img{position:absolute;left:6%;top:6%;width:88%!important;height:88%!important;margin:0!important;object-fit:contain}
@@ -43,7 +44,7 @@ body.inv2:not(.land) .g-stats .load .sum{display:none}
 #garage #gInvT{min-height:40px;margin-left:auto;padding:0 12px;border:1px solid #7fe8ff;border-radius:6px;background:none;color:#bff2ff;font:600 13px 'IBM Plex Sans KR',sans-serif;white-space:nowrap}#gInvT+#gHome{margin-left:0!important}
 #gUndo[hidden],#gAsk[hidden]{display:none!important}
 /* 폰 가로: 화면이 약 0.84배로 줄어 보이므로 글자와 단추를 그만큼 크게 */
-body.inv2.land #gBay{padding:6px 10px!important;gap:5px!important}body.inv2.land #garage #gBay button{height:46px;padding:2px 8px;font-size:14px}body.land #gBay small,body.land #gBay i{font-size:13px;line-height:16px}body.land #gBay button i{display:none}
+body.inv2.land #gBay{padding:6px 10px!important;gap:5px!important}body.inv2.land #garage #gBay button{height:46px;padding:2px 8px;font-size:14px}body.land #gBay small{font-size:13px;line-height:16px}
 body.inv2.land #gFil{padding:0 10px 5px!important}body.land #garage #gFil button,body.land #gFil select{min-height:40px;font-size:14px}body.land #garage #gFil button{padding:0 8px}body.land #gFil button small{display:none}
 body.inv2.land.slice #gList.i2{padding:0 10px 5px;gap:5px;min-height:40px;grid-auto-rows:64px}body.inv2.land.i2b #gDet .go2{display:none}body.inv2.land #gGuide{padding:5px 10px;font-size:13px;line-height:1.35}body.inv2.land.i2few #gFil{display:none!important}body.inv2.land #gList.i2.w{grid-template-columns:repeat(5,1fr)}body.inv2.land #gList.i2:not(.w){grid-auto-rows:104px;padding-top:6px;flex:0 0 auto}body.inv2.land #gList.i2 h4{font-size:13px;line-height:16px}body.inv2.land #gList.i2 .bd{padding:0 6px 3px}body.inv2.land #gList.i2 .wt{font-size:13px;line-height:15px}
 body.inv2.land #gDet{padding:6px 12px 8px;gap:4px;font-size:13.5px}body.land #gDet .hd span,body.land #gDet .st small{font-size:13px}body.land #gDet .st i{font-size:13px}body.land #gDet .ld2{font-size:13.5px}body.inv2.land #gDet .tx{display:none}body.inv2.land #gDet .tx.bad,body.inv2.land:not(.i2w):not(.i2h) #gDet .tx{display:block}body.inv2.land.i2h #gEq .g-hint{display:none}body.land #garage #gDet .go2 button{min-height:46px;font-size:15px}
@@ -83,11 +84,14 @@ export function inv2(C) {
   function drawBay(r) {
     bay.style.setProperty('--n', maxW(r) > 4 ? 6 : 4); bay.innerHTML = ''; const h2 = r.weps.some(w => two(BY[w.name]));
     for (const k of slots(r)) { const w = at(r, k), b = document.createElement('button'), i = slotIdx(r, k), hand = h2 && k === 1; b.type = 'button'; b.dataset.k = k; b.className = (w ? '' : 'no') + (pick === k ? ' t' : '');
-      b.innerHTML = `<small>${w && two(BY[w.name]) ? '두 팔' : SLOT[k]}</small><b>${w ? short(w.name) : hand ? '함께 쥠' : '비어 있음'}</b>${w ? `<i>무게 ${f1(BY[w.name].stats.무게)}</i>` : ''}`; b.setAttribute('aria-pressed', pick === k); b.title = w ? '눌러서 탄을 고르거나 떼기, 이 자리와 비교하기' : '눌러서 이 자리에 달 무기 고르기';
+      b.innerHTML = `<small>${w && two(BY[w.name]) ? '두 팔' : SLOT[k]}</small><b>${w ? short(w.name) : hand ? '함께 쥠' : '비어 있음'}</b>`; b.setAttribute('aria-pressed', pick === k); b.title = w ? '눌러서 탄을 고르거나 떼기, 이 자리와 비교하기' : '눌러서 이 자리에 달 무기 고르기';
       b.onclick = () => { MU.drop(); const off = pick === k; pick = off ? null : k; hov = null; B.classList.toggle('i2b', !off && i >= 0); X.snd('ui.click'); list(tab); }; bay.appendChild(b); }
+    fire();
   }
+  /** 자리 줄 아래 한 줄: 한 번에 쏘는 무기 수(글은 garage.js fireSay). 폰에서는 다 못 쏠 때만 */
+  function fire() { const f = $('gFireN'); let p = bay.querySelector('p'); if (!f) { if (p) p.remove(); return; } if (!p) bay.appendChild(p = document.createElement('p')); p.innerHTML = f.innerHTML; p.classList.toggle('x', /나머지/.test(f.textContent)); }
   /** renderEquip 뒤: 고른 자리의 무기 줄(탄, 떼기)만 보이게 */
-  function equip(box) { note(); if (!INV2.on || !wide()) return; const r = rec(), i = pick == null ? -1 : slotIdx(r, pick); [...box.children].forEach((d, n) => { d.classList.toggle('now', n === i); const x = d.querySelector('button[title="떼기"]'); if (x) { x.textContent = '떼기'; x.style.marginLeft = 'auto'; x.style.padding = '0 14px'; } }); }
+  function equip(box) { note(); if (!INV2.on || !wide()) return; const r = rec(), i = pick == null ? -1 : slotIdx(r, pick); fire(); [...box.querySelectorAll('.cur')].forEach((d, n) => { d.classList.toggle('now', n === i); const x = d.querySelector('button[title="떼기"]'); if (x) { x.textContent = '떼기'; x.style.marginLeft = 'auto'; x.style.padding = '0 14px'; } }); }
 
   // ── 거르기와 정렬 ──
   const kOf = p => FAM[p.family] || 'gun';
