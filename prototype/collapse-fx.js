@@ -10,7 +10,8 @@
   const T = window.THREE; if (!T) return;
   const CFG = {
     g: 17,                                   // 무너지는 빠르기(맵 m/s², 실제 9.8보다 빠르게: 12m 건물이 약 1.2초)
-    pile: .42, base: .7,                     // 눌린 층 하나의 두께, 맨 아래 층이 남는 높이(m)
+    pile: .42, base: .7, top: 2.8,           // 눌린 층 하나의 두께, 맨 아래 층이 남는 높이, 잔해 더미의 가장 높은 곳(m). 고층도 이보다 높이 안 쌓임
+    fly: 5,                                  // 옆으로 흩어지는 양은 이 층수까지만 늘어남
     keep: { 높음: 4, 보통: 3, 낮음: 1 },      // 바닥판이 남아 있는 건물 수
     lie: 6,                                  // 옆으로 떨어진 위층 덩어리가 남는 시간(초)
     split: { 높음: 2, 보통: 2, 낮음: 1 },     // 한 층을 옆으로 몇 덩이로 쪼갤지
@@ -42,9 +43,9 @@
     if (!old || !old.length || mc.stage < 2 || b.cine) return; const g = mc.group, [W, H, D] = mc.def.size, two = CFG.split[Q()] || 2, holder = new T.Group(); holder.position.copy(g.position); holder.quaternion.copy(g.quaternion); holder.scale.copy(g.scale);
     const c = b.S.covers.find(c => c.id === mc.def.id), F = { b, mc, holder, st: mc.stage, t: 0, W, H, D, c, P: [], S: b.S, hit: 0, puff: 0, dir: null, k: g.getWorldScale(V(0, 0, 0)).x };
     if (mc.stage === 3) {
-      const n = floorAt(H - .1) + 1; F.n = n; F.live = 1;
+      const n = floorAt(H - .1) + 1; F.n = n; F.live = 1; F.pl = Math.min(CFG.pile, (CFG.top - CFG.base) / n);
       F.P = cut(g, old, (x, y) => Math.min(n, floorAt(y)) * 2 + (two > 1 && x > 0 ? 1 : 0), id => { const f = id >> 1; return V(two > 1 ? (id & 1 ? W / 4 : -W / 4) : 0, f ? CFG.GH + (f - 1) * CFG.FH : 0, 0); });
-      for (const p of F.P) { p.f = p.id >> 1; p.y0 = p.pv.y; p.h = p.f ? CFG.FH : CFG.GH; p.pile = CFG.base + p.f * CFG.pile; p.tx = S() * .3; p.tz = (two > 1 ? (p.id & 1 ? -1 : 1) * rnd(.04, .2) : S() * .2) * (1 + p.f * .25); p.ry = S() * .25; p.dx = (p.id & 1 ? 1 : -1) * rnd(.2, 1) * (two > 1 ? 1 : 0) * p.f * .5; p.dz = S() * p.f * .7; }
+      for (const p of F.P) { p.f = p.id >> 1; p.y0 = p.pv.y; p.h = p.f ? CFG.FH : CFG.GH; p.pile = CFG.base + p.f * F.pl; p.tx = S() * .3; p.tz = (two > 1 ? (p.id & 1 ? -1 : 1) * rnd(.04, .2) : S() * .2) * (1 + Math.min(CFG.fly, p.f) * .25); p.ry = S() * .25; p.dx = (p.id & 1 ? 1 : -1) * rnd(.2, 1) * (two > 1 ? 1 : 0) * Math.min(CFG.fly, p.f) * .5; p.dz = S() * Math.min(CFG.fly, p.f) * .7; }
       g.scale.y *= .12; F.sy = holder.scale.y; F.T = Math.sqrt(2 * Math.max(1, H - 2) / CFG.g);
     } else {
       const o = mc.def.b || {}, sd = o.side || ((o.seed || 1) % 2 ? 1 : -1), bx = -sd * W * .15, by = H + 1, bz = D / 2 - 1, r = Math.max(W * .62, 6.8) * 1.04, lo = CFG.GH;   // war-city.js가 반파 때 뜯어내는 자리와 같은 공
@@ -70,7 +71,7 @@
 
   function down(F, dt) {
     const D = .5 * CFG.g * F.t * F.t, byF = []; for (const p of F.P) byF[p.f] = Math.max(p.pile, p.y0 - D);
-    for (const p of F.P) { const y = byF[p.f], up = byF[p.f + 1] ?? Math.max(p.pile + CFG.pile, p.y0 + p.h - D), k = Math.min(1, Math.max(.1, (up - y) / p.h)), u = Math.min(1, D / Math.max(1, p.y0 + p.h)), e = u * u; p.g.position.set(p.pv.x + p.dx * e, y, p.pv.z + p.dz * e); p.g.scale.set(1 + .06 * e, k, 1 + .06 * e); p.g.rotation.set(p.tx * e, p.ry * e, p.tz * e); }
+    for (const p of F.P) { const y = byF[p.f], up = byF[p.f + 1] ?? Math.max(p.pile + F.pl, p.y0 + p.h - D), k = Math.min(1, Math.max(.1, (up - y) / p.h)), u = Math.min(1, D / Math.max(1, p.y0 + p.h)), e = u * u; p.g.position.set(p.pv.x + p.dx * e, y, p.pv.z + p.dz * e); p.g.scale.set(1 + .06 * e, k, 1 + .06 * e); p.g.rotation.set(p.tx * e, p.ry * e, p.tz * e); }
     const top = Math.max(.6, F.H - D); F.puff -= dt; if (F.t < F.T && F.puff <= 0) { F.puff = .07; const a = rnd(0, 6.283), o = V(Math.cos(a), 0, Math.sin(a)); dust(F, world(F, o.x * F.W * .52, rnd(.3, Math.max(.6, top * .7)), o.z * F.D * .52), o.clone().applyQuaternion(F.holder.quaternion).multiplyScalar(1.6), 3, 1.1); }
     const r = Math.min(1, Math.max(.12, (F.t - F.T * .55) / (F.T * .6))); F.mc.group.scale.y = F.sy * r;
     if (!F.hit && F.t >= F.T) { F.hit = 1; BOOM3.ground && BOOM3.ground(F.b, world(F, 0, .3, 0), F.W * .5 * F.k, F.D * .5 * F.k); }

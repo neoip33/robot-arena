@@ -111,9 +111,10 @@ export function makeKit(THREE, opt = {}) {
   const atlas = (() => { const N = opt.atlasSize ?? 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
     const mat = new THREE.MeshBasicMaterial({ map: tex }); let x = 0, y = 0, top = 0; const slots = new Map(), shelves = new Map();
-    const slot = (txt, bg, fg, o) => { const { ry, rx, rz, ...look } = o, k = txt + bg + fg + JSON.stringify(look); if (slots.has(k)) return slots.get(k); const W = o.w ?? 128, H = o.h ?? 32;
+    const slot = (txt, bg, fg, o) => { const { ry, rx, rz, paint, ...look } = o, k = txt + bg + fg + JSON.stringify(look); if (slots.has(k)) return slots.get(k); const W = o.w ?? 128, H = o.h ?? 32;
       let sh = shelves.get(H); if (!sh || sh.x + W > N) { sh = { x: 0, y: top }; top += H + 2; shelves.set(H, sh); } x = sh.x; y = sh.y; sh.x += W + 2;   // 높이별 선반: 세로 간판이 섞여도 칸 낭비 없음
       if (y + H > N) { if (!slot.full) console.warn('sign atlas full', slots.size); slot.full = (slot.full || 0) + 1; return slots.get(slots.keys().next().value); }
+      if (paint) { g.save(); g.translate(x, y); paint(g, W, H); g.restore(); const r = { u0: x / N, v0: 1 - (y + H) / N, u1: (x + W) / N, v1: 1 - y / N }; slots.set(k, r); tex.needsUpdate = true; return r; }   // 광고 칸(kit/ad-slots.js): 글자 대신 그림을 직접 그림
       g.save(); g.translate(x, y); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (o.border !== false) { g.strokeStyle = o.border || fg; g.globalAlpha = .55; g.lineWidth = 2; g.strokeRect(2, 2, W - 4, H - 4); g.globalAlpha = 1; }
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = fg; g.shadowBlur = o.glow ?? 6;
       if (o.vertical) { const ch = [...txt], fs = Math.min(W * .7, H / ch.length * .86); g.font = `bold ${Math.round(fs)}px ${font}`; ch.forEach((c, i) => g.fillText(c, W / 2, (i + .55) * H / ch.length)); }

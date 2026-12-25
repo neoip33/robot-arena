@@ -37,11 +37,12 @@ export function makeLook(ren, { lite = false } = {}) {
     A, bloom, ink,
     size(w, h) { A.setSize(w, h); B.setSize(w, h); bloom.setSize(w, h); ink.material.uniforms.px.value.set(1 / w, 1 / h); ink.material.uniforms.lw.value = Math.max(1, h / 900); this.h = h; this.w = w; },
     /* 셰이더를 미리 만듦. three는 '어디에 그리는지'와 '자르는 면 수'에 따라 다른 셰이더를 쓰므로 실제로 그릴 때와 똑같이 맞춰야 함(안 맞추면 만들어도 못 쓰고 첫 장에서 다시 만듦) */
-    async warm(scene, cam, { fx, bots = [], clip = null }) {
+    async warm(scene, cam, { fx, bots = [], clip = null, only = false }) {   // only = 공간은 이미 됐고 기체만
+      this.planes(clip);   // 이 점 두 개의 재질부터: 뒤에 줄을 세우면 앞의 것이 다 될 때까지 화면이 굳음
       const from = bots.map(b => b.parent), jobs = [], at = (rt, s, target) => { ren.setRenderTarget(rt); jobs.push(ren.compileAsync(s, cam, target || null)); };
-      bots.forEach(b => b.removeFromParent()); this.planes(null); at(A, scene); if (fx) at(B, fx);
+      bots.forEach(b => b.removeFromParent()); this.planes(null); if (!only) at(A, scene); if (fx) at(B, fx);
       const post = new T.Scene(), g = new T.PlaneGeometry(); g.deleteAttribute('normal');   // 후처리 판(FullScreenQuad)에는 법선이 없어 다른 셰이더가 됨
-      for (const m of [ink.material, bloom.materialHighPassFilter, bloom.compositeMaterial, bloom.blendMaterial, ...(bloom.separableBlurMaterials || [])]) if (m) post.add(new T.Mesh(g, m)); at(B, post);
+      for (const m of [ink.material, bloom.materialHighPassFilter, bloom.compositeMaterial, bloom.blendMaterial, ...(bloom.separableBlurMaterials || [])]) if (m) post.add(new T.Mesh(g, m)); if (!only) at(B, post);
       if (bots.length) { this.planes(clip); for (const b of bots) at(A, b, scene); bots.forEach((b, i) => from[i].add(b)); }
       ren.setRenderTarget(null); await Promise.all(jobs);
     },

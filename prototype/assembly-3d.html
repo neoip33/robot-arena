@@ -1867,16 +1867,16 @@ function mergeGroup3(G,skip){if(!G)return[0,0];G.updateMatrixWorld(true);const i
  for(const o of drop)if(o.parent)o.parent.remove(o);return[before,after]}
 let OPENING3=false,MAPFAIL3=false;
 let LASTPRE=null;
-async function open3D(pre){const reel=!!(pre&&pre.reel),heat=!!(pre&&pre.heat);if(pre&&!reel){HEAT3.stop=true;if(window.REEL3)REEL3.stop();while(OPENING3)await new Promise(r=>setTimeout(r,15))}/* 진짜 경기: 제목 예고편·미리 데우기에 바로 그만두라고 알리고, 하던 한 단계만 끝나면 엶 */if(heat);else if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
+async function open3D(pre){const reel=!!(pre&&pre.reel),heat=!!(pre&&pre.heat);if(pre&&!reel){HEAT3.stop=true;if(window.REEL3)REEL3.stop();HURRY3++;try{while(OPENING3)await new Promise(r=>setTimeout(r,15))}finally{HURRY3--}}/* 진짜 경기: 제목 예고편·미리 데우기에 바로 그만두라고 알리고, 하던 한 단계만 끝나면 엶 */if(heat);else if(pre)LASTPRE=pre;else if(LASTPRE)pre=LASTPRE;document.getElementById('b3d').classList.toggle('slice',!!(pre&&pre.slice));document.getElementById('b3d').classList.toggle('aim',!!window.AIM);document.querySelector('#b3d .top h2').textContent=pre&&pre.title||'3D 전투 · 시험';document.getElementById('b3d').dataset.result='';/* 자동 검사(tools/check/smoke.js)가 경기 끝을 알아보는 표시 */
  if(pre&&pre.map)MAP3=pre.map;
  if(!pre&&teamStars().reduce((a,b)=>a+b,0)>SIM.STARS.budget*3||OPENING3)return;
  if(B3)close3D();
- let map=null;const kc=!reel&&KEPTC3&&KEPTC3.key===MAP3&&KEPTC3.variant===(pre&&pre.variant)?KEPTC3:null;if(KEPTC3&&!kc&&!reel)dropCity3();if(kc)map=kc.map;else if(MAPS3[MAP3].mod){OPENING3=true;const g3=document.getElementById('go3d'),t0=g3.textContent;g3.textContent='경기장 불러오는 중…';if(!reel)await gate3(`${MAPS3[MAP3].name.split(' ')[0]} 전장 준비 중…`,.05);
-  try{if(reel&&pre.show)pre.show(.05);map=await loadMap3(MAP3,pre&&pre.variant,reel&&!pre.show?pre.dead:null)}catch(e){console.error(e);MAPFAIL3=true;map=null}finally{g3.textContent=t0}if(reel&&pre.dead()){OPENING3=false;return}}
+ let map=null;const kc=!reel&&KEPTC3&&KEPTC3.key===MAP3&&KEPTC3.variant===(pre&&pre.variant)?KEPTC3:null;if(KEPTC3&&!kc&&!reel)dropCity3();if(HEATM3&&!reel){const h=HEATM3;HEATM3=null;if(!kc&&h.key===MAP3&&h.variant===(pre&&pre.variant))map=h.map;else dropObj3(h.map.root)}if(kc)map=kc.map;else if(map);else if(MAPS3[MAP3].mod){OPENING3=true;const g3=document.getElementById('go3d'),t0=g3.textContent;g3.textContent='경기장 불러오는 중…';if(!reel)await gate3(`${MAPS3[MAP3].name.split(' ')[0]} 전장 준비 중…`,.05);
+  try{if(reel&&pre.show)pre.show(.05);map=await loadMap3(MAP3,pre&&pre.variant,reel&&!pre.show&&!pre.keep?pre.dead:null)}catch(e){console.error(e);MAPFAIL3=true;map=null}finally{g3.textContent=t0}if(reel&&pre.dead()){if(pre.keep&&map)HEATM3={key:MAP3,variant:pre.variant,map};OPENING3=false;return}}
  OPENING3=true;try{return await build3(pre,map,reel,kc)}finally{OPENING3=false}}
 /* 불러오기 화면(3탄)에서 지은 도시를 버리지 않고 첫 출격에 그대로 씀: 같은 도시를 두 번 짓고 그림 약 100MB를 두 번 올리던 것을 없앰.
    KEPTC3 = 기체와 효과를 뺀 장면(빛·건물·소품). 다른 판으로 나가면 버림 */
-let KEPTC3=null;
+let KEPTC3=null,HEATM3=null;   // HEATM3 = 미리 준비하다 출격으로 끊겼을 때 이미 지은 맵(다시 짓지 않고 넘겨줌)
 function dropObj3(o){o.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==hullMat&&o.material!==edgeMat&&!Object.values(toon).includes(o.material)){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.dispose();dropMat3(m)}}})}
 function dropCity3(){const c=KEPTC3;KEPTC3=null;if(c)dropObj3(c.scene)}
 /* 출격 문(battle-cut.js #cutGate)에 지금 하는 일과 진행 막대. 막대 위 빛은 CSS가 움직여 계산이 바쁜 순간에도 멈춘 것처럼 보이지 않음. 글이 화면에 그려진 뒤 다음 일을 시작 */
@@ -1887,7 +1887,7 @@ const HEAT3={on:false,stop:false,done:false};
 async function heat3(pre){if(HEAT3.on||HEAT3.done||B3||OPENING3||SLOWGL3.on&&!pre.show)return;/* show(0~1) = 불러오기 화면이 덮고 있음: 느린 컴퓨터에서도 끝까지 한 번에 준비하고, 지은 도시는 첫 출격에 다시 씀 */HEAT3.on=true;HEAT3.stop=false;try{await open3D({...pre,reel:true,heat:true,dead:()=>HEAT3.stop,prep(){}})}catch(e){console.warn('전투 화면 미리 준비 실패',e);if(B3&&B3.heat)close3D()}finally{HEAT3.on=false}}
 
 /* 전장과 기체로 한 판을 차림. 제목 예고편(reel)은 단추가 굳지 않게 단계마다 쉬어 가며 차리고, 도중에 출격을 누르면 그 자리에서 치움 */
-async function build3(pre,map,reel,kc){const off=async()=>{await new Promise(r=>setTimeout(r));if(!pre.dead())return false;if(B3&&B3.reel)close3D();return true};if(reel&&await off())return;
+async function build3(pre,map,reel,kc){const off=async()=>{await new Promise(r=>setTimeout(r));if(!pre.dead()||pre.keep&&map&&!(B3&&B3.keepCity))return false;/* keep: 도시가 다 차려질 때까지는 끝내고 넘겨줌 */if(B3&&B3.reel)close3D();return true};if(reel&&await off())return;
  // 맞는 확률(보이는 면적)은 도트 전투와 같은 방법으로 셈. 내 3대와 상대 3대를 한 번씩 찍음
 let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  TEAM[CUR]=snapBuild();my=TEAM.map((t,i)=>{loadBuild(t);const sp=snapSprite();return{name:(i+1)+'호',spec:b3Spec(t),build:{...buildOf(t),area:sp.area},hp:null,dead:false}});loadBuild(TEAM[CUR]);
@@ -1901,7 +1901,7 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  const cityL=[lights[0],lights[1],{color:lights[2].color.clone(),intensity:.74}];if(map&&!kc&&map.lightTint)['key','fill','amb'].forEach((k,i)=>{const r=map.lightTint[k],c=lights[i].color,o=c.clone();if(i<2)cityL[i]={position:lights[i].position,intensity:lights[i].intensity,color:o.clone()};cityL[i].color.setRGB(o.r*r[0],o.g*r[1],o.b*r[2]);c.setRGB(o.r*(1+r[0])/2,o.g*(1+r[1])/2,o.b*(1+r[2])/2)});
  if(!kc)for(const l of lights){l.layers.enable(L3);scene.add(l)}
  let dome=null,domeObjs;if(map){if(!kc)scene.add(map.root);const G=map.groups;domeObjs=[G.ground,G.backdrop,G.edge,G.water].filter(Boolean)}else{const n0=scene.children.length;dome=buildDome(scene);domeObjs=scene.children.slice(n0)}
- if(!REN3)REN3=new T.WebGLRenderer({canvas:b3cv,antialias:LV3.lv<2,powerPreference:'high-performance'});const ren=REN3;ren.setPixelRatio(pxr3());
+ if(!REN3)REN3=new T.WebGLRenderer({canvas:b3cv,antialias:LV3.lv<2,powerPreference:'high-performance'});const ren=REN3;ren.debug.checkShaderErrors=!!navigator.webdriver;ren.setPixelRatio(pxr3());
  P3.env=P3.ready&&!P3.toon?envFor3(ren):null;   // 만화풍 칠은 주변 빛을 쓰지 않음: 굽지 않아 출격이 빨라짐
  const cam=new T.PerspectiveCamera(30,1,.1,map?9000:120);cam.layers.set(L3);
  // 등장 때 돔 천장에서 내려오는 빛기둥
@@ -1912,12 +1912,12 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
   cine:null,Q:[],reel,heat:!!(pre&&pre.heat),hold:!reel,dome,domeObjs,map,mapKey:map?MAP3:'dome',fps:{n:0,t:0,txt:''},lights,M:{my,en,ia:CUR,ib:0,round:0,log:[],lastA:-1,lastB:-1,coverHp:{}},bk:{bags:{},recent:{},used:new Set(),last:{},any:-9,cur:[],log:[]}};
  PROPS3=kc?kc.props:[];JOLT3.clear();SCORCH3=kc?kc.scorch:null;if(kc)KEPTC3=null;else if(map&&(MAP3==='city'||MAP3==='seoul')){scorchInit3(scene);props3Init(map,scene)}if(reel&&await off())return;
  AUTOQ3=!LV3.pick;if(kc){if(window.WET3&&window.FEEL3&&FEEL3.rim)FEEL3.rim(.42)}else if(map&&MAP3==='seoul'){if(window.WET3){WET3.city(map,scene);if(window.FEEL3&&FEEL3.rim)FEEL3.rim(.42);lights[0].intensity=2.05;if(map.mood){lights[0].position.set(...map.mood.sun);lights[0].intensity=map.mood.key}}if(reel&&await off())return;bakeMap3(map,cityL);if(reel&&await off())return}if(!reel||B3.heat){if(AUTOQ3&&(LV3.lite||0)>(LV3.lv?1:0))down3();else if(AUTOQ3&&LV3.fps>=55&&LV3.lv>LV3.top&&!LV3.lite&&!B3.heat)LV3.lv--;if(!B3.heat)LV3.fps=0}QUAL3=LAD3[LV3.lv][0];if(MAPFAIL3){MAPFAIL3=false;toast3('경기장을 불러오지 못해 강철 돔에서 시작했어요')}const b=B3,heat=b.heat;if(!heat){SND.init();SND.speed=B3speed;if(reel)SND.music(mus3('battle'));document.getElementById('b3d').classList.add('open')}
- if(B3.heat&&pre.show&&map){B3.keepCity={key:MAP3,variant:pre.variant};B3.city0=new Set(scene.children.filter(o=>o!==beam&&o!==P3A&&o!==P3S&&!Object.values(shots).includes(o)))}
+ if(B3.heat&&(pre.show||pre.keep)&&map){B3.keepCity={key:MAP3,variant:pre.variant};B3.city0=new Set(scene.children.filter(o=>o!==beam&&o!==P3A&&o!==P3S&&!Object.values(shots).includes(o)))}
  step3('기체 배치');setupFx3();setQual3(QUAL3);if(reel&&await off())return;if(!reel){await gate3('기체 배치 중…',.35);if(B3!==b)return}warmKit3(b);startRound3();resize3D();ord3();
  if(reel){if(await off())return;pre.prep();if(await off())return;if(pre.show){const G=()=>gentle3(b.ren,b.scene,b.cam,{rt:b.useComp&&b.comp?b.comp.renderTarget2:null,dead:()=>B3!==b,show:k=>pre.show(.75+k*.25)});pre.show(.3);await off();dry3(b);await ready3(b.ren,pre.dead,k=>pre.show(.3+k*.4));await dryRun3(b,pre.dead);pre.show(.72);await ready3(b.ren,pre.dead);await G();HEAT3.done=true;close3D();return}if(await warmA3(b,pre.dead,heat?3:1)){if(B3===b)close3D();return}if(await off())return;dry3(b);await ready3(b.ren,pre.dead);if(await off())return;await gentle3(b.ren,b.scene,b.cam,{rt:b.useComp&&b.comp?b.comp.renderTarget2:null,dead:()=>pre.dead()||B3!==b});if(await off())return;if(heat){await dryRun3(b,pre.dead);await ready3(b.ren,pre.dead);if(await off())return;HEAT3.done=true;close3D();return}}
  else{dry3(b);const t='빛과 재질 준비 중…';await gate3(t,.5);await ready3(b.ren,()=>B3!==b,(k0=>k=>gate3(performance.now()-k0>3000?`빛과 재질 준비 중 ${Math.round(k*100)}% · 처음에만 오래 걸려요`:t,.5+k*.5))(performance.now()));if(B3!==b)return;b.hold=false;SND.music(mus3('battle'));nextCine3();dry3(b,0);await ready3(b.ren,()=>B3!==b);if(B3!==b)return;await gentle3(b.ren,b.scene,b.cam,{rt:b.useComp&&b.comp?b.comp.renderTarget2:null,dead:()=>B3!==b,show:k=>gate3('그림을 그래픽카드에 올리는 중…',.9+k*.1)});if(B3!==b)return;HEAT3.done=true;b.last=performance.now();if(b.cine)b.cine.at=b.last}
  TICK3=performance.now();cancelAnimationFrame(RAF3);RAF3=requestAnimationFrame(tick3D)}
-window.RA={P3,ghost3,slotUse3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},hit3:f=>arrive3(f),fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),restart3:pre=>restart3(pre),heat3:pre=>heat3(pre),keep3:r=>keep3(r),gentle3:(...a)=>gentle3(...a),step3,close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
+window.RA={P3,ghost3,slotUse3,preMap3,loadParts3D,envFor3,makeRobot3D,sockReport3,sock3,asmPose3,fx3:(w,k,el,hold)=>{const R=B3&&B3.R[w];if(!R)return;const n0=FLS.length;muzzleFx(R,{kind:k,elem:el},muzzleOf(R,'weapon'));if(hold)for(let i=n0;i<FLS.length;i++)FLS[i].life*=hold;return[FLS.length,BCAS.length,CAS.length]},hit3:f=>arrive3(f),fxn3:()=>[FLS.length,BCAS.length,CAS.length],   /* fx3: 화면 검사·캡처용 발사 연출 */open3D:pre=>open3D(pre),restart3:pre=>restart3(pre),heat3:pre=>heat3(pre),slowGL3:()=>SLOWGL3.on,keep3:r=>keep3(r),gentle3:(...a)=>gentle3(...a),step3,close3D:()=>close3D(),endPanel:html=>{const be=document.getElementById('b3end');be.innerHTML=html;be.classList.add('open');return be},MAPS3,SIM,get B3(){return B3},get props3(){return PROPS3.map(P=>({kind:P.kind,st:P.st}))},get scorch3(){return SCORCH3?SCORCH3.n:-1}};
 function gunShort3(L){const n=new Map();for(const g of L){const k=/브레이커|헤드/.test(g.w.name)?g.w.name.split(' ').pop():g.w.name.split(' ')[0];n.set(k,(n.get(k)||0)+1)}return[...n].map(([k,c])=>c>1?k+' ×'+c:k).join(' + ')}   // 아래 칸에서 무기 이름이 잘리지 않게(3탄): 다총열 ×2 + 브레이커
 function close3D(){step3('');if(!B3)return;const b=B3;B3=null;keep3(b.ren);const be=document.getElementById('b3end');be.classList.remove('open');be.innerHTML='';document.getElementById('b3pit').classList.remove('open');b3cv.style.filter='';edgeMat.visible=true;if(!b.heat){SND.stopLoops();SND.stopMusic();document.getElementById('b3d').classList.remove('open');if(LASTPRE&&LASTPRE.onClose)LASTPRE.onClose()}
  if(b.keepCity&&b.city0){for(const o of b.scene.children.slice())if(!b.city0.has(o)){b.scene.remove(o);dropObj3(o)}KEPTC3={...b.keepCity,scene:b.scene,map:b.map,lights:b.lights,props:PROPS3,scorch:SCORCH3}}else dropObj3(b.scene);
@@ -2594,7 +2594,7 @@ function stdCam3(){const c=B3.cam,S=B3.S,asp=c.aspect,tv=Math.tan((B3.fov0||c.fo
 function camBoxes3(){const b=B3;if(b.camBox&&b.t-b.camBoxT<.5)return b.camBox;const out=[];
  const add=g=>{if(!g||!g.visible)return;const bx=new T.Box3().setFromObject(g);if(!bx.isEmpty())out.push(bx.expandByScalar(.2))};
  if(b.map)for(const id in b.map.covers)add(b.map.covers[id].group);for(const g of b.covers||[])add(g);b.camBox=out;b.camBoxT=b.t;return out}
-const _ray=new T.Ray(),_hit=new T.Vector3();
+const _ray=new T.Ray(),_hit=new T.Vector3(),_up3=new T.Vector3(0,1,0);
 // 맵 구조물(끝 벽·창고·크레인·건물 줄)도 연출 카메라를 가리지 않게 광선으로 검사
 const _rc3=new T.Raycaster();_rc3.layers.enableAll();
 function camMeshes3(){const b=B3;if(b.camMesh)return b.camMesh;const out=[],src=b.map?[b.map.groups.edge]:(b.domeObjs||[]);
@@ -2611,7 +2611,9 @@ function camSides3(ov){const ms=camMeshes3();if(!ms.length)return ov;const c=B3.
 function camGuard3(ov){ov={pos:camRay3(ov.pos,ov.look),look:ov.look};ov=camSides3(ov);const bx=camBoxes3();if(!bx.length)return ov;const pos=ov.pos.clone(),look=ov.look;
  for(let k=0;k<2;k++){const dir=pos.clone().sub(look),L=dir.length();if(L<1e-3)break;dir.divideScalar(L);_ray.set(look,dir);let best=null,bd=L;
   for(const b of bx){if(b.containsPoint(look))continue;if(_ray.intersectBox(b,_hit)){const d=_hit.distanceTo(look);if(d<bd){bd=d;best=b}}}
-  if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else{pos.y=Math.max(pos.y,best.max.y+.9)}}
+  if(!best)break;if(bd>2.2)pos.copy(look).addScaledVector(dir,bd-.3);else if(best.max.y-look.y<5)pos.y=Math.max(pos.y,best.max.y+.9);else{   // 높은 건물은 위로 넘지 않고(하늘에서 내려다보게 됨) 옆으로 돌아 트인 쪽에서 봄
+   let to=null,far=0;for(const a of[.5,-.5,1,-1,1.6,-1.6,2.3,-2.3]){const d=dir.clone().applyAxisAngle(_up3,a);_ray.set(look,d);let f=L;for(const b of bx)if(!b.containsPoint(look)&&_ray.intersectBox(b,_hit))f=Math.min(f,_hit.distanceTo(look));if(f>far+.4){far=f;to=d}if(f>=L)break}
+   if(to)pos.copy(look).addScaledVector(to,Math.max(.8,far-(far<L?.3:0)))}}
  return{pos,look}}
 function camera3(dt,ov){const c=B3.cam,st=stdCam3();if(ov&&!ov.free)ov=camGuard3(ov);B3.shake=Math.max(0,B3.shake-dt);const s=B3.shake*.25,jit=()=>(Math.random()-.5)*s;
  if(ov){c.position.copy(ov.pos);c.position.x+=jit();c.position.y+=jit();c.lookAt(ov.look);B3.hw=st.hw;B3.cx=st.cx;B3.cz=st.cz;window.FEEL3&&FEEL3.cam(c,B3,dt,true);viewCut3(c,ov.look);if(window.S2){CAM2.reset();fogAt3(0)}return}
