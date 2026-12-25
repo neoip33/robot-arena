@@ -393,15 +393,15 @@ async function labCheck(page, errs) {
   await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
   if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음: ' + await page.evaluate(() => [RA.B3.S.A.b.legs, LAB.stepN, document.querySelector('#labLoad').hidden, document.querySelector('#labMsg').textContent].join()));
   const staged = await page.evaluate(async () => { const pick = v => { const s = document.querySelector('[data-part="me:head"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
-    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); document.querySelector('[data-apply]').click(); return kept; });
+    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); window.__labOld = RA.B3.S; document.querySelector('[data-apply]').click(); return kept; });
   if (!staged) E('부품을 고르기만 했는데 다시 시작함');
-  if (!await wait(() => RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
+  if (!await wait(() => RA.B3 && RA.B3.S !== window.__labOld && RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
   for (const k of ['sys', 'num']) await page.evaluate(k => document.querySelector(`[data-tab="${k}"]`).click(), k);
   if (!await page.evaluate(() => !!document.querySelector('#labPan [data-sl]'))) E('수치 조절 탭이 비었음');
   // 직접 조종(pilot.js): 수동이면 손을 떼고 서 있고, D를 누르면 화면 오른쪽(경기장 +x)으로 감. 다시 Tab이면 자동
   await page.evaluate(() => { document.querySelector('#labPan [data-close]').click(); document.activeElement.blur(); }); await page.keyboard.press('Tab');
   if (!await wait(() => RA.B3.S.drive && RA.B3.S.drive.A)) E('Tab을 눌러도 수동으로 안 바뀜');
-  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임');
+  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임: ' + x0 + ' ' + JSON.stringify(await page.evaluate(() => { const S = RA.B3.S, A = S.A; return [LAB.stepN, A.x, A.y, A.anchor && A.anchor.ph, A.hp.legs, A.t, S.drive]; })));
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });

@@ -64,7 +64,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
   });
   addEventListener('keyup', e => { held.delete(e.code); });
   addEventListener('blur', release);
-  const unpin = () => { const S = live(); if (S && S.A.anchor && S.A.anchor.ph === 'on') act = true; };   // 박혀 있을 때 움직이려 하면 지지대부터 풂
+  const unpin = () => { const S = live(); if (S && S.A.anchor && S.A.anchor.ph !== 'off') act = true; };   // 박혀 있거나 박는 중에 움직이려 하면 지지대부터 풂
 
   // ── 단추·조이스틱(폰) ──
   el.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { set(b.dataset.m === '1'); b.blur(); } const q = e.target.closest('.pA button'); if (q) { setMouse(!P.mouse); q.blur(); } });
