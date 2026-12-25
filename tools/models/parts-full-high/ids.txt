@@ -72,7 +72,7 @@ melee-halberd-cheongryong
 melee-halberd-crusher
 melee-lance-gungnir
 melee-bardiche-thanatos
-shield-phalanx
-shield-sacheonwang
-shield-hyeonmu
+shield-scutum
+shield-pavise
+shield-testudo
 shield-achilles
