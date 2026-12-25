@@ -61,3 +61,32 @@ html.s3 #loot .foe button.h em{color:#2b2310}
 #b3d:has(#b3end.open .credit) #b3credit{display:none}
 /* 폰 가로 결과 창은 아래 단추가 맨 밑까지 와서, 왼쪽 빈 구석에 세 줄로 접음 */
 html.s3 body.land #b3d:has(#b3end.open) #b3credit{left:14px;bottom:10px;width:166px;white-space:normal;word-break:keep-all}
+/* 전투 정보판을 작게(2026-12-25 윤호 "너무 방해된다"): 이름과 얇은 막대 네 줄. 기체나 마우스가 판 뒤로 오면 비침 */
+html.s3 #b3d.slice .bot .side{box-sizing:border-box;flex:none;width:132px;padding:4px 8px 5px;border-width:0 0 0 2px;border-radius:3px;background:rgba(9,18,31,.62);transition:opacity .2s}
+html.s3 #b3d.slice .bot .side.see{opacity:.22}
+html.s3 #b3d.slice .bot h3{flex-wrap:nowrap;margin:0 0 1px;font-size:13px;line-height:17px}
+html.s3 #b3d.slice .bot h3 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.s3 #b3d.slice .bot h3 small{display:block;flex:none;white-space:nowrap;font-size:12px;color:#f2b134}
+html.s3 #b3d.slice .sb{grid-template-columns:26px 1fr;gap:6px;margin:0;font-size:12px;line-height:14px}
+html.s3 #b3d.slice .sb i{height:3px}
+html.s3 #b3d.slice .sb em{font-style:normal}html.s3 #b3d.slice .sb em.x{color:#ff8a7c;text-decoration:line-through}html.s3 #b3d.slice .sb em.m{color:#f2b134}
+/* 정찰 화면 아래 띠를 낮게(2026-12-25 윤호 "이것도 크기 줄이고"): 전장과 상대가 더 보이게 */
+@media (min-width:901px) and (min-height:521px){
+  html.s3 #b3end .sc.scout .ft{min-height:0;grid-template-columns:repeat(3,1fr) minmax(400px,auto);padding:10px 32px 20px}
+  html.s3 #b3end .sc.scout .ft.one{grid-template-columns:1fr minmax(400px,auto)}
+  html.s3 #b3end .sc.scout .e{padding:0 16px}html.s3 #b3end .sc.scout .e:first-child{padding-left:0}
+  html.s3 #b3end .sc.scout .e h3{font-size:16px;line-height:1.3}
+  html.s3 #b3end .sc.scout .e p{margin-top:2px;font-size:13px;line-height:1.4}html.s3 #b3end .sc.scout .e p br{display:none}html.s3 #b3end .sc.scout .e p b{margin:0 2px 0 0}html.s3 #b3end .sc.scout .e p b:not(:first-child){margin-left:8px}
+  html.s3 #b3end .sc.scout .e p.w{margin-top:3px}
+  html.s3 #b3end .sc.scout .a{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-content:start;align-items:center;padding-left:16px}html.s3 #b3end .sc.scout .a table{grid-column:1/-1}
+  html.s3 #b3end .sc.scout table{font-size:12.5px}html.s3 #b3end .sc.scout td,html.s3 #b3end .sc.scout th{padding-top:1px;padding-bottom:1px}
+  html.s3 #b3end .sc.scout p.nt{margin:0;width:0;min-width:100%;line-height:1.35}
+  html.s3 #b3end .sc.scout .bt{grid-column:2;margin:0}html.s3 #b3end .sc.scout .bt button{flex:none;width:96px;height:38px;min-height:0;padding:0;font-size:15px}
+}
+/* 전투 중 알림·단추도 가운데를 덜 덮게 작게(2026-12-25 윤호 "이것도 너무 방해되지?") */
+@media (min-width:901px) and (min-height:521px){
+  html.s3 #supGo.am{padding:4px 8px 6px;border-width:1px;font-size:14px;background:rgba(10,34,46,.82)}html.s3 #supGo.am>small{display:none}
+  html.s3 #supGo.am .L{margin-top:3px;gap:4px}html.s3 #supGo.am .L button{min-width:80px;min-height:34px;padding:2px 8px;font-size:13px}html.s3 #supGo.am .L button small{display:none}html.s3 #supGo.am .L button.amR small{display:inline;margin-left:5px}html.s3 #supGo.am .L button.amR small i{display:none}
+  html.s3 #supSay{top:88px;padding:3px 12px;font-size:14px;background:rgba(8,18,28,.75)}
+  html.s3 #b3d .cNote{max-width:min(320px,calc(100% - 28px));padding:6px 12px 7px;font-size:13px;line-height:1.4}
+}
