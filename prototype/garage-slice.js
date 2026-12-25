@@ -8,6 +8,7 @@ import { garageGuide } from './garage-guide.js';
 import { nickOf, setNick, editNick, nickBusy, NICK_CSS, PEN } from './nick.js';
 import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf, PART_TIP } from './ammo-info.js';
 import { baseName, baseLine } from './ammo-tip.js';
+import { INV2, inv2 } from './inv2.js';
 export const SLICE_CSS = MOUNT_CSS + NICK_CSS + REPORT_CSS + `
 body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
 body.slice .g-top{height:58px;box-sizing:border-box;padding:0 16px;background:#0a111b;border-color:var(--ln);z-index:2}
@@ -204,8 +205,10 @@ export function sliceGarage(X) {
     if (r.weps.length < maxW(r) && !over()) return; return r.weps.map((w, i) => i).slice(0, 2).find(i => r.weps[i].name !== p.name && !over(i));
   }
   // 포탑형 바디에 달면 관제 모듈이 관측 장비로 보이므로 카드 그림도 그 모습으로
+  const INV = MU && INV2.has ? inv2({ X, MU, GD, rec, clone, load, ROWS, f1, wide, maxW, dps, kindOf, meleeOf, spotSay, pic: p => pic(p), ammoRow: p => ammoRow(p), strain: (l, look) => strain(l, look), gauge: (b, l) => gauge(b, l), get sel() { return sel; }, set sel(v) { sel = v; }, get aim() { return aimA; } }) : null;   // 새 인벤토리 화면(&inv=2). 꺼져 있으면 list·det이 false를 돌려줌
   const pic = p => p.part === 'head' && (P3.by[S.team[S.cur].body] || {}).bodyType === 'turret' && (P3.by[p.name] || {}).obsName || p.name;
   function list(ptab) {
+    if (INV && INV.list(ptab)) { selTab = ptab; return; }
     const r = rec(), el = $('gList'), ps = P3.list.filter(p => p.part === ptab), has = p => ptab === 'weapon' ? r.weps.some(w => w.name === p.name) : r[ptab] === p.name; const sx = el.scrollLeft, keepX = selTab === ptab; el.innerHTML = ''; el.classList.toggle('wp', ptab === 'weapon' || ptab === 'head'); el.classList.toggle('hd', ptab === 'head');
     if (selTab !== ptab) { sel = null; selTab = ptab; } if (!ps.some(p => p.name === sel)) { const fits = p => { if (ptab === 'weapon' && (r.weps.length >= maxW(r) || MU && X.noSwing(r, p.name))) return false; const n = clone(r); put(n, p); return !load(n).over; }, nw = ps.filter(p => !has(p)), o = nw.find(fits) || (ptab === 'weapon' && ps.find(fits)) || nw[0]; sel = o ? o.name : ptab === 'weapon' ? ps[0].name : null; }   // 처음 골라 두는 카드는 적재량 안에 드는 것부터(진 이유에서 넘어왔을 때 그대로 달아도 느려지지 않게)
     const cur = BY[ptab === 'weapon' ? r.weps[0].name : r[ptab]];
@@ -243,6 +246,7 @@ export function sliceGarage(X) {
   }
   const gauge = (box, l) => { box.classList.toggle('bad', l.over > 0); box.innerHTML = `<b>${f1(l.tot)} <span>/ ${l.load} 적재</span></b><p><i style="width:${Math.min(100, l.tot / l.load * 100)}%"></i></p><small>${l.over ? `${f1(l.over)} 초과 · ${l.spdCut ? `속도 -${Math.round(l.spdCut * 100)}%` : '속도 그대로'}` : `${f1(l.load - l.tot)} 남음`}</small><small class="sum">바디·관제 ${f1(l.tot - l.arms)} + 무기 ${f1(l.arms)}</small>`; };
   function det(ptab) {
+    if (INV && INV.det(ptab)) return;
     document.querySelectorAll('.am i.see').forEach(q => q.classList.remove('see'));
     if (aimA) {   // 겨눈 자리에 놓으면 하중이 얼마가 되는지
       const n = clone(rec()); MU.put(n, aimA.p, aimA.k); const l = load(n); strain(l, true); const at = typeof aimA.k === 'number' ? `${SLOT[aimA.k]}에 ` : ''; $('gDet').innerHTML = `${at}<b>${aimA.p.name}</b>${eul(aimA.p.name)} 달면 하중 <b>${f1(l.tot)} / ${f1(l.load)}</b>${l.over ? l.spdCut ? ` · 초과로 속도 -${Math.round(l.spdCut * 100)}%` : ' · 적재량 초과' : ''}`; MU.say(`하중 ${f1(l.tot)} / ${f1(l.load)}${l.over ? l.spdCut ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : ' · 적재량 초과' : ''}`); return; }
@@ -268,7 +272,7 @@ export function sliceGarage(X) {
     $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
-  return { guide: GD, baseSay: (a, f) => { if (MU && BASE_INFO[a]) line('#ffd27a', baseName(a, f), `${baseLine(a, f)}. 평소에 자동으로 쏘는 탄입니다.`); }, onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
+  return { guide: GD, inv: INV, baseSay: (a, f) => { if (MU && BASE_INFO[a]) line('#ffd27a', baseName(a, f), `${baseLine(a, f)}. 평소에 자동으로 쏘는 탄입니다.`); }, onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
 }
 
 // ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──
