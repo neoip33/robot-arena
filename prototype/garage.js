@@ -379,7 +379,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     { robot.mirror.updateMatrixWorld(true); const bx = new T.Box3(); robot.mirror.traverse(o => { if (o.isMesh && o.visible && !o.userData.outline) bx.expandByObject(o); });
       if (!bx.isEmpty()) { const h = bx.max.y - Math.max(0, bx.min.y); const nd = Math.max(8.6, h * 2.58);   /* 거리는 하체 종류와 상관없이 거의 같게: 덩치 큰 하체일수록 화면을 더 채움(2026-12-25). 키 큰 이족만 날개가 안 잘리게 조금 물러남. 넓은 기체가 이름표에 가리는 것은 garage-slice.js가 이름표를 바깥으로 밀어 막음 */ camY = Math.max(1, h * .385); if (Math.abs(nd - fitD) > .3) { dist = dist * nd / fitD; fitD = nd; } } }
     if (SG) SG.onRobot(robot); if (FIRE) FIRE.tint(robot, gunList());
-    if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
+    BNC = null; if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }   // 꽂히는 동안 되돌리기로 기체가 바뀌면 옛 연출은 버림(사라진 무기를 찾다 멈추던 것)
   }
   // 부품을 바꿀 때 손맛: 위에서 내려앉아(0.12초) 눌렸다 튀어 오르는 0.15초 탄성 바운스 + 결합 지점 스파크 + 철컥 소리
   let BOUNCE = null, BNC = null;

@@ -74,7 +74,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/storage\.(js|html|css)$/, ['storage', 'flow=1']],
-  [/^prototype\/part-store\.js$/, ['storage', 'assembly-3d', 'hit-lab', 'flow=1']],
+  [/^prototype\/part-store\.js$/, ['storage', 'supply', 'assembly-3d', 'hit-lab', 'flow=1']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'supply', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['storage', 'lobby', 'world-map', 'supply', 'flow=1']],
