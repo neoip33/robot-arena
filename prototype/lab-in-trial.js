@@ -30,6 +30,7 @@
     ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아냅니다'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 펼 때 카메라가 다가갑니다'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 고릅니다'],
+    ['rain', '탄막으로 쏟아지는 지원 사격', '예고한 구역에 포탄이 흩어져 떨어집니다. 원 밖으로 나가면 맞지 않습니다. 끄면 예전처럼 명중률로 맞힙니다'],
     ['fire6', '여러 무기를 달아도 안 느려짐', '무기를 여러 개 달아도 하나하나의 발사 속도가 그대로예요'],
     ['titan', '사냥하는 어둑시니', '어둑시니가 건물을 부수며 쫓아오고, 예고가 있는 큰 공격을 합니다'],
     ['tactic', '상식적으로 움직이는 로봇', '행동하기 전에 얻는 것과 위험을 잽니다. 숨어서 돌아가고, 앵커 록은 까닭이 있을 때만 풉니다'],
@@ -45,7 +46,7 @@
   // 전투 계산에 켜기(battle-sim.js 다음에 읽힘. 로비처럼 계산이 없는 화면에서는 건너뜀)
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
-    if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
+    if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1; if (!on('rain')) C.support.barrage.on = 0;
     if (on('knock')) { C.shield.knock = 6; C.shield.pen = .3; } if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
     if (on('glue')) glue(C); if (on('titan') && C.titan) C.titan.on = 1;
     if (on('tactic') && C.tactic) C.tactic.on = 1;
