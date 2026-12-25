@@ -41,10 +41,10 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
   if (trial) el.classList.add('t3');
   root.appendChild(el);
   const $ = q => el.querySelector(q), stick = { x: 0, y: 0, id: null }, mouse = { x: 0, y: 0, in: false, down: false };
-  let dash = false, act = false, sentS = null, sent = '', hintT = 0, guide = '', wasStuck = false;
+  let dash = false, act = false, sentS = null, sent = '', hintT = 0, guide = '', wasStuck = false, pinned = false;   // pinned = 사람이 F로 직접 박음(누르고 있던 이동 키로는 안 풀고, 새로 눌러야 풂)
   const is = (k, code) => KEYS[k].includes(code), down = k => KEYS[k].some(c => held.has(c));
   const live = () => { const b = RA.B3, S = b && b.S; return S && !b.reel && !b.pit && !b.result && !S.over && !S.A.dead ? S : null; };
-  function set(v) { P.man = !!v; release(); el.classList.toggle('man', P.man); for (const b of el.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', String((b.dataset.m === '1') === P.man)); onMode(P.man); }
+  function set(v) { P.man = !!v; release(); pinned = false; el.classList.toggle('man', P.man); for (const b of el.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', String((b.dataset.m === '1') === P.man)); onMode(P.man); }
   function setMouse(v) { P.mouse = !!v; mouse.down = false; try { localStorage.setItem(AIM_KEY, P.mouse ? '1' : '0'); } catch (e) {} aimLabel(); }
   function aimLabel() { const b = $('.pA button'); b.textContent = P.mouse ? '조준: 마우스 (Q)' : '조준: 자동 (Q)'; b.setAttribute('aria-pressed', String(P.mouse)); }
   function release() { held.clear(); dash = act = false; mouse.down = false; stick.x = stick.y = 0; stick.id = null; $('.st i').style.transform = ''; }
@@ -59,16 +59,17 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
     if (!P.man) { if (mv && !e.repeat && performance.now() - hintT > 6000) { hintT = performance.now(); say('Tab을 누르면 수동으로 바뀝니다. 직접 움직일 수 있습니다', 3); } return; }
     if (!mv && !is('dash', e.code) && !is('act', e.code) && !is('ring', e.code) && !is('aim', e.code)) return;
     e.preventDefault(); if (e.repeat) return;
-    if (mv) { held.add(e.code); unpin(); } else if (is('dash', e.code)) dash = true; else if (is('act', e.code)) act = true; else if (is('aim', e.code)) setMouse(!P.mouse);
+    if (mv) { held.add(e.code); unpin(); } else if (is('dash', e.code)) dash = true; else if (is('act', e.code)) act = pinned = true; else if (is('aim', e.code)) setMouse(!P.mouse);
     else { const S = live(), b = trial ? document.querySelector('.ancRing') : document.getElementById('labRing'); if (S && S.A.anchor && S.A.anchor.ring && b && !b.hidden && b.style.display !== 'none') b.onpointerdown(e); }
   });
   addEventListener('keyup', e => { held.delete(e.code); });
   addEventListener('blur', release);
-  const unpin = () => { const S = live(); if (S && S.A.anchor && S.A.anchor.ph === 'on') act = true; };   // 박혀 있을 때 움직이려 하면 지지대부터 풂
+  const pinPh = S => S && S.A.anchor && /^(set|on)$/.test(S.A.anchor.ph);
+  const unpin = () => { pinned = false; if (pinPh(live())) act = true; };   // 박는 중이거나 박혀 있을 때 움직이려 하면 지지대부터 풂
 
   // ── 단추·조이스틱(폰) ──
   el.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { set(b.dataset.m === '1'); b.blur(); } const q = e.target.closest('.pA button'); if (q) { setMouse(!P.mouse); q.blur(); } });
-  for (const b of el.querySelectorAll('[data-t]')) b.addEventListener('pointerdown', e => { e.preventDefault(); if (busy()) return; if (b.dataset.t === 'dash') dash = true; else act = true; });
+  for (const b of el.querySelectorAll('[data-t]')) b.addEventListener('pointerdown', e => { e.preventDefault(); if (busy()) return; if (b.dataset.t === 'dash') dash = true; else act = pinned = true; });
   const st = $('.st'), drag = e => { const r = st.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, n = Math.max(1, Math.hypot(dx, dy)), l = Math.hypot(dx, dy) / n;
     stick.x = l < .18 ? 0 : dx / n; stick.y = l < .18 ? 0 : dy / n; $('.st i').style.transform = `translate(${dx / n * 40}px,${dy / n * 40}px)`; };
   st.addEventListener('pointerdown', e => { e.preventDefault(); if (busy()) return; stick.id = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch (x) {} drag(e); unpin(); });
@@ -117,7 +118,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
     if (!P.man) { if (sent !== 'auto') { SIM.drive(S, 'A', null); sent = 'auto'; } $('.ar').hidden = $('.cr').hidden = true; return; }
     // 화면에서 본 방향 → 경기장 방향
     const m = b.cam.matrixWorld.elements, fl = Math.hypot(m[8], m[10]) || 1, f = [-m[8] / fl, -m[10] / fl], rt = [-f[1], f[0]];
-    let sx = down('right') - down('left') + stick.x, sy = down('up') - down('down') - stick.y; if (slow()) sx = sy = 0;
+    let sx = down('right') - down('left') + stick.x, sy = down('up') - down('down') - stick.y; if (slow()) sx = sy = 0; if ((sx || sy) && !pinned && pinPh(S)) act = true;   // 자동이 박던 지지대: 키를 누른 채여도 풂
     const o = { x: +(rt[0] * sx + f[0] * sy).toFixed(2), y: +(rt[1] * sx + f[1] * sy).toFixed(2) };
     const aim = P.mouse && !el.classList.contains('touch') && mouse.in ? pointer(b) : null;
     if (aim) Object.assign(o, { aim: { x: +aim.x.toFixed(1), y: +aim.y.toFixed(1) }, lock: aim.lock, fire: mouse.down && !slow() });
