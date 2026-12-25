@@ -21,8 +21,8 @@ const PLACE = { 판1: '잿빛 골목', 판2: '끊어진 다리', 판3: '어둑�
 const SFX = ['asm_factory_loop', 'asm_power', 'asm_arm', 'asm_drop_heavy', 'asm_hiss', 'servo_2', 'asm_weld', 'asm_buzzer', 'hydraulic_1', 'ult_impact_1', 'jingle_gacha_low', 'jingle_gacha_mid', 'jingle_gacha_high', 'gacha_reveal', 'gacha_rare', 'supply_latch', 'asm_bolt', 'ult_ready', 'ult_charge', 'ult_impact_3', 'ult_shockwave', 'explosion_small_1', 'explosion_large_1', 'part_break', 'land', 'track_start', 'ai_core_heartbeat', 'asm_crane', 'asm_clamp', 'asm_lock_two', 'debris_2', 'rot_fire_loop', 'ai_power_down', 'ai_power_up', 'base_klaxon', 'ult_impact_2', 'ult_riser', 'ult_braam', 'gacha_legend', 'ui_click', 'ui_confirm', 'ui_error'];
 const MECH = /[?&]sfx=old/.test(location.search) ? {} : { gacha_reveal: 'box_reveal', gacha_rare: 'box_reveal', ult_ready: 'ult_locked', ui_confirm: 'ui_lock', ui_click: 'ui_tap' };   // 2026-12-25 윤호: 동전 소리 같은 맑은 신호음 대신 낮은 기계음. &sfx=old면 예전 소리(혼자 열 때)
 let ctx = null, sndOn = true; const buf = {}, live = new Set(); try { sndOn = localStorage.getItem('robotArena.lobbySound') !== '0'; } catch (e) {}
-function wake() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } for (const n of SFX) fetch(`../assets/sounds/sfx/mp3/${MECH[n] || n}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => {}); } if (ctx.state === 'suspended') ctx.resume().catch(() => {}); }
-addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+function wake() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } for (const n of SFX) fetch(`../assets/sounds/sfx/mp3/${MECH[n] || n}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => {}); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); }
+addEventListener('pointerdown', wake, true); addEventListener('click', wake, true); addEventListener('keydown', wake, true);
 function sound(n, { vol = 1, rate = 1, loop = false } = {}) { if (!sndOn || !ctx || !buf[n] || document.hidden) return () => {}; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = rate; s.loop = loop; g.gain.value = vol * .8; s.connect(g).connect(ctx.destination); s.start(); let done = false;
   const stop = () => { if (done) return; done = true; live.delete(stop); g.gain.setTargetAtTime(0, ctx.currentTime, .08); s.stop(ctx.currentTime + .4); }; live.add(stop); s.onended = () => live.delete(stop); return stop; }
 
@@ -99,7 +99,7 @@ const shut = () => { $('#tab').hidden = true; own(); $('#odds').focus(); };
 $('#odds').onclick = odds; $('#tab').onclick = e => { if (e.target.id === 'tab') shut(); };
 
 // ── 부품 모델 ──
-const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const loader = IOS3.slim(new GLTFLoader()); loader.setMeshoptDecoder(MeshoptDecoder);
 const model = (n, small) => { const p = partOf[n], f = p && (small ? p.toon || p.file : p.file || p.toon); if (!f) return Promise.resolve(null); return loader.loadAsync('models/std/' + f).then(g => { const w = new T.Group(); g.scene.rotation.y = p.fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); return w; }); };
 
 /** 연출이 도는 동안의 화면: 단추를 건너뛰기로 바꾸고 끝나면 되돌림 */

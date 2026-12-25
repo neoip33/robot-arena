@@ -1,0 +1,17 @@
+// 출격 → 전투(상대 바디 약하게) → 정비·노획 → 결과 → 다음 판. n판까지
+module.exports=async({A,L,sl,cap,find,tap,touch,wait,ev,mem})=>{await wait(`()=>!!document.getElementById('gStart')`,60000,'제목');if(A.stage){await ev(`n=>{const k='robotArena.slice3Team.v1',o=JSON.parse(localStorage.getItem(k)||'null');if(!o)return 'none';o.cleared=n-1;o.enemy='판'+n;localStorage.setItem(k,JSON.stringify(o));window.onbeforeunload=null;return 'ok'}`,+A.stage).then(L);await ev('()=>location.reload()');await sl(1500);await wait(`()=>!!document.getElementById('gStart')`,60000,'제목2');await sl(1000);await cap('이어하기제목')}await tap('#gStart');await sl(1200);if(await find('건너뛰기'))await tap('건너뛰기');
+await wait(`()=>{const f=document.querySelector('#flow.on iframe');return f&&f.contentWindow.__lobby&&f.contentWindow.__lobby.full}`,90000,'로비');
+await tap('출격');await sl(2500);await cap('로비출격');const seen={},T=Date.now(),one=async k=>{if(seen[k])return 0;seen[k]=1;await cap(k);return 1};let last='';
+while(Date.now()-T<(+A.max||200)*1000){await sl(300);
+ const s=await ev(`()=>{const $=i=>document.getElementById(i),b=window.RA&&RA.B3,end=$('b3end')&&$('b3end').classList.contains('open');if(b&&b.ren&&!b.__lo){b.__lo=1;b.ren.setPixelRatio(.4)}
+ const f=document.querySelector('#flow.on iframe:not(.zz)');const o={end,flow:f&&f.src.split('/').pop(),story:!!(window.STORY&&STORY.on),h:(document.querySelector('#b3d .top h2')||{}).textContent,res:$('b3d')&&$('b3d').dataset.result,load:!!document.querySelector('#s3load.on,#cutGate.on')};if(!b||!b.S)return o;const S=b.S;if(!b.cine&&S.time>6&&!S.over){if(S.B.hp.body>3)S.B.hp.body=3;S.A.hp.body=Math.max(120,S.A.hp.body);if(S.time>12&&!window.__k){window.__k=1;S.B.x=S.A.x+12;S.B.y=S.A.y;setTimeout(()=>window.__k=0,3000)}}
+ return Object.assign(o,{t:S.time,cine:!!b.cine,pit:!!b.pit&&!b.pit.loot,loot:$('loot')&&$('loot').classList.contains('on')})}`).catch(e=>({e:e.message}));if(s.e){L('? '+s.e.slice(0,120));continue}
+ const g=s.h||'',k=[g,s.end,s.res,s.flow,s.pit,s.loot,s.story].join('|');if(k!==last){last=k;L('상태 '+k)}
+ if(s.story){await one('이야기'+g);await tap('건너뛰기',0,500);continue}
+ if(s.flow){await sl(1500);await one('액자'+s.flow.replace(/\\W/g,'').slice(0,12)+g);if(/lobby/.test(s.flow)&&s.res){L('로비로 돌아옴');await mem('마지막');return}for(const q of['스테이지로|다음|계속','작전 투입|출격','닫기|돌아가기|나가기'])if(await find(q)){await tap(q,0,300);break}continue}
+ if(s.end){await sl(1500);if(await one('결과'+g+s.res)){await mem(g);L('단추 '+JSON.stringify(await ev(`()=>[...document.querySelectorAll('#b3end button')].filter(b=>b.getClientRects().length).map(b=>b.innerText.replace(/\\s+/g,' ')+(b.getBoundingClientRect().bottom>innerHeight+1?' !!아래로 잘림':''))`)))}
+  if(await find('#b3end [data-b]:not(.pick)')&&!seen['p'+g]){seen['p'+g]=1;await tap('#b3end [data-b]')}for(const q of['#b3end [data-a=next]','#b3end [data-a=sortie]','#b3end [data-a=lobby]','로비로'])if(await find(q)){await tap(q,0,300);break}await sl(1500);continue}
+ if(s.loot){await one('노획'+g);await tap('#loot .no',0,500);continue}
+ if(s.pit){await one('정비'+g);await tap('#b3pit button.best',0,1000)||await tap('#b3pit button',0,1000);continue}
+ if(s.t>3&&!s.cine)await one('전투'+g);if(await find('#coach3 .cCard button'))await tap('#coach3 .cCard button',0,300);if(await find('#aim3 .aimB:not(:disabled)'))await tap('#aim3 .aimB:not(:disabled)',0,300);else{const a=await find('#aim3 .aimT');if(a&&!a.cov)await touch(a.x,a.y)}}
+L('시간 끝');await cap('시간끝')};

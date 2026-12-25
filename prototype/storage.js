@@ -88,7 +88,7 @@ $('#go').onclick = () => { play('ui_lock'); leave('hangar', last || undefined); 
 $('#fq').onchange = $('#so').onchange = () => { hov = ''; grid(); };
 
 // ── 3D ── 그리는 창 하나로 작은 그림과 오른쪽 큰 그림을 모두 만들어 옮겨 그림
-const loader = new GLTFLoader(), got = {}; loader.setMeshoptDecoder(MeshoptDecoder); let ren = null, env = null, yaw = .6, big = '', drag = 0;
+const loader = IOS3.slim(new GLTFLoader()), got = {}; loader.setMeshoptDecoder(MeshoptDecoder); let ren = null, env = null, yaw = .6, big = '', drag = 0;
 const cam = new T.PerspectiveCamera(26, 1, .01, 100), sc = new T.Scene(); sc.add(new T.HemisphereLight(0xcfe4ee, 0x302a24, 2.6)); { const d = new T.DirectionalLight(0xffffff, 4); d.position.set(-3, 5, 4); sc.add(d); }
 function start3D() { ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.toneMapping = T.ACESFilmicToneMapping; const pm = new T.PMREMGenerator(ren); env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); }
 const model = n => got[n] || (got[n] = loader.loadAsync('models/std/' + BY[n].file).then(g => { const w = new T.Group(); g.scene.rotation.y = BY[n].fwd === 'x' ? -Math.PI / 2 : 0; g.scene.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = env; o.material.envMapIntensity = .7; if (o.material.color) o.material.color.multiplyScalar(1.55); } }); w.add(g.scene); const b = new T.Box3().setFromObject(w); w.userData = { c: b.getCenter(new T.Vector3()), r: b.getSize(new T.Vector3()).length() / 2 }; return got[n].w = w; }));
