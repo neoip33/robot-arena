@@ -113,6 +113,11 @@ addToggle({ id: 'shieldLegs', label: '직접 쏜 하체 탄은 방패 밑으로'
 { let kept = null; const heads = e => Object.values(e.BY).filter(p => p.part === 'head' && p.stats.능동방어);
   addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }
 /* 화면만 바뀜(boom-fx.js). 게임에는 윤호가 확인할 때까지 꺼져 있음 */
+addToggle({ id: 'stance', label: '전투 자세 시안(손 무기 크게, 이족은 무릎 굽혀 벌린 자세와 큰 발)', again: true, ready: e => !!e.win.STANCE3, get: e => e.win.STANCE3.CFG.on, set: (e, v) => { e.win.STANCE3.CFG.on = v; } });
+for (const [id, label, unit, min, max, step, get, set] of [
+  ['k', '손 무기 크기(1 = 시안)', '배', .6, 1.4, .05, C => C.k, (C, v) => { C.k = v; }], ['squat', '무릎 굽히는 깊이', '', 0, .5, .01, C => C.squat, (C, v) => { C.squat = v; }],
+  ['spread', '다리 벌리는 폭', '', 0, .4, .01, C => C.spread, (C, v) => { C.spread = v; }], ['foot', '발 크기', '배', 1, 1.8, .02, C => C.foot[0], (C, v) => { C.foot = [v, 1 + (v - 1) * .63, v + .04]; }]])
+  addSlider({ id: 'stance_' + id, group: '전투 자세 시안', label, unit, min, max, step, build: id === 'k' || id === 'foot', ready: e => !!e.win.STANCE3, get: e => get(e.win.STANCE3.CFG), set: (e, v) => set(e.win.STANCE3.CFG, v) });
 addToggle({ id: 'cover', label: '방패로 몸 앞 가리기(막을 때 당겨 버팀, 멈추면 땅에 세움)', ready: e => !!(e.win.SHFX && e.win.SHFX.raise), get: e => e.win.SHFX.CFG.cover.on, set: (e, v) => { e.win.SHFX.CFG.cover.on = v; } });
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
 addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });

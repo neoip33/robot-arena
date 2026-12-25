@@ -340,7 +340,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script src="ui-hit.js"></script><!-- 버튼 손맛(2탄) -->
 <script src="support-fire.js"></script><!-- 지원 사격 단추(2탄) -->
 <script src="last-charge.js"></script><!-- 자폭 돌진 단추(2탄) -->
-<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="aim-laser.js"></script><!-- 옥상 저격 조준 레이저 --><script src="biped-gait.js"></script><!-- 이족 걸음 --><script src="outrig.js"></script><!-- 캐터필러 앵커 지지대 -->
+<script src="mace-arm.js"></script><!-- 공성 철퇴 휘두르기 --><script src="breaker-arm.js"></script><!-- 유압 브레이커 내려찍기 --><script src="body-arm.js"></script><!-- 인간형 바디의 팔 --><script src="quad-gait.js"></script><!-- 4족 걸음 --><script src="roof-climb.js"></script><!-- 4족 벽 등반·옥상 --><script src="aim-laser.js"></script><!-- 옥상 저격 조준 레이저 --><script src="stance.js"></script><!-- 전투 자세 시안(시험장) --><script src="biped-gait.js"></script><!-- 이족 걸음 --><script src="outrig.js"></script><!-- 캐터필러 앵커 지지대 -->
 <script src="aim-shot.js"></script><!-- 약점 원형 타겟·슬로우·탄종 선택(?slice=1&aim=1) -->
 <script type="module" src="chem-state.js"></script><!-- 화학탄이 걸려 있는 동안: 이름 옆 남은 시간, 점착 덩어리 -->
 <script type="module" src="ammo-fx.js"></script><!-- 탄종별 착탄 연출(고폭·전기·화학·화염·철갑): 전투 계산의 ammoFx 이벤트를 받아 그림 -->
@@ -1279,8 +1279,9 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
  const isStd=n=>n&&P3.by[n]&&P3.by[n].std&&P3.src[n],stdBody=isStd(P.body),Kstd=1;   // 바디 폭 1 = 2.4m(STANDARD.md 9장) = 게임 1칸 → 이족 기체 키 약 3.3(로봇 8m)
  // ① 하체: 땅에 세우고 허리 소켓이 하체 그룹 원점 바로 위(x=z=0)에 오게
  if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.legs)?(P3.by[P.legs].boss?1:SK.LEG_K[P3.by[P.legs].type]||1):Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
-  R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,-S.box.min.y*k,-ws.p[2]*k);keep(G,R.lg.g);
-  waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;R.lk=k;   // lk = 하체 배율: 걸음(biped-gait·quad-gait)은 모델 크기로 계산하므로 속도는 나누고 높이는 곱함
+  const up=window.STANCE3&&P3.by[P.legs].type==='이족'&&!P3.by[P.legs].boss?STANCE3.legs(G.g):0;   // 전투 자세(stance.js): 발·종아리를 키우고, 두꺼워진 발만큼 올림
+  R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,(up-S.box.min.y)*k,-ws.p[2]*k);keep(G,R.lg.g);
+  waistY=(ws.p[1]-S.box.min.y+up)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;R.lk=k;   // lk = 하체 배율: 걸음(biped-gait·quad-gait)은 모델 크기로 계산하므로 속도는 나누고 높이는 곱함
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
   // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
   R.outrig=ty==='캐터필러'&&window.Outrig?Outrig.bind(G.g):null;
@@ -1328,7 +1329,7 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
  // ④ 무기: 바디 소켓(오른팔·왼팔·등 오른쪽·등 왼쪽)에, 무기의 바디 쪽 끝면을 맞붙임. 무기 그룹 원점 = 결합점(반동·재장전 회전의 축)
  const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:2.2,화학:1.35},CAP={근접:1.85};   // LEN=길이, CAP=단면(폭·높이) 상한. 근접은 날이 넓어 상한 .75에 먼저 걸리므로 따로 둠
  (R.spec.equip||[]).forEach((e,i)=>{const gn=R.guns[i];if(!gn||!P3.src[e.key])return;const p=P3.by[e.key],q=p.family==='방패'?4:i?4+i:2,G=glbClone3(R,e.key,q),S=G.S,sz=S.box.getSize(new T.Vector3());
-  const std=p.std&&BS&&P3.by[P.body].std,k=std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y));   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
+  const std=p.std&&BS&&P3.by[P.body].std,k=(std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y)))*(window.STANCE3&&!p.boss&&!(e.at&&e.at.p)?STANCE3.gun(p,e.slot??i):1);   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
   let sp,sn;const SL=SK.slotsOf(BS),sk=e.slot??i,slot=SL[sk%SL.length];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
   else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(sk>=SL.length)sp.y+=sz.y*k*1.05*Math.floor(sk/SL.length);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun&&!two3(e.key)){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
@@ -2011,10 +2012,10 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function quad3(R,b,yL,side,dt){if(!(dt>0))return;const p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side});let vx=(p.x-q.x)/dt,vz=(p.z-q.z)/dt;const sp=Math.hypot(vx,vz),lk=R.lk||1,k=(sp>9?9/sp:1)/lk,flip=q.s!==side,w=flip?0:Math.max(-3,Math.min(3,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side;vx*=k*side;vz*=k;
  const c=Math.cos(yL),s=Math.sin(yL),dead=(R.lv[1]||0)>=2,wall=window.ROOF3?ROOF3.gait(R,b,dt):null,snipe=wall==null&&((b.roof&&b.roof.ph==='on')||Math.hypot(vx,vz)<.25)?1:0;R.root.position.y=lk*R.quad.step(dt,{side:wall!=null?0:vx*c-vz*s,fwd:wall!=null?wall/lk:vx*s+vz*c,turn:w,crouch:Math.max(Math.min(1,R.tellA||0),snipe*.85),brace:snipe||R.recoil>.15?1:0,limp:dead?R.limp:null})}
 // 이족 걸음(biped-gait.js): 위와 같은 방식. 대시·도약 중과 다리가 부서진 뒤에는 발을 땅에 묶지 않음(그 자세는 move-fx.js). 등장 컷은 콘티가 자세를 정하므로 선 자세로
-function biped3(R,b,yL,side,dt,mv){const G=R.gait,p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side}),c=B3.cine;if(c&&c.k==='entry'&&B3.R[c.w]===R){G.reset();R.root.position.set(0,0,0);R.q0=null;return}
+function biped3(R,b,yL,side,dt,mv){const G=R.gait,p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side}),c=B3.cine;if(c&&c.k==='entry'&&B3.R[c.w]===R){const o=G.reset();R.root.position.set(0,-o.crouch*(R.lk||1),0);R.q0=null;return}
  let vx=0,vz=0,w=0;if(dt>0){const flip=q.s!==side,u=Math.hypot(p.x-q.x,p.z-q.z)/dt,k=(u>7?7/u:1)/(R.hk||1)/(R.lk||1)/dt;vx=(p.x-q.x)*k*side;vz=(p.z-q.z)*k;w=flip?0:Math.max(-4,Math.min(4,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side}
  const cs=Math.cos(yL),sn=Math.sin(yL),o=G.step(dt,{side:vx*cs-vz*sn,fwd:vx*sn+vz*cs,turn:w,free:!!b.boost||b.dead||b.drag||(R.lv[1]||0)>=2,crouch:(R.crouch||0)/(R.lk||1)}),lk=R.lk||1;
- R.root.position.set(-o.sway*cs*lk,(o.y-o.crouch)*lk,o.sway*sn*lk);const m=o.mv,a=Math.sin(o.phase*6.283);if(mv){R.bd.g.position.y-=R.lg.bob(B3.t,mv)+.04;R.bd.J.armL.rotation.x=.05-a*.4*m}R.bd.g.rotation.x+=.03*m}
+ R.root.position.set(-o.sway*cs*lk,(o.y-o.crouch)*lk,o.sway*sn*lk);const m=o.mv,a=Math.sin(o.phase*6.283);if(mv){R.bd.g.position.y-=R.lg.bob(B3.t,mv)+.04;R.bd.J.armL.rotation.x=.05-a*.4*m}R.bd.g.rotation.x+=.03*m+(window.STANCE3&&STANCE3.gait&&!b.dead?STANCE3.CFG.lean*(1-STANCE3.CFG.fly*o.fly):0)}
 // 보스의 궤도 다리: 걷지 않고 미끄러짐. 두 다리가 번갈아 앞뒤로 조금 밀려 나가고 무거운 몸이 늦게 출렁임
 function glide3(R,t,mv,dt){R.gk=(R.gk||0)+((mv&&!(R.lv[1]>=2)?1:0)-(R.gk||0))*Math.min(1,dt*2.5);const k=R.gk,a=Math.sin(t*2.6);for(const g of R.glide)if(!g.o.userData.popped)g.o.position.x=g.x+a*.16*k*g.k;
  R.bd.g.position.y+=(Math.sin(t*5.2-.6)*.05-.05)*k+Math.sin(t*1.1)*.012;R.bd.g.position.x+=a*.05*k;R.bd.g.rotation.x+=Math.sin(t*2.6-.8)*.025*k}
@@ -2740,7 +2741,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  else if(b.result){b.result.t+=dt}
  else if(b.pit){pitTick3(dt)}
  else if(b.stop>0){b.stop-=dt}
- else if(!b.S.over){b.acc+=dt*rl*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');mark3(b);if(LASTPRE&&LASTPRE.onStep&&!b.reel)LASTPRE.onStep(b.S);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
+ else if(!b.S.over){b.acc+=dt*rl*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');if(SIM.C.support.autoA)SIM.aiSupport(b.S,'A');/* 내 지원 사격 저절로(3탄 supauto·시험장) */mark3(b);if(LASTPRE&&LASTPRE.onStep&&!b.reel)LASTPRE.onStep(b.S);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
  const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&!b.dry&&CUT3.tick(b,dt);window.BOSSFX&&BOSSFX.tick(b,dt);window.SUPZ3&&SUPZ3.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);
