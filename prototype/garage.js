@@ -559,7 +559,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   if (AIM) Object.assign(FOE, window.S2 ? TXT.scout2 : TXT.scout);
   function showScout() {
     bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[(lookOf(E.team[0]) || E.team[0]).body].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => gunsOf(r).map(w => w.name)))];
-    const arm = r => { if (window.S2) { const L = lookOf(r); const sg = h => `식별 ${BY[h].stats.식별등급 || 1}등급`; if (L) return [...L.weps, L.body, sg(L.head)].join(' · '); const n = r.weps.map(w => w.name); return `${r.legs} · ${n.length > 1 && n[0] === n[1] ? n[0] + ' 두 문' : n.join(' + ')} · ${r.head}(${sg(r.head)})`; }
+    const arm = r => { if (window.S2) { const L = lookOf(r); const sg = h => `식별\u00a0${BY[h].stats.식별등급 || 1}등급`; if (L) return [...L.weps, L.body, sg(L.head)].join(' · '); const n = r.weps.map(w => w.name); return `${r.legs} · ${n.length > 1 && n[0] === n[1] ? n[0] + ' 두 문' : n.join(' + ')} · ${r.head}(${sg(r.head)})`; }
       const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '다총열'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
     const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 강화탄 보급을 골랐으면 그 값으로
     // 2탄은 실제로 싸우는 거리(약 40m)로 계산. 전투와 같은 식: 거리에 따라 줄어든 관통 ≥ 정면 장갑 × 방향 배율. 10m 안에서만 뚫리면 '가까이서만'
@@ -568,7 +568,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     const slant = 1 / Math.cos(SIM.C.ang.maxDeg * Math.pow(.5, SIM.C.ang.skew) * Math.PI / 180), aimAt = (n, d) => { const w = SIM.C.weapons[n], P = SIM.C.aim.phys[w.kind === '소구경' ? 'small' : 'big'].ap; return P.near + (P.far - P.near) * Math.min(1, d / w.range); };
     const cells = n => BY[n].family === '화학' ? [3, 3, 3] : AIM && window.S2 && BY[n].family !== '근접' ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return aimAt(n, 40) >= a * slant ? 2 : aimAt(n, 10) >= a ? 1 : 0; }) : window.S2 ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return BY[n].family !== '근접' && penAt(n, 40) >= a ? 2 : penAt(n, 10) >= a ? 1 : 0; }) : [b.정면_유효_mm, b.측면_mm, b.후면_mm].map(a => pen(n) >= a ? 2 : 0);
     const sh = window.S2 ? E.team.map((r, i) => r.weps.some(w => isSh(w.name)) && E.names[i]).filter(Boolean) : [], note = window.S2 ? `${AIM ? '철갑탄 · ' : ''}40m 거리 기준${sh.length ? ` · ${sh.join(', ')}의 정면은 방패가 일부 막습니다` : ''}` : '';
-    const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n, ...cells(n)]), note));
+    const be = RA.endPanel(scoutHTML(E.name.replace('판', '판 '), F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '다총열' : n.replace(/^바이퍼 /, ''), ...cells(n)]), note));
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=sortie]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
     P3.needToon(E.team.flatMap(partsOf)).then(() => scoutScene(be, RA, E.team.map(r => ({ ...specOf(r), livery: LIVERY[S.enemy] })))).catch(() => {});
@@ -608,7 +608,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       [/(머리가|관제 모듈이) 고장/, 'head', t => `관제 모듈이 고장 나 ${num(t)}초 동안 예고를 못 봤어요`, '고장 난 동안은 판단 1단계로 떨어져요. 중장갑 헤드로 바꾸거나, 다총열이 붙기 전에 긴급 회피로 떨어지세요.', '중장갑 헤드'],
       [/재장전하는 동안/, 'weapon', t => t, '반대쪽 마운트에 무기를 하나 더 달면 재장전 동안에도 쏴요.', '하나 더'],
       [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기가 모두 부서져 박치기로 싸웠어요', '무기 장갑은 5mm라 쉽게 부서져요. 양쪽 마운트에 하나씩 달면 하나가 부서져도 계속 쏴요.', '양쪽에 하나씩'],
-      [/(머리\(통제 장치\)가|관제 모듈이) 부서/, 'head', () => '관제 모듈이 부서졌어요', '관제 모듈이 없으면 예고도, 명령도 못 써요. 중장갑 헤드(36mm)는 정찰 헤드(26mm)보다 잘 버텨요.', '중장갑 헤드'],
+      [/(머리\(통제 장치\)가|관제 모듈이) 부서/, 'head', () => '관제 모듈이 부서졌어요', '관제 모듈이 없으면 예고도, 명령도 못 써요. 중장갑 헤드(28mm)는 정찰 헤드(26mm)보다 잘 버텨요.', '중장갑 헤드'],
       [/못 피했/, 'legs', t => t, '대구경 포는 탄이 빨라 피하기 어려워요(장갑으로 버티기). 다총열 탄은 이족 + 긴급 회피로 더 피할 수 있어요.', '이족']];
     if (AIM) for (const f of FIX) { const t = TXT.tips.find(([k]) => f[0].source.includes(k)); if (t) f[3] = t[1]; }
     // 추천할 부품을 이미 달고 있으면 다른 칸을 추천
