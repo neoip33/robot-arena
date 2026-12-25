@@ -20,3 +20,6 @@ export function ringPath(hx, hz, r, step = 5) {
   line(0, -hz, hx - r, -hz, 0, -1); arc(hx - r, -hz + r, -Q); line(hx, -hz + r, hx, hz - r, 1, 0); arc(hx - r, hz - r, 0); line(hx - r, hz, -hx + r, hz, 0, 1); arc(-hx + r, hz - r, Q); line(-hx, hz - r, -hx, -hz + r, -1, 0); arc(-hx + r, -hz + r, Math.PI); line(-hx + r, -hz, 0, -hz, 0, -1);
   pts.push(pts[0]); let s = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], at = d => [p[0] + p[2] * (r + d), p[1] + p[3] * (r + d)]; if (i) { const o = L[i - 1].at(0), n = at(0); s += Math.hypot(n[0] - o[0], n[1] - o[1]); } L.push({ at, s, nx: p[2], nz: p[3] }); } return L;
 }
+// 서 있는 사람(키 1.6~1.8m). 크기 비교가 되도록 기체 옆 어디에나 세움. col 을 주면 그 색 옷
+const CLOTH = [[.2, .28, .38], [.42, .28, .1], [.18, .3, .26], [.36, .34, .3], [.14, .15, .18], [.4, .16, .1]];
+export function person(X, x, y, z, ry, q, col) { const h = 1.6 + q() * .2, c = (col || CLOTH[Math.floor(q() * 6)]).map(v => v * (.8 + q() * .4)); X.box(.4, h * .47, .26, x, y, z, 'plain', [.09, .1, .13], { ry }); X.box(.5, h * .38, .3, x, y + h * .47, z, 'plain', c, { ry }); X.box(.24, h * .15, .24, x, y + h * .85, z, 'plain', [.4, .29, .22], { ry }); }
