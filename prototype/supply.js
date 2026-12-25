@@ -72,7 +72,7 @@ const model = n => { const p = partOf[n]; if (!p || !(p.toon || p.file)) return 
 
 async function openBox() {
   if (busy || !G.box().tickets) return; const o = G.open(D, G.rnd(), G.rnd()); if (!o) return say('상자를 열지 못했습니다. 브라우저의 저장 공간을 확인해 주세요');   // 결과는 여기서 이미 저장됨
-  busy = true; document.body.classList.add('run'); $('#res').hidden = true; $('#go').hidden = $('#odds').hidden = true; $('#skip').hidden = false; $('#skip').focus({ preventScroll: true }); const part = o.kind === 'part', i = part ? qi(o.q) : 0;
+  $('.cNote')?.remove(); busy = true; document.body.classList.add('run'); $('#res').hidden = true; $('#go').hidden = $('#odds').hidden = true; $('#skip').hidden = false; $('#skip').focus({ preventScroll: true }); const part = o.kind === 'part', i = part ? qi(o.q) : 0;
   try { if (F) await F.make(part ? model(o.name) : null, i, QC[i]); } catch (e) { console.warn('공장 연출을 보여 주지 못함', e); }
   busy = false; document.body.classList.remove('run'); sound('gacha_reveal', { vol: .5 }); $('#skip').hidden = true; $('#go').hidden = $('#odds').hidden = false; own(); result(o); if (!$('#go').disabled) $('#go').focus({ preventScroll: true });
 }

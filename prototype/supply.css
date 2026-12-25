@@ -24,3 +24,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:4px}dd{te
 @media (max-width:900px){#tab .sc{gap:8px 18px;padding:10px 14px}#tab td{width:56px}#tab table{font-size:12.5px}#act{left:45%}header p{display:none}}
 #turnPhone{display:none;position:fixed;inset:0;z-index:9;place-content:center;justify-items:center;gap:14px;background:#0a1422;font-size:18px;font-weight:600}#turnPhone svg{width:84px;fill:none;stroke:var(--cy);stroke-width:2.5;stroke-linecap:round}
 @media (orientation:portrait) and (max-width:900px){#turnPhone{display:grid}}@media (prefers-reduced-motion:reduce){#res{animation:none}#cv{transition:none}}
+#ui .cNote{bottom:calc(var(--pad) + max(56px,76*var(--u)) + 12px)}@media (max-width:900px){#ui .cNote{left:45%;max-width:330px}}
