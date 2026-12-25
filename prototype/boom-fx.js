@@ -83,7 +83,7 @@
   }
 
   /* 건물이 다 내려앉은 순간: 사방으로 밀려나는 먼지, 바닥에 깔리는 조각 */
-  function ground(b, g, hx, hz) { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, d = V(Math.cos(a), 0, Math.sin(a)); dustFall(g.clone().addScaledVector(d, Math.max(hx, hz)), d.multiplyScalar(2), 3, 1.6, haze(b, g), 1); } slabs(g, V(0, 0, 0), 30, .24, 4.2, hx * 1.4); window.FEEL3 && FEEL3.kick && FEEL3.kick(.4, .3); snd('explode.small', { vol: .8 }); }
+  function ground(b, g, hx, hz) { window.LIVE3 && LIVE3.ground(g, hx, hz); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, d = V(Math.cos(a), 0, Math.sin(a)); dustFall(g.clone().addScaledVector(d, Math.max(hx, hz)), d.multiplyScalar(2), 3, 1.6, haze(b, g), 1); } slabs(g, V(0, 0, 0), 30, .24, 4.2, hx * 1.4); window.FEEL3 && FEEL3.kick && FEEL3.kick(.4, .3); snd('explode.small', { vol: .8 }); }
   /* 엄폐물 단계가 바뀔 때(전투 계산이 정한 그대로) 터짐을 더함 */
   function stages(b) {
     if (W.S !== b.S) { W.S = b.S; W.stage = {}; W.last = {}; }
