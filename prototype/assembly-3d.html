@@ -311,7 +311,7 @@ window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(locat
 <script src="phone-land.js"></script>
 <script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
-<script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;/* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
+<script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;if(window.S3&&!/[?&]hunt=0/.test(location.search))BattleSim.C.sensor.hunt.on=1;/* 오래 조용하면 점점 잘 찾기, 끄기 &hunt=0 *//* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
 <script>window.NEW4=!!window.S3&&!/[?&]new4=0/.test(location.search);if(window.NEW4){const C=BattleSim.C;C.jump4.on=1;C.aim.smash.trait=1;C.support.ammo=1}/* 3탄 본편에서 켜는 시험장 기능(2026-12-25 윤호): 4족 점프, 근접 강타 무기 특성, 지원 사격 탄 고르기, 폭발·건물 파괴(boom-fx.js). 전후 비교는 &new4=0 */</script>
 <script src="sound3.js"></script>
 <script type="module">
