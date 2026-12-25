@@ -199,7 +199,7 @@ function runCity(TEAMS) { const o = { city: process.env.CITY, shop: process.env.
   console.table(rows); console.log(`라운드 ${PS.r}, 85초 넘음 ${PS.long}(${(PS.long / PS.r * 100).toFixed(1)}%), 다리 부서진 채 나감 ${PS.legsOut}(85초 넘음 ${PS.legsLong}), 적 격파 ${PS.kill || 0}(바디 남음 ${PS.bodyLeft || 0}, 자폭 ${PS.boomKill || 0}) · 주운 부품 ${PS.got}·단 것 ${PS.equip}·뜯어 수리 ${PS.scrap}, 지원 사격 ${PS.sup}발·맞음 ${PS.supHit}·피해 ${PS.supDmg}`); process.exit(0); }
 const team = rs => rs.map(r => { const b = buildOf(r); if (r.worn) b.worn = r.worn; if (r.rad3) b.rad3 = r.rad3; return b; });
 const ld = r => { const l = SIM.loadOf(buildOf(r)); return `${l.tot}/${l.load}${l.over ? ` 과적 -${Math.round(l.spdCut * 100)}%` : ''}`; };
-console.log(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
+console.error(`[2탄 200×120 · 적재 ${WIDE ? '넓게(이족 80·4족 115·캐터필러 170)' : '지금(이족 92·4족 110·캐터필러 130)'} · 조작 ${MODE} · 각 ${N}판]`);
 // 팀 직접 적기: TEAM='이족/로리카/중장갑/기관포+기관포,…' (세 대, 쉼표로). 이름은 앞부분만 적어도 됨
 const TEAMX = process.env.TEAM && process.env.TEAM.split(';').map(t => t.split(',').map(x => { const [l, b, h, w] = x.split('/'), f = (q, part) => { const p = std.find(p => p.part === part && p.name.includes(q)); if (!p) throw Error('없는 부품 ' + q); return p.name; }; return { legs: f(l, 'legs'), body: f(b, 'body'), head: f(h, 'head'), weps: w.split('+').map(q => f(q, 'weapon')) }; }));
 if (WHAT === 'stealth') {   // 스텔스 몸 안: 알바트로스(코어형) 저격·근접 × 대표 조합(정찰 헤드 / 능동 방어 헤드). CSET='bodyType.core.stealth=.55'로 켬
@@ -358,6 +358,8 @@ if (WHAT === 'melee') {   // 근접 8종 표(TRIAL-v0 44장): 근접 조립 × �
   const res = {}; for (let i = 0; i < MM.length; i++) for (let j = i + 1; j < MM.length; j++) { const [w] = play(mb[MM[i]], mb[MM[j]], (sd++) * 104729); res[MM[i] + '|' + MM[j]] = w; res[MM[j] + '|' + MM[i]] = 1 - w; }
   for (const a of MM) { const r = { '': short(a) }; let t = 0; for (const b of MM) { r[short(b)] = a === b ? '-' : Math.round(100 * res[a + '|' + b]); if (a !== b) t += res[a + '|' + b]; } r.평균 = Math.round(100 * t / (MM.length - 1)); mm.push(r); } console.table(mm);
   process.exit(0); }
+if (WHAT === 'trace') { (await import('./tactic-trace.mjs')).default({ SIM, C, buildOf, ROOT, require }); process.exit(0); }
+if (WHAT === 'tactic') { (await import('./tactic-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 상식적인 움직임 켬·끔 비교(docs/TACTICS.md)
 if (WHAT === 'grid') {   // 종합 표: 대표 조합 9 × 관제 모듈 3을 모두 맞붙임(쌍마다 N판, 자리 번갈아). 조합끼리 승률, 조합별 모듈 승률, 1대1 길이·첫 사격·주도권 바뀜
   const BLD = { '이족 기관포+방패': [LB, SM, SH], '이족 철퇴+기관포': [LB, MC, SM], '이족 철퇴+방패': [LB, MC, SH], '4족 저격(포+기관포)': [LQ, SC, SM], '4족 화학(분사기+기관포)': [LQ, VP, SM], '캐터 포탑 6문(포2+기관포4)': ['T', LT, SC, SC, SM, SM, SM, SM], '캐터 양팔 방패+대구경2': [LT, SH, SH, SC, SC], '이족 브레이커+기관포': [LB, HB, SM], '4족 미사일+기관포': [LQ, SR, SM] };
   const HD = { 정찰: HL, '능동 방어': HA, '코어 바이저': '내장형 코어 바이저' }, L = [];

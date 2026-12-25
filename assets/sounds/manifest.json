@@ -7176,6 +7176,126 @@
    "loop": true,
    "ko": "보급 고르기 32초 반복. 낮은 현과 먼 호른, 드럼 없음",
    "ogg": "music/after_embers.ogg"
+  },
+  {
+   "name": "score_title",
+   "role": "제목",
+   "title": "score_title",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "제목 화면. 차가운 도시에서 시작해 저항군의 노래로 커졌다가 다시 식음",
+   "level": "맞춤",
+   "ogg": "music/score_title.ogg"
+  },
+  {
+   "name": "score_hangar",
+   "role": "조립",
+   "title": "score_hangar",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "로비·격납고. 불 꺼진 정비창의 낮은 피아노와 첼로",
+   "level": "맞춤",
+   "ogg": "music/score_hangar.ogg"
+  },
+  {
+   "name": "score_map",
+   "role": "지도",
+   "title": "score_map",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "작전 지도. 낮은 맥박과 먼 호른",
+   "level": "맞춤",
+   "ogg": "music/score_map.ogg"
+  },
+  {
+   "name": "score_seoul1",
+   "role": "전투",
+   "title": "score_seoul1",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "잿빛 골목(낮, 을지로). 메마르고 좁음, 순찰대의 쇳소리 발걸음",
+   "level": "맞춤",
+   "ogg": "music/score_seoul1.ogg"
+  },
+  {
+   "name": "score_seoul2",
+   "role": "전투",
+   "title": "score_seoul2",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "끊어진 다리(노을, 청계천). 물결 같은 셋잇단 현과 먼 종",
+   "level": "맞춤",
+   "ogg": "music/score_seoul2.ogg"
+  },
+  {
+   "name": "score_seoul3",
+   "role": "보스",
+   "title": "score_seoul3",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "어둑시니의 밤(밤비, 서울역). 반음으로 부딪히는 낮은 덩어리와 합창, 끝에 저항군의 노래",
+   "level": "맞춤",
+   "ogg": "music/score_seoul3.ogg"
+  },
+  {
+   "name": "score_lose",
+   "role": "패배",
+   "title": "score_lose",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "진 이유 화면. 느린 피아노와 첼로",
+   "level": "맞춤",
+   "ogg": "music/score_lose.ogg"
+  },
+  {
+   "name": "score_ending",
+   "role": "엔딩",
+   "title": "score_ending",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": false,
+   "ko": "서울 탈환 41초. 정적에서 따뜻해지고 마지막에 불안한 한 음",
+   "level": "맞춤",
+   "ogg": "music/score_ending.ogg"
+  },
+  {
+   "name": "score_open",
+   "role": "이야기",
+   "title": "score_open",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": false,
+   "ko": "이야기 시작 25초. 차갑고 조용하다가 끝 6초에 결의",
+   "level": "맞춤",
+   "ogg": "music/score_open.ogg"
+  },
+  {
+   "name": "score_bridge",
+   "role": "이야기",
+   "title": "score_bridge",
+   "author": "로봇 투기장 (직접 작곡, 악기 녹음 Freesound CC0)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": false,
+   "ko": "스테이지 사이 8초. 낮은 긴장",
+   "level": "맞춤",
+   "ogg": "music/score_bridge.ogg"
   }
  ]
 }
