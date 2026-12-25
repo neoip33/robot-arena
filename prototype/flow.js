@@ -45,6 +45,6 @@ export function makeFlow({ on }) {
      get lobbyUp() { return lobbyUp(); }, close() { drop(); cur = null; show(false); }, curtain(t) { drop(true); cur = 'curtain'; show(true); el.classList.remove('pic'); el.classList.toggle('sea', !!window.S3); const p = document.createElement('p'); p.textContent = t; el.appendChild(p); },
     go(k, a) { on[k](a); }, free, get at() { return cur; }, get frame() { return fr; }, get opt() { return opt; } };
   // 액자가 떠 있는 동안 뒤의 조립 화면 단축키(ENTER 출격 등)가 눌리지 않게
-  addEventListener('keydown', e => { if (cur) e.stopImmediatePropagation(); }, true);
+  addEventListener('keydown', e => { if (cur && !(window.STORY && STORY.on)) e.stopImmediatePropagation(); }, true);
   return window.__flow = api;
 }

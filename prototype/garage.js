@@ -5,6 +5,7 @@ import { newWhy, tally, pickWhy } from './win-why.js';
 import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
 import { STAGE, BRIEF, eul } from './stage-text.js';
 import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } from './aim-flow.js';
+import STORY from './story-cut.js';
 import { SCENE_CSS, scoutHTML, scoutScene, scoutBg, endHTML, endScene, preload as preScene } from './slice-scenes.js';
 import { SLICE_CSS, RESULT_CSS, sliceGarage, loseHTML, supplyHTML, whyHTML } from './garage-slice.js';
 import { garageFeel } from './garage-feel.js';
@@ -271,9 +272,9 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (PREP3 && !/[?&]reel=0/.test(location.search) && !matchMedia('(prefers-reduced-motion:reduce)').matches && innerWidth > innerHeight) {   // 3탄 제목 배경: 게임 장면을 미리 찍은 영상(tools/title-video). 실시간 예고편과 달리 그래픽카드 준비가 필요 없음. 못 틀면 그림 그대로
       const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, autoplay: true, src: 'scenes/v3/title.mp4' }); v.id = 'gTitleV'; v.setAttribute('aria-hidden', 'true'); v.onplaying = () => v.classList.add('on'); $('gcv').parentNode.append(v); v.play().catch(() => {}); }
     t.classList.add('on'); document.body.classList.add('titleOn');
-    const close = async start => { if (PREP3 && !booted) { if (LS.on) return; removeEventListener('keydown', key); if (start === true && FLOW) { FLOW.go('lobby'); background(); } else await openGarage(); } else if (PREP3 && start === true && FLOW) { FLOW.go('lobby'); }
+    const close = async start => { if (PREP3 && !booted) { if (LS.on) return; removeEventListener('keydown', key); if (start === true && FLOW) { STORY.once('open'); FLOW.go('lobby'); background(); } else await openGarage(); } else if (PREP3 && start === true && FLOW) { STORY.once('open'); FLOW.go('lobby'); }   // 첫 시작이면 오프닝이 로비를 덮고, 그동안 로비와 전투를 준비함
       { const v = $('gTitleV'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } } window.REEL3 && REEL3.stop(); t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; if (FLOW && start === true) { if (!PREP3) FLOW.go('lobby'); } else { bgm('slice_hangar'); firstHelp(); } if (heat && !PREP3) heat(); };
-    const key = e => { if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
+    const key = e => { if (STORY.on) return; if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
     if (reel) reel();
     if (window.SND && SND.warm) SND.warm(['ui.start', 'ui.click'], ['slice_title', 'slice_hangar']);
     addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
@@ -281,6 +282,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gPick').onclick = () => $('gPicks').classList.toggle('on');
     t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.enemy = b.dataset.k; save(); if (!PREP3 || booted) renderAll(); close(); });
     if (N3 && window.S3) { const b = document.createElement('button'); b.className = 'mn'; b.id = 'gNew'; b.innerHTML = '새 기능 켜고 끄기<small>시험판</small>'; b.onclick = N3.panel; $('gSet').after(b); }
+    if (STORY.enabled) { STORY.warm('open'); const b = document.createElement('button'); b.className = 'mn'; b.id = 'gStory'; b.innerHTML = '오프닝 다시 보기<small>27초</small>'; b.onclick = () => STORY.play('open').then(() => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }); $('gSet').before(b); }
     $('gSet').onclick = () => { if (window.SND) { const on = SND.on === false; if (SND.master) SND.setOn(on); else { SND.on = on; try { localStorage.setItem('ra_snd', JSON.stringify({ on, vol: SND.vol })); } catch (e) {} } } $('gSet').firstChild.textContent = '소리 ' + (window.SND && SND.on === false ? '끔' : '켬'); };
   }
 
@@ -343,7 +345,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     shown = null; renderAll();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  const bgm = k => { if (!SLICE || !window.SND) return; try { SND.init(); SND.music(k); } catch (e) {} };   // 체험판 배경 음악(sound-map의 slice_*·seoul_*). 브라우저는 한 번 누른 뒤에만 소리를 냄
+  const bgm = k => { if (!SLICE || !window.SND || STORY.busy(k)) return; try { SND.init(); SND.music(k); } catch (e) {} };   // 체험판 배경 음악(sound-map의 slice_*·seoul_*). 브라우저는 한 번 누른 뒤에만 소리를 냄
   const SND3 = (k, o) => { try { window.SND && SND.play(k, o); } catch (e) {} };
   // 체험판 버튼 소리: 따로 소리가 없는 버튼만(장착·보급 카드·제목 출격·전투 명령은 자기 소리가 있음)
   if (SLICE) document.addEventListener('click', e => { const b = e.isTrusted !== false && e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'gStart' || b.id === 'gFire' || b.matches('.eq,.sw,[data-b],[data-o3],[data-tac],#b3ult') || b.closest('#b3pit')) return;
@@ -593,7 +595,9 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 다음 상대 정찰(보급 뒤): 상대 셋의 모습과 무장, 내 무기가 뚫는 곳만 보여 줌. 정답 조립은 알려 주지 않음
   const FOE = { 판1: ['셋 다 이족입니다. 빠르지만 관제 모듈이 둔합니다.', ['빠르게 다가와 쏩니다', '빠르게 다가와 쏩니다', '하중을 넘겨 느립니다']], 판2: ['셋 다 캐터필러입니다. 느리고, 정면만 두껍습니다.', ['과열 김이 오르면 포가 멈춥니다', '무기가 둘이라 한쪽을 부숴도 계속 쏩니다', '포가 둘이지만 느리고, 머리 판단이 1단계입니다']], 판3: ['기함은 내 카운터를 읽습니다.', ['느리지만 붙으면 탄을 쏟아냅니다', '빠르게 돌아 옆을 노립니다', '머리 판단이 5단계입니다']] };
   if (AIM) Object.assign(FOE, window.S2 ? TXT.scout2 : TXT.scout);
+  const BRIDGE = () => 'bridge' + S.enemy.slice(1);   // 판2 → bridge2
   function showScout() {
+    if (S.enemy === Object.keys(ENEMIES).at(-1)) STORY.warm('end');
     bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[(lookOf(E.team[0]) || E.team[0]).body].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => gunsOf(r).map(w => w.name)))];
     const rows = L => L.map(([k, v]) => `<b>${k}</b> ${v}`).join('<br>'), arm = r => { if (window.S2) { const L = lookOf(r); const sg = h => `식별\u00a0${BY[h].stats.식별등급 || 1}등급`; if (L) return rows([['무기', L.weps.join(', ')], ['바디', L.body], ['머리', sg(L.head)]]); const n = r.weps.map(w => w.name); return rows([['하체', r.legs], ['무기', n.length > 1 && n[0] === n[1] ? n[0] + ' 2문' : n.join(', ')], ['머리', `${r.head}(${sg(r.head)})`]]); }
       const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '기관포'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
@@ -620,17 +624,17 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy], key = window.S3 ? keyLine(WK, r.won) : null;
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !(S.freed || []).includes('seoul'); if (last) S.freed = [...new Set([...(S.freed || []), 'seoul'])]; save();
       if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(5초)이 끝나면 이어서
-      if (!last) { SND3('supply.in'); preScene(scoutBg(S.enemy)); if (PREP3 && calmBg()) setTimeout(() => RA.city3(SLICE_MAP, ks[i + 1]), 1200); }   // 3탄: 보급·정찰 화면을 보는 동안 다음 도시를 뒤에서 조금씩 지어 출격을 앞당김
+      if (!last) { SND3('supply.in'); preScene(scoutBg(S.enemy)); STORY.warm(BRIDGE()); if (PREP3 && calmBg()) setTimeout(() => RA.city3(SLICE_MAP, ks[i + 1]), 1200); }   // 3탄: 보급·정찰 화면을 보는 동안 다음 도시를 뒤에서 조금씩 지어 출격을 앞당김
       const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why))
         : supplyHTML(`${eul(E.name)} 되찾았습니다. 다음 스테이지에서 쓸 보급을 하나 고르세요`, why, supplyCards()));
       if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '작전 지도로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
       if (LOOP) be.querySelector('[data-a=garage]').firstChild.textContent = '로비로';
-      if (last) endScene(be, RA, S.team.map(specOf));
+      if (last) { const st = STORY.play('end'); endScene(be, RA, S.team.map(specOf), STORY.enabled ? st : null); }
       be.querySelectorAll('[data-b]').forEach(c => { c.onmouseenter = () => SND3('supply.hover'); c.onclick = () => { S.bonus = c.dataset.b; save(); SND3('supply.pick'); be.querySelectorAll('[data-b]').forEach(x => x.classList.toggle('pick', x === c)); be.querySelector('[data-a=next]').classList.remove('wait'); }; });
       // 보급을 고르기 전에 나가면 보급을 잃으므로, 카드만 한 번 반짝이고 기다림
       const needPick = f => () => { if (last || S.bonus) return f(); const c = be.querySelector('.cards'); c.classList.remove('need'); void c.offsetWidth; c.classList.add('need'); };
       be.querySelector('[data-a=garage]').onclick = needPick(LOOP ? toLobby : () => { RA.close3D(); renderAll(); });
-      const nx = be.querySelector('[data-a=next]'); if (nx) { nx.classList.add('wait'); nx.onclick = needPick(showScout); }
+      const nx = be.querySelector('[data-a=next]'); if (nx) { nx.classList.add('wait'); nx.onclick = needPick(() => { const st = STORY.once(BRIDGE()); showScout(); return st; }); }   // 다음 스테이지로 가는 짧은 장면이 정찰 화면을 덮고 시작해, 끝나면 같은 자리의 정찰 그림으로 이어짐
       const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); if (LOOP) return toLobby(); RA.close3D(); renderAll(); };
       const rf = be.querySelector('[data-a=refight]'); if (rf) rf.onclick = needPick(() => refight(ks[i]));   // 방금 이긴 상대와 한 번 더(3탄)
       return; }
