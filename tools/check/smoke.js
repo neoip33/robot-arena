@@ -399,8 +399,14 @@ async function labCheck(page, errs) {
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
-  // 끝나기 1초 전부터는 보통 배속으로, 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
-  if (!await page.waitForFunction(end => { if (LAB.stepN > end - 20) LAB.rate = 1; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 90000 }).then(() => true, () => false)) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
+  // 끝나기 1초 전부터는 배속을 낮추고, 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
+  // 느린 기계에서도 걸음이 늘고 있으면 더 기다리고, 60초 동안 한 걸음도 안 늘면 멈춘 것으로 봄(그래도 모두 합쳐 5분까지만)
+  let done = false, last = -1;
+  for (const t0 = Date.now(); !done && Date.now() - t0 < 300000;) {
+    done = await page.waitForFunction(end => { if (LAB.stepN > end - 20) LAB.rate = 2; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
+    const n = await page.evaluate(() => LAB.stepN); if (!done && n === last) break; last = n;
+  }
+  if (!done) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
   const b = await at(); if (b[0] - a[0] > 8 || Math.abs(b[1] - a[1]) > 8 || Math.abs(b[2] - a[2]) > 8) E('방금 장면이 다른 전투가 됨: ' + JSON.stringify([a, b]));
 }
 
