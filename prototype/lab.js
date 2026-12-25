@@ -63,6 +63,7 @@ addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false })
 /* 앵커 록: C.anchor.near(이 거리 안이면 안 박음)를 아주 크게 하면 꺼짐 */
 { let kept = null;
   addToggle({ id: 'anchor', label: '앵커 록(캐터필러)', ready: e => !!C(e).anchor, get: () => kept === null, set: (e, v) => { if (!v && kept === null) { kept = C(e).anchor.near; C(e).anchor.near = 1e9; } else if (v && kept !== null) { C(e).anchor.near = kept; kept = null; } } }); }
+addToggle({ id: 'ancShow', label: '앵커 록 때 지지대를 가까이 보기(카메라·차체 출렁임·먼지)', ready: e => !!(e.win.ANC3 && e.win.CAM2), get: e => !!e.win.ANC3.CFG.show, set: (e, v) => { e.win.ANC3.CFG.show = v ? 1 : 0; } });
 addToggle({ id: 'hand', label: '사격 통제 직접 누르기', ready: e => !!(C(e).anchor && e.SIM.anchorHit), value: true });
 addToggle({ id: 'shieldLegs', label: '골라 쏜 하체 탄은 방패 밑으로', ready: e => !!(C(e).shield && 'aimLegs' in C(e).shield), get: e => !C(e).shield.aimLegs, set: (e, v) => { C(e).shield.aimLegs = v ? 0 : 1; } });
 /* 능동 방어: 관제 모듈 stats 능동방어(지금은 중장갑 헤드만)를 0으로 두면 꺼짐. 기체를 만들 때 읽어 다시 시작함 */
@@ -168,6 +169,7 @@ export async function startLab(X) {
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
   if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1;
+  if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '', land: /[?&]canal=1/.test(location.search) ? '물길' : '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def();
