@@ -1256,7 +1256,7 @@ function reasons(S, who) {
   if (me.st.weaponLost && me.guns.every(g => me.hp[g.part] <= 0))
     out.push({ s: .7, bad: true, slot: 'shield', title: me.guns.length > 1 ? '무기가 모두 부서져 박치기로 싸웠습니다' : '내 무기가 부서져 박치기로 싸웠습니다', tip: me.w.kind === '근접' ? '근접 무기도 대구경 포와 화학 무기에는 부서집니다.' : '원거리 무기의 장갑은 5mm로 얇습니다. 무기 앞에 방패를 다세요.' });
   if (me.st.enemyShots > 10 && me.st.iDodged / me.st.enemyShots < .08 && op.w.speed > 0)
-    out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했습니다`, tip: `${op.w.name}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어렵습니다. 장갑이나 방패로 버티는 편이 낫습니다.' : '느린 편입니다. 이족 하체와 "피해라" 지시로 더 피할 수 있습니다.'}` });
+    out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했습니다`, tip: `${op.w.name.replace('4연장 ', '')}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어렵습니다. 장갑이나 방패로 버티는 편이 낫습니다.' : '느린 편입니다. 이족 하체와 "피해라" 지시로 더 피할 수 있습니다.'}` });
   if ((me.st.flanked || 0) > 6 && me.st.enemyHits && me.st.flanked / me.st.enemyHits > .25)
     out.push({ s: .3 + me.st.flanked / me.st.enemyHits, bad: true, slot: 'body', title: `옆·뒤를 ${me.st.flanked}번 맞았습니다`, tip: `옆은 장갑 70%, 뒤는 45%만 막고 약점이 2~3배로 찹니다. 몸통이 빨리 도는 가벼운 바디로 바꾸거나, "벌려라"로 벽을 등지면 뒤를 잡히지 않습니다.` });
   if ((me.st.flank || 0) > 6 && me.st.hits && me.st.flank / me.st.hits > .25)

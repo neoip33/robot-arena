@@ -392,7 +392,7 @@ export async function startLab(X) {
 
   const parts = (part) => P3.list.filter(p => p.part === part && p.std && !p.boss);
   const starOf = p => p.full ? p.star + '성' : '체험판 부품', kindOf = p => p.form && p.part === 'head' ? p.form : p.bodyType ? { humanoid: '인간형', turret: '포탑형', core: '코어형' }[p.bodyType] : p.type;
-  const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + [...new Set(list.map(starOf))].map(g => { const o = list.filter(p => starOf(p) === g).map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${p.name}${p.full ? ' · ' + kindOf(p) : ''}</option>`).join(''); return `<optgroup label="${g}">${o}</optgroup>`; }).join('');
+  const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + [...new Set(list.map(starOf))].map(g => { const o = list.filter(p => starOf(p) === g).map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${PARTN.plain(p.name)}${p.full ? ' · ' + kindOf(p) : ''}</option>`).join(''); return `<optgroup label="${g}">${o}</optgroup>`; }).join('');
   const armorOf = (body, k) => SIM.armorStep(BY[body].stats, k), KO = { thin: '얇게', base: '기본', thick: '두껍게' };
   function side(key, title) {
     const r = cfg[key], q = rig(r), l = SIM.loadOf(buildOf(q));
@@ -432,7 +432,7 @@ export async function startLab(X) {
     const a = ui.querySelector('[data-apply]'); a.classList.toggle('wait', pending()); a.textContent = pending() ? '적용 후 다시 ●' : '적용 후 다시';
   }
   function text() {
-    const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => w.name)].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
+    const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => PARTN.plain(w.name))].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
     return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${live.boss ? `보스 ${bossName(live.boss)}(내구 ${live.bossHp}%)` : rigT(live.foe)}`, `전장: ${LOOK.name()} · ${sky(live.weather)} · 거리 ${live.dist}m`, ...(live.ammo ? [`상대 탄: ${CHEM.find(c => c[0] === live.ammo)[1]}`] : []),
       ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
       ...(RA.B3 ? RA.B3.S.events.filter(e => e.type === 'think').slice(-20).map(e => `${e.t.toFixed(1)}초 ${e.who === 'A' ? '내 기체' : '상대'}: ${e.act} (${e.why || ''})${e.gain != null ? ` 얻는 것 ${e.gain} 위험 ${e.risk}` : ''}`) : []),

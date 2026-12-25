@@ -101,7 +101,7 @@ export function startPilot({ RA, root, busy = () => false, say = () => {}, onMod
   let gunS = null, evN = 0, fireT = 0, gotT = 0;
   function guns(S) {
     const A = S.A, L = A.guns, wp = $('.wp'), g0 = $('.cr g'), n = L.length;
-    if (gunS !== S || wp.children.length !== n) { gunS = S; evN = S.events.length; wp.replaceChildren(...L.map(g => { const e = document.createElement('span'); e.append(g.w.name || '무기', document.createElement('em'), document.createElement('i')); return e; }));
+    if (gunS !== S || wp.children.length !== n) { gunS = S; evN = S.events.length; wp.replaceChildren(...L.map(g => { const e = document.createElement('span'); e.append(PARTN.plain(g.w.name || '무기'), document.createElement('em'), document.createElement('i')); return e; }));
       const R = 24, gap = n > 1 ? .16 : .001, arc = i => { const a0 = -Math.PI / 2 + i / n * 2 * Math.PI + gap, a1 = -Math.PI / 2 + (i + 1) / n * 2 * Math.PI - gap, f = v => `${(Math.cos(v) * R).toFixed(2)} ${(Math.sin(v) * R).toFixed(2)}`; return `M${f(a0)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${f(a1)}`; };
       g0.innerHTML = L.map((g, i) => `<path class="bg" d="${arc(i)}"/><path pathLength="100" d="${arc(i)}"/>`).join(''); }
     L.forEach((g, i) => { const w = wpn(A, g), e = wp.children[i], a = g0.children[i * 2 + 1], p = Math.max(0, Math.min(1, w.p)), k = w.st + w.t + p.toFixed(2); if (e._k === k) return; e._k = k; e.className = w.st; e.children[0].textContent = w.t; e.children[1].style.transform = `scaleX(${p})`; a.setAttribute('stroke-dasharray', `${(p * 100).toFixed(1)} 200`); a.setAttribute('class', w.st === 'ld' ? 'ld' : ''); });
