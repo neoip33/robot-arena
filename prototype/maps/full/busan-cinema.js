@@ -15,7 +15,7 @@ const OBJ = [
   ['citybus', '멈춰 선 버스', -44, 14, .1, SZ.bus, 220, .85], ['citybus', '멈춰 선 버스', 36, 12, -.12, SZ.bus, 220, .85], ['citybus', '멈춰 선 버스', 14, 58.5, 0, SZ.bus, 220, .85],
   ['lattice', '붉은 감시탑', -62.3, -8, 0, SZ.tower, 150, .4], ['lattice', '붉은 감시탑', 62.3, 14, 0, SZ.tower, 150, .4], ['lattice', '붉은 감시탑', 62.3, -34, 0, SZ.tower, 150, .4],
   ['jersey', '콘크리트 방호벽', 14, -11, .05, SZ.jersey, 80, .3], ['jersey', '콘크리트 방호벽', -28, 26, 0, SZ.jersey, 80, .3], ['jersey', '콘크리트 방호벽', 44, -42, Q, SZ.jersey, 80, .3], ['jersey', '콘크리트 방호벽', -60, -30, 0, SZ.jersey, 80, .3], ['jersey', '콘크리트 방호벽', 2, 12, .1, SZ.jersey, 80, .3],
-  ['container', '점령군 컨테이너', 60.7, -55, 0, SZ.box20, 300, 1], ['car', '버려진 승용차', -19, -58.9, 0, SZ.car, 80, .45], ['car', '불탄 승용차', 27, 34, .3, SZ.car, 80, .45],
+  ['container', '점령군 컨테이너', 60.7, -55, 0, SZ.box20, 300, 1], ['car', '버려진 승용차', -19, -58.9, 0, SZ.car, 80, .45], ['car', '불탄 승용차', 32, 38, .3, SZ.car, 80, .45],
 ];
 const covers = coversOf(OBJ), city = cityOf(BLD), HZ = 0x1a2140;
 const builders = ctx => { const { K, WC } = ctx; return { ...base(ctx), slab: slabCover(ctx), cone(g, c) { K.blob(g, 0, 0, 38, 38, .5); },   // 그림은 build에서
@@ -24,7 +24,7 @@ const builders = ctx => { const { K, WC } = ctx; return { ...base(ctx), slab: sl
 const roofs = [{ x0: -80, x1: 80.5, z0: -72, z1: -11.5, top: 29.8, lo: 23.4, w: 2, s: 1 }, { x0: -38, x1: 83, z0: -142, z1: -78, top: 34, lo: 27, w: 1.6, s: 3.2 }];
 
 async function build(ctx) {
-  const D = await (await fetch(new URL('./busan-cinema.json', V))).json(), P = makePlaceKit(ctx, { seed: 503, look: [.5, .54, .72], gnd: [.4, .4, .48], war: .2, dmg: .25, lit: .2, leafK: .5, warm: [[27, 34, 20, .3], [-24, 14, 24, .2]] }), { X, L, q } = P, { K, groups } = ctx, SG = groups.street;
+  const D = await (await fetch(new URL('./busan-cinema.json', V))).json(), P = makePlaceKit(ctx, { seed: 503, look: [.5, .54, .72], gnd: [.4, .4, .48], war: .2, dmg: .25, lit: .2, leafK: .5, warm: [[32, 38, 20, .3], [-24, 14, 24, .2]] }), { X, L, q } = P, { K, groups } = ctx, SG = groups.detail;
   P.towers(D.near, { skip: (x, z) => (x > -64 && x < 64 && z < 60 && z > -72) }); await ctx.br(); P.hills(D.dem, { near: 900, far: 9000, haze: 0x222c4c, haze0: .35, col: [.05, .07, .1], rock: [.09, .1, .13], rockAt: 400 });
   sea(ctx, P, D, { deep: 0x070c1a, mid: 0x131c38, sky: 0x2a3358, glint: 0xffd8a0, glintK: .2, y: -.3 });
   /* 지붕 둘: 아랫면이 물결치고 LED 줄이 빛남. 군데군데 꺼짐 */

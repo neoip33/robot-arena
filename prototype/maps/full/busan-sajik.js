@@ -1,0 +1,88 @@
+// 부산 정비소 전장: 사직야구장. make(1) = 밤, 저항군이 차린 정비 천막 / make(2) = 전선이 밀려 바닷물이 들어온 저녁(busan-sajik2.js)
+// 자리: 전장 가운데 = 동경 129.061423, 북위 35.194344. 지도를 돌리지 않음(외야 = 북쪽, 홈 방향은 지도 윤곽으로 추정)
+//   다시 굽기: python3 -I tools/maps/place-data.py --lon 129.061423 --lat 35.194344 --rot=0 --r 1500 --south 260 --dem 9000 --step 200 --drop 사직야구장
+// 고증(docs/cities/부산/고증.md): [실제 치수] 좌우 담장 95.8m, 가운데 121m, 담장 6m(윗부분 그물), 전광판 35×15m, 내야석 주황과 파랑. 뒤로 은빛 골지붕 체육관·아파트·산(자료의 자리)
+//   [추정] 조명탑 여섯과 둥근 등 틀의 크기, 관중석 높이, 홈 방향. 남쪽 관중석은 카메라를 가려 아래층만 둠(게임용). 바닷물이 여기까지 차는 것은 이야기 설정
+import { makePlaceKit } from '../kit/place-kit.js';
+import { Q, SZ, LICENSE, OFF, WET0, envOf, builders as base } from '../kit/busan-kit.js';
+import { make as seoulBall } from './seoul-ballpark.js';
+const V = import.meta.url, RAD = Math.PI / 180, HZ = 52, CZ = 9, RO = 99, FENCE = 69.6, FZ = .64, POLE = 70, T3 = 118;
+const FOUL = [[67.7, -15.7], [60, -4], [50, 8], [41, 22], [37, 32], [31, 50], [25.5, 60], [19, 65.5], [10, 69], [0, 70]];
+const inner = deg => { const a = Math.abs(deg) * RAD, s = Math.sin(a), c = -Math.cos(a); if (Math.abs(deg) <= POLE) { const b = c * (CZ - FZ); return -b + Math.sqrt(b * b - (CZ - FZ) ** 2 + FENCE ** 2); }
+  for (let i = 0; i < FOUL.length - 1; i++) { const [x, z] = FOUL[i], ex = FOUL[i + 1][0] - x, ez = FOUL[i + 1][1] - z, d = s * ez - c * ex, t = (x * ez - (z - CZ) * ex) / d, u = (x * c - (z - CZ) * s) / d; if (t > 0 && u >= -.001 && u <= 1.001) return t; } return 61; };
+const at = (deg, r, y) => [Math.sin(deg * RAD) * r, y, CZ - Math.cos(deg * RAD) * r];
+const BLD = [[-45, -20, 4, 4, 1, 1, 0], [45, -20, 4, 4, 1, 3, 0]];
+const TENT = [11, 5, 8], BAY = [12, 9.5, 9], LCAR = [6.4, 3.4, 2.6];
+const STAND = [[44, 51, -60, -54], [51, 57, -60, -47], [57, 64, -60, -36], [61, 64, -7, 0], [55, 64, 0, 9], [47, 64, 9, 20], [40, 64, 20, 32], [35, 64, 32, 50], [28, 64, 50, 60]];
+const objs = S2 => [
+  ['bay', '기체 정비대', -18, -24, 0, BAY, 500, .9], ['bay', '기체 정비대', 17, -31, 0, BAY, 500, .9],
+  S2 ? ['ship', '바닷물에 떠밀려온 어선', 15, 8, .5, [18, 8, 5.4], 400, .95] : ['tent', '정비 천막', 12, 8, 0, TENT, 140, .5],
+  S2 ? ['ship', '바닷물에 떠밀려온 어선', -19, 27, -.7, [18, 8, 5.4], 400, .95] : ['tent', '정비 천막', -21, 25, .1, TENT, 140, .5],
+  ['lightcar', '조명차', -30, 4, 0, LCAR, 160, .6], ['lightcar', '조명차', 25.5, 25, 0, LCAR, 160, .6],
+  S2 ? ['fallen', '무너진 조명탑', -4, -47, 0, [24, 4, 4], 9999, .7, false] : ['parts', '부품 선반', -4, -46, 0, [6.5, 3.6, 2.6], 200, .8],
+  ['parts', '부품 선반', -5, 9, Q, [6.5, 3.6, 2.6], 200, .8], ['container', '저항군 컨테이너', 14, 43, 0, SZ.box20, 300, 1], ['container', '저항군 컨테이너', -30, -52, .1, SZ.box20, 300, 1],
+  ['jersey', '콘크리트 방호벽', 0, -10, .1, SZ.jersey, 80, .3], ['jersey', '콘크리트 방호벽', 30, -4, Q, SZ.jersey, 80, .3], ['jersey', '콘크리트 방호벽', -42, 1, Q, SZ.jersey, 80, .3], ['genset', '발전기', 0, 30, 0, [4.2, 2.6, 2.2], 120, .6], ['crates', '부품 상자', -2, 47, .3, SZ.crates, 80, .45], ['crates', '부품 상자', 38, -40, .3, SZ.crates, 80, .45],
+];
+const covers = S2 => [...objs(S2), ...STAND.flatMap(([a, b, c, d]) => [1, -1].map(s => ['stand', '관중석', s * (a + b) / 2, (c + d) / 2, 0, [b - a, 6, d - c], 9999, 1, false]))]
+  .map(([type, name, x, z, rotY, size, hp, block, destructible = true], i) => ({ id: type + (i + 1), type, name, pos: [x, 0, z], rotY, size, hp, block, destructible }));
+const city = BLD.map(([x, z, nx, nz, floors, style, hurt], i) => [Math.abs(x) - nx * 1.6, z, nx, nz, floors, { side: x < 0 ? -1 : 1, fix: floors, style, seed: 171 + i * 7, hurt }]);
+const CONC = [.64, .63, .6], OR = [.93, .42, .1], BL = [.14, .34, .72], NV = [.11, .17, .38], GR = [.12, .36, .26];
+
+const build = S2 => async ctx => {
+  const { THREE, K, groups } = ctx, D = await (await fetch(new URL('./busan-sajik.json', V))).json(), P = makePlaceKit(ctx, S2 ? { seed: 627, look: [.92, .74, .7], gnd: [.5, .42, .42], war: .55, dmg: .55, lit: .04, leafK: .5, sun: [-.9, .2], warm: [[26, 25, 16, .4], [-30, 4, 16, .4]] } : { seed: 626, look: [.6, .64, .8], gnd: [.62, .64, .7], war: .2, dmg: .22, lit: .16, leafK: .5, warm: [[12, 10, 14, .35], [-24, 26, 14, .35], [27, 25, 16, .4], [-30, 4, 16, .4]] }), { X, L, q, Y } = P, U = [.3, .4, .45, .55];
+  P.towers(D.near, { skip: (x, z) => Math.hypot(x, z - CZ) < 128 || Math.hypot(x + 11, z + 223) < 60 }); await ctx.br(); P.hills(D.dem, { near: 900, far: 11000, haze: S2 ? 0x9a6a62 : 0x222c4c, haze0: .24, col: S2 ? [.24, .2, .16] : [.06, .08, .1], rock: S2 ? [.4, .32, .28] : [.1, .11, .13], rockAt: 480, up: 1.15 });
+
+  /* ── 바닥 ── */
+  const turf = P.floor('turf', -80, 80, -80, 80, { step: 4, name: 'turf' }), ca = turf.geometry.attributes.color, pa = turf.geometry.attributes.position; for (let i = 0; i < ca.count; i += 4) { const x = (pa.getX(i) + pa.getX(i + 2)) / 2, z = (pa.getZ(i) + pa.getZ(i + 2)) / 2, far = Math.hypot(x, z - CZ) > 88, k = Math.floor((x + 200) / 8) % 2 ? 1.13 : .87; for (let j = 0; j < 4; j++) if (far) pa.setY(i + j, -3); else ca.setXYZ(i + j, ca.getX(i + j) * k, ca.getY(i + j) * k, ca.getZ(i + j) * k); }
+  const soil = [.92, .8, .72], arc = (x, z, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * RAD; return [x + Math.sin(a) * r, z - Math.cos(a) * r]; }), MZ = HZ - 18.44, B1 = 19.4;
+  for (let a0 = -180; a0 < 180; a0 += 30) { const s = Array.from({ length: 11 }, (_, i) => a0 + i * 3), w = a => Math.abs(a) < POLE ? 4.6 : 3.2, f = o => a => { const p = at(a, inner(a) + o(a), 0); return [p[0], p[2]]; }; P.pad('dirt', [...s.map(f(() => .3)), ...s.reverse().map(f(a => -w(a)))], { col: soil, y: Y + .008, name: 'track' }); }
+  P.pad('dirt', [...arc(0, MZ, 28.96, -72, 72, 30), [3.4, HZ + 1], [-3.4, HZ + 1]], { col: soil, y: Y + .014, name: 'infield' }); P.pad('dirt', arc(0, HZ, 4, 0, 360, 28).slice(1), { col: soil, y: Y + .016, name: 'home' }); P.pad('turf', [[0, HZ - 4], [B1 - 3.4, HZ - B1], [0, HZ - 2 * B1 + 4], [-B1 + 3.4, HZ - B1]], { y: Y + .022, name: 'inturf' }); P.pad('dirt', arc(0, MZ, 2.74, 0, 360, 26).slice(1), { col: soil.map(v => v * 1.08), y: Y + .034, name: 'mound' });
+  for (const s of [-1, 1]) { const w = .16, k = .7071, l = 94; P.markPoly([[s * 1.2 - w * k * s, HZ - 1.2 - w * k], [s * 1.2 + w * k * s, HZ - 1.2 + w * k], [s * l * k + w * k * s, HZ - l * k + w * k], [s * l * k - w * k * s, HZ - l * k - w * k]], 0xe6e2d6); X.box(.5, .1, .5, s * (B1 - .2), Y, HZ - B1, 'plain', [.97, .97, .94], { ry: Q / 2 }); } X.box(.5, .1, .5, 0, Y, HZ - 2 * B1, 'plain', [.97, .97, .94], { ry: Q / 2 });
+  for (const [a, b, c, d] of [[-1700, 1700, -1800, -260], [-1700, -260, -260, 700], [260, 1700, -260, 700], [-260, 260, -260, 700]]) P.floor('asphalt', a, b, c, d, { y: Y - .06, step: 100, col: .8 }); await ctx.br();
+
+  /* ── 관중석 ── */
+  const SE = P.bufs(), seatT = K.canvasTex(512, 512, g => { const r = K.rnd(8); g.fillStyle = '#56544f'; g.fillRect(0, 0, 512, 512); for (let y = 0; y < 8; y++) { g.fillStyle = '#a5a29a'; g.fillRect(0, y * 64 + 52, 512, 9); for (let x = 0; x < 16; x++) { const v = 205 + r() * 45 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.roundRect(x * 32 + 3, y * 64 + 5, 26, 27, 6); g.fill(); g.fillStyle = `rgb(${v * .7 | 0},${v * .7 | 0},${v * .7 | 0})`; g.fillRect(x * 32 + 4, y * 64 + 34, 24, 13); } } }, { linear: true, repeat: true });
+  const HIT = S2 ? [[-90, 8], [76, 5], [104, 6], [-30, 6], [44, 5], [-134, 5]] : [], hit = a => HIT.some(([c, w]) => Math.abs(a - c) < w), soot = a => Math.min(1, ...HIT.map(([c, w]) => .25 + Math.max(0, Math.abs(a - c) - w) * .09));
+  const tier = (a, b, r0, y0, r1, y1, col) => { const k = soot((a + b) / 2), v = Math.max(1, Math.round(Math.hypot(r1 - r0, y1 - y0) / .85)) / 8, c = col.map(x => x * k * (.94 + q() * .12)), u = 88 * RAD / 8; P.quad(SE, at(a, r0, y0), at(b, r0, y0), at(b, r1, y1), at(a, r1, y1), a * u, 0, b * u, v, c.map(x => x * .92), c); };
+  const face = (a, b, r0, y0, r1, y1, col) => X.quad(at(a, r0, y0), at(b, r0, y0), at(b, r1, y1), at(a, r1, y1), 'plain', U, col.map(v => v * soot((a + b) / 2)));
+  for (let a = -180; a < 180; a += 2) { const b = a + 2, m = a + 1, am = Math.abs(m), of = am < POLE, up = am > POLE + 3 && am < T3, i0 = inner(a), i1 = inner(b), ri = inner(m), WH = of ? 3.8 : 1.3;
+    // 담장: 짙은 녹색 보호대 3.8m, 그 위 그물 2.2m(외야)
+    X.quad(at(a, i0, 0), at(b, i1, 0), at(b, i1, WH), at(a, i0, WH), 'plain', U, of ? [.05, .24, .17] : [.1, .18, .34]); if (of) { X.quad(at(a, i0 - .03, WH - .15), at(b, i1 - .03, WH - .15), at(b, i1 - .03, WH + .06), at(a, i0 - .03, WH + .06), 'plain', U, [.92, .74, .12]); X.box(.12, 2.2, .12, ...at(a, i0 + .1, WH), 'plain', [.5, .54, .54]); for (const y of [4.6, 5.3, 6]) { const p = at(m, ri + .1, y), l = Math.hypot(at(a, i0, 0)[0] - at(b, i1, 0)[0], at(a, i0, 0)[2] - at(b, i1, 0)[2]); X.box(l, .06, .06, ...p, 'plain', [.4, .45, .45], { ry: -m * RAD }); } }
+    const r0 = ri + (of ? 4 : 1), y0 = of ? 5 : 1.7, r2 = up ? Math.min(ri + (RO - ri) * .46, 84) : of ? 96 : Math.min(96, ri + 15), y2 = y0 + (r2 - r0) * (of ? .36 : .42), rm = r0 + (r2 - r0) * .5, ym = (y0 + y2) / 2; X.quad(at(a, i0, WH), at(b, i1, WH), at(b, r0, y0), at(a, r0, y0), 'plain', U, CONC);
+    if (hit(m)) { for (let k = 0; k < 6; k++) X.chunk(.6 + q() * 1.6, ...at(a + q() * 2, r0 + q() * 14, .6 + q() * 3), q, [.5, .48, .46]); face(a, b, r0, .4, r2, y2 * .5, [.36, .34, .32]); face(a, b, r2, y2 * .5, RO - 3, y2 + 2, [.2, .19, .18]); }
+    else { tier(a, b, r0, y0, rm, ym, of ? (Math.floor((m + 180) / 10) % 3 ? BL : OR) : OR); tier(a, b, rm, ym, r2, y2, of ? NV : BL); if (Math.round(m) % 8 === 1) X.quad(at(m - .35, r0, y0 + .1), at(m + .35, r0, y0 + .1), at(m + .35, r2, y2 + .1), at(m - .35, r2, y2 + .1), 'plain', U, [.72, .7, .66]); }
+    let top = y2 + 1.2; if (up && !hit(m)) { const u0 = r2 - 3, yu = y2 + 5; top = yu + (96 - u0) * .62; face(a, b, r2, y2, 95, y2, [.3, .3, .3]); face(a, b, 94, y2, 94, yu, [.16, .16, .17]); face(a, b, u0, yu - 1.4, u0, yu + 1, [.82, .82, .8]); face(a, b, 95, yu - .6, u0, yu - 1.4, [.2, .2, .2]); tier(a, b, u0 + .6, yu, 82 + (96 - 82) * .5, yu + (89 - u0) * .62, OR); tier(a, b, 89, yu + (89 - u0) * .62, 96, top, BL); X.box(.7, yu - y2 - 1, .7, ...at(m, u0 + 2, y2), 'conc', [.6, .58, .55]); if (am > 92 && !(S2 && m < 0)) { const yr = top + 7; X.quad(at(a, 99, yr), at(b, 99, yr), at(b, 80, yr + 2.4), at(a, 80, yr + 2.4), 'plain', U, [.86, .88, .9]); X.quad(at(a, 80, yr + 2), at(b, 80, yr + 2), at(b, 99, yr - .4), at(a, 99, yr - .4), 'plain', U, [.5, .52, .55]); if (Math.round(a) % 6 === 0) P.tube([at(a, 98, top), at(a, 98, yr), at(a, 80, yr + 2.2)], .22, [.8, .82, .84], 5); } }
+    else if (!up) { face(a, b, r2, y2, 97, y2, [.55, .54, .5]); face(a, b, 97, y2, 97, y2 + 1.2, CONC); }
+    X.quad(at(b, 96, 0), at(a, 96, 0), at(a, 97.5, top), at(b, 97.5, top), 'plain', U, [.62, .62, .6]); }
+  { const m = P.mesh(SE, P.tone(seatT, S2 ? [.95, .8, .76] : [.8, .84, 1])); m.name = 'seats'; groups.buildings.add(m); } await ctx.br();
+  for (const s of [-1, 1]) { X.box(.3, 17, .3, s * 67.7, 0, HZ - 67.7, 'plain', [1, .78, .08], { back: 1 }); } for (const [a, t] of [[-66, '95.8'], [66, '95.8'], [0, '121']]) K.sign(groups.signs, t, '#0f3a2a', '#f3e7b0', 3.4, 1.5, ...at(a, inner(a) - .15, 1.9), { w: 128, h: 56, glow: 0, border: false, ry: -a * RAD });
+
+  /* ── 전광판 35×15m(가운데 담장 뒤) ── */
+  { const W = 35, H = 15, y = 12, z = -88, t = K.canvasTex(1024, 440, g => { const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, T = (s, x, y, f, c, al = 'center') => { g.fillStyle = c; g.font = `bold ${f}px "Noto Sans KR", sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); }; R('#071016', 0, 0, 1024, 440); T(S2 ? '바닷물이 들어옵니다' : '부산 정비소 운영 중', 512, 62, 74, S2 ? '#ff5a3a' : '#7df0b0'); R('#24343c', 20, 116, 984, 3);
+      [['보수', S2 ? '3 2 1 4' : '2 1 0 3'], ['저항군', S2 ? '1 2 2 1' : '0 2 1 3']].forEach(([n, r], j) => { const yy = 172 + j * 80; R('#101d24', 20, yy - 34, 984, 68); T(n, 44, yy, 54, '#eef2ea', 'left'); r.split(' ').forEach((c, i) => T(c, 420 + i * 110, yy, 56, '#ffc23c')); T(r.split(' ').reduce((a, c) => a + +c, 0), 900, yy, 60, '#ff6a4a'); }); T(S2 ? '정비대 2번 물에 잠김' : '정비대 1번 2번 수리 중', 512, 360, 56, '#ffc23c'); if (S2) { const r = K.rnd(4); for (let i = 0; i < 26; i++) { const x = Math.floor(r() * 16) * 64, yy = Math.floor(r() * 7) * 63; if (x < 380 || r() < .3) R('#050608', x, yy, 64, 63); } } for (let i = 0; i < 1024; i += 8) R('rgba(0,0,0,.16)', i, 0, 2, 440); }, { linear: true });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: t })); m.position.set(0, y + H / 2, z + .75); m.name = 'scoreboard'; groups.signs.add(m); X.box(W + 1.6, H + 1.6, 1.4, 0, y - .8, z, 'pn1', [.2, .23, .28]); X.box(W + 1.6, 1.4, 1.6, 0, y + H + .8, z, 'plain', [.86, .4, .1]); for (const x of [-13, -4, 4, 13]) X.box(1, y, 1, x, 0, z - .2, 'plain', [.7, .72, .72]); if (S2) { P.fire(-12, 22, -87, 2.2); P.smoke(-12, 25, -88, 4, 46, 11); } }
+
+  /* ── 조명탑: 흰 강관을 묶은 기둥, 둥근 접시 모양 등 틀 ── */
+  for (const [i, a] of [-40, 40, -86, 86, -142, 142].entries()) { const [x,, z] = at(a, 102, 0), H = 42, ry = -a * RAD, c = Math.cos(ry), s = Math.sin(ry), on = S2 ? i === 1 || i === 5 : 1, broke = S2 && i === 0, top = broke ? 20 : H, put = (u, y, w) => [x + u * c + w * s, y, z - u * s + w * c], wh = [.9, .91, .92];
+    for (const [u, w] of [[-1.1, -1], [1.1, -1], [-1.1, 1], [1.1, 1]]) P.tube([put(u * 1.25, 0, w * 1.25), put(u, top, w)], .5, wh, 6); for (let y = 5; y < top; y += 7) X.box(3.4, .4, 3.2, ...put(0, y, 0), 'plain', wh, { ry, under: 1 }); if (broke) { for (const u of [-1, 1]) P.tube([put(u, top, 0), put(u * 2 + 3, top + 3, 1.5), put(u * 2 + 8, top - 3, 3)], .4, wh, 5); P.fire(x, top, z, 2); P.smoke(x, top + 1, z, 3, 40, 10); continue; }
+    const R0 = 6.6, disc = (r, w0, w1, col) => { const N = 20, p = (j, w, rr = r) => { const t = j / N * 6.2832; return put(Math.cos(t) * rr, H + 5.6 + Math.sin(t) * rr * .98 - w * .2, 1.4 + w + Math.sin(t) * rr * .2); }; for (let j = 0; j < N; j++) { X.quad(p(j, w0), p(j + 1, w0), p(j + 1, w1), p(j, w1), 'plain', U, col); X.quad(p(j + 1, w0), p(j, w0), p(j, w1), p(j + 1, w1), 'plain', U, col); X.quad(p(j, w1), p(j + 1, w1), p(j + 1, w1, 0), p(j, w1, 0), 'plain', U, [.28, .3, .33]); X.quad(p(j + 1, w0), p(j, w0), p(j, w0, 0), p(j + 1, w0, 0), 'plain', U, [.7, .72, .74]); } }; disc(R0, -.5, .1, wh);
+    for (let r = -3; r <= 3; r++) for (let k = -3; k <= 3; k++) { const u = k * 1.75, v = r * 1.75; if (Math.hypot(u, v) > R0 - .8) continue; const ok = on && !(S2 && q() < .25), p = put(u, H + 5.6 + v * .98 - .55, 1.9 + v * .2); X.box(1.35, 1.2, .4, ...p, 'plain', [.4, .42, .44], { ry, back: 1, under: 1 }); const p2 = put(u, H + 5.6 + v * .98 - .5, 2.14 + v * .2); (ok ? L : X).box(1.1, 1.02, .1, ...p2, 'plain', ok ? [1.5, 1.5, 1.42] : [.14, .16, .18], { ry }); } if (on) K.glow(groups.detail, ...put(0, H + 5.6, 3.6), 32, 26, 0xeaf0ff, S2 ? .45 : .7, { ry }); }
+
+  /* ── 전광판 뒤 사직실내체육관(자료의 자리): 은빛 골지붕 ── */
+  { const cx = -11, cz = -223, W = 74, Dd = 52, N = 16, pt = (i, z) => { const t = i / N; return [cx + (t - .5) * (W + 6), 15 + 10 * Math.sin(t * Math.PI), z]; }; X.box(W, 15, Dd, cx, 0, cz, 'plain', [.66, .67, .68]); for (let i = 0; i < 18; i++) X.box(1, 15, .6, cx - W / 2 + 2 + i * (W - 4) / 17, 0, cz + Dd / 2 + .2, 'plain', [.82, .83, .84]); for (let i = 0; i < N; i++) { const a = pt(i, cz + Dd / 2 + 3), b = pt(i + 1, cz + Dd / 2 + 3), c = pt(i + 1, cz - Dd / 2 - 3), d = pt(i, cz - Dd / 2 - 3), v = i % 2 ? .9 : .72; X.quad(a, b, c, d, 'plain', U, [v, v * 1.02, v * 1.05]); X.quad([a[0], 14, a[2]], [b[0], 14, b[2]], b, a, 'plain', U, [.76, .78, .8]); } }
+  for (let i = 0; i < 40; i++) { const a = -100 + i * 5 + q() * 3, r = 122 + q() * 26, p = at(a, r, 0); if (Math.hypot(p[0] + 11, p[2] + 223) > 60) P.tree(p[0], p[2], 9 + q() * 5, { leaf: 'pine', n: 90, bare: S2 ? .5 : .1 }); }
+
+  if (S2) { // 바닷물: 발목 높이로 얕게 참. 잔해와 부표가 떠 있음
+    const w = P.water({ x0: -80, x1: 80, z0: -76, z1: 82, deep: 0x22323c, mid: 0x44525a, sky: 0xa07c74, sun: [-.9, .16, -.3], glint: 0xffb070, glintK: .35, y: Y + .26 }); if (w && w.isObject3D && !w.parent) groups.buildings.add(w);
+    for (let i = 0; i < 46; i++) { const x = (q() - .5) * 116, z = (q() - .5) * 108, k = i % 4; k === 0 ? X.cyl(.5, .5, .8, x, Y + .1, z, [.9, .34, .06], 8) : X.box(1 + q() * 1.6, .24, .7 + q(), x, Y + .2, z, 'plain', [[.3, .5, .7], [.55, .42, .26], [.7, .7, .66]][k - 1], { ry: q() * 3 }); }
+    for (const [x, y, z, s] of [[17, 6, -31, 2.4], [-66, 9, 6, 3]]) P.fire(x, y, z, s); for (const a of [[17, 8, -31, 3, 32, 9], [-70, 11, 6, 6, 70, 12], [90, 20, -200, 14, 130, 10]]) P.smoke(...a);
+  } else { for (const [x, z] of [[-8, -24], [27, -30], [4, 14], [-32, 30], [20, 14], [-12, 8]]) P.person(x, z, q() * 6, [[.9, .5, .15], [.2, .5, .7]][Math.round(q())]); P.fire(-6, .6, 38, 1.1); P.smoke(-6, 1.4, 38, 1, 10, 5); }
+  for (const [x, z, r] of S2 ? [] : [[-8, -36, 2.8], [34, 10, 2.8], [-38, 12, 2.6]]) P.crater(x, z, r); P.debris(58, 56, S2 ? 120 : 90);
+  await P.finish();
+};
+export const make = state => { const S2 = state === 2; return {
+  field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-14, 53], B: [27, -46] } }, sides: [], covers: () => covers(S2), cam: { el: [11, 15], lift: [.22, .34] }, off: OFF, wetFloor: WET0,
+  weather: S2 ? { sky: { top: 0x3a4264, mid: 0xa86a62, horizon: 0xf09a60, ground: 0x4a3c3c, sunDir: [-.95, .1, -.35], sunColor: 0xffb070, sunSize: 900, sunGlow: 1.1, stars: 0, clouds: .8, cloudColor: 0x8a5a5c }, env: envOf(0xa87468, 130, 2400) } : { env: envOf(0x1c2542, 170, 2600) },
+  license: LICENSE, builders: ctx => ({ ...base(ctx), ...seoulBall(state).builders(ctx) }), build: build(S2),
+}; };
+export default make(1);

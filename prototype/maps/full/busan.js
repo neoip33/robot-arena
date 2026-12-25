@@ -8,4 +8,8 @@ export default [
   { slug: 'busan-choryang', land: '초량', city: '부산', name: '초량 산복도로', weather: '아침', spots: [[-1, -6], [2, 36], [-30, 40], [34, -20]], load: () => import('./busan-choryang.js') },
   { slug: 'busan-gamcheon', land: '감천', city: '부산', name: '감천문화마을', weather: '낮', spots: [[-6, 2], [2, 44], [36, 14], [-32, -18]], load: () => import('./busan-gamcheon.js') },
   { slug: 'busan-jagalchi', land: '영도대교', city: '부산', name: '자갈치와 영도대교', weather: '노을', spots: [[-20, 0], [0, 44], [30, -10], [-26, 26]], load: () => import('./busan-jagalchi.js') },
+  { slug: 'busan-gwangbok', land: '광복로', city: '부산', name: '용두산과 광복로', weather: '밤', spots: [[14, 6], [-10, 36], [40, -20], [-36, -30]], load: () => import('./busan-gwangbok.js') },
+  { slug: 'busan-huinnyeoul', land: '흰여울', city: '부산', name: '흰여울 절벽과 남항대교', weather: '아침', spots: [[-26, 0], [30, -10], [-36, 40], [34, 34]], load: () => import('./busan-huinnyeoul.js') },
+  { slug: 'busan-sajik', land: '사직야구장1', city: '부산', name: '사직야구장 (첫 정비소)', weather: '밤', spots: [[-6, -22], [2, -4], [-30, 14], [30, 8]], load: () => import('./busan-sajik.js') },
+  { slug: 'busan-sajik2', land: '사직야구장2', city: '부산', name: '사직야구장 (둘째 정비소)', weather: '노을', spots: [[-6, -22], [2, -4], [-30, 14], [30, 8]], load: () => import('./busan-sajik2.js') },
 ];
