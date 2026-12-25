@@ -3,6 +3,7 @@
    수치는 모두 전투 계산(SIM.C.weapons, SIM.loadOf)과 부품 데이터에서 읽는다(시안의 예시 숫자는 쓰지 않음) */
 import { keyHTML } from './win-key.js';
 import { reportHTML, REPORT_CSS } from './stage-text.js';
+import { cityOf } from './busan-trial.js';
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
 import { nickOf, setNick, editNick, nickBusy, NICK_CSS, PEN } from './nick.js';
@@ -124,8 +125,9 @@ export function sliceGarage(X) {
     r.weps.forEach((w, i) => pt('w' + i, R.glb[X.qOf(r, i)], X.isSh(w.name) ? `${koOf(r, i)} · 방패` : `${koOf(r, i)} ${WHAT(w.name) || '무기'} · ${{ 근접: meleeOf(w.name)[0], 화학: BY[w.name].stats.속성 }[BY[w.name].family] || w.ammo || '철갑탄'}`, PARTN.of(w.name), BY[w.name].star, { side: true }));
     const ek = window.NEW3 && r.weps.some(w => NEW3.two(BY[w.name])) ? null : MU ? [0, 1].find(k => slotIdx(r, k) < 0) : r.weps.length < 2 ? r.weps.length : null, e = ek != null && (R.slotAt || [])[ek]; if (e) { R.bd.g.add(ring); ring.position.copy(e.p); ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), e.n); ring.updateWorldMatrix(true, false);
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${(MU ? SLOT : SLOT_KO)[ek]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
-    $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
+    $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); seeW.disconnect(); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; seeW.observe(a.el); });
   }
+  const seeW = new ResizeObserver(es => { for (const e of es) for (const a of anchors) if (a.el === e.target) a.w = 0; });   // 글꼴이 늦게 오면 이름표 폭이 달라지므로 다시 잼(옛 폭으로 두면 이름표와 지시선이 최대 20칸 어긋남)
   const v = new T.Vector3(); let lineKey = '';
   function frame(R, tt, yaw, busy) {   // 그리기 직전마다
     const t = titleOn(), w = cv.clientWidth, h = cv.clientHeight, side = wide() ? $('gSideBox').offsetWidth + 16 : 0;
@@ -179,6 +181,7 @@ export function sliceGarage(X) {
   // 근접 무기마다 [이름표에 적는 동작, 카드 한 줄]. std.json의 실제 동작(찌르기·부위파괴·돌진배율·할버드·횡베기·용해)에 맞춤
   const MELEE = { '공성 철퇴': ['둔기', '방패와 장갑을 강하게 타격', '느리지만 강하게 내려칩니다. 방패를 빨리 부수고, 맞은 자리의 장갑을 얇게 만듭니다.'],
     '유압 브레이커': ['찌르기', '깊게 찌르고 밀쳐 냄', '두꺼운 장갑도 깊게 찌르고, 맞은 상대를 밀쳐 냅니다. 일직선 공격이라 상대가 옆으로 피하기 쉽습니다.'],
+    '플라즈마 절단기': ['절삭', '장갑을 녹여 얇게 만듦', '한 번의 피해는 작지만 닿은 자리의 장갑을 녹입니다. 같은 곳을 이어서 맞힐수록 다음 공격이 잘 뚫립니다.'],
     도검: ['베기', '빠른 연속 베기', '공격이 가장 빠릅니다. 장갑이 얇은 상대의 약점을 연달아 노립니다.'],
     도끼: ['찍기', '하체와 무기에 큰 피해', '팔, 하체, 무기를 찍으면 더 큰 피해를 줍니다.'],
     랜스: ['돌진 찌르기', '돌진하며 멀리서 찌름', '근접 무기 가운데 가장 멀리 닿고 한 번의 피해가 가장 큽니다. 돌진하며 찌르면 더 깊이 뚫고 상대를 크게 밀쳐 냅니다. 대신 다음 공격까지 오래 걸립니다.'],
@@ -220,7 +223,7 @@ export function sliceGarage(X) {
       let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const o = base && base.find(q => q[0] === k), d = o ? f1(val - o[1]) : 0; return `<div class="r">${k}<b>${typeof val === 'number' ? f1(val) : val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (no) rows = '<div class="why">' + MU.cant(p.name)[0] + '</div>' + rows; else if (s && (!on || ptab === 'weapon')) { const n = clone(r), wp = ptab === 'weapon', full = wp && r.weps.length >= maxW(r), at1 = bestAt(r, p) ?? (full ? 0 : undefined);   // 이미 단 무기의 카드는 '하나 더' 달았을 때라고 밝힘(2026-12-24 윤호 "적재 계산이 잘못된듯": 두 개 단 포의 카드에 '붙이면 193'만 보였음)
         if (!(full && r.weps[at1].name === p.name)) { put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 != null ? wp ? `${koOf(r, at1)}과 바꾸면` : '바꾸면' : on ? '하나 더 달면' : wp ? '달면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${f1(l.tot)} / ${f1(l.load)}</b></div>`; } }
-      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${PARTN.of(p.name)}${window.S3 && PART_TIP[p.name] ? `<i class="pq" role="button" tabindex="0" aria-label="${p.name} 특기 보기" data-tip="part|${p.name}">?</i>` : ''}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
+      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${PARTN.of(p.name)}${window.S3 && PART_TIP[p.name] ? `<i class="pq" role="button" tabindex="0" aria-label="${PARTN.of(p.name)} 특기 보기" data-tip="part|${p.name}">?</i>` : ''}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
       if (MU); else if (s && ptab === 'weapon' && !(on && X.isSh(p.name))) { const b1 = bestAt(r, p), add = () => { if (r.weps.length < maxW(r)) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
       else if (s && !on) btn('장착', 'eq', () => equip(p));
@@ -273,7 +276,7 @@ export function sliceGarage(X) {
   let foldScout = () => {}; addEventListener('pointerdown', e => { if (!e.target.closest('#gScout')) foldScout(); }); addEventListener('keydown', e => { if (e.key === 'Escape') foldScout(); });
   function bottom(ENEMIES, BONUS) {
     // 아직 못 가는 스테이지 단추는 두지 않고, 지금 싸울 스테이지의 정찰 보고 하나만(2026-12-25 윤호). 지난 스테이지는 첫 화면의 '스테이지 고르기'에서
-    const ks = Object.keys(ENEMIES), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '', foesOf(ENEMIES[S.enemy]));
+    const ks = Object.keys(ENEMIES).filter(k => cityOf(k) === cityOf(S.enemy)), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '', foesOf(ENEMIES[S.enemy]));
     const more = box.querySelector('.more'), fold = on => { box.classList.toggle('open', on); more.setAttribute('aria-expanded', on); more.textContent = on ? '닫기' : '자세히'; }; more.onclick = () => fold(!box.classList.contains('open')); foldScout = () => fold(false);
     $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }

@@ -9,9 +9,10 @@ const HERE = new URL('.', import.meta.url).href;
 /* need: 이 도시들을 모두 되찾아야 열림. icon: 지도를 다 볼 때 겹치지 않게 표시를 실제 자리에서 떼어 놓는 거리(px, 확대하면 0). label: 표시에서 이름까지
    강철 돔은 실제 위치가 없는 가상 경기장이라 자리는 제안값 */
 import { STAGE } from './stage-text.js';
+import { BUSAN, CELLS } from './busan-trial.js';
 export const CITIES = [
   { id: 'seoul', name: '서울', lon: 126.98, lat: 37.57, icon: [-38, -30], label: [40, -54], need: [], play: true, boss: '어둑시니', sub: '어둠 속에서 몸집을 키우는 요괴', goal: '어둑시니를 부수고 도심 되찾기', stages: Object.values(STAGE).join(', '), threat: ['높음', '키 14m, 정면 장갑이 아주 두꺼움'], gain: '스테이지 승리마다 보급 1개 선택' },
-  { id: 'busan', name: '부산', lon: 129.08, lat: 35.18, icon: [4, 50], label: [38, 2], need: ['seoul'], boss: '이무기', sub: '용이 되지 못하고 물속에 숨은 뱀', goal: '항구를 되찾고 바닷길 열기', stages: '약 50분', threat: ['높음', '먼 거리에서 포격, 후면 장갑이 두꺼움'], box: '2.5~3.5성' },
+  { id: 'busan', name: '부산', lon: 129.08, lat: 35.18, icon: [4, 50], label: [38, 2], need: ['seoul'], boss: '이무기', sub: '용이 되지 못하고 물속에 숨은 뱀', goal: '항구를 되찾고 바닷길 열기', threat: ['높음', '지지대를 박고 먼 거리에서 포격'], ...(BUSAN ? { play: true, stages: `${CELLS.부산1.name}에서 ${CELLS.부산10.name}까지 10개 스테이지`, gain: '스테이지 승리마다 보급 1개 선택' } : { stages: '약 50분', box: '2.5~3.5성' }) },
   { id: 'murmansk', name: '무르만스크', lon: 33.08, lat: 68.97, label: [34, -44], need: ['busan'], boss: '즈메이', sub: '머리 셋 달린 용', goal: '얼어붙은 북방 조선소 되찾기', threat: ['매우 높음', '무기 3문 동시 사격'], box: '3~4성' },
   { id: 'bergen', name: '베르겐', lon: 5.32, lat: 60.39, label: [-30, 36], need: ['busan'], boss: '드라우그', sub: '바다에서 돌아오는 뱃사람', goal: '피오르의 나무 부두 되찾기', threat: ['매우 높음', '피해를 견디며 돌진'], box: '3~4성' },
   { id: 'dome', name: '강철 돔', lon: 68, lat: 47.5, label: [34, -14], need: ['murmansk', 'bergen'], boss: '마루', sub: '인류를 배신한 정비감독', goal: '마루의 에이스 기체 꺾기', threat: ['극도로 높음', '에이스 기체 1대의 성능이 압도적'], box: '3.5~4.5성' },
@@ -102,12 +103,13 @@ export function createWorldMap(opt = {}) {
   }
 
   /* ── 브리핑 ── */
-  let holo = null, boss = null, squad = null, fig = null;
+  let holo = null, bosses = null, squad = null, fig = null;
   const why = c => { const l = c.need.filter(n => !st.done.has(n)).map(n => by(n).name); return `${l.slice(0, -1).map(n => n + '와 ').join('')}${eul(l[l.length - 1])} 되찾으면 열립니다`; };
+  const nextOf = c => opt.next && typeof opt.next === 'object' ? opt.next[c.id] : opt.next, GUN = { seoul: ['궤도포', '미사일 발사구'], busan: ['해안포', '쌍열포'] };   // next = 다음 스테이지 이름(도시마다 다르면 { seoul, busan })
   function brief(c) {
-    const s = stateOf(c), go_ = s === 'lock' ? [0, why(c)] : c.play ? [1, (s === 'done' ? '다시 투입' : '작전 투입') + (opt.next ? `<small>${opt.next}</small>` : '')] : [0, `${eun(c.name)} 정식판에서 이어집니다`], ns = c.lat >= 0 ? '북위' : '남위';
+    const s = stateOf(c), go_ = s === 'lock' ? [0, why(c)] : c.play ? [1, (s === 'done' ? '다시 투입' : '작전 투입') + (nextOf(c) ? `<small>${nextOf(c)}</small>` : '')] : [0, `${eun(c.name)} 정식판에서 이어집니다`], ns = c.lat >= 0 ? '북위' : '남위';
     pn.className = 'wm-pn ' + s; pn.innerHTML = `<div class="hd">작전 브리핑</div><h2>목표: ${c.name}</h2><p class="xy">${WORD[s]}${c.id === 'dome' ? '' : `, ${ns} ${c.lat.toFixed(1)}° 동경 ${c.lon.toFixed(1)}°`}</p>
-<div class="wm-fig">${c.play ? '<canvas></canvas><svg><path stroke="#f2b134" fill="none"/><path stroke="#f2b134" fill="none"/></svg><em class="c0">궤도포</em><em class="c1">4연장 발사구</em>' : '<div class="no">보스 정보 없음</div>'}</div>
+<div class="wm-fig">${c.play ? `<canvas></canvas><svg><path stroke="#f2b134" fill="none"/><path stroke="#f2b134" fill="none"/></svg><em class="c0">${GUN[c.id][0]}</em><em class="c1">${GUN[c.id][1]}</em>` : '<div class="no">보스 정보 없음</div>'}</div>
 <dl><div><dt>보스</dt><dd><em>${c.boss}</em> <small>${c.sub}</small></dd></div><div><dt>작전 목표</dt><dd>${c.goal}${c.stages ? `<br class="ds"><small class="ds">${c.stages}</small>` : ''}</dd></div><div class="ds"><dt>위협 수준</dt><dd><em>${c.threat[0]}</em> <small>${c.threat[1]}</small></dd></div>
 <div><dt>예상 보상</dt><dd class="rw">${I(c.gain ? '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 8v8M8 12h8"/>' : '<path d="M3 9h18v11H3zM5 4h14l2 5H3zM12 9v5"/>')}<span>${c.gain || '보스 상자 ' + c.box}</span></dd></div><div><dt>출격 편성</dt><dd class="wm-sq">${squadNames().map(n => `<figure><canvas></canvas><figcaption title="${n}">${n}</figcaption></figure>`).join('')}</dd></div></dl><button class="wm-go"${go_[0] ? '' : ' disabled'}>${go_[1]}</button>`;
     pn.querySelector('.wm-go').onclick = () => sortie(c); fig = pn.querySelector('.wm-fig canvas'); sizeFig(); squadDraw();
@@ -116,7 +118,7 @@ export function createWorldMap(opt = {}) {
   function squadDraw() { if (squad) pn.querySelectorAll('.wm-sq canvas').forEach((c, i) => holo.draw(squad[i].g, c, -.5, .9, .5, .12)); }
   const pa = new THREE.Vector3(), pb = new THREE.Vector3();
   function figDraw() {
-    if (!fig || !boss || !fig.width) return; holo.uT.value = st.t; const pj = holo.draw(boss, fig, -.42 + (still ? 0 : Math.sin(st.t * .5) * .3), 1.06, .52), w = fig.clientWidth, h = fig.clientHeight, ls = fig.parentNode.querySelectorAll('svg path'), [r, l] = boss.userData.weps; if (!pj) return;
+    const boss = bosses && bosses[st.pick]; if (!fig || !boss || !fig.width) return; holo.uT.value = st.t; const pj = holo.draw(boss, fig, -.42 + (still ? 0 : Math.sin(st.t * .5) * .3), 1.06, .52), w = fig.clientWidth, h = fig.clientHeight, ls = fig.parentNode.querySelectorAll('svg path'), [r, l] = boss.userData.weps; if (!pj) return;
     const a = pj(pa.copy(r.position).add(new THREE.Vector3(-.3, .2, 1.6))), b = pj(pb.copy(l.position).add(new THREE.Vector3(.45, .9, .5))); ls[0].setAttribute('d', `M8 ${small ? 21 : 24}h34L${(a[0] * w).toFixed(1)} ${(a[1] * h).toFixed(1)}`); ls[1].setAttribute('d', `M${w - 8} ${small ? 21 : 24}h-66L${(b[0] * w).toFixed(1)} ${(b[1] * h).toFixed(1)}`);
   }
 
@@ -151,10 +153,10 @@ export function createWorldMap(opt = {}) {
   const ready = (async () => {
     const [land, borders, tex] = await Promise.all([J('land.json'), J('borders.json'), new THREE.TextureLoader().loadAsync(HERE + 'world-map/relief.webp'), cssOk, document.fonts ? Promise.race([Promise.all(["600 19px 'IBM Plex Sans KR'", "14px 'IBM Plex Sans KR'", '20px Orbit'].map(f => document.fonts.load(f, '서울'))).catch(() => {}), new Promise(r => setTimeout(r, 1500))]) : 0]);
     if (st.dead) return; build(land, borders, tex); $('.wm-pos span').textContent = '마우스를 올리면 좌표 표시'; marks(); st.pick = now().id; brief(now()); mk.get(st.pick).e.classList.add('sel'); resize(); step(.001); $('.wm-ld').classList.add('off'); raf = requestAnimationFrame(loop);
-    api.models = (async () => { holo = createHolo(); [boss, squad] = await Promise.all([holo.boss(), holo.squad()]); squadDraw(); })().catch(e => console.warn('도면 모델을 못 불러옴', e));   // 없어도 지도는 그대로 씀
+    api.models = (async () => { holo = createHolo(); const [seoul, busan, team] = await Promise.all([holo.boss(), BUSAN ? holo.boss('imugi') : null, holo.squad()]); bosses = { seoul, busan }; squad = team; squadDraw(); })().catch(e => console.warn('도면 모델을 못 불러옴', e));   // 없어도 지도는 그대로 씀
   })();
   ready.catch(e => { console.error(e); $('.wm-ld').textContent = '작전 지도를 불러오지 못했습니다. 새로 고침해 주세요.'; });
-  const api = { ready, pick, reclaim, step, pause: p => { st.paused = p; }, stateOf: id => stateOf(by(id)), get view() { return { ...v, fit: fit().s, pick: st.pick, busy: !!(fly || fx), done: [...st.done], models: !!(boss && squad) }; },
+  const api = { ready, pick, reclaim, step, pause: p => { st.paused = p; }, stateOf: id => stateOf(by(id)), get view() { return { ...v, fit: fit().s, pick: st.pick, busy: !!(fly || fx), done: [...st.done], models: !!(bosses && squad) }; },
     set(done) { if (fx || !st.built) return; st.done = new Set(done); marks(); moved = false; go(fit(), .4); pick(now().id); },
     dispose() { st.dead = true; cancelAnimationFrame(raf); ro.disconnect(); offs.forEach(f => f()); scene.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); U.uMap.value && U.uMap.value.dispose(); holo && holo.dispose(); R.dispose(); root.remove(); } };
   return api;
