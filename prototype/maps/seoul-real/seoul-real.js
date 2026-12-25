@@ -13,9 +13,9 @@ import { makeCanal, canalWater, cutGeo } from '../kit/canal-road.js';
 import { makeBatch } from '../kit/batch.js';
 import { NIGHT } from '../kit/war-skin.js';
 import { widePlan, streetPlan, openGaps } from './city-plan.js';
-import { PLACES } from './places.js';
+import { placeOf } from './places.js';
 import { loadAds } from '../kit/ad-slots.js';
-import { raiseCovers, raiseStreet, raiseSides } from './height.js';
+import { addLedges, raiseCovers, raiseStreet, raiseSides } from './height.js';
 
 
 // 물길 전장(주소 &variant=판1/a/비/물길, 시험장의 지형 고르기). 단위 m, 전장 좌표. 값 뜻은 kit/canal-road.js 맨 위
@@ -31,14 +31,14 @@ export async function buildSeoulReal(THREE, opt = {}) {
   // 도시 한 채를 짓는 데 약 1초: 한 번에 붙잡으면 제목·로비가 굳으므로 0.012초 넘게 쓴 자리마다 화면에 차례를 넘김(opt.br이 없으면 그냥 이어서 지음)
   const br = opt.br || (() => {});
   const J = async u => (await fetch(u)).json();
-  const PL0 = opt.variant && opt.variant.land ? (opt.place !== undefined ? opt.place : PLACES[opt.variant.land]) : null, OLD = !(PL0 && PL0.off && PL0.off.old);   // OLD = 청계천 동네(바닥·건물·가로수·먼 산)를 그리는가
+  const PL0 = opt.variant && opt.variant.land ? (opt.place !== undefined ? opt.place : await placeOf(opt.variant.land)) : null, OLD = !(PL0 && PL0.off && PL0.off.old);   // OLD = 청계천 동네(바닥·건물·가로수·먼 산)를 그리는가
   const [data0, layout0] = await Promise.all([opt.data || !OLD && { license: '', channel: [], water: [], bridges: [], roads: [], marks: [], near: [], far: [], origin: {} } || J(opt.dataUrl || './seoul-real-data.json'), opt.layout || J(opt.layoutUrl || './seoul-real-layout.json')]);
   // 판별 변형(seoul-real-variants.js 의 pickVariant 결과): 구간 자리·엄폐물·소품·날씨를 바꿔 끼움. 안 주면 원래 모습
-  const VR = opt.variant || null, PL = VR && VR.land ? (opt.place !== undefined ? opt.place : PLACES[VR.land]) : null, WX = { ...(VR && VR.weather), ...(PL && PL.weather) }, OFF = (PL && PL.off) || {}, fk0 = opt.field || '80x24';
+  const VR = opt.variant || null, PL = PL0, WX = { ...(VR && VR.weather), ...(PL && PL.weather) }, OFF = (PL && PL.off) || {}, fk0 = opt.field || '80x24';
   // 전장 크기: 체험판 2탄(?slice=2)이나 &field=200x120 이면 200x120(교차로·골목·부서지는 건물 30채), 그 밖에는 80x21 거리. 100x60·400x400 은 시험용. 남쪽 가장자리(청계천 난간)는 그대로 두고 북쪽으로 넓힘
   const WIDE = VR ? widePlan(opt.size || (typeof location === 'undefined' ? '' : (q => q.get('field') || (/^[23]$/.test(q.get('slice')) ? '200x120' : ''))(new URLSearchParams(location.search))), VR, PL) : null;
   // 건물 높이: 3탄과 시험장은 실제 서울 도심만큼(height.js 한 곳에서 정함), 2탄은 예전 그대로
-  const TALL = !!(WIDE && WIDE.city) && (opt.tall ?? (typeof location === 'undefined' || new URLSearchParams(location.search).get('slice') !== '2')); if (TALL) { raiseCovers(WIDE.covers); raiseSides(WIDE.sides); }
+  const TALL = !!(WIDE && WIDE.city) && (opt.tall ?? (typeof location === 'undefined' || new URLSearchParams(location.search).get('slice') !== '2')); if (TALL) { raiseCovers(WIDE.covers); addLedges(WIDE.covers); raiseSides(WIDE.sides); }
   const MOOD = WIDE && WIDE.city && WX.mood ? { ...WX.mood, ...(PL && PL.mood) } : null, SKIN = WIDE && WIDE.city ? MOOD ? { ...NIGHT, ...MOOD.skin, ...(PL && PL.skin) } : NIGHT : null;   // 2탄 전장: 낡은 벽과 회갈색 밤거리(kit/war-skin.js)
   // 2탄 전장: 가운데 큰길 왼쪽을 파낸 물길(kit/canal-road.js). 교차로 바로 북쪽에서 시작해 화면 끝까지. 단위 m, 전장 좌표
   const CNL = SKIN && VR.canalRoad ? { ...CANAL_ROAD, ...(PL && PL.canal) } : null;
@@ -624,7 +624,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const chanF = data.channel.map(p => p[0].map(toField));
   const collision = { field: { w: FIELD.w, h: FIELD.h, floor: STREET ? '청계천 북쪽 도로' : !BED ? '도로 높이' : '청계천 바닥(도로보다 4.3m 아래)' },
     noStart: CNL ? [[CNL.x0 - 3.5, CNL.z0 - 3.5, CNL.x1 + 3.5, CNL.z1 + 3.5]] : [],
-    covers: covDefs.map(c => ({ id: c.id, type: c.type, name: c.name, pos: [c.pos[0], c.pos[2]], rotY: c.rotY, size: c.size, hp: c.hp, block: c.block, destructible: c.destructible })),
+    covers: covDefs.map(c => ({ id: c.id, type: c.type, name: c.name, pos: [c.pos[0], c.pos[2]], rotY: c.rotY, size: c.size, hp: c.hp, block: c.block, destructible: c.destructible, ...(c.led ? { led: c.led } : {}) })),
     trees: trees.map(t => ({ pos: [t.x, t.z], r: layout.trees.trunkRadius, hp: layout.trees.hp })),
     drop: !BED && !STREET ? chanF.filter(r => r.some(v => near(v, 20))) : [],
     shallow: !BED ? [] : [[-hw, -3.6, hw, 3.6]],
@@ -640,5 +640,5 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
     await br(); BC.build(); await br(); BB.build(); await br(); batches = [BC, BB]; }
   // 물길 자리(전장 좌표 m): 화면이 기체 발 높이와 잔해 바닥에 씀. 승패 계산에는 안 들어감
   return { canal: canal && { pit: canal.pit, holes: holeR.map(r => [r.x, r.y, r.z, r.w]), floorAt: canal.floorAt, stand: canal.stand }, look: SKIN, mood: MOOD, blocks: WC ? WC.blocks : null, shops: WIDE ? WIDE.covers.map(c => ({ id: c.id, x: c.pos[0], z: c.pos[2] + WIDE.field.st[1], W: c.size[0], H: c.size[1], D: c.size[2] })) : null, wrecks, batches, wetFloor: PL && PL.wetFloor ? PL.wetFloor : STREET ? { holes: holeR.map(r => [r.x, r.y, r.z, r.w]), w: RX * 2, d: -4.7 - TNR, x: 0, z: (TNR - 4.7) / 2 - FT } : undefined, root, groups, covers, trees, props, env, layout, data, field: FK, variant: VR && { id: VR.id, name: VR.name, layout: VR.layoutName, weather: WX.id }, lightTint, option: OPT, state: ST, collision, tick, setQuality, fxQuality: q => WC && WC.fx.quality(q), setViewCut, setBlock,
-    applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: PL && PL.license || data.license };
+    applyEnv: (scene, lights, Sc = 1) => K.applyEnv(occN ? env : O.envFor(env, ST), scene, lights, Sc), credit: PL && PL.license || data.license, virtual: !!(PL && PL.virtual) };
 }

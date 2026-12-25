@@ -8,6 +8,7 @@
   if (window.NEW3) return;
   const Q = location.search, S3 = /[?&]slice=3/.test(Q), LAB = /[?&]lab\b/.test(Q), ALL = S3 && !LAB && !/[?&]new4=0/.test(Q), KEY = 'robotArena.new3.off.v1';
   const LIST = [   // [열쇠, 이름, 설명]
+    ['drive', '직접 조종', '전투 화면의 자동·수동 단추나 Tab 키로 로봇을 직접 몹니다'],
     ['melee', '근접 무기 다섯 가지', '도검, 도끼, 랜스, 할버드, 바디시를 달 수 있습니다'],
     ['crush', '장갑을 부수는 철퇴', '공성 철퇴가 맞은 자리의 장갑을 얇게 만듭니다'],
     ['smash', '근접 무기의 약점 공격', '도끼는 부위를, 철퇴는 장갑을 더 크게 부숩니다'],
@@ -21,12 +22,15 @@
     ['boom', '큰 폭발과 무너지는 건물', '폭발이 커지고 건물이 층째 무너집니다'],
     ['jump4', '네 다리 로봇의 점프', '옥상으로 뛰어오르고 길을 뛰어 건넙니다'],
     ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아갑니다'],
+    ['high', '네 다리 로봇의 고층 등반', '30m 옥상까지 벽을 타고 오릅니다. 더 높은 건물은 저층부 턱에 올라섭니다'],
     ['legblast', '폭발에 덜 부서지는 하체', '빗나간 포탄의 폭발이 하체에 주는 피해가 줄어듭니다'],
     ['size', '커진 하체, 작아진 관제 모듈', '크기가 바뀐 만큼 하체는 더 잘 맞고 관제 모듈은 덜 맞습니다. 하체 장갑도 두꺼워집니다'],
     ['bust', '숨은 상대는 건물째 부수기', '상대가 숨으면 포와 미사일로 가린 건물을 부숩니다'],
     ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아냅니다'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 펼 때 카메라가 다가갑니다'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 고릅니다'],
+    ['titan', '사냥하는 어둑시니', '어둑시니가 건물을 부수며 쫓아오고, 예고가 있는 큰 공격을 합니다'],
+    ['tactic', '상식적으로 움직이는 로봇', '행동하기 전에 얻는 것과 위험을 잽니다. 숨어서 돌아가고, 앵커 록은 까닭이 있을 때만 풉니다'],
     ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
   ];
   // 점착액 세게(윤호 12-25 "거의 못 움직이는 수준이 돼야"): 이동 35% → 12%, 한 번 8초 → 5초(다시 맞으면 이어짐, 최대 10초). 대시·회피·4족 점프는 원래 막힘
@@ -40,8 +44,9 @@
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
-    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
-    if (on('glue')) glue(C);
+    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
+    if (on('glue')) glue(C); if (on('titan') && C.titan) C.titan.on = 1;
+    if (on('tactic') && C.tactic) C.tactic.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
 
@@ -110,8 +115,8 @@
   function bodyRow(el, r, body, done) {
     if (!on('armor') && !on('booster')) return; css(); const d = document.createElement('div'); d.className = 'n3';
     const btn = (t, small, sel, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t}<small>${small}</small>`; b.className = sel ? 'on' : ''; b.setAttribute('aria-pressed', !!sel); b.onclick = () => { fn(); done(); }; d.appendChild(b); return b; };
-    if (on('armor')) { d.insertAdjacentHTML('beforeend', '<b>장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { if (k === 'base') delete r.armor; else r.armor = k; }).dataset.armor = k; } }
-    if (on('booster')) btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset.booster = 1;
+    if (on('armor')) { d.insertAdjacentHTML('beforeend', '<b data-tip="part|장갑 두께">장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); const q = btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { if (k === 'base') delete r.armor; else r.armor = k; }); q.dataset.armor = k; q.dataset.tip = 'part|장갑 두께'; } }
+    if (on('booster')) Object.assign(btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset, { booster: 1, tip: 'part|등 부스터' });
     el.appendChild(d);
   }
   window.NEW3 = { all: ALL, on, LIST, parts, apply, two, hands, mend, extraWt, foes, panel, bodyRow };

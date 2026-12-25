@@ -6,7 +6,7 @@ import { reportHTML, REPORT_CSS } from './stage-text.js';
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
 import { nickOf, setNick, editNick, nickBusy, NICK_CSS, PEN } from './nick.js';
-import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf } from './ammo-info.js';
+import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf, PART_TIP } from './ammo-info.js';
 import { baseName, baseLine } from './ammo-tip.js';
 export const SLICE_CSS = MOUNT_CSS + NICK_CSS + REPORT_CSS + `
 body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
@@ -215,7 +215,7 @@ export function sliceGarage(X) {
       let rows = ROWS[ptab](p).map(([k, val, u = '', low], i) => { const o = base && base.find(q => q[0] === k), d = o ? f1(val - o[1]) : 0; return `<div class="r">${k}<b>${typeof val === 'number' ? f1(val) : val}${u}${d ? ` <span class="${(d > 0) !== !!low ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</b></div>`; }).join('');
       if (no) rows = '<div class="why">' + MU.cant(p.name)[0] + '</div>' + rows; else if (s && (!on || ptab === 'weapon')) { const n = clone(r), wp = ptab === 'weapon', full = wp && r.weps.length >= maxW(r), at1 = bestAt(r, p) ?? (full ? 0 : undefined);   // 이미 단 무기의 카드는 '하나 더' 달았을 때라고 밝힘(2026-12-24 윤호 "적재 계산이 잘못된듯": 두 개 단 포의 카드에 '붙이면 193'만 보였음)
         if (!(full && r.weps[at1].name === p.name)) { put(n, p, at1); const l = load(n); rows += `<div class="r">${at1 != null ? wp ? `${koOf(r, at1)}과 바꾸면` : '바꾸면' : on ? '하나 더 달면' : wp ? '달면' : '바꾸면'} 하중<b class="${l.over ? 'dn' : ''}">${f1(l.tot)} / ${f1(l.load)}</b></div>`; } }
-      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${p.name}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
+      c.innerHTML = `${on || s ? `<span class="bg">${on ? '장착 중' + (ptab === 'weapon' ? ' · ' + at.join('·') : '') : '고른 부품'}</span>` : ''}<div class="im"><img alt="" data-n="${pic(p)}" class="${P3.src[pic(p)] ? '' : 'wait'}" src="${X.thumbOf(pic(p))}"></div><div class="bd"><h4>${p.name}${window.S3 && PART_TIP[p.name] ? `<i class="pq" role="button" tabindex="0" aria-label="${p.name} 특기 보기" data-tip="part|${p.name}">?</i>` : ''}<em>★${p.star}</em></h4><div class="ty${kindOf(p) ? ' on' : ''}">${tagOf(p)}${typeOf(p)}</div>${prosOf(p)}${MU && p.part === 'weapon' ? ammoRow(p) : ''}${rows}${MU ? '<div class="say" data-t=""></div>' : ''}</div>`;
       const bd = c.lastChild, btn = (t, k, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = k; b.onclick = e => { e.stopPropagation(); fn(); }; bd.appendChild(b); };
       if (MU); else if (s && ptab === 'weapon' && !(on && X.isSh(p.name))) { const b1 = bestAt(r, p), add = () => { if (r.weps.length < maxW(r)) btn(`${SLOT_KO[r.weps.length]} 자리에 ${on ? '하나 더' : '장착'}`, b1 == null ? 'eq' : 'sw', () => equip(p)); }, sw = i => btn(`${SLOT_KO[i]} 무기와 바꾸기`, i === b1 ? 'eq' : 'sw', () => equip(p, i)); if (b1 == null) add(); else sw(b1); r.weps.forEach((w, i) => { if (w.name !== p.name && i < 2 && i !== b1) sw(i); }); if (b1 != null) add(); }
       else if (s && !on) btn('장착', 'eq', () => equip(p));
@@ -223,6 +223,7 @@ export function sliceGarage(X) {
         if (performance.now() - noClick < 60) return; if (sel !== p.name) { sel = p.name; X.snd('supply.hover'); list(ptab); } };
       if (MU) for (const a of c.querySelectorAll('.am i')) { a.onclick = e => { e.stopPropagation(); see(a); }; a.onpointerenter = e => { if (e.pointerType === 'mouse') see(a); }; a.onpointerleave = e => { if (e.pointerType === 'mouse' && !MU.held) det(ptab); }; }
       c.onclick = () => pick(); c.onkeydown = e => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pick(true); } };
+      const pq = c.querySelector('.pq'); if (pq) { pq.onclick = e => e.stopPropagation(); pq.onpointerdown = e => e.stopPropagation(); }   // ?는 특기만 보여 주고 부품은 고르지 않음(말풍선은 ammo-tip.js)
       c.onpointerdown = MU ? e => MU.down(e, p, on) : e => { if (e.target.tagName === 'BUTTON' || (e.pointerType === 'touch')) return; drag = { id: e.pointerId, p, part: p.part, x: e.clientX, y: e.clientY }; };
       el.appendChild(c); }
     det(ptab); el.classList.remove('t1', 't2'); if (MU && !wide()) { el.scrollLeft = keepX ? sx : 0; }
