@@ -664,7 +664,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
         else if (t.legs === LT) y = ['order', '무기는 이미 2문이고 하체도 튼튼합니다. 전투 성향을 거리 유지로 바꿔 덜 맞게 하세요.', '거리 두기'];
         else y = ['legs', '무기는 이미 2문입니다. 더 오래 버티는 캐터필러로 바꾸세요.', '캐터필러']; }
       if (y[2] === '이족' && heavy({ ...t, legs: LB })) y = ['order', '지금 무기는 이족 하체의 적재량을 넘어 더 느려집니다. 하체는 그대로 두고 전투 성향을 거리 유지로 바꾸세요.', '거리 두기'];
-      if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '이미 그 성향입니다. '무기 우선'으로 바꿔 상대 화력부터 줄이세요.', '무기 우선'];
+      if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '이미 그 성향입니다. 무기 우선으로 바꿔 상대 화력부터 줄이세요.', '무기 우선'];
       return y; };
     const li = Math.max(0, r.last), rs = [], used = new Set();
     // 바로 앞 패배에서 보여 준 이유는 뒤로 미뤄 다른 이유부터 보여 줌. 과적만은 고칠 때까지 맨 앞
