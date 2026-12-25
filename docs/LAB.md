@@ -111,3 +111,8 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 - 위와 같은 '등급별 조립'에 17대를 더함(주소 번호 20~36). 78종이 모두 나옴. 양손 무기 조립은 23·27·28·35·36번
 - 목록은 `prototype/models/full/high.json`(`full.json`과 따로), 다시 만들기 `tools/models/parts-full-high/lab-list.mjs 부품목록.json 모델폴더`. 능력치는 같은 식의 임시값
 - 인간형·스텔스형 바디의 등 자리에 무기를 달면 받침 기둥이 같이 보임(`backMount`, 모델 `mount-back-toon.glb`)
+
+## 보스와 싸우기 (2026-12-25)
+- 설정 → 기체·전장 → '보스'에서 고르거나 주소 `lab.html?boss=이름`(lord 어둑시니, imugi, zmey, draug, ace, kama1~3, nuri). 고르면 바로 다시 시작
+- '보스 내구' 막대(40~200%)와 '공격 하나를 바로 보기' 단추. 가마이타치는 숨어야 하므로 시작 위치가 '무작위, 서로 찾기부터'로 바뀜
+- 화면 없이 승률 재기: 브라우저 콘솔에서 `LAB.duel(조립 번호, '보스', 씨앗)`. 조립 이름은 `LAB.presets`. 숫자와 행동은 `docs/BOSS-KITS.md`
