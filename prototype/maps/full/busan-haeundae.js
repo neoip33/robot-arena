@@ -1,7 +1,7 @@
 // 부산 2번 칸 "파도 앞 고층" 전장: 해운대 해수욕장 동쪽, 해변 끝에 엘시티 세 동(맑은 낮). 칸 조건은 docs/stages/0-cells.md·2-busan.md
 // 자리: 전장 가운데 = 동경 129.15873, 북위 35.158506. 지도를 -80도 돌려 화면 북쪽 = 실제 동쪽(방위 80도). 오른쪽이 바다, 왼쪽이 해변 거리
 //   다시 굽기: python3 -I tools/maps/place-data.py --lon 129.15873 --lat 35.158506 --rot=-80 --r 1700 --south 230 --clear=-66,-62,66,62 --dem 5000 --step 100 --drop 엘시티 → place-sea.py --r 4500
-// 고증: 엘시티 랜드마크타워 411.6m 101층, 주거동 339.1m·331.0m 85층, 바닥 윤곽과 서로 자리(실측, 지도). 유리 위 흰 세로줄과 꼭대기 모양(추정)
+// 고증: 엘시티 랜드마크타워 411.6m 101층, 주거동 339.1m·331.0m 85층, 바닥 윤곽과 서로 자리(실측, 지도). 유리보다 어두운 세로줄과 꼭대기 모양(추정)
 //   실제 거리(약 950m)에서는 꼭대기가 화면 밖이라 세 동을 통째로 850m 뒤로 물림(크기와 방향은 그대로). 모래사장 폭 약 100m, 물가 줄은 지도 그대로
 //   해변 거리의 낮은 가게 여섯 채는 관광안내소가 있는 자리에 지어낸 것
 import { makePlaceKit } from '../kit/place-kit.js';
@@ -26,7 +26,7 @@ async function build(ctx) {
   P.towers(D.near, { skip: (x, z) => (x > -64 && x < 64 && z < 60 && z > -60) || (z < -820 && x > -260 && x < 160) }); await ctx.br(); P.hills(D.dem, { near: 600, haze: HZ, haze0: .1, far: 9000, col: [.2, .34, .16], rock: [.46, .44, .36], rockAt: 420 });
   sea(ctx, P, D, { deep: 0x125a78, mid: 0x3aa0ac, sky: 0xa8d2e4, sun: [.4, .7, .5], glint: 0xffffff, glintK: .4 });
   /* 엘시티 */
-  { const off = ([x, z]) => [x - 46, z - 850], blue = [.82, 1.04, 1.24]; for (const [H, r] of LCT) { const R = r.map(off), cx = R.reduce((a, p) => a + p[0], 0) / R.length, cz = R.reduce((a, p) => a + p[1], 0) / R.length, sm = k => R.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]); P.prism(R, 0, H * .93, 'glass', blue, { bay: 4.4, fh: 5 }); P.prism(sm(.86), H * .93, H, 'glass', [1, 1.15, 1.3], { bay: 4.4, fh: 5 }); for (const [x, z] of R) X.box(2, H * .955, 2, x, 0, z, 'plain', [.92, .95, .98]); for (const y of [.33, .66, .925]) for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); X.box(l + 1, 3, 1.6, (a[0] + b[0]) / 2, H * y, (a[1] + b[1]) / 2, 'plain', [.78, .84, .9], { ry: -Math.atan2(b[1] - a[1], b[0] - a[0]) }); } P.L.box(3, 3, 3, cx, H + 1, cz, 'plain', [1.6, .2, .1]); }
+  { const off = ([x, z]) => [x - 46, z - 850], blue = [.82, 1.04, 1.24]; for (const [H, r] of LCT) { const R = r.map(off), cx = R.reduce((a, p) => a + p[0], 0) / R.length, cz = R.reduce((a, p) => a + p[1], 0) / R.length, sm = k => R.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]); P.prism(R, 0, H * .93, 'glass', blue, { bay: 4.4, fh: 5 }); P.prism(sm(.86), H * .93, H, 'glass', [1, 1.15, 1.3], { bay: 4.4, fh: 5 }); for (const [x, z] of R) X.box(2, H * .955, 2, x, 0, z, 'plain', [.2, .3, .4]); for (const y of [.33, .66, .925]) for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); X.box(l + 1, 3, 1.6, (a[0] + b[0]) / 2, H * y, (a[1] + b[1]) / 2, 'plain', [.24, .34, .45], { ry: -Math.atan2(b[1] - a[1], b[0] - a[0]) }); } P.L.box(3, 3, 3, cx, H + 1, cz, 'plain', [1.6, .2, .1]); }
     P.prism([[-194, -879], [-174, -886], [-148, -914], [-129, -872], [-72, -880], [-12, -873], [15, -901], [61, -1012], [71, -1035], [32, -1066], [-60, -960], [-150, -931], [-198, -890]].map(off), 0, 26, 'strip', [1.1, 1.1, 1.1]); }
   // 땅: 모래, 산책로(나무 데크와 블록), 해변 거리
   const SH = [[52, -640], [68, -395], [81, -203], [103, -7], [142, 174], [180, 303], [245, 409]], xs = z => { let i = 0; while (i < SH.length - 2 && z > SH[i + 1][1]) i++; const [a, b] = [SH[i], SH[i + 1]]; return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); }, strip = (kind, f0, f1, e, z0 = -640, z1 = 400) => { for (let z = z0; z < z1; z += 80) { const a = z, b = Math.min(z1, z + 80), g = (z, f) => [typeof f === 'number' ? xs(z) + f : f(z), z]; P.pad(kind, [g(a, f0), g(a, f1), g(b, f1), g(b, f0)], e); } };
@@ -47,5 +47,6 @@ async function build(ctx) {
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-39.5, 46], B: [30, -46] } }, sides: [], covers, cam: { el: [9, 12], lift: [.32, .4] },
   weather: { sky: { top: 0x2f7cc0, mid: 0x7fbce0, horizon: 0xd6e8ec, ground: 0x6a6a64, sunDir: [.4, .7, .5], sunColor: 0xfff8e4, sunSize: 300, sunGlow: .4, stars: 0, clouds: .5, cloudColor: 0xf8fafa }, env: envOf(HZ, 260, 5200) },
+  sea: { fog: { side: 'e', w: 46, col: 0xe2ecee } },   // 부산만의 변수(prototype/sea-vars.js)
   off: OFF, wetFloor: WET0, license: LICENSE, builders, build,
 };
