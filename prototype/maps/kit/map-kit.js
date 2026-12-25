@@ -2,6 +2,8 @@
 // 그리고 v2 에서 더한 것: 하늘(그리기 1번), 조명 묶음(applyEnv), 바닥 재질, 건물 정면 무늬,
 // 접지 그림자, 빛 번짐·바닥 빛 웅덩이, 잔해 더미, 정적 물체 합치기(mergeStatic).
 // 모든 맵 묶음(steel-dome, city-korea, busan-port, russia-yard, norway-fjord)이 같이 씀. 단위 m.
+/* 큰 그림(벽·간판·바닥)은 계산 쪽에서 그림: 그래픽카드에 맡기면 수만 번의 붓질이 밀려 전투 전 화면이 몇 초씩 굳음(2026-12-25 윤호 PC 기록 4.8초). 비교는 주소에 &cpu2d=0 */
+export const CPU2D = { willReadFrequently: !/[?&]cpu2d=0/.test(globalThis.location ? location.search : '') };
 export function makeKit(THREE, opt = {}) {
   const font = opt.font || 'sans-serif';
   const rnd = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -9,14 +11,14 @@ export function makeKit(THREE, opt = {}) {
   const cache = new Map();
   const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
   // 색 한 장(palette): 무늬 없는 단색 재질은 색 칸 하나로 바꿔, 합칠 때 모두 재질 1개(그리기 1번)가 됨
-  const PAL = (() => { const N = 256, C = 8, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); const tex = new THREE.CanvasTexture(cv);
+  const PAL = (() => { const N = 256, C = 8, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', CPU2D); const tex = new THREE.CanvasTexture(cv);
     tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace; const idx = new Map();
     const cell = c => { const k = new THREE.Color(c).getHexString(); if (!idx.has(k)) { const i = idx.size, x = (i % (N / C)) * C, y = Math.floor(i / (N / C)) * C; g.fillStyle = '#' + k; g.fillRect(x, y, C, C); tex.needsUpdate = true; idx.set(k, [(x + C / 2) / N, 1 - (y + C / 2) / N]); } return idx.get(k); };
     return { cell, toon: new THREE.MeshToonMaterial({ map: tex, gradientMap: grad }), basic: new THREE.MeshBasicMaterial({ map: tex }) }; })();
   const toon = (c, o = {}) => memo('t' + c + JSON.stringify(o), () => { const m = new THREE.MeshToonMaterial({ color: c, gradientMap: grad, ...o }); if (!Object.keys(o).length) m.userData.pal = ['toon', c]; return m; });
   const basic = (c, o = {}) => memo('b' + c + JSON.stringify(o), () => { const m = new THREE.MeshBasicMaterial({ color: c, ...o }); if (!Object.keys(o).length) m.userData.pal = ['basic', c]; return m; });
   // linear=true: 가까이서 보는 바닥·벽(부드럽게), 아니면 도트처럼 또렷하게
-  const canvasTex = (w, h, draw, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c);
+  const canvasTex = (w, h, draw, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', CPU2D), w, h); const t = new THREE.CanvasTexture(c);
     if (o.linear) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; } else t.magFilter = t.minFilter = THREE.NearestFilter;
     if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.colorSpace = THREE.SRGBColorSpace; return t; };
   const hex = c => '#' + new THREE.Color(c).getHexString();
@@ -108,7 +110,7 @@ export function makeKit(THREE, opt = {}) {
       g.fillStyle = fg; g.font = `bold ${Math.round(H * .62)}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = fg; g.shadowBlur = o.glow ?? 6; g.fillText(txt, W / 2, H * .55); }, { linear: true }) }); });
 
   // ── 간판 한 장 그림(atlas): 간판이 수십 개여도 재질 1개 → 합치면 그리기 1번 ──
-  const atlas = (() => { const N = opt.atlasSize ?? 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
+  const atlas = (() => { const N = opt.atlasSize ?? 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', CPU2D); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
     const mat = new THREE.MeshBasicMaterial({ map: tex }); let x = 0, y = 0, top = 0; const slots = new Map(), shelves = new Map();
     const slot = (txt, bg, fg, o) => { const { ry, rx, rz, paint, ...look } = o, k = txt + bg + fg + JSON.stringify(look); if (slots.has(k)) return slots.get(k); const W = o.w ?? 128, H = o.h ?? 32;
