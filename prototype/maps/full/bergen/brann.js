@@ -1,0 +1,16 @@
+// 베르겐 정비소: 브란 스타디온. make(1) 저녁·갬(첫 정비소), make(2) 폭풍우 치는 밤(둘째, 전황이 나빠짐). 2026-12-25 베르겐 작업본부
+//   잔디 105×68m, 지붕 덮인 관중석 네 면, 붉은 의자, 북쪽 지붕 위 한 줄로 선 가는 조명 기둥 여섯(실제). 오른쪽 뒤로 울리켄과 송신탑(실제 방향)
+//   싸움터 128×120m 에 맞춰 긴 쪽 관중석을 밖으로 약 24m 밀고, 그 사이는 정비 바닥. 지붕·단 나눔·기둥 치수는 추정. 구단 이름·광고 없음. 카메라 쪽 관중석은 화면을 가려 지붕을 뺌
+import { makePlaceKit } from '../../kit/place-kit.js';
+import { makeBergenKit, loadData, stage, WX, SZ } from './kit.js';
+import { stand, ulrikenMast } from './landmarks.js';
+const bayObj = bad => [['wshed', '정비 도구 창고', -44, -40, 0, [14, 6.2, 9], 400, 1], ['wshed', '정비 도구 창고', 44, 42, 0, [14, 6.2, 9], 400, 1], ['cbox', '부품 상자 더미', 44, -42, 0, [12.4, 5.2, 5], 520, 1], ['cbox', '부품 상자 더미', -44, 42, 0, [12.4, 5.2, 5], 520, 1], ['truck', '정비차', -20, 4, .5, [9, 3.6, 2.8], 220, .85], ['truck', '정비차', 20, -4, .5, [9, 3.6, 2.8], 220, .85], ['cbox', '부품 상자', 0, -32, 0, [12.4, 2.6, 2.6], 260, .85], ['cbox', '부품 상자', 0, 32, 0, [12.4, 2.6, 2.6], 260, .85], ['crates', '공구 상자', -48, 2, 0, SZ.crates, 90, .5], ['crates', '공구 상자', 48, 0, 0, SZ.crates, 90, .5],
+  ...(bad ? [['swall', '무너진 지붕 잔해', 22, -26, .3, [9, 2.6, 5], 300, .75], ['swall', '무너진 지붕 잔해', -22, 26, .3, [9, 2.6, 5], 300, .75]] : [])];
+export const make = n => { const bad = n === 2, key = bad ? '밤비' : '갬', wx = WX[key];
+  async function build(ctx) { const D = await loadData('brann'), P = makePlaceKit(ctx, { seed: 1100 + n, gnd: bad ? [.42, .44, .48] : [.9, .88, .84] }), dim = bad ? .5 : 1, B = makeBergenKit(ctx, P, D, { seed: 1102, haze: wx.haze, hazeAt: wx.hazeAt, dim, lit: bad ? .12 : .06 }), { X } = P;
+    B.land(); B.town({ skip: (x, z) => Math.abs(x) < 100 && Math.abs(z) < 100 }); await ctx.br(); B.far(); B.forest({ n: 500, minY: 30, r0: 150 }); await ctx.br(); { const x = 1188, z = -1264, r = Math.hypot(x, z), k = B.pull(r); ulrikenMast(P, B, x * k, z * k, 580 * k, { k, dim: bad ? .5 : 1, far: 1 }); }
+    const o = { broken: bad ? .55 : 0, h: 14 }; stand(P, B, 0, -64, 0, { ...o, l: 118, d: 26, a: Math.PI, lights: 6 }); stand(P, B, 0, 64, 0, { ...o, l: 118, d: 26, h: 9, roof: 0 }); stand(P, B, -67, 0, 0, { ...o, l: 118, d: 22, a: Math.PI / 2 }); stand(P, B, 67, 0, 0, { ...o, l: 118, d: 22, a: -Math.PI / 2 });
+    P.floor('concrete', -67, 67, -64, 64, { y: 0, col: .8 }); for (let i = 0; i < 20; i++) P.floor('turf', -52.5 + i * 5.25, -47.25 + i * 5.25, -34, 34, { y: .03, col: i % 2 ? [.8, .86, .74] : [1, 1.04, .9], name: 't' + i % 2 }); const W = [.86, .87, .84], ln = (x, z, w, d) => X.box(w, .02, d, x, .045, z, 'plain', W); for (const s of [-1, 1]) { ln(0, s * 34, 105, .14); ln(s * 52.5, 0, .14, 68); ln(s * 36, 0, .14, 40.3); for (const e of [-1, 1]) { ln(s * 44.25, e * 20.16, 16.5, .14); ln(s * 49.75, e * 9.16, 5.5, .14); } ln(s * 47, 0, .14, 18.3); for (const e of [-3.66, 3.66]) X.box(.12, 2.44, .12, s * 52.6, 0, e, 'plain', W); X.box(.12, .12, 7.4, s * 52.6, 2.44, 0, 'plain', W, { back: 1 }); } ln(0, 0, .14, 68); for (let i = 0; i < 40; i++) { const a = i * .157; X.box(1.5, .02, .14, Math.cos(a) * 9.15, .045, Math.sin(a) * 9.15, 'plain', W, { ry: -a + Math.PI / 2 }); }
+    if (bad) { for (const [x, z, r] of [[36, 14, 4], [-34, -16, 3], [8, 14, 2.4], [-8, -14, 2.6]]) P.crater(x, z, r); P.debris(60, 56, 60); } await B.finish(); await P.finish(); }
+  return stage(key, { OBJ: bayObj(bad), A: [-6, 48], B: [6, -48], build }); };
+export default make(1);

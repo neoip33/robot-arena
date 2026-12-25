@@ -49,10 +49,17 @@ check('부품 데이터(robot-parts.json)', () => {
   return `부품 ${n}개`;
 });
 
+// 3탄 화면이 실제로 쓰는 부품 목록(prototype/lab-in-trial.js)을 그대로 만듦
+function trialParts(std) {
+  const win = {}, run = f => new Function('window', 'location', 'localStorage', 'document', 'const PARTN = window.PARTN;' + fs.readFileSync(path.join(ROOT, 'prototype', f), 'utf8'))(win, { search: '?slice=3' }, { getItem: () => null }, {}); run('part-name.js'); run('lab-in-trial.js');
+  const d = win.NEW3.more(win.NEW3.parts(JSON.parse(JSON.stringify(std))), JSON.parse(fs.readFileSync(path.join(ROOT, 'prototype/models/full/full.json'), 'utf8'))).parts;
+  const names = d.map(p => p.name), shown = names.map(n => win.PARTN.of(n)); for (const L of [names, shown]) { const two = L.filter((n, i) => L.indexOf(n) !== i); must(!two.length, '부품 이름이 겹침: ' + two.join(', ')); }
+  for (const p of d) if (p.file) must(fs.existsSync(path.join(ROOT, 'prototype/models/std', p.file)), `${p.name} 모델 파일 없음: ${p.file}`); return d;
+}
 // 2-1. 체험판 뽑기: 확률표의 합이 100%이고, 실제로 뽑은 비율이 표와 같고, 0%라고 적은 것은 안 나오는지
 check('뽑기 확률표와 실제 뽑기(gacha.js)', () => {
   const G = require('../../prototype/gacha.js'), rp = JSON.parse(fs.readFileSync(path.join(ROOT, 'robot-parts.json'), 'utf8')), std = JSON.parse(fs.readFileSync(path.join(ROOT, 'prototype/models/std/std.json'), 'utf8'));
-  const near = (a, b, e) => Math.abs(a - b) <= e, parts = [...std.parts, ...std.melee8.filter(p => p.id !== 'std-mace-crush')], chipN = Object.keys(rp.gachaEtc).find(k => k !== G.AGAIN), S = rp.gachaStages; let out = 0; const N = 200000;
+  const near = (a, b, e) => Math.abs(a - b) <= e, parts = trialParts(std), chipN = Object.keys(rp.gachaEtc).find(k => k !== G.AGAIN), S = rp.gachaStages; let out = 0; const N = 200000;
   for (const stage of Object.keys(rp.gachaTrial.boxes)) { const T = G.build(rp, parts, stage), V = G.table(T);
   must(near(V.fullTotal, 100, 1e-9), `정식판 확률 합 ${V.fullTotal}`); must(near(V.total, 100, 1e-9), `체험판 확률 합 ${V.total}`); must(near(V.qTotal, 100, 1e-9), `품질 확률 합 ${V.qTotal}`);
   must(near(V.grades.reduce((s, g) => s + g.now, V.again + V.chip), 100, 1e-9), '등급별 합이 100이 아님'); must(near(V.kinds.reduce((s, k) => s + k.p, V.again + V.chip), 100, 1e-9), '부위별 합이 100이 아님');
@@ -62,7 +69,7 @@ check('뽑기 확률표와 실제 뽑기(gacha.js)', () => {
   const names = new Set(T.out.map(o => o.name)); for (const k in c) must(names.has(k), `표에 없는 것이 나옴: ${k}`);
   for (const o of T.out) must(near((c[o.name] || 0) / N * 100, o.p, .01), `${o.name}: 표 ${o.p.toFixed(3)}%, 실제 ${((c[o.name] || 0) / N * 100).toFixed(3)}%`);
   const qn = Object.values(q).reduce((a, b) => a + b, 0); for (const x of V.quality) must(near(q[x.name] / qn * 100, x.pct, .3), `품질 ${x.name}: 표 ${x.pct}%, 실제 ${(q[x.name] / qn * 100).toFixed(2)}%`);
-  must(!c['팔 방패'], '확률표에 없는 팔 방패가 나옴');
+  must(!c['팔 방패'], '확률표에 없는 팔 방패가 나옴'); for (const g of V.grades) must(g.star > 3 || g.to === g.star, `${g.star}성 부품이 있는데 다른 등급으로 바뀜`);
   out = T.out.length; }
   must(JSON.stringify(G.BOXES) === JSON.stringify(rp.gachaTrial.boxes), 'gacha.js BOXES와 robot-parts.json boxes가 다름');
   // 난이도 단계: 모두 합 100%, 어려울수록 4성 이상이 줄지 않음. 정식판 도시와 칸은 stages-full.json과 이어짐

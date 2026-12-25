@@ -47,7 +47,7 @@ async function main() {
   const pm = new T.PMREMGenerator(ren), env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
   const wipe = new T.Plane(new T.Vector3(0, -1, 0), 99);   // 기체를 바꿀 때 위아래로 훑는 면
   const fix = o => { const m = o.material; if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = .7; m.color.multiplyScalar(1.55); m.roughness = Math.max(.45, m.roughness); if (/^glow_/.test(m.name)) m.emissiveIntensity = 1.1; } m.clippingPlanes = [wipe]; m.clipShadows = true; };
-  const bots = []; let nap = false, cur = Math.max(0, Math.min(2, S.cur | 0)); prog(50);
+  const bots = []; let nap = false, halt = false, cur = Math.max(0, Math.min(2, S.cur | 0)); prog(50);
   const hurt = S.team.map((r, i) => P.scar(i)), stand = async i => { const b = await P.build(S.team[i], fix); b.root.visible = false; b.root.userData.clip = true; b.root.position.y = H.discY; H.turn.add(b.root); b.scar = hurt[i] && scarLook(b, hurt[i]); bots[i] = b; };   // scar = 지난 전투의 그을음
   await stand(cur); prog(70);
 
@@ -119,14 +119,15 @@ ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? 
   const loop = now => { if (stop) return; requestAnimationFrame(loop); if (nap) { last = now; return; } const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); draw(); } } };
   requestAnimationFrame(loop);
   // 보인 뒤에 채우는 것: 나머지 두 대 → 편성 카드 얼굴 → 무기 그림. 하나마다 화면에 차례를 넘김
-  const rest = () => new Promise(r => { const t = setTimeout(r, 100); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
+  // 다른 화면으로 간 동안(halt)에는 여기서 멈췄다가 돌아오면 이어서 함: 조립 화면을 여는 중에 로비 그림까지 찍느라 늦어지던 것(2026-12-25)
+  const rest = async () => { await new Promise(r => { const t = setTimeout(r, 100); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); }); while (halt) await new Promise(r => setTimeout(r, 100)); };
   const fill = async () => {
     const im = ui.querySelectorAll('.tabs .im'), face = async i => { const f = bots[i].root.clone(true); f.traverse(o => { o.visible = true; }); f.position.y = 0; f.userData.clip = false; im[i].appendChild(await shot(f, 180, 174, new T.Vector3(-.55, .22, 1), { top: .3, zoom: .33 })); await rest(); };
     const guns = async r => { for (const w of r.weps) if (!wepPic[w.name]) { const c = wepPic[w.name] = await shot((await P.get(w.name)).g.clone(true), 138, 144, new T.Vector3(-1, .3, .25), {}); ui.querySelectorAll('#wp [data-w]').forEach(d => { if (d.dataset.w === w.name && !d.firstChild) d.appendChild(copy(c)); }); await rest(); } };
     await rest(); await face(cur); await guns(S.team[cur]);
     for (let i = 0; i < 3; i++) if (!bots[i]) { await stand(i); await rest(); const b = bots[i]; b.root.visible = true; const w = L.warm(H.scene, cam, { bots: [b.root], clip: [wipe], only: true }).catch(() => {}); b.root.visible = false; await w; b.ok = true; if (pend === i) { pend = null; select(i); } await rest(); await face(i); await guns(S.team[i]); }
   };
-  window.__lobby = { ready: true, full: false, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; if (!v) badge(); $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
+  window.__lobby = { ready: true, full: false, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v, hold) { nap = v; halt = !!(v && hold); if (!v) badge(); $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js). hold = 남은 그림 채우기도 멈춤
     set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
   fill().catch(e => console.warn('로비 나머지 준비 실패', e)).then(() => { __lobby.full = true; });
 }
