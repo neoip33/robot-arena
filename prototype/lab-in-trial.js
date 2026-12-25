@@ -27,7 +27,10 @@
     ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아내요'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 박을 때 카메라가 다가가요'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 골라요'],
+    ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 못 움직여요. 돌고 쏘기는 돼요'],
   ];
+  // 점착액 세게(윤호 12-25 "거의 못 움직이는 수준이 돼야"): 이동 35% → 12%, 한 번 8초 → 5초(다시 맞으면 이어짐, 최대 10초). 대시·회피·4족 점프는 원래 막힘
+  const glue = C => { Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); C.aim.ammo.slow.desc = '발이 바닥에 붙어 5초 동안 거의 못 움직임(속도 12%), 대시·회피·점프 못 함. 돌고 쏘기는 됨. 화학 무기 전용'; };
   const BARRAGE = { 일제사격_발: 10, 탄창: 10, 일제사격_간격: .25, 재장전초: 10, 피해: 12, 엄폐물피해_배율: 3 };
   let saved = []; try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(a)) saved = a; } catch (e) {}
   const url = (/[?&]off=([\w,]*)/.exec(Q) || [, ''])[1].split(',').filter(Boolean), off = new Set([...saved, ...url]);
@@ -38,6 +41,7 @@
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
     if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
+    if (on('glue')) glue(C);
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
 
