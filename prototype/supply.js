@@ -11,11 +11,11 @@ import { inFlow, flowOpt } from './flow.js';
 
 const Q = new URLSearchParams(location.search), $ = (s, r = document) => r.querySelector(s), G = window.GACHA3, FLOW = inFlow(), OVER = !!flowOpt().over;   // OVER = 승리 화면 위에 뜬 것: 돌아가면 그 화면 그대로
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, lite = Q.has('lite') || matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 520;
-const QC = ['#9fb6c8', '#5fe0d0', '#6fb8ff', '#ffffff'], fmt = p => +p.toFixed(2) + '%', RECOVER = '팔 방패';
+const QC = ['#9fb6c8', '#5fe0d0', '#6fb8ff', '#ffc44d'], fmt = p => +p.toFixed(2) + '%', RECOVER = '팔 방패';
 const PLACE = { 판1: '잿빛 골목', 판2: '끊어진 다리', 판3: '어둑시니의 밤' };
 
 // ── 소리 ── 로비의 소리 끄기를 같이 씀. 자주 겹치므로 미리 풀어 둔 소리로 냄
-const SFX = ['asm_factory_loop', 'asm_power', 'asm_arm', 'asm_drop_heavy', 'asm_hiss', 'servo_2', 'asm_weld', 'asm_buzzer', 'hydraulic_1', 'ult_impact_1', 'jingle_gacha_low', 'jingle_gacha_mid', 'jingle_gacha_high', 'gacha_reveal', 'ui_click', 'ui_confirm', 'ui_error'];
+const SFX = ['asm_factory_loop', 'asm_power', 'asm_arm', 'asm_drop_heavy', 'asm_hiss', 'servo_2', 'asm_weld', 'asm_buzzer', 'hydraulic_1', 'ult_impact_1', 'jingle_gacha_low', 'jingle_gacha_mid', 'jingle_gacha_high', 'gacha_reveal', 'asm_crane', 'asm_clamp', 'asm_lock_two', 'debris_2', 'rot_fire_loop', 'ai_power_down', 'ai_power_up', 'base_klaxon', 'ult_impact_2', 'ult_riser', 'ult_braam', 'gacha_legend', 'ui_click', 'ui_confirm', 'ui_error'];
 let ctx = null, sndOn = true; const buf = {}, live = new Set(); try { sndOn = localStorage.getItem('robotArena.lobbySound') !== '0'; } catch (e) {}
 function wake() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } for (const n of SFX) fetch(`../assets/sounds/sfx/mp3/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => {}); } if (ctx.state === 'suspended') ctx.resume().catch(() => {}); }
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
@@ -68,7 +68,7 @@ $('#odds').onclick = odds; $('#tab').onclick = e => { if (e.target.id === 'tab')
 
 // ── 부품 모델 ──
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const model = n => { const p = partOf[n]; if (!p || !(p.toon || p.file)) return Promise.resolve(null); return loader.loadAsync('models/std/' + (p.toon || p.file)).then(g => { const w = new T.Group(); g.scene.rotation.y = p.fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); return w; }); };
+const model = (n, small) => { const p = partOf[n], f = p && (small ? p.toon || p.file : p.file || p.toon); if (!f) return Promise.resolve(null); return loader.loadAsync('models/std/' + f).then(g => { const w = new T.Group(); g.scene.rotation.y = p.fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); return w; }); };
 
 async function openBox() {
   if (busy || !G.box().tickets) return; const o = G.open(D, G.rnd(), G.rnd()); if (!o) return say('상자를 열지 못했습니다. 브라우저의 저장 공간을 확인해 주세요');   // 결과는 여기서 이미 저장됨
@@ -79,13 +79,17 @@ async function openBox() {
 $('#go').onclick = openBox; const skip = () => { if (busy && F) F.skip(); }; $('#skip').onclick = skip; $('#cv').onclick = skip;
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#tab').hidden) shut(); else if (busy) skip(); else if (OVER) leave('back'); } else if (busy && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) skip(); } });
 
+/** 뒤쪽 컨베이어와 선반에 실제 부품을 하나씩 채움(화면이 뜬 뒤) */
+async function stock() { for (const n of ['컬버린 대구경 포', '중장갑 헤드', '다총열 기관포', '공성 철퇴', '4연장 미사일', '정찰 헤드'].slice(0, lite ? 3 : 6)) { const m = await model(n, true).catch(() => null); if (m && F) F.stock(m); await new Promise(r => setTimeout(r, 120)); } }
+
 async function main() {
   const [rp, std] = await Promise.all(['../robot-parts.json', 'models/std/std.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }))); NEW3.parts(std); for (const p of std.parts) partOf[p.name] = p;
   D = G.build(rp, std.parts); V = G.table(D); if (!FLOW && Q.has('box')) { const b = G.box(); b.tickets += Math.min(20, Math.max(0, Q.get('box') | 0)); try { localStorage.setItem(G.KEY, JSON.stringify(b)); } catch (e) {} }
   own(); const line = $('#line'), flashEl = $('#flash');
   try { await document.fonts.load('600 24px "IBM Plex Sans KR"', '회수').catch(() => {});
     F = makeFactory($('#cv'), { lite, calm, sound, tint: c => ui.style.setProperty('--tc', c), flash: (o, ms) => { if (!calm) flashEl.animate([{ opacity: o * .7 }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }); }, say: (t, p) => { const s = line.firstChild; if (s.textContent !== t) s.textContent = t; $('b', line).style.width = p * 100 + '%'; } });
-  } catch (e) { console.warn('3D 화면을 열지 못함. 연출 없이 결과만 보여 줌', e); }
+    F.idle(G.box().tickets); await F.ready; stock();
+  } catch (e) { F = null; console.warn('3D 화면을 열지 못함. 연출 없이 결과만 보여 줌', e); }
   if (window.COACHN) COACHN.once('gacha', ui);   // 처음 한 번 안내(coach-new.js가 있을 때만)
   document.body.classList.add('ok');
 }

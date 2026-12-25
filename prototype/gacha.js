@@ -15,9 +15,8 @@
     // 부품이 없는 등급 → 가장 가까운 등급(같은 거리면 낮은 쪽)
     const near = s => stars.reduce((m, x) => Math.abs(x - s) < Math.abs(m - s) ? x : m), pct = {}; for (const g of full) { g.to = near(g.star); pct[g.to] = (pct[g.to] || 0) + g.p; }
     const out = [];
-    for (const s of stars) { const at = pool.filter(p => p.star === s), kinds = KINDS.filter(k => at.some(p => p.part === k));   // 부위는 같은 확률, 무기는 계열끼리 같은 확률
-      for (const k of kinds) { const ks = at.filter(p => p.part === k), fams = k === 'weapon' ? uniq(ks.map(p => p.family)) : [null];
-        for (const f of fams) { const fs = f ? ks.filter(p => p.family === f) : ks; for (const p of fs) out.push({ kind: 'part', name: p.name, part: k, family: f, star: s, p: pct[s] / kinds.length / fams.length / fs.length }); } } }
+    // 윤호 2026-12-25: 등급을 먼저 뽑고 → 그 등급에 부품이 있는 부위끼리 똑같이 → 그 부위의 부품끼리 똑같이. 부품 수가 바뀌면 저절로 다시 나뉨
+    for (const s of stars) { const at = pool.filter(p => p.star === s), kinds = KINDS.filter(k => at.some(p => p.part === k)); for (const k of kinds) { const ks = at.filter(p => p.part === k); for (const p of ks) out.push({ kind: 'part', name: p.name, part: k, star: s, p: pct[s] / kinds.length / ks.length }); } }
     out.push({ kind: 'again', name: AGAIN, p: sum(Object.values(rp.gachaEtc), v => v) });
     return { out, full, etc: rp.gachaEtc, quality: G.quality, stat: G.stat, boxes: G.boxes, total: sum(out, o => o.p) };
   }
