@@ -1,7 +1,7 @@
 /* 처음 하는 사람을 위한 전투 안내 (2026-12-23 윤호: "친구가 해본결과 뭐가뭔지 모르겠어서 어렵대 근데 재미는있데")
    원칙: 한 번에 하나만, 그 일이 실제로 일어나는 순간에, 한두 줄로. 한 번 본 것은 이 브라우저에 기억해 다시 나오지 않음.
      첫 약점 원   고리가 줄어드는 동안 더 느려지고, 겹친 순간 전투가 멈춰 누를 때까지 기다림
-     첫 탄 고르기  잘 듣는 탄과 안 듣는 탄 두 장만. 두 번째부터 모두
+     첫 탄 고르기  잘 듣는 탄과 안 듣는 탄 두 장만. 두 번째부터 모두. 처음 보는 탄이 있으면 시간을 재지 않고 추천 탄을 표시(aim-shot.js know)
      부위 파괴    상대·내 부위가 처음 부서질 때 멈추고, 무엇을 못 하게 되는지 한 줄
      화학탄      화학 무기를 단 기체가 나오면 한 라운드에 하나씩(부식액은 coach-chem.js의 맛보기가 가르침)
      상대의 대응   방어·엇박자·회피가 처음 나올 때
@@ -20,7 +20,7 @@
     ring: ['약점 포착', '고리가 줄어듭니다. <b>원과 겹칠 때</b>까지 기다리세요'], now: ['지금 누르세요', '<b>원을 누르세요.</b> 겹치는 순간에 쏜 탄은 빗나가지 않습니다'],
     hid: '상대가 건물 뒤에 있습니다. 지금 쏘면 <b class="r">건물에 막힙니다.</b> 취소하고 다음 원을 노리세요',
     early: '고리가 겹치기 전이라 <b>빗나가기 쉽습니다.</b> 다음에는 겹칠 때 누르세요',
-    menu: '<b class="g">효과 큼</b>이라고 적힌 탄을 고르세요. <b class="r">튕김</b>은 장갑에 막힙니다', none: '장갑이 두꺼워 지금 가진 탄으로는 뚫기 어렵습니다. 다음에는 이름 옆에 <b>색 점</b>이 있는 원을 노리세요', menu2: '부위마다 효과가 큰 탄이 다릅니다. 원 이름 옆의 <b>색 점</b>이 그 탄의 색입니다',
+    menu: '<b class="g">추천</b>이 붙은 탄을 누르세요. <b class="r">튕김</b>은 장갑에 막힙니다', none: '장갑이 두꺼워 지금 가진 탄으로는 뚫기 어렵습니다. 다음에는 이름 옆에 <b>색 점</b>이 있는 원을 노리세요',
     foe: { weapon: ['상대 무기 파괴', '그 무기는 더 쏘지 못합니다. 무기를 모두 잃은 기체는 <b>달려들어 자폭</b>하니 주의하세요'], legs: ['상대 하체 파괴', '이제 <b>느리게만</b> 움직입니다. 달아나거나 달려들기 어렵습니다'], head: ['상대 관제 모듈 파괴', '조준이 흐려져 탄이 <b>자주 빗나가고</b>, 쏘는 속도도 느려집니다'], shield: ['상대 방패 파괴', '이제 탄이 <b>기체에 바로</b> 맞습니다'] },
     my: { weapon: ['내 무기 파괴', '그 무기는 더 쏘지 못합니다. 남은 무기로 싸웁니다'], legs: ['내 하체 파괴', '<b>느려져서</b> 피하기 어렵습니다. 상대 무기부터 부수면 덜 맞습니다'], head: ['내 관제 모듈 파괴', '조준이 흐려졌습니다. 약점 원을 눌러 직접 쏘는 탄으로 만회하세요'], shield: ['내 방패 파괴', '이제 탄이 기체에 바로 맞습니다'] },
     boss: { guard: ['눈이 청록색: 방어 중', '지금 쏘면 피해가 크게 줄어듭니다. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['눈이 보라색: 박자를 속임', '고리가 줄다가 <b>한 번 다시 벌어집니다.</b> 끝까지 보고 누르세요'], dodge: ['눈이 하얀색: 회피 준비', '조금만 어긋나도 피합니다. 고리가 <b>정확히 겹칠 때만</b> 맞습니다'] },
@@ -48,7 +48,7 @@
 #coach3 .cSheet{position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(5,8,13,.74);pointer-events:auto}
 #coach3 .cBox{box-sizing:border-box;width:min(760px,100%);max-height:100%;overflow:auto;padding:20px 24px 16px;border:1px solid #2c4a63;border-radius:8px;background:#0e1826;color:#d5e2ec;font-size:15px;line-height:1.5;word-break:keep-all}
 #coach3 .cBox h3{margin:0 0 4px;font-size:21px;color:#fff}#coach3 .cBox h4{margin:16px 0 6px;font-size:15px;color:#f2b134}#coach3 .cBox p{margin:0}
-#coach3 .cTwo{display:grid;grid-template-columns:1.25fr 1fr;gap:0 28px}#coach3 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0}#coach3 dt{font-weight:700;color:var(--c,#fff);white-space:nowrap}#coach3 dd{margin:0}
+#coach3 .cTwo{display:grid;grid-template-columns:1.25fr 1fr;gap:0 28px}#coach3 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0}#coach3 dt{font-weight:700;color:var(--c,#fff);white-space:nowrap}#coach3 dd{margin:0}#coach3 dt .amI{width:18px;height:18px;margin-right:7px;vertical-align:-4px}
 #coach3 .cBt{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#coach3 .cBt button{min-height:44px;padding:0 18px;border:1px solid #2c4a63;border-radius:6px;background:transparent;color:#e3ecf4;font:600 15px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#coach3 .cBt button:hover{border-color:#8aa0b4}#coach3 .cBt .go{border-color:#f2b134;background:#f2b134;color:#1a1204}
 #b3d.slice #b3help{color:#f2b134;font-family:'Orbit',sans-serif}#b3d:has(#coach3 .cVeil) #aimTip,#b3d:has(#coach3 .cCard) #aimTip,#b3d:has(#coach3 .cCap) #aimTip{visibility:hidden}
 @keyframes cIn{from{opacity:0;translate:0 6px}}
@@ -118,7 +118,7 @@
   /* 도움말 한 장: 누르면 언제든 다시 봄. 전투는 멈춤 */
   function help() {
     if (!setup()) return; const A = window.AMMO_INFO, P = window.PART_INFO, row = (n, d, c) => `<dt${c ? ` style="--c:${c}"` : ''}>${n}</dt><dd>${d}</dd>`;
-    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 약점 원이 뜨면, 고리가 원과 <b>겹칠 때</b> 누르고 <b class="g">효과 큼</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점은 효과가 큰 탄의 색입니다. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어듭니다.</p><div class="cTwo"><div><h4>탄의 효과</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위 파괴 효과</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 통합니다')}${row('대구경 포, 미사일', '철갑탄, 고폭탄. 고폭탄이 얇은 하체까지 부숩니다')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있습니다')}${row('철퇴', '탄 대신 돌진해 내려치는 <b>강타</b>')}</dl>${window.S3 && window.COACHN ? `<h4>기술과 장비</h4><dl>${window.COACHN.help().map(q => row(...q)).join('')}</dl>` : ''}<div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
+    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 약점 원이 뜨면, 고리가 원과 <b>겹칠 때</b> 누르고 <b class="g">효과 큼</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점은 효과가 큰 탄의 색입니다. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어듭니다.</p><div class="cTwo"><div><h4>탄의 효과</h4><dl>${Object.entries(A).map(([k, a]) => row(`${window.AMMO_ICON ? AMMO_ICON(k) : ''}${a.name}`, a.good, a.col)).join('')}</dl></div><div><h4>부위 파괴 효과</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 통합니다')}${row('대구경 포, 미사일', '철갑탄, 고폭탄. 고폭탄은 넓게 터져 얇은 하체까지 부숩니다')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있습니다')}${row('철퇴', '탄 대신 돌진해 내려치는 <b>강타</b>')}</dl>${window.S3 && window.COACHN ? `<h4>기술과 장비</h4><dl>${window.COACHN.help().map(q => row(...q)).join('')}</dl>` : ''}<div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
     sheet.addEventListener('pointerdown', e => e.stopPropagation()); sheet.addEventListener('click', e => { const k = e.target.dataset.c; if (e.target === sheet || k === 'x') shut(); else if (k === 'again') { COACH3.reset(); shut(); } else if (k === 'off') { off(); shut(); } });
     L.appendChild(sheet); sheet.querySelector('.go').focus({ preventScroll: true }); snd('ui.scan');
   }
@@ -126,7 +126,7 @@
 
   window.COACH3 = {
     CFG, get on() { return live(); }, help, off,
-    reset() { clear(); window.COACHN && window.COACHN.resetOnce(); window.CHEM3 && window.CHEM3.reset(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
+    reset() { clear(); window.AIM3 && AIM3.relearn && AIM3.relearn(); window.COACHN && window.COACHN.resetOnce(); window.CHEM3 && window.CHEM3.reset(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
     know(...k) { k.forEach(seen); },   // 이미 아는 것으로 표시(검사용)
     /* 전투 배속 상한. null이면 간섭 안 함 */
     rate() { return stop || sheet ? 0 : ring && ring.rate != null ? ring.rate : null; },
@@ -135,7 +135,7 @@
     only(list, j, id) {
       good = true; const one = live() && chem(id) && window.CHEM3.ammo(id); if (one) return list.filter(a => a.k === one); if (!live()) return list;
       const ok = list.filter(a => a.ok), q = a => { const v = j(a) || []; return v[2] || v[1]; }; hid = ok.length > 0 && ok.every(a => q(a) === 'block'); missed = !hid && ok.some(a => { const v = (j(a) || [])[2]; return v && v !== 'block'; }); if (st.seen.menu) return list; good = ok.some(a => q(a) === 'good'); if (ok.length < 3 || !good) return list; const V = { good: 2, half: 1, bad: 0 }, s = ok.map(a => [V[q(a)] ?? 1, a]).sort((a, b) => b[0] - a[0]), two = [s[0][1], s[s.length - 1][1]]; return s[0][0] === s[s.length - 1][0] ? ok.slice(0, 2) : list.filter(a => two.includes(a)); },
-    fired(pf, id) { if (!live()) return; if (pf) seen('ring'); if (chem(id)) { window.CHEM3.fired(id, S0); return; } if (hid) { seen('hid'); return; } if (missed && !st.seen.early) { seen('early'); return; } if (!good) return; if (st.seen.menu) seen('menu2'); seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
+    fired(pf, id) { if (!live()) return; if (pf) seen('ring'); if (chem(id)) { window.CHEM3.fired(id, S0); return; } if (hid) { seen('hid'); return; } if (missed && !st.seen.early) { seen('early'); return; } if (!good) return; seen('menu'); },   // 탄을 실제로 쏜 순간. 첫 원은 딱 맞게 누를 때까지 다시 가르침
     tick(b, idle) {
       if (!setup()) return; const S = b.S, now = performance.now(); if (S !== S0) { clear(); S0 = S; ev = 0; ammoSaid = false; }
       if (idle) { if (stop || ring || cap) clear(); for (; ev < S.events.length; ev++); return; }
@@ -163,7 +163,7 @@
       if (live() && !st.seen.chem && window.CHEM3) window.CHEM3.tick(b, v, { show: q => show(b, q), done: () => seen('chem'), seen: k => !!st.seen[k], busy: !!queue.length || v.slow });
       if (window.S3 && window.COACHN) window.COACHN.tick(b, { L, seen: k => !!st.seen[k], know: seen, card: add, quiet: !stop && !ring && !v.slow && !queue.length });
       if (stop) return; if (!st.seen.ring || v.targets.some(t => chem(t.id))) ringTick(b, v); else endRing();
-      setCap(v.slow ? chem(v.sel && v.sel.id) ? window.CHEM3.cap() : hid && !st.seen.hid ? T.hid : missed && !st.seen.early ? T.early : !good ? T.none : !st.seen.menu ? T.menu : !st.seen.menu2 ? T.menu2 : '' : '');
+      setCap(v.slow ? chem(v.sel && v.sel.id) ? window.CHEM3.cap() : hid && !st.seen.hid ? T.hid : missed && !st.seen.early ? T.early : !good ? T.none : !st.seen.menu ? T.menu : '' : '');
       if (capEl && v.sel) { const h = capEl.offsetHeight, w = capEl.offsetWidth, top = v.sel.y - v.sel.R - 56 - h; capEl.style.transform = `translate(${Math.max(14, Math.min(L.clientWidth - w - 14, v.sel.x - w / 2))}px,${top > 62 ? top : Math.min(L.clientHeight - h - 8, v.sel.y + v.sel.R + 52)}px)`; }
     },
     state() { return { on: live(), stop: stop && stop.key, ring: ring && ring.step, cap, sheet: !!sheet, seen: Object.keys(st.seen) }; }
