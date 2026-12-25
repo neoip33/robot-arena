@@ -98,6 +98,15 @@ export default {
     const HR = slab({ x: 41, z: -92, nx: 13, nz: 12, floors: 15, st: TILE, side: -1, burn: [[5, 10, 6, 2.6], [3, 3, 3, 2.4]] });
     { const W = 11 * CW; G.box(W, 9, 18, 42, HR, -104, 'w' + GREY, [.8, .85, .9]); G.box(W + .6, .6, 18.6, 42, HR + 9, -104, 'plain', [.4, .41, .42]); } await br();
 
+    // 세운상가 줄의 표지: 상가를 두르는 3층 높이(7.2m) 콘크리트 데크와 난간, 받치는 기둥, 그늘진 아래층(docs/cities/서울/고증.md). 포격에 한 칸씩 빠짐
+    { const Y = GH + FH, DW = 4.4, rr = rnd(31), C1 = [.68, .66, .62], C2 = [.54, .52, .49];
+      const run = (x0, z0, x1, z1, nx, nz, skip = []) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 6.4), s = L / n, ux = (x1 - x0) / L, uz = (z1 - z0) / L, bx = (w, h, d, a, y, o, name, col, e = {}) => { const X = x0 + ux * a + nx * o, Z = z0 + uz * a + nz * o; Math.abs(ux) > .5 ? G.box(w, h, d, X, y, Z, name, col, e) : G.box(d, h, w, X, y, Z, name, col, e); };
+        for (let i = 0; i < n; i++) { const a = (i + .5) * s, out = skip.includes(i); bx(.7, Y - .5, .7, i * s + .35, .1, DW - .5, 'conc', C2);
+          if (out) { for (let k = 0; k < 6; k++) bx(.08, .08, 1 + rr() * 1.4, i * s + .5 + rr(), Y - .3, 1 + rr() * 2.6, 'plain', [.36, .22, .15]); const X = x0 + ux * a + nx * 3, Z = z0 + uz * a + nz * 3; WC.heap(G, X, Z, 6, 4, 1.4, rr, 12); continue; }
+          bx(s, .5, DW, a, Y - .5, DW / 2, 'conc', C1, { under: 1 }); bx(s, .95, .35, a, Y - .85, DW - .15, 'conc', [.74, .72, .68]); bx(s - .1, .1, .12, a, Y + 1.05, DW - .2, 'plain', [.36, .38, .4]); bx(s - .1, .08, .08, a, Y + .55, DW - .2, 'plain', [.36, .38, .4]); for (let k = 0; k < 5; k++) bx(.08, 1.05, .08, i * s + (k + .5) * s / 5, Y, DW - .2, 'plain', [.34, .36, .38]);
+          if (rr() < .5) bx(1.6 + rr() * 1.6, .9 + rr() * .9, .9, a + (rr() - .5) * 3, Y, 1 + rr(), 'pn' + Math.floor(rr() * 3), [[.4, .3, .2], [.24, .34, .42], [.45, .43, .4]][Math.floor(rr() * 3)]); } };   // 가게 앞에 쌓인 상자와 좌판
+      run(-116, -76, -20, -76, 0, 1, [7, 11]); run(-20, -76, -20, -104.8, 1, 0, [2]); run(20.2, -92, 61.8, -92, 0, 1, [4]); run(20.2, -92, 20.2, -130, -1, 0); } await br();
+
     // 대로를 따라 북쪽으로 이어지는 낮은 가게들과 안개 속 고층(가벼운 건물)
     const LG = new WC.Geo(), far = (x, z, nx, nz, floors, style, ry = 0, ruin = 0) => WC.farBlock(G, LG, { x, z, nx, nz, floors, style, seed: Math.abs(Math.round(x * 3 + z)) + 5, ruin, lit: 0, tone: .95, ry });
     for (const [x, z, n, f, s, r] of [[-24, -118, 7, 3, BRICK, 0], [-25, -146, 7, 5, TILE, 4], [-24, -174, 8, 3, DARK, 0], [-26, -206, 8, 9, CONC, 6], [25, -146, 6, 4, BRICK, 0], [24, -170, 7, 6, GREY, 0], [26, -198, 8, 3, BEIGE, 0], [25, -232, 9, 7, TILE, 0], [-25, -240, 9, 5, BRICK, 0]]) far(x, z, n, 4, f, s, x < 0 ? Math.PI / 2 : -Math.PI / 2, r);

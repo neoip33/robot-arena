@@ -104,6 +104,7 @@ addToggle({ id: 'shieldLegs', label: '직접 쏜 하체 탄은 방패 밑으로'
 { let kept = null; const heads = e => Object.values(e.BY).filter(p => p.part === 'head' && p.stats.능동방어);
   addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }
 /* 화면만 바뀜(boom-fx.js). 게임에는 윤호가 확인할 때까지 꺼져 있음 */
+addToggle({ id: 'cover', label: '방패로 몸 앞 가리기(막을 때 당겨 버팀, 멈추면 땅에 세움)', ready: e => !!(e.win.SHFX && e.win.SHFX.raise), get: e => e.win.SHFX.CFG.cover.on, set: (e, v) => { e.win.SHFX.CFG.cover.on = v; } });
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
 addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
 /* 스텔스 몸(알바트로스): 숨은 동안 상대에게 보이는 거리 × stealth. 0이면 꺼짐(docs/TRIAL-v0.md 44장). 센서로 서로 찾는 판에서만 뜻이 있음 */

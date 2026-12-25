@@ -131,7 +131,7 @@ export function sliceGarage(X) {
     const t = titleOn(), w = cv.clientWidth, h = cv.clientHeight, side = wide() ? $('gSideBox').offsetWidth + 16 : 0;
     if (R && R.radar) R.radar.rotation.y = tt * .9;
     hang.visible = !t; sc.fog = t ? null : fog; back.rotation.y = yaw;
-    if (!t && side) cam.setViewOffset(w, h, side / 2, 0, w, h); else if (cam.view) cam.clearViewOffset();
+    if (!t && side) cam.setViewOffset(w, h, (side - (window.__dial ? __dial.width : 0)) / 2, 0, w, h); else if (cam.view) cam.clearViewOffset();
     ring.arrow.position.z = .46 + Math.sin(tt * 4) * .05; ring.scale.setScalar(drag && drag.on && drag.part === 'weapon' ? 1.25 + Math.sin(tt * 10) * .12 : 1); ring.visible = !busy && !t && !(MU && MU.held); if (MU) MU.frame(Math.min(.05, tt - lastT), tt); lastT = tt;
     if (t || !side || !R) return; cam.updateMatrixWorld(); const cx = (w - side) / 2, L = [], Q = [];
     $('gCo').style.visibility = $('gLines').style.visibility = busy || X.armor() || (MU && MU.held) ? 'hidden' : '';

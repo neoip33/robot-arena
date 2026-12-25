@@ -41,7 +41,7 @@
 | melee | 도검·도끼·랜스·할버드·바디시. 상대도 들고나옴(1판 첫째 도검, 2판 셋째 할버드) |
 | crush, smash, feel | 장갑을 부수는 철퇴(공성 철퇴의 숫자를 바꿈), 근접 약점 강타의 무기 특성, 무기마다 다른 타격감 |
 | knock | 방패로 막으면 밀려남(`C.shield.knock` 4) |
-| armor, booster | 바디 칸의 장갑 세 단계와 등 부스터. 편성에 `armor`·`booster`로 저장. 부스터 모양은 `models/std/booster-back.glb`(std.json `arms`의 '등 부스터', `at` = 바디 유형별 붙는 자리). 대시 불꽃이 이 분사구에서 나옴 |
+| armor, booster | 장갑 두께 창(`prototype/armor-dial.js`, 조립 화면 위 '장갑 두께' 단추. 예전 장갑 분석 대신)과 바디 칸의 등 부스터. 두께는 편성에 `plate`(-1 가장 얇게, 0 기본, 1 가장 두껍게)로 저장하고 mm는 `NEW3.mmOf`가 `C.armorStep.mm`으로 계산(옛 저장·상대 편성의 `armor` 세 단계도 읽음). 예전 단추 셋으로 보기 `&dial=0`. 부스터 모양은 `models/std/booster-back.glb`(std.json `arms`의 '등 부스터', `at` = 바디 유형별 붙는 자리). 대시 불꽃이 이 분사구에서 나옴 |
 | stealth, smoke | 알바트로스 스텔스와 연막. 1판 셋째 상대가 씀 |
 | barrage | 미사일 10발·.25초 간격·재장전 10초·한 발 12·건물 피해 3배(PR 373에서 잰 값) |
 | boom, jump4, seek, legblast | 큰 폭발·무너지는 건물, 4족 점프, 높은 자리 먼저, 폭발이 다리에 주는 몫 .24 |
