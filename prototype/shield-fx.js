@@ -14,7 +14,7 @@ const CFG={
  shake:[.16,.14],stop:.07,// 큰 탄만: 흔들림[초, 세기], 멈칫
  drag:{t:.5,lean:.2,sink:.1,kb:1.8}, // 큰 탄·근접을 막았을 때: 발 끌리는 시간, 버티며 뒤로 젖는 각, 낮추는 자세, 밀림(배)
  front:{rate:4,dist:.95,off:.02,near:9}, // 방패 한 장 + 유압 창: 상대가 near(m) 안이면 방패를 몸 앞에 세우고 그 옆으로 찌름
- cover:{on:new URLSearchParams(location.search).get('cover')!=='0',rate:4.5,hold:.7,up:[.06,.18],down:2.6, // 드는 빠르기(1초당). 막기: 버티는 시간, 당겨 붙이는 시간(짧은 탄~긴 탄), 푸는 빠르기
+ cover:{on:new URLSearchParams(location.search).get('cover')!=='0'&&!(window.NEW3&&NEW3.all&&!NEW3.on('cover')),rate:4.5,hold:.7,up:[.06,.18],down:2.6, // 드는 빠르기(1초당). 막기: 버티는 시간, 당겨 붙이는 시간(짧은 탄~긴 탄), 푸는 빠르기
   turn:.5, // 옆에서 온 탄 쪽으로 돌리는 한계
   guard:{x:.12,y:0,z:.5,yaw:.2},carry:SP0.carry, // 상대를 봤을 때 / 걷거나 못 찾았을 때(몸에 바짝 붙여 듦, shield-pose.js): 든 팔 쪽 치우침, 높이, 가슴판과의 틈, 안쪽으로 비스듬한 각
   twin:{x:.49,y:0,z:.5,yaw:.05},                        // 두 장이면 몸 앞에서 나란히

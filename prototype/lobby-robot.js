@@ -13,6 +13,8 @@ import './body-arm.js';
 import './part-name.js';
 import './shield-pose.js';
 import './lab-in-trial.js';
+import './stance.js';
+import './biped-gait.js';
 
 const SP = ShieldPose(T);
 const HEAD_WT = 5, SHIELD_WT = 10;   // garage.js headStat.wt, battle-sim.js C.shield.wt
@@ -47,9 +49,11 @@ export async function loadParts() {
   async function build(r, fix) {
     const [L, B, H, ...Ws] = await Promise.all([r.legs, r.body, BY[r.body].bodyType === 'turret' && BY[r.head].obs ? r.head + ' (포탑)' : r.head, ...r.weps.map(w => w.name)].map(get)), armSrc = BY[r.body].arm ? await get(BY[r.body].arm) : null, V = a => new T.Vector3().fromArray(a), up = V([0, 1, 0]), root = new T.Group();
     const inst = S => { const g = S.g.clone(true); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.castShadow = o.receiveShadow = !/^glow_/.test(o.material.name); fix && fix(o); } }); return g; };
-    const part = { weps: [] }, legs = part.legs = inst(L), ws = BY[r.legs].sockets.waist_socket.p, lk = LEG_K[BY[r.legs].type] || 1; legs.scale.setScalar(lk); legs.position.set(-ws[0] * lk, -L.box.min.y * lk, -ws[2] * lk); root.add(legs);
-    for (const [n, k] of [['L', -1], ['R', 1]]) { const h = legs.getObjectByName('hip_' + n), a = legs.getObjectByName('ankle_' + n); if (h && a && legs.getObjectByName('knee_' + n)) { h.rotation.x += k * .12; a.rotation.order = 'ZXY'; a.rotation.x -= k * .12; } }   // 이족은 다리를 조금 벌려 듬직하게 섬
-    const torso = new T.Group(); torso.position.y = (ws[1] - L.box.min.y) * lk; root.add(torso);
+    const part = { weps: [] }, legs = part.legs = inst(L), ws = BY[r.legs].sockets.waist_socket.p, lk = LEG_K[BY[r.legs].type] || 1; const up2 = BY[r.legs].type === '이족' ? STANCE3.legs(legs, T) : 0;   // up2 = 전투 자세(stance.js)로 두꺼워진 발만큼 올림
+    legs.scale.setScalar(lk); legs.position.set(-ws[0] * lk, (up2 - L.box.min.y) * lk, -ws[2] * lk); root.add(legs);
+    const gait = STANCE3.gait && BY[r.legs].type === '이족' && BipedGait.bind(legs); if (gait) gait.reset();   // 전투와 같은 선 자세(무릎 굽힘). 발 높이는 맨 끝에서 바닥에 맞춤
+    if (!gait) for (const [n, k] of [['L', -1], ['R', 1]]) { const h = legs.getObjectByName('hip_' + n), a = legs.getObjectByName('ankle_' + n); if (h && a && legs.getObjectByName('knee_' + n)) { h.rotation.x += k * .12; a.rotation.order = 'ZXY'; a.rotation.x -= k * .12; } }   // 이족은 다리를 조금 벌려 듬직하게 섬
+    const torso = new T.Group(); torso.position.y = (ws[1] - L.box.min.y + up2) * lk; root.add(torso);
     const bs = BY[r.body].sockets, body = part.body = inst(B); mate(body, bs.waist_mount, { p: new T.Vector3(), n: up }, true); torso.add(body);
     if (r.booster && NEW3.on('booster') && BY['등 부스터']) { const g = inst(await get('등 부스터')); g.position.copy(V(BY['등 부스터'].at[BY[r.body].bodyType] || [0, .5, -.7])); body.add(g); }   // 등 부스터: 바디 등판에(assembly-3d.html skin3과 같은 자리)
     const neck = new T.Group(); neck.position.copy(V(bs.neck_socket.p)).add(body.position); torso.add(neck);
@@ -63,7 +67,7 @@ export async function loadParts() {
     r.weps.forEach((w, i) => {
       const g = part.weps[i] = inst(Ws[i]), pv = new T.Group(), SL = slotsOf(bs), k = w.slot ?? i, s = bs[SL[k % SL.length]] || bs[WEAPON_SLOTS[i % 2]], m = BY[w.name].sockets.mount_point;
       const p = w.at && w.at.p ? V(w.at.p) : V(s.p).add(body.position), arm = !w.at && arms[w.slot ?? i], sn = w.at && w.at.n ? V(w.at.n).normalize() : V(s.n);
-      pv.position.copy(p); if (w.at && w.at.rot) pv.rotation.y = w.at.rot; if (V(m.n).dot(sn) > 0) g.scale.x = -1; mate(g, m, { p: new T.Vector3(), n: sn }, true); pv.add(g); if (arm) { arm.gun = { g: pv }; arm.set(pose.a, pose.p, .22 * arm.sd); } torso.add(pv);
+      pv.position.copy(p); if (w.at && w.at.rot) pv.rotation.y = w.at.rot; g.scale.setScalar(w.at ? 1 : STANCE3.gun(BY[w.name], k)); if (V(m.n).dot(sn) > 0) g.scale.x *= -1; mate(g, m, { p: new T.Vector3(), n: sn }, true); pv.add(g); if (arm) { arm.gun = { g: pv }; arm.set(pose.a, pose.p, .22 * arm.sd); } torso.add(pv);
     });
     // 방패는 몸 옆 앞쪽에 붙여 듦. 로비는 기체를 보여 주는 곳이라 가슴은 보이게(shield-pose.js stand)
     torso.updateMatrixWorld(true); const bb = SP.boxIn(body, torso), hb = SP.boxIn(head, torso);
