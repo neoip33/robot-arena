@@ -437,6 +437,23 @@ EV.update({
   'asm.lockTwo': v(['asm_lock_two'], 1.0, 0, 1, note='양손 무기가 두 칸을 잠금'),
   'asm.pair':    v(['asm_pair'], .9, 0, 1, note='방패와 한손 창이 한 벌로 맞물림'),
 })
+# ---- 10단계(2026-12-25): 다시 편곡한 배경 음악(tools/sound/score/build.py). old = 예전 곡. sound3.js의 MUSIC_SET = 'old' 또는 주소 &bgm=old로 되돌림 ----
+def score(role, name, note, loop=True):
+    old = {k: x for k, x in MUSIC.get(role, {}).items() if k != 'alt'}
+    MUSIC[role] = {'file': 'score_' + name, 'loop': loop, 'note': note, **({'old': old} if old else {})}
+score('slice_title', 'title', '제목 화면')
+score('slice_hangar', 'hangar', '로비·격납고')
+score('slice_map', 'map', '작전 지도·정찰')
+score('seoul_1', 'seoul1', '잿빛 골목(낮, 을지로)')
+score('seoul_2', 'seoul2', '끊어진 다리(노을, 청계천)')
+score('seoul_3', 'seoul3', '어둑시니의 밤(밤비, 서울역)')
+score('slice_lose', 'lose', '진 이유 화면')
+score('battle', 'seoul1', '시험장 등 판이 정해지지 않은 전투')
+score('final', 'seoul3', '마지막 1대1. 시험장은 대부분 이 곡')
+score('boss', 'seoul3', '보스전')
+score('story_open', 'open', '이야기 시작 25초: 차갑고 조용하다가 끝 6초에 결의', False)
+score('story_bridge', 'bridge', '스테이지 사이 8초: 낮은 긴장', False)
+score('story_end', 'ending', '서울 탈환 41초: 정적에서 따뜻해지고 34초쯤부터 불안한 한 음', False)
 # 같은 키 안에서 번갈아 나는 파일끼리 크기를 맞추는 배율(ffmpeg ebur128 순간 최대 음량으로 잰 값의 가운데에 맞춤, 최대 ±8dB). 2026-12-22 소리 점검
 TRIM = {
   'hit.cover': {'debris_3': .82, 'debris_4': .94, 'debris_1': 2.5, 'debris_2': 1.06},
@@ -470,12 +487,14 @@ def main():
     for sub in ('sfx/ogg', 'sfx/mp3', 'music/ogg', 'music/mp3'): os.makedirs(D + sub)
     for n in names:
         shutil.copy(R + f'sfx/ogg/{n}.ogg', D + f'sfx/ogg/{n}.ogg'); shutil.copy(R + f'sfx/mp3/{n}.mp3', D + f'sfx/mp3/{n}.mp3')
-    mus = sorted({m[k] for m in MUSIC.values() for k in ('file', 'intro') if k in m})
+    mus = sorted({m[k] for r in MUSIC.values() for m in (r, r.get('old', {})) for k in ('file', 'intro') if k in m})
     for n in mus:
         src = R + f'music/{n}.ogg'
         if f'ogg/{n}.ogg' in keep and f'mp3/{n}.mp3' in keep:
             for e in ('ogg', 'mp3'): open(D + f'music/{e}/{n}.{e}', 'wb').write(keep[f'{e}/{n}.{e}'])
             continue
+        if n.startswith('score_'):   # 크기를 이미 맞춰 만든 곡. 다시 맞추면 이어지는 곳이 튀므로 그대로 씀
+            shutil.copy(src, D + f'music/ogg/{n}.ogg'); subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True); continue
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', D + f'music/ogg/{n}.ogg'], check=True)
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', src, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', D + f'music/mp3/{n}.mp3'], check=True)
     shutil.copy(R + 'sound-map.json', D + 'sound-map.json')
