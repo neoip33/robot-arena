@@ -84,7 +84,7 @@ body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
 #gTitle.on{display:block;animation:tIn .6s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}#gTitle .tbox,#gTitle .tag{pointer-events:auto}
 body.titleOn .g-view{position:fixed;inset:0;z-index:40;border:0;background:url(scenes/${window.S2 ? 'v2/' : ''}title.jpg)}
 body.titleOn .g-view{background-size:cover;background-position:center bottom}body.titleOn .g-view canvas{left:24%;width:76%;cursor:default}
-body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gFire,body.titleOn #gArmC{visibility:hidden}
+body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gFire,body.titleOn #gNew3,body.titleOn #gArmC{visibility:hidden}
 #gTitle .tbox{position:absolute;left:72px;top:50%;transform:translateY(-50%);width:min(440px,calc(100% - 48px))}
 #gTitle h1{margin:0;font:400 80px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:.02em;text-shadow:0 6px 30px rgba(0,0,0,.6)}#gTitle h1 b{font-weight:400;color:#f2b134}
 #gTitle .eng{margin:8px 0 0;font:400 14px 'Orbit',sans-serif;letter-spacing:.6em;color:#7fe8ff}#gTitle .line{height:2px;margin:12px 0 16px;width:330px;max-width:100%;background:linear-gradient(90deg,#f2b134,rgba(242,177,52,0))}

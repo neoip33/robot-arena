@@ -22,6 +22,7 @@
     ['jump4', '네 다리 로봇의 점프', '옥상으로 뛰어오르고 길을 뛰어 건너요'],
     ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아가요'],
     ['legblast', '폭발에 덜 부서지는 다리', '빗나간 포탄의 폭발이 다리에 주는 피해가 줄어요'],
+    ['size', '커진 다리, 작아진 관제 모듈', '모습이 바뀐 만큼 다리는 더 잘 맞고 관제 모듈은 덜 맞아요. 다리 장갑도 두꺼워져요'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 박을 때 카메라가 다가가요'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 골라요'],
   ];
@@ -34,7 +35,7 @@
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
-    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24;
+    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
 
@@ -86,7 +87,7 @@
   // ── 켜고 끄는 창 ──
   const CSS = `#new3{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.72);color:#e3ecf4;font:14px/1.5 'IBM Plex Sans KR',sans-serif;word-break:keep-all}
 #new3 .bx{display:flex;flex-direction:column;box-sizing:border-box;width:min(760px,94vw);max-height:92%;padding:16px 18px;border:1px solid #2c4a63;border-radius:8px;background:#0c1521}#new3 h2{margin:0;font-size:18px}#new3 p{margin:4px 0 10px;color:#9db0c0;font-size:13px}
-#new3 .ls{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+#new3 .ls{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));grid-auto-rows:max-content;gap:8px}
 #new3 .ls button{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid #2c4a63;border-radius:6px;background:rgba(14,24,36,.92);color:inherit;font:inherit;text-align:left;cursor:pointer}#new3 .ls span{flex:1}#new3 .ls b{display:block;font-weight:600}#new3 .ls small{color:#8aa0b4;font-size:12px}
 #new3 .ls i{flex:none;min-width:44px;padding:4px 0;border-radius:4px;text-align:center;font-style:normal;font-size:12px;background:#22303f;color:#8aa0b4}#new3 .ls [aria-pressed=true]{border-color:#3d8f86}#new3 .ls [aria-pressed=true] i{background:#5fe0d0;color:#06222c;font-weight:700}
 #new3 .ft{display:flex;gap:8px;margin-top:12px}#new3 .ft button{min-height:46px;padding:0 16px;border:1px solid #2c4a63;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}#new3 .ft .go{flex:1;border:0;background:#f2b134;color:#14100a;font-weight:700}#new3 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
