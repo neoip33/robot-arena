@@ -16,7 +16,7 @@ const OBJ = [
   ['fishbox', '생선 상자 더미', -20, 14, .1, FISH, 90, .55], ['fishbox', '생선 상자 더미', 22, -14, -.2, FISH, 90, .55], ['fishbox', '생선 상자 더미', 0, 0, .7, FISH, 90, .55],
   ['dolphin', '나무 말뚝 묶음', -26, -49, 0, DOL, 9999, .9, false], ['dolphin', '나무 말뚝 묶음', 42, -44, 0, DOL, 9999, .9, false], ['dolphin', '나무 말뚝 묶음', -48, 40, 0, DOL, 9999, .9, false], ['dolphin', '나무 말뚝 묶음', 18, 48, 0, DOL, 9999, .9, false],
 ];
-async function build(ctx) { const wx = WX.밤비, D = await loadData('vagen'), P = makePlaceKit(ctx, { seed: 1010, gnd: [.42, .46, .52] }), B = makeBergenKit(ctx, P, D, { seed: 1011, float: 1, haze: wx.haze, dim: wx.dim, lit: .16 }), { X, L } = P;
+async function build(ctx) { const wx = WX.밤비, D = await loadData('vagen'), P = makePlaceKit(ctx, { seed: 1010, gnd: [.42, .46, .52] }), B = makeBergenKit(ctx, P, D, { seed: 1011, float: 1, haze: wx.haze, hazeAt: wx.hazeAt, dim: wx.dim, lit: .16 }), { X, L } = P;
   B.land(); B.sea({ deep: 0x05090d, mid: 0x0c161e, sky: 0x22303a, glint: 0xffc080, glintK: .5 }); await ctx.br();
   B.quay({ col: .8 }); B.town({ skip: (x, z) => z < -88 && z > -140 && x > -92 && x < 66 }); await ctx.br(); B.far(); B.forest({ n: 800, minY: 45 }); await ctx.br();
   bryggen(ctx, P, B, { o: [-15, -98], dim: .62, lit: .3 }); mariakirken(P, B, -117, -243, B.G(-117, -243), { a: 0 });

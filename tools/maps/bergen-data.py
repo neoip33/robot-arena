@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """베르겐 전장의 둘레 자료 굽기: 실제 건물 윤곽, 물가 선, 땅 높이를 전장 좌표로 저장.
-  python3 tools/maps/bergen-data.py 자료폴더 이름 --at 경도,위도 --brg 방위 [--mid 동,북] [--floor 높이] [--drop x,z,반지름]... [--near 420] [--far 1500]
+  python3 tools/maps/bergen-data.py 자료폴더 이름 --at 경도,위도 --brg 방위 [--mid 동,북] [--floor 높이] [--drop x,z,반지름]... [--near 420] [--far 1500] [--fmin 먼 건물 최소 넓이 45]
 좌표: 원점 = --at 에서 --mid 만큼 옮긴 자리(싸움터 가운데), -z = 방위 brg 쪽(배경), x = 그 오른쪽, y = 0 은 바닥(해발 --floor m, 안 주면 그 자리 땅 높이).
 자료폴더: Overture 의 bld.parquet, water.parquet (범위 5.26,60.35,5.42,60.425). 땅 높이는 AWS 지형 타일을 받아 자료폴더/dem 에 둠. pip install pyarrow shapely pillow numpy
 출처: © OpenStreetMap contributors, Overture Maps Foundation (ODbL), AWS Terrain Tiles. 결과: prototype/maps/full/bergen/<이름>.json
   g  박공집 [x, z, 폭, 길이, 용마루 방향, 처마 높이]   p  큰 건물 [높이, [x, z, x, z …]]   f  먼 건물 [x, z, 폭, 길이, 방향, 높이]
-  sea·isle  물 윤곽과 그 안의 뭍   quay  물가를 따라 폭 14m 띠   near·far  땅 높이 눈금(전장 바닥에서 잰 m, 물 = -5)"""
+  sea·isle  물 윤곽과 그 안의 뭍   quay  물가를 따라 폭 14m 띠   near·far  땅 높이 눈금(전장 바닥에서 잰 m, 물 = 바다 높이 sy - 5)"""
 import argparse, io, json, math, os, urllib.request
 import numpy as np, pyarrow.parquet as pq, pyarrow.compute as pc, shapely
 from PIL import Image
 from shapely import affinity, wkb
 from shapely.geometry import Point, Polygon, box
-A = argparse.ArgumentParser(); A.add_argument('src'); A.add_argument('name'); A.add_argument('--at', required=True); A.add_argument('--brg', type=float, required=True); A.add_argument('--mid', default='0,0'); A.add_argument('--floor', type=float); A.add_argument('--drop', action='append', default=[]); A.add_argument('--near', type=float, default=420); A.add_argument('--far', type=float, default=1500); A.add_argument('--arena', default='70,66')
+A = argparse.ArgumentParser(); A.add_argument('src'); A.add_argument('name'); A.add_argument('--at', required=True); A.add_argument('--brg', type=float, required=True); A.add_argument('--mid', default='0,0'); A.add_argument('--floor', type=float); A.add_argument('--drop', action='append', default=[]); A.add_argument('--near', type=float, default=420); A.add_argument('--far', type=float, default=1500); A.add_argument('--fmin', type=float, default=45); A.add_argument('--arena', default='70,66')
 a = A.parse_args(); lon, lat = map(float, a.at.split(',')); me, mn = map(float, a.mid.split(',')); KX, KY = 111320 * math.cos(math.radians(lat)), 110540; lon += me / KX; lat += mn / KY; b = math.radians(a.brg); c_, s_ = math.cos(b), math.sin(b); hx, hz = map(float, a.arena.split(','))
 def M(g): return affinity.affine_transform(affinity.affine_transform(g, [KX, 0, 0, KY, -lon * KX, -lat * KY]), [c_, -s_, -s_, -c_, 0, 0])
 TC = {}
@@ -55,9 +55,9 @@ for r in pq.read_table(f'{a.src}/bld.parquet', columns=['names', 'height', 'num_
         if d < a.near:
             if gable: J['g'].append([round(o.x, 1), round(o.y, 1), round(w, 1), round(l, 1), round(an, 2), round(min(h or 99, 5.2 + rng.random() * 2.4 + min(2, p.area / 130)), 1)])   # 작은 집은 자료 높이(15~19m)가 틀린 곳이 많아 2~3층으로
             else: J['p'].append([round(h or (9 + rng.random() * 5 if p.area > 200 else 7), 1), ring(p.simplify(.5).exterior)])
-        elif abs(o.x) < 160 - o.y * 1.3 and p.area > 45: J['f'].append([round(o.x), round(o.y), round(w), round(l), round(an, 2), round(min(h or 8, 9) if gable else h or 11)])
+        elif abs(o.x) < 160 - o.y * 1.3 and p.area > a.fmin: J['f'].append([round(o.x), round(o.y), round(w), round(l), round(an, 2), round(min(h or 8, 9) if gable else h or 11)])
 def grid(st, x0, x1, z0, z1):
-    xs, zs = np.arange(x0, x1 + 1, st), np.arange(z0, z1 + 1, st); X, Z = np.meshgrid(xs, zs); H = np.maximum(asl(X, Z, 14 if st < 30 else 12), 1.2) - floor; H[shapely.contains_xy(sea, X, Z)] = -5 - floor * 0; return dict(x0=x0, z0=z0, st=st, w=len(xs), h=len(zs), d=[round(float(v), 1) if st < 30 else round(float(v)) for v in H.ravel()])
+    xs, zs = np.arange(x0, x1 + 1, st), np.arange(z0, z1 + 1, st); X, Z = np.meshgrid(xs, zs); H = np.maximum(asl(X, Z, 14 if st < 30 else 12), 1.2) - floor; H[shapely.contains_xy(sea, X, Z)] = -5 - floor; return dict(x0=x0, z0=z0, st=st, w=len(xs), h=len(zs), d=[round(float(v), 1) if st < 30 else round(float(v)) for v in H.ravel()])
 J['near'] = grid(12, -480, 480, -480, 240); J['far'] = grid(75, -4500, 4500, -6000, 900); J['sy'] = round(-floor, 2)
 s = json.dumps(J, ensure_ascii=False, separators=(',', ':')); out = f'prototype/maps/full/bergen/{a.name}.json'; open(out, 'w').write(s)
 print(out, len(s) // 1024, 'KB  바닥', floor, 'm  박공집', len(J['g']), ' 큰 건물', len(J['p']), ' 먼 건물', len(J['f']), ' 물', len(J['sea']))
