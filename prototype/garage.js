@@ -85,7 +85,7 @@ body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
 #gTitle.on{display:block;animation:tIn .6s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}#gTitle .tbox,#gTitle .tag{pointer-events:auto}
 body.titleOn .g-view{position:fixed;inset:0;z-index:40;border:0;background:url(scenes/${window.S2 ? 'v2/' : ''}title.jpg)}
 body.titleOn .g-view{background-size:cover;background-position:center bottom}body.titleOn .g-view canvas{left:24%;width:76%;cursor:default}
-body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gFire,body.titleOn #gArmC{visibility:hidden}
+body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gFire,body.titleOn #gNew3,body.titleOn #gArmC{visibility:hidden}
 #gTitle .tbox{position:absolute;left:72px;top:50%;transform:translateY(-50%);width:min(440px,calc(100% - 48px))}
 #gTitle h1{margin:0;font:400 80px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:.02em;text-shadow:0 6px 30px rgba(0,0,0,.6)}#gTitle h1 b{font-weight:400;color:#f2b134}
 #gTitle .eng{margin:8px 0 0;font:400 14px 'Orbit',sans-serif;letter-spacing:.6em;color:#7fe8ff}#gTitle .line{height:2px;margin:12px 0 16px;width:330px;max-width:100%;background:linear-gradient(90deg,#f2b134,rgba(242,177,52,0))}
@@ -103,6 +103,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 /* 2탄 제목 뒤 그림은 예고편 첫 장면(기체까지 그림에 있음)이라 격납고 기체는 숨김 */
 ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#gTitleV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}#gTitleV.on{opacity:1}@media (max-width:900px){#gTitle .ver{display:block;right:12px;bottom:6px;font-size:10px}}' : ''}body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn .g-view{background-image:url(scenes/v2/title-m.jpg)}}` : ''}`;
   if (SLICE) { await P3.loadStd(true); for (const p of P3.list) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
+  const N3 = window.NEW3; if (N3) N3.apply();   // 시험장 기능 켜기(lab-in-trial.js)
   const lookOf = r => r.look && P3.by[r.look.body] ? r.look : null;   // 보스 모델 목록을 못 받으면 원래 부품 모습으로
   const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name), ...(lookOf(r) ? [r.look.legs, r.look.body, r.look.head, ...r.look.weps] : [])] : [];   // look = 보스 전용 겉모습(수치는 원래 부품)
 
@@ -138,9 +139,9 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       // 방패: 맞는 면적의 일부(맞는면적_몫)를 덮고 나머지 부위는 그만큼 덜 맞음(TRIAL-WIDE 4장)
     return { legs: L.type, body: B.type, weapon: r.weps[0].name, bodyType: B.bodyType, bodyArea, ...SHB, weapons: gunsOf(r).map(w => ({ key: w.name, grade: 3, ammo: w.ammo || '철갑탄', slot: slotNo(r, w) })), ammo: r.weps[0].ammo || '철갑탄',
       extra: 0, headGrade: r.grade || (H.star >= 4.5 ? 5 : H.star >= 1.5 ? 3 : 1), chip: r.chip || CHIP_DEF[H.type] || '카이팅', tall: boss ? r.tall : 0, prefMul: r.prefMul || 1, aimAmmo: r.aimAmmo, stars: starsOf(r), area: sh ? [...tl.area.map(a => a * (1 - cov)), cov] : tl.area,
-      headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m, aps: H.stats.능동방어 ? 1 : 0, apsReact: H.stats.요격_반응초, apsV: H.stats.요격체_속도, apsAcc: H.stats.요격_명중, apsN: H.stats.요격_충전, sensePen: H.stats.가림뚫기, rangeMul: H.stats.사거리_배율,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
+      headHitMul: H.stats.피탄_계수 || 1, headLead: H.stats.예고_초 || 0, headGauge: H.stats.약점게이지_배율 || 1, coreSensor: H.stats.정면관통_센서피해 || 0, detect: H.stats.탐지_m, senseGrade: H.stats.식별등급, accFall: H.stats.명중감소_m, aps: H.stats.능동방어 ? 1 : 0, ...(r.booster && N3 && N3.on('booster') ? { booster: 1 } : {}), apsReact: H.stats.요격_반응초, apsV: H.stats.요격체_속도, apsAcc: H.stats.요격_명중, apsN: H.stats.요격_충전, sensePen: H.stats.가림뚫기, rangeMul: H.stats.사거리_배율,   // 관제 모듈 형태별 특화(std.json, TRIAL-v0 15장)
       legStat: { load: L.stats.적재, hp: L.stats.내구도, spd: tl.spd * L.stats.속도 / CFG_SPD[L.type], strafe: tl.strafe * (L.stats.횡이동 / CFG_STR[L.type]), armor: L.stats.장갑_mm || Math.round(tl.armor * Math.max(.6, Math.min(1.5, L.stats.적재 / 80))) },   // 하체 장갑도 적재량(등급·크기)에 비례(2026-12-22 윤호: 등급이 높으면 기본 장갑도 두꺼워야)
-      bodyStat: SIM.armorStep(B.stats, r.armor || 'base'),   // r.armor: 'thin'|'base'|'thick'(장갑 세 단계) 또는 mm 숫자(나중 막대)
+      bodyStat: SIM.armorStep(B.stats, N3 && N3.all && !N3.on('armor') ? 'base' : r.armor || 'base'),   // r.armor: 'thin'|'base'|'thick'(장갑 세 단계) 또는 mm 숫자(나중 막대)
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
   }
   const specOf = r => ({ legs: codeLegs(BY[r.legs].type), legsKo: BY[r.legs].type, body: BY[r.body].type, head: 1, equip: r.weps.map((w, i) => ({ key: lookOf(r) ? r.look.weps[i] : w.name, at: w.at || null, ...(w.slot != null ? { slot: w.slot } : {}) })), parts: lookOf(r) ? { legs: r.look.legs, body: r.look.body, head: r.look.head } : { legs: r.legs, body: r.body, head: r.head }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
@@ -167,7 +168,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   if (window.S2) { const LQ = '4족 하체', SR = '4연장 미사일', SH = '팔 방패', T = (k, team) => { ENEMIES[k].team = team; };
     T('판1', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
     T('판2', [R_(LT, '모아이 바디', HA, SC), R_(LQ, SB, HL, SC, SM, SH), G_(1, R_(LT, SB, HA, SC, SR))].map(r => Object.assign(r, { worn: .6 })));   // 2026-12-23 윤호 "보통탄으로 못 뚫을 장갑": 첫 기체는 중장갑 모아이(정면 144mm, 27m 밖 컬버린 철갑이 튕김 → 바이퍼 부식액으로 녹여야 뚫림), 방패는 둘째로   // PR 237(방패·부식 강화) 뒤 다시 맞춤: 추천 보통 68·손 놓기 37%   // 2026-12-23 무작위 출발 자리·순항이 들어가며 판2가 어려워져(추천 보통 73→53%) 낡음 75%로 되돌림(보통 62·손 놓기 36, TRIAL-v0 30장)
-    T('판3', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; }
+    T('판3', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; if (N3) N3.foes(ENEMIES, TXT, BRIEF); }
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
   if (AIM && SLICE) { const all = ['ap', 'he', 'emp', 'acid', 'fire'], K = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] };
     for (const k in K) ENEMIES[k].team.forEach((r, i) => { r.aimAmmo = K[k][i]; }); if (!window.S2) ENEMIES.판3.team[1].grade = 5; }
@@ -183,9 +184,10 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   if (SLICE && S && Array.isArray(S.team)) for (const r of S.team) if (r && OLD_BODY[r.body]) r.body = OLD_BODY[r.body];
   // 포탑형 바디는 팔이 없어 휘두르는 무기를 못 닮(전투 계산 noSwing). 달려 있으면 같은 자리의 유압 브레이커로 바꿔 둠: 유형이 나뉘기 전에 저장한 팀, 설계도, 바디를 갈아 끼울 때. 돌려주는 값 = 바꿨는지
   const HB = '유압 브레이커';
-  const noSwing = (r, n) => !!(window.S2 && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing && BY[n] && BY[n].family === '근접' && !BY[n].stats.미는힘);   // 유압 브레이커는 휘두르지 않고 앞으로 밀어 치므로 포탑형도 닮
-  const fixType = r => { let n = 0; if (r && Array.isArray(r.weps)) for (const w of r.weps) if (noSwing(r, w.name)) { w.name = BY[HB] ? HB : SM; w.ammo = '철갑탄'; n++; } return n > 0; };
-  if (S && Array.isArray(S.team)) S.team.forEach(fixType);
+  const noSwing = (r, n) => !!(window.S2 && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing && BY[n] && BY[n].family === '근접' && !BY[n].stats.미는힘 || window.S2 && BY[r.body] && N3 && N3.two(BY[n]) && !(SIM.C.bodyType[BY[r.body].bodyType] || {}).arm);   // 유압 브레이커는 휘두르지 않고 앞으로 밀어 치므로 포탑형도 닮
+  const fixType = r => { let n = 0; if (r && Array.isArray(r.weps)) for (const w of r.weps) if (noSwing(r, w.name)) { w.name = BY[HB] ? HB : SM; w.ammo = '철갑탄'; n++; } if (N3) N3.hands(r, BY, wepMax(r)); return n > 0; };
+  if (S && N3) { for (const t of [S.team, S.base]) if (Array.isArray(t)) t.forEach(r => N3.mend(r, BY)); if (Array.isArray(S.spare)) S.spare = S.spare.filter(x => BY[x.name]); }
+  if (S && Array.isArray(S.team)) S.team.forEach(r => r && BY[r.body] && BY[r.legs] && fixType(r));
   const ok = r => r && BY[r.legs] && BY[r.body] && BY[r.head] && r.weps && r.weps.length && r.weps.every(w => BY[w.name]);
   // 체험판 전장: 실제 지도 서울 청계천(80×24). 주소에 &map=city 를 붙이면 예전 서울 도심(40×8.4)으로 비교
   if (!S || !Array.isArray(S.team) || S.team.length !== 3 || !S.team.every(ok)) S = { team: DEF.map(r => JSON.parse(JSON.stringify(r))), cur: 0, enemy: SLICE ? '판1' : '철벽', map: SLICE ? 'city' : 'dome' };
@@ -275,6 +277,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gStart').onclick = () => { try { window.SND && (SND.init(), SND.play('ui.start')); } catch (e) {} if (all) { S.cleared = 0; S.enemy = ks[0]; save(); if (!PREP3 || booted) renderAll(); } close(true); };
     $('gPick').onclick = () => $('gPicks').classList.toggle('on');
     t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.enemy = b.dataset.k; save(); if (!PREP3 || booted) renderAll(); close(); });
+    if (N3 && window.S3) { const b = document.createElement('button'); b.className = 'mn'; b.id = 'gNew'; b.innerHTML = '새 기능 켜고 끄기<small>시험판</small>'; b.onclick = N3.panel; $('gSet').after(b); }
     $('gSet').onclick = () => { if (window.SND) { const on = SND.on === false; if (SND.master) SND.setOn(on); else { SND.on = on; try { localStorage.setItem('ra_snd', JSON.stringify({ on, vol: SND.vol })); } catch (e) {} } } $('gSet').firstChild.textContent = '소리 ' + (window.SND && SND.on === false ? '끔' : '켬'); };
   }
 
@@ -333,7 +336,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const up = e => {
     pts.delete(e.pointerId); if (!wdrag || e.pointerId !== wdrag.id) return;
     const d = wdrag, r = S.team[S.cur], w = r.weps[d.i]; wEnd(); if (!d.on) return;
-    if (e.type === 'pointerup' && w) { if (d.k != null) { SG.mu.move(r, d.i, d.k); shLast(r); save(); BOUNCE = { kind: 'w', i: r.weps.indexOf(w) }; } else if (d.at) { w.at = d.at; save(); if (FEEL) BOUNCE = { kind: 'w', i: d.i }; else SND3('asm.clamp'); } else if (d.off && (isSh(w.name) || gunsOf(r).length > 1)) { if (SG && SG.mu) fixSlots(r); r.weps.splice(d.i, 1); save(); if (FEEL) FEEL.off(); else SND3('asm.bolt'); } }
+    if (e.type === 'pointerup' && w) { if (d.k != null) { SG.mu.move(r, d.i, d.k); shLast(r); save(); BOUNCE = { kind: 'w', i: r.weps.indexOf(w) }; } else if (d.at && !(N3 && N3.two(BY[w.name]))) { w.at = d.at; save(); if (FEEL) BOUNCE = { kind: 'w', i: d.i }; else SND3('asm.clamp'); } else if (d.off && (isSh(w.name) || gunsOf(r).length > 1)) { if (SG && SG.mu) fixSlots(r); r.weps.splice(d.i, 1); save(); if (FEEL) FEEL.off(); else SND3('asm.bolt'); } }
     shown = null; renderAll();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -511,9 +514,10 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       el.appendChild(d);
       const h = document.createElement('span'); h.className = 'g-hint'; { const q = SIM.C.headGrade[g]; h.textContent = AIM ? `관제 모듈 ${H.star}성 → 판단 ${g}단계: 명중 ${q.acc < 0 ? '' : '+'}${Math.round(q.acc * 100)}% · 회피 ${Math.round(q.dodge * 100)}%` : `관제 모듈 ${H.star}성 → 판단 ${g}성: 명령 ${V.uses[g]}회 · 상대 패턴 예고 ${V.lead[g]}초 전 · 알아챔 ${Math.round(V.detect[g] * 100)}%`; } el.appendChild(h);
       return; }
+    if (ptab === 'body' && N3 && N3.all) N3.bodyRow(el, r, BY[r.body], () => { save(); renderAll(); });   // 장갑 두께·등 부스터
     if (SLICE && ptab !== 'weapon') return;
     r.weps.forEach((w, i) => {
-      const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
+      const p = BY[w.name], d = document.createElement('span'); d.className = 'cur'; d.innerHTML = `<b>${N3 && N3.two(p) ? '두 팔' : SG && SG.mu ? SLOT[armOf(r, i)] : i ? '무기' + (i + 1) : '주무기'}</b> ${p.name}<small>${p.star}성</small>`;
       for (const a of AMMO[p.family] || []) { const b = document.createElement('button'); b.textContent = a === '철갑탄' && /화학|미사일/.test(p.family) ? '기본' : AMMO_KO[a] || a.slice(0, 2); b.title = a; b.className = (w.ammo || '철갑탄') === a ? 'on' : ''; if (FIRE) b.style.setProperty('--am', cssCol(ammoCol(p.family, a))); b.onclick = () => { w.ammo = a; save(); renderEquip(); renderArmor(); if (SG) SG.baseSay(a); if (FIRE && robot) FIRE.tint(robot, gunList(), i); }; d.appendChild(b); }
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
@@ -729,16 +733,18 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const ID = {}; for (const p of P3.list) ID[p.id] = p;
   const toBlueprint = (r, nick) => ({ format: 'robot-arena.blueprint', version: 1, ...(nick ? { nick } : {}), name: `${BY[r.legs].name}·${BY[r.body].name}·${BY[r.head].name}`,
     parts: { legs: BY[r.legs].id, body: BY[r.body].id, head: BY[r.head].id },
+    ...(r.armor ? { armor: r.armor } : {}), ...(r.booster ? { booster: 1 } : {}),
     weapons: r.weps.map(w => ({ id: BY[w.name].id, ammo: w.ammo || '철갑탄', at: w.at || null, ...(w.slot != null ? { slot: w.slot } : {}) })) });
   const fromBlueprint = d => {
     if (!d || d.format !== 'robot-arena.blueprint') throw new Error('설계도 파일이 아니에요');
     if (d.version > 1) throw new Error('더 새 버전 설계도예요(v' + d.version + ')');
     const nm = (id, part) => { const p = ID[id]; if (!p || p.part !== part) throw new Error('없는 부품 id ' + id); return p.name; };
     const r = { legs: nm(d.parts.legs, 'legs'), body: nm(d.parts.body, 'body'), head: nm(d.parts.head, 'head'), weps: (d.weapons || []).slice(0, 6).map(w => ({ name: nm(w.id, 'weapon'), ammo: w.ammo || '철갑탄', ...(w.at ? { at: w.at } : {}), ...(w.slot >= 0 && w.slot < 4 ? { slot: w.slot | 0 } : {}) })) };
+    if (/^(thin|thick)$/.test(d.armor)) r.armor = d.armor; if (d.booster) r.booster = 1;
     if (!r.weps.length) throw new Error('무기가 하나도 없어요'); return r; };
   window.__blueprint = { get: () => toBlueprint(S.team[S.cur], nickOf(S, S.cur)), set: d => { S.team[S.cur] = fromBlueprint(d); if (cleanNick(d.nick)) setNick(S, S.cur, d.nick); fixType(S.team[S.cur]); save(); shown = null; if (FEEL) BOUNCE = { kind: 'legs' }; renderAll(); } };
   $('gAsm').onclick = playAsm; $('gSkip').onclick = endAsm;
-  $('gcv').parentNode.append(armUI, armTags);
+  $('gcv').parentNode.append(armUI, armTags); if (N3 && window.S3) { const b = document.createElement('button'); b.id = 'gNew3'; b.textContent = '새 기능'; b.title = '새로 들어온 기능을 하나씩 켜고 꺼요'; b.style.cssText = $('gArm').style.cssText; b.onclick = N3.panel; armUI.append(b); }
   if (FIRE) { const b = document.createElement('button'); b.id = 'gFire'; b.textContent = '시험 사격'; b.title = '붙인 무기를 한 번씩 쏴 봐요(방패는 앞으로 펼쳐요). T 키'; b.style.cssText = $('gArm').style.cssText; armUI.prepend(b); armUI.style.flexDirection = 'row'; armUI.style.alignItems = 'flex-start'; $('gArmC').style.cssText += ';position:absolute;top:44px;right:0;white-space:nowrap';
     const go = () => { if (!robot || ASMG || BNC || wdrag || (SG.mu && SG.mu.held)) return; armUp = robot; (robot.arms || []).forEach(A => A && BodyArm.ready(A)); FIRE.fire(robot, gunList()); }; b.onclick = go; addEventListener('keydown', e => { if ((e.key === 't' || e.key === 'T' || e.key === 'ㅅ') && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) && !document.body.classList.contains('titleOn') && !$('b3d').classList.contains('open')) go(); }); }
   $('gArm').onclick = () => { ARM = ARM ? null : []; renderArmor(); }; $('gArmW').onchange = renderArmor; $('gArmD').oninput = renderArmor;
