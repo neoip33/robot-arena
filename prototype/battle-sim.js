@@ -160,7 +160,7 @@ const C = {
   engage: { meleeIn: 10, 소구경: .5, 대구경: .65, 화학: .6, 미사일: .6 },
   boom: { aiDelay: 0, trip: { hit: .15, dur: .6, cut: 1.5 }, v: 13, legless: .35, reach: .8, r: 4, maxT: 12, dmgK: 1, min: 80, shock: .3 },
   corner: { minSize: 4, gap: .6, pref: .8, reachWide: 30 },   // 건물 모서리 숨기: 긴 변 4m 이상 건물만, 모서리에서 .6m 바깥, 거리 점수 .8배(가운데 뒤보다 모서리를 먼저), 넓은 맵(폭 100m 이상)은 30m 안 모서리까지
-  move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, stall: 8, stallPref: 16, stallDmg: 4, stallSum: 30, hide: .9, hideMax: 3, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: 0 },
+  move: { orbit: .85, orbitT: 1, flipCD: 1.2, block: .25, blockR: .35, blockWin: .5, patSlow: .8, flip: .2, flipT: .06, reverse: .8, stall: 8, stallPref: 16, stallDmg: 4, stallSum: 30, hide: .9, hideMax: 3, peek: 1.6, peekOut: 3, peekStay: .3, sway: 1.1, swayW: 2.6, arcMin: .75, ease: 3, revHold: .5, detour: 1.2, detourA: 1.4, bipedDrag: .35 },   // bipedDrag .35: 이족 다리 완파 = 속도 35%로 끌며 이동(CLAUDE.md 4장 윤호 확정 2026-12-22). 0이던 것을 확정값으로 되돌림(12-25)
   v03: { uses: { 1: 2, 3: 3, 5: 4 }, lead: { 1: .6, 3: 1.3, 5: 2 }, detect: { 1: .6, 3: .85, 5: 1 }, aimOrder: .85,
     chip: { aim: .35, kite: 1.3, rush: .6, rushDmg: 1.1 }, stag: .45, legBroken: .35,
     pat: { every: [7, 9], first: [3.5, 5.5], tell: 2, gap: 2.5, mag: 2, rush: 1, rushV: 13, rushDmg: 2, burst: 1.5, retreat: 2 },
