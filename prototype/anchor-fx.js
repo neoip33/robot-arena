@@ -62,7 +62,7 @@ function veil(b){let v=b.ancVeil;if(!v){v=b.ancVeil=document.createElement('div'
 function flash(b,a){const v=veil(b),i=v.firstChild,cv=b.ren.domElement;i.getAnimations&&i.getAnimations().forEach(x=>x.cancel());i.animate&&i.animate([{opacity:a},{opacity:0}],{duration:260,easing:'ease-out'})}
 function start(b,R,B,w){const n=stormGuns(R,B).length;if(!n)return;
  R.st={t:0,k:0,n,q:[],end:0,real:!!B.stormQ,seen:-1};const C=CFG.storm;b.stop=Math.max(b.stop||0,C.freeze);veil(b).classList.add('on');
- say('강철 폭우!',(w==='A'?'':'상대 ')+n+'/'+n+'문 · '+n*C.salvos+'발',' brk');snd('ult.riser',{vol:.8});slam(R,B)}
+ say('강철 폭우',(w==='A'?'':'상대 ')+n+'/'+n+'문 · '+n*C.salvos+'발',' brk');snd('ult.riser',{vol:.8});slam(R,B)}
 /* 한 번의 일제 사격: 모든 포가 함께(세어지도록 문마다 0.035초씩 어긋남) */
 function salvo(b,R,B,E,k){stormGuns(R,B).forEach((q,i)=>R.st.q.push({type:'fire',at:R.st.t+i*.035,q,k}));wave(b,R,k)}
 function wave(b,R,k){const C=CFG.storm,p=C.power[k];
@@ -118,20 +118,20 @@ function stormTick(b,dt,R,B,E,w){const st=R.st,C=CFG.storm;if(!st)return;st.t+=d
  if(st.k>=C.salvos||!B.anchor||B.dead){if(!st.q.length){st.end+=dt;veil(b).classList.remove('on');if(!B.dead&&!R.dead3)cool(R,B,dt,Math.max(0,1-st.end/C.cool));if(st.end>=C.cool)R.st=null}}}
 
 function tagOf(w){let el=tags[w];if(!el){el=tags[w]=document.createElement('div');el.className='ancTag';if(!css.parentNode)document.head.append(css)}return el}
-function ringEl(){if(!ring){ring=document.createElement('button');ring.type='button';ring.className='ancRing';ring.setAttribute('aria-label','사격 통제: 고리가 겹칠 때 누르기');ring.innerHTML='<i></i><b>사격 통제 · 겹칠 때 누르기</b>';if(!css.parentNode)document.head.append(css);
-  ring.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const b=window.__B3&&window.__B3();if(!b||!b.S)return;const g=window.RA.SIM.anchorHit(b.S,'A');ring.style.display='none';ring.done=1;if(g==='good')say('사격 통제: 좋음','잠깐 명중 상승');else if(g==='miss')say('사격 통제: 빗나감','타이밍이 어긋남',' good')}}return ring}
+function ringEl(){if(!ring){ring=document.createElement('button');ring.type='button';ring.className='ancRing';ring.setAttribute('aria-label','집중 사격: 고리가 겹칠 때 누르기');ring.innerHTML='<i></i><b>고리가 겹칠 때 누르세요</b>';if(!css.parentNode)document.head.append(css);
+  ring.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const b=window.__B3&&window.__B3();if(!b||!b.S)return;const g=window.RA.SIM.anchorHit(b.S,'A');ring.style.display='none';ring.done=1;if(g==='good')say('집중 사격 성공','잠시 명중률 상승');else if(g==='miss')say('집중 사격 실패','타이밍이 어긋남',' good')}}return ring}
 
 function tick(b,dt){if(!b||!b.R||!b.S)return;const S=b.S,live=!b.cine&&!S.over;
  const game=!window.LAB&&!b.reel&&window.RA&&window.RA.SIM&&window.RA.SIM.anchorHit;if(game&&S.anchorUI===undefined)S.anchorUI={A:true};
  for(const w of['A','B']){const R=b.R[w],B=S[w];if(!R||!B)continue;const an=B.dead||R.dead3?null:B.anchor,ph=an?an.ph:'',was=R.ancPh||'';
   if(CFG.show&&R.outrig){if(ph!==was){R.ancT=0;if(ph==='off')R.ancSeen=1}sit(R,ph,an,dt);if(live&&w==='A'&&!R.ancStorm&&!R.ancSeen&&(ph==='set'||ph==='on'&&R.ancT<CFG.hold)&&window.CAM2)CAM2.closeup({x:R.mirror.position.x,z:R.mirror.position.z,y:R.ey||0});
    if(live&&ph!==was){if(ph==='set'){snd('hydraulic',{vol:.9});snd('asm.arm',{delay:.35,vol:.6})}else if(ph==='on'){snd('asm.clamp',{vol:1});snd('land',{delay:.02,vol:.9})}else if(ph==='off'){pull(R,B);snd('hydraulic',{vol:.7})}}}
-  if(ph!==was){R.ancPh=ph;if(live){if(ph==='on'){slam(R,B);if(w==='A')say('앵커 록','지지대를 박고 자리를 잡음')}
+  if(ph!==was){R.ancPh=ph;if(live){if(ph==='on'){slam(R,B);if(w==='A')say('앵커 록','지지대로 차체 고정')}
     else if(ph==='off'&&w==='A')say(B.hp.legs<=0?'앵커 록 불가':'앵커 록 해제',B.hp.legs<=0?'하체가 부서짐':'지지대를 접는 중',' good')}}
   const storm=!!(an&&B.storm>0);if(storm!==!!R.ancStorm){R.ancStorm=storm;if(storm&&live)start(b,R,B,w)}
   if(live&&ph==='on')glow(R,B,dt);
   if(live&&R.st){const E=b.R[w==='A'?'B':'A'];stormTick(b,dt,R,B,E,w)}else if(!live&&R.st){R.st=null;if(b.ancVeil)b.ancVeil.classList.remove('on')}
-  const el=tagOf(w);if(live&&an&&(ph==='set'||ph==='on')){const t=storm&&R.st?'강철 폭우 · '+R.st.n+'문 × '+CFG.storm.salvos+'발':ph==='set'?'앵커 록 · 지지대 박는 중':'앵커 록'+(an.ready!=null?' · '+an.ready+'/'+(B.guns||[]).filter(g=>g.w.kind!=='근접').length+' 준비':'');
+  const el=tagOf(w);if(live&&an&&(ph==='set'||ph==='on')){const t=storm&&R.st?'강철 폭우 · '+R.st.n+'문 × '+CFG.storm.salvos+'발':ph==='set'?'앵커 록, 지지대 고정 중':'앵커 록'+(an.ready!=null?' · '+an.ready+'/'+(B.guns||[]).filter(g=>g.w.kind!=='근접').length+' 준비':'');
     if(el.parentNode!==host(b))host(b).append(el);if(el.textContent!==t)el.textContent=t;place(el,b,R.mirror.position,4.2*(R.hk||1))}else el.style.display='none'}
  /* 사람이 누르는 타이밍 원: 상대 위에 조준 원이 좁아짐 */
  const A=S.A,an=A&&A.anchor,r=an&&an.ring,show=game&&live&&S.anchorUI&&S.anchorUI.A&&r&&b.R.B&&!b.R.B.dead3;

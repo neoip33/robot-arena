@@ -45,7 +45,7 @@ function tick(b,dt){const S=b&&b.S;if(!S||!b.R||!b.R.B){return}if(S!==S0){reset(
  G.t+=dt;const u=Math.min(1,G.t/CFG.fade);
  if(u<1){R.mirror.visible=true;dress(R);ghostMat().opacity=CFG.from+(CFG.to-CFG.from)*u;R.mirror.position.set(G.x,G.y,G.z);R.mirror.scale.x=G.sx;if(R.teamRing)R.teamRing.visible=false}
  else R.mirror.visible=false;
- place(b,G.x,4.4*(R.hk||1),G.z).textContent='마지막 본 자리 · 수색 중'}
+ place(b,G.x,4.4*(R.hk||1),G.z).textContent='마지막 확인 위치, 수색 중'}
 window.SENSE3={CFG,tick,camB:S=>S.A.spot===false&&!S.over&&!S.B.dead&&S.A.last||null,   // 못 보는 동안 카메라는 마지막 본 자리를 잡음(따라가면 위치가 드러남)
  hidden:w=>w==='B'&&hid,state:()=>({hid,ghost:!!G,clouds:clouds.length,cloak:!!CL.A})};
 })();

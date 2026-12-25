@@ -4,7 +4,7 @@
 import { PART_INFO } from './ammo-info.js';
 
 /* 양손 무기를 달면 방패·다른 근접 무기를 내려놓음. 까닭을 이 글로 알림(조립 화면·시험장 같이 씀) */
-export const TWO_HAND = '양손 무기는 두 손으로 잡아서 방패를 함께 못 들어요. 방패를 내려놨어요';
+export const TWO_HAND = '양손 무기는 방패와 함께 들 수 없습니다. 방패를 뗐습니다';
 
 export const GUIDE_CSS = `
 #gGuide{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid rgba(44,74,99,.5);font-size:13px;line-height:1.45;color:#c5d8e6;word-break:keep-all}#gGuide p{flex:1;margin:0}#gGuide b{color:#e3ecf4;font-weight:600}
@@ -20,14 +20,14 @@ body.slice .g-bot .go.cue{animation:guideGo .7s ease-in-out infinite alternate}@
 
 const how = w => window.LAND && LAND() ? '카드를 왼쪽으로 끌면' : w ? '카드를 기체로 끌면' : '카드를 위로 끌면';
 const STEPS = [
-  ['legs', w => `<b>하체부터</b> 골라 보세요. ${how(w)} 붙어요.`],
-  ['body', () => '다음은 <b>바디</b>예요. 두꺼우면 잘 버티고, 대신 무거워요.'],
-  ['head', () => '<b>관제 모듈</b>이에요. 식별 등급이 높으면 상대를 먼저 찾아요.'],
-  ['weapon', () => '<b>무기</b>를 빛나는 자리에 놓아 보세요. 색 글자는 골라 쏠 수 있는 탄이에요.'],
-  ['go', () => '준비됐어요. <b>출격</b>하고, 상대에게 <b>원이 뜨면 눌러서</b> 탄을 고르세요.']];
+  ['legs', w => `<b>하체부터</b> 고르세요. ${how(w)} 장착됩니다.`],
+  ['body', () => '다음은 <b>바디</b>입니다. 장갑이 두꺼울수록 잘 버티지만 무겁습니다.'],
+  ['head', () => '<b>관제 모듈</b>은 상대를 찾고 조준합니다. 식별 등급이 높으면 먼저 찾습니다.'],
+  ['weapon', () => '<b>무기</b>를 빛나는 자리에 놓으세요. 색 글자는 전투에서 골라 쏠 수 있는 탄입니다.'],
+  ['go', () => '준비가 끝났습니다. <b>출격</b>한 뒤 상대에게 <b>약점 원이 뜨면 눌러서</b> 탄을 고르세요.']];
 const NOTE = {
-  load: ['noteLoad', l => `<b>적재량</b>은 하체가 버티는 무게예요. ${l ? '지금 넘어서' : '넘으면'} 느려지고 다리가 상해요(캐터필러는 느려지기만 해요). 그래도 나갈 수 있어요.`],
-  star: ['noteStar', (n, cap) => `<b>별 합계</b>는 세 기체에 단 부품 등급을 모두 더한 값이에요. ${cap}성까지만 출격할 수 있어요.`] };
+  load: ['noteLoad', l => `<b>적재량</b>은 하체가 버티는 무게입니다. ${l ? '지금 초과해서' : '초과하면'} 느려지고 하체가 손상됩니다(캐터필러는 느려지기만 합니다). 출격은 할 수 있습니다.`],
+  star: ['noteStar', (n, cap) => `<b>팀 등급 합계</b>는 기체 3대에 단 부품 등급을 모두 더한 값입니다. ${cap}성까지만 출격할 수 있습니다.`] };
 
 /** S = 저장 상태(coach: 끝냈으면 1), setTab(칸) = 부품 칸 열기 */
 export function garageGuide({ S, save, setTab, wide, CAP }) {
@@ -39,9 +39,9 @@ export function garageGuide({ S, save, setTab, wide, CAP }) {
     const st = !note && STEPS[at]; box.className = note ? note.k === 'see' ? '' : 'warn' : st ? 'do' : ''; $('gList').classList.toggle('cue', !!st && st[0] === tab); $('gGo').classList.toggle('cue', !!st && st[0] === 'go');
     for (const b of $('gPT').children) b.classList.toggle('cue', !!st && b.dataset.k === st[0]);
     if (note && note.k === 'see') box.innerHTML = `<p>${note.t}</p>`;
-    else if (note) { box.innerHTML = `<p>${note.t}</p>`; btn('알겠어요', () => { note = null; draw(); }); }
-    else if (st) { box.innerHTML = `<p>${st[1](wide())}<small>${at + 1} / ${STEPS.length}</small></p>`; if (st[0] !== 'go') { btn('다음', () => go(at + 1)); btn('건너뛰기', stop, 'x'); } else btn('알겠어요', stop); }
-    else { const p = PART_INFO[tab]; box.innerHTML = `<p><b>${p.name}</b> ${p.does}. 부서지면 ${p.broke}.<small>${$('gHint').innerHTML}</small></p>`; btn('안내', () => go(0)); }
+    else if (note) { box.innerHTML = `<p>${note.t}</p>`; btn('확인', () => { note = null; draw(); }); }
+    else if (st) { box.innerHTML = `<p>${st[1](wide())}<small>${at + 1} / ${STEPS.length}</small></p>`; if (st[0] !== 'go') { btn('다음', () => go(at + 1)); btn('건너뛰기', stop, 'x'); } else btn('확인', stop); }
+    else { const p = PART_INFO[tab]; box.innerHTML = `<p><b>${p.name}</b>${p.does}. 부서지면 ${p.broke}.<small>${$('gHint').innerHTML}</small></p>`; btn('안내', () => go(0)); }
   }
   function go(i) { clearTimeout(timer); at = i; const k = STEPS[i][0]; if (k !== 'go' && k !== tab) setTab(k); else draw(); }
   function stop() { clearTimeout(timer); at = -1; if (!S.coach) { S.coach = 1; save(); } draw(); }

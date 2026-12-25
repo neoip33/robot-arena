@@ -19,7 +19,7 @@
     el.classList.toggle('on', !!S);
     if (S) {   // 다리가 성하면 65m에서도 닿음. 부서지면 느려서 40m 안팎부터 못 닿음(개발 4팀 자동 플레이로 잼)
       const d = Math.hypot(S.A.x - S.B.x, S.A.y - S.B.y), far = S.A.hp.legs <= 0 && d > 38;
-      el.classList.toggle('far', far); const t = `상대까지 ${Math.round(d)}m · ` + (far ? '다리가 부서져 못 닿을 수 있음' : '내 기체도 부서짐'); if (el.lastChild.textContent !== t) el.lastChild.textContent = t; }
+      el.classList.toggle('far', far); const t = `상대까지 ${Math.round(d)}m · ` + (far ? '하체가 부서져 닿지 못할 수 있음' : '내 기체도 함께 파괴'); if (el.lastChild.textContent !== t) el.lastChild.textContent = t; }
   }, 100);
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && live()) { e.preventDefault(); go(); } });
 })();

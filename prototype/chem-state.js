@@ -14,8 +14,8 @@
   /* 걸린 것 목록 [이름, 색, 남은 초, 막대 0~1] */
   function list(B) {
     const t = B.t || {}, o = [], full = B.b && B.b.bodyStat ? B.b.bodyStat.armor : 0, now = B.armor ? B.armor.body : 0;
-    if (t.stick > 0 && B.hp.legs > 0) o.push(['다리 묶임', '#ffd84a', t.stick, t.stick / FULL.stick]);
-    if (t.burn > 0) o.push(['불붙음', '#ff7a45', t.burn, t.burn / FULL.burn]);
+    if (t.stick > 0 && B.hp.legs > 0) o.push(['이동 방해', '#ffd84a', t.stick, t.stick / FULL.stick]);
+    if (t.burn > 0) o.push(['과열', '#ff7a45', t.burn, t.burn / FULL.burn]);
     if (t.head > 0 && B.hp.head > 0) o.push(['조준 마비', '#c49dff', t.head, t.head / FULL.head]);
     if (full - now >= CFG.melt) o.push(['장갑 ' + Math.round(now) + 'mm', '#9dff3a', 0, 0]);
     return o;

@@ -190,7 +190,7 @@ window.FEEL3={CFG,rimMat,   // rimMat: 다른 효과가 기체 재질을 고치�
    if(e.type==='forecast'&&e.who==='A'&&e.part){chanceOn(e.foe,e.part,Math.max(.3,e.act-S.time)+.1,.5);continue}   // 예고와 함께 노릴 부위가 옅게 반짝임. 완벽 반격이면 진하게 바뀜
    if(e.type==='patEnd'&&e.who==='B'&&F.hl&&F.hl.k<1)chanceOff();
    if(e.type==='weakChance'){chanceOn(e.who,e.part,e.dur||1.5);snd('weak.chance',{pan:pan(e.who)});continue}
-   if(e.type==='weak'&&e.chance){if(F.hl)F.hl.dur=Math.min(F.hl.dur,F.hl.t+.6);snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk);if(e.who==='B'&&window.RING3)RING3.say('약점 명중!','피해 1.5배 · 상대가 휘청임')}
+   if(e.type==='weak'&&e.chance){if(F.hl)F.hl.dur=Math.min(F.hl.dur,F.hl.t+.6);snd('weak.hit',{pan:pan(e.who)});kick(...CFG.shake.brk);if(e.who==='B'&&window.RING3)RING3.say('약점 명중','피해 1.5배, 상대 자세 무너짐')}
    if(e.type==='weak'||e.type==='broken'){const big=e.type==='broken';if(!b.cine){b.stop=Math.max(b.stop||0,CFG.hitstop);snd('hitstop.heavy',{pan:pan(e.who)})}const p=hitPoint(e.who,e.part);if(p){if(!b.cine){zoomTo(p);pullTo(p);if(F.Pl)F.Z=null}burstAt(p,big)}kick(...(big?CFG.shake.brk:CFG.shake.hit))}
    else if(e.type==='backblast'){snd('backblast',{pan:pan(e.who)})}
    else if(e.type==='tell'||e.type==='forecast'||e.type==='stagger'){snd(e.type,{pan:pan(e.who)})}
