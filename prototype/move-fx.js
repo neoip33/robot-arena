@@ -168,7 +168,7 @@ window.MOVE3={CFG,
   if(pen){window.FEEL3&&FEEL3.shards&&FEEL3.shards(p,d,C.shards);R.reel=1}else R.reel=Math.max(R.reel||0,.5);R.reelP=HV&&pen?HV.reel:1;
   R.kb&&R.kb.addScaledVector(d,C.push*k*(HV&&pen?HV.push:W.push??1));if(HV&&pen&&HV.push>=1.5)MELEE3.skid(R,d);
   if(pen&&window.RING3&&!RING3.state()&&b.t-(F.saidT??-9)>(ms==='sword'?3:C.cool)){F.saidT=b.t;const mm=Math.round(e.crush||e.melt||0);RING3.say(ms==='mace'&&HV&&mm?'장갑 분쇄!':W.say||'근접 직격!',(e.dmg?'피해 '+Math.round(e.dmg)+' · ':'')+(ms==='mace'&&mm?'장갑 −'+mm+'mm':'휘청임'),' brk')}},
- tick(b,dt){if(!ready(b))return;window.SHFX&&SHFX.tick(b);window.ANC3&&ANC3.tick(b,dt);window.APS3&&APS3.tick(b,dt);window.MELEE3&&MELEE3.tick(b,dt);window.ROOF3&&ROOF3.aim&&ROOF3.aim(b,dt);window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
+ tick(b,dt){if(!ready(b))return;window.SHFX&&SHFX.tick(b);window.ANC3&&ANC3.tick(b,dt);window.APS3&&APS3.tick(b,dt);window.MELEE3&&MELEE3.tick(b,dt);window.RUSH3&&RUSH3.tick(b,dt);window.BOSS3&&BOSS3.tick(b,dt);let n=0;F.L=F.L.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;const f=1-c.t/c.life;
    if(c.dir)put(F.ln,n++,c.p.clone().addScaledVector(c.dir,-c.len/2),c.dir,c.w,c.len,c.col,c.a*f);
    else{c.v.y-=c.g*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.35}const s=c.v.length()||1;put(F.ln,n++,c.p,c.v.clone().divideScalar(s),c.w,Math.max(.05,s*c.len),c.col,Math.min(1,f*2))}return true});
   up(F.ln,n)},
