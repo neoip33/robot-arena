@@ -235,7 +235,7 @@ export function sliceGarage(X) {
     if (MU && ptab === 'body' && kindOf(BY[use ? p.name : r.body])) { const q = BY[use ? p.name : r.body], K = kindOf(q); $('gDet').innerHTML = `<b>${q.name}</b> ${K.name}. ${q.pro}. ${q.con}. 무장은 <b>${K.carry}</b>까지 버텨요.${l.over ? ` ${use ? '달면 ' : ''}${f1(l.over)} 넘어 ${l.spdCut ? `속도가 ${Math.round(l.spdCut * 100)}% 떨어져요.` : '조금 무거워요.'}` : ''}`; return; }
     if (l.byBody) { $('gDet').innerHTML = `${who}이 바디가 버티는 무장 무게(${l.carry})를 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어져요.` : '조금 무거워요.'} 가벼운 무기로 바꾸거나 바디를 바꾸면 돌아와요.`; return; }
     if (use && MU && p.stats.미는힘 && !l.over) { $('gDet').innerHTML = `<b>${p.name}</b>는 가까이 붙은 상대를 쾅 쳐서 <b>7~11m</b> 밀어내요. 자폭 돌진도 넘어뜨려요. 멀리 있는 상대를 쫓아가지는 않아요. 달면 적재량이 <b>${f1(l.load - l.tot)}</b> 남아요.`; return; }
-    if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 속도가 그대로예요.`; return; }
+    if (!l.over) { $('gDet').innerHTML = `${who}적재량이 <b>${f1(l.load - l.tot)}</b> 남아 무게로 느려지지 않아요.`; return; }
     const alt = P3.list.filter(q => q.part === 'legs' && q.name !== n.legs).find(q => !load({ ...n, legs: q.name }).over);
     $('gDet').innerHTML = `${who}적재량을 <b>${f1(l.over)}</b> 넘어 ${l.spdCut ? `속도가 <b>${Math.round(l.spdCut * 100)}%</b> 떨어${l.self > 0 ? '지고, ' : '져요. '}` : ''}${l.self > 0 ? '움직일 때 다리가 상해요. ' : '궤도는 상하지 않아요. '}그래도 장착할 수 있어요.${alt ? ` ${alt.name}(적재 ${alt.stats.적재})와 함께 쓰면 느려지지 않아요.` : ''}`;
   }
@@ -260,7 +260,7 @@ export const RESULT_CSS = `
 #b3end .rs{width:min(1034px,100%);text-align:center}#b3end .rs h3{font:400 54px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:10px;margin-right:-10px}#b3end .rs h3.lose{text-shadow:0 0 24px rgba(255,90,74,.45)}#b3end .rs h3.win{text-shadow:0 0 24px rgba(242,177,52,.4)}
 #b3end .why{display:inline-flex;align-items:center;gap:12px;margin:0 0 14px;padding:9px 18px 9px 10px;border:1px solid #2e6b63;border-radius:6px;background:rgba(14,40,38,.92);color:#e3ecf4;font:600 16px/1.4 'IBM Plex Sans KR',sans-serif;text-align:left;word-break:keep-all;animation:rsIn .4s ease-out}#b3end .why b{flex:none;padding:3px 9px;border-radius:4px;background:#5fe0d0;color:#06121a;font-size:12.5px}@media (max-width:760px){#b3end .why{font-size:14px;margin-bottom:10px}}
 #b3end .rs .esub{margin:8px 0 0;font-size:14px;color:#8aa0b4}
-.rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px 'Orbit',sans-serif;color:#e3ecf4}
+.rs .rsRec{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:12px;color:#8aa0b4}.rs .rsRec b{display:block;font:400 22px/28px 'Orbit','IBM Plex Sans KR',sans-serif;color:#e3ecf4}
 #b3end .rs .cards{grid-template-columns:repeat(var(--n,3),minmax(0,330px));justify-content:center;gap:18px;margin:20px 0 0}
 #b3end .rs .card{position:relative;padding:0;border:1px solid #2c4a63;border-radius:8px;background:#0f1a27;overflow:hidden;display:flex;flex-direction:column;animation:rsIn .32s ease-out backwards;animation-delay:calc(.12s + var(--i)*.14s)}
 @keyframes rsIn{from{opacity:0;transform:translateY(18px)}}#b3end .rs .card:hover{border-color:#7fe8ff}#b3end .rs .card:focus-visible{outline:2px solid #7fe8ff;outline-offset:2px}

@@ -15,7 +15,7 @@ export const SCENE_CSS = `
 #b3end .sc button.go{background:#f2b134;border:1px solid #f2b134;color:#14100a;font-size:17px;padding:0 14px}.sc .credit{position:absolute;right:16px;bottom:5px;font-size:11px;color:#8aa0b4}
 .sc.end .dim{position:absolute;inset:0;background:#05080d;opacity:0}.sc.end .tt{position:absolute;left:0;right:0;top:0;padding:64px 16px 90px;text-align:center;background:linear-gradient(180deg,rgba(6,10,18,.6) 40%,rgba(6,10,18,0))}
 .sc.end .tt h2{margin:0;font:400 84px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff;text-shadow:0 2px 24px rgba(5,10,18,.9);white-space:nowrap}.sc.end .tt p{margin:12px 0 0;font-size:18px;color:#ffe2ae;text-shadow:0 1px 10px #05080d,0 0 3px #05080d;word-break:keep-all}
-.sc.end .tt .why{margin:16px 0 0;animation:none}
+#b3end .sc.end .tt .why{margin:16px 0 0;animation:none}
 .sc.end .ft{min-height:176px;grid-template-columns:1fr 1fr 300px;padding:24px 56px 26px}.sc.end .m{font:400 17px/1.75 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;padding-right:32px}.sc.end .m span{display:block;min-height:30px}
 .sc.end .n{border-left:1px solid #2c4a63;padding:0 32px}.sc.end .n b{display:block;font:400 26px/1.2 'Orbit','IBM Plex Sans KR',sans-serif;color:#7fe8ff}.sc.end .n p{margin:10px 0 0;font-size:15px;line-height:1.6;word-break:keep-all}.sc.end .b{display:flex;flex-direction:column;gap:8px}
 .sc.scout .hd{position:absolute;left:0;right:0;top:0;padding:26px 40px 70px;background:radial-gradient(ellipse 44% 100% at 0 0,rgba(8,13,21,.95) 35%,rgba(8,13,21,0))}.sc.scout .hd small{font-size:14px;color:#8aa0b4}.sc.scout .hd h2{margin:2px 0 0;font:400 44px/1.15 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff}.sc.scout .hd p{margin:6px 0 0;font-size:16px;word-break:keep-all}
