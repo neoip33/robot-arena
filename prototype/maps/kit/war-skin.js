@@ -9,10 +9,10 @@ const STYLES = [
   { base: '#77736a', trim: '#5f5b53', kind: 'plaster', dirt: '#1b1a16' }, { base: '#70503f', trim: '#54443a', kind: 'brick', dirt: '#17110e' }, { base: '#6a6d6c', trim: '#52555a', kind: 'conc', dirt: '#14171a' },
   { base: '#7a705f', trim: '#5d564a', kind: 'plaster', dirt: '#1c1810' }, { base: '#66463e', trim: '#4e3d38', kind: 'brick', dirt: '#150f0e' }, { base: '#5a6264', trim: '#464d50', kind: 'panel', dirt: '#10161a' },
 ];
-const WIN = { x0: .09, x1: .91, y0: .27, y1: .77 };
+const WIN0 = { x0: .09, x1: .91, y0: .27, y1: .77 };
 
 function paint(g, S, q, H) {
-  const { line, spk, blot, crack } = H, INK = '#0b0d10', W = { x: WIN.x0 * S, y: (1 - WIN.y1) * S, w: (WIN.x1 - WIN.x0) * S, h: (WIN.y1 - WIN.y0) * S }, u = S / 192;
+  const { line, spk, blot, crack } = H, WIN = (this && this.win) || WIN0, INK = '#0b0d10', W = { x: WIN.x0 * S, y: (1 - WIN.y1) * S, w: (WIN.x1 - WIN.x0) * S, h: (WIN.y1 - WIN.y0) * S }, u = S / 192;
   const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   // 흘러내린 물때: 위가 진하고 아래로 옅어지며 폭이 조금씩 좁아짐
   const run = (x, y, w, L, c, a) => { const gr = g.createLinearGradient(0, y, 0, y + L); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(.35, rgba(c, a * .62)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w * (.62 + q() * .2), y + L); g.lineTo(x + w * (.2 + q() * .15), y + L); g.fill(); };
@@ -58,4 +58,4 @@ function paint(g, S, q, H) {
 const n2 = (x, y, s) => { const h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 17.3) * 43758.5; return v - Math.floor(v); }, i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
 function shade(p, H, seed) { const s = p[0] + p[2] * 1.3, blob = .66 + .5 * n2(s / 5.5, p[1] / 6, seed), top = p[1] < H + .05 ? 1 - .34 * Math.max(0, 1 - (H - p[1]) / 3.4) * n2(s / 2.6, 3, seed + 5) : 1, low = .55 + .45 * Math.min(1, p[1] / 5); return blob * top * low; }
 
-export const NIGHT = { key: 'night', cell: 256, win: WIN, styles: STYLES, look: [.7, .69, .68], tint: [.375, .366, .361], cover: [.6, .56, .5], cap: .34, sill: .48, roof: .72, roofKit: .6, tank: .46, ac: .62, awn: .62, shopLit: .82, broken: .1, burnt: .96, neon: 1.5, litWin: .13, paint, shade };
+export const NIGHT = { key: 'night', cell: 256, win: WIN0, styles: STYLES, look: [.7, .69, .68], tint: [.375, .366, .361], cover: [.6, .56, .5], cap: .34, sill: .48, roof: .72, roofKit: .6, tank: .46, ac: .62, awn: .62, shopLit: .82, broken: .1, burnt: .96, neon: 1.5, litWin: .13, paint, shade };
