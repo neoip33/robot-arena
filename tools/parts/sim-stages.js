@@ -1,11 +1,11 @@
-// 도시별 스테이지 명세(config/stages-full.json)의 승률·시간. 실제 전투 계산(battle-sim) + 새 부품 표(V2).
+// 도시별 스테이지 명세(옛 규칙 자료 config/archive/stages-full-2026-12-22.json)의 승률·시간. 실제 전투 계산(battle-sim) + 새 부품 표(V2).
 //   node tools/parts/sim-stages.js 판 <도시> [판수=120]    칸마다 온전한 상태로 싸울 때 팀별 승률과 전투 시간
 //   node tools/parts/sim-stages.js 런 <도시> [판수=200]    파손을 이어 가며 도시를 되찾을 때까지 지는 횟수와 전투 시간. 지면 어디서 다시 하는지 규칙 3가지 비교(칸 사이 회복은 config/rules.json 원정.밸런스)
 //   node tools/parts/sim-stages.js 하중 <도시>             상대 조립의 별 합계와 하중
 // 3대 전멸전. 진 기체는 다음 기체로 교체, 이긴 기체는 바디 수리(잃은 내구도의 40%). 양쪽 모두 AI가 명령·궁극기를 씀.
 'use strict';
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..'), J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-const B = require('./battle-v2'), P = require('./parts-v2'), D = J('config/stages-full.json'), RUN = J('config/rules.json').원정.밸런스;
+const B = require('./battle-v2'), P = require('./parts-v2'), D = J('config/archive/stages-full-2026-12-22.json'), RUN = J('config/rules.json').원정.밸런스;
 const R = B.rulesV2(), BY = {}; for (const p of J('robot-parts.json').parts) BY[p.part + p.name] = p;
 const get = (k, n) => { const p = BY[k + n]; if (!p) throw new Error(`없는 부품: ${k} ${n}`); return p; };
 const memo = new Map();
