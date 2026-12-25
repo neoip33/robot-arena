@@ -49,6 +49,7 @@ export async function loadParts() {
     for (const [n, k] of [['L', -1], ['R', 1]]) { const h = legs.getObjectByName('hip_' + n), a = legs.getObjectByName('ankle_' + n); if (h && a && legs.getObjectByName('knee_' + n)) { h.rotation.x += k * .12; a.rotation.order = 'ZXY'; a.rotation.x -= k * .12; } }   // 이족은 다리를 조금 벌려 듬직하게 섬
     const torso = new T.Group(); torso.position.y = (ws[1] - L.box.min.y) * lk; root.add(torso);
     const bs = BY[r.body].sockets, body = part.body = inst(B); mate(body, bs.waist_mount, { p: new T.Vector3(), n: up }, true); torso.add(body);
+    if (r.booster && NEW3.on('booster') && BY['등 부스터']) { const g = inst(await get('등 부스터')); g.position.copy(V(BY['등 부스터'].at[BY[r.body].bodyType] || [0, .5, -.7])); body.add(g); }   // 등 부스터: 바디 등판에(assembly-3d.html skin3과 같은 자리)
     const neck = new T.Group(); neck.position.copy(V(bs.neck_socket.p)).add(body.position); torso.add(neck);
     const head = part.head = inst(H); seatHead(head, BY[r.head].sockets.neck_mount, BY[r.body].bodyType === 'turret' && !!BY[r.head].obs); neck.add(head);
     // 인간형 바디: 어깨에 팔을 달고, 그 자리의 무기는 아래팔 받침에(철퇴처럼 자기 팔이 달린 무기는 어깨에 바로)
