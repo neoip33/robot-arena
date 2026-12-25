@@ -50,6 +50,8 @@ addToggle({ id: 'smashTrait', label: '근접 약점 강타에 무기 특성(도�
 addToggle({ id: 'jump4', label: '4족 점프(뛰어 건너기·한 번에 오르기·무너질 때 뛰어내리기)', ready: e => !!C(e).jump4, get: e => !!C(e).jump4.on, set: (e, v) => { C(e).jump4.on = v ? 1 : 0; } });
 addSlider({ id: 'jump4h', group: '4족 점프', label: '높이', unit: 'm', min: 2, max: 10, step: .5, ready: e => !!C(e).jump4, get: e => C(e).jump4.h, set: (e, v) => { C(e).jump4.h = v; C(e).jump4.over = v; } });
 addSlider({ id: 'jump4cd', group: '4족 점프', label: '다시 뛰기까지', unit: '초', min: 1, max: 12, step: .5, ready: e => !!C(e).jump4, get: e => C(e).jump4.cd, set: (e, v) => { C(e).jump4.cd = v; } });
+addToggle({ id: 'roofHigh', label: '4족 고층 등반(30m 옥상, 더 높으면 저층부 턱)', ready: e => C(e).roof.high != null, get: e => !!C(e).roof.high, set: (e, v) => { C(e).roof.high = v ? 1 : 0; } });
+addSlider({ id: 'roofV', group: '4족 점프', label: '고층 벽 오르는 빠르기', unit: 'm/초', min: 3, max: 14, step: 1, ready: e => C(e).roof.vHi != null, get: e => C(e).roof.vHi, set: (e, v) => { C(e).roof.vHi = v; } });
 addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
 /* 미사일 탄막(윤호 12-24 "탄막으로 가자, 지형을 박살내야"): 부품 숫자(std.json 4연장 미사일)를 메모리에서 바꿈, '적용 후 다시' 필요 */
 { const MS = '4연장 미사일', st = e => e.BY[MS].stats; for (const [id, label, key, unit, min, max, step] of [['msN', '한 번에 쏘는 발수', '일제사격_발', '발', 4, 16, 1], ['msGap', '발 사이 간격', '일제사격_간격', '초', .1, 1.5, .05], ['msRl', '재장전', '재장전초', '초', 4, 14, .5], ['msDmg', '발당 피해', '피해', '', 5, 40, 1], ['msCov', '건물·엄폐물 피해 배율', '엄폐물피해_배율', '배', 1, 6, .25]])
@@ -179,7 +181,7 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1; SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
   const V = await import('./maps/seoul-real/seoul-real-variants.js'), Q = new URLSearchParams(location.search);
   /* 3탄 전장 목록: STAGE3에 판이 늘면 저절로 한 줄 늘어남. PLACE는 실제 장소 이름과 주소 값(?map=), 없으면 판 이름을 그대로 씀 */
@@ -268,6 +270,7 @@ export async function startLab(X) {
       }
     },
     onEnd: () => {
+      if (replay) endReplay();   // 이미 끝난 판의 '마지막 장면': 판이 끝나는 걸음에서는 onStep이 더 안 불려, 여기서 끝내지 않으면 다시 보기가 안 풀림
       if (on('loop')) return setTimeout(() => restart(), 600);
       const won = RA.B3.S.winner === 'A', key = keyLine(keyTally(newKey(), RA.B3.S), won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
       const be = RA.endPanel(`<div class="rs">${keyHTML(key && key.t, won)}<h3>${won ? '내 기체 승리' : '상대 승리'}</h3><div class="row"><button class="big" data-l="again">다시 싸우기</button><button class="alt" data-l="parts">부품 바꾸기</button><button class="alt" data-l="replay">마지막 장면</button></div></div>`);

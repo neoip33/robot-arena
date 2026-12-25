@@ -13,7 +13,7 @@
     robot: [.44, .2],                  // 기체 키가 화면 높이에서 차지하는 최대 몫(가까울 때)과 지키는 최소 몫(가까울 때만)
     margin: 2.6, marginM: 1.5,         // 두 기체 바깥 여백(칸): PC, 폰 세로
     wide: 1.18,                        // 멀 때 더 물러나는 배수(도시가 넓게 보이게)
-    roof: { el: 7, k: 1.5 },            // 기체가 옥상에 오르면(4족) 내려다보는 각도를 이만큼(도) 더 올리고, 이 빠르기로 천천히 따라 올라감
+    roof: { el: 7, k: 1.5, mid: .9 },   // mid = 높이 차가 클 때(약 15m부터) 위로 들어 올린 화면을 되돌리는 몫. 기체가 옥상에 오르면(4족) 내려다보는 각도를 이만큼(도) 더 올리고, 이 빠르기로 천천히 따라 올라감
     turn: 24,                          // 두 기체가 앞뒤로 늘어서면 카메라가 옆으로 도는 최대 각도(도)
     k: { pos: 4.6, dist: 2.1, el: 1.6, turn: .9 },   // 따라가는 빠르기(1초당). 도는 것이 가장 느려야 어지럽지 않음
     focus: { look: .16, dolly: .93, k: 9 },         // 약점 타격 슬로우: 상대 쪽으로 옮기는 몫, 거리 배수. 고르는 시간이 4초로 길어져(2026-12-23) 내 기체가 화면 밖으로 잘리지 않을 만큼만
@@ -58,7 +58,7 @@
       s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
       s.f += ((o.slow ? 1 : 0) - s.f) * e(CFG.focus.k);
       s.n = (s.n || 0) + ((near ? 1 : 0) - (s.n || 0)) * e(CFG.close.k); if (near) s.np = { ...near }; if (s.n < .002) s.np = null; near = null;
-      const f = s.f; let lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el);   // 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
+      const f = s.f; let lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el) * (1 - CFG.roof.mid * cl((s.dy - 3) / 3, 0, 1));   // (높은 옥상과 땅처럼 높이 차가 크면 가운데로: 아래 기체가 정보판 밑으로 안 내려가게) 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
       if (s.np) { const n = s.n, C = CFG.close; lx = mix(lx, s.np.x, n); lz = mix(lz, s.np.z, n); ly = mix(ly, s.np.y + o.rh * C.up, n); up *= 1 - n; d = Math.min(d, mix(d, o.rh / (2 * o.tv * C.size), n)); }
       const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); pt += dt; const fk = s.fv ? s.fv + kick() : 0; if (fk && !hand && Math.abs(c.fov - fk) > .001) { c.fov = fk; c.updateProjectionMatrix(); }
       if (hand) { const u = cl((hand.t += dt) / hand.T, 0, 1), k = u * u * (3 - 2 * u), q = c.position.clone(), L = hand.look.clone().set(mix(hand.look.x, lx, k), mix(hand.look.y, ly + up, k), mix(hand.look.z, lz, k)); c.position.lerpVectors(hand.pos, q, k); c.lookAt(L); c.fov = mix(hand.fov, s.fv || hand.to, k); c.updateProjectionMatrix(); if (u >= 1) hand = null; }
