@@ -56,3 +56,8 @@ html.s3 body.land #b3d:has(#aim3.slow) .bot{opacity:.2}
 /* 폰 가로 예비 칸: 무기 줄의 "떼기"가 다음 줄로 떨어지던 것 */
 html.s3 body.land #loot .mine{width:200px}
 html.s3 #loot .foe button.h em{color:#2b2310}
+/* 지도 출처(표기 의무): 내구도 판과 화면 아래 끝 사이 16px 줄. 결과 창(z 6) 위에도 남고, 출처가 따로 있는 정찰·엔딩 장면에서는 숨김 */
+#b3credit{position:absolute;left:18px;bottom:2px;z-index:7;pointer-events:none;white-space:nowrap;font:10.5px/12px 'IBM Plex Sans KR',sans-serif;color:rgba(216,230,242,.72);text-shadow:0 0 3px #05090f,0 1px 2px #05090f}
+#b3d:has(#b3end.open .credit) #b3credit{display:none}
+/* 폰 가로 결과 창은 아래 단추가 맨 밑까지 와서, 왼쪽 빈 구석에 세 줄로 접음 */
+html.s3 body.land #b3d:has(#b3end.open) #b3credit{left:14px;bottom:10px;width:166px;white-space:normal;word-break:keep-all}
