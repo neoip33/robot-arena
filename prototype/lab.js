@@ -246,7 +246,7 @@ export async function startLab(X) {
   }
   const apply = e => { replayCall = true; try { SIM0[e.fn](RA.B3.S, ...e.args); } finally { replayCall = false; } };
   const onStep = S => {
-    if (replay) { while (replay.i < replay.log.length && replay.log[replay.i].n <= stepN) apply(replay.log[replay.i++]); if (stepN >= replay.end) endReplay(); }
+    if (replay && replay.on) { while (replay.i < replay.log.length && replay.log[replay.i].n <= stepN) apply(replay.log[replay.i++]); if (stepN >= replay.end) endReplay(); }
     if (live.mode === 'still') hold(S);
     stepN++;
   };
@@ -255,7 +255,7 @@ export async function startLab(X) {
   const SIM0 = {}; let replayCall = false;
   for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult', 'drive', 'chipCover']) {
     SIM0[fn] = SIM[fn];
-    SIM[fn] = (S, ...args) => { const live = RA.B3 && S === RA.B3.S; if (live && replay && !replayCall && args[0] !== 'B') return false; if (live && !replay && !replayCall && args[0] !== 'B') log.push({ n: stepN, fn, args }); return SIM0[fn](S, ...args); };
+    SIM[fn] = (S, ...args) => { const live = RA.B3 && S === RA.B3.S; if (live && replay && !replayCall && args[0] !== 'B') return false; if (live && !replay && !replayCall && args[0] !== 'B') log.push({ n: stepN, fn, args: copy(args) }); return SIM0[fn](S, ...args); };
   }
 
   const pre = () => ({
@@ -265,8 +265,9 @@ export async function startLab(X) {
       S.anchorUI = { A: on('hand') };
       if (live.ammo) S.aimKit = { ...S.aimKit, B: [live.ammo] };   // 상대가 골라 쏘는 탄을 그것만으로
       if (live.mode === 'still') hold(S);
-      stepN = 0; if (!replay) log = [];   // 새 판을 여는 동안 옛 판에서 적힌 것을 버림
+      stepN = 0; if (!replay) log = [];   // 불러오는 사이 옛 전투에 들어간 조작은 버림(남으면 걸음 번호가 뒤섞여 다시 보기에서 뒤의 조작이 막힘)
       if (replay) {   // 다시 보기: 화면 없이 그 앞까지 계산만 돌린 뒤 천천히 보여 줌
+        replay.on = true;   // 새 전투가 열린 뒤에만 적어 둔 조작을 씀(불러오는 동안 옛 전투가 먼저 써 버리지 않게)
         const from = Math.max(0, replay.end - Math.round(6 / SIM.C.dt));
         while (stepN < from && !S.over) { SIM.aiOrders(S, 'B'); onStep(S); SIM.step(S); }
         b.evIdx = S.events.length;
