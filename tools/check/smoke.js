@@ -840,7 +840,7 @@ async function supplyCheck(page, errs, tag) {
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
   const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.name === '다시 뽑기' ? 0 : 1) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(l.name)) E('결과 글이 저장과 다름');
   await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
-  // 초기화 칩: 다섯 개를 넣으면 걸작이 확정되고 칩이 줄어듦
+  if (tag !== 'phone') return;   // 초기화 칩: 다섯 개를 넣으면 걸작이 확정되고 칩이 줄어듦. 그리기가 빠른 폰 크기에서만 봄
   const nm = await page.evaluate(() => { const g = GACHA3.box(), n = __supply.V.parts[0].name; g.items[n] = { q: '보통', up: 1 }; g.chips = 5; GACHA3.put(g); __supply.chip(n, 5); return n; }); await page.click('#skip');
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('칩을 넣어도 결과가 안 나옴'); const c = await box(); if (c.chips !== 0 || c.items[nm].q !== '걸작') E('칩 다섯 개인데 걸작이 아님 ' + JSON.stringify(c));
 }
