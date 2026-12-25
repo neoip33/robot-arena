@@ -103,7 +103,7 @@ export function makeWarScars(THREE, K, WC, o) {
   spots(22, inRoad, 1.8, 2.5, (x, z, k) => decal(k % 3 ? 1 : 0, x, z, 4.5 + q() * 4, 4.5 + q() * 4, q() * 6.28, Y + .002));
   for (let i = 0; i < 520; i++) { const [x, z] = inRoad(i); if (!free(x, z, .4)) continue; const s = .07 + q() ** 3 * .34; G.chunk(s, x, Y + s * .3, z + zt, q, stone()); }
   // 전차가 지나간 궤도 자국: 살짝 휜 긴 띠
-  for (const [x, z, a, n, b] of [[-86, 52, 1.72, 22, .012], [-6, 24, 0.06, 13, -.01], [20, 34, 1.4, 14, .02], [-80, -12, 1.57, 12, 0], [30, -16, 1.62, 11, .004]]) { let X = x, Z = z, A = a; for (let i = 0; i < n; i++) { decal(2, X, Z, 3.4, 4.05, Math.PI + A, Y + .001, .8); A += b; X += Math.sin(A) * 4; Z += (a < .5 ? -1 : -Math.cos(A)) * (a < .5 ? 4 * Math.cos(A) : 4) * (a < .5 ? 1 : 1); } }
+  for (const [x, z, a, n, b] of [[-86, 52, 1.72, 22, .012], [o.canal ? 4 : -6, 24, 0.06, 13, -.01], [20, 34, 1.4, 14, .02], [-80, -12, 1.57, 12, 0], [30, -16, 1.62, 11, .004]]) { let X = x, Z = z, A = a; for (let i = 0; i < n; i++) { decal(2, X, Z, 3.4, 4.05, Math.PI + A, Y + .001, .8); A += b; X += Math.sin(A) * 4; Z += (a < .5 ? -1 : -Math.cos(A)) * (a < .5 ? 4 * Math.cos(A) : 4) * (a < .5 ? 1 : 1); } }
   // 뒤쪽 골목과 구역 가장자리에서 오르는 굵은 연기(기체 앞을 가리지 않게 길 위에는 안 세움)
   for (const [x, y, z, s, H] of [[-31, 7, -31, 3, 26], [33, 8, -32, 3.4, 30], [-66, 7, -2, 2.6, 22], [72, 8, 0, 2.8, 24], [-94, 6, 22, 3, 26], [95, 6, 18, 3, 26], [4, 10, -66, 4, 34]]) { const n = 15, p = q(); for (let i = 0; i < n; i++) FX.push([x, y, z + zt, p, s, H, 1, i / n]); }
 
