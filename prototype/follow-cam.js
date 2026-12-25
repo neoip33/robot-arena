@@ -18,14 +18,16 @@
     k: { pos: 4.6, dist: 2.1, el: 1.6, turn: .9 },   // 따라가는 빠르기(1초당). 도는 것이 가장 느려야 어지럽지 않음
     focus: { look: .16, dolly: .93, k: 9 },         // 약점 타격 슬로우: 상대 쪽으로 옮기는 몫, 거리 배수. 고르는 시간이 4초로 길어져(2026-12-23) 내 기체가 화면 밖으로 잘리지 않을 만큼만
     close: { size: .44, up: .3, k: 6 },   // 앵커 록 때 내 기체로 다가가기(closeup): 기체 키가 화면 높이에서 차지하는 몫, 바라보는 높이(기체 키의 몫), 빠르기
+    pilot: { to: .4, k: 2.5, maxD: 56, turn: .25 },   // 직접 조종(pilot.js): 내 기체 쪽으로 옮기는 몫, 빠르기, 가장 멀리 물러나는 거리(칸, 이보다 멀면 상대보다 내 기체를 남김), 도는 빠르기 배수(가는 쪽이 휘지 않게)
     punch: { deg: 3.2, t: .5, cool: .9 },   // 부스터가 불붙는 순간 화각이 잠깐 넓어졌다 돌아옴(속도감)
     maxD: [74, 150] };                 // 가장 멀리 물러나는 거리(칸): PC, 폰 세로(출발 거리 85m에서도 두 기체가 들어오는 값)
   const D2R = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, sm = k => k * k * (3 - 2 * k);
-  let near = null, s = null, hand = null, pt = 9, last = 0;
+  let pil = 0, near = null, s = null, hand = null, pt = 9, last = 0;
   const kick = () => pt < CFG.punch.t ? CFG.punch.deg * Math.sin(Math.PI * Math.sqrt(pt / CFG.punch.t)) : 0;   // hand: 등장 장면에서 이어 받은 카메라(entry-cut.js)
   window.CAM2 = { CFG,
     reset() { s = null; },
     closeup(p) { near = p; },   // {x,z,y} 자리로 다가감, null이면 돌아옴. 부른 동안만 유지되게 매 장 부름
+    pilot(v) { pil = v ? 1 : 0; },
     punch() { const n = performance.now(); if (n - last > CFG.punch.cool * 1000) { last = n; pt = 0; } },
     fov() { return s && s.fv ? s.fv + kick() : 0; },   // 지금 전투 화각(도). 폰 세로와 컷이 나오는 동안은 0 = 원래 화각을 씀
     /* 연출이 끝난 자리(pos, look, fov)에서 T초에 걸쳐 전투 자리로 옮겨 감. to = 전투 화각 */
@@ -42,16 +44,17 @@
       const e = k => 1 - Math.exp(-dt * k);
       const fv = ph ? 0 : mix(CFG.fov[0], CFG.fov[1], far); if (fv) { s.fv = s.fv ? s.fv + (fv - s.fv) * e(CFG.k.el) : fv; o = { ...o, tv: Math.tan(s.fv * D2R / 2) }; }
       s.y += ((ya + yb) / 2 - s.y) * e(CFG.roof.k); s.dy += (Math.abs(ya - yb) - s.dy) * e(CFG.roof.k);   // 바라보는 높이와 두 기체의 높이 차
-      s.el += (el - s.el) * e(CFG.k.el); s.az += (tz - s.az) * e(CFG.k.turn);
+      s.el += (el - s.el) * e(CFG.k.el); s.az += (tz - s.az) * e(CFG.k.turn * (pil ? CFG.pilot.turn : 1)); s.p = (s.p || 0) + (pil - (s.p || 0)) * e(CFG.pilot.k); const cap = ph ? CFG.maxD[1] : mix(CFG.maxD[0], CFG.pilot.maxD, s.p);
       // (r은 지금 바라보는 점에서 잼: 대시로 중심이 늦게 따라가도 화면 밖으로 안 나가게) 지금 각도에서 두 기체가 모두 들어오는 거리. 카메라 오른쪽 = (cos az, sin az는 -z쪽), 앞뒤 = 그 수직
       const ca = Math.cos(s.az), sa = Math.sin(s.az), r = Math.max(...[a, b].map(p => Math.abs((p[0] - s.x) * ca - (p[1] - s.z) * sa))), q = Math.abs(dx * sa + dz * ca) / 2, mg = ph ? CFG.marginM : CFG.margin;
       const close = o.rh / (2 * o.tv * CFG.robot[0]), dH = (r + mg) / (o.tv * o.asp) + q * Math.cos(s.el), dV = (q * Math.sin(s.el) + o.rh * .75 + s.dy / 2 * Math.cos(s.el)) / (o.tv * .8) + q * Math.cos(s.el) * .4;
-      let want = Math.max(close, dH, dV) * mix(1, CFG.wide, far); if (!ph && m <= 30 && s.dy < 1) want = Math.min(want, Math.max(close, o.rh / (2 * o.tv * CFG.robot[1]))); want = Math.min(want, CFG.maxD[ph ? 1 : 0]);
+      let want = Math.max(close, dH, dV) * mix(1, CFG.wide, far); if (!ph && m <= 30 && s.dy < 1) want = Math.min(want, Math.max(close, o.rh / (2 * o.tv * CFG.robot[1]))); want = Math.min(want, cap);
       if (!s.d) s.d = want;
       s.d += (want - s.d) * e(want > s.d ? CFG.k.dist * 2.4 : CFG.k.dist);   // 멀어질 때는 놓치지 않게 더 빨리 물러남
       let mx = cl((a[0] + b[0]) / 2, -o.half[0], o.half[0]), mz = cl((a[1] + b[1]) / 2, -o.half[1], o.half[1]);
+      if (s.p > .001) { mx = mix(mx, a[0], CFG.pilot.to * s.p); mz = mix(mz, a[1], CFG.pilot.to * s.p); }
       // 가장 멀리 물러나도 둘이 다 안 들어올 만큼 떨어지면(폰 세로 약 88m부터) 가운데 대신 내 기체 쪽으로 옮겨 내 기체는 화면에 남김
-      const ax = (a[0] - mx) * ca - (a[1] - mz) * sa, over = Math.abs(ax) - Math.max(0, (CFG.maxD[ph ? 1 : 0] - q * Math.cos(s.el)) * o.tv * o.asp - mg * .6); if (over > 0) { const g = Math.sign(ax) * over * 1.5; mx += g * ca; mz -= g * sa; }
+      const ax = (a[0] - mx) * ca - (a[1] - mz) * sa, over = Math.abs(ax) - Math.max(0, (cap - q * Math.cos(s.el)) * o.tv * o.asp - mg * .6); if (over > 0) { const g = Math.sign(ax) * over * 1.5; mx += g * ca; mz -= g * sa; }
       s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
       s.f += ((o.slow ? 1 : 0) - s.f) * e(CFG.focus.k);
       s.n = (s.n || 0) + ((near ? 1 : 0) - (s.n || 0)) * e(CFG.close.k); if (near) s.np = { ...near }; if (s.n < .002) s.np = null; near = null;

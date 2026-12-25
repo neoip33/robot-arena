@@ -71,7 +71,7 @@ let DOPT = null, SUPAM = process.env.SUPAMMO || null;   // 정비 비교(PIT)에
 function duel(a, b, ha, hb, seed, last, kit, modeA, modeB) { const s = SIM.create(a, b, seed, { last, map: 'wide', ult: false, quick: true, aim: true, aimKit: kit, aimKitB: modeB ? kit : null, support: DOPT && DOPT.support });
   for (const w of ['A', 'B']) { s[w].rad = s[w].b.rad3 || 1.6; s[w].wr = s[w].b.rad3 || 2.2; }   // 3D 발 반지름(assembly-3d footRad3)과 비슷하게
   if (ha) for (const k in ha) s.A.hp[k] = Math.min(s.A.hp[k], ha[k]); if (hb) for (const k in hb) s.B.hp[k] = Math.min(s.B.hp[k], hb[k]);
-  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); if (DOPT && DOPT.support && modeA !== 'hands' && SIM.supportCan(s, 'A') && s.A.spot !== false && (s.time >= C.support.ai.t || s.B.hp.body / s.B.max.body < C.support.ai.body)) SIM.supportFire(s, 'A', SUPAM || undefined); SIM.step(s); s._stall = Math.max(s._stall || 0, s.time - (s.lastHurt ?? 0)); }
+  while (!s.over) { s.aimMode = { A: modeA === 'hands' ? 'off' : modeA, ...(modeB ? { B: modeB } : {}) }; SIM.aiOrders(s, 'A'); SIM.aiOrders(s, 'B'); if (DOPT && DOPT.support && modeA !== 'hands' && SIM.supportCan(s, 'A') && (process.env.SUPAT ? s.time >= +process.env.SUPAT : s.A.spot !== false) && (process.env.SUPAT || s.time >= C.support.ai.t || s.B.hp.body / s.B.max.body < C.support.ai.body)) SIM.supportFire(s, 'A', SUPAM || undefined); SIM.step(s); s._stall = Math.max(s._stall || 0, s.time - (s.lastHurt ?? 0)); }
   if (!modeB) { STALL.push(s._stall || 0); { const f = s.events.find(e => e.type === 'shot'); FIRST.push(f ? f.t : s.time); if (s.time >= C.maxT - .5) SPOT.cap = (SPOT.cap || 0) + 1; if (process.env.CAPLOG && s.time >= C.maxT - .5 && (SPOT.cl = (SPOT.cl || 0) + 1) <= 12) { const A = s.A, B = s.B, g = x => x.guns.filter(q => x.hp[q.part] > 0).map(q => q.w.kind).join('+') || '-'; const sh = s.events.filter(e => e.type === 'shot' && e.t > s.time - 20); console.error(`cap d=${Math.hypot(A.x - B.x, A.y - B.y).toFixed(0)} legs ${Math.round(A.hp.legs)}/${Math.round(B.hp.legs)} guns ${g(A)} | ${g(B)} lastHurt ${(s.lastHurt ?? 0).toFixed(0)} shots20s A${sh.filter(e => e.who === 'A').length} B${sh.filter(e => e.who === 'B').length} res ${[...new Set(sh.map(e => e.res))].join(',')} hide ${!!A.hide}/${!!B.hide} body ${Math.round(A.hp.body)}/${Math.round(B.hp.body)}`); } const sp = s.events.filter(e => e.type === 'spot'); if (sp.length) { SPOT.n++; if (sp[0].who === 'A' && sp[0].first) SPOT.a++; if (sp[0].first === null) SPOT.same++; } } RING.duel++; RING.t += s.time; for (const e of s.events) if (e.type === 'aimOpen' && e.who === 'A') { RING.n++; if (e.part !== 'body' && e.part !== 'legs' && e.part !== 'head') RING.w++; } }
   return s; }
 const RING = { duel: 0, t: 0, n: 0, w: 0 }, STALL = [], FIRST = [], SPOT = { n: 0, a: 0, same: 0 };   // 내 쪽(A)에 뜬 약점 원: 1대1 대결 수·시간·원 수·그중 무기 원
@@ -270,6 +270,30 @@ if (WHAT === 'support') {   // 지원 사격 탄 고르기(C.support.ammo): 지�
       for (const f in FOE) { const [fl, fb, fh, ...fw] = FOE[f], B = buildOf({ legs: fl, body: fb, head: fh, weps: fw }); let v = 0;
         for (let q = 0; q < N; q++) { const s = duel(A, B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE); v += s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; for (const e of s.events) if (e.type === 'support' && e.who === 'A') dm += e.dmg; nn++; }
         r[f] = Math.round(100 * v / N); } r['지원 피해/판'] = Math.round(dm / nn); rows.push(r); } }
+  console.table(rows); process.exit(0); }
+if (WHAT === 'supstr') {   // 지원 사격 세기(윤호 12-25 "너무 강함", "식별 안 됐는데 명중"): 지원 기체 × 상대, 지원 있음/없음 승률·한 번 피해(상대 전체 내구 %)·명중률·못 찾은 채 쏜 비율. SUPAT=초 이면 사람처럼 그 시각에 바로 누름(찾았든 말든)
+  const SUP = { '지원 포': [LB, SB, HA, SC], '지원 포2': [LT, TB, HA, SC, SC], '지원 미사일': [LB, SB, HA, SR], '지원 기관포': [LB, SB, HA, SM] }, ME = [LB, SB, HA, SM, '팔 방패'];
+  const FOE = { '캐터 모아이 포': [LT, TB, HA, SC], '이족 기관포+방패': [LB, SB, HA, SM, '팔 방패'], '4족 포+기관포': [LQ, SB, HL, SC, SM] };
+  const A = buildOf({ legs: ME[0], body: ME[1], head: ME[2], weps: ME.slice(3) }), rows = []; let sd = 1;
+  const tot = b => Object.values(b.max).reduce((x, y) => x + (y || 0), 0);
+  for (const sk of ['없음', ...Object.keys(SUP)]) { const r = { 지원: sk }; let dm = 0, nn = 0, sh = 0, hit = 0, blind = 0, fired = 0, pct = 0;
+    if (sk === '없음') DOPT = null; else { const [l, b, h, ...w] = SUP[sk]; DOPT = { support: { A: { build: buildOf({ legs: l, body: b, head: h, weps: w }), name: sk } } }; }
+    for (const f in FOE) { const [fl, fb, fh, ...fw] = FOE[f], B = buildOf({ legs: fl, body: fb, head: fh, weps: fw }); let v = 0, sdd = sd;
+      for (let q = 0; q < N; q++) { const s = duel(A, B, null, null, (sdd++) * 7919, { A: false, B: false }, null, MODE, MODE); v += s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; nn++;
+        let d1 = 0, any = 0; for (const e of s.events) if (e.type === 'support' && e.who === 'A') { any = 1; sh++; if (e.res !== 'miss') hit++; if (e.blind) blind++; d1 += e.dmg; } if (any) { fired++; dm += d1; pct += d1 / tot(s.B); } }
+      r[f] = Math.round(100 * v / N); }
+    sd += 1000; r['쏜 판'] = Math.round(100 * fired / nn) + '%'; r['한 번 피해'] = fired ? Math.round(dm / fired) : 0; r['상대 전체 내구 %'] = fired ? (100 * pct / fired).toFixed(1) : 0; r.명중 = sh ? Math.round(100 * hit / sh) + '%' : '-'; r['못 찾고 쏨'] = sh ? Math.round(100 * blind / sh) + '%' : '-'; rows.push(r); }
+  console.table(rows); process.exit(0); }
+if (WHAT === 'yunho') {   // 윤호 12-25 시험장 설정 평가: 윤호 조립(캐터 모아이 컬버린3+미사일3) × 도전 조립. 판 길이·90초 넘김·하체 파손·미사일 발수. CSET·MSTAT로 설정을 바꿔 같은 표를 두 번 잼
+  const SR2 = '4연장 미사일', HS = '팔 방패', ME = { '윤호: 캐터 모아이 포3+미사일3': [LT, TB, HA, SC, SC, SC, SR2, SR2, SR2] };
+  const FOE = { '상대: 캐터 모아이 포3+기관포3': [LT, TB, HA, SC, SC, SC, SM, SM, SM], '캐터 모아이 포6': [LT, TB, HA, SC, SC, SC, SC, SC, SC], '캐터 모아이 미사일6': [LT, TB, HA, SR2, SR2, SR2, SR2, SR2, SR2], '캐터 모아이 포2': [LT, TB, HA, SC, SC], '4족 정찰 포+기관포': [LQ, SB, HL, SC, SM], '4족 미사일+기관포': [LQ, SB, HL, SR2, SM], '이족 철퇴+방패': [LB, SB, HA, MC, HS], '이족 기관포+방패': [LB, SB, HA, SM, HS], '캐터 로리카 포2+방패2': [LT, SB, HA, SC, SC, HS, HS] };
+  const all = { ...ME, ...FOE }, rows = []; let sd = 1;
+  const one = (ka, kb) => { const [la, ba, ha, ...wa] = all[ka], [lb, bb, hb, ...wb] = all[kb], A = buildOf({ legs: la, body: ba, head: ha, weps: wa }), B = buildOf({ legs: lb, body: bb, head: hb, weps: wb }); let v = 0, t = 0, to = 0, lgA = 0, lgB = 0, ms = 0;
+    for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE), me = sw ? 'B' : 'A', fo = sw ? 'A' : 'B'; const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; v += sw ? 1 - wA : wA;
+      t += s.time; if (!s.A.dead && !s.B.dead) to++; if (s[me].hp.legs <= 0) lgA++; if (s[fo].hp.legs <= 0) lgB++; for (const e of s.events) if (e.type === 'shot' && e.kind === '미사일') ms++; }
+    return { 짝: `${ka} 대 ${kb}`, 앞쪽승: Math.round(100 * v / N), 판초: Math.round(t / N), '안 끝남': Math.round(100 * to / N) + '%', 앞쪽다리파손: Math.round(100 * lgA / N) + '%', 뒤쪽다리파손: Math.round(100 * lgB / N) + '%', 미사일발: Math.round(ms / N) }; };
+  for (const f in FOE) rows.push(one(Object.keys(ME)[0], f));
+  for (const f of ['캐터 모아이 미사일6', '캐터 모아이 포6']) for (const g of ['4족 정찰 포+기관포', '이족 철퇴+방패', '캐터 모아이 포2', '캐터 로리카 포2+방패2']) rows.push(one(f, g));
   console.table(rows); process.exit(0); }
 if (WHAT === 'missile') {   // 미사일 탄막: 미사일 조립 × 상대(4족 옥상·스텔스·방패 등) 승률, 1대1당 무너진 건물·남은 엄폐물. MSTAT로 미사일 숫자 바꿈
   const SR2 = '4연장 미사일', AB = '알바트로스 바디', MC = '공성 철퇴';
