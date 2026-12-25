@@ -16,6 +16,7 @@ srv.listen(0, async () => {
       await p.evaluate(k => { __blueprint.set(__blueprint.get()); const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K) || 'null'); if (!S) throw new Error('저장이 없음'); S.enemy = k; S.freed = ['seoul']; localStorage.setItem(K, JSON.stringify(S)); }, key); await p.reload();
       await p.waitForFunction(() => window.__garageReady && window.__partsAll, null, { timeout: 90000 }); await p.evaluate(() => document.getElementById('gGo').click());
       await p.waitForFunction(() => window.RA && RA.B3 && RA.B3.M && RA.B3.S, null, { timeout: 90000 });
+      if (await p.evaluate(k => k === '부산10' && !RA.B3.M.en[0].build.boss, key)) throw new Error('보스 숫자를 못 읽음(models/boss/full/full.json 확인). 이대로 재면 보통 기체로 잼');
       const r = await p.evaluate(async ({ n, mode, sup, tune }) => {
         const b = RA.B3, SIM = RA.SIM, C = SIM.C, key = b.mapKey, M0 = b.M, rad = { A: [b.S.A.rad, b.S.A.wr], B: [b.S.B.rad, b.S.B.wr] }; b.hold = true; cancelAnimationFrame(0); window.requestAnimationFrame = () => 0;
         const T = tune || {}; for (const k in T.C || {}) { const q = k.split('.'), l = q.pop(); q.reduce((o, x) => o[x], C)[l] = T.C[k]; } const en = M0.en.map(e => { const d = { ...e.build }; if (T.grade) d.headGrade = T.grade; if (T.hp) { d.bodyStat = { ...d.bodyStat, hp: d.bodyStat.hp * T.hp }; d.legStat = { ...d.legStat, hp: d.legStat.hp * T.hp }; } const w = T.worn != null ? T.worn : null; return { name: e.name, build: d, boss: e.boss, hp0: w != null && !e.boss ? { body: d.bodyStat.hp * w } : e.hp }; });
@@ -23,9 +24,9 @@ srv.listen(0, async () => {
         for (let g = 0; g < n; g++) {
           const A = M0.my.map(r => ({ ...r, hp: null, dead: false })), B = en.map(r => ({ ...r, hp: r.hp0 && { ...r.hp0 }, dead: false })); let i = 0, j = 0, r = 0;
           while (r++ < 15) { const a = A[i], e = B[j];
-            const S = SIM.create(a.build, e.build, g * 7919 + r * 31 + 5, { map: key, ult: false, aim: true, quick: true, last: { A: A.filter(x => !x.dead).length === 1, B: B.filter(x => !x.dead).length === 1 }, support: window.SUP3 ? { A: sup ? SUP3.pick(A) : null, B: SUP3.pick(B) } : undefined });
+            if (!sup) C.support.autoA = 0; const S = SIM.create(a.build, e.build, g * 7919 + r * 31 + 5, { map: key, ult: false, aim: true, quick: true, last: { A: A.filter(x => !x.dead).length === 1, B: B.filter(x => !x.dead).length === 1 }, support: window.SUP3 ? { A: sup ? SUP3.pick(A) : null, B: SUP3.pick(B) } : undefined });
             for (const [w, x] of [['A', a], ['B', e]]) { if (x.hp) for (const k in x.hp) S[w].hp[k] = Math.min(S[w].hp[k], x.hp[k]); [S[w].rad, S[w].wr] = rad[w]; }
-            while (!S.over) { S.aimMode = { A: mode }; SIM.aiOrders(S, 'A'); SIM.aiOrders(S, 'B'); if (sup && mode !== 'off' && SIM.supportCan(S, 'A') && S.A.spot !== false && (S.time >= C.support.ai.t || S.B.hp.body / S.B.max.body < C.support.ai.body)) { SIM.supportFire(S, 'A'); out.sup++; } SIM.step(S); }
+            while (!S.over) { S.aimMode = { A: mode }; SIM.aiOrders(S, 'A'); SIM.aiOrders(S, 'B'); if (sup && mode !== 'off' && SIM.supportCan(S, 'A') && S.A.spot !== false && (S.time >= C.support.ai.t || S.B.hp.body / S.B.max.body < C.support.ai.body)) { SIM.supportFire(S, 'A'); } SIM.step(S); } if (sup && S.sup && S.sup.A && S.sup.A.used) out.sup++;
             out.t += S.time; out.r++; if (S.time >= C.maxT - .5) out.cap++; a.hp = { ...S.A.hp }; e.hp = { ...S.B.hp }; a.dead = S.A.dead; e.dead = S.B.dead; if (S.A.dead) out.lost[j]++;
             if (A.every(x => x.dead) || B.every(x => x.dead)) break;
             const best = L => L.map((x, k) => [x, k]).filter(([x]) => !x.dead).sort((p, q) => pct(q[0]) - pct(p[0]))[0][1];
