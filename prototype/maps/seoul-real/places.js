@@ -5,9 +5,12 @@
 //   sides   []                       동서쪽 바깥 건물(farBlock 목록, 거리 좌표). 안 주면 저절로
 //   data(d) → d                      지도 자료 바꿔 끼우기(channel, water, bridges, roads, marks, near, far). 빈 배열도 됨
 //   covers(VR) → []                  거리 엄폐물을 직접 줌(전장 좌표, pos [x, 0, z]). 안 주면 변형 a·b·c의 엄폐물
+//   weather                          날씨 표(seoul-real-variants.js W)에 덮어쓸 값: sky, env(안개), lamp, signLit …
 //   skin, mood                       벽 스킨과 하늘·안개·빛에 덮어쓸 값. skin.key를 새로 지으면 벽 무늬 판이 따로 생김
 //   off     { front, back, towers, lamps, rail, scars, dress, props, cars, brook }
 //                                    true면 예전 거리의 그 부분을 안 놓음(앞줄 상가, 뒷줄, 앞줄 감시탑, 북쪽 가로등, 남쪽 난간과 돌벽, 길가 잔해, 점령 꾸밈, 변형 소품, 버스와 차, 갈래 물길)
+//           off.old = true면 청계천 동네(바닥과 도로, 지도 건물, 가로수, 버스, 먼 산)를 통째로 안 그림. 이때 groups.ground·buildings·signs·detail 의 원점이 전장 가운데가 되니 build에서 바닥부터 직접 지을 것
+//   wetFloor { w, d, x, z, holes }    젖은 바닥 거울의 자리와 크기(전장 좌표)
 //   canal   {}                       물길 숫자(seoul-real.js CANAL_ROAD)를 덮어씀. 물길 스테이지만
 //   street(ctx) → { front, back }    앞줄·뒷줄 건물 목록을 직접 줌(streetPlan과 같은 모양)
 //   builders(ctx) → { 종류: fn }     새 엄폐물 그림
