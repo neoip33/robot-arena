@@ -8,12 +8,11 @@
    예전 화면: 주소에 &inv=1 (위쪽 단추로 번갈아 볼 수 있음). 예비 칸(loot.js)도 INV2.on을 읽음 */
 import { SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { PART_TIP } from './ammo-info.js';
+import { ROOT, ORDER, FAM, HEAD, storeOn, hangar } from './part-store.js';
 
 const Q = /[?&]inv=(\d)/.exec(location.search);
 export const INV2 = window.INV2 = window.INV2 || { has: !!window.S3, on: !!window.S3 && !(Q && Q[1] < 2), sw: !!Q };
 
-const ROOT = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']], ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
-const FAM = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학', 근접: '근접', 방패: '방패' }, HEAD = { 저격수: '정찰', 돌격대장: '능동 방어', 유격대: '코어 바이저' };
 /* 무기 종류 설명(하체, 바디, 관제 모듈은 ammo-info.js PART_TIP). 숫자는 적지 않음 */
 const SAY = { 기관포: '가볍고 쉬지 않고 쏩니다. 장갑이 얇은 상대와 옆, 뒤를 노릴 때 좋습니다.', '대구경 포': '한 발이 크고 두꺼운 장갑도 뚫습니다. 무겁고 다시 장전하는 시간이 깁니다.', 미사일: '여러 발이 상대를 따라가 터집니다. 방패와 능동 방어에 막힙니다.', 화학: '두꺼운 장갑을 녹이고 상대의 움직임을 방해합니다.', 근접: '가까이 붙어 크게 때립니다. 포탑형 바디에는 휘두르는 무기를 달 수 없습니다.', '근접/양손': '두 팔로 쥐어 한 방이 크고 멀리 닿습니다. 인간형 바디에만 달 수 있고 방패와 함께 들 수 없습니다.', 방패: '정면에서 오는 탄을 막습니다. 쏘지는 못합니다.' };
 const SORT = [['kind', '종류별'], ['light', '가벼운 순'], ['dps', '초당 피해 순'], ['star', '등급 높은 순']];
@@ -29,7 +28,7 @@ body.inv2 #gTree{display:block;flex:none;width:126px;box-sizing:border-box;paddi
 #gTree small{margin-left:auto;font:12px 'Orbit',sans-serif;color:#8aa0b4}#gTree i{width:6px;height:6px;border-radius:50%;background:#7fe8ff}#gTree u{width:9px;font-size:9px;text-decoration:none;color:#8aa0b4}#garage #gTree button:hover{background:rgba(127,232,255,.07);color:#fff}#garage #gTree button.on{border-left-color:#7fe8ff;background:rgba(127,232,255,.13);color:#e3f8ff}#garage #gTree button.cue{border-left-color:#f2b134;color:#ffd27a;background:rgba(242,177,52,.12)}#gTree button:focus-visible{outline:2px solid #7fe8ff;outline-offset:-2px}
 body.inv2 #gKd:not(:empty){display:block;flex:none;margin:8px 10px 2px;padding:8px 11px;border-left:3px solid #7fe8ff;border-radius:0 6px 6px 0;background:rgba(20,38,54,.75);font-size:12.5px;line-height:18px;color:#c5d8e6;word-break:keep-all}#gKd b{display:block;font-size:14px;line-height:20px;color:#fff}#gKd p{margin:0}#gKd dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:4px 0 0}#gKd dt{color:#7fe8ff;font-weight:600;white-space:nowrap}#gKd dt.n{color:#ff9c90}#gKd dd{margin:0}
 #garage #gKd button{display:block;width:100%;min-height:0;padding:3px 0;border:0;background:none;color:#c5d8e6;font:400 12.5px/18px 'IBM Plex Sans KR',sans-serif;text-align:left;white-space:normal}#garage #gKd button b{display:inline;margin-right:7px;font-size:13px;color:#7fe8ff}#garage #gKd button:hover{color:#fff}
-#gList.i2 .kd{display:block;font-size:12px;line-height:16px;color:#8fb6c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gList.i2 .none{grid-column:1/-1;padding:18px 6px;font-size:13.5px;color:#9db1c3;text-align:center}#garage #gList.i2 .none button{display:block;margin:10px auto 0;min-height:36px;padding:0 16px;border:1px solid #7fe8ff;border-radius:6px;background:none;color:#bff2ff}
+#gList.i2 .kd{display:block;font-size:12px;line-height:16px;color:#8fb6c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#garage #gTree .more{position:sticky;bottom:-8px;min-height:40px;margin-top:8px;padding:0 8px 0 11px;border:0;border-top:1px solid #4d7f94;background:#12303f;color:#c9f3fd;font-weight:600}#garage #gTree .more:hover{background:#1a4457}body.land #garage #gTree .more{bottom:-2px}#gList.i2 .none{grid-column:1/-1;padding:18px 6px;font-size:13.5px;color:#9db1c3;text-align:center}#garage #gList.i2 .none button{display:block;margin:10px auto 0;min-height:36px;padding:0 16px;border:1px solid #7fe8ff;border-radius:6px;background:none;color:#bff2ff}
 body.inv2 .g-side{display:flex!important;flex-direction:column;overflow:hidden!important}body.inv2 .g-side>*{flex:none}
 body.inv2.i2w #gBay{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:6px;padding:10px 12px 8px}
 #garage #gBay button{position:relative;min-width:0;height:48px;padding:5px 8px;border:1px solid #2c4a63;border-radius:6px;background:rgba(12,22,33,.9);text-align:left;color:#e3ecf4;font:600 12.5px/1.25 'IBM Plex Sans KR',sans-serif;overflow:hidden}
@@ -108,10 +107,12 @@ export function inv2(C) {
   function equip(box) { note(); if (!INV2.on || !wide()) return; const r = rec(), i = pick == null ? -1 : slotIdx(r, pick); fire(); [...box.querySelectorAll('.cur')].forEach((d, n) => { d.classList.toggle('now', n === i); const x = d.querySelector('button[title="떼기"]'); if (x) { x.textContent = '떼기'; x.style.marginLeft = 'auto'; x.style.padding = '0 14px'; } }); }
 
   // ── 나무: 큰 분류 → 종류 → 갈래 ──
+  // 격납고로 옮긴 부품만 보임. 나머지는 보관함(storage.html)에 있음. 보관함으로 갈 길(flow.js)이 없으면 모두 보임
+  const store = () => !!window.__flow && storeOn(), mine = t => { const L = P3.list.filter(p => p.part === t); if (!store()) return L; const s = hangar(S.team); return L.filter(p => s.has(p.name)); };
   /** 부품이 들어갈 가지. 갈래가 하나뿐인 종류는 grow()가 접어 버리므로 여기서는 늘 끝까지 적음 */
   const pathOf = p => p.part === 'legs' ? [p.type] : p.part === 'body' ? [(C.kindOf(p) || {}).name || p.type] : p.part === 'head' ? [HEAD[p.type] || p.type] : [FAM[p.family] || p.type, ...(p.family === '근접' ? [two(p) ? '양손' : '한손'] : p.family === '화학' && p.stats.속성 ? [p.stats.속성] : [])];
   function grow(t) {
-    const R = new Map(); for (const p of [...P3.list.filter(p => p.part === t)].sort(byKind)) { const [a, b] = pathOf(p); let n = R.get(a); if (!n) R.set(a, n = { k: a, t: a, L: [], sub: new Map() }); n.L.push(p); if (b) { let m = n.sub.get(b); if (!m) n.sub.set(b, m = { k: `${a}/${b}`, t: b, L: [], sub: new Map() }); m.L.push(p); } }
+    const R = new Map(); for (const p of mine(t).sort(byKind)) { const [a, b] = pathOf(p); let n = R.get(a); if (!n) R.set(a, n = { k: a, t: a, L: [], sub: new Map() }); n.L.push(p); if (b) { let m = n.sub.get(b); if (!m) n.sub.set(b, m = { k: `${a}/${b}`, t: b, L: [], sub: new Map() }); m.L.push(p); } }
     for (const n of R.values()) if (n.sub.size < 2) n.sub.clear(); return [...R.values()];
   }
   const inNode = (p, k) => !k || pathOf(p).join('/') === k || pathOf(p)[0] === k, goTab = t => { const b = $('gPT').querySelector(`[data-k=${t}]`); if (b) b.click(); };
@@ -120,9 +121,10 @@ export function inv2(C) {
     const row = (cls, key, text, L, open, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.dataset.n = key; b.innerHTML = `${open == null ? '' : `<u>${open ? '▼' : '▶'}</u>`}<span>${text}</span>${cls !== 'r' && L.some(has) ? '<i title="장착 중"></i>' : ''}<small>${L.length}</small>`; if (open != null) b.setAttribute('aria-expanded', open); b.onclick = () => { MU.drop(); X.snd('ui.click'); fn(); }; tree.appendChild(b); return b; };
     const go = k => { at0[t] = k; hov = null; list(t); };
     for (const [k, name] of ROOT) {
-      const L = P3.list.filter(p => p.part === k), on = k === t, b = row('r' + (on && !at0[t] ? ' on' : ''), k, name, L, on, () => { if (on) go(''); else { at0[k] = ''; goTab(k); } }); if (!on) continue; if (!at0[t]) b.setAttribute('aria-current', 'true');
+      const L = mine(k), on = k === t, b = row('r' + (on && !at0[t] ? ' on' : ''), k, name, L, on, () => { if (on) go(''); else { at0[k] = ''; goTab(k); } }); if (!on) continue; if (!at0[t]) b.setAttribute('aria-current', 'true');
       if (B.classList.contains('land')) row('l1' + (at0[t] ? '' : ' on'), 'all', '전체', L, null, () => go(''));
       for (const n of grow(k)) { const kids = n.sub.size ? !shut.has(n.k) : null; row('l1' + (at0[t] === n.k ? ' on' : ''), n.k, n.t, n.L, kids, () => { if (n.sub.size && at0[t] === n.k) shut.has(n.k) ? shut.delete(n.k) : shut.add(n.k); go(n.k); }); if (kids) for (const m of n.sub.values()) row('l2' + (at0[t] === m.k ? ' on' : ''), m.k, m.t, m.L, null, () => go(m.k)); } }
+    if (store()) { const n = P3.list.filter(p => p.part === t).length - mine(t).length, b = document.createElement('button'); b.type = 'button'; b.className = 'more'; b.title = '보관함에서 부품 가져오기'; b.innerHTML = `<span>＋ 보관함</span><small>${n || ''}</small>`; b.onclick = () => { MU.drop(); X.snd('ui.click'); window.__flow.go('store', t); }; tree.appendChild(b); }
     tree.scrollTop = top; cue();
   }
   // 첫 안내가 다음에 열 분류를 알려 줄 때(#gPT의 cue) 나무에도 같은 표시
@@ -138,7 +140,7 @@ export function inv2(C) {
   // ── 거르기와 정렬 ──
   function drawFil(t, ps) {
     fil.innerHTML = ''; const pickOne = (name, L, v, fn) => { const s = document.createElement('select'); s.setAttribute('aria-label', name); s.innerHTML = L.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${t}</option>`).join(''); s.onchange = () => { MU.drop(); fn(s.value); hov = null; list(tab); }; fil.appendChild(s); };
-    const stars = [...new Set(P3.list.filter(p => p.part === t).map(p => p.star))].sort((a, b) => a - b); if (star && !stars.includes(star)) star = 0;
+    const stars = [...new Set(mine(t).map(p => p.star))].sort((a, b) => a - b); if (star && !stars.includes(star)) star = 0;
     pickOne('등급', [[0, '모든 등급'], ...stars.map(s => [s, `★${s}`])], star, v => { star = +v; });
     pickOne('정렬', SORT.filter(([k]) => t === 'weapon' || k !== 'dps'), t === 'weapon' || sort !== 'dps' ? sort : 'kind', v => { sort = v; });
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '적재량 안'; b.title = '달아도 적재량을 넘지 않는 부품만 봅니다'; b.className = fit ? 'on' : ''; b.setAttribute('aria-pressed', fit); b.onclick = () => { MU.drop(); fit = !fit; hov = null; list(tab); }; fil.appendChild(b);
@@ -163,7 +165,7 @@ export function inv2(C) {
     const r = rec(), w = t === 'weapon', top = tab === t && cur === S.cur ? box.scrollTop : 0; if (tab !== t || cur !== S.cur) { pick = null; hov = null; } if (pick != null && pick >= maxW(r)) pick = null; tab = t; cur = S.cur;
     B.classList.toggle('i2w', w); B.classList.toggle('i2h', t === 'head'); if (!w || pick == null || slotIdx(r, pick) < 0) B.classList.remove('i2b'); equip($('gEq'));
     const cue = box.classList.contains('cue'); box.className = 'g-list i2' + (w ? ' w' : '') + (cue ? ' cue' : '');
-    if (w) drawBay(r); drawTree(t); const all = P3.list.filter(p => p.part === t); drawFil(t, all); drawKind(t);
+    if (w) drawBay(r); const all = mine(t); if (at0[t] && !all.some(p => inNode(p, at0[t]))) at0[t] = ''; drawTree(t); drawFil(t, all); drawKind(t);
     const own = p => w ? r.weps.some(q => q.name === p.name) : r[t] === p.name, land = B.classList.contains('land'), okFit = p => { if (own(p)) return true; const a = aimFor(r, p); return !a.no && !(a.l.over > 0); }; const ps = arrange(all.filter(p => inNode(p, at0[t]) && (land || (!star || p.star === star) && (!fit || okFit(p)))));   // 폰은 거르기 줄이 없으므로 종류로만
     if (!ps.length) { box.innerHTML = '<div class="none">맞는 부품이 없습니다<button type="button">필터 풀기</button></div>'; box.querySelector('button').onclick = () => { star = 0; fit = false; list(t); }; det(t); return true; }
     const has = p => w ? r.weps.filter(q => q.name === p.name).length : +(r[t] === p.name);
@@ -197,5 +199,5 @@ export function inv2(C) {
     const b = D.querySelector('.go2 button'); if (b) b.onclick = () => { if (b.disabled) return; pick = null; hov = null; MU.mount(p, a.k); };
     return true;
   }
-  return { list, det, equip };
+  return { list, det, equip, mine };
 }
