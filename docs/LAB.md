@@ -106,3 +106,8 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 - 주소로 바로 열기: `lab.html?me=1~19&foe=1~19`(번호는 `lab.js`의 `KITS` 순서)
 - 목록 `prototype/models/full/full.json`과 전투용 모델은 시험장(`?lab`)에서만 받음. 3탄에는 안 나옴. 체험판과 모양이 같은 14종은 `models/std`의 모델을 그대로 씀
 - 능력치는 숫자 표가 나오기 전까지 쓰는 임시값: 같은 종류의 체험판 부품 × `docs/PARTS.md` 등급표 비율. 다시 만들기 `tools/models/parts-full/lab-list.mjs`
+
+## 정식판 3.5~5성 부품 78종 (2026-12-25)
+- 위와 같은 '등급별 조립'에 17대를 더함(주소 번호 20~36). 78종이 모두 나옴. 양손 무기 조립은 23·27·28·35·36번
+- 목록은 `prototype/models/full/high.json`(`full.json`과 따로), 다시 만들기 `tools/models/parts-full-high/lab-list.mjs 부품목록.json 모델폴더`. 능력치는 같은 식의 임시값
+- 인간형·스텔스형 바디의 등 자리에 무기를 달면 받침 기둥이 같이 보임(`backMount`, 모델 `mount-back-toon.glb`)

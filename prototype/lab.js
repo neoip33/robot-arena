@@ -30,7 +30,7 @@ const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
   ['철퇴(장갑 파괴)+방패', LB, SB, HA, '공성 철퇴(장갑 파괴)', SH],
 ];
 
-/* 정식판 0.5~3성 부품(models/full/full.json)으로 짠 등급별 조립 19대. 108종이 모두 나옴 */
+/* 정식판 부품으로 짠 등급별 조립. 1~19번 = 0.5~3성(models/full/full.json) 108종, 20~36번 = 3.5~5성(high.json) 78종이 모두 나옴 */
 const KITS = [
   [.5, '피스톤', '모노코크 바디', '코요테', '철퇴', '방패 (0.5성)', '니들'], [.5, '하이에나', '케찰 바디', '자이로', '스파크', '플레어', '클러스터'], [.5, '만리', '토치카 바디', '투견', '투석구', '산성비', '아이스픽'],
   [1, '랩터', '허니콤 바디', '사냥개', '케페시', '방패 (1성)', '석궁'], [1, '멧돼지', '두정갑 바디', '바바야가', '쿨롱', '불화살', '스웜'], [1, '드라카르', '벙커 바디', '스캐빈저', '투석기', '독침', '얼음송곳'],
@@ -39,6 +39,10 @@ const KITS = [
   [2.5, '닌자', '로리카', '쿠노이치', '무라마사', '방패 (2.5성)', '로빈 후드'], [2.5, '페가수스', '콘도르 바디', '코사크', '뇌신', '도깨비불', '이카로스'], [2.5, '아르마딜로', '앙코르 바디', '청룡', '헤라클레스', '불가사리', '설녀'],
   [3, '늑대', '오요로이 바디', '주몽', '할버드 (3성)', '편전'], [3, '백호', '알바트로스', '아난시', '벼락', '그리스의 불', '매사냥'], [3, '거북선', '모아이', '텐구', '박격포', '독화살', '빙산'],
   [3, '늑대', '오요로이 바디', '주몽', '편전', '방패 (3성)'],
+  [3.5, '두루미', '브리간딘 바디', '스파르타쿠스', '장팔사모', '스쿠툼', '신기전', '살라만더'], [3.5, '버팔로', '해동청 바디', '제갈', '유성우', '블랙맘바', '타이판'], [3.5, '매머드', '피라미드 바디', '판초 비야', '주작 포', '왕거미', '신기전'], [3.5, '두루미', '브리간딘 바디', '제갈', '방천화극', '신기전'],
+  [4, '이다텐', '이지스 바디', '베르세르크', '파라슈', '파비스', '리볼버', '만드라고라'], [4, '만티코어', '천마 바디', '다이달로스', '용오름', '짐새', '바실리스크'], [4, '불곰', '판옥선 바디', '아누비스', '천자총통', '전갈', '리볼버'], [4, '이다텐', '이지스 바디', '다이달로스', '청룡언월도', '리볼버'], [4, '이다텐', '이지스 바디', '베르세르크', '분쇄기', '전갈'],
+  [4.5, '재규어', '자금성 바디', '스핑크스', '묠니르', '테스투도', '개틀링', '아포피스'], [4.5, '그리핀', '발키리 바디', '윌리엄 텔', '아수라', '운석', '니드호그'], [4.5, '골렘', '트롤 바디', '홍길동', '차르 포', '요르문간드', '히드라'],
+  [5, '축지', '콜로세움 바디', '스사노오', '엑스칼리버', '아킬레우스', '구미호', '염라'], [5, '슬레이프니르', '봉황 바디', '아르테미스', '삼족오', '제우스', '메두사'], [5, '베헤모스', '장성 바디', '오디세우스', '루시퍼 포', '벨제붑', '구미호', '삼족오'], [5, '축지', '콜로세움 바디', '오디세우스', '궁니르', '제우스'], [5, '슬레이프니르', '콜로세움 바디', '스사노오', '타나토스', '구미호'],
 ];
 const kitName = k => `${k[0]}성 · ${k[1]} + ${k[2]} · ${k[4]}`;
 
@@ -215,7 +219,7 @@ export async function startLab(X) {
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
   function fromPreset(i, list = PRESETS) { const [, legs, body, head, ...w] = list[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); }
-  for (const k of ['me', 'foe']) { const i = Q.get(k); if (i && KITS[i - 1] && BY[KITS[i - 1][1]].full) cfg[k] = fromPreset(i - 1, KITS); }   // 주소 &me=1~19 &foe=1~19: 등급별 조립으로 시작
+  for (const k of ['me', 'foe']) { const i = Q.get(k); if (i && KITS[i - 1] && (BY[KITS[i - 1][1]] || {}).full) cfg[k] = fromPreset(i - 1, KITS); }   // 주소 &me=1~36 &foe=1~36: 등급별 조립으로 시작
   // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
   const copy = o => JSON.parse(JSON.stringify(o));
   let live = copy(cfg), auto = false, sneakPlace = false,   /* 스텔스 조합이 시작 위치를 '서로 찾기'로 바꿔 둔 상태 */
@@ -371,7 +375,7 @@ export async function startLab(X) {
   function side(key, title) {
     const r = cfg[key], q = rig(r), l = SIM.loadOf(buildOf(q));
     return `<h3>${title}</h3><div class="row">${PRESETS.map((p, i) => `<button data-pre="${key}:${i}">${p[0]}</button>`).join('')}</div>`
-      + (BY[KITS[0][1]].full ? `<label>등급별 조립<select data-kit="${key}"><option value="">0.5~3성 새 부품으로 고르기</option>${[...new Set(KITS.map(k => k[0]))].map(s => `<optgroup label="${s}성">${KITS.map((k, i) => k[0] === s ? `<option value="${i}"${k[1] === r.legs && k[2] === r.body && k[4] === r.weps[0] ? ' selected' : ''}>${kitName(k)}</option>` : '').join('')}</optgroup>`).join('')}</select></label>` : '')
+      + (BY[KITS[0][1]].full ? `<label>등급별 조립<select data-kit="${key}"><option value="">0.5~5성 새 부품으로 고르기</option>${[...new Set(KITS.map(k => k[0]))].map(s => `<optgroup label="${s}성">${KITS.map((k, i) => k[0] === s ? `<option value="${i}"${k[1] === r.legs && k[2] === r.body && k[4] === r.weps[0] ? ' selected' : ''}>${kitName(k)}</option>` : '').join('')}</optgroup>`).join('')}</select></label>` : '')
       + [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈']].map(([k, n]) => `<label>${n}<select data-part="${key}:${k}">${opts(parts(k), r[k])}</select></label>`).join('')
       + (SIM.armorStep ? `<div class="arm"><span>장갑</span>${Object.entries(KO).map(([k, n]) => { const a = armorOf(q.body, k); return `<button data-arm="${key}:${k}" class="${(r.armor || 'base') === k ? 'on' : ''}">${n}<small>${a.mm}mm<br>무게 ${Math.round(a.wt)}</small></button>`; }).join('')}</div>` : '')
       + Array.from({ length: wepMax(r) }, (_, i) => i).map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon'), r.weps[i], '없음')}</select></label>`).join('')
