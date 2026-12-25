@@ -2,7 +2,7 @@
    게임과 같은 계산(battle-sim.js)·같은 3D 화면(RA.open3D)을 그대로 쓰고, 고르는 판과 조절 도구만 얹음. 쓰는 법·단추 더하는 법은 docs/LAB.md
    저장된 팀은 읽지도 쓰지도 않음(열 때마다 같은 기본값) */
 import { buildTag } from './build-tag.js';
-import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
+import { newKey, keyTally, keyLine, keyHTML, putReport, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
 import { startPilot } from './pilot.js';
 import { setupLook } from './lab-look.js';
@@ -111,6 +111,11 @@ addToggle({ id: 'shieldLegs', label: '직접 쏜 하체 탄은 방패 밑으로'
 { let kept = null; const heads = e => Object.values(e.BY).filter(p => p.part === 'head' && p.stats.능동방어);
   addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }
 /* 화면만 바뀜(boom-fx.js). 게임에는 윤호가 확인할 때까지 꺼져 있음 */
+addToggle({ id: 'stance', label: '전투 자세 시안(손 무기 크게, 이족은 무릎 굽혀 벌린 자세와 큰 발)', again: true, ready: e => !!e.win.STANCE3, get: e => e.win.STANCE3.CFG.on, set: (e, v) => { e.win.STANCE3.CFG.on = v; } });
+for (const [id, label, unit, min, max, step, get, set] of [
+  ['k', '손 무기 크기(1 = 시안)', '배', .6, 1.4, .05, C => C.k, (C, v) => { C.k = v; }], ['squat', '무릎 굽히는 깊이', '', 0, .5, .01, C => C.squat, (C, v) => { C.squat = v; }],
+  ['spread', '다리 벌리는 폭', '', 0, .4, .01, C => C.spread, (C, v) => { C.spread = v; }], ['foot', '발 크기', '배', 1, 1.8, .02, C => C.foot[0], (C, v) => { C.foot = [v, 1 + (v - 1) * .63, v + .04]; }]])
+  addSlider({ id: 'stance_' + id, group: '전투 자세 시안', label, unit, min, max, step, build: id === 'k' || id === 'foot', ready: e => !!e.win.STANCE3, get: e => get(e.win.STANCE3.CFG), set: (e, v) => set(e.win.STANCE3.CFG, v) });
 addToggle({ id: 'cover', label: '방패로 몸 앞 가리기(막을 때 당겨 버팀, 멈추면 땅에 세움)', ready: e => !!(e.win.SHFX && e.win.SHFX.raise), get: e => e.win.SHFX.CFG.cover.on, set: (e, v) => { e.win.SHFX.CFG.cover.on = v; } });
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
 addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
@@ -322,8 +327,9 @@ export async function startLab(X) {
     onEnd: () => {
       if (replay) endReplay();   // 이미 끝난 판의 '마지막 장면': 판이 끝나는 걸음에서는 onStep이 더 안 불려, 여기서 끝내지 않으면 다시 보기가 안 풀림
       if (on('loop')) return setTimeout(() => restart(), 600);
-      const won = RA.B3.S.winner === 'A', key = keyLine(keyTally(newKey(), RA.B3.S), won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
+      const won = RA.B3.S.winner === 'A', WK = keyTally(newKey(), RA.B3.S), key = keyLine(WK, won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
       const be = RA.endPanel(`<div class="rs">${keyHTML(key && key.t, won)}<h3>${won ? '내 기체 승리' : '상대 승리'}</h3><div class="row"><button class="big" data-l="again">다시 싸우기</button><button class="alt" data-l="parts">부품 바꾸기</button><button class="alt" data-l="replay">마지막 장면</button></div></div>`);
+      putReport(be, WK, won);
       be.querySelector('[data-l=parts]').onclick = () => { tab = 'mech'; open(true); };
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
@@ -395,7 +401,7 @@ export async function startLab(X) {
 
   const parts = (part) => P3.list.filter(p => p.part === part && p.std && !p.boss);
   const starOf = p => p.full ? p.star + '성' : '체험판 부품', kindOf = p => p.form && p.part === 'head' ? p.form : p.bodyType ? { humanoid: '인간형', turret: '포탑형', core: '코어형' }[p.bodyType] : p.type;
-  const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + [...new Set(list.map(starOf))].map(g => { const o = list.filter(p => starOf(p) === g).map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${p.name}${p.full ? ' · ' + kindOf(p) : ''}</option>`).join(''); return `<optgroup label="${g}">${o}</optgroup>`; }).join('');
+  const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + [...new Set(list.map(starOf))].map(g => { const o = list.filter(p => starOf(p) === g).map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${PARTN.plain(p.name)}${p.full ? ' · ' + kindOf(p) : ''}</option>`).join(''); return `<optgroup label="${g}">${o}</optgroup>`; }).join('');
   const armorOf = (body, k) => SIM.armorStep(BY[body].stats, k), KO = { thin: '얇게', base: '기본', thick: '두껍게' };
   function side(key, title) {
     const r = cfg[key], q = rig(r), l = SIM.loadOf(buildOf(q));
@@ -437,7 +443,7 @@ export async function startLab(X) {
     const a = ui.querySelector('[data-apply]'); a.classList.toggle('wait', pending()); a.textContent = pending() ? '적용 후 다시 ●' : '적용 후 다시';
   }
   function text() {
-    const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => w.name)].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
+    const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => PARTN.plain(w.name))].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
     return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${live.boss ? `보스 ${bossName(live.boss)}(내구 ${live.bossHp}%)` : rigT(live.foe)}`, `전장: ${LOOK.name()} · ${sky(live.weather)} · 거리 ${live.dist}m`, ...(live.ammo ? [`상대 탄: ${CHEM.find(c => c[0] === live.ammo)[1]}`] : []),
       ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
       ...(RA.B3 ? RA.B3.S.events.filter(e => e.type === 'think').slice(-20).map(e => `${e.t.toFixed(1)}초 ${e.who === 'A' ? '내 기체' : '상대'}: ${e.act} (${e.why || ''})${e.gain != null ? ` 얻는 것 ${e.gain} 위험 ${e.risk}` : ''}`) : []),
