@@ -59,11 +59,11 @@ function shoot(RA, shot, specs, team, looks) {
 const mix = (bg, bot) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); if (bot) g.drawImage(bot, 0, 0); return c; };
 const safeShoot = (...a) => { try { return shoot(...a); } catch (e) { console.warn('사이 장면 기체를 그리지 못함', e); return a[4].map(() => null); } };   // 그림이 안 돼도 다음 버튼은 눌려야 함
 
-export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무기, 정면, 옆, 뒤], 값 3=녹임 2=뚫림 1=가까이서만 0=막힘 */
+export const scoutHTML = (name, line, foes, rows, note = '') =>   /* rows: [무기, 정면, 옆, 뒤], 값 3=녹임 2=뚫림 1=근거리만 0=막힘 */
   `<div class="sc scout"><div class="bg"></div><div class="hd"><small>다음 상대 정찰</small><h2>${name}</h2><p>${line}</p></div>
 <div class="ft${foes.length === 1 ? ' one' : ''}">${foes.map(f => `<div class="e"><h3>${f.n}</h3><p>${f.l}</p><p class="w">${f.w}</p></div>`).join('')}
-<div class="a"><table><tr><th>내 무기가 뚫는 곳</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y', 'y'][y]}">${['막힘', '가까이서만', '뚫림', '녹임'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
-<div class="bt"><button data-a="garage">조립 고치기</button><button class="go" data-a="sortie">출격</button></div></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
+<div class="a"><table><tr><th>내 무기의 관통 범위</th><th>정면</th><th>옆</th><th>뒤</th></tr>${rows.map(([n, ...v]) => `<tr><td>${n}</td>${v.map(y => `<td class="${['x', 'm', 'y', 'y'][y]}">${['막힘', '근거리만', '뚫림', '녹임'][y]}</td>`).join('')}</tr>`).join('')}</table>${note ? `<p class="nt">${note}</p>` : ''}
+<div class="bt"><button data-a="garage">기체 조립</button><button class="go" data-a="sortie">출격</button></div></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 /* 3탄은 판마다 전장이 다름: 배경 그림(v3/scout-1~3.jpg, 굽기 tools/scenes/bake-stages.js)과 기체 빛도 그 판의 시간대로 */
 const SCOUT3 = { 판1: { key: [0xfff2dc, 2.7], rim: 1.4, amb: [0xdfe8f0, 1.15] }, 판2: { key: [0xffa864, 2.6], rim: 1.3, amb: [0xe0b8b0, .85] }, 판3: { key: [0xff8a78, 1.9], rim: 2.6, amb: [0x9fb4dc, .75] } };
 export const scoutBg = k => window.S3 && SCOUT3[k] ? `scout-${k.slice(1)}` : 'scout';
@@ -75,9 +75,9 @@ export async function scoutScene(be, RA, specs, stage) {
 
 const LINES = ['서울 구역에 이상 발생.', '원인: 사람.', '대응 기체를 학습합니다.'];
 export const endHTML = why => `<div class="sc end"><div class="bg"><canvas width="${W}" height="${H}"></canvas><canvas width="${W}" height="${H}"></canvas></div><div class="dim"></div>
-<div class="tt"><h2>서울 탈환</h2><p>어둑시니 기함이 멈췄어요. 상가 간판에 다시 불이 들어옵니다.</p>${why}</div>
-<div class="ft"><div class="m">${LINES.map(() => '<span></span>').join('')}</div><div class="n"><b>다음 작전 부산</b><p>보수는 아직 다른 도시들을 정돈하고 있어요. 정식판에서는 부산부터 이어지는 도시들과 결승전이 기다려요.</p></div>
-<div class="b"><button class="go" data-a="again">서울 다시 작전하기</button><button data-a="garage">격납고로</button></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
+<div class="tt"><h2>서울 탈환</h2><p>어둑시니 정지. 상가 간판에 다시 불이 들어옵니다.</p>${why}</div>
+<div class="ft"><div class="m">${LINES.map(() => '<span></span>').join('')}</div><div class="n"><b>다음 작전 부산</b><p>점령 AI '보수'는 아직 다른 도시를 장악하고 있습니다. 탈환 작전은 정식판에서 부산부터 이어집니다.</p></div>
+<div class="b"><button class="go" data-a="again">서울 작전 다시 하기</button><button data-a="garage">격납고로</button></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 /* 7.2초: 점령된 거리 → 정전 → 길 안쪽부터 불이 돌아옴 → 제목 → 보수의 글자 세 줄 → 다음 작전. 아무 곳이나 누르면 끝으로 */
 export async function endScene(be, RA, specs) {
   const root = be.querySelector('.sc'), $ = q => root.querySelector(q), seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), eo = k => 1 - (1 - k) ** 3;

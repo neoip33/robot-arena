@@ -41,12 +41,12 @@ export function mountUI(X) {
     X.shLast(r); return { kind: 'w', i: r.weps.indexOf(N), offSh };
   }
   // 못 다는 까닭 [카드, 자세한 설명(무기 이름 뒤에 이어짐), 자리 단추, 집었을 때]. 양손 무기는 자기 팔이 없어 바디의 두 팔로 쥐고, 포탑형은 휘두르는 무기를 못 닮(윤호 2026-12-23)
-  const cant = n => two(n) ? ['두 손으로 쥐는 무기예요. 두 팔이 있는 로리카 바디에 달 수 있어요', '두 손으로 쥐는 무기예요. 바디를 <b>로리카</b>로 바꾸면 달 수 있어요. 도끼나 도검은 무기에 팔이 붙어 있어 다른 바디에도 달려요.', '두 팔이 있어야 함', '두 손으로 쥐는 무기예요. 로리카 바디에 달 수 있어요']
-    : ['포탑형 바디는 휘두르는 무기를 못 달아요', '휘두르는 무기라 포탑형 바디에는 못 달아요. 붙는 상대가 걱정이면 <b>유압 브레이커</b>를 달아 보세요.', '포탑형은 못 휘두름', '포탑형 바디는 휘두르는 무기를 못 달아요. 유압 브레이커는 달 수 있어요'];
-  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return cant(p.name)[2]; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기라 방패 못 듦'; if (p.part === 'weapon' && k === 1 && !two(p.name) && BY[p.name].family !== '근접' && r.weps.some(w => two(w.name))) return '두 손을 다 쓰는 중'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
+  const cant = n => two(n) ? ['양손 무기입니다. 두 팔이 있는 로리카 바디에만 달 수 있습니다', '양손 무기입니다. 바디를 <b>로리카</b>로 바꾸면 달 수 있습니다. 도끼와 도검은 무기에 팔이 붙어 있어 다른 바디에도 달 수 있습니다.', '두 팔 필요', '양손 무기입니다. 로리카 바디에만 달 수 있습니다']
+    : ['포탑형 바디에는 휘두르는 무기를 달 수 없습니다', '휘두르는 무기라 포탑형 바디에는 달 수 없습니다. 근접 상대에 대비하려면 <b>유압 브레이커</b>를 다세요.', '포탑형은 장착 불가', '포탑형 바디에는 휘두르는 무기를 달 수 없습니다. 유압 브레이커는 달 수 있습니다'];
+  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return cant(p.name)[2]; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기와 함께 장착 불가'; if (p.part === 'weapon' && k === 1 && !two(p.name) && BY[p.name].family !== '근접' && r.weps.some(w => two(w.name))) return '양손 무기 사용 중'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
   async function mount(p, k) {
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = '이 바디가 못 쥐는 근접 무기를 유압 브레이커로 바꿔 달았어요';
+    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = '이 바디에 달 수 없는 근접 무기를 유압 브레이커로 바꿨습니다';
   }
 
   // ── 집기·내려놓기 ──
@@ -58,9 +58,9 @@ export function mountUI(X) {
     say.textContent = TIP(); if (wp && X.noSwing(r, p.name)) say.textContent = cant(p.name)[3]; box.classList.add('on'); document.body.classList.add('gHold'); aim = null; if (!wp) target(B[0]); mark(); place();
   }
   const TIP = () => held.p.part === 'weapon' && X.noSwing(rec(), held.p.name) ? cant(held.p.name)[3] : held.p.part === 'weapon' ? '빛나는 자리에 놓거나 누르세요' : '기체에 놓거나 자리를 누르세요';
-  const short = n => n.replace(/ (대구경 포|기관포|화학 분사기|분사포|미사일)$/, '');
+  const short = n => n.replace('다총열 ', '').replace(/ (대구경 포|화학 분사기|분사포|미사일)$/, '');
   function drop(quiet) { if (!held) return; release(true); cur = null; held = null; for (const o of B) o.b.remove(); B = []; aim = null; box.classList.remove('on'); document.body.classList.remove('gHold'); for (const g of RG) { g.visible = false; g.removeFromParent(); } clearGhost(); mark(); if (!quiet) X.aimed(null); }
-  const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on && !c.classList.contains('lock') ? '집었어요. 빛나는 자리를 고르세요' : s.dataset.t; });
+  const mark = () => document.querySelectorAll('#gList .g-pc').forEach(c => { const on = !!held && held.move == null && c.dataset.part === held.p.name; c.classList.toggle('held', on); const s = c.querySelector('.say'); if (s) s.textContent = on && !c.classList.contains('lock') ? '선택됨. 빛나는 자리를 고르세요' : s.dataset.t; });
   function target(o) { if (aim === o) return; aim = o; for (const q of B) q.b.classList.toggle('t', q === o); if (held && held.move == null) X.aimed(o ? { p: held.p, k: o.k } : null); if (o && held.p.part === 'weapon') X.snd('ui.hover'); }
 
   // ── 반투명 미리 보기: 겨눈 자리에 실제로 붙을 모습. 가까울수록 자리로 빨려 들어감 ──

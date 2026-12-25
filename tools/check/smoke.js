@@ -43,7 +43,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
   { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
-  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [45, 5], views: ['pc'] },
+  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -381,9 +381,11 @@ async function sliceFlow(page, errs) {
 async function labCheck(page, errs) {
   const E = m => errs.push('시험장: ' + m), wait = (f, t = 90000) => page.waitForFunction(f, null, { timeout: t }).then(() => true, () => false);
   if (!await wait(() => window.LAB && LAB.ready)) return E('전투가 안 시작됨');
+  // 한 장에 전투 시간이 0.1초까지만 흘러서, 1초에 한 장 그리는 검사 기계(그래픽카드 없음)에서는 전투 6초가 1~2분이 됨. 시험장 배속을 4로 올려 그리는 장 수를 줄임(계산 걸음은 그대로)
+  await page.evaluate(() => { LAB.rate = 4; });
   if (!await wait(() => LAB.stepN > 40)) return E('전투 계산이 안 흐름');
   await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
-  if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음');
+  if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음: ' + await page.evaluate(() => [RA.B3.S.A.b.legs, LAB.stepN, document.querySelector('#labLoad').hidden, document.querySelector('#labMsg').textContent].join()));
   const staged = await page.evaluate(async () => { const pick = v => { const s = document.querySelector('[data-part="me:head"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
     const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); document.querySelector('[data-apply]').click(); return kept; });
   if (!staged) E('부품을 고르기만 했는데 다시 시작함');
@@ -397,7 +399,8 @@ async function labCheck(page, errs) {
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
-  if (!await wait(() => !LAB.replaying)) return E('방금 장면이 안 끝남');
+  // 끝나기 1초 전부터는 보통 배속으로, 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
+  if (!await page.waitForFunction(end => { if (LAB.stepN > end - 20) LAB.rate = 1; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 90000 }).then(() => true, () => false)) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
   const b = await at(); if (b[0] - a[0] > 8 || Math.abs(b[1] - a[1]) > 8 || Math.abs(b[2] - a[2]) > 8) E('방금 장면이 다른 전투가 됨: ' + JSON.stringify([a, b]));
 }
 
@@ -539,7 +542,7 @@ async function chemTaste(page) {
       // 제한은 게임 시간으로 잼(그래픽카드 없는 검사 기계는 1게임초가 몇 초씩 걸려, 빗나가 다시 쏘기만 해도 70초를 넘었음). 벽시계는 멈춤 방지용
       while (S.time - T0 < 45 && Date.now() - t0 < 180000) {
         await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); ang.on = CHEM3.step === 'ap2' ? false : ric; thick();   // 마지막 '뚫기' 한 발은 비스듬히 튕기는 난수를 끔(맛보는 흐름을 보는 검사) if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.length) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
-        if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '다리 묶임')) glue = 1; const st = C.state();
+        if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '이동 방해')) glue = 1; const st = C.state();
         if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem-ap1' && !st.seen.includes('ring')) return '맛보기 원을 딱 맞게 눌렀는데 기억하지 않음'; if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? glue ? '' : '점착 덩어리가 안 보임' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
         if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; const q = AIM3.view().sel; if (CHEM3.step && q && CHEM3.owns(q.id) && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
         if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
@@ -846,7 +849,7 @@ async function mechaOne(page, errs, tag) {
         const shown = await page.evaluate(() => (document.body.innerText || '').trim().length + document.querySelectorAll('canvas').length);
         if (!shown) errs.push('화면이 비어 있음');
         // 시작 실패 안내 화면이 떴는지
-        const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
+        const failBox = await page.evaluate(() => /시작하지 못했습니다|불러오지 못했습니다|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
         await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
         if (P.extra && (P.touch || V.tag === 'pc') && !errs.length) await P.extra(page, errs, V.tag);

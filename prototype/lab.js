@@ -33,7 +33,7 @@ const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
 /* ── 켜고 끄기·조절 막대 목록. 새 시스템은 LAB.addToggle / LAB.addSlider 한 줄로 더함(docs/LAB.md) ──
    ready(env)가 false면 아직 게임에 없는 것: 흐리게 두고 못 누름 */
 const TOGGLES = [], SLIDERS = [];
-const CHEM = [['', '보통(게임과 같음)'], ['acid', '부식액'], ['fire', '소이액'], ['emp', '전도 연무']];
+const CHEM = [['', '보통(기본값)'], ['acid', '부식액'], ['fire', '소이액'], ['emp', '전도 연무']];
 const addToggle = t => TOGGLES.push(t), addSlider = s => SLIDERS.push(s);
 const C = e => e.SIM.C;
 let pilot = null;   // 직접 조종(pilot.js)
@@ -46,29 +46,29 @@ let pilot = null;   // 직접 조종(pilot.js)
 addToggle({ id: 'dash', label: '거리 맞추기 대시(이족)', get: e => C(e).legsMove.이족.dash, set: (e, v) => { C(e).legsMove.이족.dash = v; } });
 addToggle({ id: 'hop', label: '부스터 도약(이족)', get: e => C(e).legsMove.이족.hop, set: (e, v) => { C(e).legsMove.이족.hop = v; } });
 addToggle({ id: 'roof', label: '4족 옥상 등반', get: e => C(e).roof.on, set: (e, v) => { C(e).roof.on = v; } });
-addToggle({ id: 'smashTrait', label: '근접 약점 강타에 무기 특성(도끼 부위 파괴·철퇴 장갑 깎기, 새 계산)', ready: e => C(e).aim.smash.trait != null, get: e => !!C(e).aim.smash.trait, set: (e, v) => { C(e).aim.smash.trait = v ? 1 : 0; } });
-addToggle({ id: 'jump4', label: '4족 점프(뛰어 건너기·한 번에 오르기·무너질 때 뛰어내리기, 새 계산)', ready: e => !!C(e).jump4, get: e => !!C(e).jump4.on, set: (e, v) => { C(e).jump4.on = v ? 1 : 0; } });
+addToggle({ id: 'smashTrait', label: '근접 약점 강타에 무기 특성(도끼 부위 파괴·철퇴 장갑 깎기)', ready: e => C(e).aim.smash.trait != null, get: e => !!C(e).aim.smash.trait, set: (e, v) => { C(e).aim.smash.trait = v ? 1 : 0; } });
+addToggle({ id: 'jump4', label: '4족 점프(뛰어 건너기·한 번에 오르기·무너질 때 뛰어내리기)', ready: e => !!C(e).jump4, get: e => !!C(e).jump4.on, set: (e, v) => { C(e).jump4.on = v ? 1 : 0; } });
 addSlider({ id: 'jump4h', group: '4족 점프', label: '높이', unit: 'm', min: 2, max: 10, step: .5, ready: e => !!C(e).jump4, get: e => C(e).jump4.h, set: (e, v) => { C(e).jump4.h = v; C(e).jump4.over = v; } });
 addSlider({ id: 'jump4cd', group: '4족 점프', label: '다시 뛰기까지', unit: '초', min: 1, max: 12, step: .5, ready: e => !!C(e).jump4, get: e => C(e).jump4.cd, set: (e, v) => { C(e).jump4.cd = v; } });
-addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3탄은 꺼짐)', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
+addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기', ready: e => C(e).roof.seek != null, get: e => !!C(e).roof.seek, set: (e, v) => { C(e).roof.seek = v ? 1 : 0; } });
 /* 미사일 탄막(윤호 12-24 "탄막으로 가자, 지형을 박살내야"): 부품 숫자(std.json 4연장 미사일)를 메모리에서 바꿈, '적용 후 다시' 필요 */
 { const MS = '4연장 미사일', st = e => e.BY[MS].stats; for (const [id, label, key, unit, min, max, step] of [['msN', '한 번에 쏘는 발수', '일제사격_발', '발', 4, 16, 1], ['msGap', '발 사이 간격', '일제사격_간격', '초', .1, 1.5, .05], ['msRl', '재장전', '재장전초', '초', 4, 14, .5], ['msDmg', '발당 피해', '피해', '', 5, 40, 1], ['msCov', '건물·엄폐물 피해 배율', '엄폐물피해_배율', '배', 1, 6, .25]])
   addSlider({ id, group: '미사일 탄막', label, unit, min, max, step, build: true, ready: e => !!e.BY[MS], get: e => st(e)[key] ?? 1, set: (e, v) => { st(e)[key] = v; if (key === '일제사격_발') st(e).탄창 = v;
     const w = C(e).weapons[MS]; if (w) Object.assign(w, { 일제사격_발: { mag: v }, 일제사격_간격: { rof: 1 / v }, 재장전초: { reload: v }, 피해: { dmg: v }, 엄폐물피해_배율: { coverMul: v } }[key]); } }); }   // 전투가 읽는 무기 숫자(garage.js가 열 때 한 번 만들어 둠)도 같이 바꿈
-addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
-addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
+addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
+addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'mouse', label: '수동일 때 마우스로 조준·사격(끄면 자동 조준)', get: () => !!(pilot && pilot.mouse), set: (e, v) => { pilot.setMouse(v); } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'bust', label: '숨은 상대 건물째 부수기(놓친 자리를 가린 엄폐물을 포·미사일로)', ready: e => !!C(e).bust, get: e => !!C(e).bust.on, set: (e, v) => { C(e).bust.on = v ? 1 : 0; } });
 addToggle({ id: 'hunt', label: '오래 조용하면 점점 잘 찾기·망가진 상대는 연기로 더 잘 보임', ready: e => !!C(e).sensor.hunt, get: e => !!C(e).sensor.hunt.on, set: (e, v) => { C(e).sensor.hunt.on = v ? 1 : 0; } });
 addToggle({ id: 'size', label: '새 크기(하체 크게·관제 모듈 작게의 맞는 몫, 하체 장갑 보강)', ready: e => !!C(e).size, get: e => !!C(e).size.on, set: (e, v) => { C(e).size.on = v ? 1 : 0; } });
-addToggle({ id: 'booster', label: '내 기체에 등 부스터(대시·회피 더 멀리·자주, 무게 10, 새 부품)', again: true, value: false });
+addToggle({ id: 'booster', label: '내 기체에 등 부스터(대시·회피 더 멀리·자주, 무게 10)', again: true, value: false });
 addSlider({ id: 'bstV', group: '등 부스터', label: '대시 속도', unit: '배', min: 1, max: 2, step: .05, ready: e => !!C(e).booster, get: e => C(e).booster.v, set: (e, v) => { C(e).booster.v = v; } });
 addSlider({ id: 'bstCd', group: '등 부스터', label: '다시 쓰기까지', unit: '배', min: .3, max: 1, step: .05, ready: e => !!C(e).booster, get: e => C(e).booster.cd, set: (e, v) => { C(e).booster.cd = v; } });
 addSlider({ id: 'bstWt', group: '등 부스터', label: '무게', unit: '', min: 0, max: 30, step: 1, again: true, ready: e => !!C(e).booster, get: e => C(e).booster.wt, set: (e, v) => { C(e).booster.wt = v; } });
 addToggle({ id: 'sup', label: '지원 사격(양쪽에 부서진 같은 기체 하나, 15초 뒤 저절로 쏨)', again: true, value: false });
-addToggle({ id: 'supAmmo', label: '지원 사격 탄 고르기(상대를 보고 철갑·고폭·화학탄 고름, 새 계산)', ready: e => C(e).support.ammo != null, get: e => !!C(e).support.ammo, set: (e, v) => { C(e).support.ammo = v ? 1 : 0; } });
+addToggle({ id: 'supAmmo', label: '지원 사격 탄 고르기(상대를 보고 철갑·고폭·화학탄 고름)', ready: e => C(e).support.ammo != null, get: e => !!C(e).support.ammo, set: (e, v) => { C(e).support.ammo = v ? 1 : 0; } });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
 addToggle({ id: 'cuts', label: '등장 장면 보기', value: false });
 addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false });
@@ -77,13 +77,13 @@ addToggle({ id: 'loop', label: '끝나면 바로 다시 시작', value: false })
   addToggle({ id: 'anchor', label: '앵커 록(캐터필러)', ready: e => !!C(e).anchor, get: () => kept === null, set: (e, v) => { if (!v && kept === null) { kept = C(e).anchor.near; C(e).anchor.near = 1e9; } else if (v && kept !== null) { C(e).anchor.near = kept; kept = null; } } }); }
 addToggle({ id: 'ancShow', label: '앵커 록 때 지지대를 가까이 보기(카메라·차체 출렁임·먼지)', ready: e => !!(e.win.ANC3 && e.win.CAM2), get: e => !!e.win.ANC3.CFG.show, set: (e, v) => { e.win.ANC3.CFG.show = v ? 1 : 0; } });
 addToggle({ id: 'hand', label: '사격 통제 직접 누르기', ready: e => !!(C(e).anchor && e.SIM.anchorHit), value: true });
-addToggle({ id: 'shieldLegs', label: '골라 쏜 하체 탄은 방패 밑으로', ready: e => !!(C(e).shield && 'aimLegs' in C(e).shield), get: e => !C(e).shield.aimLegs, set: (e, v) => { C(e).shield.aimLegs = v ? 0 : 1; } });
+addToggle({ id: 'shieldLegs', label: '직접 쏜 하체 탄은 방패 밑으로', ready: e => !!(C(e).shield && 'aimLegs' in C(e).shield), get: e => !C(e).shield.aimLegs, set: (e, v) => { C(e).shield.aimLegs = v ? 0 : 1; } });
 /* 능동 방어: 관제 모듈 stats 능동방어(지금은 중장갑 헤드만)를 0으로 두면 꺼짐. 기체를 만들 때 읽어 다시 시작함 */
 { let kept = null; const heads = e => Object.values(e.BY).filter(p => p.part === 'head' && p.stats.능동방어);
   addToggle({ id: 'aps', label: '능동 방어(중장갑 헤드, 대구경·미사일 요격)', again: true, ready: e => !!(C(e).aps && (kept || heads(e).length)), get: () => !kept, set: (e, v) => { if (!v && !kept) { kept = heads(e); for (const p of kept) p.stats.능동방어 = 0; } else if (v && kept) { for (const p of kept) p.stats.능동방어 = 1; kept = null; } } }); }
 /* 화면만 바뀜(boom-fx.js). 게임에는 윤호가 확인할 때까지 꺼져 있음 */
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
-addToggle({ id: 'boom', label: '화끈한 폭발·무너지는 건물·미사일 탄막(새 연출)', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
+addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
 /* 스텔스 몸(알바트로스): 숨은 동안 상대에게 보이는 거리 × stealth. 0이면 꺼짐(docs/TRIAL-v0.md 44장). 센서로 서로 찾는 판에서만 뜻이 있음 */
 const SBODY = e => C(e).stealth && C(e).bodyType.core;
 let stealthK = .55;
@@ -127,9 +127,9 @@ for (const [k, n] of [['thin', '얇게'], ['thick', '두껍게']])
   addSlider({ id: 'armor_' + k, group: '바디 장갑', label: `${n}: 기본의`, unit: '배', min: k === 'thin' ? .1 : 1, max: k === 'thin' ? 1 : 4, step: .05, build: true, ready: e => !!C(e).armorStep, get: e => C(e).armorStep.mul[k], set: (e, v) => { C(e).armorStep.mul[k] = v; } });
 addSlider({ id: 'armor_k', group: '바디 장갑', label: '1mm마다 무게(앞면적 1 기준)', unit: '', min: 0, max: .4, step: .01, build: true, ready: e => !!C(e).armorStep, get: e => C(e).armorStep.k, set: (e, v) => { C(e).armorStep.k = v; } });
 addSlider({ id: 'rushV', label: '근접 돌진 속도', unit: 'm/s', min: 5, max: 45, step: 1, get: e => C(e).v03.pat.rushV, set: (e, v) => { C(e).v03.pat.rushV = v; } });
-addSlider({ id: 'stop', label: '히트스톱', unit: '초', min: 0, max: .25, step: .01, ready: e => !!e.win.FEEL3, get: e => e.win.FEEL3.CFG.hitstop, set: (e, v) => { e.win.FEEL3.CFG.hitstop = v; } });
+addSlider({ id: 'stop', label: '명중 순간 멈춤', unit: '초', min: 0, max: .25, step: .01, ready: e => !!e.win.FEEL3, get: e => e.win.FEEL3.CFG.hitstop, set: (e, v) => { e.win.FEEL3.CFG.hitstop = v; } });
 { let base = null, k = 1;
-  addSlider({ id: 'shake', label: '화면 흔들림 세기', unit: '배', min: 0, max: 3, step: .1, ready: e => !!e.win.FEEL3, get: () => k, set: (e, v) => { const S = e.win.FEEL3.CFG.shake, K = e.win.FEEL3.CFG.counter.shake, all = [S.fire, S.hit, S.brk, K]; base = base || all.map(a => a[1]); all.forEach((a, i) => { a[1] = base[i] * v; }); k = v; } }); }
+  addSlider({ id: 'shake', label: '화면 흔들림', unit: '배', min: 0, max: 3, step: .1, ready: e => !!e.win.FEEL3, get: () => k, set: (e, v) => { const S = e.win.FEEL3.CFG.shake, K = e.win.FEEL3.CFG.counter.shake, all = [S.fire, S.hit, S.brk, K]; base = base || all.map(a => a[1]); all.forEach((a, i) => { a[1] = base[i] * v; }); k = v; } }); }
 addSlider({ id: 'smash', label: '근접 직격 멈칫', unit: '초', min: 0, max: .3, step: .01, ready: e => !!(e.win.MOVE3 && e.win.MOVE3.CFG.smash), get: e => e.win.MOVE3.CFG.smash.stop, set: (e, v) => { e.win.MOVE3.CFG.smash.stop = v; } });
 addSlider({ id: 'punch', label: '부스터 때 화각 넓힘', unit: '도', min: 0, max: 10, step: .2, ready: e => !!(e.win.CAM2 && e.win.CAM2.CFG.punch), get: e => e.win.CAM2.CFG.punch.deg, set: (e, v) => { e.win.CAM2.CFG.punch.deg = v; } });
 addSlider({ id: 'lean', label: '대시 때 몸 기울기', unit: '', min: 0, max: .8, step: .02, ready: e => !!e.win.MOVE3, get: e => e.win.MOVE3.CFG.dash.lean, set: (e, v) => { e.win.MOVE3.CFG.dash.lean = v; } });
@@ -221,7 +221,7 @@ export async function startLab(X) {
   // ── 한 판 차리기 ──
   let seed = 1, stepN = 0, log = [], replay = null, rate = 1, paused = false, closing = false, busy = false, shownVariant = null, anchor = null;
   const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}${live.land ? '/' + live.land : ''}`;
-  const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: on('sup') ? { A: { build: buildOf(rig(live.me)), name: '지원 기체' }, B: { build: buildOf(rig(foeRig(live))), name: '적 지원' } } : undefined });
+  const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: on('sup') ? { A: { build: buildOf(rig(live.me)), name: '지원 기체' }, B: { build: buildOf(rig(foeRig(live))), name: '상대 지원' } } : undefined });
   const on = id => TOGGLES.find(t => t.id === id).value;
 
   function place(S) {   // 시작 거리·자리. 게임 무작위를 고르면 계산이 정한 자리를 그대로 씀
@@ -274,7 +274,7 @@ export async function startLab(X) {
       be.querySelector('[data-l=parts]').onclick = () => { tab = 'mech'; open(true); };
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
-    onClose: () => { if (!closing) { open(true); msg('전투를 닫았어요. 다시 시작을 눌러 주세요'); } },
+    onClose: () => { if (!closing) { open(true); msg('전투를 닫았습니다. 다시 단추를 누르세요'); } },
     onFrame: b => look(b),
     cam: (b, ov, dt) => LOOK.cam(b, ov, dt),
     timeScale: () => paused ? 0 : replay ? .5 * rate : rate,
@@ -292,7 +292,7 @@ export async function startLab(X) {
       if (quick) RA.restart3(pre());
       else { loading('전장 짓는 중', .08); await new Promise(r => setTimeout(r, 30)); closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
       msg(replay ? '다시 보기 (절반 빠르기)' : '', replay ? 0 : 1);
-    } catch (e) { console.error(e); if (/webgl/i.test(e.message || e)) gpuNote('이 브라우저에서 3D를 켜지 못했어요'); else msg('못 열었어요: ' + (e.message || e)); }
+    } catch (e) { console.error(e); if (/webgl/i.test(e.message || e)) gpuNote('이 브라우저에서 3D를 켤 수 없습니다'); else msg('열지 못했습니다: ' + (e.message || e)); }
     loading(); busy = false; render();
   }
   function restart() { if (busy) return; live = copy(cfg); if (LOOK.on) LOOK.title(); replay = null; log = []; seed = 1 + Math.floor(Math.random() * 1e9); paused = false; return start(); }
@@ -313,7 +313,7 @@ export async function startLab(X) {
     fight: () => { LOOK.set(false); restart(); } });
   ui.addEventListener('lookmenu', () => { tab = 'mech'; const o = !ui.classList.contains('open'); open(o); if (o) $('#labFields').scrollIntoView({ block: 'start' }); });
   const goField = f => { setField(cfg, f); restart(); };
-  const TABS = [['mech', '기체·전장'], ['sys', '시스템'], ['num', '수치 조절']];
+  const TABS = [['mech', '기체·전장'], ['sys', '시스템'], ['num', '값 조절']];
   $('#labPan').innerHTML = `<div class="phead">${TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}<button data-close aria-label="닫기">×</button></div><div class="pbody"></div>`
     + `<div class="pfoot"><textarea data-text hidden readonly></textarea><div class="row"><button data-apply class="go">적용 후 다시</button><button data-copy>값 복사</button><button data-reset>처음 값으로</button></div></div>`;
   let loadT = 0, loadAt = 0;
@@ -321,7 +321,7 @@ export async function startLab(X) {
     const box = $('#labLoad');
     if (!t) { clearInterval(loadT); loadT = 0; box.hidden = true; return; }
     if (!busy) return;
-    const tick = () => { box.querySelector('small').textContent = `${Math.round((performance.now() - loadAt) / 1000)}초 지남 · 처음 한 번은 오래 걸릴 수 있어요`; };
+    const tick = () => { box.querySelector('small').textContent = `${Math.round((performance.now() - loadAt) / 1000)}초 지남. 처음 한 번은 오래 걸릴 수 있습니다`; };
     if (!loadT) { loadAt = performance.now(); loadT = setInterval(tick, 500); tick(); }
     msg(''); box.hidden = false; box.querySelector('b').textContent = t; box.querySelector('i').style.width = Math.round(Math.max(.03, Math.min(1, k)) * 100) + '%';
   }
@@ -348,7 +348,7 @@ export async function startLab(X) {
       + [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈']].map(([k, n]) => `<label>${n}<select data-part="${key}:${k}">${opts(parts(k), r[k])}</select></label>`).join('')
       + (SIM.armorStep ? `<div class="arm"><span>장갑</span>${Object.entries(KO).map(([k, n]) => { const a = armorOf(q.body, k); return `<button data-arm="${key}:${k}" class="${(r.armor || 'base') === k ? 'on' : ''}">${n}<small>${a.mm}mm<br>무게 ${Math.round(a.wt)}</small></button>`; }).join('')}</div>` : '')
       + Array.from({ length: wepMax(r) }, (_, i) => i).map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon'), r.weps[i], '없음')}</select></label>`).join('')
-      + `<p>무게 ${Math.round(l.tot)} / 적재 ${l.load}${l.over > 0 ? ` · 과적 속도 -${Math.round(l.spdCut * 100)}%` : ''}</p>` + (q.weps.some(w => BY[w.name].stats.손 === '양손') ? '<p>양손 무기는 무기 칸 둘을 차지하고 방패와 같이 못 답니다.</p>' : '');
+      + `<p>무게 ${Math.round(l.tot)} / 적재 ${l.load}${l.over > 0 ? ` · 과적 속도 -${Math.round(l.spdCut * 100)}%` : ''}</p>` + (q.weps.some(w => BY[w.name].stats.손 === '양손') ? '<p>양손 무기는 무기 칸 둘을 차지하고 방패와 함께 달 수 없습니다.</p>' : '');
   }
   const num = (s, v) => +v.toFixed(s.step < 1 ? 2 : 0);
   let defaults = null; const opened = new Set(['여러 무기 동시 사격']);
@@ -360,16 +360,16 @@ export async function startLab(X) {
     const pan = $('#labPan'), box = pan.querySelector('.pbody'), top = drawn === tab ? box.scrollTop : 0, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
     /* 세부: 전장을 고르면 다 맞춰지므로 접어 둠. 엄폐물 자리는 장소 파일이 직접 놓은 전장에서는 고를 것이 없어 숨김 */
     const detail = now => { const own = PLACES[cfg.land] && PLACES[cfg.land].covers, base = now ? now.weather : V1.weather[0], ws = [...new Set([base, ...Object.values(V.STAGE3).map(s => s.weather), ...V1.weather])], w = V.pickVariant(cfg.stage, { layout: cfg.layout, weather: cfg.weather, land: cfg.land }).weather;
-      return `<details data-g="field"${opened.has('field') ? ' open' : ''}><summary>자세히 (안 건드려도 돼요)</summary><label>시간·날씨${sel('weather', ws.map(x => [x, sky(x) + (x === base ? ' (원래)' : '')]))}</label><p>${w.note || '맑게 갠 밤, 간판 절반이 켜짐'}. 화면 분위기만 바뀝니다.</p>`
-        + (own ? '' : `<label>엄폐물 자리${sel('layout', Object.entries(V1.layouts).map(([k, v], i) => [k, `${i + 1}번 · ${v.name}`]))}</label><p>숨을 수 있는 차·방호벽·초소가 놓이는 모양입니다. 게임에서는 셋 중 하나가 무작위로 나와요.</p>`) + '</details>'; };
+      return `<details data-g="field"${opened.has('field') ? ' open' : ''}><summary>자세히(선택)</summary><label>시간·날씨${sel('weather', ws.map(x => [x, sky(x) + (x === base ? ' (원래)' : '')]))}</label><p>${w.note || '맑게 갠 밤, 간판 절반이 켜짐'}. 화면 분위기만 바뀝니다.</p>`
+        + (own ? '' : `<label>엄폐물 자리${sel('layout', Object.entries(V1.layouts).map(([k, v], i) => [k, `${i + 1}번 · ${v.name}`]))}</label><p>숨을 수 있는 차·방호벽·초소가 놓이는 위치입니다. 게임에서는 셋 가운데 하나가 무작위로 나옵니다.</p>`) + '</details>'; };
     const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3><div class="tg">${FIELDS.map((f, i) => `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + detail(now); };
     const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
-      + `<label>상대 행동${sel('mode', [['fight', '싸움(게임과 같음)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 해요.</p>' : '')
-      + '<h3>싸움 시작</h3>'
-      + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '임의 · 서로 찾기(게임과 같음)']])}</label>`
+      + `<label>상대 행동${sel('mode', [['fight', '전투(기본)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 합니다.</p>' : '')
+      + '<h3>전투 시작</h3>'
+      + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '무작위, 서로 찾기부터(기본)']])}</label>`
       + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`;
     const sys = () => `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`;
-    const nums = () => `<h3>느낌 조절 (바로 적용)</h3>${groups().map(([g, list]) => { const h = list.map(slider).join(''); return g ? `<details data-g="${g}"${opened.has(g) ? ' open' : ''}><summary>${g}</summary>${h}</details>` : h; }).join('')}`;
+    const nums = () => `<h3>값 조절 (바로 적용)</h3>${groups().map(([g, list]) => { const h = list.map(slider).join(''); return g ? `<details data-g="${g}"${opened.has(g) ? ' open' : ''}><summary>${g}</summary>${h}</details>` : h; }).join('')}`;
     box.innerHTML = { mech, sys, num: nums }[tab]();
     box.scrollTop = top; drawn = tab; foot();
   }
@@ -394,7 +394,7 @@ export async function startLab(X) {
     const t = e.target, d = t.dataset;
     if (d.auto !== undefined) { auto = t.checked; if (auto && pending()) restart(); return; }
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
-    else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && cfg[k].weps.some(n => n && isSh(n))) msg(TWO_HAND, 4); if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 있는 바디가 필요해 로리카 바디로 바꿨어요', 4); } }
+    else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && cfg[k].weps.some(n => n && isSh(n))) msg(TWO_HAND, 4); if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 필요해 로리카 바디로 바꿨습니다', 4); } }
     else if (d.cfg) { cfg[d.cfg] = t.value; }
     else if (d.dist === undefined && !(d.sl && SLIDERS.find(x => x.id === d.sl).build)) return;
     if (auto) restart(); else render();
@@ -411,18 +411,18 @@ export async function startLab(X) {
     else if (d.imm !== undefined) { cfg.immortal = !cfg.immortal; restart(); }
     else if (d.tg) { const t = TOGGLES.find(x => x.id === d.tg), v = !(t.get ? t.get(env) : t.value); if (t.set) t.set(env, v); else t.value = v; if (t.id === 'hand' && RA.B3) RA.B3.S.anchorUI = { A: v }; if (t.again) restart(); else render(); }
     else if (d.copy !== undefined) { const s = text(), box = pan.querySelector('[data-text]'); const show = () => { box.hidden = false; box.value = s; box.focus(); box.select(); msg('아래 글을 길게 눌러 복사해 주세요', 4); };
-      if (navigator.clipboard) navigator.clipboard.writeText(s).then(() => msg('복사했어요. 채팅에 붙여 넣으면 돼요', 3), show); else show(); }
+      if (navigator.clipboard) navigator.clipboard.writeText(s).then(() => msg('복사했습니다. 채팅에 붙여 넣으세요', 3), show); else show(); }
     else if (d.reset !== undefined) location.reload();
   });
   // 앵커 록 상태 글과 사격 통제 단추(전투 화면에 아직 연출이 없어 시험장이 보여 줌)
-  const ring = $('#labRing'), note = $('#labAnchor'), GRADE = { perfect: '완벽! 강철 폭우', good: '좋음 · 명중 상승', miss: '빗나감' };
+  const ring = $('#labRing'), note = $('#labAnchor'), GRADE = { perfect: '성공, 강철 폭우', good: '양호, 명중 상승', miss: '빗나감' };
   ring.onpointerdown = e => { e.preventDefault(); if (!RA.B3 || replay || paused) return; const g = SIM.anchorHit(RA.B3.S, 'A'); if (g) msg(GRADE[g], 1.5); };
   const watch = () => {
     const S = RA.B3 && RA.B3.S, A = S && !S.over && S.A, an = A && A.anchor, r = an && an.ring;
     ring.hidden = !(r && S.anchorUI && S.anchorUI.A && !replay);
     if (!ring.hidden) ring.firstChild.style.transform = `scale(${1 + Math.max(0, r.act - S.time) / SIM.C.anchor.ctl.lead})`;
-    const say = (bot, name) => bot && bot.anchor ? `${name}: ${bot.storm > 0 ? '강철 폭우!' : { set: '지지대 박는 중', on: '앵커 록', off: '지지대 푸는 중' }[bot.anchor.ph]}` : '';
-    const sneak = (bot, name) => { const k = bot && SIM.C.stealth && bot.b.bodyType === 'core' && SIM.C.bodyType.core.stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속임!' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
+    const say = (bot, name) => bot && bot.anchor ? `${name}: ${bot.storm > 0 ? '강철 폭우' : { set: '지지대 박는 중', on: '앵커 록', off: '지지대 푸는 중' }[bot.anchor.ph]}` : '';
+    const sneak = (bot, name) => { const k = bot && SIM.C.stealth && bot.b.bodyType === 'core' && SIM.C.bodyType.core.stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속음' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
     const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대'), live.place === 'random' && sneak(S.A, '내 스텔스'), live.place === 'random' && sneak(S.B, '상대 스텔스')].filter(Boolean).join(' · ') : '';
     if (note.textContent !== t) note.textContent = t;
     requestAnimationFrame(watch);
@@ -440,14 +440,14 @@ export async function startLab(X) {
   function look(b) {   // 게임이 한 장을 그린 바로 뒤에 불림(그 뒤로는 브라우저가 그림판을 비워 읽을 수 없음)
     const cv = b.ren.domElement;
     if (cv !== watched) { watched = cv;
-      cv.addEventListener('webglcontextlost', () => { clearTimeout(lostT); msg('그래픽이 끊겨서 되살리는 중…'); lostT = setTimeout(() => { msg(''); gpuNote('그래픽카드 연결이 끊겨 3D를 그릴 수 없어요'); }, 5000); });
-      cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); gpuBox.hidden = true; msg('그래픽을 되살렸어요', 2); }); }
+      cv.addEventListener('webglcontextlost', () => { clearTimeout(lostT); msg('그래픽 연결 복구 중…'); lostT = setTimeout(() => { msg(''); gpuNote('그래픽카드 연결이 끊겨 3D를 표시할 수 없습니다'); }, 5000); });
+      cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); gpuBox.hidden = true; msg('그래픽을 복구했습니다', 2); }); }
     const now = performance.now(); if (busy || b.hold || b.cine || paused || LOOK.on || document.hidden || b.ren.getContext().isContextLost() || now - eyeT < 2000) return; eyeT = now;
     eye.clearRect(0, 0, 24, 12); eye.drawImage(cv, 0, 0, 24, 12); const d = eye.getImageData(0, 0, 24, 12).data; let a = 0, lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { a += d[i + 3]; const v = Math.max(d[i], d[i + 1], d[i + 2]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
     if (a > 0 && hi - lo > 2) { blank = 0; if (!lostT || gpuBox.dataset.b) gpuBox.hidden = true; delete gpuBox.dataset.b; return; }
     if (++blank < 2) return;   // 한 번은 그림이 지워진 틈일 수 있음
     if (blank === 2 && b.useComp) { b.useComp = false; console.warn('화면이 비어 빛 번짐을 끔'); return; }   // 먼저 빛 번짐을 끄고 그려 봄
-    if (blank >= 4 && gpuBox.hidden) { gpuBox.dataset.b = 1; gpuNote('3D 화면이 그려지지 않고 있어요'); }
+    if (blank >= 4 && gpuBox.hidden) { gpuBox.dataset.b = 1; gpuNote('3D 화면이 표시되지 않습니다'); }
   }
   // 등장 장면을 끄면 바로 넘김
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };

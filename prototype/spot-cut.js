@@ -7,13 +7,13 @@
   const CFG = { len: .95, hold: 1.7, tall: 1.4, late: 6, read: .9 };   // 짧은 등장 길이(초) · 알림이 떠 있는 시간(초) · 이보다 큰 기체는 보스 컷 · 이만큼(전투 초) 지나도 신호가 없으면 그냥 드러냄 · 경계 알림을 읽을 시간(초, 이보다 빨리 역탐지하면 다음 알림이 기다림)
   const TXT = {
     lead: ['레이더 포착', '선제', '#5fe0d0', '먼저 찾았습니다. 자리를 잡고 먼저 쏩니다'],
-    warn: ['경계', '피탐지', '#ff7a68', '상대가 먼저 찾았습니다. 기습에 대비하세요'],
-    late: ['레이더 포착', '반격', '#f2b134', '적 위치 확인'],
-    flash: ['역탐지', '반격', '#f2b134', '총구 섬광으로 적 위치를 찾았습니다'],
-    hit: ['역탐지', '반격', '#f2b134', '맞은 방향으로 적 위치를 찾았습니다'],
+    warn: ['경계', '노출', '#ff7a68', '상대가 먼저 찾았습니다. 기습에 대비하세요'],
+    late: ['레이더 포착', '반격', '#f2b134', '상대 위치 확인'],
+    flash: ['역탐지', '반격', '#f2b134', '총구 섬광으로 상대 위치를 찾았습니다'],
+    hit: ['역탐지', '반격', '#f2b134', '탄이 날아온 방향으로 상대 위치를 찾았습니다'],
     same: ['레이더 포착', '동시', '#5fe0d0', '서로를 동시에 찾았습니다'],
-    plain: ['레이더 포착', '교전', '#5fe0d0', '적 위치 확인'],
-    lost: ['신호 놓침', '수색', '#8fa6c4', '마지막으로 본 자리를 표시합니다. 다시 찾아야 쏩니다'],
+    plain: ['레이더 포착', '교전', '#5fe0d0', '상대 위치 확인'],
+    lost: ['신호 놓침', '수색', '#8fa6c4', '마지막 확인 위치를 표시합니다. 다시 찾아야 쏠 수 있습니다'],
     slip: ['추적 벗어남', '은폐', '#5fe0d0', '상대가 우리를 놓쳤습니다'],
     again: ['다시 포착', '재조준', '#5fe0d0', '숨은 상대를 다시 찾았습니다'] };
   const css = `#spot3{position:absolute;left:50%;top:96px;z-index:8;width:max-content;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:92vw;box-sizing:border-box;padding:9px 20px 10px 12px;border:1px solid var(--c);border-radius:6px;background:rgba(8,14,22,.9);color:#eef6fc;font-family:'IBM Plex Sans KR',sans-serif;pointer-events:none;animation:spotIn .16s ease-out both;will-change:transform}

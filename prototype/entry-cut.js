@@ -255,7 +255,7 @@ void main(){vec2 p=u;if(tear>0.){float b=floor(u.y*26.),k=h(b+floor(t*24.)*7.);p
   function label(s) {
     if (txt) return; const M = s.b.M, r = s.w === 'A' ? M.my[M.ia] : M.en[M.ib], el = document.getElementById('b3d'); if (!r || !el) return; if (!label.css) { label.css = 1; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css })); }
     txt = document.createElement('div'); txt.id = 'entry3'; if (s.board === 'titan') txt.className = 'king'; txt.style.setProperty('--c', s.w === 'A' ? '#7fe8ff' : '#ff5a4a'); const add = (t, x) => { const e = document.createElement(t); e.textContent = x; txt.appendChild(e); };
-    const guns = kit.guns ? kit.guns(s.w) : ''; add('i', s.w === 'A' ? '출격' : /boss|titan/.test(s.board) ? '점령 AI 기함 접근' : s.board === 'spot' ? '적 식별' : '점령된 기체 접근'); add('b', r.name); add('span', [guns, s.legs].filter(Boolean).join(' · ')); el.appendChild(txt);
+    const guns = kit.guns ? kit.guns(s.w) : ''; add('i', s.w === 'A' ? '출격' : /boss|titan/.test(s.board) ? '점령군 지휘 기체 접근' : s.board === 'spot' ? '상대 식별' : '점령군 기체 접근'); add('b', r.name); add('span', [guns, s.legs].filter(Boolean).join(' · ')); el.appendChild(txt);
   }
   function unlabel() { if (!txt) return; const t = txt; txt = null; t.classList.add('entryOut'); setTimeout(() => t.remove(), 180); }
   const xray = (R, on) => { for (const m of R.xrs || (R.xrs = (() => { const q = new Set(); R.mirror.traverse(o => o.userData.xray && q.add(o.material)); return q; })())) m.visible = on; };   // 가림 빗금 재질

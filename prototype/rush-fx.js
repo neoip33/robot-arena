@@ -34,9 +34,9 @@ const say=(...a)=>setTimeout(()=>window.RING3&&RING3.say(...a),60);   // 같은 
 const puff=(...a)=>window.FEEL3&&FEEL3.puff&&FEEL3.puff(...a);
 
 function banner(S){
- if(!ui){const st=document.getElementById('b3stage');if(!st)return;document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));ui=document.createElement('div');ui.id='rush3';ui.setAttribute('role','alert');ui.innerHTML='<div class="rushV"></div><div class="rushB"><b>⚠ 과부하 자폭 돌진!</b><span></span></div>';st.appendChild(ui)}
+ if(!ui){const st=document.getElementById('b3stage');if(!st)return;document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));ui=document.createElement('div');ui.id='rush3';ui.setAttribute('role','alert');ui.innerHTML='<div class="rushV"></div><div class="rushB"><b>자폭 돌진 경고</b><span></span></div>';st.appendChild(ui)}
  const o=S&&!S.over&&!S.B.dead&&S.B.boom;ui.classList.toggle('on',!!o);if(!o)return;
- const cut=S.B.hp.legs<=0,t=`<em>${Math.round(gap(S))}m</em> · `+(cut?'다리가 끊겨 느려짐! 바디를 부수세요':'하체를 쏘면 느려지고, 바디를 부수면 멈춥니다'),sp=ui.querySelector('span');if(sp.innerHTML!==t)sp.innerHTML=t}
+ const cut=S.B.hp.legs<=0,t=`<em>${Math.round(gap(S))}m</em> · `+(cut?'하체 파괴로 느려졌습니다. 바디를 부수세요':'하체를 쏘면 느려지고, 바디를 부수면 멈춥니다'),sp=ui.querySelector('span');if(sp.innerHTML!==t)sp.innerHTML=t}
 
 function trip(R,B,cut,dur){const m=R.ru;if(!m)return;m.tr={t:0,dur:dur||(cut?CFG.trip.cut:CFG.trip.slow),cut};const p=R.mirror.position;
  if(window.FEEL3&&FEEL3.kick)FEEL3.kick(...(cut?[.25,.16]:[.12,.1]));snd('land',{pan:pan(R),vol:cut?1:.6});if(cut)snd('ai.glitch',{pan:pan(R)});
@@ -49,7 +49,7 @@ window.RUSH3={CFG,
   m.k+=((on?1:0)-m.k)*Math.min(1,dt*(on?5:8));const G=F.gl[w];
   if(!on&&m.k<.02){G.forEach(o=>o.visible=false);R.glbE=-1;R.ru=null;return}   // 붉은 빛을 끄고 원래 색으로(glbE=-1이면 pose3가 다시 칠함)
   const S=b.S,h=hot(S),g=R.mirror.position,v=Math.hypot(B.vx||0,B.vy||0),d=v>.05?V(B.vx/v,0,B.vy/v):V(Math.cos(B.hL),0,Math.sin(B.hL)),sd=V(-d.z,0,d.x),k=m.k,leg=R.spec.legs,bi=leg==='이족',cut=B.hp.legs<=0;
-  if(on&&m.legs>0&&cut&&!(m.tr&&m.tr.cut)){trip(R,B,true);if(w==='B')say('다리 절단!','돌진이 크게 느려짐 · 이제 바디를 노리세요',' good')}m.legs=B.hp.legs;
+  if(on&&m.legs>0&&cut&&!(m.tr&&m.tr.cut)){trip(R,B,true);if(w==='B')say('하체 파괴','돌진이 느려졌습니다. 이제 바디를 노리세요',' good')}m.legs=B.hp.legs;
   m.p+=dt*CFG.step*(cut?.55:1);const a=Math.sin(m.p*6.283),a2=Math.sin(m.p*2.32+1);
   if((m.nt-=dt)<=0){m.nt=rnd(...CFG.twitch);m.tw=rnd(.5,1)*(Math.random()<.5?-1:1)}m.tw*=Math.exp(-dt*7);
   const amp=bi?1:leg==='4족'?.55:.28;
@@ -76,10 +76,10 @@ window.RUSH3={CFG,
   if(S!==S0){S0=S;ev=0;snd('overload.alarm',{vol:0});snd('base.klaxon',{vol:0})}   // 처음 부르면 파일을 미리 받아 둠
   for(;ev<S.events.length;ev++){const e=S.events[ev];
    if(e.type==='boomStart'){F.al=0;if(e.who==='B')snd('base.klaxon',{vol:.9});if(window.FEEL3&&FEEL3.kick)FEEL3.kick(.15,.1)}
-   else if(e.type==='boomTrip'&&b.R[e.who]&&b.R[e.who].ru){const m=b.R[e.who].ru;if(!(m.tr&&m.tr.cut)){trip(b.R[e.who],S[e.who],!!e.cut,e.dur);if(e.cut)m.legs=0;if(e.who==='B')say(...(e.cut?['다리 절단!','돌진이 크게 느려짐 · 이제 바디를 노리세요',' good']:['돌진 저지!','휘청이며 느려짐 · 한 발 더',' good']))}}
+   else if(e.type==='boomTrip'&&b.R[e.who]&&b.R[e.who].ru){const m=b.R[e.who].ru;if(!(m.tr&&m.tr.cut)){trip(b.R[e.who],S[e.who],!!e.cut,e.dur);if(e.cut)m.legs=0;if(e.who==='B')say(...(e.cut?['하체 파괴','돌진이 느려졌습니다. 이제 바디를 노리세요',' good']:['돌진 저지','돌진이 느려졌습니다. 이어서 쏘세요',' good']))}}
    else if(e.type==='boom'&&b.R[e.who])b.R[e.who].blown=1}
   const B=S.B,on=!!B.boom&&!B.dead&&!S.over;banner(b.cine||b.pit||b.result?null:S);
-  if(F.was&&F.was===S&&B.dead&&!b.R.B.blown){F.was=null;say('원거리 격파!','덮쳐 오기 전에 멈춰 세움',' good')}F.was=on?S:F.was===S&&B.dead?F.was:null;
+  if(F.was&&F.was===S&&B.dead&&!b.R.B.blown){F.was=null;say('접근 전 격파','닿기 전에 멈춰 세웠습니다',' good')}F.was=on?S:F.was===S&&B.dead?F.was:null;
   if(on&&!b.cine&&!b.pit){const h=hot(S);if(ui)ui.firstChild.style.setProperty('--k',(.35+.45*h*(.6+.4*Math.sin(performance.now()/1000*6.283*1.2))).toFixed(2));
    if((F.al-=dt)<=0){F.al=1.15-.55*h;snd('overload.alarm',{vol:.55+.35*h,rate:1+.18*h,pan:pan(b.R.B)})}}
   let n=0;F.D=F.D.filter(c=>{c.t+=dt;if(c.t>=c.life)return false;c.v.y-=11*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y*=-.3}const s=c.v.length()||1;F.q.setFromUnitVectors(V(0,1,0),c.v.clone().divideScalar(s));F.s.set(c.w,.06+s*.05,c.w);F.im.setMatrixAt(n++,F.M.compose(c.p,F.q,F.s));return true});F.im.count=n;F.im.instanceMatrix.needsUpdate=true},

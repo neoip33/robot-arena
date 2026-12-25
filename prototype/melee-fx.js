@@ -4,14 +4,14 @@
 const T=window.THREE;if(!T)return;
 /* 날의 안쪽·바깥쪽 끝(elbow 노드 기준). col 자취 색, a 진하기, keep 남는 시간. stop 멈칫(배), shake 흔들림(배), sparks 불꽃(배), say 큰 글자 */
 const CFG={
- sword: {in:[.55,.6], out:[1.22,1.34],col:[1,.42,.1], a:.85,keep:.16,stop:.45,shake:.5,sparks:.7,say:'베었다!'},
- axe:   {in:[1.2,.45],out:[1.72,1.2], col:[.9,.93,1], a:.5, keep:.14,stop:1.25,shake:1.15,sparks:1.1,say:'찍었다!'},
- mace:  {in:[.7,.7],  out:[1.42,1.38],col:[.85,.82,.78],a:.32,keep:.14,stop:1.6,shake:1.5,sparks:1.3,say:'철퇴 직격!'},
- plasma:{in:[.8,.8],  out:[1.2,1.22], col:[.2,1,.82], a:.4, keep:.1, stop:.35,shake:.35,sparks:.3,push:.15,say:'장갑 용해!'},
- lance:  {stop:1.5,shake:1.5,sparks:1.5,push:1.5,say:'꿰뚫었다!'},
- halberd:{in:[1.5,.1],out:[2.62,-.35],col:[.9,.93,1],a:.5,keep:.15,stop:1.2,shake:1.15,sparks:1.1,say:'갈랐다!'},
- sweep:  {in:[1.1,0],out:[2.5,-.55],col:[1,.55,.18],a:.62,keep:.24,stop:1,shake:1.1,sparks:1.2,say:'휩쓸었다!'},
- ram:   {stop:1,shake:1,sparks:1,say:'밀어냈다!'}};
+ sword: {in:[.55,.6], out:[1.22,1.34],col:[1,.42,.1], a:.85,keep:.16,stop:.45,shake:.5,sparks:.7,say:'베기 적중'},
+ axe:   {in:[1.2,.45],out:[1.72,1.2], col:[.9,.93,1], a:.5, keep:.14,stop:1.25,shake:1.15,sparks:1.1,say:'찍기 적중'},
+ mace:  {in:[.7,.7],  out:[1.42,1.38],col:[.85,.82,.78],a:.32,keep:.14,stop:1.6,shake:1.5,sparks:1.3,say:'철퇴 직격'},
+ plasma:{in:[.8,.8],  out:[1.2,1.22], col:[.2,1,.82], a:.4, keep:.1, stop:.35,shake:.35,sparks:.3,push:.15,say:'장갑 용해'},
+ lance:  {stop:1.5,shake:1.5,sparks:1.5,push:1.5,say:'관통'},
+ halberd:{in:[1.5,.1],out:[2.62,-.35],col:[.9,.93,1],a:.5,keep:.15,stop:1.2,shake:1.15,sparks:1.1,say:'베기 적중'},
+ sweep:  {in:[1.1,0],out:[2.5,-.55],col:[1,.55,.18],a:.62,keep:.24,stop:1,shake:1.1,sparks:1.2,say:'휩쓸기 적중'},
+ ram:   {stop:1,shake:1,sparks:1,say:'밀쳐 냄'}};
 /* 무기별 손맛 표 [윤호 2026-12-24 15:44 지시문]: t 멈칫(초), punch 카메라가 앞으로 툭(0이면 없음), push 밀려남(배), reel 상체 젖혀짐(배). 도탄이면 멈칫 0.6배, 나머지는 약하게.
    big = 양손 무기만(윤호 2026-12-25 "붙고나서도 데미지가 너무약해"): 뚫었을 때 흔들림·파편·불똥에 곱하고, 맞은 자리 뒤로 장갑 조각이 뿜어져 나감
    지금은 시험장에서만 켜짐(윤호가 해 보고 확인하면 3탄에도) */
