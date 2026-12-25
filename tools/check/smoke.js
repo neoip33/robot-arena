@@ -43,7 +43,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
   { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
-  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [45, 5], views: ['pc'] },
+  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -381,9 +381,11 @@ async function sliceFlow(page, errs) {
 async function labCheck(page, errs) {
   const E = m => errs.push('시험장: ' + m), wait = (f, t = 90000) => page.waitForFunction(f, null, { timeout: t }).then(() => true, () => false);
   if (!await wait(() => window.LAB && LAB.ready)) return E('전투가 안 시작됨');
+  // 한 장에 전투 시간이 0.1초까지만 흘러서, 1초에 한 장 그리는 검사 기계(그래픽카드 없음)에서는 전투 6초가 1~2분이 됨. 시험장 배속을 4로 올려 그리는 장 수를 줄임(계산 걸음은 그대로)
+  await page.evaluate(() => { LAB.rate = 4; });
   if (!await wait(() => LAB.stepN > 40)) return E('전투 계산이 안 흐름');
   await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
-  if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음');
+  if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음: ' + await page.evaluate(() => [RA.B3.S.A.b.legs, LAB.stepN, document.querySelector('#labLoad').hidden, document.querySelector('#labMsg').textContent].join()));
   const staged = await page.evaluate(async () => { const pick = v => { const s = document.querySelector('[data-part="me:head"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
     const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); document.querySelector('[data-apply]').click(); return kept; });
   if (!staged) E('부품을 고르기만 했는데 다시 시작함');
@@ -397,7 +399,8 @@ async function labCheck(page, errs) {
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
-  if (!await wait(() => !LAB.replaying)) return E('방금 장면이 안 끝남');
+  // 끝나기 1초 전부터는 보통 배속으로, 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
+  if (!await page.waitForFunction(end => { if (LAB.stepN > end - 20) LAB.rate = 1; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 90000 }).then(() => true, () => false)) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
   const b = await at(); if (b[0] - a[0] > 8 || Math.abs(b[1] - a[1]) > 8 || Math.abs(b[2] - a[2]) > 8) E('방금 장면이 다른 전투가 됨: ' + JSON.stringify([a, b]));
 }
 
