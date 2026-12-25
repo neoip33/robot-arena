@@ -14,6 +14,7 @@ const CFG={
  hop:{lean:.16,tuck:.55,len:1.35},                     // 도약: 다리 접는 양, 불꽃 길이
  land:{sink:.34,t:.42,sparks:34,shake:[.1,.1]},        // 착지: 주저앉는 깊이·시간, 스파크 수, 흔들림
  nozzle:{len:.95,aim:1,r:.18,grit:60,dust:18},          // 이족 골반·종아리 추진기(PR 324 노드): 가는 쪽 반대로 향한 노즐일수록 길게, 발밑 자갈·먼지(초당)
+ pod:{len:1.7,r:1.35,fwd:.32,back:.5},            // 등 부스터: 불꽃 길이·굵기 배율, 분사통이 숙이는 각(몸이 앞으로 기우는 만큼 되돌려 불꽃이 뒤로 곧게, 뒤로 뺄 때는 더 아래로)
  drag:{sink:.42,lean:.32,per:1.15,push:.1,stump:.62,foot:.14,sparks:26},   // 다리 끌기: 한 번 미는 주기(초)
  track:{k:70,c:9,acc:.02,fire:1.5,max:.13},            // 차체 출렁임: 용수철·감쇠·가속 반응·포 반동
  quad:{lean:.13,sink:.1},
@@ -47,7 +48,10 @@ function put(o,n,p,dir,sx,sy,col,a){F.q.setFromUnitVectors(UP,dir);F.s.set(sx,sy
 const up=(o,k)=>{o.count=k;o.instanceMatrix.needsUpdate=true;o.userData.a.needsUpdate=true};
 /* 노즐 불꽃 하나 = 주황 겉불꽃 + 시안 심지. 기체마다 8칸을 매 화면 새로 채움 */
 /* 등에 추진기가 달린 바디(thruster_L·R 노드, 콘도르)는 그 자리에서 불꽃이 나옴. 없는 바디는 등 가운데 */
-function thruster(R,q){if(R.thrOf!==R.bd.g){R.thrOf=R.bd.g;R.thr=['L','R'].map(k=>R.bd.g.getObjectByName('thruster_'+k)||null)}return R.thr[q<0?0:1]}
+function thruster(R,q){if(R.thrOf!==R.bd.g){R.thrOf=R.bd.g;R.thr=['L','R'].map(k=>R.bd.g.getObjectByName('thrust_back_'+k)||R.bd.g.getObjectByName('thruster_'+k)||null)}return R.thr[q<0?0:1]}
+/* 등 부스터(R.boostG, std.json '등 부스터'): 대시하는 동안 두 분사통이 가는 쪽 반대로 꺾이고, 끝나면 제자리로. 모델 좌표는 앞이 +x라 꺾는 축은 z */
+function pods(R,d,dt){const G=R.boostG;if(!G)return;if(R.podOf!==G){R.podOf=G;R.pod=['L','R'].map(k=>G.getObjectByName('boost_pod_'+k)).filter(Boolean).map(o=>({o,z0:o.rotation.z,a:0}))}
+ for(const p of R.pod){let w=0;if(d){const e=V(d.x,0,d.z).transformDirection(F.M.copy(p.o.parent.matrixWorld).invert());w=e.x<-.3?CFG.pod.back:CFG.pod.fwd}p.a+=(w-p.a)*Math.min(1,dt*(d?18:5));p.o.rotation.z=p.z0+p.a}}
 function flame(p,dir,len,r){const k=rnd(.82,1.15);put(F.fl,F.nf++,p,dir,r,len*k,OR,.7);put(F.fl,F.nf++,p,dir,r*.72,len*.6*k,CY,1)}
 function line(p,v,o){if(F.L.length>=CFG.max)F.L.shift();F.L.push({p:p.clone(),v,t:0,life:o.life,w:o.w,len:o.len,g:o.g||0,col:o.col,a:o.a||1,dir:o.dir||null})}
 const puff=(...a)=>window.FEEL3&&FEEL3.puff&&FEEL3.puff(...a);
@@ -146,11 +150,13 @@ window.MOVE3={CFG,
   if(window.BOSS3&&(R.br||BOSS3.busy(w)))BOSS3.pose(R,B,w,dt,lean);   // 마지막 기체의 방어 태세·엇박자·회피 자세(boss-read.js)
   R.mirror.rotation.x+=lean.z;R.mirror.rotation.z-=lean.x;window.ROOF3&&ROOF3.tilt(R,B);if(k==='이족'&&m.dg>0&&(B.drag||B.hp.legs<=0))dragLegs(R,m,m.go);
   if(R.teamRing){const g=R.teamRing,q=R.mirror,h=window.ROOF3?ROOF3.ring(R,B):0;q.updateMatrix();g.matrixAutoUpdate=false;if(h==null)g.matrix.makeTranslation(0,.04,0);else g.matrix.copy(q.matrix).invert().multiply(F.M.makeTranslation(q.position.x,h+.04,q.position.z));g.matrixWorldNeedsUpdate=true}   // 발밑 고리는 뛰거나 기울어도 땅에 그대로
+  pods(R,m.fire&&m.fire.d,dt);
   if(m.fire){const d=m.fire.d,hop=m.fire.hop,C=hop?CFG.hop:CFG.dash,p=R.mirror.position,s=V(-d.z,0,d.x),ex=hop?V(-d.x*.25,-1,-d.z*.25).normalize():V(-d.x,-.28,-d.z).normalize(),hip=R.lg.hip||1.2,z=F.b.cam?Math.max(1,Math.min(CFG.far.max,F.b.cam.position.distanceTo(p)/CFG.far.from)):1;m.z=z;
    R.mirror.updateMatrixWorld(true);const J=R.legJ;   // 노즐은 등 뒤 좌우와 두 발목: 몸이 돌거나 기울어도 붙어 있게 관절 자리에서 바로 읽음
    const bl=!hop&&m.bt<CFG.burst.t?CFG.burst.len:1;
    const jet=R.spec.legs==='이족'&&jets(R,d,z,bl);if(R.spec.legs==='이족'&&!hop)grit(R,d,dt);
-   for(const q of[-1,1]){const th=thruster(R,q);flame(th?th.getWorldPosition(V(0,0,0)):R.bd.g.localToWorld(V(.3*q,.62,-.42)),ex,C.len*z*bl,.2*z*bl);const a=J&&J['ankle_'+(q<0?'L':'R')];if(!jet)flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z*bl,.12*z*bl)}
+   for(const q of[-1,1]){const th=thruster(R,q),po=R.pod&&R.podOf===R.boostG&&R.boostG&&R.pod[q<0?0:1],tp=th?th.getWorldPosition(V(0,0,0)):R.bd.g.localToWorld(V(.3*q,.62,-.42));
+    if(po)flame(tp,tp.clone().sub(po.o.getWorldPosition(V(0,0,0))).normalize().addScaledVector(ex,.45).normalize(),C.len*CFG.pod.len*z*bl,.2*CFG.pod.r*z*bl);else flame(tp,ex,C.len*z*bl,.2*z*bl);const a=J&&J['ankle_'+(q<0?'L':'R')];if(!jet)flame(a?a.o.getWorldPosition(V(0,0,0)):V(p.x,p.y+.3,p.z).addScaledVector(s,.3*q),ex,C.len*.6*z*bl,.12*z*bl)}
    if(dt>0){const n=CFG.dash.streak*dt,c=Math.floor(n)+(Math.random()<n%1?1:0);for(let i=0;i<c;i++)line(V(p.x+rnd(-.3,.3),p.y+rnd(.2,3),p.z+rnd(-.3,.3)).addScaledVector(s,rnd(-.6,.6)).addScaledVector(d,-.5),V(0,0,0),{life:rnd(.14,.3),w:rnd(.012,.03)*z,len:rnd(.9,2.1)*z,dir:d.clone(),col:Math.random()<.6?CY:OR,a:.6})}}},
  /* FEEL3.tick에서: 빛줄기·스파크 움직임과 올리기 */
  line,

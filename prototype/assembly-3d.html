@@ -1284,6 +1284,8 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
   if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
   for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
+  /* 등 부스터(편성 booster): 바디 등판에 붙고 바디와 같이 어두워지고 떨어짐. 모델 상자(G.box)에는 안 넣어 맞는 자리·카메라는 그대로. 불꽃·꼬리 꺾임은 move-fx.js가 R.boostG로 */
+  R.boostG=null;if(P.booster&&P3.src[P.booster]&&P3.by[P.body].std&&!P3.by[P.body].boss){const X=glbClone3(R,P.booster,0),at=(X.S.p.at||{})[P3.by[P.body].bodyType]||[0,.5,-.7];G.g.add(X.g);X.g.position.copy(V3(at));X.g.updateMatrixWorld(true);G.cols.push(...X.cols);R.boostG=X.g}
   const bw=(BS.waist_mount.w||sz.x*.4)*kb,r=Math.max(.2,Math.min(.55,Math.max(Math.min(bw,legW)*.6,Math.min(sz.x*kb,legW*2.2)*.2))),ov=SK.INSET*(sz.y*kb),rh=Math.max(.16,Math.min(.3,bodyH*.16));
   // 기준 부품(std)은 허리 톱니 링·목 링·옆 플랜지가 모델 안에 있어 코드로 만든 링·덧붙임을 붙이지 않음
   if(!P3.by[P.body].std){
