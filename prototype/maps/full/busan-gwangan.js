@@ -50,5 +50,6 @@ async function build(ctx) {
 export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-36.5, 42], B: [52, -46] } }, sides: [], covers, cam: { el: [10, 13], lift: [.28, .34] },
   weather: { sky: { top: 0x4a8cc4, mid: 0x9ccbe0, horizon: 0xf2e2c4, ground: 0x6a6a64, sunDir: [-.7, .28, -.6], sunColor: 0xffe8c0, sunSize: 700, sunGlow: .9, stars: 0, clouds: .4, cloudColor: 0xf6f0e8 }, env: envOf(HZ, 220, 3200) },
+  sea: { tide: { side: 'n', lo: 22, hi: 61, shore: [[-150, 8], [-140, 5], [-64, 1], [70, -1], [130, -2], [150, 0]] } },   // 부산만의 변수(prototype/sea-vars.js)
   off: OFF, wetFloor: WET0, license: LICENSE, builders, build,
 };
