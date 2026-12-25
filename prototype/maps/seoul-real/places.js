@@ -16,6 +16,7 @@
 //   street(ctx) → { front, back }    앞줄·뒷줄 건물 목록을 직접 줌(streetPlan과 같은 모양)
 //   builders(ctx) → { 종류: fn }     새 엄폐물 그림
 //   open    [왼쪽 x, 오른쪽 x]        북쪽 지평선까지 비워 둘 길(지도 자료의 먼 건물을 뺌)
+//   virtual  true                    가상 장소: 전투 화면에 실제 지도 출처를 적지 않음
 //   build(ctx)                       그 장소만의 구조물. ctx.g에 담으면 전장 좌표. ctx 전체는 seoul-real.js에서 PL.build를 부르는 자리
 import eulji from './place-eulji.js';
 import cheong from './place-cheong.js';
