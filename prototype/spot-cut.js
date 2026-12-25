@@ -55,7 +55,8 @@
       if (box && (tm -= dt) <= 0) { const o = box; box = null; o.classList.add('spotOut'); setTimeout(() => o.remove(), 220); }
       if (c && c.board === 'spot' && !wait && plain !== c && S.A.spot === undefined) { plain = c; say('plain', S); }
       if (next && (!box || CFG.hold - tm >= CFG.read)) say(next, S);
-      let go = null; for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'lost' && !S.over) { if (e.who === 'A') lostA = S; if (e.who === 'A' || !S.events.some(o => o.type === 'lost' && o.who === 'A' && o.t === e.t)) say(e.who === 'A' ? 'lost' : 'slip', S); continue; } if (e.type !== 'spot') continue; if (e.who === 'A') { go = e; say(lostA === S ? 'again' : e.by === 'flash' || e.by === 'hit' ? e.by : e.first === true ? 'lead' : e.first === false ? 'late' : 'same', S); } else if (e.first === true) say('warn', S); }
+      let go = null; for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type === 'lost' && !S.over) { if (S.A.ttDark) continue;   // 어둑시니가 불을 끄는 동안은 그쪽 글자만 띄움(boss-fx.js)
+        if (e.who === 'A') lostA = S; if (e.who === 'A' || !S.events.some(o => o.type === 'lost' && o.who === 'A' && o.t === e.t)) say(e.who === 'A' ? 'lost' : 'slip', S); continue; } if (e.type !== 'spot') continue; if (e.who === 'A') { go = e; say(lostA === S ? 'again' : e.by === 'flash' || e.by === 'hit' ? e.by : e.first === true ? 'lead' : e.first === false ? 'late' : 'same', S); } else if (e.first === true) say('warn', S); }
       if (wait && wait.S === S) {
         const end = S.over || S.B.dead || b.result; if (end) { show(b, true); wait = null; }
         else if (!c && (go || S.A.spot || S.A.spot === undefined && S.time > CFG.late)) { const q = cut(b, wait.sit); wait = null; if (kit) kit.cine(q); else show(b, true); }

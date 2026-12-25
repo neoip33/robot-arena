@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
 <script>/* 체험판 첫 화면 빨리 띄우기: 차례로 받던 파일을 처음부터 한꺼번에 받음 */
 if(/[?&]slice/.test(location.search)){const L=(rel,href,o)=>document.head.appendChild(Object.assign(document.createElement('link'),{rel,href,...o}));
- for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','shield-wall.js','shield-fx.js','anchor-fx.js','aps-fx.js','sense-fx.js','melee-fx.js','boom-fx.js','collapse-fx.js','barrage-fx.js','quad-jump.js','two-hand.js','stealth-fx.js','chem-state.js','rush-fx.js','boss-read.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
+ for(const u of['vendor/three/build/three.core.js','vendor/three/build/three.module.js','garage.js','garage-slice.js','sockets.js','team-paint.js','armor-break.js','slice-scenes.js','win-why.js','feel3.js','move-fx.js','shield-wall.js','shield-fx.js','anchor-fx.js','aps-fx.js','sense-fx.js','melee-fx.js','boom-fx.js','collapse-fx.js','barrage-fx.js','quad-jump.js','two-hand.js','stealth-fx.js','chem-state.js','rush-fx.js','boss-read.js','boss-fx.js','entry-cut.js','spot-cut.js','title-reel.js','ammo-fx.js','hit-fx.js','blast-fx.js','wet-night.js','vendor/cannon-es/cannon-es.js'])L('modulepreload',u);
  for(const u of['utils/BufferGeometryUtils','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass','postprocessing/MaskPass','postprocessing/Pass','shaders/CopyShader','shaders/LuminosityHighPassShader','shaders/OutputShader','loaders/GLTFLoader','utils/SkeletonUtils','libs/meshopt_decoder.module','environments/RoomEnvironment'])L('modulepreload','vendor/three/examples/jsm/'+u+'.js');
  for(const u of['models/parts.json','models/sockets.json','models/std/std.json','models/std/legs-biped.glb','models/std/body-2.glb','models/std/head-heavy.glb','models/std/weapon-minigun.glb'])L('preload',u,{as:'fetch',crossOrigin:'anonymous'});L('preload',/slice=[23]/.test(location.search)?(innerWidth<=innerHeight?'scenes/v2/title-m.jpg':/slice=3/.test(location.search)?'scenes/v3/title.jpg':'scenes/v2/title.jpg'):'scenes/title.jpg',{as:'image'})}</script>
 <style>
@@ -311,6 +311,7 @@ window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(locat
 <script src="phone-land.js"></script>
 <script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
+<script src="boss-ai.js"></script><!-- 큰 보스의 사냥하는 움직임과 예고 있는 공격(계산) -->
 <script src="tactics.js"></script>
 <script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;if(window.S3&&!/[?&]hunt=0/.test(location.search))BattleSim.C.sensor.hunt.on=1;/* 오래 조용하면 점점 잘 찾기, 끄기 &hunt=0 *//* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
 <script src="lab-in-trial.js"></script><!-- 시험장 기능을 3탄에 켜는 한 곳(2026-12-25 윤호). 하나씩 끄기 &off=이름, 전부 끄기 &new4=0 -->
@@ -349,6 +350,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="title-reel.js"></script><!-- 제목 화면 예고편: 실제 장면을 배경에서 이어서 연기 -->
 <script type="module" src="rush-fx.js"></script><!-- 자폭 돌진: 비틀거리는 돌진 자세, 붉은 점멸, 검은 스파크, 경보 -->
 <script type="module" src="boss-read.js"></script><!-- 마지막 기체의 대응: 방어 태세·엇박자·회피를 눈빛과 자세로 미리 보여 줌 -->
+<script type="module" src="boss-fx.js"></script><!-- 큰 보스의 예고·어둠·쓰러지는 장면(화면) -->
 <script type="module" src="move-fx.js"></script><!-- 하체별 움직임: 부스터 대시·도약 불꽃, 다리 끌기, 궤도 차체 출렁임 -->
 <script type="module" src="shield-wall.js"></script>
 <script type="module" src="shield-fx.js"></script><!-- 방패로 막는 불꽃·튕기는 탄, 방패 벽 자세와 내구 표시 -->
@@ -2532,7 +2534,7 @@ function ultOverlay3(g,W,H,c,scr,bigTxt){const h0=c.noCut?0:ULT_CUT,left=c.w==='
   const sub=e.drown?'침수 결정타':e.fin?'결정타':e.dodge>=10?`${e.dodge}% 피함`:'정타';g.font='600 15px "IBM Plex Sans KR",sans-serif';g.lineWidth=4;g.strokeText(sub,0,26);g.fillStyle='#eef6fc';g.fillText(sub,0,26);g.restore();g.globalAlpha=1}}
 /* ── 매 프레임 연출: 로봇·폭발을 움직이고 카메라 자리를 돌려줌(null이면 평소 카메라) ── */
 // 키 큰 보스가 주인공인 컷(등장·파괴): 보통 키에 맞춘 카메라를 기체 발밑 기준으로 키 배수만큼 물려, 보통 기체와 같은 구도로 보이게
-function tallCam3(c,ov){if(!ov||!/^(entry|kill|final)$/.test(c.k))return ov;const R=B3.R[c.k==='final'&&c.won&&c.t>=3.5?(c.w==='A'?'B':'A'):c.w],hk=R&&R.hk||1,ey=c.k!=='entry'&&R&&R.ey||0;if(ey>.01){const V=new T.Vector3(0,ey,0);ov={...ov,pos:ov.pos.clone().add(V),look:ov.look.clone().add(V)}}   // 옥상에서 끝난 판: 같은 구도를 옥상 높이로 올림
+function tallCam3(c,ov){if(!ov||c.titan||!/^(entry|kill|final)$/.test(c.k))return ov;const R=B3.R[c.k==='final'&&c.won&&c.t>=3.5?(c.w==='A'?'B':'A'):c.w],hk=R&&R.hk||1,ey=c.k!=='entry'&&R&&R.ey||0;if(ey>.01){const V=new T.Vector3(0,ey,0);ov={...ov,pos:ov.pos.clone().add(V),look:ov.look.clone().add(V)}}   // 옥상에서 끝난 판: 같은 구도를 옥상 높이로 올림
  if(hk===1)return ov;
  const k=1+(hk-1)*(c.k==='entry'?1:Math.min(1,c.t/.4)),o=R.mirror.position.clone().setY(0),f=v=>v.clone().sub(o).multiplyScalar(k).add(o);return{pos:f(ov.pos),look:f(ov.look)}}
 const RSND3='round';   // 라운드 시작 소리. 예전 권투 종과 "Fight!"로 되돌리려면 'round.old'
@@ -2554,6 +2556,7 @@ function cineTick3(c,dt){const b=B3,S=b.S,K=b.cam.aspect<1?1.9:1;const once=(k,t
   const pos=std.pos.clone();pos.x+=(x-std.look.x)*pan;pos.lerp(new T.Vector3(pos.x,std.look.y,0),push);const look=std.look.clone();look.x+=(x-std.look.x)*pan*1.2;look.y+=R.dropY*.15;
   if(c.t>1.1&&once('rest2',1.1)){R.dx=0;R.dropY=0;R.rolling=false}return window.CUT3?CUT3.entry(c,R,x,z,side,K,camGuard3):{pos,look}}
  if(c.k==='kill'||c.k==='final'){const R=b.R[c.w],f=R.mirror.position.clone(),side=f.x<0?-1:1,fin=c.k==='final',W=b.R[c.w==='A'?'B':'A'];
+  if(fin&&c.won&&S[c.w].b.tall&&window.BOSSFX&&SIM.C.titan&&SIM.C.titan.on){const q=BOSSFX.fall(c,R,W.dead3?null:W,K,camBoxes3(),S[c.w],camGuard3);if(q)return q}   // 큰 보스: 조각나지 않고 무릎 꿇고 쓰러짐
   if(fin&&c.t<.5){b.slow=.3;if(once('flash',0)){const p=partPoint(R,0);boom3(p.x,p.y,p.z,.9,c.kind);light3(p,0xffffff,90,.3);b.whiteT=.2}}else b.slow=window.CUT3?CUT3.slow(c):1;
   const c2a=.5,c2b=fin?2.0:1.3;
   if(c.t>=c2a&&c.t<c2b){R.eyeK=Math.sin(c.t*45)>0?1:0;R.dx=(Math.random()-.5)*.08;const n=Math.floor((c.t-c2a)/.14);
@@ -2725,10 +2728,10 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
  else if(b.stop>0){b.stop-=dt}
  else if(!b.S.over){b.acc+=dt*rl*AIM3.time(b.speed*(window.FEEL3?FEEL3.tempo(b):1));while(b.acc>=SIM.C.dt&&!b.S.over&&!b.S.ultFlag){b.acc-=SIM.C.dt;SIM.aiOrders(b.S,'B');mark3(b);if(LASTPRE&&LASTPRE.onStep&&!b.reel)LASTPRE.onStep(b.S);SIM.step(b.S)}if(b.S.over){events3();roundOver3();ord3()}}
  if(b.ultWant&&!b.cine&&!b.pit)useUlt3();
- const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&!b.dry&&CUT3.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
+ const S=b.S;events3();window.FEEL3&&FEEL3.tick(b,dt);window.RING3&&RING3.tick(b);window.CUT3&&!b.dry&&CUT3.tick(b,dt);window.BOSSFX&&BOSSFX.tick(b,dt);if(S.ultFlag&&!b.cine)S.ultFlag=false;   // 안전장치: 연출로 이어지지 않은 표시는 지움
  const fdt=dt*AIM3.time(b.slow||1);
  b.now=viewT3(b);const back3=blend3(b);try{   // 여기부터 카메라까지는 계산 걸음 사이를 이은 자리로 그림
- for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);window.LASER3&&LASER3.tick(b,fdt);moveSnd3();
+ for(const w of['A','B']){const R=b.R[w];if(!R.dead3){if(!(b.stop>0)){window.AMMO3?AMMO3.pose(R,b.t,fdt,(t,d)=>pose3(R,S[w],t,d)):pose3(R,S[w],b.t,fdt);window.FEEL3&&FEEL3.pose(R,fdt);window.BOSSFX&&BOSSFX.pose(R,S[w],w,fdt)}if(!ultHold3())damage3(w)}}aim3(fdt);window.LASER3&&LASER3.tick(b,fdt);moveSnd3();
  for(const g of b.covers)updCover3(g);if(b.map){mapCovers3();if(b.map.tick)b.map.tick(fdt)}props3Tick(fdt);carJolt3Tick(fdt);
  shots3(fdt);window.AMMO3&&AMMO3.tick(fdt);window.CHEMST&&CHEMST.tick(b,fdt);window.BLAST3&&BLAST3.tick(fdt);window.HITFX&&HITFX.tick(fdt);window.WET3&&WET3.tick(fdt);window.CITY3&&CITY3.tick(B3,fdt);window.BOOM3&&BOOM3.tick(B3,fdt);window.FALL3&&FALL3.tick(B3,fdt);tickPts(P3A,fdt);tickPts(P3S,fdt);chunksTick3(fdt);barkTick3(dt);
  FLASH3=Math.max(0,FLASH3-dt*2.5);b.lights[2].intensity=(b.lp&&b.lp.length?.62:.85)+FLASH3*(b.lp&&b.lp.length?.4:1.4);lightsTick(fdt);
