@@ -15,7 +15,7 @@
     ['feel', '무기마다 다른 타격감', '맞는 순간의 멈춤, 카메라, 밀려나는 정도가 무기마다 다릅니다'],
     ['knock', '방패로 막으면 밀려남', '방패로 포탄을 막은 로봇이 뒤로 밀려납니다'],
     ['gacha', '회수 상자', '스테이지를 되찾으면 상자를 받고, 보급에서 열어 더 좋은 부품을 얻습니다'],
-    ['armor', '바디 장갑 두께 고르기', '바디 칸에서 얇게, 기본, 두껍게 가운데 고릅니다'],
+    ['armor', '바디 장갑 두께 고르기', '조립 화면의 장갑 두께 단추를 누르고 막대로 고릅니다'],
     ['booster', '등 부스터', '바디 칸에서 답니다. 대시가 빠르고 잦아지는 대신 무거워집니다'],
     ['stealth', '스텔스 몸', '알바트로스 바디가 숨어서 다가가고, 피할 때 잔상을 남깁니다'],
     ['smoke', '스텔스 연막', '숨어 있던 알바트로스가 들키면 연막을 터뜨립니다'],
@@ -40,7 +40,7 @@
   const BARRAGE = { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12, 피해: 25, 엄폐물피해_배율: 3 };   // 12-25: 10발·12피해·10초 → 8발·25피해·12초(윤호 시험 설정을 보고 쏟아붓는 탄막으로)
   let saved = []; try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(a)) saved = a; } catch (e) {}
   const url = (/[?&]off=([\w,]*)/.exec(Q) || [, ''])[1].split(',').filter(Boolean), off = new Set([...saved, ...url]);
-  const on = id => ALL && !off.has(id);
+  const on = id => ALL && !off.has(id), DIAL = on('armor') && !/[?&]dial=0/.test(Q);   // DIAL = 장갑 두께를 창의 막대로(armor-dial.js). &dial=0이면 예전 단추 셋
 
   // 전투 계산에 켜기(battle-sim.js 다음에 읽힘. 로비처럼 계산이 없는 화면에서는 건너뜀)
   const SIM = window.BattleSim;
@@ -84,7 +84,12 @@
   /** 꺼 둔 무기가 저장된 편성에 남아 있으면 비슷한 것으로 바꿈(편성이 통째로 처음 값으로 돌아가지 않게) */
   function mend(r, BY) { if (r && Array.isArray(r.weps)) for (const w of r.weps) if (w && !BY[w.name] && /^(도검|도끼|랜스|할버드|바디시)$/.test(w.name)) { w.name = '유압 브레이커'; w.ammo = '철갑탄'; } }
   /** 로비처럼 전투 계산이 없는 화면에서 더할 무게(battle-sim.js C.armorStep·C.booster와 같은 식) */
-  function extraWt(r, st) { const mm = st.정면_유효_mm, k = on('armor') && (r.armor === 'thin' || r.armor === 'thick') ? r.armor : null, T = { 92: [60, 160], 144: [100, 200], 29: [20, 60] }[mm], to = k ? (T ? T[k === 'thin' ? 0 : 1] : Math.round(mm * (k === 'thin' ? .4 : 1.6))) : mm; return (k ? .22 * (st.앞면적 || 1) * (to - mm) : 0) + (on('booster') && r.booster ? 10 : 0); }   // battle-sim.js C.armorStep(PR 409)과 같은 식
+  const RANGE = { 92: [60, 160], 144: [100, 200], 29: [20, 60] };   // 전투 계산이 없는 화면용. battle-sim.js C.armorStep.mm과 같은 값
+  /** 바디 장갑 두께: [가장 얇게, 기본, 가장 두껍게] mm */
+  const plateRange = st => { const mm = st.정면_유효_mm, K = SIM && SIM.C.armorStep, T = (K && K.mm || RANGE)[mm]; return T ? [T[0], mm, T[1]] : [Math.round(mm * .4), mm, Math.round(mm * 1.6)]; };
+  /** 편성 r의 바디 정면 두께(mm). r.plate = 막대 자리(-1~1, armor-dial.js), r.armor = 예전 세 단계(저장된 옛 팀과 상대 편성) */
+  function mmOf(r, st) { const [lo, base, hi] = plateRange(st); if (!on('armor')) return base; const t = typeof r.plate === 'number' ? Math.max(-1, Math.min(1, r.plate)) : r.armor === 'thin' ? -1 : r.armor === 'thick' ? 1 : 0; return t ? Math.round(base + t * (t < 0 ? base - lo : hi - base)) : base; }
+  function extraWt(r, st) { return .22 * (st.앞면적 || 1) * (mmOf(r, st) - st.정면_유효_mm) + (on('booster') && r.booster ? 10 : 0); }   // battle-sim.js C.armorStep(PR 409)과 같은 식
 
   // ── 상대도 새 부품을 들고나옴. 끈 기능은 원래 편성으로 ──
   function foes(E, TXT, BRIEF) {
@@ -113,13 +118,13 @@
     d.onclick = e => { const b = e.target.closest('button'); if (!b) { if (e.target === d) close(); return; } const k = b.dataset.k, a = b.dataset.a; if (k) { cur.has(k) ? cur.delete(k) : cur.add(k); draw(); } else if (a === 'all') { cur.clear(); draw(); } else if (a === 'no') close(); else { try { localStorage.setItem(KEY, JSON.stringify([...cur])); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('off'); if (u.href === location.href) location.reload(); else location.replace(u.href); } };
     d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); draw(); document.body.appendChild(d); d.querySelector('[data-k]').focus();
   }
-  /** 조립 화면 바디 칸: 장갑 두께 셋과 등 부스터. el = 넣을 자리, r = 편성, body = 바디 부품, done = 바꾼 뒤 부를 것 */
+  /** 조립 화면 바디 칸: 등 부스터(막대를 껐을 때는 장갑 두께 셋도). el = 넣을 자리, r = 편성, body = 바디 부품, done = 바꾼 뒤 부를 것 */
   function bodyRow(el, r, body, done) {
-    if (!on('armor') && !on('booster')) return; css(); const d = document.createElement('div'); d.className = 'n3';
+    if ((!on('armor') || DIAL) && !on('booster')) return; css(); const d = document.createElement('div'); d.className = 'n3';
     const btn = (t, small, sel, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t}<small>${small}</small>`; b.className = sel ? 'on' : ''; b.setAttribute('aria-pressed', !!sel); b.onclick = () => { fn(); done(); }; d.appendChild(b); return b; };
-    if (on('armor')) { d.insertAdjacentHTML('beforeend', '<b data-tip="part|장갑 두께">장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); const q = btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { if (k === 'base') delete r.armor; else r.armor = k; }); q.dataset.armor = k; q.dataset.tip = 'part|장갑 두께'; } }
+    if (on('armor') && !DIAL) { d.insertAdjacentHTML('beforeend', '<b data-tip="part|장갑 두께">장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); const q = btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { delete r.plate; if (k === 'base') delete r.armor; else r.armor = k; }); q.dataset.armor = k; q.dataset.tip = 'part|장갑 두께'; } }
     if (on('booster')) Object.assign(btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset, { booster: 1, tip: 'part|등 부스터' });
     el.appendChild(d);
   }
-  window.NEW3 = { all: ALL, on, LIST, parts, apply, two, hands, mend, extraWt, foes, panel, bodyRow };
+  window.NEW3 = { all: ALL, on, LIST, parts, apply, two, hands, mend, extraWt, plateRange, mmOf, dial: DIAL, foes, panel, bodyRow };
 })();
