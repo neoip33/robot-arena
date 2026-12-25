@@ -46,7 +46,7 @@ const STORY = window.STORY = { enabled: ON, on: null,
       const toStill = () => { if (still) return; still = true; el.classList.add('still'); v.pause(); };
       const me = STORY.on = { name: n, after: null, get t() { return t; }, get still() { return still; }, skip: () => end(true) };
       function end(cut) {
-        if (over) return; over = true; clearInterval(tm); clearInterval(foc); removeEventListener('keydown', key, true); STORY.on = null; if (flow) flow.inert = false;
+        if (over) return; over = true; clearInterval(tm); clearInterval(foc); removeEventListener('keydown', key, true); for (const d of inner) try { d.defaultView.removeEventListener('keydown', key, true); } catch (e) {} STORY.on = null; if (hushed) try { hushed.sleep(false); } catch (e) {} if (flow) flow.inert = false;
         sound(s => { if (me.after) s.music(me.after); else if (n !== 'end') s.stopMusic(); });   // 엔딩 곡은 끝 화면까지 여운으로 이어짐
         el.classList.add('out'); setTimeout(() => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); } el.remove(); }, 500);
         if (flow) try { const f = flow.querySelector('iframe:not(.zz)'); if (f) f.contentWindow.focus(); } catch (e) {} done({ cut });
@@ -61,7 +61,10 @@ const STORY = window.STORY = { enabled: ON, on: null,
         while (fxi < S.fx.length && t >= S.fx[fxi][0]) { const f = S.fx[fxi++]; if (t - f[0] < .5) sound(s => s.play(f[1])); }
         if (t >= len - .05) end(false);
       };
-      const tm = setInterval(step, 50), foc = setInterval(() => { if (document.activeElement !== el && document.activeElement !== btn) el.focus({ preventScroll: true }); }, 250);
+      // 뒤에서 열리는 로비 액자가 초점을 가져가도 건너뛰기 키가 먹히게, 액자 안에서도 같은 키를 받음
+      // 다 열린 로비는 장면이 가리는 동안 그리기를 쉼(영상이 끊기지 않게)
+      let hushed = null; const inner = new Set(), grab = () => { if (flow) for (const f of flow.querySelectorAll('iframe')) try { const w = f.contentWindow; if (w.document.readyState !== 'loading' && !inner.has(w.document)) { inner.add(w.document); w.addEventListener('keydown', key, true); } if (!f.classList.contains('zz') && !hushed && w.__lobby && w.__lobby.full) { hushed = w.__lobby; hushed.sleep(true); } } catch (e) {} };
+      const tm = setInterval(() => { grab(); step(); }, 50), foc = setInterval(() => { if (document.activeElement !== el && document.activeElement !== btn) el.focus({ preventScroll: true }); }, 250);
       addEventListener('keydown', key, true); btn.onclick = e => { e.stopPropagation(); if (performance.now() - from > 500) end(true); }; el.onpointerdown = e => { if (e.target !== btn && !btn.contains(e.target)) { btn.classList.add('hey'); setTimeout(() => btn.classList.remove('hey'), 700); } };
       if (flow) flow.inert = true; document.body.append(el); el.focus({ preventScroll: true }); if (v) { v.onerror = toStill; v.play().catch(e => { if (e.name !== 'AbortError') toStill(); }); }
       sound(s => { s.init(); s.music(S.music); }); step();

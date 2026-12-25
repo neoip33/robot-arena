@@ -420,7 +420,7 @@ async function trial3(page, errs, tag) {
   if (!await page.waitForFunction(() => { try { return __flow.at === 'lobby' && __flow.frame.contentWindow.__lobby.ready; } catch (e) { return false; } }, null, { timeout: 90000, polling: 50 }).then(() => true, () => false)) return E('시작을 눌러도 로비가 안 열림');
   // 첫 시작이면 오프닝이 로비를 덮음: 글이 나오고, ESC로 건너뛰면 사라지고, 다시 누르면 안 나옴(저장)
   if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 15000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
-  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 5000 }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
+  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 20000 /* 그래픽카드 없는 기계는 로비가 뜨는 동안 몇 초씩 굳음. 장면은 27초라 저절로 끝난 것과는 구별됨 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
   if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음');
   if (await page.evaluate(() => !!(RA.B3 || document.querySelector('#s3load.on')))) E('로비가 열리기 전에 전투 준비를 하거나 불러오기 화면이 남음');
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
