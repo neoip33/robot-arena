@@ -285,7 +285,7 @@ function canSee(S, a, b) {   // 센서 포착: 탐지 거리 × (1 − 가림 + 
   const K = C.sensor, sn = senseOf(a), stun = a.t.head > 0, pen = stun ? 0 : a.b.sensePen ?? K.pen, d = dist(a, b); let O = 0;
   const c = coverBetween(S, a, b); if (c) O += coverBlock(c) >= 1 ? K.occ.wall : K.occ.low; else if (rubbleBetween(S, a, b)) O += K.occ.low;
   if (S.dust) for (const u of S.dust) { if (S.time > u.until) continue; const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((u.x - a.x) * dx + (u.y - a.y) * dy) / L2)); if (Math.hypot(a.x + dx * t - u.x, a.y + dy * t - u.y) < u.r) { O += K.occ.dust; break; } }
-  if (S.weather && K.occ[S.weather]) O += K.occ[S.weather];
+  if (S.weather && K.occ[S.weather]) O += K.occ[S.weather]; if (SEA && S.sea) O += SEA.occ(S, a, b);
   const TB = typeOf(b.b), st = TB && TB.stealth && S.time > (b.revealT ?? -9) ? TB.stealth : 1;   // 스텔스 몸: 숨은 동안 덜 보임
   const H = K.hunt.on ? Math.min(K.hunt.max, Math.max(0, (S.time - (S.lastHurt ?? 0)) - K.hunt.after) * K.hunt.per) + K.hunt.leak * Math.max(0, 1 - b.hp.body / b.max.body) : 0;   // 오래 조용하면·망가진 상대면 더 잘 찾음
   return d <= sn.det * st * (stun ? K.stunDet : 1) * Math.max(0, Math.min(1, 1 - O + pen + H)); }
@@ -820,6 +820,7 @@ function aimBody(a, toE, br, dt) {   // 유형별 조준 회전. 인간형은 �
   if (!T.waist) a.hT = turnTo(a.hT, toE, v * dt);
   else { const lim = T.waist * Math.PI / 180, cl = x => Math.max(-lim, Math.min(lim, x)), rel = cl(wrap(a.hT - a.hL)), goal = cl(wrap(toE - a.hL)); a.hT = a.hL + rel + Math.max(-v * dt, Math.min(v * dt, goal - rel)); }
   a.turretYaw = wrap(a.hT - a.hL); }
+let SEA = null;   // sea-vars.js가 채움(setSea): 밀물에 잠긴 만큼 느려짐, 바다 안개 가림. S.sea가 없으면 아무 일도 없음
 let TAC = null;   // tactics.js가 읽히면 채워짐(setTactics)
 /* 직접 조종(윤호 2026-12-25 "이동키는 wsad", "자동이랑 수동 버튼"): 화면이 drive(S, 'A', 입력)를 부르면 그 기체는 이동을 스스로 정하지 않음. null이면 다시 자동.
    입력 { x, y 가는 쪽(경기장 좌표, 길이 1까지), dash 대시·회피 누름, act 하체 특기 누름(이족 도약·4족 점프와 옥상·캐터필러 앵커 록), aim {x,y} 직접 조준 자리(없으면 자동 조준), lock 상대를 겨눔, fire 쏘는 중 }
@@ -883,7 +884,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (a.ultCharge > 0) { a.ultCharge -= dt; a.vx = a.vy = 0; a.moving = false; a.hT = turnTo(a.hT, angTo(a, b), Math.PI * dt); if (a.ultCharge <= 0) ultHit(S, aw); return; }   // 조준 포격: 1.5초 동안 서서 조준
   const legMul = a.hp.legs <= 0 ? (a.b.legs === '이족' ? C.move.bipedDrag : C.v03.legBroken) : 1, stop = a.t.leg > 0 ? 0 : 1;   // 이족 완파 = 다리를 끌며 느리게(윤호 2026-12-22 결정, 예전 0)
   const rbm = S.rubble && !offGround(a) && !(a.elev > 0) && rubbleAt(S, a.x, a.y) ? C.rubble.move[a.b.legs] ?? 1 : 1; a.inRubble = rbm < 1;   // 잔해 위
-  const bm = (a.T && a.T.move) || C.bodyMove[a.b.body] || 1, spd = a.L.spd * bm * rbm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1) * (pk === 'gap' || pk === 'mag' ? C.move.patSlow : 1) * (a.t.recoil > 0 ? C.recoilSlow : 1) * (a.spot === false ? C.spot.wary : a.cruise ? C.spot.cruise : a.roof && a.roof.ph === 'go' ? C.roof.sprint : 1);
+  const bm = ((a.T && a.T.move) || C.bodyMove[a.b.body] || 1) * (SEA && S.sea ? SEA.move(S, a) : 1), spd = a.L.spd * bm * rbm * (1 - a.ld.spdCut) * legMul * stop * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1) * (pk === 'gap' || pk === 'mag' ? C.move.patSlow : 1) * (a.t.recoil > 0 ? C.recoilSlow : 1) * (a.spot === false ? C.spot.wary : a.cruise ? C.spot.cruise : a.roof && a.roof.ph === 'go' ? C.roof.sprint : 1);
   const toE = angTo(a, b), away = toE + Math.PI;
   // 어디로 갈지(목표 지점) 고르기
   let gx = b.x - Math.cos(toE) * pref, gy = b.y - Math.sin(toE) * pref, mode = '거리';
@@ -1086,7 +1087,7 @@ function step(S) {
   if (S.over) return;
   if (!S.time) { armReady(S.A); armReady(S.B); }
   if (!S.time && C.rubble.on && S.covers) for (const c of S.covers) if (c.hp <= 0 && c.max !== 0) coverRubble(S, c);   // 앞 라운드에 무너진 건물(화면이 hp를 이어 줌)은 잔해로 시작
-  const dt = C.dt; S.time += dt;
+  const dt = C.dt; S.time += dt; if (SEA && S.sea) SEA.step(S);
   S.hurtAcc = (S.hurtAcc || 0) * Math.exp(-dt / C.move.stall);   // 최근 약 stall초 동안 받은 피해 합(양쪽)
   while (S.supQ.length && S.supQ[0].arrive <= S.time + 1e-9) { const q = S.supQ.shift(), tg = S[q.foe]; if (!tg.dead && q.res !== 'miss' && q.dmg > 0) damagePart(S, tg, q.part, q.dmg, q.foe, 1, 0); if (!tg.dead && q.res === 'chem') supChem(S, tg, q); }
   const P0 = [S.A.x, S.A.y, S.B.x, S.B.y]; stepBot(S, S.A, S.B, 'A', 'B', dt); stepBot(S, S.B, S.A, 'B', 'A', dt);
@@ -1397,7 +1398,7 @@ function aiAim(S, who) {
 let TITAN = null;
 function setTitan(make) { TITAN = make ? make({ C, dist, angTo, wrap, turnTo, damagePart, coverDust, coverBetween, gradeOf, offGround, shAlive }) : null; }
 const API = { C, setTitan, drive, chipCover, armorStep, apsChance, anchorHit, wepSlots, shieldBuild, shAlive, PART_KO, PAT, loadOf, makeBot, create, addMap, addField, step, order, aiOrders, ult, ultReady, ultKind, ultCombo, run, reasons, starsOf, STARS, WGRADE, wlist, gradeW, GUN_PARTS, aimAmmo, aimShot, aimPreview, aimHit, aimBlock, aimPick, selfDestruct, armed, supportCan, supportFire, supportAmmo, supportPick, lootParts, onRoof, offGround, coverBetween,
-  setTactics: t => { TAC = t; }, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
+  setTactics: t => { TAC = t; }, setSea: t => { SEA = t; }, sea: () => SEA, tactics: () => TAC, tacticKit: { coverBetween, dist, wrap, angTo, prefOf, chaseW, ramOnly, hideSpot, senseOf, shAlive } };
 // SIM-END
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BattleSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
