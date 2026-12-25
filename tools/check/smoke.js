@@ -438,7 +438,7 @@ async function flowCheck(page, errs, tag, started) {
   // 3탄: 전투를 그만두면 조립 화면이 아니라 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀")
   if (started) { await page.evaluate(() => { const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K)); S.scars = S.team.map((r, i) => ({ legs: [r.legs, 1], body: [r.body, i ? 1 : 0], head: [r.head, 1], weps: r.weps.map(w => [w.name, 1]) })); RA.close3D(); localStorage.setItem(K, JSON.stringify(S)); });
     f = await lobby(); if (!f) return; const L = await f.evaluate(() => [document.getElementById('nx')?.textContent || '', document.getElementById('dm').hidden ? '' : document.getElementById('dm').textContent]);
-    if (!/판1/.test(L[0])) E('로비에 다음 작전 이름이 없음: ' + L[0]); if (!/수리 중/.test(L[1])) E('로비 기체에 지난 전투 손상이 안 보임'); }
+    if (!/잿빛 골목/.test(L[0])) E('로비에 다음 스테이지 이름이 없음: ' + L[0]); if (!/수리 중/.test(L[1])) E('로비 기체에 지난 전투 손상이 안 보임'); }
   await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
   if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
 }
