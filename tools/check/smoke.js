@@ -42,7 +42,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [80, 80] },
   { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [70, 5], views: ['pc'] },
   { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
@@ -77,6 +77,7 @@ const ONLY = [
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
   [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
+  [/^prototype\/busan-trial\.js$/, ['supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
   [/^prototype\/gacha\.js$/, ['supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
   [/^robot-parts\.json$/, ['supply', 'assembly-3d', 'index.html', 'v1.html']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
@@ -499,6 +500,15 @@ async function flowCheck(page, errs, tag, started) {
     if (!/끊어진 다리/.test(L[0])) E('로비에 다음 스테이지 이름이 없음: ' + L[0]); if (!/수리 중/.test(L[1])) E('로비 기체에 지난 전투 손상이 안 보임'); }
   await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
   if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
+  // 3탄 부산(busan-trial.js, 2026-12-25 윤호 "부산까지 넣어줄래?"): 서울을 되찾은 저장이면 제목·지도가 부산을 다음 작전으로 고르고, 투입하면 부산 첫 스테이지가 광안리 전장에서 열리고, 이기면 부산 진행만 오름
+  if (started) { await page.evaluate(() => { const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K)); S.cleared = 3; S.freed = ['seoul']; S.op = 'seoul'; localStorage.setItem(K, JSON.stringify(S)); }); await page.reload();
+    if (!await page.waitForFunction(() => window.__titleReady, null, { timeout: 60000 }).then(() => true, () => false)) return E('부산: 제목이 안 뜸'); if (await page.evaluate(() => document.querySelectorAll('#gPicks button').length) !== 13) E('부산: 제목에 스테이지가 13개가 아님');
+    await page.evaluate(() => document.getElementById('gStart').click()); f = await lobby(); if (!f) return; if (!/빈 해변/.test(await f.evaluate(() => document.getElementById('nx').textContent))) E('부산: 로비의 다음 스테이지가 부산이 아님');
+    await press(f, '#go'); f = await map(); if (!f) return; if (await f.evaluate(() => __worldMap.view.pick + document.querySelector('.wm-go').disabled) !== 'busanfalse') E('부산: 지도에서 부산에 투입할 수 없음'); await press(f, '.wm-go');
+    if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && RA.B3 && RA.B3.S && RA.B3.map.variant.id === '판3/a/아침' && RA.B3.M.en[0].name === '해변 포수', null, { timeout: 90000 }).then(() => true, () => false)) return E('부산 첫 스테이지가 안 열림');
+    await page.waitForFunction(() => !document.getElementById('cutGate'), null, { timeout: 60000 }).catch(() => {}); await page.evaluate(() => { RA.B3.Q = [{ k: 'end', won: true }]; RA.B3.cine = { k: 'round', t: 0, dur: .01, fired: {}, at: performance.now() }; });
+    if (!await page.waitForFunction(() => document.querySelector('#b3end.open [data-a=next]'), null, { timeout: 60000 }).then(() => true, () => false)) return E('부산 첫 스테이지를 이겼는데 보급 화면이 안 뜸');
+    const v = await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')); return [S.cleared, S.busan, S.enemy, GACHA3.box().stages.at(-1)].join(); }); if (v !== '3,1,부산2,부산앞') E('부산: 이긴 뒤 저장이 다름: ' + v); }
 }
 
 // 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
