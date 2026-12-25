@@ -23,7 +23,7 @@ let msgT = 0; const say = t => { const m = $('#msg'); m.textContent = t; m.class
 const menu = hudMenu({ el: ui, active: 'store', locked: ['versus'], onPick(id) { if (id === 'store') return; if (id === 'versus') { play('ui_error', .35); return say('대전은 정식판에서 열립니다'); } play('ui_tap'); leave(id === 'hangar' ? 'lobby' : id); } }); menu.badge('supply', G.box().tickets);
 
 let P = [], BY = {}, QL = [], STAT = {}, CHIP = '', node = '', sel = '', hov = '', fresh = '', last = ''; const PIC = {};
-const two = p => p.stats.손 === '양손', kindOf = p => p.part === 'legs' ? p.type : p.part === 'body' ? PARTN.kind(p.name) || p.type : p.part === 'head' ? HEAD[p.type] || p.type : FAM[p.family] || p.type;
+const two = p => p.stats.손 === '양손', kindOf = p => p.part === 'legs' ? p.type : p.part === 'body' ? PARTN.kind(p.name) || p.type : p.part === 'head' ? p.full ? p.form : HEAD[p.type] || p.type : FAM[p.family] || p.type;
 // 칸 하나 = 이름과 품질이 같은 부품 묶음 { k: '이름|품질 번호'(선반은 끝에 @h), p, i: { q, up } 또는 없음, qi, ids }
 let KEPT = [], SHELF = [], USED = new Map(), TEAM = null; const cellOf = k => [...KEPT, ...SHELF].find(c => c.k === k), num = L => L.reduce((s, c) => s + c.ids.length, 0);
 function count() {
@@ -102,7 +102,7 @@ let t0 = 0; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(
 addEventListener('pointerdown', e => { if (e.target.matches('#det canvas')) drag = e.clientX || 1; }); addEventListener('pointermove', e => { if (drag) { yaw -= (e.clientX - drag) * .01; drag = e.clientX || 1; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { drag = 0; });
 
 async function main() {
-  const [rp, std] = await Promise.all(['../robot-parts.json', 'models/std/std.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }))); NEW3.parts(std);
+  const [rp, std] = await Promise.all([fetch('../robot-parts.json').then(r => { if (!r.ok) throw new Error('robot-parts.json ' + r.status); return r.json(); }), NEW3.load()]);
   P = std.parts.filter(p => ROOT.some(r => r[0] === p.part) && p.file); for (const p of P) BY[p.name] = p; QL = rp.gachaTrial.quality.map(q => q.name); STAT = rp.gachaTrial.stat; CHIP = Object.keys(rp.gachaEtc).find(k => k !== G.AGAIN);
   $('#fq').innerHTML = '<option value="">모든 품질</option>' + [...QL].map((q, i) => `<option value="${i}">${q}</option>`).reverse().join('') + '<option value="-1">기본 지급</option>';
   count(); const o = flowOpt().part; if (ROOT.some(r => r[0] === o)) { last = o; if (KEPT.some(c => c.p.part === o)) node = o; } const f = KEPT.filter(c => !node || c.p.part === node).sort(SORT.q)[0]; sel = f ? f.k : ''; draw();
