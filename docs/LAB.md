@@ -118,6 +118,11 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 - '보스 내구' 막대(40~200%)와 '공격 하나를 바로 보기' 단추. 가마이타치는 숨어야 하므로 시작 위치가 '무작위, 서로 찾기부터'로 바뀜
 - 화면 없이 승률 재기: 브라우저 콘솔에서 `LAB.duel(조립 번호, '보스', 씨앗)`. 조립 이름은 `LAB.presets`. 숫자와 행동은 `docs/BOSS-KITS.md`
 
+## 바다 변수: 밀물과 바다 안개 (2026-12-25)
+- 밀물은 `lab.html?map=busan-gwangan`, 바다 안개는 `?map=busan-haeundae`(그 밖에 busan-marine·busan-choryang·busan-huinnyeoul). 3탄에는 안 들어감
+- 끄기는 시스템 탭 '바다 변수', 세기는 '바다 변수' 막대 넷
+- 다른 도시에서도 전장 파일에 `sea: { tide: … }`나 `sea: { fog: … }` 칸을 적으면 붙음(본보기 busan-gwangan, busan-haeundae). 규칙은 `prototype/sea-vars.js`
+
 ## 방패로 몸 앞 가리기 (2026-12-25)
 - 윤호 기준: 어떤 자세에서도 방패가 옆으로 벌어져 몸통과 무기 든 팔이 드러나면 안 됨("그게 방패의 핵심이야")
 - 화면만 바뀜(막는 비율·밀림·관통 계산은 그대로). 시스템 탭 '방패로 몸 앞 가리기', 주소 `&cover=0`이면 예전 자세. 시험장과 3탄에서 기본으로 켜짐
