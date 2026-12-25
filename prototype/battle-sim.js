@@ -117,6 +117,7 @@ const C = {
   // 하체별 기동(윤호 2026-12-22 지시문): dash·hop = 부스터 있음, recoil = 대구경·미사일을 쏜 뒤 다리로 버티는 초(그동안 속도 × recoilSlow)
   legsMove: { 이족: { dash: true, hop: true, recoil: .5 }, '4족': { recoil: .25 }, 캐터필러: { recoil: 0 } }, recoilSlow: .4,
   // 부스터: v 속도(m/s), dur 초, cd 다시 쓰기까지 초, h 도약 높이(m). read = 큰 탄 쏘기 직전을 읽고 피할 확률(머리 회피 반응을 곱함), gap = 선호 거리와 이만큼(m) 어긋나면 앞뒤 대시, hopOver = 넘을 수 있는 엄폐물 높이(m)
+  size: { on: 0, legs: { 이족: 1.56, '4족': 1.32, 캐터필러: 1.32 }, head: .25, legArmor: { 이족: 0, '4족': 20, 캐터필러: 15 } },   // legArmor: 48판 측정(12-25) 커진 뒤 다리 파손 4족 32→40%, 캐터 40→45%, 이족 63→64% → 4족 +20(36%), 캐터 +15(41%), 이족은 그대로   // 새 크기(윤호 12-25 "관제모듈 반 이하로", "하체 크기를 키워, 파손이 우려되면 장갑 두께를 더"; 모델 스레드가 잰 실루엣 면적 비): 켜면 맞는 몫에서 하체 × legs, 관제 모듈 × head(모델 면적 약 1/4, 두뇌는 잘 보호되는 게 상식), 하체 장갑 + legArmor mm. 시험용 0=꺼짐
   booster: { wt: 10, v: 1.3, cd: .6, read: 1.25 },   // 등 부스터 부품(윤호 12-24 "부스터 부품", 총괄 안: 기본 대시·회피는 모든 기체, 부스터는 더 멀리·자주). 시험용, build.booster=1인 기체만: 대시·도약 속도 × v(같은 시간에 더 멀리), 다시 쓰기까지 × cd, 피하기 판단 확률 × read, 무게 wt(적재에 셈). boost 이벤트에 booster:1
   boost: { dash: { v: 14, dur: .45, cd: 2.5 }, hop: { v: 9, dur: .9, cd: 5, h: 3.5 }, read: .8, gap: 10, hopOver: 2.6,
     // 근접 무기 부스터(윤호 2026-12-24 "근접무기에는 기본적으로 대쉬", "회피기동도 자주"): 쫓아가 치는 근접 무기가 살아 있으면 하체와 상관없이 대시. 하체마다 느낌이 다름(이족 빠르고 짧게, 캐터필러 묵직하게 길게)
@@ -219,7 +220,7 @@ function makeBot(b, x, dir, y) {
   const st = { shots: 0, hits: 0, miss: 0, dodged: 0, pens: 0, bounces: 0, blockedByEnemy: 0, dealt: 0,
     taken: { body: 0, legs: 0, weapon: 0, head: 0, shield: 0, weapon2: 0, weapon3: 0, weapon4: 0, weapon5: 0, weapon6: 0 }, takenReload: 0, takenAll: 0, enemyShots: 0, iDodged: 0,
     enemyPens: 0, enemyHits: 0, iBlocked: 0, weak: {}, selfDmg: 0, headStunT: 0, weaponLost: false };
-  const armor = { body: B.armor, legs: L.armor, weapon: wArm(w), head: H.armor, shield: b.shieldArmor ?? C.shield.armor };
+  const armor = { body: B.armor, legs: L.armor + (C.size.on ? C.size.legArmor[b.legs] || 0 : 0), weapon: wArm(w), head: H.armor, shield: b.shieldArmor ?? C.shield.armor };
   WL.forEach((x, i) => { if (i) armor[GUN_PARTS[i]] = wArm(x); });
   const T = typeOf(b), sub = [];   // 바디 유형이 더하는 부위: 인간형 두 팔, 포탑형 링
   if (T && T.arm) for (const k of ARMS) { sub.push(k); hp[k] = Math.round(B.hp * T.arm.hp); armor[k] = T.arm.armor; }
@@ -640,7 +641,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
   // 맞는 부위 = 전투 화면에서 보이는 면적 비율. 조립 화면이 도트에서 센 값(b.area: 바디·하체·무기·머리·방패)을 그대로 씀
   // 통제 장치(머리) 형태별 피탄 면적 계수 headHitMul(기본 1): 머리 몫만 곱함(TRIAL-v0 15장). 노려 쏠 때도 길이 배율(√)만큼만 머리에 맞고 나머지는 뒤의 바디
   const hm = b.b.headHitMul ?? 1;
-  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, shFront = Math.abs(wrap(angTo(b, a) - b.hT)) <= (b.T && b.T.shieldArc ? b.T.shieldArc * Math.PI / 180 : C.shieldArc), cv = b.b.shieldCov != null ? (shAlive(b) ? (b.wall && !onRoof(a) ? C.anchor.wall.cov : 1 - Math.pow(1 - Math.min(1, b.b.shieldCov), shAlive(b))) : 0) * (w.sweep ? 1 - w.sweep : 1) : null, area = (cv != null ? [...b.L.area.map(v => v * (1 - cv)), cv] : area0).map((v, i) => i === 3 ? v * hm : i === 4 && !shFront ? 0 : i === 1 && w.sweep ? v * C.sweepLegs : v),   // 바디시 횡베기: 방패가 덮는 몫의 sweep만큼 돌아 들어가고 다리를 더 맞힘   // 방패는 몸통 정면 ±60° 안에서 쏜 탄만 막음(기획 2팀 TRIAL-WIDE 4장)
+  let u = R(), part = 'body'; const area0 = b.b.area || b.L.area, shFront = Math.abs(wrap(angTo(b, a) - b.hT)) <= (b.T && b.T.shieldArc ? b.T.shieldArc * Math.PI / 180 : C.shieldArc), cv = b.b.shieldCov != null ? (shAlive(b) ? (b.wall && !onRoof(a) ? C.anchor.wall.cov : 1 - Math.pow(1 - Math.min(1, b.b.shieldCov), shAlive(b))) : 0) * (w.sweep ? 1 - w.sweep : 1) : null, area = (cv != null ? [...b.L.area.map(v => v * (1 - cv)), cv] : area0).map((v, i) => i === 3 ? v * hm * (C.size.on ? C.size.head : 1) : i === 4 && !shFront ? 0 : i === 1 ? v * (w.sweep ? C.sweepLegs : 1) * (C.size.on ? C.size.legs[b.b.legs] ?? 1 : 1) : v),   // 바디시 횡베기: 방패가 덮는 몫의 sweep만큼 돌아 들어가고 다리를 더 맞힘   // 방패는 몸통 정면 ±60° 안에서 쏜 탄만 막음(기획 2팀 TRIAL-WIDE 4장)
     P5 = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6'];
   const sum = area.reduce((x, y) => x + y, 0) || 1; u *= sum;
   for (let i = 0, acc = 0; i < area.length; i++) { acc += area[i]; if (u < acc) { part = P5[i]; break; } }
