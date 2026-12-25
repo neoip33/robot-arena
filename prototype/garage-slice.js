@@ -2,10 +2,11 @@
    garage.js가 상태(팀·부품)와 3D 기체를 들고 있고, 여기는 격납고 배경·지시선·부품 카드·막대만 그린다.
    수치는 모두 전투 계산(SIM.C.weapons, SIM.loadOf)과 부품 데이터에서 읽는다(시안의 예시 숫자는 쓰지 않음) */
 import { keyHTML } from './win-key.js';
+import { reportHTML, REPORT_CSS } from './stage-text.js';
 import { mountUI, MOUNT_CSS, SLOT, slotOf, slotIdx } from './garage-mount.js';
 import { garageGuide } from './garage-guide.js';
 import { AMMO_INFO, AMMO_FROM, BASE_INFO, aimOf } from './ammo-info.js';
-export const SLICE_CSS = MOUNT_CSS + `
+export const SLICE_CSS = MOUNT_CSS + REPORT_CSS + `
 body.slice #garage{background:#0a111b;--pn:rgba(14,24,36,.92);--ln:#2c4a63;--am:#f2b134;--cy:#7fe8ff;--mu:#8aa0b4}
 body.slice .g-top{height:58px;box-sizing:border-box;padding:0 16px;background:#0a111b;border-color:var(--ln);z-index:2}
 body.slice .g-top h1{font-size:22px;white-space:nowrap}body.slice .g-top .tabs{gap:8px;margin-left:10px}
@@ -40,9 +41,6 @@ body.slice .g-list{flex:1;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14
 #garage .g-pc button{display:block;width:100%;min-height:32px;margin-top:8px;border:0;border-radius:5px;background:#f2b134;color:#1a1205;font-size:13px;font-weight:700}#garage .g-pc button.sw{margin-top:6px;background:none;border:1px solid #2c4a63;color:#e3ecf4;font-weight:500;font-size:12px}
 #gDet{margin:0 14px;padding:10px 0 12px;border-top:1px solid rgba(44,74,99,.5);font-size:12px;line-height:1.55;color:#b9cad8;word-break:keep-all}#gDet b{color:#f2b134}
 body.slice .g-bot{height:70px;box-sizing:border-box;flex-wrap:nowrap;gap:10px;padding:0 16px;background:#0a111b;border-color:var(--ln)}
-body.slice .g-bot #gEn{flex-wrap:nowrap;gap:8px}body.slice .g-bot #gEn button{min-height:44px;padding:0 14px;border-radius:6px;border-color:var(--ln);text-align:left;font-size:11px;line-height:1.4;color:var(--mu);white-space:nowrap}
-.g-bot #gEn b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}body.slice .g-bot #gEn button.on{border-color:var(--cy);box-shadow:inset 0 -2px 0 var(--cy)}body.slice .g-bot #gEn button:disabled{opacity:.45;cursor:not-allowed}
-#gScout{min-width:0;padding:6px 12px;border:1px solid rgba(255,90,74,.4);border-radius:6px;background:rgba(255,90,74,.08);font-size:12px;line-height:1.4;color:#ffc2bb}#gScout b{margin-right:6px;color:#ff6a5a}
 body.slice #gAsm{display:none}body.slice .g-bot .msg:not(:empty){flex:0 1 auto}body.slice .g-bot .msg.ok{color:#ffd27a}
 #gHelp{position:fixed;right:30px;bottom:94px;z-index:30;box-sizing:border-box;width:412px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid #2c4a63;border-left:3px solid #f2b134;border-radius:6px;background:rgba(18,30,44,.97);color:#e3ecf4;font:14px/1.5 'IBM Plex Sans KR',sans-serif;word-break:keep-all;pointer-events:none;animation:rsIn .3s ease-out}#gHelp b{color:#ffd27a;font-weight:600}#gHelp p{margin:0 0 5px}#gHelp small{display:block;margin-top:4px;font-size:11.5px;color:#8aa0b4}
 #gOver{position:fixed;right:16px;bottom:80px;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 16px;border:1px solid #ff5a4a;border-radius:6px;background:rgba(18,12,16,.96);color:#e3ecf4;font:14px/1.4 'IBM Plex Sans KR',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}#gOver b{color:#ff8a7c}#gOver button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#f2b134;color:#14100a;font:600 14px 'IBM Plex Sans KR',sans-serif;cursor:pointer}
@@ -53,12 +51,12 @@ body.slice .g-bot .go{flex:none;width:200px;height:52px;padding:0;border:0;borde
 #gCo div{position:absolute;left:0;top:0;padding:5px 10px 6px;border:1px solid #2c4a63;border-left:3px solid #7fe8ff;border-radius:4px;background:rgba(10,18,28,.88);font-size:11px;line-height:1.45;color:#8aa0b4;white-space:nowrap}
 #gCo b{display:block;font-size:13px;font-weight:600;color:#e3ecf4}#gCo em{margin-left:6px;font:normal 11px 'Orbit',sans-serif;color:#f2b134}#gCo .empty{border:1px dashed #f2b134;border-left:3px solid #f2b134;background:rgba(40,28,6,.8)}#gCo .empty b{color:#f2b134}
 #gGhost{position:fixed;left:0;top:0;z-index:30;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
-@media (max-width:1180px) and (min-width:901px){body.slice .g-top .tabs button{width:136px}body.slice .g-side{width:380px}body.slice #gArmBox{right:416px!important}#gScout{display:none}.g-stats .load~div:last-child{display:none}}
+@media (max-width:1180px) and (min-width:901px){body.slice .g-top .tabs button{width:136px}body.slice .g-side{width:380px}body.slice #gArmBox{right:416px!important}.g-stats .load~div:last-child{display:none}}
 @media (max-width:900px){body.slice .g-top{height:auto;padding:8px 12px}body.slice .g-top .tabs{margin:0;gap:6px}body.slice .g-top .tabs button{width:auto;height:46px;gap:6px;padding:0 7px}.g-top .tabs .n{font-size:13px}.g-top .tabs .m{font-size:11px;overflow:hidden}.g-top .tabs .m b{font-size:11px;letter-spacing:-.03em}.g-top .tabs .s{display:none}
 #gCap{order:4;width:100%;margin:0}body.slice:not(.titleOn) .g-view{position:relative}#gLines,#gCo{display:none}body.slice #gArmBox{right:12px!important}
 body.slice .g-stats{position:static;display:grid;grid-template-columns:1fr 1fr 1fr;padding:8px 12px 10px}body.slice .g-stats div{min-width:0;height:auto}body.slice .g-stats .load{grid-column:1/-1;width:auto}
 body.slice .g-side{position:static;width:auto;border-width:1px 0;border-radius:0}body.slice .g-ptabs button{min-height:48px}#garage .g-pc button{min-height:44px}#gHint{display:none}.g-bot .go small{display:none}body.slice .g-equip .cur button{min-height:40px;min-width:40px}
-body.slice .g-bot{height:auto;flex-wrap:wrap;padding:10px 12px 80px}body.slice .g-bot .grp{width:100%}body.slice .g-bot #gEn button{flex:1;padding:0 8px}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{flex:1;min-height:44px}#gScout{width:100%}body.slice .g-bot .go{width:auto}}
+body.slice .g-bot{height:auto;flex-wrap:wrap;padding:10px 12px 80px}body.slice .g-bot .grp{width:100%}body.slice .g-bot #gSave,body.slice .g-bot #gLoad{flex:1;min-height:44px}#gScout{width:100%}body.slice .g-bot .go{width:auto}}
 @media (prefers-reduced-motion:reduce){.g-pc img.wait{animation:none}}
 /* 2탄 폰 격납고: 기체는 위에 붙어 있고 부품은 바로 아래 가로 한 줄(옆으로 밀면 넘기기, 위로 끌면 집기) */
 .g-pc .say{display:none}.g-pc.held .say{display:block}#gStats2{display:none}
@@ -83,7 +81,7 @@ export function sliceGarage(X) {
   let aimA = null, lastT = 0; const MU = window.S2 ? mountUI({ ...X, RA: window.RA, UZ, placed: p => { sel = p.name; if (GD) GD.placed(p.part); }, twoHand: () => GD && GD.twoHand(), aimed: a => { aimA = a; if (selTab) det(selTab); } }) : null;
   const kOf = (r, i) => MU ? slotOf(r, i) : i, koOf = (r, i) => MU ? SLOT[slotOf(r, i)] : SLOT_KO[i];
   if (MU) { document.body.classList.add('s2m'); const d = document.createElement('div'); d.id = 'gStats2'; $('gSideBox').appendChild(d); let w0 = wide(); addEventListener('resize', () => { if (wide() !== w0) { w0 = wide(); MU.drop(); hint(); X.renderAll(); } }); }
-  function hint() { if (MU) $('gHint').innerHTML = window.LAND && LAND() ? '<b>왼쪽으로 끌어</b> 붙이기 · <b>위아래로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기' : wide() ? '<b>붙이기</b> 카드를 빛나는 자리로 끌기 · <b>떼기</b> 붙은 무기를 기체 밖으로 끌기' : '<b>위로 끌어</b> 붙이기 · <b>옆으로 밀어</b> 더 보기 · 무기는 <b>밖으로 끌어</b> 떼기'; }
+  function hint() { if (MU) $('gHint').innerHTML = window.LAND && LAND() ? '카드를 <b>왼쪽으로 끌면</b> 붙어요. 무기를 <b>기체 밖으로 끌면</b> 떨어져요.' : wide() ? '카드를 <b>빛나는 자리로 끌면</b> 붙어요. 무기를 <b>기체 밖으로 끌면</b> 떨어져요.' : '카드를 <b>위로 끌면</b> 붙어요. 무기를 <b>기체 밖으로 끌면</b> 떨어져요.'; }
   hint();
   let setT = null; const GD = MU ? garageGuide({ S, save: X.save, wide, CAP: X.CAP, setTab: k => setT && setT(k) }) : null; if (GD) window.__guide = GD;
 
@@ -245,9 +243,10 @@ export function sliceGarage(X) {
     $('gStats').innerHTML = `<div class="load${l.over && X.feel ? ' over' : ''}"></div>` + cell(`${B.stats.정면_유효_mm}<span>mm</span>`, '바디 정면 장갑') + cell(B.stats.내구도, '바디 내구도') + cell(f1(sp), `속도 · ${sp >= 16 ? '빠름' : sp >= 11 ? '보통' : '느림'}`); gauge($('gStats').querySelector('.load'), l);
   }
   function bottom(ENEMIES, BONUS) {
-    const ks = Object.keys(ENEMIES), clr = S.cleared || 0; $('gEn').innerHTML = '';
-    ks.forEach((k, i) => { const E = ENEMIES[k], b = document.createElement('button'), kind = ['순찰대', '중간보스', '보스'][i]; b.disabled = i > clr; if (i > clr) b.dataset.why = `판 ${i}을 이기면 열려요`; b.innerHTML = `<b>${E.name.replace('판', '판 ')}</b>${i < clr ? '✓ 탈환' : i > clr ? `판 ${i} 뒤 열림` : kind}`; b.className = S.enemy === k ? 'on' : ''; b.onclick = () => { S.enemy = k; X.save(); bottom(ENEMIES, BONUS); if (MU) { list(selTab); stats(); } }; $('gEn').appendChild(b); });
-    $('gScout').innerHTML = `<b>정찰</b>${ENEMIES[S.enemy].sub}${S.bonus && BONUS[S.bonus] ? ` · 보급: ${BONUS[S.bonus].t}` : ''}`; $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
+    // 아직 못 가는 스테이지 단추는 두지 않고, 지금 싸울 스테이지의 정찰 보고 하나만(2026-12-25 윤호). 지난 스테이지는 첫 화면의 '스테이지 고르기'에서
+    const ks = Object.keys(ENEMIES), box = $('gScout'); box.classList.remove('open'); box.innerHTML = reportHTML(S.enemy, ks.indexOf(S.enemy), ks.length, S.bonus && BONUS[S.bonus] ? BONUS[S.bonus].t : '');
+    const more = box.querySelector('.more'); more.onclick = () => { const on = box.classList.toggle('open'); more.setAttribute('aria-expanded', on); more.textContent = on ? '정찰 보고 닫기' : '상대와 조심할 점 보기'; };
+    $('gGo').innerHTML = '출격<small>ENTER</small>'; $('gMap').parentElement.style.display = 'none';
   }
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || titleOn() || $('b3d').classList.contains('open') || /^(BUTTON|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return; if (!$('gGo').disabled) $('gGo').click(); });
   return { guide: GD, baseSay: a => { if (MU && BASE_INFO[a]) line('#ffd27a', a, `${BASE_INFO[a]}. 평소에 저절로 쏘는 탄이에요.`); }, onRobot, frame, tabs, list, stats, bottom, mu: MU, split() { if (MU && !wide()) $('gStats2').replaceChildren(...[...$('gStats').children].filter(e => !e.classList.contains('load'))); } };
@@ -281,8 +280,8 @@ const S3 = () => !!window.S3;   // 3탄 결과 화면: 승패 요인 한 줄을 
 export const whyHTML = t => t ? `<div class="why"><b>먹힌 설계</b>${t}</div>` : '';
 export const loseHTML = (sub, rec, cards, key) => `<div class="rs">${S3() ? keyHTML(key, false) : ''}<h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
 <div class="cards" style="--n:${cards.length || 1}">${cards.map((c, i) => `<button class="card" data-i="${i}" style="--i:${i}"><div class="no">진 이유 ${i + 1}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.title}</h4><p>${c.tip}</p><div class="ev">${c.ev}</div><div class="fx">${c.go}<span>${c.hint}</span></div></div></button>`).join('') || '<div class="esub">조합을 바꿔 다시 도전해 보세요</div>'}</div>
-<div class="row"><button class="go" data-a="retry">${S3() ? '다시 싸우기' : '같은 판 다시'}<kbd>ENTER</kbd></button><button class="alt" data-a="garage">${S3() ? '격납고로' : '격납고에서 고치기'}<kbd>G</kbd></button></div></div>`;
+<div class="row"><button class="go" data-a="retry">${S3() ? '다시 싸우기' : '다시 싸우기'}<kbd>ENTER</kbd></button><button class="alt" data-a="garage">${S3() ? '격납고로' : '격납고에서 고치기'}<kbd>G</kbd></button></div></div>`;
 export const supplyHTML = (sub, why, cards) => `<div class="rs sup">${S3() ? keyHTML(why, true) : whyHTML(why)}<h3 class="win">보급</h3><div class="esub">${sub}</div>
 <div class="cards">${cards.map((c, i) => `<button class="card" data-b="${c.k}" style="--i:${i};--g:${c.col}"><div class="ty">${c.ty}${c.gr ? `<i class="${c.top ? 'on' : ''}">${c.gr}</i>` : ''}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.t}</h4><div class="op">${c.d}</div><div class="sts">${c.rows.map(([k, a, b]) => `<div class="st">${k}<b>${a} → <em>${b}</em></b></div>`).join('')}</div><div class="pk">고르기<kbd>${i + 1}</kbd></div></div></button>`).join('')}</div>
-<div class="esub" style="margin-top:16px">지금 우리 팀과 비교한 값이에요 · 보급은 다음 판에만 쓰여요</div>
+<div class="esub" style="margin-top:16px">숫자는 지금 우리 팀과 비교한 값이에요. 보급은 다음 스테이지 한 번만 쓸 수 있어요.</div>
 <div class="row"><button class="go" data-a="next">다음 상대 보기<kbd>ENTER</kbd></button>${S3() ? '<button class="alt" data-a="refight">다시 싸우기</button>' : ''}<button class="alt" data-a="garage">${S3() ? '격납고로' : '격납고에서 손보기'}<kbd>G</kbd></button></div></div>`;
