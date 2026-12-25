@@ -1,0 +1,1 @@
+R:legs-behemoth/body-jangseong/head-odysseus/cannon-lucifer,chem-beelzebub,gun-gumiho@2,missile-samjogo@3/14;R:legs-chukji/body-colosseum/head-susanoo/melee-sword-excalibur,shield-achilles/0;R:legs-sleipnir/body-bonghwang/head-artemis/cannon-lucifer,cannon-lucifer/-14
