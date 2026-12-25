@@ -9,12 +9,12 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, 
 const PLAYERS = +(args.players || 2000), MAXW = 4000;
 
 const TIERS = Object.entries(P.gachaPct).map(([s, p]) => [+s, p]);
-const PCT = { tiers: TIERS, again: 8, ticket: 5 }; // 다시 뽑기 8%, 능력치 재추첨권 5% (robot-parts.json 규칙과 CLAUDE.md)
+const PCT = { tiers: TIERS, again: 8, ticket: 5 }; // 다시 뽑기 8%, 초기화 칩 5% (robot-parts.json 규칙과 CLAUDE.md)
 const SLOTS = ['하체', '바디', '머리', '무기'];
 const SUB = { 하체: ['이족', '4족', '캐터필러'], 바디: ['경량', '표준', '중장갑'], 머리: ['저격수', '해체자', '돌격대장', '유격대', '사냥꾼'], 무기: ['근접', '소구경', '대구경', '화학'] };
 const OPT_N = s => (s <= 1 ? 0 : s <= 2.5 ? 1 : s <= 4 ? 2 : 3); // statModel.옵션_개수
 
-function draw(rnd) { // 뽑기 1회 → 부품 또는 재추첨권
+function draw(rnd) { // 뽑기 1회 → 부품 또는 초기화 칩
   for (;;) {
     let k = rnd() * 100;
     for (const [s, p] of PCT.tiers) { if ((k -= p) < 0) return part(rnd, s); }
@@ -79,7 +79,7 @@ function simulate(opts) {
     for (const slot of SLOTS) for (let k = 0; k < 3; k++) inv.push(part(rnd, 1, slot, SUB[slot][k % SUB[slot].length]));
     for (let w = 1; w <= MAXW; w++) {
       for (let d = 0; d < drawsPerWin; d++) { const x = draw(rnd); if (x.ticket) tickets++; else inv.push(x); }
-      // 재추첨권: 팀에 쓰는 가장 높은 등급 부품 중 굴림이 가장 낮은 것을 다시 굴림
+      // 초기화 칩: 팀에 쓰는 가장 높은 등급 부품 중 굴림이 가장 낮은 것을 다시 굴림
       while (tickets > 0) { const top = inv.filter(p => p.star >= 2.5).sort((a, b) => a.roll - b.roll)[0]; if (!top) break; tickets--; top.roll = Math.max(top.roll, rnd() * 2 - 1); }
       fuse(rnd, inv, step, want);
       const mark = (k, c) => { if (!got[k] && c) { got[k] = w; res[k].push(w); } };

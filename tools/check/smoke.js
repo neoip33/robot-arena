@@ -72,7 +72,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
-  [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
+  [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'supply', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
   [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
@@ -808,12 +808,12 @@ async function garageSockets(page, errs) {
 async function supplyCheck(page, errs, tag) {
   const E = m => errs.push('보급: ' + m); if (!await page.waitForFunction(() => window.__supply && __supply.ready, null, { timeout: 60000 }).then(() => true, () => false)) return E('화면이 60초 안에 안 열림');
   if (!await page.evaluate(() => !!__supply.F)) return E('공장 화면을 못 만듦'); await layoutCheck(page, errs, ['.hm', '#go', '#odds', '#side', '#snd'], '보급');
-  await page.click('#odds'); const o = await page.evaluate(() => { const n = t => parseFloat(t.lastElementChild.textContent), T = [...document.querySelectorAll('#tab table')].map(t => [...t.rows].filter(r => r.querySelector('th'))), s = R => R.reduce((a, r) => a + n(r), 0), g = T[0];
-    return { sums: [s(g), s(T[1]), s(T[2]), T.slice(3).reduce((a, R) => a + s(R), 0) + __supply.V.again], five: n(g.find(r => /^5성/.test(r.textContent))), dim: g.filter(r => r.className === 'z').length, em: [...document.querySelectorAll('#tab h3 em')].map(e => e.textContent), now: g.slice(0, 10).map(n), want: __supply.V.grades.map(x => +x.now.toFixed(2)) }; });
-  if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 9 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
+  await page.click('#odds'); const o = await page.evaluate(() => { const n = t => parseFloat(t.lastElementChild.textContent), T = [...document.querySelectorAll('#tab table:not(.x)')].map(t => [...t.rows].filter(r => r.querySelector('th'))), s = R => R.reduce((a, r) => a + n(r), 0), g = T[0];
+    return { sums: [s(g), s(T[1]), s(T[2]), T.slice(3).reduce((a, R) => a + s(R), 0) + __supply.V.again + __supply.V.chip], five: n(g.find(r => /^5성/.test(r.textContent))), dim: g.filter(r => r.className === 'z').length, em: [...document.querySelectorAll('#tab h3 em')].map(e => e.textContent), now: g.slice(0, 10).map(n), want: __supply.V.grades.map(x => +x.now.toFixed(2)) }; });
+  if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 8 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
   await page.click('#tx'); const box = () => page.evaluate(() => GACHA3.box()), a = await box(); await page.click('#go'); await page.click('#skip');
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
-  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(l.name)) E('결과 글이 저장과 다름');
+  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.name === '다시 뽑기' ? 0 : 1) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(l.name)) E('결과 글이 저장과 다름');
   await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
 }
 

@@ -52,18 +52,27 @@ check('부품 데이터(robot-parts.json)', () => {
 // 2-1. 체험판 뽑기: 확률표의 합이 100%이고, 실제로 뽑은 비율이 표와 같고, 0%라고 적은 것은 안 나오는지
 check('뽑기 확률표와 실제 뽑기(gacha.js)', () => {
   const G = require('../../prototype/gacha.js'), rp = JSON.parse(fs.readFileSync(path.join(ROOT, 'robot-parts.json'), 'utf8')), std = JSON.parse(fs.readFileSync(path.join(ROOT, 'prototype/models/std/std.json'), 'utf8'));
-  const near = (a, b, e) => Math.abs(a - b) <= e, parts = [...std.parts, ...std.melee8.filter(p => p.id !== 'std-mace-crush')], T = G.build(rp, parts), V = G.table(T);
+  const near = (a, b, e) => Math.abs(a - b) <= e, parts = [...std.parts, ...std.melee8.filter(p => p.id !== 'std-mace-crush')], chipN = Object.keys(rp.gachaEtc).find(k => k !== G.AGAIN), S = rp.gachaStages; let out = 0; const N = 200000;
+  for (const stage of Object.keys(rp.gachaTrial.boxes)) { const T = G.build(rp, parts, stage), V = G.table(T);
   must(near(V.fullTotal, 100, 1e-9), `정식판 확률 합 ${V.fullTotal}`); must(near(V.total, 100, 1e-9), `체험판 확률 합 ${V.total}`); must(near(V.qTotal, 100, 1e-9), `품질 확률 합 ${V.qTotal}`);
-  must(near(V.grades.reduce((s, g) => s + g.now, V.again), 100, 1e-9), '등급별 합이 100이 아님'); must(near(V.kinds.reduce((s, k) => s + k.p, V.again), 100, 1e-9), '부위별 합이 100이 아님');
+  must(near(V.grades.reduce((s, g) => s + g.now, V.again + V.chip), 100, 1e-9), '등급별 합이 100이 아님'); must(near(V.kinds.reduce((s, k) => s + k.p, V.again + V.chip), 100, 1e-9), '부위별 합이 100이 아님');
   for (const s of new Set(T.out.map(o => o.star).filter(Boolean))) { const at = T.out.filter(o => o.star === s), ks = [...new Set(at.map(o => o.part))], tot = at.reduce((a, o) => a + o.p, 0); for (const k of ks) { const L = at.filter(o => o.part === k); must(L.every(o => near(o.p, tot / ks.length / L.length, 1e-9)), `${s}성 ${k}: 부위끼리, 부품끼리 확률이 같지 않음`); } }
-  must(JSON.stringify(G.BOXES) === JSON.stringify(rp.gachaTrial.boxes), 'gacha.js BOXES와 robot-parts.json boxes가 다름');
   // 고르게 나눈 수로 20만 번: 무작위가 아니라 늘 같은 결과라 검사가 흔들리지 않음
-  const N = 200000, c = {}, q = {}; for (let i = 0; i < N; i++) { const o = G.draw(T, (i + .5) / N, (i * .6180339887) % 1); c[o.name] = (c[o.name] || 0) + 1; if (o.q) q[o.q] = (q[o.q] || 0) + 1; }
+  const c = {}, q = {}; for (let i = 0; i < N; i++) { const o = G.draw(T, (i + .5) / N, (i * .6180339887) % 1); c[o.name] = (c[o.name] || 0) + 1; if (o.q) q[o.q] = (q[o.q] || 0) + 1; }
   const names = new Set(T.out.map(o => o.name)); for (const k in c) must(names.has(k), `표에 없는 것이 나옴: ${k}`);
   for (const o of T.out) must(near((c[o.name] || 0) / N * 100, o.p, .01), `${o.name}: 표 ${o.p.toFixed(3)}%, 실제 ${((c[o.name] || 0) / N * 100).toFixed(3)}%`);
   const qn = Object.values(q).reduce((a, b) => a + b, 0); for (const x of V.quality) must(near(q[x.name] / qn * 100, x.pct, .3), `품질 ${x.name}: 표 ${x.pct}%, 실제 ${(q[x.name] / qn * 100).toFixed(2)}%`);
   must(!c['팔 방패'], '확률표에 없는 팔 방패가 나옴');
-  return `${T.out.length}가지, ${N.toLocaleString()}번`;
+  out = T.out.length; }
+  must(JSON.stringify(G.BOXES) === JSON.stringify(rp.gachaTrial.boxes), 'gacha.js BOXES와 robot-parts.json boxes가 다름');
+  // 난이도 단계: 모두 합 100%, 어려울수록 4성 이상이 줄지 않음. 정식판 도시와 칸은 stages-full.json과 이어짐
+  const etc = Object.values(rp.gachaEtc).reduce((a, b) => a + b, 0), hi = k => Object.entries(S.단계[k]).reduce((a, [s, p]) => a + (+s >= 4 ? p : 0), 0), L = Object.keys(S.단계);
+  L.forEach((k, i) => { must(near(Object.values(S.단계[k]).reduce((a, b) => a + b, etc), 100, 1e-9), `단계 ${k} 합이 100이 아님`); must(!i || hi(k) >= hi(L[i - 1]), `단계 ${k}의 4성 이상이 앞 단계보다 적음`); });
+  const full = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/stages-full.json'), 'utf8')).도시; must(Object.keys(full).sort().join() === Object.keys(S.정식판).sort().join(), '정식판 도시 이름이 stages-full.json과 다름');
+  for (const [city, v] of Object.entries(full)) for (const cell of v.칸) must(S.단계[G.tierOf(rp, city, cell)], `${city} ${cell.번호}칸의 단계가 없음`);
+  // 초기화 칩: 개수마다 합 100%, 많이 넣을수록 가장 좋은 품질이 잘 나옴
+  const C = Object.entries(rp.gachaTrial.chip), nq = rp.gachaTrial.quality.length; C.forEach(([n, p], i) => { must(p.length === nq && near(p.reduce((a, b) => a + b, 0), 100, 1e-9) && (!i || p[nq - 1] > C[i - 1][1][nq - 1]), `칩 ${n}개 확률이 이상함`); }); must(chipN, '칩 이름이 없음');
+  return `${out}가지, 스테이지마다 ${N.toLocaleString()}번`;
 });
 
 // 3. v1.1 게임(index.html) 전투 계산: 경기가 끝나고 승자가 나오는지
