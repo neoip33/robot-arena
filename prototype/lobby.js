@@ -10,6 +10,7 @@ import { hudMenu } from './hud-menu.js';
 import { scarLook } from './lobby-scar.js';
 import { inFlow, flowOpt } from './flow.js';
 import { GAME_URL, TAN } from './team-default.js';
+import { BUSAN, BUSAN_KEYS } from './busan-trial.js';
 import './gacha.js';
 
 const Q = new URLSearchParams(location.search), still = Q.has('still'), $ = (s, r = document) => r.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -58,14 +59,14 @@ async function main() {
   const copy = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
 
   // ── 화면 틀 ──
-  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), NEXT = flowOpt().next || '', clr = (S.freed || []).includes('seoul') ? CLEAR : Math.min(CLEAR, S.cleared || 0);
-  ui.innerHTML = `<div class="tb">${TOPSVG}<div class="l">${EM}<div class="pg"><p><span>서울 탈환</span><b>${clr}/${CLEAR}</b></p>${bar(CLEAR, clr / CLEAR)}</div></div>
+  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), NEXT = flowOpt().next || '', SEA = flowOpt().city === 'busan' || BUSAN && !FLOW && (S.freed || []).includes('seoul'), GOAL = SEA ? BUSAN_KEYS.length : CLEAR, clr = (S.freed || []).includes(SEA ? 'busan' : 'seoul') ? GOAL : Math.min(GOAL, (SEA ? S.busan : S.cleared) || 0);
+  ui.innerHTML = `<div class="tb">${TOPSVG}<div class="l">${EM}<div class="pg"><p><span>${SEA ? '부산' : '서울'} 탈환</span><b>${clr}/${GOAL}</b></p>${bar(GOAL, clr / GOAL)}</div></div>
 <div class="cap" title="기체 3대에 단 부품 등급을 모두 더한 값"><p><span>팀 등급 합계</span><b>${total}/${CAP}</b></p>${bar(15, total / CAP, total > CAP ? 'bad' : 'am')}</div><button id="snd"></button></div>
 <ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 ${P.nick(i)} 보기"><span class="im"></span><span class="tx"><b${P.nick(i) ? ' class="nk"' : ''}>${P.nick(i) || i + 1 + '호'}</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '적재 초과' : hurt[i] ? '수리 중' : '완성'}</small></span></button></li>`).join('')}</ul>
 <div id="dm" hidden></div><div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
 ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
-  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'supply' ? 'supply.html?slice=3' : to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
-  const BOX = GACHA3.on(), menu = hudMenu({ el: ui, active: 'hangar', locked: BOX ? ['versus'] : ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map' || BOX && id === 'supply') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id]); } } });
+  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'supply' ? 'supply.html?slice=3' : to === 'store' ? 'storage.html?slice=3' : to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
+  const BOX = GACHA3.on(), menu = hudMenu({ el: ui, active: 'hangar', locked: BOX ? ['versus'] : ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map' || BOX && (id === 'supply' || id === 'store')) { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id]); } } });
   const badge = () => BOX && menu.badge('supply', GACHA3.box().tickets); badge();   // 열지 않은 회수 상자
   if ($('#asm')) $('#asm').onclick = () => { play('ui_confirm'); go('hangar'); };
   $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 등급 합계가 ${CAP}성을 넘었습니다. 기체 조립에서 낮추세요`); } play('ui_start', .7); go(FLOW ? 'map' : 'hangar'); };

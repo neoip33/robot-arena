@@ -42,10 +42,11 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [80, 80] },
   { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [70, 5], views: ['pc'] },
   { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
+  { url: '/prototype/storage.html?slice=3', name: '보관함', wait: 500, touch: 'phone', extra: storageCheck, cost: [15, 12] },
   { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
@@ -72,19 +73,22 @@ const ONLY = [
   [/^prototype\/toon-compare\//, ['toon-compare']],
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
+  [/^prototype\/storage\.(js|html|css)$/, ['storage', 'flow=1']],
+  [/^prototype\/part-store\.js$/, ['storage', 'assembly-3d', 'hit-lab', 'flow=1']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'supply', 'flow=1']],
-  [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
+  [/^prototype\/hud-menu\.js$/, ['storage', 'lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
   [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
-  [/^prototype\/gacha\.js$/, ['supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
-  [/^robot-parts\.json$/, ['supply', 'assembly-3d', 'index.html', 'v1.html']],
+  [/^prototype\/busan-trial\.js$/, ['storage', 'supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
+  [/^prototype\/gacha\.js$/, ['storage', 'supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
+  [/^robot-parts\.json$/, ['storage', 'supply', 'assembly-3d', 'index.html', 'v1.html']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
   [/^prototype\/hit-lab\.(html|js)$/, ['hit-lab']],
   [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map', 'flow=1']],
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
-  [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby', 'supply']],
+  [/^prototype\/models\/std\//, ['storage', 'assembly-3d', 'hit-lab', 'world-map', 'lobby', 'supply']],
   [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
@@ -448,8 +452,11 @@ async function flowCheck(page, errs, tag, started) {
   // 3탄 회수 상자: 로비 메뉴 '보급'에서 열고 로비로 돌아옴
   const supply = () => frame('supply.html', () => !!(window.__supply && __supply.ready));
   if (started) { await page.evaluate(() => localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 1 }))); await press(f, '.hm [data-id=supply]'); f = await supply(); if (!f) return; await press(f, '#go'); await press(f, '#skip');
-    if (!await f.waitForFunction(() => !__supply.busy && GACHA3.box().n === 1, null, { timeout: 60000 }).then(() => true, () => false)) E('로비에서 연 보급에서 상자가 안 열림'); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return; }
+    if (!await f.waitForFunction(() => !__supply.busy && GACHA3.box().n === 1, null, { timeout: 60000 }).then(() => true, () => false)) E('로비에서 연 보급에서 상자가 안 열림'); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return;
+    // 보관함: 도끼를 격납고로 옮기면 조립 화면 목록에 나오고, 안 옮긴 도검은 안 나와야 함
+    await press(f, '.hm [data-id=store]'); f = await frame('storage.html', () => !!(window.__store && __store.ready)); if (!f) return E('로비에서 보관함이 안 열림'); await f.evaluate(() => { document.querySelector('#grid [data-i="도끼"]').click(); document.querySelector('#det [data-m]').click(); }); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return; }
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
+  if (started) { const L = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const L = [...document.querySelectorAll('#gList .g-pc')].map(c => c.dataset.part); document.querySelector('#gPT [data-k=legs]').click(); return L; }); if (!L.includes('도끼') || L.includes('도검')) E('보관함에서 옮긴 부품만 조립 화면에 나와야 함: ' + L.join(', ')); }
   // 3탄은 인물 대사가 없음(2026-12-24 윤호)
   if (await page.evaluate(() => window.S3 && document.getElementById('b3bark').textContent !== '대사 끄기')) E('3탄에 인물 대사가 켜져 있음');
   // 기체 이름 짓기(2026-12-25 윤호): 고른 칸을 눌러 쓰고 Enter로 저장. 태그 글자는 글로만, 이름은 전투까지 이어짐(아래에서 확인)
@@ -499,6 +506,15 @@ async function flowCheck(page, errs, tag, started) {
     if (!/끊어진 다리/.test(L[0])) E('로비에 다음 스테이지 이름이 없음: ' + L[0]); if (!/수리 중/.test(L[1])) E('로비 기체에 지난 전투 손상이 안 보임'); }
   await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
   if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
+  // 3탄 부산(busan-trial.js, 2026-12-25 윤호 "부산까지 넣어줄래?"): 서울을 되찾은 저장이면 제목·지도가 부산을 다음 작전으로 고르고, 투입하면 부산 첫 스테이지가 광안리 전장에서 열리고, 이기면 부산 진행만 오름
+  if (started) { await page.evaluate(() => { const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K)); S.cleared = 3; S.freed = ['seoul']; S.op = 'seoul'; localStorage.setItem(K, JSON.stringify(S)); }); await page.reload();
+    if (!await page.waitForFunction(() => window.__titleReady, null, { timeout: 60000 }).then(() => true, () => false)) return E('부산: 제목이 안 뜸'); if (await page.evaluate(() => document.querySelectorAll('#gPicks button').length) !== 13) E('부산: 제목에 스테이지가 13개가 아님');
+    await page.evaluate(() => document.getElementById('gStart').click()); f = await lobby(); if (!f) return; if (!/빈 해변/.test(await f.evaluate(() => document.getElementById('nx').textContent))) E('부산: 로비의 다음 스테이지가 부산이 아님');
+    await press(f, '#go'); f = await map(); if (!f) return; if (await f.evaluate(() => __worldMap.view.pick + document.querySelector('.wm-go').disabled) !== 'busanfalse') E('부산: 지도에서 부산에 투입할 수 없음'); await press(f, '.wm-go');
+    if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && RA.B3 && RA.B3.S && RA.B3.map.variant.id === '판3/a/아침' && RA.B3.M.en[0].name === '해변 포수', null, { timeout: 90000 }).then(() => true, () => false)) return E('부산 첫 스테이지가 안 열림');
+    await page.waitForFunction(() => !document.getElementById('cutGate'), null, { timeout: 60000 }).catch(() => {}); await page.evaluate(() => { RA.B3.Q = [{ k: 'end', won: true }]; RA.B3.cine = { k: 'round', t: 0, dur: .01, fired: {}, at: performance.now() }; });
+    if (!await page.waitForFunction(() => document.querySelector('#b3end.open [data-a=next]'), null, { timeout: 60000 }).then(() => true, () => false)) return E('부산 첫 스테이지를 이겼는데 보급 화면이 안 뜸');
+    const v = await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')); return [S.cleared, S.busan, S.enemy, GACHA3.box().stages.at(-1)].join(); }); if (v !== '3,1,부산2,부산앞') E('부산: 이긴 뒤 저장이 다름: ' + v); }
 }
 
 // 폰 가로(phone-land.js): 손가락으로 쓰는 폰을 가로로 들면 기체 왼쪽·목록 오른쪽, 카드를 왼쪽으로 끌면 집히고 위아래로 밀면 안 집힘. 세로로 들면 돌려 달라는 안내
@@ -846,6 +862,17 @@ async function garageSockets(page, errs) {
 
 // 로비: 기체 세 대가 서고, 편성 카드를 누르면 바뀌고, 글자판이 화면 밖으로 안 나가는지. 폰은 세로면 안내, 가로면 화면
 // 보급(뽑기): 확률표가 gacha.js 계산과 같고 합이 100%인지, 상자를 열어 건너뛰면 결과가 나오고 상자가 줄고 부품이 저장되는지
+/* 보관함: 부품을 격납고로 옮기고 되돌리기, 장착 중인 부품은 못 빼기, 품질 거르기 */
+async function storageCheck(page, errs) {
+  const E = m => errs.push('보관함: ' + m), ready = () => page.waitForFunction(() => window.__store && __store.ready, null, { timeout: 60000 }).then(() => true, () => false); if (!await ready()) return E('화면이 60초 안에 안 열림');
+  await page.evaluate(() => { const b = GACHA3.box(); b.items['도끼'] = { q: '걸작', up: 5 }; b.chips = 3; GACHA3.put(b); }); await page.reload(); if (!await ready()) return E('다시 안 열림'); await layoutCheck(page, errs, ['.hm', '#tree', '#grid', '#det', '#shelf'], '보관함');
+  const bad = await page.evaluate(() => { const q = s => document.querySelector(s), out = [], G = n => q(`#grid [data-i="${n}"]`), S = n => q(`#shelf [data-i="${n}"]`), total = [...document.querySelectorAll('#grid [data-i], #shelf [data-i]')].filter(e => __store.P.some(p => p.name === e.dataset.i)).length;
+    if (total !== __store.P.length) out.push(`부품 ${__store.P.length}개 중 ${total}개만 보임`); if (q('#grid .it').dataset.i !== '도끼') out.push('걸작이 맨 위가 아님'); if (!G('chip')) out.push('초기화 칩이 안 보임');
+    G('도끼').click(); q('#det [data-m]').click(); if (!S('도끼') || G('도끼')) out.push('격납고로 안 옮겨짐'); S('도끼').click(); q('#det [data-m]').click(); if (S('도끼') || !G('도끼')) out.push('보관함으로 안 돌아옴');
+    S('이족 하체').click(); if (!q('#det [data-m]').disabled) out.push('장착 중인 부품을 뺄 수 있음'); q('#fq').value = '3'; q('#fq').onchange(); if (document.querySelectorAll('#grid .it').length !== 1) out.push('품질 거르기가 안 됨'); return out; });
+  bad.forEach(E); if (!await page.waitForFunction(() => Object.keys(__store.PIC).length >= __store.P.length, null, { timeout: 60000 }).then(() => true, () => false)) E('부품 그림이 다 안 나옴');
+}
+
 async function supplyCheck(page, errs, tag) {
   const E = m => errs.push('보급: ' + m); if (!await page.waitForFunction(() => window.__supply && __supply.ready, null, { timeout: 60000 }).then(() => true, () => false)) return E('화면이 60초 안에 안 열림');
   if (!await page.evaluate(() => !!__supply.F)) return E('공장 화면을 못 만듦'); await layoutCheck(page, errs, ['.hm', '#go', '#odds', '#side', '#snd'], '보급');

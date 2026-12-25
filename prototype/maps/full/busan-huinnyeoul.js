@@ -49,5 +49,6 @@ export default {
   field: { w: 128, h: 120 }, plan: { city: [], tower: [], lamps: [], spawn: { A: [-34, 56], B: [34, -54] } }, sides: [], covers, cam: { el: [10, 13], lift: [.28, .36] },
   weather: { sky: { top: 0x3c4c5c, mid: 0x6c7c88, horizon: 0xa8b2b8, ground: 0x424a50, sunDir: [.4, .3, -1], sunColor: 0xc8d4dc, sunSize: 900, sunGlow: .3, stars: 0, clouds: 1, cloudColor: 0x566470 }, env: envOf(HZ, 150, 2600) },
   mood: { skin: { look: [.92, .97, 1.04], tint: [.7, .76, .82], cover: [.86, .9, .96], litWin: .06 }, light: { key: [1, 1.05, 1.15], fill: [.9, .95, 1.05], amb: [1, 1.05, 1.15] }, rain: .8 },
+  sea: { fog: { side: 'w', w: 46, col: 0xa4b2ba } },   // 부산만의 변수(prototype/sea-vars.js)
   off: OFF, wetFloor: WET0, license: LICENSE, builders, build,
 };

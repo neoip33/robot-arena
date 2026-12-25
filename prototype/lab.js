@@ -6,6 +6,7 @@ import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
 import { startPilot } from './pilot.js';
 import { setupLook } from './lab-look.js';
+import { installSea, seaView } from './sea-vars.js';
 import { STAGE } from './stage-text.js';
 
 const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
@@ -80,6 +81,9 @@ addToggle({ id: 'mouse', label: '수동일 때 마우스로 조준·사격(끄�
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'bust', label: '숨은 상대 건물째 부수기(놓친 자리를 가린 엄폐물을 포·미사일로)', ready: e => !!C(e).bust, get: e => !!C(e).bust.on, set: (e, v) => { C(e).bust.on = v ? 1 : 0; } });
 addToggle({ id: 'tactic', label: '상식적인 움직임(행동마다 얻는 것과 위험을 재서 고름, 앵커 록은 뚜렷한 까닭이 있을 때만 풂)', ready: e => !!(C(e).tactic && e.SIM.tactics()), get: e => !!C(e).tactic.on, set: (e, v) => { C(e).tactic.on = v ? 1 : 0; } });
+addToggle({ id: 'sea', label: '바다 변수(밀물에 잠기면 느려짐, 바다 안개가 센서를 가림. 부산 바닷가 전장)', again: true, ready: () => !!seaSpec, value: true });
+for (const [k, f, label, unit, min, max, step] of [['tide', 'hold', '물이 차 있는 시간', '초', 4, 40, 1], ['tide', 'slope', '물이 깊어지는 정도(클수록 빨리 느려짐)', '', .01, .12, .01], ['fog', 'occ', '안개가 센서를 가리는 정도', '', 0, 1, .05], ['fog', 'v', '안개가 지나가는 빠르기', 'm/초', 2, 12, .5]])
+  addSlider({ id: 'sea_' + k + f, group: '바다 변수', label, unit, min, max, step, ready: e => !!(C(e).sea && seaSpec && seaSpec[k]), get: e => C(e).sea[k][f], set: (e, v) => { C(e).sea[k][f] = v; } });
 addToggle({ id: 'why', label: '왜 그렇게 움직였는지 글로 보기', value: true });
 for (const [f, label, unit, min, max, step] of [['margin', '행동을 바꾸려면 이만큼 나아야 함(클수록 덜 바꿈)', '', 0, .4, .01], ['commit', '고른 행동을 밀고 나가는 시간', '초', 0, 6, .1], ['H', '앞을 내다보는 시간', '초', 3, 20, 1], ['stay', '앵커 록에서 상대를 기다리는 시간(클수록 오래 버팀)', '초', 1, 20, .5], ['ghostPlus', '스텔스가 돌거나 숨기를 좋아하는 정도', '', 0, .5, .02], ['watch', '캐터필러가 길목에서 기다리는 시간', '초', 0, 30, 1]])
   addSlider({ id: 'tac_' + f, group: '상식적인 움직임', label, unit, min, max, step, ready: e => !!C(e).tactic, get: e => C(e).tactic[f], set: (e, v) => { C(e).tactic[f] = v; } });
@@ -205,12 +209,14 @@ body.land #labWhy{top:94px;font-size:12px}body.land #lab.open #labWhy{top:134px}
 body.land #labTag{top:66px}body.land #labBar button{height:50px;margin:0}body.land #lab{font-size:15px}body.land #lab button,body.land #lab select{min-height:50px}body.land #labBar button{min-width:50px;padding:0 6px}body.land #labPan{width:min(340px,46vw)}body.land #lab.open #labBar{left:calc((100% - min(340px,46vw))/2)}body.land #lab.open #labLoad{left:calc((100% - min(340px,46vw))/2)}body.land #labPan .phead{padding:4px 6px}body.land #labPan .pfoot{padding:4px 6px}body.land #lab.open #labBar button{min-height:44px}body.land #labPan input[type=range]{height:44px}
 `;
 
+let seaSpec = null;   // 지금 연 전장의 바다 변수(전장 파일의 sea 칸)
 export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
   SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .18; SIM.C.size.on = 1; SIM.C.jump4.h = SIM.C.jump4.over = 7; SIM.C.shield.knock = 6; SIM.C.shield.pen = .3; SIM.C.multiFire = 0; { const M = BY['4연장 미사일'], W = SIM.C.weapons['4연장 미사일']; if (M) Object.assign(M.stats, { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12 }); if (W) Object.assign(W, { mag: 8, rof: 4, reload: 12 }); }   /* 12-25 윤호 시험 설정을 기본으로(총괄 추천): 다리 몫 .18, 점프 7m, 방패 밀림 6·관통 .3, 동시 사격 감속 0, 미사일 8발·.25초·12초 */ SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (SIM.tactics()) SIM.C.tactic.on = 1;   // 상식적인 움직임(tactics.js)
+  const SEA = installSea(SIM), seaDraw = seaView(SIM);   // 밀물·바다 안개(sea-vars.js)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
   const V = await import('./maps/seoul-real/seoul-real-variants.js'), Q = new URLSearchParams(location.search);
   /* 3탄 전장 목록: STAGE3에 판이 늘면 저절로 한 줄 늘어남. PLACE는 실제 장소 이름과 주소 값(?map=), 없으면 판 이름을 그대로 씀 */
@@ -220,7 +226,7 @@ export async function startLab(X) {
   const CITIES = [...new Set(FIELDS.map(f => f.city))];
   const fieldOf = c => FIELDS.find(f => f.stage === c.stage && f.land === c.land);
   const SKYKO = { 해진직후: '해 진 직후', 갠밤: '맑은 밤', 비: '비 오는 밤', 밤비: '비 쏟아지는 밤', 붉은안개: '붉은 안개', 정전: '불 꺼진 밤' }, sky = w => SKYKO[w] || w;
-  const PLACES = (await import('./maps/seoul-real/places.js')).PLACES;
+  const { PLACES, placeOf } = await import('./maps/seoul-real/places.js');
   const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
   /* 보스(정식판 docs/BOSS-KITS.md): 상대 자리에 부품 조립 대신 보스 한 기를 세움. 행동은 boss-kits.js(어둑시니는 boss-ai.js) */
   if (window.TITAN3) { await import('./boss-kits.js'); await import('./boss-kits-fx.js'); window.KITS3.install(SIM); }
@@ -298,7 +304,7 @@ export async function startLab(X) {
   const pre = () => ({
     map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', music: (i => i < 0 ? null : { battle: 'seoul_' + (i + 1), final: 'seoul_' + (i + 1) })(FIELDS.findIndex(f => f.land === live.land)), seed, simOpt: simOpt(), onStep,
     onStart: (S, b) => {
-      place(S);
+      place(S); SEA.begin(S, on('sea') ? seaSpec : null);
       S.anchorUI = { A: on('hand') };
       if (live.ammo) S.aimKit = { ...S.aimKit, B: [live.ammo] };   // 상대가 골라 쏘는 탄을 그것만으로
       if (live.mode === 'still') hold(S);
@@ -319,7 +325,7 @@ export async function startLab(X) {
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
     onClose: () => { if (!closing) { open(true); msg('전투를 닫았습니다. 다시 단추를 누르세요'); } },
-    onFrame: b => look(b),
+    onFrame: b => { seaDraw.tick(LOOK.on ? null : b); look(b); },
     cam: (b, ov, dt) => LOOK.cam(b, ov, dt),
     timeScale: () => paused ? 0 : replay ? .5 * rate : rate,
     progress: (t, k) => loading(t, k),
@@ -332,7 +338,8 @@ export async function startLab(X) {
       if (quick) msg('다시 시작하는 중…'); else loading('부품 모델 받는 중', .03);
       await P3.needToon([...(on('booster') ? ['등 부스터'] : []), ...partsOf(rig(live.me)), ...partsOf(live.boss && bossRig(live.boss) || rig(foeRig(live)))]);
       document.body.classList.remove('titleOn');
-      if (SIM.C.sensor) SIM.C.sensor.mode = live.place === 'random' ? 'sensor' : 'timer';   // 계산이 판을 만들기 전에 정해야 함
+      { const p = PLACES[live.land] && await placeOf(live.land); seaSpec = p && p.sea || null; }
+      if (SIM.C.sensor) SIM.C.sensor.mode = live.place === 'random' || on('sea') && seaSpec && seaSpec.fog ? 'sensor' : 'timer';   /* 바다 안개가 있는 곳은 마주 보고 시작해도 놓칠 수 있음 */   // 계산이 판을 만들기 전에 정해야 함
       if (quick) RA.restart3(pre());
       else { loading('전장 짓는 중', .08); await new Promise(r => setTimeout(r, 30)); closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
       msg(replay ? '다시 보기 (절반 빠르기)' : '', replay ? 0 : 1);
@@ -508,7 +515,7 @@ export async function startLab(X) {
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
   /* 재기 도구: 조립 i번(PRESETS)과 보스 k를 화면 없이 seed로 한 판. 지금 열린 전장과 켜 둔 시스템 그대로(사람 조작 없음) */
-  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildOf(rig(fromPreset(i))), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
+  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildOf(rig(fromPreset(i))), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); SEA.begin(S, on('sea') ? seaSpec : null); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
   window.LAB = { duel, presets: PRESETS.map(p => p[0]), look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   pilot = startPilot({ RA, root: ui, busy: () => !!replay || paused || busy || !!window.LAB.touring, say: msg });
   if (/[?&]drive=1/.test(location.search)) pilot.set(true);
