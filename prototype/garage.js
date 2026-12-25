@@ -163,7 +163,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     판3: { name: '판3 어둑시니', sub: '보스 · 기함은 판단 5단계(내 카운터를 읽음)', names: ['방패막이', '호위', '어둑시니 기함'], team: [R_(LT, SB, HA, SM, SM), R_(LB, SB, HA, SM, SM), G_(5, R_(LT, SB, HL, SC, SM))] } } : ENEMIES0;
   // 2탄(200×120m): 새 부품을 단 상대. 판마다 하나씩 먼저 보여 줌(docs/TRIAL-WIDE.md 3장)
   if (window.S2) { const LQ = '4족 하체', SR = '4연장 미사일', SH = '팔 방패', T = (k, sub, team) => { ENEMIES[k].sub = sub; ENEMIES[k].team = team; };
-    T('판1', '이족 둘과 4족 하나 · 낡아서 바디 80% · 셋째는 하중 초과', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
+    T('판1', '이족 둘과 4족 하나 · 낡아서 바디 80% · 셋째는 포 두 문', [G_(3, R_(LB, SB, HL, SM)), G_(3, R_(LQ, SB, HL, SM)), G_(3, R_(LB, SB, HL, SC, SC))].map(r => Object.assign(r, { worn: .8 })));   // 윤호 2026-12-22 "봇 난이도를 전체적으로 올려도": 낡음 60→80%, 판단 1→3단계. 추천 판1 손 놓기 100→62%, 보통 100→88%(TRIAL-v0 27장)
     T('판2', '중간보스 · 방패와 미사일을 처음 들고나옴 · 낡아서 바디 60% · 옆과 뒤가 얇음', [R_(LT, '모아이 바디', HA, SC), R_(LQ, SB, HL, SC, SM, SH), G_(1, R_(LT, SB, HA, SC, SR))].map(r => Object.assign(r, { worn: .6 })));   // 2026-12-23 윤호 "보통탄으로 못 뚫을 장갑": 첫 기체는 중장갑 모아이(정면 144mm, 27m 밖 컬버린 철갑이 튕김 → 바이퍼 부식액으로 녹여야 뚫림), 방패는 둘째로   // PR 237(방패·부식 강화) 뒤 다시 맞춤: 추천 보통 68·손 놓기 37%   // 2026-12-23 무작위 출발 자리·순항이 들어가며 판2가 어려워져(추천 보통 73→53%) 낡음 75%로 되돌림(보통 62·손 놓기 36, TRIAL-v0 30장)
     T('판3', '보스 · 키 14m 한 대 · 정면 장갑이 아주 두꺼움 · 세 대가 이어서 깎아야 함', [Object.assign(G_(5, R_(LT, SB, HL, SC, SR)), { look: BOSS, chip: '돌격', tall: 14.5 })]); ENEMIES.판3.names = ['어둑시니']; }
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
@@ -672,7 +672,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     e.stopImmediatePropagation(); e.preventDefault(); hideOver(); const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
     d.innerHTML = `<span>${o.map(([n, l]) => `${n}호 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
   // 전리품 노획(2탄). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
-  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace(/ (대구경 포|기관포|분사포|미사일|하체|바디)$/, ''),
+  let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace(/ (화학 분사기|대구경 포|기관포|분사포|미사일|하체|바디)$/, ''),
     make: (r, spec, team) => { RA.P3.env = env; RA.P3.toon = false; try { return RA.makeRobot3D({ ...spec, team }); } finally { RA.P3.env = null; RA.P3.toon = true; } },
     build: r => buildOf(r), rebuild: (r, i) => { const b = buildOf(r); if (BONUS[RUNB]) BONUS[RUNB].ap(b, i); return { spec: specOf(r), build: b }; },
     taken: (i, r) => { if (!S.base) S.base = JSON.parse(JSON.stringify(S.team)); S.team[i] = JSON.parse(JSON.stringify(r)); save(); },

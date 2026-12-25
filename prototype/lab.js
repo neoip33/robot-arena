@@ -55,6 +55,10 @@ addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀�
 addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
+addToggle({ id: 'booster', label: '내 기체에 등 부스터(대시·회피 더 멀리·자주, 무게 10, 새 부품)', again: true, value: false });
+addSlider({ id: 'bstV', group: '등 부스터', label: '대시 속도', unit: '배', min: 1, max: 2, step: .05, ready: e => !!C(e).booster, get: e => C(e).booster.v, set: (e, v) => { C(e).booster.v = v; } });
+addSlider({ id: 'bstCd', group: '등 부스터', label: '다시 쓰기까지', unit: '배', min: .3, max: 1, step: .05, ready: e => !!C(e).booster, get: e => C(e).booster.cd, set: (e, v) => { C(e).booster.cd = v; } });
+addSlider({ id: 'bstWt', group: '등 부스터', label: '무게', unit: '', min: 0, max: 30, step: 1, again: true, ready: e => !!C(e).booster, get: e => C(e).booster.wt, set: (e, v) => { C(e).booster.wt = v; } });
 addToggle({ id: 'sup', label: '지원 사격(양쪽에 부서진 같은 기체 하나, 15초 뒤 저절로 쏨)', again: true, value: false });
 addToggle({ id: 'supAmmo', label: '지원 사격 탄 고르기(상대를 보고 철갑·고폭·화학탄 고름, 새 계산)', ready: e => C(e).support.ammo != null, get: e => !!C(e).support.ammo, set: (e, v) => { C(e).support.ammo = v ? 1 : 0; } });
 addToggle({ id: 'last', label: '마지막 기체 행동(자폭·방어 태세)', again: true, value: false });
@@ -167,9 +171,9 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1;
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24;   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
-  const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '' });
+  const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '', land: /[?&]canal=1/.test(location.search) ? '물길' : '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
   const cfg = def();
   const V = await import('./maps/seoul-real/seoul-real-variants.js');
@@ -194,14 +198,14 @@ export async function startLab(X) {
   // 상대 특수탄을 고르면 화학 분사기를 달아 줌(자리가 없으면 마지막 무기 대신)
   const foeRig = c => { if (!c.ammo) return c.foe; const w = c.foe.weps.slice(0, wepMax(c.foe)).map(n => n || ''); if (!w.includes(VIPER)) { let i = w.indexOf(''); if (i < 0) { i = w.length - 1; while (i > 0 && isSh(w[i])) i--; } w[i] = VIPER; } return { ...c.foe, weps: w }; };
   const make = () => {
-    const one = (r, name, extra) => { const q = rig(r); return { name, spec: specOf(q), build: buildOf(q), hp: null, dead: false, ...extra }; };
+    const one = (r, name, extra) => { const q = rig(r), b = buildOf(q); if (name === '내 기체' && on('booster')) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
     const foe = one(foeRig(live), '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
     return { my: [one(live.me, '내 기체')], en: [foe] };
   };
 
   // ── 한 판 차리기 ──
   let seed = 1, stepN = 0, log = [], replay = null, rate = 1, paused = false, closing = false, busy = false, shownVariant = null, anchor = null;
-  const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}`;
+  const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}${live.land ? '/' + live.land : ''}`;
   const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: on('sup') ? { A: { build: buildOf(rig(live.me)), name: '지원 기체' }, B: { build: buildOf(rig(foeRig(live))), name: '적 지원' } } : undefined });
   const on = id => TOGGLES.find(t => t.id === id).value;
 
@@ -332,7 +336,7 @@ export async function startLab(X) {
     const pan = $('#labPan'), box = pan.querySelector('.pbody'), top = drawn === tab ? box.scrollTop : 0, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
     const mech = () => `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
       + `<label>상대 행동${sel('mode', [['fight', '싸움(게임과 같음)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 해요.</p>' : '')
-      + `<h3>전장</h3><label>구역${sel('stage', Object.entries(V.VARIANTS).map(([k, v]) => [k, `${k} ${v.name}`]))}</label><label>배치${sel('layout', Object.entries(V1.layouts).map(([k, v]) => [k, v.name]))}</label><label>날씨${sel('weather', V1.weather.map(w => [w, w]))}</label>`
+      + `<h3>전장</h3><label>지형${sel('land', [['', '서울 큰길(지금 3탄과 같음)'], ['물길', '물길·아치 다리(새 전장)']])}</label><label>구역${sel('stage', Object.entries(V.VARIANTS).map(([k, v]) => [k, `${k} ${v.name}`]))}</label><label>배치${sel('layout', Object.entries(V1.layouts).map(([k, v]) => [k, v.name]))}</label><label>날씨${sel('weather', V1.weather.map(w => [w, w]))}</label>`
       + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '임의 · 서로 찾기(게임과 같음)']])}</label>`
       + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`;
     const sys = () => `<h3>켜고 끄기</h3><div class="tg">${TOGGLES.map(t => { const ok = !t.ready || t.ready(env), v = ok && (t.get ? t.get(env) : t.value); return `<button data-tg="${t.id}" class="${v ? 'on' : ''}"${ok ? '' : ' disabled'}>${v ? '켬' : '끔'} · ${t.label}${ok ? '' : ' (만드는 중)'}</button>`; }).join('')}</div>`;

@@ -117,6 +117,7 @@ const C = {
   // 하체별 기동(윤호 2026-12-22 지시문): dash·hop = 부스터 있음, recoil = 대구경·미사일을 쏜 뒤 다리로 버티는 초(그동안 속도 × recoilSlow)
   legsMove: { 이족: { dash: true, hop: true, recoil: .5 }, '4족': { recoil: .25 }, 캐터필러: { recoil: 0 } }, recoilSlow: .4,
   // 부스터: v 속도(m/s), dur 초, cd 다시 쓰기까지 초, h 도약 높이(m). read = 큰 탄 쏘기 직전을 읽고 피할 확률(머리 회피 반응을 곱함), gap = 선호 거리와 이만큼(m) 어긋나면 앞뒤 대시, hopOver = 넘을 수 있는 엄폐물 높이(m)
+  booster: { wt: 10, v: 1.3, cd: .6, read: 1.25 },   // 등 부스터 부품(윤호 12-24 "부스터 부품", 총괄 안: 기본 대시·회피는 모든 기체, 부스터는 더 멀리·자주). 시험용, build.booster=1인 기체만: 대시·도약 속도 × v(같은 시간에 더 멀리), 다시 쓰기까지 × cd, 피하기 판단 확률 × read, 무게 wt(적재에 셈). boost 이벤트에 booster:1
   boost: { dash: { v: 14, dur: .45, cd: 2.5 }, hop: { v: 9, dur: .9, cd: 5, h: 3.5 }, read: .8, gap: 10, hopOver: 2.6,
     // 근접 무기 부스터(윤호 2026-12-24 "근접무기에는 기본적으로 대쉬", "회피기동도 자주"): 쫓아가 치는 근접 무기가 살아 있으면 하체와 상관없이 대시. 하체마다 느낌이 다름(이족 빠르고 짧게, 캐터필러 묵직하게 길게)
     // 흐름: 거리가 gap 넘게 벌어져 있으면 대시로 붙음 → 붙어서 stay초(또는 한 번 친 뒤) → 대시로 out m까지 이탈(그동안 다른 무기로 쏨) → 쉬는 시간이 끝나면 다시 대시. 상대가 쏘기 직전이면 read 확률로 앞쪽 비스듬히(fwd 라디안) 옆 대시해 흘리며 붙음
@@ -203,7 +204,7 @@ function shAlive(bot) {   // 지금 살아 있는 방패 수: 방패 내구가 �
 function loadOf(b) {
   const L = legsOf(b);
   const T = typeOf(b), FG = T && T.freeGuns ? wlist(b).map(x => C.weapons[x.key].wt).sort((p, q) => q - p).slice(0, T.freeGuns).reduce((s, v) => s + v, 0) : 0;   // 포탑형 freeGuns: 가장 무거운 무기 n개는 포탑 링이 받쳐 하체 적재에 안 셈(윤호 2026-12-24 "포탑형에는 2개를 기본적으로", 시험 중 기본 0)
-  const tot = (b.body ? bodyOf(b).wt : 0) + headOf(b).wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b) + (b.extra || 0) - FG;
+  const tot = (b.body ? bodyOf(b).wt : 0) + headOf(b).wt + wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b) + (b.extra || 0) + (b.booster ? C.booster.wt : 0) - FG;
   const arms = wlist(b).reduce((s, x) => s + C.weapons[x.key].wt, 0) + shWt(b), carry = T ? T.carry : Infinity;
   const legOver = Math.max(0, tot - L.load), armOver = Math.max(0, arms - carry), byBody = armOver > legOver, over = Math.max(legOver, armOver), r = byBody ? over / carry : over / L.load;   // 하체 적재량과 바디가 버티는 무장 무게 중 더 많이 넘은 쪽
   return { tot, load: L.load, arms, carry, byBody, over, r, spdCut: Math.min(C.overload.spdMax, Math.floor(over / 5) * C.overload.spdPer5), expo: 1 + C.overload.expo * r, self: (typeof C.overload.self === 'number' ? C.overload.self : C.overload.self[b.legs] ?? .06) * r };
@@ -903,7 +904,7 @@ function stepBot(S, a, b, aw, bw, dt) {
   if (!a.boost && !a.anchor && (LM.dash || MB || DG || J4) && a.hp.legs > 0 && !(a.t.stick > 0) && !(a.boostCD > 0) && spd > 0) {
     const ug = b.guns.find(g => b.hp[g.part] > 0 && g.w.kind !== '근접' && g.ammo > 0 && !(g.reloadT > 0) && g.cd <= dt * 2 && d <= g.w.range * 2.2);
     let k = null, dx = 0, dy = 0;
-    if (ug && S.R() < (MB ? MB.read : DG ? DG.read : C.boost.read) * brain(a).dodge) { const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * a.zdir; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음
+    if (ug && S.R() < Math.min(1, (MB ? MB.read : DG ? DG.read : C.boost.read) * (a.b.booster ? C.booster.read : 1)) * brain(a).dodge) { const pa = toE + (MB && !a.mOut ? MB.fwd : Math.PI / 2) * a.zdir; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); a.dodgeDash = 1; }   // 근접 기체는 앞쪽 비스듬히 흘리며 붙음
     else if (MB && !a.mOut && (a.mClose >= MB.stay || a.mHit)) { a.mOut = true; a.mHit = 0; a.mClose = 0; const pa = away + (S.R() - .5) * .9; k = 'dash'; dx = Math.cos(pa); dy = Math.sin(pa); }   // 치고 빠지기
     else if (MB && a.mOut) { a.mOut = false; a.mClose = 0; if (d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); } }   // 쉬는 시간이 끝나면 다시 붙음
     else if (MB && d > reach + MB.gap) { k = 'dash'; dx = Math.cos(toE); dy = Math.sin(toE); }
@@ -911,7 +912,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     else if (J4 && J4.open && S.time - (a.hitAt ?? -9) < 1 && (vx || vy) && !coverBetween(S, a, b)) { const n = Math.hypot(vx, vy); k = 'hop'; dx = vx / n; dy = vy / n; }   // 4족 점프: 트인 곳에서 맞기 시작하면 가던 쪽으로 뛰어 건넘
     else if (a.blockT >= C.move.blockWin && (LM.hop || J4)) { const n = Math.hypot(vx, vy) || 1, c = S.covers.find(c => c.hp > 0 && (c.tall || 9) <= (J4 ? J4.over : C.boost.hopOver) && Math.hypot(c.x - a.x, c.y - a.y) < (c.r || 2) + (a.rad || C.botR) + 2.5);
       if (c) { k = 'hop'; dx = vx / n; dy = vy / n; a.blockT = 0; } }
-    if (k) { const dg = a.dodgeDash ? 1 : 0, B = k === 'dash' && MB ? (MB.legs[a.b.legs] || C.boost.dash) : k === 'dash' && dg && DG ? DG : k === 'hop' && J4 ? J4 : C.boost[k]; a.dodgeDash = 0; a.boost = { k, t: 0, dur: B.dur, dx, dy, h: 0, v: B.v, ...(k === 'hop' && J4 ? { hh: J4.h, jump: 1 } : {}), ...(MB ? { melee: 1 } : {}), ...(dg ? { dodge: 1 } : {}) }; a.boostCD = B.cd; if (dg) decoyOf(S, a, b, aw, bw); S.events.push({ t: S.time, type: 'boost', who: aw, k, dur: B.dur, dx: +dx.toFixed(3), dy: +dy.toFixed(3), v: B.v, legs: a.b.legs, ...(k === 'hop' && J4 ? { jump: 1, h: J4.h } : {}), ...(MB ? { melee: 1, out: a.mOut ? 1 : 0 } : {}), ...(dg ? { dodge: 1 } : {}) }); } }
+    if (k) { const dg = a.dodgeDash ? 1 : 0, B = k === 'dash' && MB ? (MB.legs[a.b.legs] || C.boost.dash) : k === 'dash' && dg && DG ? DG : k === 'hop' && J4 ? J4 : C.boost[k]; a.dodgeDash = 0; const BX = a.b.booster ? C.booster : null; a.boost = { k, t: 0, dur: B.dur, dx, dy, h: 0, v: B.v * (BX ? BX.v : 1), ...(BX ? { booster: 1 } : {}), ...(k === 'hop' && J4 ? { hh: J4.h, jump: 1 } : {}), ...(MB ? { melee: 1 } : {}), ...(dg ? { dodge: 1 } : {}) }; a.boostCD = B.cd * (BX ? BX.cd : 1); if (dg) decoyOf(S, a, b, aw, bw); S.events.push({ t: S.time, type: 'boost', who: aw, k, dur: B.dur, dx: +dx.toFixed(3), dy: +dy.toFixed(3), v: a.boost.v, ...(BX ? { booster: 1 } : {}), legs: a.b.legs, ...(k === 'hop' && J4 ? { jump: 1, h: J4.h } : {}), ...(MB ? { melee: 1, out: a.mOut ? 1 : 0 } : {}), ...(dg ? { dodge: 1 } : {}) }); } }
   if (a.boost) { const B = a.boost, P = B.v ? B : C.boost[B.k]; B.t += dt; vx = B.dx * P.v; vy = B.dy * P.v; B.h = B.k === 'hop' ? 4 * (B.hh || P.h) * (B.t / B.dur) * (1 - B.t / B.dur) : 0;
     if (B.t >= B.dur) { if (B.k === 'hop') S.events.push({ t: S.time, type: 'land', who: aw }); a.boost = null; } }
   // 엄폐물 모서리에 끼었으면(막힌 시간이 쌓이면) 잠깐 옆으로 비켜 돌아감
