@@ -14,7 +14,7 @@ export function inFlow() { try { return window.parent !== window && window.paren
 /** 게임이 액자를 열 때 준 값(없으면 {}) */
 export function flowOpt() { try { return (window.parent !== window && window.parent.__flow && window.parent.__flow.opt) || {}; } catch (e) { return {}; } }
 
-const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}#flow.on.over{z-index:65}#flow.nap{display:block;visibility:hidden;pointer-events:none}
+const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}html:has(#flow.on){overflow:hidden}#flow.on.over{z-index:65}#flow.nap{display:block;visibility:hidden;pointer-events:none}
 #flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#flow.pic{background:#0a1422 url(scenes/v3/lobby.jpg) center/cover}#flow.sea{background:linear-gradient(rgba(8,14,24,.5),rgba(8,14,24,.5)),url(scenes/scout.jpg) center/cover #0a1422}body.land #flow iframe{width:calc(100%/var(--fk,1));height:calc(100%/var(--fk,1));transform:scale(var(--fk,1));transform-origin:0 0}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
 
 export function makeFlow({ on }) {
