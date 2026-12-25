@@ -145,5 +145,5 @@
     if (!kit || !b || !b.S || !b.R) return; light(b, dt); if (CFG.dust && b.map && b.map.covers) stages(b); if (G && G.b === b) { if (!CFG.dust) G.L = []; if (G.L.length || G.m.visible) fogTick(dt); }
     if (CFG.wreck && !b.cine && !b.S.over && dt > 0) for (const w of ['A', 'B']) wreck(b, w, dt);
   }
-  window.LIVE3 = { CFG, AMOUNT, phone: PHONE, dim: 1, init(k) { kit = k; }, prep(b) { if (CFG.dust && (!G || G.b !== b)) fogInit(b); }, pose, hit, tick, ground, idle, stats: () => ({ fog: G ? G.L.length : 0 }) };
+  window.LIVE3 = { CFG, AMOUNT, phone: PHONE, dim: 1, init(k) { kit = k; }, prep(b) { if (CFG.dust && (!G || G.b !== b)) fogInit(b); }, pose, hit, tick, ground, idle, fires, flick, stats: () => ({ fog: G ? G.L.length : 0 }) };
 })();
