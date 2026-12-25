@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
+import { seatHead, LEG_K } from './sockets.js';
 const HERE = new URL('.', import.meta.url).href;
 const get = u => fetch(HERE + u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 
@@ -20,7 +21,8 @@ export function createHolo() {
   /* 하체 위에 바디, 바디 소켓에 머리와 무기. 왼팔 무기는 좌우를 뒤집음 */
   async function assemble(dir, P) {
     const g = new THREE.Group(), so = P.body.sockets, fix = P.weps.filter(Boolean).slice(0, 2), [legs, body, head, ...w] = await Promise.all([mesh(dir + P.legs.file, 'b'), mesh(dir + P.body.file, 'b'), P.head ? mesh(dir + (P.body.bodyType === 'turret' && P.head.obs || P.head).file, 'b') : null, ...fix.map(p => mesh(dir + p.p.file, 'w'))]);
-    if (head) { head.position.fromArray(so.neck_socket.p); g.add(head); } g.add(legs, body); w.forEach((o, i) => { const left = fix[i].slot === 1; o.position.fromArray(so[left ? 'arm_L' : 'arm_R'].p); if (left && fix[i].flip) o.scale.x = -1; o.name = 'w' + i; g.add(o); });
+    const std = dir.includes('/std/'), tur = P.body.bodyType === 'turret' && P.head && P.head.obs;
+    if (head) { const n = new THREE.Group(); n.position.fromArray(so.neck_socket.p); if (std) seatHead(head, P.head.sockets.neck_mount, !!tur); n.add(head); g.add(n); } if (std) { const w = P.legs.sockets.waist_socket.p, lk = LEG_K[P.legs.type] || 1; legs.scale.setScalar(lk); legs.position.fromArray(w).multiplyScalar(1 - lk); }   /* 비율은 전투와 같음, 보스는 그대로 */ g.add(legs, body); w.forEach((o, i) => { const left = fix[i].slot === 1; o.position.fromArray(so[left ? 'arm_L' : 'arm_R'].p); if (left && fix[i].flip) o.scale.x = -1; o.name = 'w' + i; g.add(o); });
     g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); g.userData = { b, legs, weps: w }; return g;
   }
   function draw(g, cv, yaw, zoom = 1, up = .5, ink = .5) {
