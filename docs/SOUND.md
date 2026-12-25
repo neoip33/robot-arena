@@ -526,8 +526,8 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 | seoul_1 | ai_open_warfare | 서울 1판 순찰조(긴장 낮음) |
 | seoul_2 | ai_savage_ambush | 서울 2판 중간보스(더 빠름) |
 | seoul_3 | boss_metal9_opening → boss_metal9_loop | 서울 3판 보스(가장 셈) |
-| slice_win | win_brass_fanfare (12초, 한 번) | 승리 |
-| slice_supply | result_hero_joyful | 보급 고르기 |
+| slice_win | win_embers (5초, 한 번. 20장) | 승리 |
+| slice_supply | after_embers (20장) | 보급 고르기 |
 | slice_lose | base_cold_silence | 패배·진 이유 |
 
 데모 묶음의 음악은 이제 소리 크기를 맞춰(EBU R128, -16 LUFS) 만든다. 곡마다 크기가 많이 달라(-24~-6 dB) 화면이 바뀔 때 갑자기 커지거나 작아지던 것을 막는다.
@@ -591,3 +591,19 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 - 튕기면 챙, 방패가 막으면 텅을 겹치고 무기 소리는 작게
 - 격납고: 양손 무기를 달면 `asm.lockTwo`(두 칸이 잠기는 철컥-철컥-쿵), 방패와 미는 한손 창이 함께면 `asm.pair`(한 벌로 맞물림). `garage-feel.js`의 `lock`을 격납고와 노획 화면이 부름
 - 배경음 전환: 새 곡이 준비된 뒤에 옛 곡을 줄여 약 1초 반 겹쳐 넘어감. 같은 곡이면 끊지 않고 이어 감(로비와 격납고). 승리 팡파르는 첫 소리가 묻히지 않게 바로 냄
+
+## 20. 전투가 끝난 뒤의 소리 (2026-12-25, 윤호 "승리했을 때 사운드가 너무 오락실 게임같아")
+
+만들기 `python3 tools/sound/build_kit9.py`(악기 녹음은 Freesound CC0, 나머지는 코드). 점검 `play_check.js 폴더 --part=8`(시험장에서 이기고 지기). 크기와 음 높이는 숫자로만 맞췄고 사람이 들어 본 확인은 따로 필요함.
+
+| 자리 | 예전 | 지금 |
+|---|---|---|
+| 이긴 순간 `end` | voice_winner (영어 "Winner!" 목소리) | win_settle: 강철이 낮게 울리고 기체가 김을 내뿜음 |
+| 승리 곡 `win`·`slice_win` | win_victory_sting 8초 / win_brass_fanfare 12초 | win_embers 5초: 호른이 주제 동기 레-파-도를 불고 라로 내려앉음 |
+| 보급 고르기 `slice_supply`·`result` | result_hero_joyful (신나는 신스 록) | after_embers 32초 반복: 낮은 현과 먼 호른, 드럼 없음 |
+| 시험장 패배 `lose` | lose_hero_sadness 52초 | lose_embers 5초: 같은 선율이 라에 못 닿고 솔#에서 멈춤 |
+| 보급 카드 고름 `supply.pick` | supply_pick (승인음 + 반짝) | supply_latch: 잠금쇠가 철컥 물림 |
+
+- 충격은 미리 받아 두는 효과음(`end`), 선율은 음악(`win`)으로 나눔. 음악 파일이 조금 늦게 풀려도 이긴 순간의 울림은 제때 남
+- 체험판 패배 화면(`defeat.hit` + `slice_lose`)은 이미 낮고 조용해서 그대로 둠
+- 저음만으로 만들면 노트북·폰 스피커에서 안 들리므로, 150~1000Hz의 쇳소리와 금관을 함께 넣을 것

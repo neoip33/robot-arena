@@ -70,7 +70,7 @@ EV = {
   'land':          v(['land'], .8, .05, 1), 'intro': v(['entrance'], .9, 0, 1, note='등장'),
   # 경기·연출·화면
   'round':         v(['round_start_bell','voice_fight'], 1.0, 0, 1),
-  'end':           v(['voice_winner'], 1.0, 0, 1, note='그다음 음악 win/lose'),
+  'end':           v(['win_settle'], .9, 0, 1, note='이긴 순간. 바로 이어 음악 win'),
   'ult.ready':     v(['ult_ready'], .9, 0, 1), 'ult.cutin': v(['cutin_whoosh'], 1.0, 0, 1),
   'ult.charge':    v(['ult_charge'], 1.0, 0, 1), 'ult.freeze': v(['ult_freeze'], .9, 0, 1),
   'ult.boom':      v(['explosion_large_2'], 1.0, 0, 1), 'dmg.count': v(['dmg_count'], .6, .1, 8),
@@ -124,7 +124,9 @@ MUSIC['battle'] = {'file': 'battle_fight_better_future', 'loop': True, 'alt': ['
 MUSIC['training'] = {'file': 'battle_fast_fight', 'loop': True}
 MUSIC['boss'] = {'intro': 'boss_metal8_opening', 'file': 'boss_metal8_loop', 'loop': True}
 MUSIC['final'] = {'file': 'final_mega_boss', 'loop': True}
-MUSIC['win'] = {'file': 'win_victory_sting', 'loop': False}
+MUSIC['win'] = {'file': 'win_embers', 'loop': False}
+MUSIC['lose'] = {'file': 'lose_embers', 'loop': False}
+MUSIC['result'] = {'file': 'after_embers', 'loop': True}
 MUSIC['ult_finish'] = {'file': 'ending_epic_choir', 'loop': False, 'note': '경기를 끝내는 결정타 연출(5~8초)에서 앞부분만'}
 # ---- 4단계(2026-12-21): 새 세계관 "AI에게 점령당한 지구, 도시 탈환 전쟁" ----
 EV.update({
@@ -378,7 +380,7 @@ EV.update({
   'hitstop.heavy':   v(['hitstop_heavy'], 1.0, .03, 2, note='히트스톱 순간 묵직한 한 방(카운터·약점·대구경 직격)'),
   'supply.in':       v(['supply_cards_in'], .7, 0, 1, note='보급 카드 3장 등장'),
   'supply.hover':    v(['supply_hover'], .5, .05, 2, note='카드 위에 올림'),
-  'supply.pick':     v(['supply_pick'], .9, 0, 1, note='카드 고름'),
+  'supply.pick':     v(['supply_latch'], .9, 0, 1, note='카드 고름'),
   'supply.reroll':   v(['supply_reroll'], .7, .03, 1, note='다시 뽑기'),
   'reason.flip':     v(['reason_flip'], .7, .05, 3, note='진 이유 카드 한 장마다, 0.15초 간격'),
   'defeat.hit':      v(['defeat_hit'], .9, 0, 1, note='패배 글자가 뜰 때, 음악 slice_lose 전에'),
@@ -390,8 +392,8 @@ MUSIC['slice_map'] = {'file': 'city_bleak_terminal', 'loop': True, 'note': '작�
 MUSIC['seoul_1'] = {'file': 'ai_open_warfare', 'loop': True, 'note': '서울 1판 순찰조: 긴장 낮음'}
 MUSIC['seoul_2'] = {'file': 'ai_savage_ambush', 'loop': True, 'note': '서울 2판 중간보스: 더 빠르게'}
 MUSIC['seoul_3'] = {'intro': 'boss_metal9_opening', 'file': 'boss_metal9_loop', 'loop': True, 'note': '서울 3판 보스: 가장 세게'}
-MUSIC['slice_win'] = {'file': 'win_brass_fanfare', 'loop': False, 'note': '승리 12초, 끝나면 slice_supply'}
-MUSIC['slice_supply'] = {'file': 'result_hero_joyful', 'loop': True, 'note': '보급 고르기 화면'}
+MUSIC['slice_win'] = {'file': 'win_embers', 'loop': False, 'note': '승리 5초, 끝나면 slice_supply'}
+MUSIC['slice_supply'] = {'file': 'after_embers', 'loop': True, 'note': '보급 고르기 화면. 승리 곡의 여운이 이어지는 느낌'}
 MUSIC['slice_lose'] = {'file': 'base_cold_silence', 'loop': True, 'note': '패배·진 이유 화면(조용히 다시 고치러 가는 느낌)'}
 RULES = {'maxVoices': 16, 'busVol': {'music': .55, 'sfx': .9, 'ui': .7},
   'speed': '×2·×4 배속에서는 같은 키를 0.06초 안에 다시 부르면 무시, 발걸음·탄피는 끔',

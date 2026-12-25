@@ -6116,6 +6116,72 @@
    "loop": false,
    "ogg": "sfx/ogg/asm_pair.ogg",
    "mp3": "sfx/mp3/asm_pair.mp3"
+  },
+  {
+   "name": "win_settle",
+   "cat": "연출",
+   "ko": "이긴 순간: 강철이 낮게 울리고 기체가 김을 내뿜음",
+   "dur": 3.01,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "freesound:373390",
+     "VSCO 2 CE — sgossner"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit9.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/win_settle.ogg",
+   "mp3": "sfx/mp3/win_settle.mp3"
+  },
+  {
+   "name": "supply_latch",
+   "cat": "화면",
+   "ko": "보급 고름: 잠금쇠가 철컥 물리고 낮게 쿵",
+   "dur": 0.61,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit9.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/supply_latch.ogg",
+   "mp3": "sfx/mp3/supply_latch.mp3"
   }
  ],
  "music": [
@@ -6979,6 +7045,39 @@
    "loop": true,
    "ko": "옛 서부(73초)",
    "ogg": "music/us_old_west.ogg"
+  },
+  {
+   "name": "win_embers",
+   "role": "승리",
+   "title": "Embers (win)",
+   "author": "로봇 투기장 (직접 만듦, 악기 녹음 VSCO 2 CE — sgossner)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": false,
+   "ko": "승리 5초. 호른이 주제 동기 앞부분(레-파-도)을 불고 라로 내려앉음",
+   "ogg": "music/win_embers.ogg"
+  },
+  {
+   "name": "lose_embers",
+   "role": "패배",
+   "title": "Embers (lose)",
+   "author": "로봇 투기장 (직접 만듦, 악기 녹음 VSCO 2 CE — sgossner)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": false,
+   "ko": "패배 5초. 주제가 라에 닿지 못하고 솔#에서 멈춤",
+   "ogg": "music/lose_embers.ogg"
+  },
+  {
+   "name": "after_embers",
+   "role": "결과",
+   "title": "Embers (after)",
+   "author": "로봇 투기장 (직접 만듦, 악기 녹음 VSCO 2 CE — sgossner)",
+   "license": "CC0",
+   "url": "https://freesound.org/people/sgossner/",
+   "loop": true,
+   "ko": "보급 고르기 32초 반복. 낮은 현과 먼 호른, 드럼 없음",
+   "ogg": "music/after_embers.ogg"
   }
  ]
 }

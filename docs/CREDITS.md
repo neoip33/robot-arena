@@ -327,6 +327,7 @@
 | 효과음: UI Hover Digital Blip — Qvantor (Freesound https://freesound.org/people/Qvantor/sounds/878246/) | supply_reroll | CC0 |
 | 효과음: flipCard.wav — Splashdust (Freesound https://freesound.org/people/Splashdust/sounds/84322/) | reason_flip | CC0 |
 | 효과음: Subterranean Deep Sub-Bass Rumble Drop — brktkrgll (Freesound https://freesound.org/people/brktkrgll/sounds/856174/) | defeat_hit | CC0 |
+| 악기 녹음: VSCO 2 CE 오케스트라(호른·트롬본·튜바·첼로·콘트라베이스·비올라·큰북·징) — sgossner (Freesound https://freesound.org/people/sgossner/) | win_embers, lose_embers, after_embers, win_settle | CC0 |
 
 ## 격납고 로비 (2026-12-23)
 
@@ -334,8 +335,8 @@
 
 ## 소리에 대해 (2026-12-20 음향팀)
 
-- 소리 파일은 `assets/sounds/`에 있다. 효과음 335개와 음악 75곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
-- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, `build_kit4.py`, `build_kit5.py`, `build_kit6.py`, `build_kit7.py`, `build_kit8.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
+- 소리 파일은 `assets/sounds/`에 있다. 효과음 337개와 음악 78곡은 모두 위 표의 CC0 자료로 만들었다(OpenGameArt와 Freesound, 각 페이지에서 CC0 확인). CC0는 출처 표기 의무가 없지만, 고마움과 확인을 위해 모두 적어 둔다.
+- 효과음은 원본을 그대로 쓰지 않고 잘라 겹치고 높이·음색을 바꿔 새로 만들었다. 만드는 방법은 `tools/sound/build_kit.py`, `build_kit2.py`, `build_kit3.py`, `build_kit4.py`, `build_kit5.py`, `build_kit6.py`, `build_kit7.py`, `build_kit8.py`, `build_kit9.py`, 파일마다 쓴 원본은 `assets/sounds/manifest.json`의 sources.
 - `hitstop_thump`, `ult_freeze`, `sig_forecast`, `mg_metal_*`, `mg_ping_*`, `chem_hit_glue`는 원본 없이 코드로 직접 만든 소리다.
 - 실제 총기 녹음은 녹음한 총의 이름이 원본 파일 이름에 있을 뿐, 게임 안 무기 이름에는 쓰지 않는다.
 - 유료 효과음 묶음을 사게 되면 이 표에 한 줄씩 더하고, 원본 파일은 공개 저장소나 배포물에 따로 넣지 않는다(게임 안에 섞여 들어가는 것만 허용).

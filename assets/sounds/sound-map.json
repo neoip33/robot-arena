@@ -40,15 +40,15 @@
    "loop": true
   },
   "win": {
-   "file": "win_victory_sting",
+   "file": "win_embers",
    "loop": false
   },
   "result": {
-   "file": "result_hero_joyful",
+   "file": "after_embers",
    "loop": true
   },
   "lose": {
-   "file": "lose_hero_sadness",
+   "file": "lose_embers",
    "loop": false
   },
   "training": {
@@ -193,14 +193,14 @@
    "note": "서울 3판 보스: 가장 세게"
   },
   "slice_win": {
-   "file": "win_brass_fanfare",
+   "file": "win_embers",
    "loop": false,
-   "note": "승리 12초, 끝나면 slice_supply"
+   "note": "승리 5초, 끝나면 slice_supply"
   },
   "slice_supply": {
-   "file": "result_hero_joyful",
+   "file": "after_embers",
    "loop": true,
-   "note": "보급 고르기 화면"
+   "note": "보급 고르기 화면. 승리 곡의 여운이 이어지는 느낌"
   },
   "slice_lose": {
    "file": "base_cold_silence",
@@ -719,12 +719,12 @@
   },
   "end": {
    "files": [
-    "voice_winner"
+    "win_settle"
    ],
-   "vol": 1.0,
+   "vol": 0.9,
    "pitch": 0,
    "max": 1,
-   "note": "그다음 음악 win/lose"
+   "note": "이긴 순간. 바로 이어 음악 win"
   },
   "ult.ready": {
    "files": [
@@ -1934,7 +1934,7 @@
   },
   "supply.pick": {
    "files": [
-    "supply_pick"
+    "supply_latch"
    ],
    "vol": 0.9,
    "pitch": 0,
