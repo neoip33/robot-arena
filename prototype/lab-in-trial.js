@@ -23,6 +23,7 @@
     ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아가요'],
     ['legblast', '폭발에 덜 부서지는 다리', '빗나간 포탄의 폭발이 다리에 주는 피해가 줄어요'],
     ['size', '커진 다리, 작아진 관제 모듈', '모습이 바뀐 만큼 다리는 더 잘 맞고 관제 모듈은 덜 맞아요. 다리 장갑도 두꺼워져요'],
+    ['bust', '숨은 상대는 건물째 부수기', '상대가 숨으면 포와 미사일로 가린 건물을 부숴요'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 박을 때 카메라가 다가가요'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 골라요'],
   ];
@@ -35,7 +36,7 @@
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
-    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1;
+    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
 
