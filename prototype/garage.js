@@ -58,7 +58,7 @@ body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
 .g-equip .cur b{font-weight:500}.g-equip .cur small{color:#8ea6ba}
 .g-equip .cur button{min-height:32px;min-width:32px;border:1px solid #2f4b66;border-radius:3px;background:none;font-size:12px;padding:0 6px}
 .g-equip .cur button.on{border-color:#5fe0d0;color:#5fe0d0}
-.g-equip .g-hint{color:#8ea6ba;font-size:12px}
+.g-equip .g-hint{color:#8ea6ba;font-size:12px}#gFireN b{color:#e3ecf4}
 .g-list{overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
 .g-card{display:block;text-align:left;border:1px solid #22384f;border-radius:5px;background:rgba(14,27,44,.75);padding:6px 8px 8px}
 .g-card:hover,.g-card:focus-visible{border-color:#5fe0d0;outline:none}
@@ -106,6 +106,7 @@ body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-sta
 ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#gTitleV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}#gTitleV.on{opacity:1}@media (max-width:900px){#gTitle .ver{display:block;right:12px;bottom:6px;font-size:10px}}' : ''}body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn .g-view{background-image:url(scenes/v2/title-m.jpg)}}` : ''}`;
   if (SLICE) { await P3.loadStd(true); for (const p of P3.list) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const N3 = window.NEW3; if (N3) N3.apply();   // 시험장 기능 켜기(lab-in-trial.js)
+  if (N3 && N3.on('drive')) import('./pilot.js').then(m => { window.PILOT3 = m.startPilot({ RA, root: document.getElementById('b3stage'), trial: true, busy: () => !!document.getElementById('b3quit'), say: t => window.RING3 && RING3.say('직접 조종', t) }); if (QS.has('drive')) window.PILOT3.set(true); });   // 직접 조종(기본은 자동)
   const lookOf = r => r.look && P3.by[r.look.body] ? r.look : null;   // 보스 모델 목록을 못 받으면 원래 부품 모습으로
   const boostOf = r => r && r.booster && !lookOf(r) && (QS.has('lab') || N3 && N3.on('booster')) && P3.by['등 부스터'] ? '등 부스터' : null;   // 등 부스터 겉모습(std.json arms)
   const partsOf = r => r ? [...(boostOf(r) ? [boostOf(r)] : []), r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name), ...(lookOf(r) ? [r.look.legs, r.look.body, r.look.head, ...r.look.weps] : [])] : [];   // look = 보스 전용 겉모습(수치는 원래 부품)
@@ -506,6 +507,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     $('gTabs').innerHTML = ''; S.team.forEach((r, i) => { const b = document.createElement('button'); b.className = i === S.cur ? 'on' : ''; b.innerHTML = `${i + 1}호<small>${starsOf(r)}성 · ${BY[r.legs].type}</small>`; b.onclick = () => { S.cur = i; BOUNCE = { kind: 'legs' }; save(); renderAll(); }; $('gTabs').appendChild(b); });
     $('gPT').innerHTML = ''; for (const [k, n] of PART_T) { const b = document.createElement('button'); b.textContent = n; b.className = k === ptab ? 'on' : ''; b.onclick = () => { ptab = k; renderTabs(); renderList(); }; $('gPT').appendChild(b); }
   }
+  /* 한 번에 쏘는 무기 수(사격 통제). 관제 모듈 등급이 정하고 전투(battle-sim.js step의 slots)와 같은 값. 방패는 쏘지 않으므로 세지 않음 */
+  function fireSay(r) { const n = SIM.C.headGrade[buildOf(r).headGrade].guns, k = gunsOf(r).length; return `한 번에 쏘는 무기 <b>${n}개</b>${k > n ? `. 무기 ${k}개를 달아서, 나머지는 앞 무기가 재장전할 때 쏩니다` : ''}`; }
   function renderEquip() {
     const r = S.team[S.cur], el = $('gEq'); el.innerHTML = '';
     if (ptab === 'head') {   // 머리 탭: 전술 성향 칩 1개 + 머리 등급이 정하는 명령 횟수·예고 시간
@@ -513,7 +516,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       const d = document.createElement('span'); d.className = 'cur'; d.id = 'gChip'; d.innerHTML = '<b>전투 성향</b>';
       for (const [k, n] of CHIPS) { const b = document.createElement('button'); b.textContent = n; b.dataset.chip = k; b.className = cur === k ? 'on' : ''; b.onclick = () => { r.chip = k; save(); renderEquip(); }; d.appendChild(b); }
       el.appendChild(d);
-      const h = document.createElement('span'); h.className = 'g-hint'; { const q = SIM.C.headGrade[g]; h.textContent = AIM ? `관제 모듈 ${H.star}성: 명중 ${q.acc < 0 ? '' : '+'}${Math.round(q.acc * 100)}% · 회피 ${Math.round(q.dodge * 100)}%` : `관제 모듈 ${H.star}성 → 판단 ${g}성: 명령 ${V.uses[g]}회 · 상대 패턴 예고 ${V.lead[g]}초 전 · 알아챔 ${Math.round(V.detect[g] * 100)}%`; } el.appendChild(h);
+      const h = document.createElement('span'); h.className = 'g-hint'; { const q = SIM.C.headGrade[g]; h.textContent = AIM ? `관제 모듈 ${H.star}성: 명중 ${q.acc < 0 ? '' : '+'}${Math.round(q.acc * 100)}% · 회피 ${Math.round(q.dodge * 100)}% · 한 번에 쏘는 무기 ${q.guns}개` : `관제 모듈 ${H.star}성 → 판단 ${g}성: 명령 ${V.uses[g]}회 · 상대 패턴 예고 ${V.lead[g]}초 전 · 알아챔 ${Math.round(V.detect[g] * 100)}%`; } el.appendChild(h);
       return; }
     if (ptab === 'body' && N3 && N3.all) N3.bodyRow(el, r, BY[r.body], () => { save(); renderAll(); });   // 장갑 두께·등 부스터
     if (SLICE && ptab !== 'weapon') return;
@@ -523,7 +526,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       if (r.weps.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = '떼기'; x.onclick = () => { if (SG && SG.mu) fixSlots(r); r.weps.splice(i, 1); save(); if (FEEL) FEEL.off(); renderAll(); }; d.appendChild(x); }
       el.appendChild(d);
     });
-    if (SLICE) return;
+    if (SLICE) { if (r.weps.length) { const h = document.createElement('span'); h.className = 'g-hint'; h.id = 'gFireN'; h.innerHTML = fireSay(r); el.prepend(h); } return; }
     const h = document.createElement('span'); h.className = 'g-hint'; h.textContent = ptab === 'weapon' ? (r.weps.length < wepMax(r) ? (SLICE ? '카드를 누르면 무기를 장착합니다. 장착한 무기는 끌어서 옮기고, 기체 밖으로 끌면 뗍니다' : '카드를 누르면 무기를 장착합니다(최대 4개). 장착한 무기는 끌어서 옮깁니다') : '무기는 4개까지 답니다. ✕로 떼고 바꾸세요') : '무기 탭에서 무기를 달고 뗍니다'; el.appendChild(h);
   }
   function renderList() {

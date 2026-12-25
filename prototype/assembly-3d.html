@@ -311,6 +311,7 @@ window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(locat
 <script src="phone-land.js"></script>
 <script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
+<script src="tactics.js"></script>
 <script>if(window.S3&&!/[?&]bust=0/.test(location.search))BattleSim.C.bust.on=1;if(window.S3&&!/[?&]hunt=0/.test(location.search))BattleSim.C.sensor.hunt.on=1;/* 오래 조용하면 점점 잘 찾기, 끄기 &hunt=0 *//* 숨은 상대 건물째 부수기(윤호 12-25 "숨었을 때 어리버리"): 3탄 본편 켬, 끄기 &bust=0 */</script>
 <script src="lab-in-trial.js"></script><!-- 시험장 기능을 3탄에 켜는 한 곳(2026-12-25 윤호). 하나씩 끄기 &off=이름, 전부 끄기 &new4=0 -->
 <script src="sound3.js"></script>
@@ -2778,7 +2779,11 @@ function overlay3(dt){fitOv3();const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3
  if(b.whiteT>0){g.fillStyle=`rgba(255,255,255,${Math.min(.85,b.whiteT*2.2)})`;g.fillRect(0,0,W,H);b.whiteT-=dt}
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
+<<<<<<< HEAD
  const crT=(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c))?b.map.credit3?b.map.credit3:b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)':'';if(window.S3)credit3(crT);
+=======
+ const crT=(b.map&&!b.map.virtual&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c))?b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)':'';if(window.S3)credit3(crT);
+>>>>>>> origin/main
  else if(crT){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(crT,8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));

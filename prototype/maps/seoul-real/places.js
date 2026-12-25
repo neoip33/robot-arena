@@ -16,14 +16,18 @@
 //   street(ctx) → { front, back }    앞줄·뒷줄 건물 목록을 직접 줌(streetPlan과 같은 모양)
 //   builders(ctx) → { 종류: fn }     새 엄폐물 그림
 //   open    [왼쪽 x, 오른쪽 x]        북쪽 지평선까지 비워 둘 길(지도 자료의 먼 건물을 뺌)
+<<<<<<< HEAD
 //   cam     { el, lift }             전투 카메라의 내려다보는 각도와 위쪽 여백(follow-cam.js CFG). 먼 산·탑이 전투 중에도 보이게. 기본 el [18, 25], lift [.1, .2]
+=======
+//   virtual  true                    가상 장소: 전투 화면에 실제 지도 출처를 적지 않음
+>>>>>>> origin/main
 //   build(ctx)                       그 장소만의 구조물. ctx.g에 담으면 전장 좌표. ctx 전체는 seoul-real.js에서 PL.build를 부르는 자리
 import eulji from './place-eulji.js';
 import cheong from './place-cheong.js';
 import station from './place-station.js';
 import { FULL } from '../full/index.js';
-// 새 을지로는 시험장(lab)에서 먼저 봄. 윤호가 확인하면 LAB 조건을 떼어 3탄에도 켬(그때 정찰 그림도 다시 굽기: tools/scenes/bake-stages.js 판1). 3탄에서 미리 보기 &newmap=1
-const LAB = typeof location !== 'undefined' && /[?&](lab|newmap)\b/.test(location.search);
+// 잿빛 골목(을지로)을 예전 서울 거리로 되돌려 보기: 주소에 &oldmap=1
+const OLD_STREET = typeof location !== 'undefined' && /[?&]oldmap\b/.test(location.search);
 // 정식판 전장(maps/full)은 열 때만 받는 함수로 들어감. 실제 장소 파일은 placeOf(이름)로 꺼낼 것
-export const PLACES = { 골목: LAB ? eulji : null, 물길: cheong, 빈터: station, ...Object.fromEntries(FULL.map(f => [f.land, f.load])) };
+export const PLACES = { 골목: OLD_STREET ? null : eulji, 물길: cheong, 빈터: station, ...Object.fromEntries(FULL.map(f => [f.land, f.load])) };
 export const placeOf = async land => { const p = PLACES[land]; return typeof p === 'function' ? (await p()).default : p; };
