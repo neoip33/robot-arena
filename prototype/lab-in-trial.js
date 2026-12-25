@@ -34,6 +34,12 @@
     ['fire6', '여러 무기를 달아도 안 느려짐', '무기를 여러 개 달아도 하나하나의 발사 속도가 그대로예요'],
     ['titan', '사냥하는 어둑시니', '어둑시니가 건물을 부수며 쫓아오고, 예고가 있는 큰 공격을 합니다'],
     ['tactic', '상식적으로 움직이는 로봇', '행동하기 전에 얻는 것과 위험을 잽니다. 숨어서 돌아가고, 앵커 록은 까닭이 있을 때만 풉니다'],
+    ['stance', '전투 자세', '손에 든 총과 포가 커지고, 두 다리 로봇이 무릎을 굽혀 낮게 섭니다'],
+    ['cover', '방패로 몸 가리기', '방패를 몸 앞에 세우고, 맞는 순간 당겨서 버팁니다'],
+    ['pen', '방패를 뚫는 탄', '관통력이 높은 탄은 방패를 뚫고 피해의 30%를 몸에 줍니다'],
+    ['supauto', '지원 사격 저절로 쏘기', '단추를 누르지 않아도 15초쯤 지나거나 상대 바디가 많이 상하면 쏩니다. 먼저 눌러도 됩니다'],
+    ['plasma', '플라즈마 절단기', '닿은 자리의 장갑을 녹이는 근접 무기를 달 수 있습니다'],
+    ['ink', '로비처럼 칠한 전투 기체', '전투에서도 로봇에 먹선과 그늘을 그립니다. 화질이 높음일 때만 보입니다'],
     ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
   ];
   // 점착액 세게(윤호 12-25 "거의 못 움직이는 수준이 돼야"): 이동 35% → 12%, 한 번 8초 → 5초(다시 맞으면 이어짐, 최대 10초). 대시·회피·4족 점프는 원래 막힘
@@ -47,7 +53,7 @@
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
-    if (on('knock')) { C.shield.knock = 6; C.shield.pen = .3; } if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
+    if (on('knock')) C.shield.knock = 6; if (on('pen')) C.shield.pen = .3; if (on('supauto')) C.support.autoA = 1; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
     if (on('glue')) glue(C); if (on('titan') && C.titan) C.titan.on = 1;
     if (on('tactic') && C.tactic) C.tactic.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
@@ -55,8 +61,8 @@
 
   /** std.json을 받은 뒤 부품 목록 맞추기. d = std.json 전체, d.parts를 고쳐 돌려줌 */
   function parts(d) {
-    const add = LAB || on('melee');
-    if (add) for (const p of d.melee8 || []) {
+    for (const p of d.melee8 || []) {
+      if (!LAB && !on(p.id === 'std-plasma' ? 'plasma' : 'melee')) continue;
       const m = { 랜스: 'lance', 할버드: 'halberd', 바디시: 'bardiche' }[p.name];
       if (m && !p.file) Object.assign(p, { file: `melee-${m}.glb`, toon: `melee-${m}-toon.glb`, sockets: { mount_point: { p: [0, -.12, 0], n: [0, 1, 0], w: .35 }, muzzle: { p: [0, 0, 3], n: [0, 0, 1] } } });
       if (!LAB && p.id === 'std-mace-crush') continue;   // 3탄은 철퇴 하나가 장갑 파괴를 맡음(아래). 시험장은 둘을 나란히 비교
@@ -83,7 +89,7 @@
     T.slot = 0; delete T.at; return out;
   }
   /** 꺼 둔 무기가 저장된 편성에 남아 있으면 비슷한 것으로 바꿈(편성이 통째로 처음 값으로 돌아가지 않게) */
-  function mend(r, BY) { if (r && Array.isArray(r.weps)) for (const w of r.weps) if (w && !BY[w.name] && /^(도검|도끼|랜스|할버드|바디시)$/.test(w.name)) { w.name = '유압 브레이커'; w.ammo = '철갑탄'; } }
+  function mend(r, BY) { if (r && Array.isArray(r.weps)) for (const w of r.weps) if (w && !BY[w.name] && /^(도검|도끼|랜스|할버드|바디시|플라즈마 절단기)$/.test(w.name)) { w.name = '유압 브레이커'; w.ammo = '철갑탄'; } }
   /** 로비처럼 전투 계산이 없는 화면에서 더할 무게(battle-sim.js C.armorStep·C.booster와 같은 식) */
   const RANGE = { 92: [60, 160], 144: [100, 200], 29: [20, 60] };   // 전투 계산이 없는 화면용. battle-sim.js C.armorStep.mm과 같은 값
   /** 바디 장갑 두께: [가장 얇게, 기본, 가장 두껍게] mm */
