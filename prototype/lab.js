@@ -77,7 +77,6 @@ const SBODY = e => C(e).stealth && C(e).bodyType.core;
 let stealthK = .55;
 addToggle({ id: 'stealth', label: '스텔스 몸(알바트로스): 위장막·잔상', again: true, ready: e => !!SBODY(e), get: e => !!SBODY(e).stealth, set: (e, v) => { SBODY(e).stealth = v ? stealthK : 0; } });
 addToggle({ id: 'smoke', label: '스텔스 연막(들키면 먼지 구름)', ready: e => !!(C(e).stealth && C(e).stealth.smoke), get: e => !!C(e).stealth.smoke.on, set: (e, v) => { C(e).stealth.smoke.on = v ? 1 : 0; } });
-addToggle({ id: 'booster', label: '부스터 부품', ready: () => false });
 
 /* 하체별 대시 숫자(battle-sim.js C.boost.dodge · melee). group = 접어 두는 묶음 이름 */
 addSlider({ id: 'multi', group: '여러 무기 동시 사격', label: '무기 하나 늘 때 감속', unit: '', min: 0, max: 2.5, step: .05, get: e => C(e).multiFire, set: (e, v) => { C(e).multiFire = v; }, note: e => `발사 속도: 2개 ${Math.round(100 / (1 + C(e).multiFire))}% · 3개 ${Math.round(100 / (1 + 2 * C(e).multiFire))}% · 4개 ${Math.round(100 / (1 + 3 * C(e).multiFire))}%` });
