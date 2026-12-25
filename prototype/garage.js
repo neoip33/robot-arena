@@ -720,7 +720,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 하중을 넘긴 채 출격하면 막지 않고 한 줄만 확인. 같은 조립은 한 번만 물음. 출격 문 연출(battle-cut.js)보다 먼저 받아야 해서 window 에서 잡음
   let okLoad = ''; const overs = () => S.team.map((r, i) => [NM(i), SIM.loadOf(buildOf(r))]).filter(([, l]) => l.over > 0 && Math.round(l.spdCut * 100) > 0), hideOver = () => { const d = $('gOver'); if (d) d.remove(); };
   if (SLICE) addEventListener('click', e => { const go = e.target.closest && e.target.closest('#gGo'); if (!go) { if (!(e.target.closest && e.target.closest('#gOver'))) hideOver(); return; } const o = overs(), k = JSON.stringify(S.team); if (go.disabled || !o.length || k === okLoad) return;
-    e.stopImmediatePropagation(); e.preventDefault(); hideOver(); const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
+    e.stopImmediatePropagation(); e.preventDefault(); hideOver(); GOING = false;   /* 정찰·결과 화면에서 바로 출격(hop)하다 여기서 멈추면 조립 화면이 다시 보이므로 그리기를 되살림. 안 그러면 정비 창의 마지막 그림이 남고 이름표가 한곳에 겹치고 휠도 안 먹음(2026-12-25 윤호) */
+    const d = document.createElement('div'); d.id = 'gOver'; d.setAttribute('role', 'alertdialog');
     d.innerHTML = `<span>${o.map(([n, l]) => `${n} 지금 속도 <b>-${Math.round(l.spdCut * 100)}%</b>`).join(' · ')}</span><button>그래도 출격</button>`; document.body.appendChild(d); const b = d.querySelector('button'); b.focus(); b.onclick = () => { okLoad = k; d.remove(); $('gGo').click(); }; }, true);
   // 전리품 노획(2탄). 노획품은 세 판 동안만: 처음 붙이기 전 편성을 S.base에 적어 두고, 판1을 새로 시작하거나 판3을 이기면 되돌림
   let RUNB = null; const LOOT = window.LOOT ? lootUI({ T, RA, BY, SIM, ren, cv, isSh, wepMax: r => wepMax(r), thumb: n => thumbOf(n), cant: noSwing, snd: SND3, lite: lowQ, UZ, partsOf, need: a => P3.need(a), short: n => n.replace('다총열 ', '').replace(/ (화학 분사기|대구경 포|분사포|미사일|하체|바디)$/, ''),
