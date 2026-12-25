@@ -165,13 +165,13 @@
     slow(c) { const s = CFG.slow[c.k]; return s && !c.skip && c.t >= s[0] && c.t < s[1] ? s[2] : 1; },
     /* 승패가 난 뒤 결과 창이 열릴 때까지 마지막 장면의 카메라를 그대로 둠(넓은 화면으로 튀지 않게) */
     hold(b, ov) { const c = b.cine;
-      if (c && c.k === 'final' && c.won && c.t >= 3.5 && ov && b.cam.aspect > 1.1) { const d = ov.look.clone().sub(ov.pos), n = Math.hypot(d.x, d.z) || 1; ov.look.x += d.z / n * 1.7; ov.look.z -= d.x / n * 1.7; }   // 보는 곳을 왼쪽으로 옮겨 이긴 기체는 오른쪽, 글자는 왼쪽
+      if (c && c.k === 'final' && c.won && !c.titan && c.t >= 3.5 && ov && b.cam.aspect > 1.1) { const d = ov.look.clone().sub(ov.pos), n = Math.hypot(d.x, d.z) || 1; ov.look.x += d.z / n * 1.7; ov.look.z -= d.x / n * 1.7; }   // 보는 곳을 왼쪽으로 옮겨 이긴 기체는 오른쪽, 글자는 왼쪽
       if (c && c.k === 'final' && ov) { last = ov; lastB = b; } return ov || (b.result && lastB === b ? last : null); },
     tick(b, dt) {
       if (window.ENTRY3) ENTRY3.tick(b, dt);
       const el = document.getElementById('b3d'), c = b.cine, M = b.M;
       if (c && M && !c.fired.cutLen) { c.fired.cutLen = 1; const G = CFG.again, n = b.cutN || (b.cutN = {}), k = c.k; n[k] = (n[k] || 0) + 1;
-        if (c.k === 'final' && c.won) c.dur = G.final;
+        if (c.k === 'final' && c.won && !c.titan) c.dur = G.final;
         if (c.k === 'round' && window.SPOT3 && SPOT3.state().wait) { c.dur = G.round[0]; c.go = G.round[1]; }   // 적을 찾기 전에는 곧바로 수색으로 이어지게 짧게
         if (n[k] > 1) { if (c.k === 'entry') { if (!/boss|titan|spot/.test(c.board)) c.dur = G.entry; } else if (c.k === 'round') { c.dur = G.round[0]; c.go = G.round[1]; } else if (c.k === 'kill') { c.t = Math.max(c.t, G.kill[0]); c.dur = G.kill[1]; } } }
       if (M && b.S && b.S.A.max && b.S.A.max.body) M.my[M.ia].cutMax = b.S.A.max.body;   // 승리 화면의 바디 내구도 막대 기준(출전한 기체만, 안 나간 기체는 100%)
@@ -186,7 +186,7 @@
         else show('go' + M.round, '전투 개시', GOLD, '', 'cutUp');
       } else if (c && c.k === 'kill' && c.t >= CFG.text.kill) {
         killText(b, c);
-      } else if (c && c.k === 'final' && c.t >= (c.won ? CFG.text.final : CFG.text.lose)) endText(b, c.won);
+      } else if (c && c.k === 'final' && c.t >= (c.textAt || (c.won ? CFG.text.final : CFG.text.lose))) endText(b, c.won);
       else if (b.result && b.result.panel && !document.querySelector('#b3end.open')) endText(b, b.result.won);
       else if (now) clear();
     }
