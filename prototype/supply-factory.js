@@ -1,7 +1,7 @@
 /* 회수 상자를 여는 공장 연출(2026-12-25, 같은 날 윤호 지적과 참고 그림으로 다시 만듦). 격납고 로비와 같은 공간·그림체(lobby-hangar.js, lobby-look.js)에 깊이 있는 조립 라인을 세움
-     낡은 군용 상자가 컨베이어를 타고 들어옴 → 걸쇠 셋이 하나씩 풀리며 틈새 빛이 품질 색까지 올라감 → 벽이 열리고 팔 둘이 회수 장갑판을 깎음 → 용접 → 터지듯 출고
+     낡은 군용 상자가 컨베이어를 타고 들어옴 → 걸쇠 셋이 하나씩 풀리며 틈새 빛이 품질 색까지 올라감 → 벽이 열리고 통짜 강철 소재를 팔 둘이 위에서부터 깎아 부품이 드러남(초기화 칩은 cut: false로 깎지 않고 그대로 올라옴) → 용접 → 터지듯 출고
      const F = makeFactory(canvas, { lite, calm, sound(이름, {vol, rate, loop}) → 멈추는 함수, flash(세기, ms), say(글, 진행 0~1), tint(색), pop(세기) = 부품이 터져 나오는 순간 }); await F.ready
-     await F.make(모델 약속(Object3D 또는 null), 세기 0~3, 색, { fast, n: 줄에 남은 상자 수 })   끝나면 부품이 받침 위에서 돎. fast = 깎기·용접을 뺌(모두 열기의 둘째 상자부터)
+     await F.make(모델 약속(Object3D 또는 null), 세기 0~3, 색, { fast, n: 줄에 남은 상자 수, cut })   끝나면 부품이 받침 위에서 돎. fast = 깎기·용접을 뺌(모두 열기의 둘째 상자부터)
      await F.tune(모델 약속, 세기, 색, 칩 개수)   초기화 칩으로 품질을 다시 정하는 연출. F.chip() = 칩 모양
      F.skip()  F.idle(상자 수)  F.stock(모델들)  F.stop(true|false)
    세기 = 품질(보통 0 · 양호 1 · 우수 2 · 걸작 3). 걸작만 정전과 경보 뒤 금빛. 상자의 색·크기 네 가지는 돌아가며 나오고 내용물과 상관없음. lite = 폰 */
@@ -80,16 +80,64 @@ function armParts() {
   return Object.fromEntries(Object.entries({ base, tur, up, fo, wr, torch, saw, blade, grip, cy, rd }).map(([k, v]) => [k, v.geo()]));
 }
 
-/** 회수 장갑판 묶음: 찢기고 그을린 장갑판을 쌓아 띠로 묶음. 가로세로 1, 높이 1(바닥 0) */
-function salvage() {
-  const K = kit(), COL = [0x3f5878, 0x6e3a30, 0x59604a, 0x6c767a, 0x7a6a48, 0x465259, 0x39536e], plate = (w, d, h, seedN) => { const s = new T.Shape(), n = 15; for (let i = 0; i < n; i++) { const a = i / n * 6.283, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), r = Math.min(1.22, sq) * (1 - Math.pow(rnd(), 3) * .34); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * w / 2, Math.sin(a) * r * d / 2); } for (let i = 0; i < 2; i++) if (rnd() < .7) s.holes.push(new T.Path().absarc(rr(-.22, .22) * w, rr(-.22, .22) * d, rr(.018, .045), 0, 6.3, true)); const g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 1, curveSegments: 6 }); g.rotateX(-Math.PI / 2); return g; };
-  const dirty = g => { const p = g.attributes.position, c = g.attributes.color, ox = rr(-.4, .4), oz = rr(-.4, .4); for (let i = 0; i < p.count; i++) { const e = Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), q = Math.hypot(p.getX(i) - ox, p.getZ(i) - oz), f = (q < .24 ? .35 : 1) * (e > .43 ? .62 : 1); c.setXYZ(i, c.getX(i) * f, c.getY(i) * f, c.getZ(i) * f); } return g; };
-  let y = .01; for (let i = 0; y < .9; i++) { const h = rr(.045, .085), w = rr(.78, .98); dirty(K.put('m', plate(w, rr(.76, .97), h), COL[i % COL.length], rr(-.03, .03), y, rr(-.03, .03), rr(-.035, .035), rr(-.25, .25), rr(-.035, .035))); if (rnd() < .6) K.box(rr(.2, .4), .03, rr(.1, .2), rr(-.2, .2), y + h + .02, rr(-.25, .25), 0x505a5e, 0, rr(-.6, .6)); if (rnd() < .7) K.cyl(rr(.02, .045), rr(.3, .7), rr(-.2, .2), y + h + .025, .3, 0x5a6468, 0, Math.PI / 2 + rr(-.2, .2), undefined, 10); y += h + rr(.03, .055); }
-  // 옆에 세워 붙인 판: 앞과 양옆
-  for (const [x, z, ry, w, c] of [[-.24, .49, .08, .42, COL[0]], [.25, .5, -.1, .36, COL[1]], [.5, .05, 1.5, .5, COL[3]], [-.5, -.05, -1.62, .46, COL[2]]]) { const g = plate(w, rr(.55, .72), .035); g.rotateX(Math.PI / 2 - .1); K.put('m', g, c, x, rr(.42, .5), z, 0, ry); }
-  for (const [x, z] of [[-.36, .53], [-.12, .53], [.14, .54], [.36, .54]]) for (const v of [.28, .62]) K.cyl(.016, .03, x, v, z, 0x9aa6a8, Math.PI / 2, 0, .016, 6);
-  for (const s of [-.27, .27]) { K.box(.055, .02, 1.08, s, .97, 0, 0xffffff, 0, 0, 0, 's'); for (const z of [-.545, .55]) K.box(.055, .95, .02, s, .49, z, 0xffffff, 0, 0, 0, 's'); K.box(.1, .07, .045, s, .7, .57, STEEL); }
+/** 절삭 전의 통짜 강철 소재(가로·높이·깊이 1, 바닥 0). 모서리를 친 기둥이라 어느 높이에서 잘라도 단면이 RAW와 같음 */
+const RAW = (() => { const c = .09, h = .5, s = new T.Shape(); [[-h + c, -h], [h - c, -h], [h, -h + c], [h, h - c], [h - c, h], [-h + c, h], [-h, h - c], [-h, -h + c]].forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); return s; })();
+function rawSteel() {
+  const K = kit(), g = new T.ExtrudeGeometry(RAW, { depth: 1, bevelEnabled: false }), CHALK = 0xb9c0b4; g.rotateX(-Math.PI / 2); K.put('m', g, 0x56636c);
+  // 겉껍질: 압연 자국과 녹 얼룩
+  for (const z of [-1, 1]) { for (let i = 0; i < 9; i++) K.box(rr(.08, .3), rr(.012, .05), .012, rr(-.28, .28), rr(.05, .95), z * .5, rnd() < .5 ? 0x4a3a30 : 0x3f4a52); for (const y of [.33, .66]) K.box(.82, .012, .014, 0, y, z * .5, 0x36414a); }
+  for (const x of [-1, 1]) { for (let i = 0; i < 6; i++) K.box(.012, rr(.02, .06), rr(.1, .3), x * .5, rr(.06, .94), rr(-.24, .24), rnd() < .5 ? 0x4a3a30 : 0x3f4a52); for (const y of [.33, .66]) K.box(.014, .012, .82, x * .5, y, 0, 0x36414a); }
+  // 앞면의 분필 먹줄: 깎을 자리 표시
+  K.box(.007, .9, .008, 0, .5, .503, CHALK); for (const x of [-.3, .3]) { K.box(.006, .8, .008, x, .5, .503, CHALK); for (const y of [.14, .86]) K.box(.07, .008, .008, x, y, .503, CHALK); }
   return K.geo();
+}
+/** 깎인 단면: 톱날 자국이 남은 쇠, 가장자리는 달아오름 */
+function cutFace() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#4b555c'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) { g.strokeStyle = rnd() < .5 ? 'rgba(150,164,172,.28)' : 'rgba(20,26,32,.3)'; g.lineWidth = rr(.6, 2.2); g.beginPath(); g.arc(-60, 128, 60 + i * 3.2 + rnd() * 2, -1.2, 1.2); g.stroke(); }
+  for (const [w, k] of [[46, .16], [26, .3], [12, .75]]) { g.strokeStyle = `rgba(255,${k > .5 ? 170 : 104},${k > .5 ? 80 : 26},${k})`; g.lineWidth = w; g.strokeRect(0, 0, 256, 256); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.ShapeGeometry(RAW), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })), u = m.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) + .5, u.getY(i) + .5); m.geometry.rotateX(-Math.PI / 2); return m;
+}
+
+/** 초기화 칩: 모서리를 친 강철 테 안에 회로판, 가운데 되돌림 표시를 새긴 방열판, 아래는 납작한 금도금 접점. 높이 약 .9(바닥 0) */
+let chipArt = null;
+function chipTextures() {
+  if (chipArt) return chipArt; const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, tex = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const W = 768, H = 640, [bc, b] = mk(W, H), [ec, e] = mk(W, H); b.fillStyle = '#0c1f27'; b.fillRect(0, 0, W, H); e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) { b.fillStyle = `rgba(${rnd() < .5 ? '30,74,82' : '6,14,20'},.5)`; b.fillRect(rnd() * W, rnd() * H, rr(40, 170), rr(20, 90)); }
+  // 가운데에서 네 변으로 뻗는 배선: 곧게 가다 45도로 꺾임
+  const line = (g, p, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.stroke(); }, via = (x, y, c) => { b.fillStyle = c; b.beginPath(); b.arc(x, y, 6, 0, 7); b.fill(); b.fillStyle = '#081318'; b.beginPath(); b.arc(x, y, 2.6, 0, 7); b.fill(); };
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) for (let i = 0; i < 9; i++) {
+    const hot = i % 4 === 1, c = hot ? '#5fe0d0' : i % 3 ? '#2e6f74' : '#a8823c', side = i < 5, o = 16 + (side ? i : i - 5) * 22, r = 60 + rnd() * 50, q = 46 + (i % 3) * 22;
+    const p = side ? [[150, o], [150 + r, o], [150 + r + q, o + q], [360 - (i % 3) * 26, o + q]] : [[o, 150], [o, 150 + r * .5], [o + q, 150 + r * .5 + q], [o + q, 300 - (i % 2) * 28]], P = p.map(([x, y]) => [W / 2 + sx * x, H / 2 + sy * y]);
+    line(b, P, hot ? 5 : 4, c); via(...P[3], c); if (hot) { line(e, P, 5, '#48c8bb'); e.fillStyle = '#7ff0e2'; e.beginPath(); e.arc(...P[3], 6, 0, 7); e.fill(); }
+  }
+  b.fillStyle = '#c9d6d2'; b.font = '600 22px "IBM Plex Sans KR",sans-serif'; b.fillText('RA-07', 40, 48); b.textAlign = 'right'; b.fillText('재생 공정용', W - 44, H - 34);
+  const [dc, d] = mk(384, 384), [gc, g] = mk(384, 384); d.fillStyle = '#2b353b'; d.fillRect(0, 0, 384, 384); for (let i = 0; i < 150; i++) { d.fillStyle = `rgba(${rnd() < .5 ? '230,240,244' : '30,40,46'},.07)`; d.fillRect(0, rnd() * 384, 384, rr(1, 4)); } g.fillStyle = '#000'; g.fillRect(0, 0, 384, 384);
+  d.strokeStyle = '#8a979c'; d.lineWidth = 4; d.strokeRect(20, 20, 344, 344);
+  const arrow = (c, col, w, rad = 82) => { c.strokeStyle = c.fillStyle = col; c.lineWidth = w; c.beginPath(); c.arc(192, 176, rad, -.95, 4.1); c.stroke(); const a = -.95, x = 192 + Math.cos(a) * rad, y = 176 + Math.sin(a) * rad; c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-w * 1.25, 4); c.lineTo(w * 1.25, 4); c.lineTo(0, -w * 1.9); c.closePath(); c.fill(); c.restore(); };
+  arrow(d, '#0e1519', 34); arrow(d, '#4fcfc0', 16); arrow(g, '#46c4b6', 16); d.fillStyle = '#aebabd'; d.font = '700 40px "IBM Plex Sans KR",sans-serif'; d.textAlign = 'center'; d.fillText('초기화', 192, 336);
+  return chipArt = [tex(bc), tex(ec), tex(dc), tex(gc)];
+}
+function chipModel() {
+  const G = new T.Group(), K = kit(), CX = .46, DARK = 0x2f3a42, GOLD = 0xb8892f, [bt, be, dt, de] = chipTextures();
+  const rim = (w, h, c, m, z, d, hole, bev = .012) => { const s = new T.Shape(), a = w / 2, b = h / 2; [[-a + c, -b], [a - c, -b], [a, -b + c], [a, b - c * 2.1], [a - c * 2.1, b], [-a + c, b], [-a, b - c], [-a, -b + c]].forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); if (hole) { const p = new T.Path(), [u, v] = hole, r = .035; [[-u + r, -v], [-u, -v + r], [-u, v - r], [-u + r, v], [u - r, v], [u, v - r], [u, -v + r], [u - r, -v]].forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](...q)); s.holes.push(p); } const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 1 }); K.put('m', g, m, 0, CX, z); };
+  rim(.96, .8, .07, DARK, -.045, .1, [.375, .3]); rim(.985, .825, .075, GOLD, -.012, .026, [.4, .32], .006); rim(.8, .66, .03, 0x0c1a21, -.04, .045, null, .002); rim(.785, .635, .02, GOLD, .062, .012, [.375, .3], .003);   // 테 · 금띠 · 바탕 · 창틀
+  for (const s of [-1, 1]) { K.box(.3, .012, .012, 0, CX + s * .352, .07, 0x55626a); for (let i = 0; i < 3; i++) K.box(.034, .016, .012, s * (.2 + i * .05), CX + .352, .07, i ? 0x55626a : CY); }
+  for (const x of [-.427, .427]) for (const y of [.15, .72]) { K.cyl(.022, .02, x, y, .07, 0x9aa6a8, Math.PI / 2, 0, .022, 6); K.box(.03, .006, .004, x, y, .082, 0x1b2226, 0, 0, .6); }
+  for (const s of [-1, 1]) { K.box(.02, .24, .03, s * .492, CX, .005, 0x55626a); for (let i = 0; i < 5; i++) K.box(.034, .014, .05, s * .492, CX - .09 + i * .045, .005, DARK); }
+  // 가운데 방열판과 받침, 둘레의 다리
+  K.box(.36, .36, .03, 0, CX, .022, 0x141c21); K.box(.29, .29, .03, 0, CX, .045, 0x55626a); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const o = -.14 + i * .035; K.box(.014, .03, .012, o, CX + s * .192, .016, GOLD); K.box(.03, .014, .012, s * .192, CX + o, .016, GOLD); }
+  // 작은 소자: 메모리 넷, 콘덴서, 저항
+  for (const x of [-.292, .292]) for (const y of [-.195, .195]) { K.box(.115, .075, .03, x, CX + y, .02, 0x12181c); K.box(.1, .003, .032, x, CX + y + .024, .02, 0x4a565c); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) K.box(.009, .014, .012, x - .044 + i * .022, CX + y + s * .043, .012, 0xa9b4b6); }
+  for (const [x, y] of [[-.3, .05], [-.3, -.035], [.3, .035], [.3, -.05]]) { K.cyl(.024, .05, x, CX + y, .03, 0x2c3a44, Math.PI / 2, 0, .024, 14); K.cyl(.019, .004, x, CX + y, .056, 0xaab6b8, Math.PI / 2, 0, .019, 14); }
+  for (let i = 0; i < 6; i++) K.box(.026, .014, .014, -.12 + i * .048, CX + (i % 2 ? .262 : -.262), .013, i % 3 ? 0x6d5a3c : 0x1b2226);
+  // 접점: 얇은 기판 끝에 납작한 금도금 띠, 한쪽에 홈
+  K.box(.44, .1, .035, -.13, .025, 0, 0x10262d); K.box(.19, .1, .035, .247, .025, 0, 0x10262d); for (const z of [-1, 1]) for (let i = 0; i < 16; i++) { const x = -.325 + i * .0435; if (x > .08 && x < .15) continue; K.box(.028, .075, .006, x, .02, z * .019, 0xd9a840); }
+  for (let i = 0; i < 9; i++) K.box(.6, .02, .03, 0, .2 + i * .065, -.065, 0x46535b);   // 뒷면 방열 날
+  for (const [k, geo] of Object.entries(K.geo())) { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0xa0a0a0, vertexColors: true, roughness: .58, metalness: .35 })); m.name = 'chip_' + k; G.add(m); }
+  const face = (w, h, z, map, emissiveMap) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ color: 0x9a9a9a, map, emissiveMap, emissive: 0xffffff, emissiveIntensity: .6, roughness: .7, metalness: .1 })); m.position.set(0, CX, z); G.add(m); }; face(.75, .6, .0085, bt, be); face(.28, .28, .061, dt, de);
+  return G;
 }
 
 /** 낡은 군용 보급 상자 네 가지. 가로 1.9 · 높이 .98 · 깊이 1.2(바닥 0). 벽 넷·뚜껑·걸쇠를 따로 돌려줌: 열릴 때 따로 움직임 */
@@ -128,10 +176,10 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint, pop =
 
   // ── 달아오름 ── 깎는 높이(hY) 바로 아래의 부품과 바로 위의 묶음이 빛남
   const HU = { y: { value: -9 }, a: { value: 0 }, c: { value: new T.Color(1, .5, .16) } };
-  const heated = (m, below) => { const was = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was.call(m, s, r); Object.assign(s.uniforms, { hY: HU.y, hA: HU.a, hC: HU.c }); s.vertexShader = 'varying float hW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n hW=(modelMatrix*vec4(transformed,1.)).y;'); s.fragmentShader = 'varying float hW;uniform float hY,hA;uniform vec3 hC;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n {float d=${below ? 'hY-hW' : 'hW-hY'},q=exp(-max(d,0.)*${below ? '2.6' : '11.'})*hA;totalEmissiveRadiance+=mix(vec3(.55,.05,.01),hC*2.6+vec3(.5),q*q)*q;}`); }; m.customProgramCacheKey = () => k + 'heat' + below; return m; };
+  const heated = (m, raw) => { const was = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was.call(m, s, r); Object.assign(s.uniforms, { hY: HU.y, hA: HU.a, hC: HU.c }); s.vertexShader = 'varying float hW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n hW=(modelMatrix*vec4(transformed,1.)).y;'); s.fragmentShader = 'varying float hW;uniform float hY,hA;uniform vec3 hC;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n {float d=${raw ? 'hY-hW' : 'hW-hY'},q=exp(-max(d,0.)*${raw ? '9.' : '3.2'})*hA;totalEmissiveRadiance+=mix(vec3(.55,.05,.01),hC*2.6+vec3(.5),q*q)*q;}`); }; m.customProgramCacheKey = () => k + 'heat' + raw; return m; };
   const std = (k, o = {}) => grime(new T.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .2, ...o }), H.G, { k: .8, local: true, stripe: k === 's' ? 1 : 0 });
-  const mats = { m: std('m'), s: std('s'), g: new T.MeshBasicMaterial({ vertexColors: true }) }, cutUp = new T.Plane(V(0, 1, 0), 9), cutDown = new T.Plane(V(0, -1, 0), 99);
-  const bm = { m: heated(std('m', { clippingPlanes: [cutUp], side: T.DoubleSide, clipShadows: true, roughness: .55, metalness: .35 }), false), s: heated(std('s', { clippingPlanes: [cutUp], side: T.DoubleSide, clipShadows: true }), false) };
+  const mats = { m: std('m'), s: std('s'), g: new T.MeshBasicMaterial({ vertexColors: true }) }, cutRaw = new T.Plane(V(0, -1, 0), 99), cutPart = new T.Plane(V(0, 1, 0), 99);
+  const bm = { m: heated(std('m', { clippingPlanes: [cutRaw], side: T.DoubleSide, clipShadows: true, roughness: .55, metalness: .35 }), true) };
   const solid = (geo, p, set = mats) => { for (const k in geo) { const o = new T.Mesh(geo[k], set[k]); o.castShadow = o.receiveShadow = k !== 'g'; p.add(o); } return p; }, grp = (p, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); return g; };
 
   // ── 로봇 팔 여섯 ── 마디마다 여섯 개를 한 번에 그림
@@ -167,7 +215,7 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint, pop =
   const shut = () => { for (const K of KINDS) { K.g.visible = false; K.inn.position.set(0, 0, 0); K.inn.rotation.set(0, 0, 0); K.W.forEach(w => { w.rotation.x = 0; }); K.lid.visible = true; K.lid.position.set(0, CH - LID, 0); K.lid.rotation.set(0, 0, 0); K.LA.forEach(l => { l.visible = true; l.rotation.x = 0; l.position.z = CD / 2 + .06; }); } };
   /** 다음 상자가 한 칸 나와 가공 받침에 섬 */
   async function ride(D) { turnN++; shut(); box0 = KINDS[turnN % 4]; box0.g.visible = true; playSfx('track_start', { vol: .3 }); const t0 = turnN; turnN--; await tween(D, k => { off0 = k * GAP; lineUp(); queue[0].forEach(c => { c.visible = false; }); box0.g.position.set(0, BT + .01, (W1 - .1) * (1 - k)); }, IO); turnN = t0; off0 = 0; qn = Math.max(0, qn - 1); lineUp(); playSfx('land', { vol: .4 }); }
-  const pack = grp(S), shell = salvage(); solid(shell, pack, bm); pack.visible = false;
+  const pack = grp(S), face = cutFace(); solid(rawSteel(), pack, bm); S.add(face); pack.visible = face.visible = false;
   // 떠 있는 화면판: 푸른 도면과 막대
   const holo = (x, y, z, ry, w, h, sd) => { const c = document.createElement('canvas'); c.width = 512; c.height = 300; const g = c.getContext('2d'); g.strokeStyle = g.fillStyle = '#6fe6ff'; g.lineWidth = 2; g.strokeRect(6, 6, 500, 288); g.globalAlpha = .18; g.fillRect(6, 6, 500, 288); g.globalAlpha = .85; g.fillRect(22, 20, 130, 10); g.fillRect(22, 38, 80, 5); const X = sd % 2 ? 370 : 150; for (const q of [84, 62, 34]) { g.beginPath(); g.arc(X, 165, q, q * .05, q * .05 + 4.6); g.stroke(); } for (let i = 0; i < 12; i++) { const a = i * .5236; g.beginPath(); g.moveTo(X + Math.cos(a) * 90, 165 + Math.sin(a) * 90); g.lineTo(X + Math.cos(a) * 100, 165 + Math.sin(a) * 100); g.stroke(); } for (let i = 0; i < 9; i++) { const q = 30 + ((i * 37 + sd * 53) % 90); g.globalAlpha = .7; g.fillRect((sd % 2 ? 30 : 290) + i * 21, 262 - q, 12, q); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, color: 0x8cc8ff })); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
@@ -211,24 +259,23 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint, pop =
   const LT = []; S.traverse(o => { if (o.isLight && ![wL, wR, topL, rimL].includes(o) && !H.weld.some(w => w.light === o)) LT.push([o, o.intensity]); });
   const dim = k => { light = k; for (const [l, v] of LT) l.intensity = v * k; H.glow.color.setScalar(2.3 * Math.max(.04, k)); FX.children[0].visible = FX.children[1].visible = k > .5; for (const w of H.weld) { if (k < .5) { w.on = -1; w.rest = 1e9; } else if (w.rest > 99) w.rest = null; } };
   const paint = c => { U.col.value.set(c); topL.color.set(c); rimL.color.set(c); tint(c); };
-  const cutH = y => { cutUp.constant = -y; cutDown.constant = y; HU.y.value = y; };
+  const cutH = y => { cutRaw.constant = y; cutPart.constant = -y; HU.y.value = y; }, whole = () => { cutPart.constant = 99; };   // 자르는 높이: 위는 부품, 아래는 아직 소재
 
   const drop = () => { if (!held) return; S.remove(held); held.traverse(o => { if (o.isMesh && o !== beads) o.material.dispose(); }); held = null; beads.visible = false; };
-  let PW = 1.5, PD = .9, PH = .72; const fit = () => pack.scale.set(PW, PH, PD);
   const calmDown = () => { U.ray.value = U.bow.value = U.leak.value = 0; U.ring.value = .6; topL.intensity = rimL.intensity = 0; rain = 0; dim(1); paint(WHITE); };
   /** n = 남은 상자 수. 하나는 받침 위에, 나머지는 줄에 */
-  function idle(n = 0) { drop(); shut(); here = n > 0; box0.g.visible = here; box0.g.position.set(0, BT + .01, 0); qn = Math.max(0, n - 1); off0 = 0; lineUp(); pack.visible = false; cutH(-9); cutDown.constant = 99; hot = 0; for (const a of ARMS) aim(a, a.home); calmDown(); Object.assign(C, HOME); }
+  function idle(n = 0) { drop(); shut(); here = n > 0; box0.g.visible = here; box0.g.position.set(0, BT + .01, 0); qn = Math.max(0, n - 1); off0 = 0; lineUp(); pack.visible = face.visible = false; cutH(-9); whole(); hot = 0; for (const a of ARMS) aim(a, a.home); calmDown(); Object.assign(C, HOME); }
 
   /** 깎는 두 팔: 왼쪽 톱은 앞 모서리를 오가고, 오른쪽 불꽃은 반대로 */
-  function carve(y, W, D) { const s = Math.sin(now * 6.4), l = V(-W * (.42 - Math.max(0, s) * .3), y, D * .5 + .03 - Math.max(0, -s) * D * .5), r = V(W * (.42 - Math.max(0, -s) * .3), y, D * .5 + .03 - Math.max(0, s) * D * .5); aim(AL, l, -.2); aim(AR, r, -.45); U.f0.value.set(l.x, y, l.z + .05, .22 + rnd() * .14); U.f1.value.set(r.x, y, r.z + .05, .3 + rnd() * .2); wL.position.set(l.x - .1, y + .1, l.z + .4); wR.position.set(r.x + .1, y + .1, r.z + .4); wL.intensity = 2.5 + rnd() * 2; wR.intensity = 3 + rnd() * 3; return [l, r]; }
+  function carve(y, W, D) { const s = Math.sin(now * 6.4), l = V(-W * (.42 - Math.max(0, s) * .3), y, D * .5 + .03 - Math.max(0, -s) * D * .5), r = V(W * (.42 - Math.max(0, -s) * .3), y, D * .5 + .03 - Math.max(0, s) * D * .5); aim(AL, l, -.2); aim(AR, r, -.45); U.f0.value.set(l.x, y, l.z + .05, .13 + rnd() * .08); U.f1.value.set(r.x, y, r.z + .05, .16 + rnd() * .1); wL.position.set(l.x - .5, y + .5, l.z + .8); wR.position.set(r.x + .5, y + .5, r.z + .8); wL.intensity = 1.6 + rnd() * 1.2; wR.intensity = 1.4 + rnd() * 1.4; return [l, r]; }
   const dark = () => { U.f0.value.w = U.f1.value.w = 0; wL.intensity = wR.intensity = 0; };
   const ray = new T.Raycaster(); function surf(x, y) { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObject(held, true).find(h => h.object !== beads); return h ? h.point : null; }
 
   const LV = ['#dfeaf2', '#5fe0d0', '#6fb8ff', '#ffc44d'];   // 걸쇠가 풀릴 때마다 한 단계씩 올라가는 빛
   /** 부품을 받침 위에 세움. 가로·깊이·높이를 돌려줌 */
-  function mount(obj) { let W = PW, D = PD, HT = PH; if (obj) { held = new T.Group(); held.add(obj); const b = new T.Box3().setFromObject(held), s = b.getSize(V()), c = b.getCenter(V()), k = Math.min(2.35 / Math.max(s.x, s.z, .01), 1.9 / Math.max(s.y, .01)); obj.position.sub(V(c.x, b.min.y, c.z)); held.scale.setScalar(k);
-        held.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone(); o.castShadow = o.receiveShadow = !/^glow_/.test(m.name); if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = .7; m.color.multiplyScalar(1.55); m.roughness = Math.max(.45, m.roughness); if (/^glow_/.test(m.name)) m.emissiveIntensity = 1.1; heated(m, true); } m.clippingPlanes = [cutDown]; m.clipShadows = true; });
-        held.position.y = TOP + .04; held.rotation.y = -.5; LK.warm(S, cam, { bots: [held], clip: [cutDown], only: true }).catch(() => {}); S.add(held); const w = s.x * k, d = s.z * k, q = Math.cos(.5), z = Math.sin(.5); W = w * q + d * z + .12; D = w * z + d * q + .12; HT = s.y * k + .08; } return [W, D, HT]; }
+  function mount(obj) { let W = 1.5, D = .9, HT = .72; if (obj) { held = new T.Group(); held.add(obj); const b = new T.Box3().setFromObject(held), s = b.getSize(V()), c = b.getCenter(V()), k = Math.min(2.35 / Math.max(s.x, s.z, .01), 1.9 / Math.max(s.y, .01)); obj.position.sub(V(c.x, b.min.y, c.z)); held.scale.setScalar(k);
+        held.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone(); o.castShadow = o.receiveShadow = !/^glow_/.test(m.name); if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = .7; m.color.multiplyScalar(1.55); m.roughness = Math.max(.45, m.roughness); if (/^glow_/.test(m.name)) m.emissiveIntensity = 1.1; heated(m, false); } m.clippingPlanes = [cutPart]; m.clipShadows = true; });
+        held.position.y = TOP + .04; held.rotation.y = -.5; LK.warm(S, cam, { bots: [held], clip: [cutPart], only: true }).catch(() => {}); S.add(held); const w = s.x * k, d = s.z * k, q = Math.cos(.5), z = Math.sin(.5); W = w * q + d * z + .12; D = w * z + d * q + .12; HT = s.y * k + .08; } return [W, D, HT]; }
   /** 불이 낮아졌다가 품질만큼 터짐. 걸작은 카메라가 아래에서 돌아 올라가며 따로 비춤 */
   async function burst(power, color, fast, stops, shown = () => {}) {
       // 6) 뜸: 불이 낮아지고 김이 차오름
@@ -241,24 +288,23 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint, pop =
       if (power === 3) { Object.assign(C, { x: -1.5, y: 1.0, d: 3.9, lx: 0, ly: 1.75 }); shot({ x: .6, y: 2.0, d: 5.1, ly: 1.75 }, 1.9, OUT); } else { C.d = 4.4 - power * .15; shot({ x: .5, y: 1.95, d: 5.1, lx: 0, ly: 1.72 }, .7, OUT); }
       for (const s of stops) s(); await tween(power === 3 ? 1.5 : .6, k => { if (held) { held.position.y = TOP + .04 + Math.min(1.12, k * (power === 3 ? 1.6 : 1)) * .3; held.rotation.y = -.5 + (k - 1) * (power + 1) * 1.6; } }, power === 3 ? OUT : BACK); spin = 1;
   }
-  const reset = stops => { for (const s of stops) s(); U.leak.value = 0; dark(); sawV = 0; busy = false; speed = 1; pack.visible = chipM.visible = false; box0.g.visible = false; cutDown.constant = 99; if (light < .1) dim(1); };
+  const reset = stops => { for (const s of stops) s(); U.leak.value = 0; dark(); sawV = 0; busy = false; speed = 1; pack.visible = face.visible = chipM.visible = false; box0.g.visible = false; whole(); if (light < .1) dim(1); };
   /** 초기화 칩 모양. 상자에서 나온 칩과 끼우는 칩이 같은 물건 */
-  function chipModel() { const g = new T.Group(); const mk = (w, h, d, x, y, z, c, e) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color: c, roughness: .5, metalness: .4, emissive: e || 0, emissiveIntensity: e ? 1.6 : 0 })); if (e) m.material.name = 'glow_chip'; m.position.set(x, y, z); g.add(m); };
-    mk(.8, .62, .07, 0, .42, 0, 0x24505c); mk(.86, .06, .1, 0, .73, 0, 0x9fb0b4); mk(.86, .06, .1, 0, .11, 0, 0x9fb0b4); mk(.34, .34, .13, 0, .44, 0, 0x2a3238); mk(.2, .2, .15, 0, .44, 0, 0x5fe0d0, 0x5fe0d0); for (let i = 0; i < 7; i++) mk(.06, .1, .05, -.3 + i * .1, .03, 0, 0xd8a640); for (const x of [-.29, .29]) for (const y of [.26, .6]) { mk(.1, .08, .1, x, y, 0, 0x11181c); mk(.12, .012, .085, x * .62, y, 0, 0x5fe0d0, 0x2f9088); } return g; }
   const chipM = chipModel(); chipM.scale.setScalar(.45); chipM.visible = false; S.add(chipM);
   /** 초기화 칩 n개를 하나씩 끼워 품질을 다시 정함. 끼울 때마다 빛과 소리가 올라감 */
   async function tune(model, power, color, n) {
     busy = true; speed = 1; const stops = []; try {
-      const obj = await Promise.resolve(model).catch(() => null), s0 = playSfx('asm_factory_loop', { vol: .3, loop: true }); stops.push(s0); spin = 0; const q = qn + (here ? 1 : 0); drop(); shut(); here = false; qn = q; lineUp(); calmDown(); HU.c.value.set(.4, .9, 1); const [W, D, HT] = mount(obj); cutDown.constant = 99; HU.y.value = TOP + HT * .5; topL.position.set(0, TOP + 1.6, 2.4);
-      Object.assign(C, { x: -.9, y: 2.2, d: 5.6, lx: 0, ly: 1.5 }); shot({ x: .7, d: 4.7, y: 1.95, ly: 1.4 }, .5 + n * .42); chipM.visible = true;
-      for (let i = 0; i < n; i++) { const x = ((i % 2) * 2 - 1) * W * .22, y = TOP + HT * (.35 + (i % 3) * .16), hit = held ? surf(x, y) || V(x, y, D * .4) : V(x, y, .3), a = i % 2 ? AR : AL, from = V(x * 3.4, y + 1.1, 2.3); say(`초기화 칩 ${i + 1}개째`, (i + 1) / (n + 1)); chipM.scale.setScalar(.45); armTo(a, hit.clone().add(V((i % 2 ? 1 : -1) * .7, .7, .2)), .26);
-        await tween(.3, k => { chipM.position.lerpVectors(from, hit, k); chipM.position.y += Math.sin(k * Math.PI) * .3 - .15; chipM.rotation.set(0, (1 - k) * 4, 0); chipM.scale.setScalar(.45 - k * .2); }, IO); playSfx('supply_latch', { vol: .8, rate: .85 + i * .12 }); playSfx('ult_ready', { vol: .3, rate: .8 + i * .15 }); const up = Math.min(i, 2); paint(LV[up]); wave(3 + i, .5); shake(.03 + i * .015); sparks(20 + i * 12, hit, 0, 3 + i * .4); const r0 = U.ring.value, l0 = topL.intensity; hot = .12 + i * .07; await tween(.12, k => { U.ring.value = r0 + .3 * k; topL.intensity = l0 + 3 * k; }); }
+      const obj = await Promise.resolve(model).catch(() => null), s0 = playSfx('asm_factory_loop', { vol: .3, loop: true }); stops.push(s0); spin = 0; const q = qn + (here ? 1 : 0); drop(); shut(); here = false; qn = q; lineUp(); calmDown(); HU.c.value.set(.4, .9, 1); const [W, D, HT] = mount(obj); whole(); HU.y.value = TOP; topL.position.set(0, TOP + 1.6, 2.4);
+      Object.assign(C, { x: -.9, y: 2.2, d: 5.6, lx: 0, ly: 1.5 }); shot({ x: .7, d: 4.7, y: 1.95, ly: 1.4 }, .5 + n * .42); chipM.visible = true; if (held) held.updateMatrixWorld(true);
+      for (let i = 0; i < n; i++) { const x = ((i % 2) * 2 - 1) * W * .13, y = TOP + HT * (.35 + (i % 3) * .16), hit = held ? surf(x, y) || V(x, y, D * .4) : V(x, y, .3), a = i % 2 ? AR : AL, from = V(x * 6, y + .7, 1.9); say(`초기화 칩 ${i + 1}개째`, (i + 1) / (n + 1)); chipM.scale.setScalar(.8); armTo(a, hit.clone().add(V((i % 2 ? 1 : -1) * .7, .7, .2)), .26);
+        hit.z = Math.max(hit.z, D * .3) + .06; const near = V(hit.x * 1.3, hit.y + .05, Math.max(hit.z, D * .5) + .8); await tween(.24, k => { chipM.position.lerpVectors(from, near, k); chipM.position.y -= .37; chipM.rotation.set(0, (1 - k) * (i % 2 ? -1.3 : 1.3), 0); }, OUT); await tween(.14, k => { const z = .8 - k * .36; chipM.scale.setScalar(z); chipM.position.lerpVectors(near, hit, k); chipM.position.y -= z * .46; }, k => k * k);   // 앞에서 한 번 보이고 눌러 박힘
+        playSfx('supply_latch', { vol: .8, rate: .85 + i * .12 }); playSfx('ult_ready', { vol: .3, rate: .8 + i * .15 }); const up = Math.min(i, 2); paint(LV[up]); wave(3 + i, .5); shake(.03 + i * .015); sparks(20 + i * 12, hit, 0, 3 + i * .4); const r0 = U.ring.value, l0 = topL.intensity; hot = .12 + i * .07; await tween(.12, k => { U.ring.value = r0 + .3 * k; topL.intensity = l0 + 3 * k; }); }
       chipM.visible = false; for (const a of ARMS) armTo(a, a.home, .3); if (power === 3) { playSfx('ai_power_down', { vol: .8 }); playSfx('ult_riser', { vol: .5 }); }
       await tween(power === 3 ? 1 : .5, k => { if (held) held.position.x = (rnd() - .5) * .03 * k; hot = .4 + k * .25; }); if (held) held.position.x = 0; await burst(power, color, false, stops);
     } finally { if (held) held.position.x = 0; reset(stops); }
   }
-  async function make(model, power, color, { fast = false, n = 0 } = {}) {
-    busy = true; speed = 1; const stops = [], loop = (nm, o) => { const s = playSfx(nm, { ...o, loop: true }); stops.push(s); return s; }; HU.c.value.set(...[[1, .5, .16], [1, .5, .16], [.75, .7, .8], [1, .72, .2]][power]); PW = 1.5; PD = .9; PH = .72; fit(); pack.position.y = BT + .06;
+  async function make(model, power, color, { fast = false, n = 0, cut: mill = true } = {}) {
+    busy = true; speed = 1; const stops = [], loop = (nm, o) => { const s = playSfx(nm, { ...o, loop: true }); stops.push(s); return s; }; HU.c.value.set(...[[1, .5, .16], [1, .5, .16], [.75, .7, .8], [1, .72, .2]][power]);
     try {
       const src = Promise.resolve(model).catch(() => null); loop('asm_factory_loop', { vol: .3 }); spin = 0;
       // 1) 들어옴: 받침이 비었으면 줄에서 한 칸
@@ -279,21 +325,26 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint, pop =
       // 3) 열림: 뚜껑이 날아가고 네 벽이 넘어감
       playSfx('explosion_small_1', { vol: .5 + power * .1 }); playSfx('part_break', { vol: .6 }); flash(.35 + power * .12, 320); shake(.1 + power * .04); wave(5 + power * 2, .7); sparks(40 + power * 25, V(0, seam, .3), 0, 4 + power, { up: 2 }); steam(.8); K.LA.forEach(l => { l.visible = false; }); jolt(K, 0); const f0 = K.lid.position.y, lk = U.leak.value;
       tween(.75, k => { K.lid.position.set(-.8 * k, f0 + 6 * k * (1.25 - k * .5), -1.8 * k); K.lid.rotation.set(-k * 4.4, k, k * 1.6); if (k >= 1) K.lid.visible = false; }); tween(.34, k => { K.W.forEach(w => { w.rotation.x = k * 1.5; }); }, x => x < .72 ? Math.pow(x / .72, 2) : 1 - Math.sin((x - .72) / .28 * Math.PI) * .09).then(() => playSfx('land', { vol: .6 })); tween(.3, k => { U.leak.value = lk * (1 - k); });
-      const obj = await src; const [W, D, HT] = mount(obj); cutH(TOP - .01);
+      const obj = await src; const [W, D, HT] = mount(obj), TL = topL.intensity, P0 = topL.position.clone(); if (!fast) tween(.3, k => { topL.intensity = TL + (2.5 - TL) * k; topL.position.lerpVectors(P0, V(-.8, 3.4, 2.8), k); });
       const y0 = TOP + .04;
-      if (!fast) {
-        pack.visible = true; cutH(TOP - .01); playSfx('servo_2', { vol: .5 }); await wait(.16); const w0 = PW, d0 = PD, h0 = PH; tween(.3, k => { PW = w0 + (W - w0) * k; PD = d0 + (D - d0) * k; PH = h0 + (HT - h0) * k; fit(); }, IO);
-        await Promise.all([armTo(AL, V(-W * .42, TOP + .1, D * .5), .32, -.2), armTo(AR, V(W * .42, TOP + .1, D * .5), .32, -.45)]);
-        // 4) 깎기: 아래부터. 깎인 자리가 달아오르고 조각이 튐
-        say('절삭', .5); hot = 1; sawV = 1; const cut = [loop('asm_weld', { vol: .45 }), loop('rot_fire_loop', { vol: .1, rate: 1.4 })]; let last = 0; shot({ x: -1.0, d: 6.0, y: 2.35, lx: 0, ly: 1.5 }, 1.1);
-        await tween(.95 + power * .12, k => { const y = TOP + k * HT, [l, r] = carve(y, W, D); cutH(y); say('절삭', .5 + k * .25); sparks(5 + power, l, -.8, 4.2); sparks(3, r, .7, 3); if (k - last > .09) { last = k; fling(rnd() < .5 ? l : r, rnd() < .5 ? -1 : 1); if (!lite) puff(l.x, y + .1, l.z, -.3, .7, .3, .7, 1, .3); } });
-        pack.visible = false; cutDown.constant = 99; cut.forEach(s => s()); dark(); sawV = 0;
+      if (!fast) { const g0 = K.g.position.y; wait(.45).then(() => tween(.4, k => { K.g.position.y = g0 - k * .16; if (k >= 1) K.g.visible = false; })); }   // 넘어진 벽은 받침 속으로 내려감
+      if (!mill && !fast) {
+        // 칩: 깎지 않고 상자 바닥에서 그대로 들어 올림
+        whole(); say('회수', .6); playSfx('servo_2', { vol: .5 }); armTo(AL, V(-W * .75, TOP + .7, D * .5), .5, -.2); armTo(AR, V(W * .75, TOP + .7, D * .5), .5, -.45); shot({ x: -.7, d: 5.2, y: 2.1, lx: 0, ly: 1.45 }, .9);
+        await tween(.75, k => { if (held) held.position.y = TOP + .04 - HT * .9 * (1 - k); }, OUT);
+      } else if (!fast) {
+        // 4) 깎기: 통짜 강철이 올라오고, 위에서 아래로 깎아 내려가며 안의 부품이 드러남
+        cutH(TOP + HT); pack.visible = true; pack.scale.set(W, HT, D); face.scale.set(W, 1, D); playSfx('servo_2', { vol: .5 }); shot({ x: -1.0, d: 6.3, y: 2.7, lx: 0, ly: 1.5 }, .75);
+        armTo(AL, V(-W * .5, TOP + HT + .25, D * .5), .42, -.2); armTo(AR, V(W * .5, TOP + HT + .25, D * .5), .42, -.45); await tween(.42, k => { pack.position.y = TOP - HT * (1 - k); }, OUT);
+        say('절삭', .5); hot = .7; sawV = 1; const cut = [loop('asm_weld', { vol: .45 }), loop('rot_fire_loop', { vol: .1, rate: 1.4 })]; let last = 0; face.visible = true;
+        await tween(1.05 + power * .12, k => { const y = TOP + (1 - k) * HT, [l, r] = carve(y, W, D); cutH(y); face.position.y = y - .004; say('절삭', .5 + k * .25); sparks(5 + power, l, -.8, 4.2); sparks(3, r, .7, 3); if (k - last > .09) { last = k; fling(rnd() < .5 ? l : r, rnd() < .5 ? -1 : 1); if (!lite) puff(l.x, y + .1, l.z, -.3, .7, .3, .7, 1, .3); } });
+        pack.visible = face.visible = false; whole(); cut.forEach(s => s()); dark(); sawV = 0;
         // 5) 용접: 겉면을 따라 이음매
         say('용접', .78); armTo(AL, AL.home, .4); const seams = []; if (held && !calm) { held.updateMatrixWorld(true); const m = 7; for (const [x0, a0, x1, a1] of [[.08, .3, .3, .42], [-.28, .62, -.02, .56]].slice(0, power > 1 ? 2 : 1)) { const L = []; for (let i = 0; i < m; i++) { const p = surf((x0 + (x1 - x0) * i / (m - 1)) * W, TOP + (a0 + (a1 - a0) * i / (m - 1)) * HT); if (p) L.push(p); } if (L.length > 2) seams.push(L); } }
         if (held) { held.add(beads); beads.visible = true; bh.fill(0); bi = 0; } shot({ x: .9, d: 5.6, y: 2.1, ly: 1.55 }, .6); const arc = loop('asm_weld', { vol: .6, rate: 1.25 });
         for (const L of seams) { await armTo(AR, L[0].clone().add(V(.02, .01, .04)), .14, -.55); let j = -1; await tween(.34, k => { const f = k * (L.length - 1), i = Math.min(L.length - 2, Math.floor(f)), p = L[i].clone().lerp(L[i + 1], f - i); aim(AR, p.clone().add(V(.01, .01, .02)), -.55); U.f1.value.set(p.x, p.y, p.z + .06, .5 + rnd() * .3); wR.position.set(p.x, p.y + .1, p.z + .5); wR.intensity = 5 + rnd() * 5; sparks(4, p, .3, 3, { up: .6 }); const q = Math.floor(k * 9.99); if (q !== j) { j = q; const e = bi++ % BN; bh[e] = 1; beads.setMatrixAt(e, cm.makeTranslation(held.worldToLocal(p.clone()))); beads.instanceMatrix.needsUpdate = true; } }); dark(); }
         arc(); dark();
-      } else { cutDown.constant = 99; hot = 1; HU.y.value = TOP + HT; HU.a.value = 1; }
+      } else { whole(); hot = 1; HU.y.value = TOP; HU.a.value = 1; }
       await burst(power, color, fast, stops, () => { K.g.visible = false; });
     } finally { reset(stops); }
   }
@@ -320,7 +371,7 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint, pop =
   }
   const draw = () => LK.render(S, FX, cam, U);
   const loop = t => { if (off) return; requestAnimationFrame(loop); const ms = t - last; last = t; if (document.hidden) return; step(Math.min(.1, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); } } };   // 느리면 해상도를 낮춤(로비와 같은 방식)
-  new ResizeObserver(size).observe(canvas); size(); idle(1); pack.visible = beads.visible = true; S.add(beads);
-  const ready = (async () => { step(.001); await LK.warm(S, cam, { fx: FX, clip: [cutUp] }).catch(() => {}); S.remove(beads); pack.visible = false; for (let i = 0; i < 60; i++) H.tick(1 / 30, clock += 1 / 30); step(1 / 60); draw(); last = performance.now(); requestAnimationFrame(loop); })();
+  new ResizeObserver(size).observe(canvas); size(); idle(1); pack.visible = face.visible = beads.visible = true; S.add(beads);
+  const ready = (async () => { step(.001); await LK.warm(S, cam, { fx: FX, clip: [cutRaw] }).catch(() => {}); S.remove(beads); pack.visible = face.visible = false; for (let i = 0; i < 60; i++) H.tick(1 / 30, clock += 1 / 30); step(1 / 60); draw(); last = performance.now(); requestAnimationFrame(loop); })();
   return { make, tune, chip: chipModel, idle, step, draw, stock, ready, cam, C, U, ren, skip() { if (busy) speed = 30; }, get busy() { return busy; }, stop(v) { const was = off; off = v; if (was && !v) { last = performance.now(); requestAnimationFrame(loop); } } };
 }
