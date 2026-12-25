@@ -1047,7 +1047,9 @@ function stepBot(S, a, b, aw, bw, dt) {
     const m1 = Math.hypot(vx, vy); if (m1 > .05 && m1 < m0) { vx *= m0 / m1; vy *= m0 / m1; } } }
   if (a.anchor) { vx = 0; vy = 0; a.boost = null; a.hL = a.anchor.hull; }   // 앵커 록: 차체는 박힌 채, 상체만 돎
   // 몸통은 하체와 따로 상대를 향해 돔(바디 무게·머리 통제에 따라). 도망치면서 뒤로 쏠 수 있음
-  const toA = DV && DV.aim && !DV.lock ? angTo(a, DV.aim) : seenAng(a, b);   // 못 찾은 상대는 몸통도 마지막 본 자리 쪽으로만(건물 너머로 따라 돌지 않음) if (a.T) aimBody(a, toA, br, dt); else a.hT = turnTo(a.hT, toA, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
+  const toA = DV && DV.aim && !DV.lock ? angTo(a, DV.aim) : seenAng(a, b);   // 못 찾은 상대는 몸통도 마지막 본 자리 쪽으로만(건물 너머로 따라 돌지 않음)
+  if (DV && DV.aim && a.T && a.T.waist && vm <= .2 && !a.boost && !a.anchor && a.hp.legs > 0 && Math.abs(wrap(toA - a.hL)) > a.T.waist * .6 * Math.PI / 180) a.hL = turnTo(a.hL, toA, a.L.turn * Math.PI / 180 * dt);   // 직접 조준: 서 있을 때 허리가 많이 비틀리면 발을 디뎌 하체도 돌아섬(뒤를 겨눠도 허리 한계에 안 걸림)
+  if (a.T) aimBody(a, toA, br, dt); else a.hT = turnTo(a.hT, toA, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
   a.vx = vx; a.vy = vy; const ox0 = a.x, oy0 = a.y;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
   const md = minGap(a, b), nd = dist(a, b); if (nd < md && !offGround(b)) { a.x = Math.max(1, Math.min(C.arena - 1, a.x - Math.cos(toE) * (md - nd))); a.y = Math.max(1, Math.min(C.depth - 1, a.y - Math.sin(toE) * (md - nd))); }

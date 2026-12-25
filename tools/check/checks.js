@@ -218,6 +218,18 @@ check('지원 포격(탄막)', () => {
     for (let n = 0; n < 200 && f.supQ.length; n++) { f.B.x = hold[0]; f.B.y = hold[1]; f.B.dead = false; f.over = false; f.B.hp.body = f.B.max.body; f.A.hp.body = f.A.max.body; S.step(f); if (f.time < z.t0 - .06 && f.events.some(e => e.type === 'support' && e.dmg > 0)) early++; }
     const d = f.events.filter(e => e.type === 'support').reduce((q, e) => q + e.dmg, 0); if (out) far += d; else near += d; }
   if (early) throw new Error('예고가 끝나기 전에 맞음'); if (far) throw new Error('구역 밖인데 맞음: ' + far); if (!near) throw new Error('구역 가운데 서 있는데 한 발도 안 맞음'); return `서 있으면 한 번에 ${Math.round(near / 20)}, 밖이면 0`;
+// 5-2b. 몸통 회전: 2026-12-25에 이 한 줄이 주석 뒤로 딸려 들어가 모든 기체의 몸통이 굳었는데 검사가 못 잡음(윤호 "몸통이 회전을 안한다")
+check('몸통이 겨누는 쪽으로 도는지(자동·직접 조준)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), W = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x))), bad = [], C = S.C, keep = [C.arena, C.arena0, C.depth, C.depth0];
+  C.arena = C.arena0 = 140; C.depth = C.depth0 = 90;
+  const stat = { bodyStat: { hp: 9000, armor: 80, wt: 30 }, legStat: { load: 150, hp: 9000, spd: 4, strafe: 3, armor: 40 } };
+  for (const legs of ['이족', '4족', '캐터필러']) for (const bodyType of ['humanoid', 'turret', undefined]) {
+    const mk = () => { const b = { legs, body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0, bodyType, ...stat }, f = S.create(b, b, 5, { quick: true }); f.A.x = 40; f.B.x = 60; f.A.y = f.B.y = 45; return f; };
+    const off = (f, to) => W(Math.atan2(to.y - f.A.y, to.x - f.A.x) - f.A.hT), name = legs + ' ' + (bodyType || '옛 바디');
+    { const f = mk(); f.B.x = 40; f.B.y = 75; f.A.spot = f.B.spot = undefined; let m = 9; for (let i = 0; i < 100; i++) { S.step(f); m = Math.min(m, off(f, f.B)); } if (m > .2) bad.push(name + ' 자동'); }   // 움직이며 싸우니 한 번이라도 제대로 겨누면 됨
+    for (const [dx, dy] of [[0, 25], [-25, 1]]) { const f = mk(), to = { x: f.A.x + dx, y: f.A.y + dy }; for (let i = 0; i < 160; i++) { S.drive(f, 'A', { x: 0, y: 0, aim: to }); S.step(f); } if (off(f, to) > .1) bad.push(name + (dy > 1 ? ' 직접 조준 옆' : ' 직접 조준 뒤') + ' ' + off(f, to).toFixed(2)); } }
+  [C.arena, C.arena0, C.depth, C.depth0] = keep;
+  must(!bad.length, bad.join(', ')); return '하체 셋 × 바디 셋';
 });
 
 // 5-3. 정식판 보스(boss-kits.js, 시험장): 보스마다 공격이 다 나오고, 예고가 0.7초보다 짧지 않고, 판이 끝나는지. 끝나면 어둑시니 설정으로 되돌림
