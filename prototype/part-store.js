@@ -3,8 +3,8 @@
      저장 robotArena.slice3Store.v1 = { out: [부품 이름] }   이름은 std.json의 name. 품질은 뽑기 저장(gacha.js box().items)에만 있음
      처음에는 추천 팀(team-default.js)이 쓰는 부품만 격납고에 있음
    끄기: 주소 &store=0(조립 화면에 모든 부품), 뽑기를 끄거나 한 흐름(flow.js)이 없으면 저절로 꺼짐 */
-import { TEAM_KEY, defTeam } from './team-default.js';
-const KEY = 'robotArena.slice3Store.v1';
+import { TEAM_KEY, LOW_KEY, defTeam } from './team-default.js';
+const KEY = 'robotArena.slice3Store.v1' + LOW_KEY;
 export const ROOT = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']], ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
 export const FAM = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학', 근접: '근접', 방패: '방패' }, HEAD = { 저격수: '정찰', 돌격대장: '능동 방어', 유격대: '코어 바이저' };
 

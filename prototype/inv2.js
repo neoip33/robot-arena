@@ -110,7 +110,7 @@ export function inv2(C) {
   // 격납고로 옮긴 부품만 보임. 나머지는 보관함(storage.html)에 있음. 보관함으로 갈 길(flow.js)이 없으면 모두 보임
   const store = () => !!window.__flow && storeOn(), mine = t => { const L = P3.list.filter(p => p.part === t); if (!store()) return L; const s = hangar(S.team); return L.filter(p => s.has(p.name)); };
   /** 부품이 들어갈 가지. 갈래가 하나뿐인 종류는 grow()가 접어 버리므로 여기서는 늘 끝까지 적음 */
-  const pathOf = p => p.part === 'legs' ? [p.type] : p.part === 'body' ? [(C.kindOf(p) || {}).name || p.type] : p.part === 'head' ? [HEAD[p.type] || p.type] : [FAM[p.family] || p.type, ...(p.family === '근접' ? [two(p) ? '양손' : '한손'] : p.family === '화학' && p.stats.속성 ? [p.stats.속성] : [])];
+  const pathOf = p => p.part === 'legs' ? [p.type] : p.part === 'body' ? [(C.kindOf(p) || {}).name || p.type] : p.part === 'head' ? [p.full ? p.form : HEAD[p.type] || p.type] : [FAM[p.family] || p.type, ...(p.family === '근접' ? [two(p) ? '양손' : '한손'] : p.family === '화학' && p.stats.속성 ? [p.stats.속성] : [])];
   function grow(t) {
     const R = new Map(); for (const p of mine(t).sort(byKind)) { const [a, b] = pathOf(p); let n = R.get(a); if (!n) R.set(a, n = { k: a, t: a, L: [], sub: new Map() }); n.L.push(p); if (b) { let m = n.sub.get(b); if (!m) n.sub.set(b, m = { k: `${a}/${b}`, t: b, L: [], sub: new Map() }); m.L.push(p); } }
     for (const n of R.values()) if (n.sub.size < 2) n.sub.clear(); return [...R.values()];

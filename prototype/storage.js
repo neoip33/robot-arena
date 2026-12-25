@@ -22,7 +22,7 @@ let msgT = 0; const say = t => { const m = $('#msg'); m.textContent = t; m.class
 const menu = hudMenu({ el: ui, active: 'store', locked: ['versus'], onPick(id) { if (id === 'store') return; if (id === 'versus') { play('ui_error', .35); return say('대전은 정식판에서 열립니다'); } play('ui_tap'); leave(id === 'hangar' ? 'lobby' : id); } }); menu.badge('supply', G.box().tickets);
 
 let P = [], BY = {}, QL = [], STAT = {}, CHIP = '', node = '', sel = '', hov = '', fresh = '', last = ''; const PIC = {};
-const two = p => p.stats.손 === '양손', kindOf = p => p.part === 'legs' ? p.type : p.part === 'body' ? PARTN.kind(p.name) || p.type : p.part === 'head' ? HEAD[p.type] || p.type : FAM[p.family] || p.type;
+const two = p => p.stats.손 === '양손', kindOf = p => p.part === 'legs' ? p.type : p.part === 'body' ? PARTN.kind(p.name) || p.type : p.part === 'head' ? p.full ? p.form : HEAD[p.type] || p.type : FAM[p.family] || p.type;
 const item = n => G.box().items[n], qi = n => { const i = item(n); return i ? QL.indexOf(i.q) : -1; }, name = n => `<span class="rb">${PARTN.of(n)}</span>`;
 /** 능력치 줄. 조립 화면(garage-slice.js ROWS)과 같은 값·같은 이름만 */
 const rows = p => { const s = p.stats, w = ['무게', s.무게]; return p.part === 'legs' ? [['속도', s.속도], ['적재', s.적재], ['내구도', s.내구도], ['장갑', s.장갑_mm + 'mm']] : p.part === 'body' ? [['정면 장갑', s.정면_유효_mm + 'mm'], ['내구도', s.내구도], w] : p.part === 'head' ? [['식별 등급', s.식별등급 + '등급'], ['탐지 거리', s.탐지_m + 'm'], ['장갑', s.장갑_mm + 'mm'], ['내구도', s.내구도]]
@@ -94,7 +94,7 @@ let t0 = 0; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(
 addEventListener('pointerdown', e => { if (e.target.matches('#det canvas')) drag = e.clientX || 1; }); addEventListener('pointermove', e => { if (drag) { yaw -= (e.clientX - drag) * .01; drag = e.clientX || 1; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { drag = 0; });
 
 async function main() {
-  const [rp, std] = await Promise.all(['../robot-parts.json', 'models/std/std.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }))); NEW3.parts(std);
+  const [rp, std] = await Promise.all([fetch('../robot-parts.json').then(r => { if (!r.ok) throw new Error('robot-parts.json ' + r.status); return r.json(); }), NEW3.load()]);
   P = std.parts.filter(p => ROOT.some(r => r[0] === p.part) && p.file); for (const p of P) BY[p.name] = p; QL = rp.gachaTrial.quality.map(q => q.name); STAT = rp.gachaTrial.stat; CHIP = Object.keys(rp.gachaEtc).find(k => k !== G.AGAIN);
   $('#fq').innerHTML = '<option value="">모든 품질</option>' + [...QL].map((q, i) => `<option value="${i}">${q}</option>`).reverse().join('') + '<option value="-1">기본 지급</option>';
   const o = flowOpt().part; const H = hangar(); if (ROOT.some(r => r[0] === o)) { last = o; if (P.some(p => p.part === o && !H.has(p.name))) node = o; } const f = P.filter(p => !H.has(p.name) && (!node || p.part === node)).sort(SORT.q)[0]; sel = f ? f.name : ''; draw();
