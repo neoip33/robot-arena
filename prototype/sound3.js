@@ -11,7 +11,10 @@
   const bytes = url => S.raw[url] || (S.raw[url] = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }));
   // 배경 음악 고르기: 'new' = 2026-12-25에 다시 편곡한 곡, 'old' = 그 전 곡(배정표 music의 old). 주소 끝에 &bgm=old를 붙여도 됨
   const MUSIC_SET = 'new', musicSet = m => { if ((new URLSearchParams(location.search).get('bgm') || MUSIC_SET) === 'old') for (const k in m.music) if (m.music[k].old) m.music[k] = m.music[k].old; return m; };
-  const getMap = () => S.mapP || (S.mapP = fetch(BASE + 'sound-map.json').then(r => r.json()).then(musicSet).catch(() => { S.mapP = null; return null; }));
+  // 신호·화면 소리 고르기: 'new' = 2026-12-25에 바꾼 낮은 기계음, 'old' = 그 전 전자음(배정표 events의 old). 주소 끝에 &sfx=old를 붙여도 됨. 로비 액자는 게임 주소를 봄
+  const SFX_SET = 'new'; S.oldSfx = (new URLSearchParams(location.search).get('sfx') || SFX_SET) === 'old';
+  const sfxSet = m => { if (S.oldSfx) for (const k in m.events) if (m.events[k].old) Object.assign(m.events[k], m.events[k].old); return m; };
+  const getMap = () => S.mapP || (S.mapP = fetch(BASE + 'sound-map.json').then(r => r.json()).then(musicSet).then(sfxSet).catch(() => { S.mapP = null; return null; }));
   // 지금 화면들이 안 쓰는 소리는 처음에 받지 않고, 부를 때 받음(그래서 첫 번째는 안 들림). 화면에 새로 쓰면 뒤의 빼는 목록에 넣을 것. checks.js '화면이 부르는 소리'가 지켜봄
   const LATER = /^(nation|yokai|gacha|merge|crowd|amb|base|ai|tree)\.(?!(roar|growl|core|lock|wake|glitch|klaxon)$)/;
   const oggOK = () => new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';

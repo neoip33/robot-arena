@@ -6280,6 +6280,495 @@
    "loop": false,
    "ogg": "sfx/ogg/round_go.ogg",
    "mp3": "sfx/mp3/round_go.mp3"
+  },
+  {
+   "name": "ui_tap",
+   "cat": "화면",
+   "ko": "단추 누름: 두꺼운 스위치가 낮게 철컥",
+   "dur": 0.3,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_tap.ogg",
+   "mp3": "sfx/mp3/ui_tap.mp3"
+  },
+  {
+   "name": "ui_rel",
+   "cat": "화면",
+   "ko": "단추에서 손을 뗌: 작은 되돌림 딸깍",
+   "dur": 0.06,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_rel.ogg",
+   "mp3": "sfx/mp3/ui_rel.mp3"
+  },
+  {
+   "name": "ui_tick",
+   "cat": "화면",
+   "ko": "단추 위에 올림: 톱니 한 칸",
+   "dur": 0.04,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_tick.ogg",
+   "mp3": "sfx/mp3/ui_tick.mp3"
+  },
+  {
+   "name": "ui_lock",
+   "cat": "화면",
+   "ko": "확인: 잠금쇠가 물리고 낮게 쿵",
+   "dur": 0.6,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_lock.ogg",
+   "mp3": "sfx/mp3/ui_lock.mp3"
+  },
+  {
+   "name": "ui_sweep",
+   "cat": "화면",
+   "ko": "안내·정보가 뜸: 릴레이가 붙고 낮은 기계 숨",
+   "dur": 0.42,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_sweep.ogg",
+   "mp3": "sfx/mp3/ui_sweep.mp3"
+  },
+  {
+   "name": "ui_slide",
+   "cat": "화면",
+   "ko": "창이 열림·지시: 판이 밀려 나와 걸림",
+   "dur": 0.45,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ui_slide.ogg",
+   "mp3": "sfx/mp3/ui_slide.mp3"
+  },
+  {
+   "name": "sig_brace",
+   "cat": "연출",
+   "ko": "상대가 큰 공격을 준비: 유압이 차오르고 관절이 두 번 잠김",
+   "dur": 0.64,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "freesound:212941",
+     "hydraulics.wav — nuckan"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sig_brace.ogg",
+   "mp3": "sfx/mp3/sig_brace.mp3"
+  },
+  {
+   "name": "sig_read",
+   "cat": "연출",
+   "ko": "관제 모듈이 상대 공격을 읽음: 릴레이 둘이 붙고 낮은 웅",
+   "dur": 0.51,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/sig_read.ogg",
+   "mp3": "sfx/mp3/sig_read.mp3"
+  },
+  {
+   "name": "ring_ratchet",
+   "cat": "연출",
+   "ko": "반격 테두리가 좁혀 옴: 래칫이 점점 빨리 감기고 1.0초(정확한 순간)에 잠김",
+   "dur": 1.27,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ring_ratchet.ogg",
+   "mp3": "sfx/mp3/ring_ratchet.mp3"
+  },
+  {
+   "name": "parry_good",
+   "cat": "연출",
+   "ko": "반격 성공: 쇠가 맞물려 받아침",
+   "dur": 0.5,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/parry_good.ogg",
+   "mp3": "sfx/mp3/parry_good.mp3"
+  },
+  {
+   "name": "parry_perfect",
+   "cat": "연출",
+   "ko": "완벽 반격: 두꺼운 강철이 크게 울리고 유압이 터짐",
+   "dur": 1.28,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "impact",
+     "qubodupImpactMetal"
+    ],
+    [
+     "33-metal-clang-sounds-cast-iron-pans",
+     "clang #5/#7/#4"
+    ],
+    [
+     "scrapes",
+     "scrape-1"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_slam_01"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/parry_perfect.ogg",
+   "mp3": "sfx/mp3/parry_perfect.mp3"
+  },
+  {
+   "name": "parry_foe",
+   "cat": "연출",
+   "ko": "반격당하거나 막힘: 낮게 부딪혀 밀림",
+   "dur": 1.1,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "68-workshop-sounds",
+     "dragging metal"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/parry_foe.ogg",
+   "mp3": "sfx/mp3/parry_foe.mp3"
+  },
+  {
+   "name": "weak_throb",
+   "cat": "연출",
+   "ko": "약점이 열림(0.4초마다 세 번): 달아오른 장갑이 낮게 고동침",
+   "dur": 1.1,
+   "sources": [
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/weak_throb.ogg",
+   "mp3": "sfx/mp3/weak_throb.mp3"
+  },
+  {
+   "name": "ult_locked",
+   "cat": "연출",
+   "ko": "궁극기 준비됨: 탄창이 물리고 동력이 낮게 차오름",
+   "dur": 1.71,
+   "sources": [
+    [
+     "chain-winch-sounds",
+     "winch #7"
+    ],
+    [
+     "100-cc0-metal-and-wood-sfx",
+     "metal_close_01"
+    ],
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ult_locked.ogg",
+   "mp3": "sfx/mp3/ult_locked.mp3"
+  },
+  {
+   "name": "count_ratchet",
+   "cat": "연출",
+   "ko": "궁극기 피해 숫자가 쌓임: 낮은 래칫이 드르륵",
+   "dur": 0.9,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/count_ratchet.ogg",
+   "mp3": "sfx/mp3/count_ratchet.mp3"
+  },
+  {
+   "name": "barrel_cool",
+   "cat": "무기",
+   "ko": "과열된 총열이 식음: 쇠가 줄어들며 띄엄띄엄 톡",
+   "dur": 1.3,
+   "sources": [
+    [
+     "freesound:234782",
+     "Steam/hiss — wubitog"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/barrel_cool.ogg",
+   "mp3": "sfx/mp3/barrel_cool.mp3"
+  },
+  {
+   "name": "ai_relay",
+   "cat": "AI",
+   "ko": "침략 기계의 신호: 낮은 릴레이가 불규칙하게 끊김",
+   "dur": 1.02,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/ai_relay.ogg",
+   "mp3": "sfx/mp3/ai_relay.mp3"
+  },
+  {
+   "name": "box_reveal",
+   "cat": "뽑기",
+   "ko": "내용물 공개: 덮개가 젖혀지고 강철이 낮게 울림",
+   "dur": 1.1,
+   "sources": [
+    [
+     "freesound:815493",
+     "Mechanical switch (latch) 02 — xkeril"
+    ],
+    [
+     "kit:part_attach",
+     "이미 만든 소리 겹침"
+    ],
+    [
+     "code",
+     "tools/sound/build_kit10.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/box_reveal.ogg",
+   "mp3": "sfx/mp3/box_reveal.mp3"
+  },
+  {
+   "name": "alarm_lock",
+   "cat": "연출",
+   "ko": "미사일이 날아옴: 낮고 거친 버저 세 번(같은 높이)",
+   "dur": 0.34,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/alarm_lock.ogg",
+   "mp3": "sfx/mp3/alarm_lock.mp3"
+  },
+  {
+   "name": "alarm_support",
+   "cat": "연출",
+   "ko": "지원 사격이 떨어지기 직전: 더 낮고 긴 버저 두 번(같은 높이)",
+   "dur": 0.66,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/alarm_support.ogg",
+   "mp3": "sfx/mp3/alarm_support.mp3"
+  },
+  {
+   "name": "radio_static_1",
+   "cat": "무전",
+   "ko": "무전 치직(짧게): 켜짐, 잡음, 끊김",
+   "dur": 0.32,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/radio_static_1.ogg",
+   "mp3": "sfx/mp3/radio_static_1.mp3"
+  },
+  {
+   "name": "radio_static_2",
+   "cat": "무전",
+   "ko": "무전 치직(두 번 끊기며)",
+   "dur": 0.52,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/radio_static_2.ogg",
+   "mp3": "sfx/mp3/radio_static_2.mp3"
+  },
+  {
+   "name": "radio_drop",
+   "cat": "무전",
+   "ko": "무전이 끊김: 거친 잡음이 가늘어지다 뚝",
+   "dur": 0.69,
+   "sources": [
+    [
+     "code",
+     "tools/sound/build_kit11.py (직접 만든 소리)"
+    ]
+   ],
+   "loop": false,
+   "ogg": "sfx/ogg/radio_drop.ogg",
+   "mp3": "sfx/mp3/radio_drop.mp3"
   }
  ],
  "music": [

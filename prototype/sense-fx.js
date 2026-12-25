@@ -34,7 +34,7 @@ function tick(b,dt){const S=b&&b.S;if(!S||!b.R||!b.R.B){return}if(S!==S0){reset(
   else if(e.type==='spot'&&e.who==='A'&&G){snd('counter.ring',{vol:.8})}}
  /* 먼지 구름: 그 자리에서 몇 초 동안 피어오르다 걷힘 */
  if((acc+=dt)>=CFG.every){acc=0;const low=window.__b3&&window.__b3.Q==='낮음';clouds=clouds.filter(c=>S.time<c.until);
-  for(const c of clouds){const[x,z]=w3(c.x,c.y),r=c.r*.41,n=c.thick?(low?7:10):CFG.dust[low?1:0],k=c.thick?(low?2.6:1.8):1,left=Math.min(1,(c.until-S.time)/2);for(let i=0;i<n;i++){const a=rnd(0,6.283),d=Math.sqrt(Math.random())*r;puff(new T.Vector3(x+Math.cos(a)*d,rnd(.3,1.6),z+Math.sin(a)*d),new T.Vector3(rnd(-.3,.3),rnd(.15,.6),rnd(-.3,.3)),rnd(.28,.5)*k,rnd(1,1.6)*k,{pal:c.thick?0:1,grow:1.6,drag:1.2,er0:.16,er1:.42,op:.55*left})}}}
+  for(const c of clouds){const[x,z]=w3(c.x,c.y),r=c.r*.41,n=c.thick?(low?7:10):CFG.dust[low?1:0],k=c.thick?(low?2.6:1.8):1,left=Math.min(1,(c.until-S.time)/2);if(!c.thick&&window.TANK3&&TANK3.cloud(x,z,r))continue;for(let i=0;i<n;i++){const a=rnd(0,6.283),d=Math.sqrt(Math.random())*r;puff(new T.Vector3(x+Math.cos(a)*d,rnd(.3,1.6),z+Math.sin(a)*d),new T.Vector3(rnd(-.3,.3),rnd(.15,.6),rnd(-.3,.3)),rnd(.28,.5)*k,rnd(1,1.6)*k,{pal:c.thick?0:1,grow:1.6,drag:1.2,er0:.16,er1:.42,op:.55*left})}}}
  cloak(b,'A');cloak(b,'B');window.STEALTH3&&STEALTH3.tick(b,dt);
  /* 못 보는 상대: 마지막으로 본 자리의 실루엣 */
  const A=S.A,B=S.B,R=b.R.B,hide=A.spot===false&&!A.ttDark&&!B.dead&&!R.dead3&&!b.cine&&!S.over,waiting=window.SPOT3&&SPOT3.state().wait;

@@ -146,7 +146,7 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
     const nf = r > .5 ? 8 : 5, a0 = R() * 6.28; for (let i = 0; i < nf; i++) { const a = a0 + i / nf * 6.283 + S() * .5, d = plane(a), s = (.7 + R() * R() * 1.3) * r; put(K.flame, c.clone().addScaledVector(d, (.8 + R() * .7) * r), .36 + R() * .2, { delay: .02 + R() * .02, v: d.clone().multiplyScalar((4 + R() * 5.5) * r), drag: 5.5, s0: s * .8, s1: s * 1.25, asp: .85 + R() * .5, rot: a - Math.PI / 2 + S() * .5, hold: .72, col: WHITE }) }
     sparks(c, null, 34 * r, 15 * Math.sqrt(r), 0, { w: .085, life: .6, len: .11, r0: .6 * r });
     const twin = F.bt != null && F.b.t - F.bt < .3 && F.bp.distanceTo(p) < 2.2; F.bt = F.b.t; F.bp = p.clone();   // 고폭 명중과 부위 파괴가 겹치면 연기 꼬리는 한 번만(기체를 덮지 않게)
-    if (!chem && !twin) { const nt = Math.round((CFG.trails[kit.Q] || 7) * (r > .8 ? 1 : r > .5 ? .8 : .55)), b0 = R() * 6.28; for (let i = 0; i < nt; i++) trail(p.clone().addScaledVector(F.f, i % 5 ? -.8 : .4), b0 + i / nt * 6.283 + S() * .3, (2.5 + R() * 1.9) * (o.wide ? r * .62 : Math.sqrt(r)) * (kit.Q === '낮음' ? .85 : 1), Math.sqrt(r), .0 + R() * .02) }
+    if (!chem && !twin) { const nt = Math.round((CFG.trails[kit.Q] ?? 7) * (r > .8 ? 1 : r > .5 ? .8 : .55)), b0 = R() * 6.28; for (let i = 0; i < nt; i++) trail(p.clone().addScaledVector(F.f, i % 5 ? -.8 : .4), b0 + i / nt * 6.283 + S() * .3, (2.5 + R() * 1.9) * (o.wide ? r * .62 : Math.sqrt(r)) * (kit.Q === '낮음' ? .85 : 1), Math.sqrt(r), .0 + R() * .02) }
     glow(p, chem ? [.4, 1, .35] : HOT, 1.25, 2.3 * r, .35); glow(p.clone().add(V(S() * 1.4, 0, .5)), GOLD, .8, 1.1 * r, .3); F.tag = 0;
   }
   let TAG = 0;

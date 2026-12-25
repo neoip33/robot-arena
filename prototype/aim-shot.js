@@ -8,8 +8,8 @@
   /* 조작 템포(윤호 2026-12-23 "나. 불릿 타임형"). 해 보고 바꿀 숫자는 모두 여기 */
   const CFG = {
     see: .5, seeEase: .25,          // 원이 떠 있는 동안 배속 · 느려지고 돌아오는 데 걸리는 시간(실제 초)
-    rate: .08, pick: 4, ease: .12,  // 탄 고르는 동안 배속 · 고르는 시간(실제 초) · 느려지는 데 걸리는 시간
-    free: 2,                        // 처음 이만큼(발)은 완전히 멈추고 시간 제한 없이 기다림
+    rate: .08, pick: 4, more: .75, ease: .12,  // 탄 고르는 동안 배속 · 고르는 시간(실제 초) · 탄이 두 가지보다 많으면 하나마다 더 주는 시간 · 느려지는 데 걸리는 시간
+    free: 2, know: 2,               // 처음 이만큼(발)은 완전히 멈추고 시간 제한 없이 기다림 · 처음 보는 탄이 있어도 멈춤: 그 탄을 쏘았거나 이만큼 보고 골랐으면 아는 탄(윤호 2026-12-25 "여러탄종이 있는데 설명 읽기전에 끝난데")
     again: .5, tap: .25,            // 탄 칸이 뜬 직후 이 시간(실제 초) 안의 누름은 원을 연달아 누른 것으로 보고 취소하지 않음 · 탄을 고르지도 않음
     late: .6,                       // 늦은 선택 허용(전투 초)
     size: 64, sizeM: 56, hit: 1.55, ring: 2.2,   // 원 지름(PC/폰) · 누르는 넓이 배율 · 고리 시작 배율
@@ -23,9 +23,20 @@
     ap: { name: '철갑탄', col: '#4fdcff', use: '장갑 뚫기', good: '두꺼운 장갑을 뚫습니다' },
     he: { name: '고폭탄', col: '#ff9a40', use: '얇은 곳 부수기', good: '무기처럼 얇은 부위를 부숩니다' },
     acid: { name: '부식액', col: '#9dff3a', use: '장갑 녹이기', good: '장갑을 녹여 다음 탄이 뚫리게 합니다', long: '두꺼운 장갑을 <b>녹입니다.</b> 녹은 곳은 다음 탄에 쉽게 뚫립니다' },
-    fire: { name: '소이액', col: '#ff6a40', use: '과열', good: '과열시켜 상대의 사격을 늦춥니다', long: '불을 붙여 피해를 주고, 상대의 <b>사격을 늦춥니다.</b> 쉬지 않고 쏘는 상대에게 효과가 큽니다' },
-    emp: { name: '전도 연무', col: '#b98cff', use: '조준 마비', good: '관제 모듈을 잠시 마비시킵니다', long: '어디에 맞혀도 상대의 <b>관제 모듈</b>이 4초 동안 마비되어 조준이 흐려집니다' },
-    slow: { name: '점착액', col: '#e8d24a', use: '이동 방해', good: '하체에 엉겨 붙어 이동을 늦춥니다', long: '하체에 <b>엉겨 붙어</b> 8초 동안 이동이 크게 느려집니다. 빠르게 달아나는 상대에게 효과가 큽니다' } };   // 2026-12-23 윤호: 화학탄 넷은 바이퍼 화학 분사기에서만(battle-sim aimGunFor)
+    fire: { name: '소이액', col: '#ff6a40', use: '사격 늦추기', good: '과열시켜 상대의 사격을 늦춥니다', long: '불을 붙여 피해를 주고, 상대의 <b>사격을 늦춥니다.</b> 쉬지 않고 쏘는 상대에게 효과가 큽니다' },
+    emp: { name: '전도 연무', col: '#b98cff', use: '조준 흐리기', good: '관제 모듈을 잠시 마비시킵니다', long: '어디에 맞혀도 상대의 <b>관제 모듈</b>이 4초 동안 마비되어 조준이 흐려집니다' },
+    slow: { name: '점착액', col: '#e8d24a', use: '이동 늦추기', good: '하체에 엉겨 붙어 이동을 늦춥니다', long: '하체에 <b>엉겨 붙어</b> 8초 동안 이동이 크게 느려집니다. 빠르게 달아나는 상대에게 효과가 큽니다' } };   // 2026-12-23 윤호: 화학탄 넷은 바이퍼 화학 분사기에서만(battle-sim aimGunFor)
+  /* 탄 그림: 글을 읽지 않아도 하는 일이 보이게. 색은 글자색을 따라감 */
+  const svg = d => `<svg class="amI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    ap: '<path d="M1.5 12H21M16.5 7.5 21 12l-4.5 4.5"/><path stroke-width="4" d="M11 3v3.5M11 17.5V21"/>',
+    he: '<path fill="currentColor" stroke-width="1" d="m12 1 2.200 6.200L20 4l-3.200 5.800L23 12l-6.200 2.200L20 20l-5.800-3.200L12 23l-2.200-6.200L4 20l3.200-5.800L1 12l6.200-2.200L4 4l5.800 3.200z"/>',
+    acid: '<path fill="currentColor" stroke-width="1" d="M12 1.500c3 4 4.200 5.800 4.200 7.800a4.200 4.200 0 0 1-8.400 0c0-2 1.200-3.800 4.200-7.800z"/><path stroke-width="3" d="M2 18h4c1 0 1.500 3.500 6 3.500s5-3.500 6-3.500h4"/>',
+    fire: '<path fill="currentColor" stroke-width="1" d="M13 1.500c.5 4.500 6.500 7 6.500 13a7.500 7.500 0 0 1-15 0c0-3 1.500-5 3-6.500.3 2 1 3 2 3.500C9 7.500 10 4 13 1.500z"/>',
+    emp: '<circle cx="12" cy="12" r="7"/><path d="M12 1.500V6M12 18v4.500M1.500 12H6M18 12h4.500"/><path stroke-width="3" d="M4 20 20 4"/>',
+    slow: '<path d="M8 2v11h7l3 3"/><path d="M14 2v6"/><path fill="currentColor" stroke-width="1" d="M1.500 22c0-4 3-5 5-4s3 1.500 5.500 0 4-1.500 6 0 4.500 1 4.500 4z"/>',
+    smash: '<path stroke-width="4" d="M4 5h9v7H4z"/><path stroke-width="3" d="m13 12 8 9"/>' };
+  window.AMMO_ICON = k => ICON[k] ? svg(ICON[k]) : '';
   window.PART_INFO = { body: { name: '바디', broke: '기체가 쓰러짐. 이 부위를 부수면 승리', tag: '부수면 쓰러짐' }, legs: { name: '하체', broke: '느려짐', tag: '부수면 느려짐' }, head: { name: '관제 모듈', broke: '조준이 흐려지고 느리게 쏨', tag: '부수면 조준 흐려짐' }, weapon: { name: '무기', broke: '그 무기를 못 쏨', tag: '부수면 못 쏨' }, shield: { name: '방패', broke: '막아 주지 못함', tag: '부수면 못 막음' }, ring: { name: '포탑 링', broke: '포탑이 거의 안 돌아감', tag: '부수면 포탑이 굳음' } };
   const AMMO = Object.fromEntries(Object.entries(INFO).map(([k, a]) => [k, [a.name, a.use, a.col]]));
   const KEYS = Object.keys(AMMO), IDX = ['body', 'legs', 'weapon', 'head', 'shield', 'weapon2', 'weapon3', 'weapon4', 'ring', 'armR', 'armL'];
@@ -51,13 +62,15 @@
 #aim3 .aimT.rd-guard:not(.crit) i{border-style:double;border-width:6px}
 #aim3 .aimV{position:absolute;left:0;top:0;opacity:0;transition:opacity .12s;will-change:transform,opacity}#aim3.slow .aimV{opacity:1}
 #aim3 .aimP{position:absolute;left:0;top:0;display:none;will-change:transform}#aim3.slow .aimP{display:block}
-#aim3 .aimP svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;transform:rotate(-90deg);will-change:transform}
+#aim3 .aimP>svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;transform:rotate(-90deg);will-change:transform}
 #aim3 .aimC{position:absolute;left:-38px;top:-38px;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center;background:rgba(12,19,29,.82);color:#fff;font-size:15px;font-weight:700;line-height:1.2}
 #aim3 .aimC small{display:block;font-size:12px;font-weight:600;color:#ffd27a}
 #aim3 .aimB{position:absolute;box-sizing:border-box;width:96px;height:80px;margin:-40px 0 0 -48px;padding:6px 4px 4px;border:1px solid var(--c);border-radius:6px;background:rgba(12,19,29,.94);color:#eef6fc;font:600 13px/1.2 'IBM Plex Sans KR',sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation;text-align:center;animation:aimPop .12s ease-out backwards}
 #aim3 .aimB:hover,#aim3 .aimB:focus-visible{background:#1b2c40;box-shadow:0 0 14px var(--c)}
 #aim3 .aimB em{position:absolute;left:-7px;top:-8px;min-width:20px;height:20px;border-radius:4px;background:var(--c);color:#0c131d;font:400 12px/20px 'Orbit',sans-serif;text-align:center}
-#aim3 .aimB strong{display:block;font-size:14px;color:var(--c)}#aim3 .aimB span{display:block;font-size:12px;color:#b9cad8}
+#aim3 .aimB strong{display:flex;align-items:center;justify-content:center;gap:4px;height:26px;font-size:14px;white-space:nowrap;color:var(--c)}#aim3 .aimB .amI{flex:none;width:24px;height:24px}#aim3 .aimB span{display:block;font-size:13px;white-space:nowrap;color:#eef6fc}
+#aim3 .aimB u{position:absolute;right:-7px;top:-8px;padding:0 5px;height:18px;border:1px solid var(--c);border-radius:4px;background:#0c131d;color:#d5e2ec;font-size:12px;font-weight:600;line-height:18px;text-decoration:none}
+#aim3 .aimB.rec{border-width:2px;background:#16283a;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 0 18px var(--c)}#aim3 .aimB.rec::after{content:'추천';position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);padding:0 9px;border-radius:4px;background:#fff;color:#0c131d;font-size:13px;font-weight:700;line-height:20px}
 #aim3 .aimB .aimJ{margin:1px auto 2px;padding:0 6px;width:max-content;border-radius:3px;font-size:13px;font-weight:700;line-height:18px}#aim3 .aimJ.good{background:#1f6b4a;color:#c9ffe2}#aim3 .aimJ.half{background:#5d4a17;color:#ffe2a0}#aim3 .aimJ.bad{background:#6b2424;color:#ffc9c2}
 #aim3 .aimB:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.8)}
 #aim3 .aimL{position:absolute;left:0;top:0;width:100px;height:1px;background:#f2b134;transform-origin:0 0;display:none;will-change:transform}
@@ -66,7 +79,7 @@
 #aim3 .aimF{position:absolute;border:2px solid #fff;border-radius:50%;width:64px;height:64px;margin:-32px;animation:aimOut .35s ease-out forwards}
 #aim3 .aimX{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,61,94,0) 58%,rgba(255,61,94,.6));will-change:opacity;animation:aimFade .45s ease-out forwards}@keyframes aimFade{to{opacity:0}}
 @keyframes aimPop{from{opacity:0;scale:.5}}@keyframes aimOut{to{scale:2;opacity:0}}
-@media (max-width:760px){#aim3 .aimB{width:80px;height:78px;margin:-39px 0 0 -40px;padding:5px 2px 3px}#aim3 .aimH{bottom:186px;font-size:13px}}
+@media (max-width:760px){#aim3 .aimB{width:80px;height:78px;margin:-39px 0 0 -40px;padding:5px 2px 3px}#aim3 .aimB strong{gap:2px;font-size:13px}#aim3 .aimB .amI{width:18px;height:18px}#aim3 .aimB span{font-size:12px}#aim3 .aimH{bottom:186px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){#aim3 .aimB,#aim3 .aimF{animation-duration:.01s}}`;
 
   /* 마지막 기체의 대응(bossRead). 색은 boss-read.js의 눈빛과 같음 */
@@ -74,6 +87,10 @@
   const readTip = (k, S) => k === 'guard' ? (hasMelee(S) ? '강타로 깨세요' : '지금은 피해가 줄어듦') : k === 'shift' ? '고리를 끝까지 볼 것' : '정확히 겹칠 때만 명중';
   let COACH = null;   // 처음 하는 사람 안내(coach.js). 없어도 돌아감
   let L, V, P, line, hint, note, H = null, S0 = null, ev = 0, T = new Map(), sel = null, k = 0, hk = 0, rate = CFG.rate, fired = 0, box = [], solid = [], way = {}, boxT = 0, tk = 0, cut = 0, smash = 0, shots = {}, dodgeOut = 0, smashId = 0;
+  /* 처음 보는 탄: 이 브라우저에 기억. 값 = 보고 고른 횟수. 자동 플레이(&coach=0)는 예전 그대로 */
+  const LK = 'robotArena.ammoKnown.v1', LEARN = QS.get('coach') !== '0'; let known = {}; try { if (QS.get('coach') !== '1') known = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (x) {}
+  const isNew = k => LEARN && !(known[k] >= CFG.know);
+  function learn(list, shot) { if (!LEARN || !list.some(isNew)) return; for (const k of list) known[k] = k === shot ? CFG.know : (known[k] || 0) + 1; try { localStorage.setItem(LK, JSON.stringify(known)); } catch (x) {} }
   const ammoOf = S => RA.SIM.aimAmmo(S, 'A');
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
   const play = (key, o) => window.SND && SND.play && SND.play(key, o);
@@ -100,7 +117,7 @@
     b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); press(e.id); });
     b.addEventListener('click', () => press(e.id));   // 키보드·보조 기기용. 이미 눌렀으면 아무 일도 안 함
     const t = { e, b, x: null, y: null };
-    L.insertBefore(b, P); T.set(e.id, t); play('weak.chance', { rate: e.crit ? 1.35 : 1 }); if (e.crit) play('ult.ready', { vol: .7 });   // 치명 약점은 붉은 원과 다른 소리
+    L.insertBefore(b, P); T.set(e.id, t); play('weak.chance', { rate: e.crit ? 1.35 : 1 }); if (e.crit) play('weak.crit');   // 치명 약점은 붉은 원과 다른 소리
   }
   function close(id) { const t = T.get(id); if (!t) return; t.b.remove(); T.delete(id); if (sel && sel.id === id && !sel.keep) release(); }
   function clear() { release(); for (const t of T.values()) t.b.remove(); T.clear(); }
@@ -116,8 +133,7 @@
     const t = T.get(id), S = S0; if (!t || sel || !S || S.over || COACH && COACH.hold) return;
     if (!ammoOf(S).some(a => a.ok)) { play('ui.error'); return; }
     const at = RA.B3 && RA.B3.now != null ? RA.B3.now : S.time, pf = Math.abs(at - t.e.act) <= t.e.win;
-    const free = fired < CFG.free; rate = free ? 0 : CFG.rate;
-    sel = { id, free, resp: t.resp, e: t.e, at, pf, t0: performance.now(), x: t.x, y: t.y, keep: true };
+    sel = { id, free: fired < CFG.free, resp: t.resp, e: t.e, at, pf, t0: performance.now(), x: t.x, y: t.y, keep: true };
     if (pf) { const f = el('div', 'aimF'); if (t.e.crit) f.style.cssText = `width:${CFG.size * 1.7}px;height:${CFG.size * 1.7}px;margin:${-CFG.size * .85}px;border:4px solid #ff3d5e;`; f.style.left = (t.px ?? t.x) + 'px'; f.style.top = (t.py ?? t.y) + 'px'; L.appendChild(f); setTimeout(() => f.remove(), 400); }
     play(pf ? 'counter.perfect' : 'ui.scan'); menu();   // 'slow' 표시는 tick이 자리를 잡은 뒤 붙임(앞 자리에서 한 장 번쩍 보이지 않게)
   }
@@ -146,14 +162,21 @@
   }
   /* 원 이름표의 색 점: 지금 이 부위에 '잘 들음'인 탄 */
   const dots = (S, part) => ammoOf(S).filter(a => a.ok && !(a.k === 'ap' && melee(S)) && RA.SIM.aimBlock(S, 'A', a.k) < .5 && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
+  /* 추천 탄(처음 보는 탄이 있어 멈춘 동안만): 상대 AI가 고르는 기준(aimPick)이 카드의 판정과 어긋나면 판정이 가장 좋은 탄. 모두 안 통하면 추천하지 않음 */
+  function best(S, list, V) {
+    const val = k => ({ good: 2, half: 1 })[(V[k] || [])[1]] || 0, ks = list.filter(a => a.ok).map(a => a.k), top = Math.max(0, ...ks.map(val)); if (!top) return '';
+    const p = RA.SIM.aimPick(S, 'A', sel.e.part); return ks.includes(p) && val(p) === top ? p : ks.find(k => val(k) === top);
+  }
   function menu() {
     const S = S0, all = ammoOf(S), list = COACH ? COACH.only(all, a => verdict(S, a.k), sel.id) : all, m = L.clientWidth < 760, R = m ? 98 : 120, mm = armorOf(S, sel.e.part);
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
+    sel.fresh = list.some(a => a.ok && isNew(a.k)); sel.free = sel.free || sel.fresh; rate = sel.free ? 0 : CFG.rate; sel.time = CFG.pick + CFG.more * Math.max(0, list.length - 2);
+    const V = Object.fromEntries(list.map(a => [a.k, verdict(S, a.k)])), rec = sel.free ? best(S, list, V) : '';
     sel.R = R; sel.hw = m ? 40 : 48; sel.keys = list.map(a => KEYS.indexOf(a.k) + 1);
     list.forEach((a, i) => {
-      const brk = a.k === 'ap' && breaks(S, sel.resp), hit = brk || a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진 타격', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = verdict(S, a.k, pv), b = el('button', 'aimB'); b.type = 'button'; b.dataset.ammo = a.k; if (!hit && pv && pv.gun) b.dataset.tip = `aim|${pv.gun}|${a.k}`; b.disabled = !a.ok;
+      const brk = a.k === 'ap' && breaks(S, sel.resp), hit = brk || a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진 타격', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = V[a.k], b = el('button', 'aimB' + (a.k === rec ? ' rec' : '')); b.type = 'button'; b.dataset.ammo = a.k; if (!hit && pv && pv.gun) b.dataset.tip = `aim|${pv.gun}|${a.k}`; b.disabled = !a.ok;
       b.style.cssText = `--c:${A[2]};left:${Math.cos(g) * R}px;top:${Math.sin(g) * R}px;animation-delay:${i * .015}s`;
-      b.innerHTML = `<em>${n}</em><strong>${A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${a.k === 'acid' && pv && pv.val && pv.armor > 0 ? `장갑 -${Math.round(Math.min(pv.val, pv.armor))}mm` : A[1]}</span><span>${a.cd > 0 && a.left > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.left > 0 ? '남은 ' + a.left + '발' : '탄 없음'}</span>`;
+      b.innerHTML = `<em>${n}</em>${a.left > 0 ? `<u>${a.left}발</u>` : ''}<strong>${AMMO_ICON(hit ? 'smash' : a.k)}${A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${a.left <= 0 ? '탄 없음' : a.cd > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.k === 'acid' && !sel.free && pv && pv.val && pv.armor > 0 ? `장갑 -${Math.round(Math.min(pv.val, pv.armor))}mm` : A[1]}</span>`;
       const tap = () => { if (sel && performance.now() - sel.t0 >= CFG.tap * 1000) pick(a.k); }; b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); tap(); }); b.addEventListener('click', tap); P.appendChild(b);
     });
   }
@@ -162,7 +185,7 @@
     if (!a || !a.ok || !sel.keys.includes(KEYS.indexOf(ammo) + 1)) { play('ui.error'); return; }
     const s = sel; if (ammo === 'ap' && breaks(S0, s.resp)) smashId = s.id; const ok = RA.SIM.aimShot(S0, 'A', { id: s.id, part: s.e.part, ammo, at: s.at });
     if (!ok) { play('ui.error'); release(); return; }
-    play('ui.confirm'); fired++; if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
+    play('ui.confirm'); fired++; learn(s.keys.map(n => KEYS[n - 1]), ammo); if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
   }
   function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; put(line, 'display', 'none'); put(hint, 'display', 'none'); }
 
@@ -244,9 +267,10 @@
 
   window.AIM3 = {
     get slow() { return !!sel; },
+    relearn() { known = {}; try { localStorage.removeItem(LK); } catch (x) {} },   // 처음 안내 다시 켜기(coach.js reset)
     bind(h) { H = h; },   // assembly-3d.html의 도구: { partPoint }
     partAt(R, q) { return H ? H.partPoint(R, q) : null; },   // 부위 자리(0 바디, 1 하체, 2 무기, 3 관제 모듈). rush-fx.js도 씀
-    /* 배속 v를 슬로우만큼 눌러 돌려줌. ×2로 보던 중이라도 원이 뜨면 0.5배속, 고르는 동안 0.08배속(처음 두 번은 멈춤) */
+    /* 배속 v를 슬로우만큼 눌러 돌려줌. ×2로 보던 중이라도 원이 뜨면 0.5배속, 고르는 동안 0.08배속(처음 두 번과 처음 보는 탄이 있을 때는 멈춤) */
     time(v) { const u = v + (Math.min(v, CFG.see) - v) * hk * hk * (3 - 2 * hk); const r = u + (rate - u) * k, c = COACH && COACH.rate(); return c == null ? r : Math.min(r, c); },
     tick(b) {
       if (!window.AIM || !b || !b.S || !b.S.aim || !H || !setup()) return; const S = b.S, now = performance.now(), dt = Math.min(.2, (now - (tk || now)) / 1000); tk = now;
@@ -269,19 +293,19 @@
         t.b.children[1].style.transform = `scale(${1 + (CFG.ring - 1) * g})`; put(t.b, 'class', 'aimT' + (cr ? ' crit' : '') + (t.resp ? ' rd rd-' + t.resp : '') + (Math.abs(rem) <= t.e.win ? ' hit' : rem < 0 ? ' late' : '') + (ready ? '' : ' off')); if (now - (t.lbT || 0) > 350) { t.lbT = now; const lb = ready ? (cr ? '치명 약점 ' : '') + PART(t.e.part) + (t.resp === 'guard' ? '' : dots(S, t.e.part)) + `<small>${PART_INFO[/^weapon/.test(t.e.part) ? 'weapon' : t.e.part].tag}</small>` : '장전 중'; if (t.lb !== lb) { t.b.children[2].innerHTML = t.lb = lb; t.lw = 0; } }
       }
       if (sel) {
-        const left = sel.free ? 1 : 1 - (now - sel.t0) / 1000 / CFG.pick, t = T.get(sel.id);
-        if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); if (left <= 0 && window.RING3) RING3.say('시간 초과', `${CFG.pick}초 안에 탄을 고르세요`, ' brk'); return; }
+        const left = sel.free ? 1 : 1 - (now - sel.t0) / 1000 / sel.time, t = T.get(sel.id);
+        if (left <= 0 || !t || !alive(S, sel.e.part) || S.time > sel.e.until + CFG.late) { play('ui.back'); release(); if (left <= 0) { if (LEARN) fired = Math.min(fired, CFG.free - 1); window.RING3 && RING3.say('시간 초과', LEARN ? '다음에는 고를 때까지 멈춰서 기다립니다' : '다음 원에서 다시 고르세요', ' brk'); } return; }   // 시간 안에 못 골랐으면 아직 읽을 시간이 필요한 사람 → 다음 한 번은 멈춤
         const mx = sel.R + sel.hw + 6, my = sel.R + 48, cx = Math.max(mx, Math.min(W - mx, t.x)), cy = Math.max(my + (W < 760 ? 50 : 60), Math.min(Hh - my - (W < 760 ? 100 : 30), t.y)), dx = t.x - cx, dy = t.y - cy, r = Math.hypot(dx, dy);
         sel.cx = cx; sel.cy = cy; P.style.transform = `translate(${cx}px,${cy}px)`; L.classList.add('slow'); P.querySelector('.aimR').style.strokeDashoffset = 264 * (1 - left);
         shade(W, Hh, sel.R); V.style.transform = `translate(${cx - W}px,${cy - Hh}px)`;
         put(line, 'display', r > 50 ? 'block' : 'none'); line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${r / 100})`;
         if (window.S3 && window.LAND && LAND()) put(hint, 'left', Math.abs(cx - W / 2) > 260 ? '50%' : cx < W / 2 ? '76%' : '24%');   // 폰 가로: 가운데에서 고르면 안내 글이 아래쪽 탄 단추를 덮어 옆으로 비킴
-        put(hint, 'display', 'block'); put(hint, 'text', W < 760 || (window.LAND && LAND()) ? (sel.free ? '시간 제한 없이 고릅니다. 다른 곳을 누르면 취소됩니다' : '탄을 골라 쏘세요. 다른 곳을 누르면 취소됩니다') : (sel.free ? '시간 제한 없이 고릅니다. ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 키로 탄을 고릅니다. Space를 누르면 취소됩니다`);
+        put(hint, 'display', 'block'); put(hint, 'text', W < 760 || (window.LAND && LAND()) ? (sel.free ? '전투를 멈췄습니다. 천천히 고르세요' : '탄을 골라 쏘세요. 다른 곳을 누르면 취소됩니다') : (sel.fresh ? '처음 보는 탄이 있어 전투를 멈췄습니다. ' : sel.free ? '전투를 멈췄습니다. ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 키로 탄을 고릅니다. Space를 누르면 취소됩니다`);
       }
     },
     /* 안내(coach.js)가 읽는 것: 뜬 원의 화면 자리와 판정 시각, 고르는 중인 탄 칸의 자리 */
     view() { const b = RA.B3, ready = S0 && ammoOf(S0).some(a => a.ok); return { now: b.now ?? b.S.time, slow: !!sel, targets: [...T.values()].filter(t => t.px != null).map(t => ({ id: t.e.id, ok: t.ok, ready, resp: t.resp, act: t.e.act, win: t.e.win, x: t.px, y: t.py })), sel: sel && sel.cx != null ? { id: sel.id, x: sel.cx, y: sel.cy, R: sel.R } : null }; },
-    state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), see: +hk.toFixed(2), free: !!(sel && sel.free), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, crit: !!t.e.crit, resp: t.resp || '', act: t.e.act, lead: t.e.lead, x: Math.round(t.x), y: Math.round(t.y) })) }; }
+    state() { return { on: !!window.AIM, slow: !!sel, k: +k.toFixed(2), see: +hk.toFixed(2), free: !!(sel && sel.free), fresh: !!(sel && sel.fresh), targets: [...T.values()].map(t => ({ id: t.e.id, part: t.e.part, crit: !!t.e.crit, resp: t.resp || '', act: t.e.act, lead: t.e.lead, x: Math.round(t.x), y: Math.round(t.y) })) }; }
   };
   /* 슬로우 중에는 숫자 키와 Space를 먼저 가로챔(그 밖의 Space는 배속 전환) */
   addEventListener('keydown', e => {

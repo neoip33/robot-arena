@@ -33,6 +33,7 @@
     if (recent.length < (CFG.big[Q()] || 2) && !(window.FALL3 && FALL3.falling(CFG.calm))) { recent.push(t); full++; ok.t = t; ok.p.copy(p); return false; }
     light++; const B = window.BLAST3, M = window.MOVE3, n = Q() === '낮음' ? 4 : 9; if (B) { B.glow(u.copy(p).clone(), [1.35, .6, .15], .9 * r + .3, 2 * r + .8, .22); }
     if (M && M.line) for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(3, 9); M.line(p.clone(), new T.Vector3(Math.cos(a) * v, rnd(1, 6), Math.sin(a) * v), { life: rnd(.25, .6), w: .07, len: .06, g: 12, col: i % 2 ? [1.35, .85, .3] : [1.35, .5, .1] }); }
+    if (window.TANK3 && TANK3.CFG.on && window.FILM3 && FILM3.burst(p, Math.min(1.5, .35 + r * .45))) return true;   // 전차 피격 폭발이 켜져 있으면 커다란 살구색 덩이 대신 불덩이
     if (window.FEEL3 && FEEL3.puff) for (let i = 0; i < 2; i++) FEEL3.puff(p.clone(), new T.Vector3(rnd(-1, 1), rnd(.4, 1.4), rnd(-1, 1)), rnd(.25, .4) * r + .1, rnd(.7, 1.2), { pal: 2, grow: 2.4, drag: 2, er0: .2, er1: .5, op: .5 });
     return true;
   }
