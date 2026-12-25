@@ -2,7 +2,7 @@
 //   시험장과 같은 스위치로 잼(서로 찾기부터). TIMES=none,day,dusk,night 로 고를 수 있음(none = 시간대 효과 끔). WITH=스텔스 면 이름에 그 말이 든 조립이 낀 판만
 import path from 'path'; import fs from 'fs';
 export default function ({ SIM, C, buildOf, duel, N, MODE, ROOT, require }) {
-  require(path.join(ROOT, 'prototype/tactics.js')); C.tactic.on = 1; C.tod.on = 1;
+  require(path.join(ROOT, 'prototype/tactics.js')); C.tactic.on = 1; C.tod.on = 1; if (SIM.fastOn) SIM.fastOn();
   C.shield.knock = 6; C.shield.pen = .3; C.multiFire = 0; C.roof.seek = 1; C.roof.high = 1; C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; C.aim.smash.trait = 1; C.blast.k = .18; C.size.on = 1; C.bust.on = 1; C.sensor.hunt.on = 1; C.bodyType.core.stealth = .55;
   const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', AB = '알바트로스 바디', HA = '중장갑 헤드', HL = '정찰 헤드', SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', MC = '공성 철퇴';
   const B = { '스텔스 포': [LB, AB, HL, SC], '스텔스 기관포': [LB, AB, HA, SM], '스텔스 브레이커': [LB, AB, HA, '유압 브레이커', SM], '4족 저격': [LQ, SB, HL, SC], '이족 저격': [LB, SB, HL, SC, SM], '이족 총+방패': [LB, SB, HA, SM, SH], '이족 철퇴+총': [LB, SB, HA, MC, SM], '랜스': [LB, SB, HA, '랜스', SM], '캐터 화력': [LT, SB, HA, SC, SC, SM, SM], '캐터 포탑 6문': [LT, TB, HA, SC, SC, SC, SM, SM, SM], '4족 미사일': [LQ, SB, HL, SR, SM] };
