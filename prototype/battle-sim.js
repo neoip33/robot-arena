@@ -415,7 +415,7 @@ function roofStep(S, a, b, aw, bw, dt) {   // true면 이번 걸음은 벽·공�
     if (DV ? !(S.time < DV.actT || a.hp.legs <= 0 || !armed(a) || a.boom) : !(q.lost > K.lost || stall || a.hp.legs <= 0 || !armed(a) || a.boom)) return false; if (a.t.stag > 0) return false; if (DV) DV.actT = 0; roofDrop(S, a, b, aw, 'down'); }
   const wall = q.ph === 'up' && !a.boom && !(a.ultCharge > 0);
   a.vx = a.vy = 0; a.moving = q.ph === 'up'; if (!wall) for (const g of a.guns) { if (g.jam > 0) g.jam -= dt; if (g.reloadT > 0) { g.reloadT -= dt; if (g.reloadT <= 0) { g.ammo = g.w.mag; S.events.push({ t: S.time, type: 'reloaded', who: aw, part: g.part }); } } }
-  const toE = angTo(a, b); if (a.T) aimBody(a, toE, { turn: 1 }, dt); else a.hT = turnTo(a.hT, toE, (C.torsoTurn[a.b.body] || 140) * Math.PI / 180 * dt); const ez = v => v * v * (3 - 2 * v);
+  const toE = angTo(a, b), toS = seenAng(a, b); if (a.T) aimBody(a, toS, { turn: 1 }, dt); else a.hT = turnTo(a.hT, toS, (C.torsoTurn[a.b.body] || 140) * Math.PI / 180 * dt); const ez = v => v * v * (3 - 2 * v);
   if (q.ph === 'up') { const E = K.edge, r = q.r, h1 = q.H - r * .7, mid = q.dur - 2 * E; let out, el, pt;   // out = 벽에서 떨어진 거리(음수 = 옥상 안쪽)
     if (q.t < E) { const u = ez(q.t / E); out = r * (1 - u); el = r * u; pt = u; } else if (q.t < E + mid) { const u = (q.t - E) / mid; out = 0; el = r + (h1 - r) * u; pt = 1; }
     else { const u = ez(Math.min(1, (q.t - E - mid) / E)); out = -(r + .3) * u + Math.sin(u * Math.PI) * .5; el = h1 + (q.H - h1) * u + Math.sin(u * Math.PI) * .7; pt = 1 - u; }
@@ -551,6 +551,7 @@ function chancePart(bot, kind) {   // 7-2: 과열→대구경 포, 탄창→다�
 }
 function wepSlots(body, legs) {   // 무기 칸 = 바디 장착 자리(std.json 무기칸) + 포탑 링이 닿는 차체 장착 자리(바디 차체장착 × 하체 차체장착칸). 인자는 std.json 부품의 stats
   return Math.min(GUN_PARTS.length, ((body && body.무기칸) || 4) + (body && body.차체장착 && legs ? legs.차체장착칸 || 0 : 0)); }
+function seenAng(a, b) { return a.spot === false ? (a.last ? angTo(a, a.last) : a.hT) : angTo(a, b); }   // 몸통이 향할 쪽: 찾은 상대 또는 마지막 본 자리
 function anchorGrade(S, a, aw, grade, off) {   // 사격 통제 판정: 완벽 = 강철 폭우, 좋음 = 명중 상승
   const an = a.anchor, K = C.anchor.ctl; if (!an || !an.ring) return null; const id = an.ring.id; an.ring = null; an.auto = null; an.next = K.every;
   if (grade !== 'miss') a.t.ctl = K.t; if (grade === 'perfect') { const ST = C.anchor.storm, e = Math.min(1, (off ?? S.R() * K.win) / K.win), hit = ST.hit[0] + (ST.hit[1] - ST.hit[0]) * e;
@@ -932,9 +933,10 @@ function stepBot(S, a, b, aw, bw, dt) {
           if (!(S.anchorUI && S.anchorUI[aw])) { const md = S.aimMode && S.aimMode[aw], P = md === 'perfect' || md === 'perfany' ? K.hand.perfect : md === 'good' || md === 'any' || md === 'weapon' ? K.hand.good : md === 'off' ? [0, 0] : K.ai[a.b.headGrade || 3] || K.ai[3], u = S.R();
             an.auto = u < P[0] ? 'perfect' : u < P[0] + P[1] ? 'good' : 'miss'; } }
         if (an.ring && an.auto && S.time >= an.ring.act) { anchorGrade(S, a, aw, an.auto); an.auto = null; } };
+      const UNSEEN = () => { if (a.spot !== false) return ANCTL(); if (an.ring) { S.events.push({ t: S.time, type: 'anchorCtl', who: aw, id: an.ring.id, grade: 'miss' }); an.ring = null; an.auto = null; } an.next = Math.max(an.next ?? 0, AC.ctl.first); };   // 못 찾은 상대에게는 사격 통제 원이 안 뜨고 쌓이지 않음
       const why = TON ? TAC.anchorStay(S, a, b, { aw, d, maxR, los: an.los <= 0 }) : null;   // 상식적인 움직임: 뚜렷한 까닭이 있을 때만 풂
-      if (a.hp.legs <= 0 || a.t.stag > 0) off('break'); else if (a.ttFlee && !DV) off('danger'); else if (DV && S.time < DV.actT) { DV.actT = 0; off('hand'); } else if (TON && why) off(why); else if (TON && !rg.length) off('far'); else if (TON) ANCTL(); else if (!DV && d < AC.near) off('near'); else if (!DV && flank) off('flank'); else if (!DV && an.los > AC.losT) off('los'); else if (!rg.length || !DV && d > maxR * AC.out) off('far');
-      else ANCTL(); }
+      if (a.hp.legs <= 0 || a.t.stag > 0) off('break'); else if (a.ttFlee && !DV) off('danger'); else if (DV && S.time < DV.actT) { DV.actT = 0; off('hand'); } else if (TON && why) off(why); else if (TON && !rg.length) off('far'); else if (TON) UNSEEN(); else if (!DV && d < AC.near) off('near'); else if (!DV && flank) off('flank'); else if (!DV && an.los > AC.losT) off('los'); else if (!rg.length || !DV && d > maxR * AC.out) off('far');
+      else UNSEEN(); }
     else if (an.ph === 'off') { an.t -= dt; if (an.t <= 0) { a.anchor = null; a.anchorCD = AC.cool; S.events.push({ t: S.time, type: 'anchor', who: aw, ph: 'free' }); } }
     if (a.anchor && a.anchor.ph === 'on') { const rd = rg.filter(g => (!g.w.mag || g.ammo > 0) && !(g.reloadT > 0)).length; if (rd !== a.anchor.ready) { a.anchor.ready = rd; S.events.push({ t: S.time, type: 'anchorReady', who: aw, ready: rd, total: rg.length }); } }   // 기준 그림의 "6/6 준비": 박힌 동안 장전된 원거리 무기 수가 바뀔 때마다
     if (a.b.aps) { const P = a.aps || (a.aps = { n: a.b.apsN ?? C.aps.charges, t: 0, left: C.aps.ammo }); if (P.n < Math.min(a.b.apsN ?? C.aps.charges, P.left) && a.hp.head > 0) { P.t += dt; if (P.t >= C.aps.recharge) { P.t = 0; P.n += 1; S.events.push({ t: S.time, type: 'apsReady', who: aw, left: P.n }); } } }   // 능동 방어 충전(모듈이 살아 있어야)
@@ -1011,7 +1013,7 @@ function stepBot(S, a, b, aw, bw, dt) {
     const m1 = Math.hypot(vx, vy); if (m1 > .05 && m1 < m0) { vx *= m0 / m1; vy *= m0 / m1; } } }
   if (a.anchor) { vx = 0; vy = 0; a.boost = null; a.hL = a.anchor.hull; }   // 앵커 록: 차체는 박힌 채, 상체만 돎
   // 몸통은 하체와 따로 상대를 향해 돔(바디 무게·머리 통제에 따라). 도망치면서 뒤로 쏠 수 있음
-  const toA = DV && DV.aim && !DV.lock ? angTo(a, DV.aim) : toE; if (a.T) aimBody(a, toA, br, dt); else a.hT = turnTo(a.hT, toA, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
+  const toA = DV && DV.aim && !DV.lock ? angTo(a, DV.aim) : seenAng(a, b);   // 못 찾은 상대는 몸통도 마지막 본 자리 쪽으로만(건물 너머로 따라 돌지 않음) if (a.T) aimBody(a, toA, br, dt); else a.hT = turnTo(a.hT, toA, (C.torsoTurn[a.b.body] || 140) * br.turn * Math.PI / 180 * dt);
   a.vx = vx; a.vy = vy; const ox0 = a.x, oy0 = a.y;
   a.x = Math.max(1, Math.min(C.arena - 1, a.x + vx * dt)); a.y = Math.max(1, Math.min(C.depth - 1, a.y + vy * dt));
   const md = minGap(a, b), nd = dist(a, b); if (nd < md && !offGround(b)) { a.x = Math.max(1, Math.min(C.arena - 1, a.x - Math.cos(toE) * (md - nd))); a.y = Math.max(1, Math.min(C.depth - 1, a.y - Math.sin(toE) * (md - nd))); }
