@@ -328,6 +328,7 @@
 | 효과음: flipCard.wav — Splashdust (Freesound https://freesound.org/people/Splashdust/sounds/84322/) | reason_flip | CC0 |
 | 효과음: Subterranean Deep Sub-Bass Rumble Drop — brktkrgll (Freesound https://freesound.org/people/brktkrgll/sounds/856174/) | defeat_hit | CC0 |
 | 악기 녹음: VSCO 2 CE 오케스트라(호른·트롬본·튜바·첼로·콘트라베이스·비올라·큰북·징) — sgossner (Freesound https://freesound.org/people/sgossner/) | win_embers, lose_embers, after_embers, win_settle, round_go | CC0 |
+| 악기 녹음: VSCO 2 CE 오케스트라(현·금관·피아노·종·팀파니·북·모루) — sgossner (Freesound https://freesound.org/people/sgossner/), 합창 CRWDSing — ShangusBurger (Freesound https://freesound.org/people/ShangusBurger/). 곡은 직접 작곡, 목록 tools/sound/score/samples.json | 배경 음악 score_* 10곡 | CC0 |
 
 ## 격납고 로비 (2026-12-23)
 

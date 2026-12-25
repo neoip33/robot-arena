@@ -457,7 +457,8 @@ async function flowCheck(page, errs, tag, started) {
   if (await f.evaluate(() => __worldMap.view.pick) !== 'seoul') E('월드맵이 서울 작전부터 열리지 않음');
   await f.evaluate(() => [...document.querySelectorAll('button')].find(b => /작전 투입/.test(b.textContent)).click()).catch(() => {});
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
-  if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
+  // 첫 스테이지가 새 을지로(건물 18채와 시내버스, place-eulji.js)로 열리는지. 예전에는 엄폐물이 30개를 넘는지로 봤는데 을지로는 28개
+  if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.map && /^판1\//.test((RA.B3.map.variant || {}).id) && RA.B3.S.covers.filter(c => /^shop/.test(c.id)).length >= 12 && RA.B3.S.covers.some(c => c.id === 'cityBus'), null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
   if (started && !await page.evaluate(() => RA.B3.M.my.some(r => r.name === '＜b＞불곰'))) E('지은 기체 이름이 전투에 안 나옴');
   // 이기면 회수 상자를 받고, 승리 화면 위에서 열었다가 그 화면으로 돌아옴. 뽑은 부품의 품질은 내 기체 전투 수치에만 들어감
   if (started) { await page.waitForFunction(() => !document.getElementById('cutGate'), null, { timeout: 60000 }).catch(() => E('출격 문이 안 열림'));
