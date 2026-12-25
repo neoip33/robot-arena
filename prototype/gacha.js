@@ -1,0 +1,58 @@
+/* 체험판 3탄 뽑기의 계산과 저장(2026-12-25). 화면은 supply.html·supply.js, 공장 연출은 supply-factory.js.
+   확률표와 실제 뽑기가 어긋날 수 없게, 둘 다 build()가 돌려주는 목록 하나만 봄. 숫자는 robot-parts.json(gachaPct·gachaEtc·gachaTrial)에만 적음
+     const T = GACHA3.build(robotParts, stdParts)   T.out = [{ kind, name, part, star, p }] (p = %, 합 100), T.quality = [{ name, pct, up }]
+     GACHA3.draw(T, r1, r2) → 뽑힌 것            GACHA3.table(T) → 확률표 숫자
+     GACHA3.award('판2') → 받은 상자 수          GACHA3.boost(build, 편성) → 가진 부품의 품질을 전투 수치에 더함(내 기체만)
+   끄기: 새 기능 창의 '회수 상자', 주소 &off=gacha 또는 &gacha=0
+   화면에서는 <script>로, 검사(tools/check/checks.js)에서는 require로 읽음 */
+(function (root) {
+  const KEY = 'robotArena.slice3Box.v1', PART_KO = { legs: '하체', body: '바디', head: '관제 모듈', weapon: '무기' }, KINDS = Object.keys(PART_KO), AGAIN = '다시 뽑기', LOG = 12;
+  const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), uniq = a => [...new Set(a)];
+
+  function build(rp, parts) {
+    const G = rp.gachaTrial, pool = parts.filter(p => PART_KO[p.part] && p.star && (p.part !== 'weapon' || G.weaponFamilies.includes(p.family)));
+    const stars = uniq(pool.map(p => p.star)).sort((a, b) => a - b), full = Object.entries(rp.gachaPct).map(([s, p]) => ({ star: +s, p })).sort((a, b) => a.star - b.star);
+    // 부품이 없는 등급 → 가장 가까운 등급(같은 거리면 낮은 쪽)
+    const near = s => stars.reduce((m, x) => Math.abs(x - s) < Math.abs(m - s) ? x : m), pct = {}; for (const g of full) { g.to = near(g.star); pct[g.to] = (pct[g.to] || 0) + g.p; }
+    const out = [];
+    for (const s of stars) { const at = pool.filter(p => p.star === s), kinds = KINDS.filter(k => at.some(p => p.part === k));   // 부위는 같은 확률, 무기는 계열끼리 같은 확률
+      for (const k of kinds) { const ks = at.filter(p => p.part === k), fams = k === 'weapon' ? uniq(ks.map(p => p.family)) : [null];
+        for (const f of fams) { const fs = f ? ks.filter(p => p.family === f) : ks; for (const p of fs) out.push({ kind: 'part', name: p.name, part: k, family: f, star: s, p: pct[s] / kinds.length / fams.length / fs.length }); } } }
+    out.push({ kind: 'again', name: AGAIN, p: sum(Object.values(rp.gachaEtc), v => v) });
+    return { out, full, etc: rp.gachaEtc, quality: G.quality, stat: G.stat, boxes: G.boxes, total: sum(out, o => o.p) };
+  }
+  const pick = (list, r, key) => { let v = r * sum(list, x => x[key]); for (const x of list) if ((v -= x[key]) < 0) return x; return list[list.length - 1]; };
+  /** r1, r2 = 0 이상 1 미만의 무작위 수 */
+  function draw(T, r1, r2) { const o = pick(T.out, r1, 'p'); if (o.kind !== 'part') return { ...o }; const q = pick(T.quality, r2, 'pct'); return { ...o, q: q.name, up: q.up }; }
+  function table(T) {
+    const of = f => sum(T.out.filter(f), o => o.p);
+    return { grades: T.full.map(g => ({ star: g.star, full: g.p, to: g.to, now: of(o => o.star === g.star) })), again: of(o => o.kind === 'again'), kinds: KINDS.map(k => ({ part: k, name: PART_KO[k], p: of(o => o.part === k) })),
+      parts: T.out.filter(o => o.kind === 'part'), quality: T.quality, total: of(() => true), qTotal: sum(T.quality, q => q.pct), fullTotal: sum(T.full, g => g.p) + sum(Object.values(T.etc), v => v) };
+  }
+
+  // ── 저장: 편성(slice3Team)과 따로 둠. 게임과 뽑기 화면이 같은 저장을 쓰므로 할 때마다 새로 읽음 ──
+  const LS = () => { try { return root.localStorage; } catch (e) { return null; } };
+  function box() { let b = null; try { b = JSON.parse(LS().getItem(KEY)); } catch (e) {} b = b && typeof b === 'object' ? b : {}; return { tickets: Math.max(0, b.tickets | 0), first: b.first || {}, items: b.items || {}, log: Array.isArray(b.log) ? b.log : [], n: b.n | 0 }; }
+  const put = b => { try { LS().setItem(KEY, JSON.stringify(b)); return true; } catch (e) { return false; } };
+  /** 스테이지 승리: 받은 상자 수. boxes = gachaTrial.boxes */
+  function award(stage, boxes) { const R = (boxes || BOXES)[stage]; if (!R) return 0; const b = box(), n = b.first[stage] ? R.again : R.first; b.first[stage] = 1; b.tickets += n; put(b); return n; }
+  /** 상자 하나 열기. 결과를 먼저 저장하므로 연출 도중에 꺼도 부품을 잃지 않음. 상자가 없으면 null */
+  function open(T, r1, r2) {
+    const b = box(); if (!b.tickets) return null; const o = draw(T, r1, r2), old = o.kind === 'part' && b.items[o.name];
+    b.tickets--; b.n++; if (o.kind === 'again') b.tickets++; else if (!old || o.up > old.up) { b.items[o.name] = { q: o.q, up: o.up }; o.best = true; } o.old = old || null;
+    b.log.unshift({ name: o.name, star: o.star, q: o.q, up: o.up }); b.log.length = Math.min(b.log.length, LOG); return put(b) ? o : null;
+  }
+  // 이기는 순간에는 robot-parts.json을 받지 않으므로 같은 값을 적어 둠. 두 값이 같은지는 자동 검사가 봄
+  const BOXES = { 판1: { first: 1, again: 0 }, 판2: { first: 1, again: 1 }, 판3: { first: 1, again: 1 } };
+
+  /** 가진 부품의 품질을 전투 수치에 더함. build = garage.js buildOf(편성), r = 편성. 상대 기체에는 부르지 않음 */
+  function boost(b, r) {
+    if (!on()) return b; const I = box().items, k = n => 1 + ((I[n] && I[n].up) || 0) / 100;
+    if (b.legStat) b.legStat.hp = Math.round(b.legStat.hp * k(r.legs)); if (b.bodyStat) b.bodyStat = { ...b.bodyStat, hp: Math.round(b.bodyStat.hp * k(r.body)) }; if (b.detect) b.detect *= k(r.head);
+    for (const w of b.weapons || []) if (k(w.key) > 1) w.up = k(w.key); return b;
+  }
+  const on = () => { const Q = root.location ? root.location.search : ''; return !/[?&]gacha=0/.test(Q) && !!(root.NEW3 && root.NEW3.on('gacha')); };
+  const rnd = () => { const a = new Uint32Array(1); root.crypto.getRandomValues(a); return a[0] / 4294967296; };
+  const api = { KEY, PART_KO, AGAIN, BOXES, build, draw, table, box, award, open, boost, on, rnd };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GACHA3 = api;
+})(typeof window !== 'undefined' ? window : globalThis);
