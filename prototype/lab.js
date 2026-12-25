@@ -193,14 +193,16 @@ export async function startLab(X) {
   const V = await import('./maps/seoul-real/seoul-real-variants.js'), Q = new URLSearchParams(location.search);
   /* 3탄 전장 목록: STAGE3에 판이 늘면 저절로 한 줄 늘어남. PLACE는 실제 장소 이름과 주소 값(?map=), 없으면 판 이름을 그대로 씀 */
   const PLACE = { 골목: ['을지로', 'eulji'], 물길: ['청계천', 'cheong'], 빈터: ['서울역', 'station'] };
-  const FIELDS = Object.entries(V.STAGE3).map(([stage, o]) => ({ stage, weather: o.weather, land: o.land, slug: (PLACE[o.land] || [, stage])[1], short: (PLACE[o.land] || [STAGE[stage] || stage])[0], name: PLACE[o.land] ? `${STAGE[stage] || o.name} · ${PLACE[o.land][0]}` : STAGE[stage] || o.name || stage }));
+  const FIELDS = Object.entries(V.STAGE3).map(([stage, o]) => ({ stage, weather: o.weather, land: o.land, slug: (PLACE[o.land] || [, stage])[1], short: (PLACE[o.land] || [STAGE[stage] || stage])[0], city: '서울(3탄)', name: PLACE[o.land] ? `${STAGE[stage] || o.name} · ${PLACE[o.land][0]}` : STAGE[stage] || o.name || stage }));
+  for (const f of (await import('./maps/full/index.js')).FULL) FIELDS.push({ ...f, stage: '판3', short: f.short || f.name });   // 정식판 도시 전장(maps/full, 시험장에서만)
+  const CITIES = [...new Set(FIELDS.map(f => f.city))];
   const fieldOf = c => FIELDS.find(f => f.stage === c.stage && f.land === c.land);
   const SKYKO = { 해진직후: '해 진 직후', 갠밤: '맑은 밤', 비: '비 오는 밤', 밤비: '비 쏟아지는 밤', 붉은안개: '붉은 안개', 정전: '불 꺼진 밤' }, sky = w => SKYKO[w] || w;
   const PLACES = (await import('./maps/seoul-real/places.js')).PLACES;
   const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
-  const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && FIELDS.find(f => [f.slug, f.stage, f.land, STAGE[f.stage]].includes(m)); if (f) setField(cfg, f); }
+  const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); }
   // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
   const copy = o => JSON.parse(JSON.stringify(o));
   let live = copy(cfg), auto = false, sneakPlace = false,   /* 스텔스 조합이 시작 위치를 '서로 찾기'로 바꿔 둔 상태 */
@@ -262,7 +264,7 @@ export async function startLab(X) {
   }
 
   const pre = () => ({
-    map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', seed, simOpt: simOpt(), onStep,
+    map: 'seoul', variant: variant(), make, slice: true, title: '전투 시험장', music: (i => i < 0 ? null : { battle: 'seoul_' + (i + 1), final: 'seoul_' + (i + 1) })(FIELDS.findIndex(f => f.land === live.land)), seed, simOpt: simOpt(), onStep,
     onStart: (S, b) => {
       place(S);
       S.anchorUI = { A: on('hand') };
@@ -318,7 +320,7 @@ export async function startLab(X) {
   $('#labTag').textContent = buildTag().replace(/^3탄/, '시험장');
   const LOOK = setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name: () => (fieldOf(live) || { name: V.VARIANTS[live.stage].name }).name,
     /* 크기 비교용 기체가 설 자리(전투 좌표): 두 기체가 싸움을 시작하는 가운데 둘레. 서울역은 버스·승강장이 나란히 보이는 네거리 */
-    spots: (S, i) => { const c = live.land === '빈터' ? [SIM.C.arena / 2 + 23, SIM.C.depth / 2 - 6] : [(S.A.x + S.B.x) / 2, (S.A.y + S.B.y) / 2]; return [c[0] + (live.land === '물길' ? [-31, -18, 18, 32] : [-18, -6, 6, 20])[i], c[1]];   /* 물길은 가운데 도랑을 피해 양쪽 길에 */ },
+    spots: (S, i) => { const o = (fieldOf(live) || {}).spots; if (o) return [SIM.C.arena / 2 + o[i][0], SIM.C.depth / 2 + o[i][1]]; const c = live.land === '빈터' ? [SIM.C.arena / 2 + 23, SIM.C.depth / 2 - 6] : [(S.A.x + S.B.x) / 2, (S.A.y + S.B.y) / 2]; return [c[0] + (live.land === '물길' ? [-31, -18, 18, 32] : [-18, -6, 6, 20])[i], c[1]];   /* 물길은 가운데 도랑을 피해 양쪽 길에 */ },
     fields: FIELDS, now: () => fieldOf(live), go: f => goField(f),
     fight: () => { LOOK.set(false); restart(); } });
   ui.addEventListener('lookmenu', () => { tab = 'mech'; const o = !ui.classList.contains('open'); open(o); if (o) $('#labFields').scrollIntoView({ block: 'start' }); });
@@ -369,10 +371,10 @@ export async function startLab(X) {
     if (!ui.classList.contains('open') || !RA.B3) return;
     const pan = $('#labPan'), box = pan.querySelector('.pbody'), top = drawn === tab ? box.scrollTop : 0, V1 = V.VARIANTS[cfg.stage], sel = (k, list) => `<select data-cfg="${k}">${list.map(([v, n]) => `<option value="${v}"${String(cfg[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
     /* 세부: 전장을 고르면 다 맞춰지므로 접어 둠. 엄폐물 자리는 장소 파일이 직접 놓은 전장에서는 고를 것이 없어 숨김 */
-    const detail = now => { const own = PLACES[cfg.land] && PLACES[cfg.land].covers, base = now ? now.weather : V1.weather[0], ws = [...new Set([base, ...Object.values(V.STAGE3).map(s => s.weather), ...V1.weather])], w = V.pickVariant(cfg.stage, { layout: cfg.layout, weather: cfg.weather, land: cfg.land }).weather;
+    const detail = now => { const own = PLACES[cfg.land] && (typeof PLACES[cfg.land] === 'function' || PLACES[cfg.land].covers), base = now ? now.weather : V1.weather[0], ws = [...new Set([base, ...Object.values(V.STAGE3).map(s => s.weather), ...V1.weather])], w = V.pickVariant(cfg.stage, { layout: cfg.layout, weather: cfg.weather, land: cfg.land }).weather;
       return `<details data-g="field"${opened.has('field') ? ' open' : ''}><summary>자세히(선택)</summary><label>시간·날씨${sel('weather', ws.map(x => [x, sky(x) + (x === base ? ' (원래)' : '')]))}</label><p>${w.note || '맑게 갠 밤, 간판 절반이 켜짐'}. 화면 분위기만 바뀝니다.</p>`
         + (own ? '' : `<label>엄폐물 자리${sel('layout', Object.entries(V1.layouts).map(([k, v], i) => [k, `${i + 1}번 · ${v.name}`]))}</label><p>숨을 수 있는 차·방호벽·초소가 놓이는 위치입니다. 게임에서는 셋 가운데 하나가 무작위로 나옵니다.</p>`) + '</details>'; };
-    const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3><div class="tg">${FIELDS.map((f, i) => `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + detail(now); };
+    const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3>${CITIES.length > 1 ? `<label>도시<select data-city>${CITIES.map((c, i) => `<option value="${i}"${now && now.city === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<div class="tg">${FIELDS.map((f, i) => now && f.city !== now.city ? '' : `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + detail(now); };
     const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
       + `<label>상대 행동${sel('mode', [['fight', '전투(기본)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 합니다.</p>' : '')
       + '<h3>전투 시작</h3>'
@@ -406,6 +408,7 @@ export async function startLab(X) {
     if (d.auto !== undefined) { auto = t.checked; if (auto && pending()) restart(); return; }
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
     else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && cfg[k].weps.some(n => n && isSh(n))) msg(TWO_HAND, 4); if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 필요해 로리카 바디로 바꿨습니다', 4); } }
+    else if (d.city !== undefined) return goField(FIELDS.find(f => f.city === CITIES[+t.value]));
     else if (d.cfg) { cfg[d.cfg] = t.value; }
     else if (d.dist === undefined && !(d.sl && SLIDERS.find(x => x.id === d.sl).build)) return;
     if (auto) restart(); else render();

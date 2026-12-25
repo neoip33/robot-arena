@@ -23,7 +23,8 @@ body.labLook #cutGate,body.labLook #labAnchor,body.labLook #labRing{display:none
 
 export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name, spots, fight, fields, go, now }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-  const box = document.createElement('div'); box.innerHTML = `<div id="lookPad"></div><div id="lookTags"></div><div id="lookTop"><b></b><small></small><div>${fields.map((f, i) => `<button data-f="${i}">${f.short}</button>`).join('')}</div></div><div id="lookBar"><button data-k="all">전체 보기</button><button data-k="cam">전투 카메라로</button>${MECHS.map(m => `<button data-k="m:${m[0]}">${m[1]}</button>`).join('')}<button data-k="menu">전장 고르기</button><button data-k="fight" class="go">여기서 싸우기</button></div>`;
+  const cities = [...new Set(fields.map(f => f.city))];
+  const box = document.createElement('div'); box.innerHTML = `<div id="lookPad"></div><div id="lookTags"></div><div id="lookTop"><b></b><small></small><div class="fs">${cities.length > 1 ? `<select>${cities.map(c => `<option>${c}</option>`).join('')}</select>` : ''}${fields.map((f, i) => `<button data-f="${i}">${f.short}</button>`).join('')}</div></div><div id="lookBar"><button data-k="all">전체 보기</button><button data-k="cam">전투 카메라로</button>${MECHS.map(m => `<button data-k="m:${m[0]}">${m[1]}</button>`).join('')}<button data-k="menu">전장 고르기</button><button data-k="fight" class="go">여기서 싸우기</button></div>`;
   ui.prepend(...box.childNodes);
   const $ = s => ui.querySelector(s), pad = $('#lookPad'), tags = $('#lookTags'), touch = matchMedia('(pointer:coarse)').matches;
   const want = new Set(MECHS.map(m => m[0])), placed = new Map();   // want = 세워 둘 기체, placed = 지금 전장에 서 있는 것
@@ -63,7 +64,7 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
     const b = RA.B3, q = b && b.cam.aspect || 1.8, t = Math.tan(FOV * Math.PI / 360), W = SIM.C.arena * k, H = SIM.C.depth * k, el = .95;
     return { x: 0, y: 0, z: H * .04, d: Math.min(205 * k, Math.max((W / 2 + 4) / (t * q) + H * .22, H * .62 / t)), az: 0, el };
   }
-  function marks() { ui.querySelectorAll('#lookTop [data-f]').forEach((b, i) => b.classList.toggle('on', now() === fields[i])); for (const b of ui.querySelectorAll('#lookBar [data-k^="m:"]')) b.classList.toggle('on', want.has(b.dataset.k.slice(2))); $('#lookBar [data-k=cam]').classList.toggle('on', !view); }
+  function marks() { const at = now(); ui.querySelectorAll('#lookTop [data-f]').forEach((b, i) => { b.classList.toggle('on', at === fields[i]); b.hidden = !!at && fields[i].city !== at.city; }); if (at && cities.length > 1) $('#lookTop select').value = at.city; for (const b of ui.querySelectorAll('#lookBar [data-k^="m:"]')) b.classList.toggle('on', want.has(b.dataset.k.slice(2))); $('#lookBar [data-k=cam]').classList.toggle('on', !view); }
 
   /* 매 장 카메라 자리. null이면 전투 카메라(건물 비우기까지 전투와 같음) */
   function cam(b, ov, dt) {
@@ -121,6 +122,7 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
   $('#lookBar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset.k; b.blur();
     if (q === 'all') view = 'all'; else if (q === 'cam') view = null; else if (q === 'fight') fight(); else if (q === 'menu') ui.dispatchEvent(new CustomEvent('lookmenu')); else { const id = q.slice(2); want.has(id) ? want.delete(id) : want.add(id); sync(); } marks(); };
 
+  $('#lookTop').onchange = e => { const f = fields.find(f => f.city === e.target.value); e.target.blur(); if (f) { view = 'all'; go(f); } };
   $('#lookTop').onclick = e => { const b = e.target.closest('button'); if (b) { b.blur(); view = 'all'; go(fields[+b.dataset.f]); } };
 
   function set(v) {
