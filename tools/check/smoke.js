@@ -421,6 +421,9 @@ async function labCheck(page, errs) {
   }
   if (!done) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
   const b = await at(); if (b[0] - a[0] > 8 || Math.abs(b[1] - a[1]) > 8 || Math.abs(b[2] - a[2]) > 8) E('방금 장면이 다른 전투가 됨: ' + JSON.stringify([a, b]));
+  // 다리가 부서진 이족이 움츠림·방패 세우기를 되풀이해도 땅속으로 꺼지지 않는지(2026-12-26 윤호 '버그발견')
+  const sink = await page.evaluate(() => { const b = RA.B3, w = ['A', 'B'].find(k => b.R[k].gait && !b.R[k].glide && !b.R[k].dead3); if (!w) return null; const R = b.R[w], B = b.S[w], hp = B.hp.legs; B.hp.legs = 0; for (let i = 0; i < 30; i++) { R.crouch = (R.crouch || 0) + .3; RA.stand3(R, B, b.t, .016); } B.hp.legs = hp; return R.root.position.y; });
+  if (sink !== null && sink < -.5) E('다리가 부서진 기체가 땅속으로 꺼짐: ' + sink.toFixed(2)); if (sink === null) console.log('  (이족 기체가 없어 땅속 꺼짐은 못 봄)');
 }
 
 async function trial3(page, errs, tag) {
