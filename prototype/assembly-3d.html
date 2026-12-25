@@ -1931,7 +1931,7 @@ document.getElementById('go3d').onclick=()=>open3D();
 // 전투 중 나가기: 이 판이 처음부터가 되므로 한 번 물어봄(묻는 동안 전투는 멈춤). 결과가 나온 뒤에는 바로 닫힘
 function askQuit3(){const d=document.getElementById('b3d'),old=document.getElementById('b3quit'),back=()=>{const q=document.getElementById('b3quit');if(q)q.remove();if(B3)B3.speed=B3speed};
  if(old)return back();if(!B3||B3.result||document.getElementById('b3end').classList.contains('open'))return close3D();
- B3.speed=0;const q=document.createElement('div');q.id='b3quit';q.setAttribute('role','alertdialog');q.setAttribute('aria-label','전투 나가기');q.innerHTML='<div><b>전투를 그만두고 나갈까요?</b><p>이 판은 처음부터 다시 싸워야 해요. 조립은 그대로 남아요.</p><button data-q="stay">계속 싸우기</button><button data-q="out">나가기</button></div>';
+ B3.speed=0;const q=document.createElement('div');q.id='b3quit';q.setAttribute('role','alertdialog');q.setAttribute('aria-label','전투 나가기');q.innerHTML='<div><b>전투를 그만두고 나갈까요?</b><p>이번 스테이지는 처음부터 다시 싸워야 해요. 조립은 그대로 남아요.</p><button data-q="stay">계속 싸우기</button><button data-q="out">나가기</button></div>';
  d.append(q);q.querySelector('[data-q=stay]').onclick=back;q.querySelector('[data-q=out]').onclick=()=>{q.remove();close3D()};q.querySelector('[data-q=stay]').focus()}
 document.getElementById('b3close').onclick=askQuit3;
 document.getElementById('b3ult').onclick=()=>useUlt3();
