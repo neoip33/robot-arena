@@ -126,6 +126,7 @@ export function sliceGarage(X) {
       anchors.push({ k: 'empty', p: loc(ring.getWorldPosition(new T.Vector3())), h: `${(MU ? SLOT : SLOT_KO)[ek]} 자리 비어 있음<b>무기를 끌어다 놓으세요</b>`, side: true, empty: true }); }
     $('gCo').innerHTML = anchors.map(a => `<div class="${a.empty ? 'empty' : ''}">${a.h}</div>`).join(''); anchors.forEach((a, i) => { a.el = $('gCo').children[i]; a.w = 0; });
   }
+  document.fonts.addEventListener('loadingdone', () => { for (const a of anchors) a.w = 0; });   // 글꼴이 늦게 오면 이름표 폭이 달라지므로 다시 잼(옛 폭으로 두면 이름표와 지시선이 최대 17칸 어긋남)
   const v = new T.Vector3(); let lineKey = '';
   function frame(R, tt, yaw, busy) {   // 그리기 직전마다
     const t = titleOn(), w = cv.clientWidth, h = cv.clientHeight, side = wide() ? $('gSideBox').offsetWidth + 16 : 0;
