@@ -204,8 +204,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   $('gHome').onclick = () => { if (FLOW) return FLOW.go('lobby'); if (SLICE) return title(); if (window.RA_CLIENT) window.RA_CLIENT.home(); else location.href = '../index.html'; };
   // 로비·월드맵까지 한 흐름(flow.js). 조립 화면은 그 뒤에 그대로 살아 있음
   const FLOW = SLICE && FLOW_ON ? makeFlow({ on: {
-    lobby() { save(); FLOW.open('lobby', { key: JSON.stringify([S.team, S.cleared, S.freed]) }); bgm('slice_hangar'); },
-    map(fresh) { save(); FLOW.open('map', { done: S.freed || [], fresh: !!fresh }); bgm('slice_map'); },
+    lobby() { save(); FLOW.open('lobby', { key: JSON.stringify([S.team, S.cleared, S.freed, S.scars]), next: nextOp() }); bgm('slice_hangar'); },
+    map(fresh) { save(); FLOW.open('map', { done: S.freed || [], fresh: !!fresh, next: nextOp() }); bgm('slice_map'); },
     hangar() { try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} FLOW.close(); renderAll(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
     sortie() {
@@ -214,6 +214,12 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       FLOW.curtain(''); $('gGo').click(); const t0 = performance.now();
       (function wait() { if ($('b3d').classList.contains('open')) return FLOW.close(); if ($('gOver') || performance.now() - t0 > 60000 || (!$('gGo').disabled && performance.now() - t0 > 1500)) return FLOW.close(); requestAnimationFrame(wait); })(); } } }) : null;
   if (FLOW) $('gHome').textContent = '로비';
+  // 3탄은 결과가 어떻든 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀"). 로비를 먼저 띄우고, 가려진 조립 화면은 그 뒤에 맞춤
+  const LOOP = !!(FLOW && window.S3), nextOp = () => { if (!window.S3) return ''; const ks = Object.keys(ENEMIES); return ENEMIES[ks[(S.cleared || 0) % ks.length]].name; };
+  const toLobby = () => { FLOW.go('lobby'); RA.close3D(); setTimeout(renderAll, 60); };
+  /** 전투가 끝난 기체마다 부품별 남은 내구도(0~1)를 적어 둠: 로비 기체에 그을음과 '수리 중'으로 보임. 겉모습 전용이고 다음 출격은 온전하게 시작 */
+  const scarsOf = my => my.map(m => { const max = SIM.makeBot(m.build, 0, 1).max, r = m.asm, v = p => { const x = max[p] ? Math.max(0, Math.min(1, ((m.hp || max)[p] ?? max[p]) / max[p])) : 1; return Math.round(x * 100) / 100; };
+    return { legs: [r.legs, v('legs')], body: [r.body, m.dead ? 0 : v('body')], head: [r.head, v('head')], weps: r.weps.map((w, i) => [w.name, v(isSh(w.name) ? 'shield' : 'weapon' + (i ? i + 1 : ''))]) }; });
   // 격납고 첫 방문 안내 세 줄(TRIAL-v0 9-2): 한 번만, 아무 곳이나 누르면 닫힘(누른 것은 그대로 먹힘)
   function firstHelp() {
     if (SG && SG.guide) return SG.guide.start();   // 2탄은 한 번에 하나씩 짚어 주는 안내(garage-guide.js)
@@ -578,6 +584,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   if (window.S3) document.head.appendChild(Object.assign(document.createElement('style'), { textContent: KEY_CSS }));
   const refight = k => { S.enemy = k; save(); RA.close3D(); renderAll(); $('gGo').click(); };
   function sliceEnd(r) {
+    if (LOOP && r.my.every(m => m.asm)) { S.scars = scarsOf(r.my); save(); }
     const ks = Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy], key = window.S3 ? keyLine(WK, r.won) : null;
     if (r.won) { S.cleared = Math.max(S.cleared || 0, i + 1); const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !(S.freed || []).includes('seoul'); if (last) S.freed = [...new Set([...(S.freed || []), 'seoul'])]; save();
       if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(12초)이 끝나면 이어서
@@ -585,13 +592,14 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why))
         : supplyHTML(`${E.name.replace('판', '판 ')} 돌파 · 하나를 고르세요. 다음 판에 쓰입니다`, why, supplyCards()));
       if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '월드맵으로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
+      if (LOOP) be.querySelector('[data-a=garage]').firstChild.textContent = '로비로';
       if (last) endScene(be, RA, S.team.map(specOf));
       be.querySelectorAll('[data-b]').forEach(c => { c.onmouseenter = () => SND3('supply.hover'); c.onclick = () => { S.bonus = c.dataset.b; save(); SND3('supply.pick'); be.querySelectorAll('[data-b]').forEach(x => x.classList.toggle('pick', x === c)); be.querySelector('[data-a=next]').classList.remove('wait'); }; });
       // 보급을 고르기 전에 나가면 보급을 잃으므로, 카드만 한 번 반짝이고 기다림
       const needPick = f => () => { if (last || S.bonus) return f(); const c = be.querySelector('.cards'); c.classList.remove('need'); void c.offsetWidth; c.classList.add('need'); };
-      be.querySelector('[data-a=garage]').onclick = needPick(() => { RA.close3D(); renderAll(); });
+      be.querySelector('[data-a=garage]').onclick = needPick(LOOP ? toLobby : () => { RA.close3D(); renderAll(); });
       const nx = be.querySelector('[data-a=next]'); if (nx) { nx.classList.add('wait'); nx.onclick = needPick(showScout); }
-      const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); RA.close3D(); renderAll(); };
+      const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S.cleared = 0; S.enemy = ks[0]; save(); if (LOOP) return toLobby(); RA.close3D(); renderAll(); };
       const rf = be.querySelector('[data-a=refight]'); if (rf) rf.onclick = needPick(() => refight(ks[i]));   // 방금 이긴 상대와 한 번 더(3탄)
       return; }
     // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
@@ -662,7 +670,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
     const be = RA.endPanel(loseHTML(`서울 · ${E.name.replace('판', '판 ')} · ${r.round}라운드에서 ${li + 1}호가 쓰러짐`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 그대로 둬도 돼요' : x.slot === 'ult' ? '이번 판: 궁극기 0번' : `지금 ${x.ia + 1}호: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint })), key && key.t));
     be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
-    if (FLOW) { const l = document.createElement('button'); l.className = 'alt'; l.dataset.a = 'lobby'; l.textContent = '로비로'; be.querySelector('.row').appendChild(l); l.onclick = () => { RA.close3D(); renderAll(); FLOW.go('lobby'); }; }
+    if (FLOW) { const l = document.createElement('button'); l.className = 'alt'; l.dataset.a = 'lobby'; l.textContent = '로비로'; be.querySelector('.row').appendChild(l); l.onclick = toLobby; }
     be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
     be.querySelector('[data-a=retry]').onclick = () => { RA.close3D(); renderAll(); $('gGo').click(); };
   }
@@ -685,11 +693,11 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   $('gGo').onclick = async () => {
     if (FLOW) FLOW.free();   // 재워 둔 로비까지 버리고 전투에 자리를 내줌
     const b = $('gGo'); b.disabled = true; const t0 = b.innerHTML; b.textContent = '경기장 준비 중…';
-    WHY = newWhy(); WK = newKey(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
+    WHY = newWhy(); WK = newKey(); AW = newAim(); window.__aimStage = S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; delete S.scars; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     if (S.enemy === '판1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf));   // 경기에 나올 부품은 모두 받은 뒤 시작
     if (LOOT) LOOT.warm(E.team[0], { ...specOf(E.team[0]), livery: LIVERY[S.enemy] });
-    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: S.enemy, make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: `서울 · ${E.name}`, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: 'seoul_' + E.name[1], final: 'seoul_' + E.name[1], win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of P3.list) ID[p.id] = p;
