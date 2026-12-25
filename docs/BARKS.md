@@ -186,15 +186,15 @@
 | maru.react_down.2 | 그거 정비사 누구야? 잘라! | Who tuned that one? They're fired! |
 | maru.react_down.3 | …웃지 마, 고물상. | …Stop smiling, junkyard. |
 
-**결승 전용 (보수 문양의 옥룡이 나올 때)**
+**결승 전용 (보수에게 넘어간 누리가 나올 때)**
 
 | 번호 | 한국어 | English |
 |---|---|---|
 | maru.final_okryong.1 | 알아보겠어? 보수님이 다 배우셨어. 이제 이건 우리 거야. | Recognize it? MEND learned it all. It's ours now. |
 | maru.final_okryong.2 | 네 할매 기체로 널 부숴 주지. | I'll crush you with Granny's own machine. |
 | maru.final_okryong.3 | 고물상에 두기엔 아까웠다니까. | Too good for a junkyard. I told you. |
-| sol.final_okryong.1 | 옥룡…! 돌려받으러 왔어! | Okryong…! I came to take it back! |
-| ok.final_okryong.1 | …오랜만이구나, 옥룡. 금방 데려가마. | …Long time, Okryong. I'll bring you home. |
+| sol.final_okryong.1 | 누리…! 돌려받으러 왔어! | Nuri…! I came to take it back! |
+| ok.final_okryong.1 | …오랜만이구나, 누리. 금방 데려가마. | …Long time, Nuri. I'll bring you home. |
 
 ## 5. 세라 (Sera) — 저항군 본대 감독, 회색 인물
 

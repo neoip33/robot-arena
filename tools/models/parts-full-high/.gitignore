@@ -1,0 +1,7 @@
+spec/
+bake/
+out/
+log/
+std/
+node_modules/
+__pycache__/

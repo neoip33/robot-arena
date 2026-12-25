@@ -393,23 +393,23 @@ async function labCheck(page, errs) {
   await page.evaluate(() => document.querySelector('[data-b=menu]').click()); await page.evaluate(() => document.querySelector('[data-pre="me:3"]').click());
   if (!await wait(() => RA.B3.S.A.b.legs === '캐터필러' && LAB.stepN > 80)) return E('기체를 바꿔도 다시 시작하지 않음: ' + await page.evaluate(() => [RA.B3.S.A.b.legs, LAB.stepN, document.querySelector('#labLoad').hidden, document.querySelector('#labMsg').textContent].join()));
   const staged = await page.evaluate(async () => { const pick = v => { const s = document.querySelector('[data-part="me:head"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
-    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); document.querySelector('[data-apply]').click(); return kept; });
+    const n = LAB.stepN; pick('정찰 헤드'); await new Promise(r => setTimeout(r, 1500)); const kept = LAB.stepN >= n && !!document.querySelector('[data-apply].wait'); window.__labOld = RA.B3.S; document.querySelector('[data-apply]').click(); return kept; });
   if (!staged) E('부품을 고르기만 했는데 다시 시작함');
-  if (!await wait(() => RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
+  if (!await wait(() => RA.B3 && RA.B3.S !== window.__labOld && RA.B3.S.A.b.headHitMul !== undefined && !document.querySelector('[data-apply].wait') && LAB.stepN > 40)) E('적용 후 다시가 안 먹음');
   for (const k of ['sys', 'num']) await page.evaluate(k => document.querySelector(`[data-tab="${k}"]`).click(), k);
   if (!await page.evaluate(() => !!document.querySelector('#labPan [data-sl]'))) E('수치 조절 탭이 비었음');
   // 직접 조종(pilot.js): 수동이면 손을 떼고 서 있고, D를 누르면 화면 오른쪽(경기장 +x)으로 감. 다시 Tab이면 자동
   await page.evaluate(() => { document.querySelector('#labPan [data-close]').click(); document.activeElement.blur(); }); await page.keyboard.press('Tab');
   if (!await wait(() => RA.B3.S.drive && RA.B3.S.drive.A)) E('Tab을 눌러도 수동으로 안 바뀜');
-  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임');
+  const x0 = await page.evaluate(() => RA.B3.S.A.x); await page.keyboard.down('KeyD'); if (!await page.waitForFunction(x => RA.B3.S.over || RA.B3.S.A.x > x + 1, x0, { timeout: 60000 }).then(() => true, () => false)) E('수동에서 D를 눌러도 안 움직임: ' + await page.evaluate(x => { const S = RA.B3.S, A = S.A; return JSON.stringify({ t: S.time, dx: A.x - x, 지지대: A.anchor && A.anchor.ph, 하체: A.hp.legs, 입력: S.drive && S.drive.A, 걸음: LAB.stepN }); }, x0));
   await page.keyboard.up('KeyD'); await page.keyboard.press('Tab');
   const at = () => page.evaluate(() => { LAB.paused = true; const S = RA.B3.S; return [LAB.stepN, S.A.x, S.B.x, S.A.hp.body, S.B.hp.body]; });
   const a = await at(); await page.evaluate(() => { LAB.paused = false; LAB.startReplay(); });
-  // 끝나기 2초 전부터는 배속을 1보다 낮추고(느린 기계는 한 장에 열 걸음을 넘김), 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
+  // 끝나기 0.8초(16걸음) 전부터만 배속을 1보다 낮추고(느린 기계는 한 장에 열 걸음을 넘김. 더 일찍 낮추면 그릴 장이 80장을 넘어 5분 안에 안 끝남), 끝나는 장에서 바로 멈춤(배속이 높으면 그 사이 전투가 더 흘러 자리가 달라 보임)
   // 느린 기계에서도 걸음이 늘고 있으면 더 기다리고, 60초 동안 한 걸음도 안 늘면 멈춘 것으로 봄(그래도 모두 합쳐 5분까지만)
   let done = false, last = -1;
   for (const t0 = Date.now(); !done && Date.now() - t0 < 300000;) {
-    done = await page.waitForFunction(end => { if (LAB.stepN > end - 40) LAB.rate = .5; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
+    done = await page.waitForFunction(end => { if (LAB.stepN > end - 16) LAB.rate = .5; if (!LAB.replaying) LAB.paused = true; return !LAB.replaying; }, a[0], { timeout: 60000 }).then(() => true, () => false);
     const n = await page.evaluate(() => LAB.stepN); if (!done && n === last) break; last = n;
   }
   if (!done) return E('방금 장면이 안 끝남: ' + JSON.stringify(await page.evaluate(() => [LAB.stepN, RA.B3.calls, __b3.Q])) + ' / ' + a[0]);
@@ -424,6 +424,10 @@ async function trial3(page, errs, tag) {
   // 시작을 누르면 전투 준비를 기다리지 않고 로비부터 열림(2026-12-25 윤호 "로딩이 너무 길어"). 전투 준비가 로비 앞에 다시 끼어들면 걸림
   await page.evaluate(() => document.getElementById('gStart').click());
   if (!await page.waitForFunction(() => { try { return __flow.at === 'lobby' && __flow.frame.contentWindow.__lobby.ready; } catch (e) { return false; } }, null, { timeout: 90000, polling: 50 }).then(() => true, () => false)) return E('시작을 눌러도 로비가 안 열림');
+  // 첫 시작이면 오프닝이 로비를 덮음: 글이 나오고, ESC로 건너뛰면 사라지고, 다시 누르면 안 나옴(저장)
+  if (!await page.waitForFunction(() => document.querySelector('#story .t.on'), null, { timeout: 15000 }).then(() => true, () => false)) E('오프닝 장면이나 글이 안 나옴');
+  await page.keyboard.press('Escape'); if (!await page.waitForFunction(() => !document.getElementById('story') && !STORY.on, null, { timeout: 20000 /* 그래픽카드 없는 기계는 로비가 뜨는 동안 몇 초씩 굳음. 장면은 27초라 저절로 끝난 것과는 구별됨 */ }).then(() => true, () => false)) E('오프닝이 ESC로 안 넘어감');
+  if (!await page.evaluate(() => JSON.parse(localStorage.getItem('robotArena.story') || '{}').open)) E('오프닝을 본 기록이 안 남음');
   if (await page.evaluate(() => !!(RA.B3 || document.querySelector('#s3load.on')))) E('로비가 열리기 전에 전투 준비를 하거나 불러오기 화면이 남음');
   if (await page.evaluate(() => !!document.getElementById('gTitleV') || document.body.classList.contains('titleOn'))) E('로비로 왔는데 제목이 남아 있음');
   const k = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1') || 'null'); return o && o.team.map(r => r.legs + '/' + r.body + '/' + r.weps.map(w => w.name).join('+')); });

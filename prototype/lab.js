@@ -30,6 +30,22 @@ const PRESETS = [   // [이름, 하체, 바디, 관제 모듈, ...무기]
   ['철퇴(장갑 파괴)+방패', LB, SB, HA, '공성 철퇴(장갑 파괴)', SH],
 ];
 
+/* 정식판 부품으로 짠 등급별 조립. 1~19번 = 0.5~3성(models/full/full.json) 108종, 20~36번 = 3.5~5성(high.json) 78종이 모두 나옴 */
+const KITS = [
+  [.5, '피스톤', '모노코크 바디', '코요테', '철퇴', '방패 (0.5성)', '니들'], [.5, '하이에나', '케찰 바디', '자이로', '스파크', '플레어', '클러스터'], [.5, '만리', '토치카 바디', '투견', '투석구', '산성비', '아이스픽'],
+  [1, '랩터', '허니콤 바디', '사냥개', '케페시', '방패 (1성)', '석궁'], [1, '멧돼지', '두정갑 바디', '바바야가', '쿨롱', '불화살', '스웜'], [1, '드라카르', '벙커 바디', '스캐빈저', '투석기', '독침', '얼음송곳'],
+  [1.5, '사마귀', '툰드라 바디', '포수', '바이킹 도끼', '방패 (1.5성)', '연노'], [1.5, '켄타우로스', '칼새 바디', '도깨비', '패러데이', '인페르노', '화차'], [1.5, '토크', '용광로 바디', '파수꾼', '불랑기포', '맹독', '켈빈'],
+  [2, '치타', '사슬갑옷 바디', '아르주나', '카타나', '방패 (2성)', '머스킷'], [2, '스카라브', '에어포일 바디', '콰우틀리', '전기뱀장어', '화룡', '파라볼라'], [2, '눈사태', '현무 바디', '브레이커', '컬버린', '바이퍼', '눈보라'],
+  [2.5, '닌자', '로리카', '쿠노이치', '무라마사', '방패 (2.5성)', '로빈 후드'], [2.5, '페가수스', '콘도르 바디', '코사크', '뇌신', '도깨비불', '이카로스'], [2.5, '아르마딜로', '앙코르 바디', '청룡', '헤라클레스', '불가사리', '설녀'],
+  [3, '늑대', '오요로이 바디', '주몽', '할버드 (3성)', '편전'], [3, '백호', '알바트로스', '아난시', '벼락', '그리스의 불', '매사냥'], [3, '거북선', '모아이', '텐구', '박격포', '독화살', '빙산'],
+  [3, '늑대', '오요로이 바디', '주몽', '편전', '방패 (3성)'],
+  [3.5, '두루미', '브리간딘 바디', '스파르타쿠스', '장팔사모', '스쿠툼', '신기전', '살라만더'], [3.5, '버팔로', '해동청 바디', '제갈', '유성우', '블랙맘바', '타이판'], [3.5, '매머드', '피라미드 바디', '판초 비야', '주작 포', '왕거미', '신기전'], [3.5, '두루미', '브리간딘 바디', '제갈', '방천화극', '신기전'],
+  [4, '이다텐', '이지스 바디', '베르세르크', '파라슈', '파비스', '리볼버', '만드라고라'], [4, '만티코어', '천마 바디', '다이달로스', '용오름', '짐새', '바실리스크'], [4, '불곰', '판옥선 바디', '아누비스', '천자총통', '전갈', '리볼버'], [4, '이다텐', '이지스 바디', '다이달로스', '청룡언월도', '리볼버'], [4, '이다텐', '이지스 바디', '베르세르크', '분쇄기', '전갈'],
+  [4.5, '재규어', '자금성 바디', '스핑크스', '묠니르', '테스투도', '개틀링', '아포피스'], [4.5, '그리핀', '발키리 바디', '윌리엄 텔', '아수라', '운석', '니드호그'], [4.5, '골렘', '트롤 바디', '홍길동', '차르 포', '요르문간드', '히드라'],
+  [5, '축지', '콜로세움 바디', '스사노오', '엑스칼리버', '아킬레우스', '구미호', '염라'], [5, '슬레이프니르', '봉황 바디', '아르테미스', '삼족오', '제우스', '메두사'], [5, '베헤모스', '장성 바디', '오디세우스', '루시퍼 포', '벨제붑', '구미호', '삼족오'], [5, '축지', '콜로세움 바디', '오디세우스', '궁니르', '제우스'], [5, '슬레이프니르', '콜로세움 바디', '스사노오', '타나토스', '구미호'],
+];
+const kitName = k => `${k[0]}성 · ${k[1]} + ${k[2]} · ${k[4]}`;
+
 /* ── 켜고 끄기·조절 막대 목록. 새 시스템은 LAB.addToggle / LAB.addSlider 한 줄로 더함(docs/LAB.md) ──
    ready(env)가 false면 아직 게임에 없는 것: 흐리게 두고 못 누름 */
 const TOGGLES = [], SLIDERS = [];
@@ -200,9 +216,19 @@ export async function startLab(X) {
   const SKYKO = { 해진직후: '해 진 직후', 갠밤: '맑은 밤', 비: '비 오는 밤', 밤비: '비 쏟아지는 밤', 붉은안개: '붉은 안개', 정전: '불 꺼진 밤' }, sky = w => SKYKO[w] || w;
   const PLACES = (await import('./maps/seoul-real/places.js')).PLACES;
   const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
-  const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
-  function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
-  const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); }
+  /* 보스(정식판 docs/BOSS-KITS.md): 상대 자리에 부품 조립 대신 보스 한 기를 세움. 행동은 boss-kits.js(어둑시니는 boss-ai.js) */
+  if (window.TITAN3) { await import('./boss-kits.js'); await import('./boss-kits-fx.js'); window.KITS3.install(SIM); }
+  const BOSSES = [['', '없음(부품으로 조립)'], ['lord', '어둑시니 · 거대 추격'], ['imugi', '이무기 · 앵커 록 포대'], ['zmey', '즈메이 · 여러 무기'], ['draug', '드라우그 · 근접과 방패'], ['ace', '에이스 · 4족 고기동'], ['kama1', '가마이타치 하나 · 스텔스'], ['kama2', '가마이타치 둘 · 스텔스'], ['kama3', '가마이타치 셋 · 스텔스'], ['nuri', '누리 · 드론 지휘']], bossName = k => (BOSSES.find(b => b[0] === k) || BOSSES[0])[1].split(' · ')[0];
+  const bossLegs = { 이족: '이족 하체', '4족': '4족 하체', 캐터필러: '캐터필러 하체' };
+  function bossRig(k) { const who = k.replace(/^kama/, 'kama-'), L = (P3.boss || []).filter(p => k === 'lord' ? !p.who : p.who === who), by = t => L.find(e => e.part === t); if (!by('body')) return null;
+    const W = L.filter(e => e.part === 'weapon').sort((a, b) => k === 'lord' ? 0 : 'rlc'.indexOf(a.id.slice(-1)) - 'rlc'.indexOf(b.id.slice(-1))); return { legs: by('legs').borrow || bossLegs[by('legs').type], body: '로리카 바디', head: '정찰 헤드', weps: W.map(e => ({ name: '다총열 기관포', ammo: '철갑탄' })), look: { legs: by('legs').name, body: by('body').name, head: by('head').name, weps: W.map(e => e.name) }, tall: 14.5, grade: 5 }; }
+  function bossFoe(c) { const q = bossRig(c.boss); if (!q) return null; const spec = { ...specOf(q), livery: 'enemy2' }, build = buildOf(q), at = P3.by[q.look.body].sockets.arm_C, m = (c.bossHp || 100) / 100; if (at && spec.equip[2]) spec.equip[2].at = at;
+    if (c.boss === 'lord') { build.bodyStat = { ...build.bodyStat, hp: Math.round(build.bodyStat.hp * m) }; SIM.C.titan.on = 1; } else window.KITS3.dress(SIM, build, c.boss, m); return { name: bossName(c.boss), spec, build, hp: null, dead: false }; }
+  const def = () => ({ boss: '', bossHp: 100, me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
+  function fromPreset(i, list = PRESETS) { const [, legs, body, head, ...w] = list[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
+  const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); const k = Q.get('boss'); if (BOSSES.some(b => b[0] === k)) setBoss(cfg, k); }
+  function setBoss(c, k) { c.boss = k; const st = /^kama/.test(k); if (st) c.place = 'random'; else if (c.place === 'random') c.place = 'mid'; }   // 스텔스 보스는 서로 찾기부터
+  for (const k of ['me', 'foe']) { const i = Q.get(k); if (i && KITS[i - 1] && (BY[KITS[i - 1][1]] || {}).full) cfg[k] = fromPreset(i - 1, KITS); }   // 주소 &me=1~36 &foe=1~36: 등급별 조립으로 시작
   // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
   const copy = o => JSON.parse(JSON.stringify(o));
   let live = copy(cfg), auto = false, sneakPlace = false,   /* 스텔스 조합이 시작 위치를 '서로 찾기'로 바꿔 둔 상태 */
@@ -225,7 +251,7 @@ export async function startLab(X) {
   const foeRig = c => { if (!c.ammo) return c.foe; const w = c.foe.weps.slice(0, wepMax(c.foe)).map(n => n || ''); if (!w.includes(VIPER)) { let i = w.indexOf(''); if (i < 0) { i = w.length - 1; while (i > 0 && isSh(w[i])) i--; } w[i] = VIPER; } return { ...c.foe, weps: w }; };
   const make = () => {
     const one = (r, name, extra) => { const q = rig(r); if (name === '내 기체' && on('booster')) q.booster = 1; const b = buildOf(q); if (q.booster) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
-    const foe = one(foeRig(live), '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
+    const foe = live.boss && bossFoe(live) || one(foeRig(live), '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
     return { my: [one(live.me, '내 기체')], en: [foe] };
   };
 
@@ -298,7 +324,7 @@ export async function startLab(X) {
     try {
       const quick = !full && RA.B3 && shownVariant === variant();
       if (quick) msg('다시 시작하는 중…'); else loading('부품 모델 받는 중', .03);
-      await P3.needToon([...(on('booster') ? ['등 부스터'] : []), ...partsOf(rig(live.me)), ...partsOf(rig(foeRig(live)))]);
+      await P3.needToon([...(on('booster') ? ['등 부스터'] : []), ...partsOf(rig(live.me)), ...partsOf(live.boss && bossRig(live.boss) || rig(foeRig(live)))]);
       document.body.classList.remove('titleOn');
       if (SIM.C.sensor) SIM.C.sensor.mode = live.place === 'random' ? 'sensor' : 'timer';   // 계산이 판을 만들기 전에 정해야 함
       if (quick) RA.restart3(pre());
@@ -352,11 +378,13 @@ export async function startLab(X) {
   $('#labPan').addEventListener('keydown', e => e.stopPropagation());
 
   const parts = (part) => P3.list.filter(p => p.part === part && p.std && !p.boss);
-  const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + list.map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${p.name}</option>`).join('');
+  const starOf = p => p.full ? p.star + '성' : '체험판 부품', kindOf = p => p.form && p.part === 'head' ? p.form : p.bodyType ? { humanoid: '인간형', turret: '포탑형', core: '코어형' }[p.bodyType] : p.type;
+  const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + [...new Set(list.map(starOf))].map(g => { const o = list.filter(p => starOf(p) === g).map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${p.name}${p.full ? ' · ' + kindOf(p) : ''}</option>`).join(''); return `<optgroup label="${g}">${o}</optgroup>`; }).join('');
   const armorOf = (body, k) => SIM.armorStep(BY[body].stats, k), KO = { thin: '얇게', base: '기본', thick: '두껍게' };
   function side(key, title) {
     const r = cfg[key], q = rig(r), l = SIM.loadOf(buildOf(q));
     return `<h3>${title}</h3><div class="row">${PRESETS.map((p, i) => `<button data-pre="${key}:${i}">${p[0]}</button>`).join('')}</div>`
+      + (BY[KITS[0][1]].full ? `<label>등급별 조립<select data-kit="${key}"><option value="">0.5~5성 새 부품으로 고르기</option>${[...new Set(KITS.map(k => k[0]))].map(s => `<optgroup label="${s}성">${KITS.map((k, i) => k[0] === s ? `<option value="${i}"${k[1] === r.legs && k[2] === r.body && k[4] === r.weps[0] ? ' selected' : ''}>${kitName(k)}</option>` : '').join('')}</optgroup>`).join('')}</select></label>` : '')
       + [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈']].map(([k, n]) => `<label>${n}<select data-part="${key}:${k}">${opts(parts(k), r[k])}</select></label>`).join('')
       + (SIM.armorStep ? `<div class="arm"><span>장갑</span>${Object.entries(KO).map(([k, n]) => { const a = armorOf(q.body, k); return `<button data-arm="${key}:${k}" class="${(r.armor || 'base') === k ? 'on' : ''}">${n}<small>${a.mm}mm<br>무게 ${Math.round(a.wt)}</small></button>`; }).join('')}</div>` : '')
       + Array.from({ length: wepMax(r) }, (_, i) => i).map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon'), r.weps[i], '없음')}</select></label>`).join('')
@@ -375,7 +403,8 @@ export async function startLab(X) {
       return `<details data-g="field"${opened.has('field') ? ' open' : ''}><summary>자세히(선택)</summary><label>시간·날씨${sel('weather', ws.map(x => [x, sky(x) + (x === base ? ' (원래)' : '')]))}</label><p>${w.note || '맑게 갠 밤, 간판 절반이 켜짐'}. 화면 분위기만 바뀝니다.</p>`
         + (own ? '' : `<label>엄폐물 자리${sel('layout', Object.entries(V1.layouts).map(([k, v], i) => [k, `${i + 1}번 · ${v.name}`]))}</label><p>숨을 수 있는 차·방호벽·초소가 놓이는 위치입니다. 게임에서는 셋 가운데 하나가 무작위로 나옵니다.</p>`) + '</details>'; };
     const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3>${CITIES.length > 1 ? `<label>도시<select data-city>${CITIES.map((c, i) => `<option value="${i}"${now && now.city === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<div class="tg">${FIELDS.map((f, i) => now && f.city !== now.city ? '' : `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + detail(now); };
-    const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + side('foe', '상대')
+    const bossMoves = () => { const L = live.boss && live.boss === cfg.boss && live.boss !== 'lord' ? Object.keys(SIM.C.kits[live.boss]).filter(k => window.KITFX.SAY[k] || /^(fog|jam|vent|mend)$/.test(k)) : []; return L.length ? `<p>공격 하나를 바로 보기</p><div class="row">${L.map(k => `<button data-atk="${k}">${(window.KITFX.SAY[k] || window.KITFX.NOTE[k])[0]}</button>`).join('')}</div>` : ''; };
+    const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + `<h3>보스</h3><label>상대할 보스<select data-boss>${BOSSES.map(([k, n]) => `<option value="${k}"${cfg.boss === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` + (cfg.boss ? `<div class="sl"><div><span>보스 내구</span><b data-out="bossHp">${cfg.bossHp}%</b></div><input type="range" min="40" max="200" step="10" value="${cfg.bossHp}" data-bosshp></div>` + bossMoves() : side('foe', '상대'))
       + `<label>상대 행동${sel('mode', [['fight', '전투(기본)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 합니다.</p>' : '')
       + '<h3>전투 시작</h3>'
       + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '무작위, 서로 찾기부터(기본)']])}</label>`
@@ -391,7 +420,7 @@ export async function startLab(X) {
   }
   function text() {
     const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => w.name)].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
-    return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${rigT(live.foe)}`, `전장: ${LOOK.name()} · ${sky(live.weather)} · 거리 ${live.dist}m`, ...(live.ammo ? [`상대 탄: ${CHEM.find(c => c[0] === live.ammo)[1]}`] : []),
+    return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${live.boss ? `보스 ${bossName(live.boss)}(내구 ${live.bossHp}%)` : rigT(live.foe)}`, `전장: ${LOOK.name()} · ${sky(live.weather)} · 거리 ${live.dist}m`, ...(live.ammo ? [`상대 탄: ${CHEM.find(c => c[0] === live.ammo)[1]}`] : []),
       ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
       ...(RA.B3 ? RA.B3.S.events.filter(e => e.type === 'think').slice(-20).map(e => `${e.t.toFixed(1)}초 ${e.who === 'A' ? '내 기체' : '상대'}: ${e.act} (${e.why || ''})${e.gain != null ? ` 얻는 것 ${e.gain} 위험 ${e.risk}` : ''}`) : []),
       `끈 것: ${TOGGLES.filter(t => t.get && !t.get(env)).map(t => t.label).join(', ') || '없음'}`].join('\n');
@@ -400,17 +429,20 @@ export async function startLab(X) {
   pan.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset.sl) { const s = SLIDERS.find(x => x.id === t.dataset.sl); s.set(env, +t.value); pan.querySelector(`[data-out="${s.id}"]`).textContent = num(s, +t.value) + s.unit; if (s.build) { cfg.rev++; foot(); } for (const q of shown()) if (q.note) { const n = pan.querySelector(`[data-note="${q.id}"]`); if (n) n.textContent = q.note(env); } }
+    if (t.dataset.bosshp !== undefined) { cfg.bossHp = +t.value; pan.querySelector('[data-out=bossHp]').textContent = cfg.bossHp + '%'; foot(); }
     if (t.dataset.dist !== undefined) { cfg.dist = +t.value; pan.querySelector('[data-out=dist]').textContent = cfg.dist + 'm'; foot(); }
   });
   pan.addEventListener('toggle', e => { const g = e.target.dataset.g; if (g) e.target.open ? opened.add(g) : opened.delete(g); }, true);
   pan.addEventListener('change', e => {
     const t = e.target, d = t.dataset;
+    if (d.boss !== undefined) { setBoss(cfg, t.value); restart(); return; }
     if (d.auto !== undefined) { auto = t.checked; if (auto && pending()) restart(); return; }
+    if (d.kit) { if (!t.value) return; cfg[d.kit] = fromPreset(+t.value, KITS); return restart(); }
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
     else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && cfg[k].weps.some(n => n && isSh(n))) msg(TWO_HAND, 4); if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 필요해 로리카 바디로 바꿨습니다', 4); } }
     else if (d.city !== undefined) return goField(FIELDS.find(f => f.city === CITIES[+t.value]));
     else if (d.cfg) { cfg[d.cfg] = t.value; }
-    else if (d.dist === undefined && !(d.sl && SLIDERS.find(x => x.id === d.sl).build)) return;
+    else if (d.dist === undefined && d.bosshp === undefined && !(d.sl && SLIDERS.find(x => x.id === d.sl).build)) return;
     if (auto) restart(); else render();
   });
   pan.addEventListener('click', e => {
@@ -422,6 +454,7 @@ export async function startLab(X) {
     else if (d.close !== undefined) open(false);
     else if (d.apply !== undefined) restart();
     else if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = fromPreset(+i); if (cfg[k].body === AB && SBODY(env)) { SBODY(env).stealth = stealthK; cfg.place = 'random'; sneakPlace = true; } else if (sneakPlace) { cfg.place = 'mid'; sneakPlace = false; } restart(); }
+    else if (d.atk) { const B = RA.B3 && RA.B3.S.B; if (B && B.tt && !B.dead) { B.tt.force = d.atk; B.tt.next = 0; B.tt.act = null; } }
     else if (d.imm !== undefined) { cfg.immortal = !cfg.immortal; restart(); }
     else if (d.tg) { const t = TOGGLES.find(x => x.id === d.tg), v = !(t.get ? t.get(env) : t.value); if (t.set) t.set(env, v); else t.value = v; if (t.id === 'hand' && RA.B3) RA.B3.S.anchorUI = { A: v }; if (t.again) restart(); else render(); }
     else if (d.copy !== undefined) { const s = text(), box = pan.querySelector('[data-text]'); const show = () => { box.hidden = false; box.value = s; box.focus(); box.select(); msg('아래 글을 길게 눌러 복사해 주세요', 4); };
@@ -437,7 +470,7 @@ export async function startLab(X) {
     ring.hidden = !(r && S.anchorUI && S.anchorUI.A && !replay);
     if (!ring.hidden) ring.firstChild.style.transform = `scale(${1 + Math.max(0, r.act - S.time) / SIM.C.anchor.ctl.lead})`;
     const say = (bot, name) => bot && bot.anchor ? `${name}: ${bot.storm > 0 ? '강철 폭우' : { set: '지지대 박는 중', on: '앵커 록', off: '지지대 푸는 중' }[bot.anchor.ph]}` : '';
-    const sneak = (bot, name) => { const k = bot && SIM.C.stealth && bot.b.bodyType === 'core' && SIM.C.bodyType.core.stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속음' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
+    const sneak = (bot, name) => { const k = bot && SIM.C.stealth && /^(core|shadow)$/.test(bot.b.bodyType) && SIM.C.bodyType[bot.b.bodyType].stealth; return !k ? '' : `${name}: ${S.events.some(e => e.type === 'decoy' && e.ok && S.time - e.t < 1.5 && S.time >= e.t && S[e.who] === bot) ? '잔상에 속음' : S.time > (bot.revealT ?? -9) ? '숨음' : '드러남'}`; };
     const t = S && !S.over ? [say(S.A, '내 기체'), say(S.B, '상대'), live.place === 'random' && sneak(S.A, '내 스텔스'), live.place === 'random' && sneak(S.B, '상대 스텔스')].filter(Boolean).join(' · ') : '';
     if (note.textContent !== t) note.textContent = t;
     { const th = on('why') && S && !S.over && SIM.C.tactic && SIM.C.tactic.on, one = (bot, name, c) => { const w = bot && !bot.dead && !(S.drive && S.drive[bot === S.A ? 'A' : 'B']) && bot.tac && bot.tac.why; return w ? `<div class="${c}">${name}: <b>${w.act}</b> ${w.why || ''}${w.gain != null ? ` <small>얻는 것 ${w.gain} · 위험 ${w.risk}</small>` : ''}</div>` : ''; }, h = th ? one(S.A, '내 기체', 'me') + one(S.B, '상대', 'foe') : ''; if (h !== whyNow) whyBox.innerHTML = whyNow = h; }   // 왜 그렇게 움직였는지(tactics.js bot.tac.why)
@@ -468,7 +501,9 @@ export async function startLab(X) {
   // 등장 장면을 끄면 바로 넘김
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
-  window.LAB = { look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
+  /* 재기 도구: 조립 i번(PRESETS)과 보스 k를 화면 없이 seed로 한 판. 지금 열린 전장과 켜 둔 시스템 그대로(사람 조작 없음) */
+  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildOf(rig(fromPreset(i))), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
+  window.LAB = { duel, presets: PRESETS.map(p => p[0]), look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   pilot = startPilot({ RA, root: ui, busy: () => !!replay || paused || busy || !!window.LAB.touring, say: msg });
   if (/[?&]drive=1/.test(location.search)) pilot.set(true);
   window.LAB.pilot = pilot;

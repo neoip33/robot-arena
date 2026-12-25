@@ -30,7 +30,7 @@ export const SCENE_CSS = `
 .sc.scout .ft{top:calc(26% + 116px);grid-template-columns:1fr;align-content:start;gap:9px;padding:14px 16px 28px;overflow:auto}.sc.scout .ft.one{grid-template-columns:1fr}.sc.scout .e{padding:0 0 9px;border-left:0;border-bottom:1px solid #2c4a63}#b3end .sc .e h3{font-size:16px}.sc.scout .e p,.sc.scout .e p.w{margin-top:2px;font-size:13px;line-height:1.45}.sc.scout .a{padding:0;border:0}.sc.scout .bt{margin-top:10px}}
 @media (min-width:901px) and (max-height:620px){.sc.end .tt{padding-top:34px}.sc.end .tt h2{font-size:60px}}`;
 
-const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${/^scout-/.test(n) ? 'v3/' : window.S2 ? 'v2/' : ''}${n}.jpg`, import.meta.url).href; });
+const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(`./scenes/${/^(scout-|story\/)/.test(n) ? 'v3/' : window.S2 ? 'v2/' : ''}${n}.jpg`, import.meta.url).href; });
 export const preload = n => load(n).catch(() => {});
 
 /* 기체 셋을 투명 바탕에 한 번씩(조명 looks마다) 그려 캔버스로 돌려줌 */
@@ -73,25 +73,28 @@ export async function scoutScene(be, RA, specs, stage) {
   el.replaceChildren(mix(bg, safeShoot(RA, window.S3 && SCOUT3[stage] ? 'scout3' : 'scout', specs, 'B', [window.S3 && SCOUT3[stage] || { key: [0xffd8c0, 2.4], rim: 2.2, amb: [0xc4ccff, .8] }])[0]));
 }
 
+const DAWN = { key: [0xffc890, 1.5], rim: 3, amb: [0xc8b4c0, .7] };   // 되찾은 서울역의 새벽 빛
 const LINES = ['서울 구역에 이상 발생.', '원인: 사람.', '대응 기체를 학습합니다.'];
 export const endHTML = why => `<div class="sc end"><div class="bg"><canvas width="${W}" height="${H}"></canvas><canvas width="${W}" height="${H}"></canvas></div><div class="dim"></div>
 <div class="tt"><h2>서울 탈환</h2><p>어둑시니 정지. 상가 간판에 다시 불이 들어옵니다.</p>${why}</div>
 <div class="ft"><div class="m">${LINES.map(() => '<span></span>').join('')}</div><div class="n"><b>다음 작전 부산</b><p>점령 AI '보수'는 아직 다른 도시를 장악하고 있습니다. 탈환 작전은 정식판에서 부산부터 이어집니다.</p></div>
 <div class="b"><button class="go" data-a="again">서울 작전 다시 하기</button><button data-a="garage">격납고로</button></div></div><span class="credit">지도 © OpenStreetMap contributors</span></div>`;
 /* 7.2초: 점령된 거리 → 정전 → 길 안쪽부터 불이 돌아옴 → 제목 → 보수의 글자 세 줄 → 다음 작전. 아무 곳이나 누르면 끝으로 */
-export async function endScene(be, RA, specs) {
+/* story = 엔딩 이야기 장면(story-cut.js)이 끝나는 약속. 있으면 정전과 불빛 회복은 그 장면이 보여 줬으므로, 되찾은 새벽 서울역에 내 팀이 선 그림에서 제목부터 시작 */
+export async function endScene(be, RA, specs, story) {
   const root = be.querySelector('.sc'), $ = q => root.querySelector(q), seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), eo = k => 1 - (1 - k) ** 3;
   const [ca, cb] = root.querySelectorAll('.bg canvas'), ga = ca.getContext('2d'), gb = cb.getContext('2d'), sp = [...root.querySelectorAll('.m span')], ft = $('.ft'), hd = $('.tt'), wy = $('.why');
   let B = null; const CW = 32, CH = 18, mk = document.createElement('canvas'); mk.width = CW; mk.height = CH; const mg = mk.getContext('2d'), D = []; let s = 7; const rn = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) D.push(Math.hypot((x - 15.5) / 16, (y - 10) / 12) * .95 + rn() * .28);
   let lp = -1; const mask = p => { if (!B || p === lp) return; lp = p; gb.globalCompositeOperation = 'source-over'; gb.clearRect(0, 0, W, H); if (p >= 1) return gb.drawImage(B, 0, 0); if (p <= 0) return;
     const d = mg.createImageData(CW, CH); D.forEach((v, i) => { d.data[i * 4 + 3] = 255 * seg(p * 1.5 - v, 0, .14); }); mg.putImageData(d, 0, 0); gb.imageSmoothingQuality = 'high'; gb.drawImage(mk, 0, 0, W, H); gb.globalCompositeOperation = 'source-in'; gb.drawImage(B, 0, 0); };
-  const draw = t => { mask(seg(t, 1.2, 2.9)); $('.dim').style.opacity = t < .7 ? 0 : t < 1.2 ? .62 * seg(t, .7, .8) : .62 * (1 - seg(t, 1.2, 2.2)); $('.bg').style.transform = `scale(${1.05 - .05 * eo(seg(t, 0, 6))})`;
+  const draw = t => { mask(story ? 1 : seg(t, 1.2, 2.9)); $('.dim').style.opacity = story || t < .7 ? 0 : t < 1.2 ? .62 * seg(t, .7, .8) : .62 * (1 - seg(t, 1.2, 2.2)); $('.bg').style.transform = `scale(${1.05 - .05 * eo(seg(t, 0, 6))})`;
     hd.style.opacity = seg(t, 2.6, 3); $('.tt h2').style.letterSpacing = (1 - eo(seg(t, 2.6, 3.5))) * 14 - 1 + 'px'; $('.tt p').style.opacity = seg(t, 3.1, 3.5); if (wy) wy.style.opacity = seg(t, 3.6, 4);
     const f = eo(seg(t, 4.4, 4.8)); ft.style.transform = `translateY(${(1 - f) * 102}%)`; ft.style.visibility = f ? '' : 'hidden'; LINES.forEach((x, i) => { sp[i].textContent = x.slice(0, Math.round(x.length * seg(t, 4.8 + i * .55, 5.2 + i * .55))); });
     $('.n').style.opacity = $('.b').style.opacity = seg(t, 6.4, 6.8); $('.b').style.visibility = t < 6.4 ? 'hidden' : ''; };
-  draw(0); const [A0, B0] = await Promise.all([load('end-before'), load('end-after')]).catch(() => []); if (!root.isConnected) return;
-  let t0 = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (A0) { const [a, b] = safeShoot(RA, 'end', specs, 'A', [{ key: [0xcfe0ff, 1.1], rim: 2, amb: [0x9fb0e0, .6] }, { key: [0xffd9a8, 2], rim: 2.4, amb: [0xffeedd, .8] }]); B = mix(B0, b); ga.drawImage(mix(A0, a), 0, 0); }
+  draw(0); const [A0, B0] = await Promise.all(story ? [load('story/end-bg'), load('story/end-bg')] : [load('end-before'), load('end-after')]).catch(() => []); if (!root.isConnected) return;
+  let t0 = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (A0) { const [a, b] = safeShoot(RA, 'end', specs, 'A', story ? [DAWN, DAWN] : [{ key: [0xcfe0ff, 1.1], rim: 2, amb: [0x9fb0e0, .6] }, { key: [0xffd9a8, 2], rim: 2.4, amb: [0xffeedd, .8] }]); B = mix(B0, b); ga.drawImage(mix(A0, a), 0, 0); }
+  if (story) { await story; if (!root.isConnected) return; }
   let skip = calm || !A0; root.addEventListener('pointerdown', () => { skip = true; }, { once: true });
-  const loop = now => { if (!root.isConnected) return; if (t0 == null) t0 = now; const t = skip ? 7.2 : (now - t0) / 1000; draw(t); if (t < 7.2) requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  const loop = now => { if (!root.isConnected) return; if (t0 == null) t0 = now - (story ? 2500 : 0); const t = skip ? 7.2 : (now - t0) / 1000; draw(t); if (t < 7.2) requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }

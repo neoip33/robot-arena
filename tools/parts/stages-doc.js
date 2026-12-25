@@ -36,10 +36,11 @@ for (const [name, c] of Object.entries(D)) {
 
 const count = l => [...new Set(l)].map(w => { const n = l.filter(x => x === w).length; return n > 1 ? `${w} ${n}문` : w; }).join('·');
 const robot = r => `${r.이름 ? `**${r.이름}** ` : ''}${r.하체} ${r.바디}, ${count(r.무기)}${r.화학탄 ? `(${r.화학탄})` : ''}${r.방패 ? '·방패' : ''}${r.부스터 ? '·부스터' : ''}${r.장갑 ? `, 장갑 ${r.장갑}` : ''} [${r.관제}, ${r.등급}성, 판단 ${r.판단}]`;
+const bossHp = x => !x.보스_숫자 ? '숫자는 3탄의 어둑시니와 같음' : x.보스_숫자.map(b => `${x.보스_숫자.length > 1 ? b.이름 + ' ' : ''}몸통 ${b.몸통}·하체 ${b.하체}${b.방패 ? `·방패 ${b.방패}` : ''}`).join(', ');
 const table = c => ['| 칸 | 상대 (나오는 순서) | 배우는 것 |', '|---|---|---|', ...c.칸.map(x => {
   if (x.종류 === '정비소') return `| 정비소 | ${x.장소}. 전부 수리하고 다시 조립 | |`;
   if (x.종류 === '갈림길') return `| 갈림길 | ${x.선택.join(' / ')} | |`;
-  const list = x.기체.map(robot); if (x.보스_기체) list.push(`**${x.보스_기체}** (보스 전용 모델, 숫자는 모델이 나온 뒤)`);
+  const list = x.기체.map(robot); if (x.보스_기체) list.push(`**${x.보스_기체}** (보스 전용 모델, ${bossHp(x)})`);
   return `| **${x.번호} ${x.이름}**<br>${x.장소} · ${x.종류}${x.시작_바디 < 1 ? `<br>시작 몸통 ${Math.round(x.시작_바디 * 100)}%` : ''} | ${list.map((t, i) => list.length > 1 ? `${'①②③'[i]} ${t}` : t).join('<br>')} | ${x.배우는_것} |`;
 })].join('\n');
 

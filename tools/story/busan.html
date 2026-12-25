@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../prototype/vendor/three/build/three.module.js"}}</script>
+<script type="module">
+// 엔딩 끝의 부산 암시 장면. record.js가 열어서 찍음
+import * as THREE from 'three';
+import { buildBusanPort } from '../../prototype/maps/busan-port/busan-port.js';
+const D = '../../prototype/maps/busan-port/', R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); document.body.append(R.domElement);
+const S = new THREE.Scene(), L = [new THREE.DirectionalLight(0xffffff, 2.4), new THREE.DirectionalLight(0x9fc4ff, 1.6), new THREE.AmbientLight(0xffffff, .85)]; S.add(...L);
+const m = await buildBusanPort(THREE, { layoutUrl: D + 'busan-port-layout.json', demUrl: D + 'busan-dem.json' }); S.add(m.root); m.applyEnv(S, L, 1);
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .3, 9000);
+Object.assign(window, { THREE, P: { R, S, L, m, cam } });
+window.view = (p, l, fov) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...l); cam.updateMatrixWorld(); };
+window.proj = p => { const v = new THREE.Vector3(...p).project(cam); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; };
+document.title = 'ready';
+</script>

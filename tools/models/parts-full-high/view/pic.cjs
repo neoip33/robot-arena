@@ -1,0 +1,5 @@
+// node pic.cjs 결과.jpg 폭 높이 az el 부품,부품|조립… [mode] [gap] [옵션 JSON]  조립 = R:하체/바디/관제/무기,무기
+const fs=require('fs'),{execFileSync:x}=require('child_process'),[,,o,w,h,az,el,ids,mode='real',gap='.35',ex='{}']=process.argv,t='/tmp/_j'+process.pid+'.json';
+const path=require('path'),NM={};for(const f of[process.env.LIST||path.join(__dirname,'../out/parts-std.json'),path.join(process.env.REPO||path.join(__dirname,'../../../..'),'prototype/models/std/std.json')])if(fs.existsSync(f))for(const p of JSON.parse(fs.readFileSync(f)).parts)NM[p.id]=p.name;const N=x=>NM[x]||x;
+const items=ids.split(';').map(i=>{if(!i.startsWith('R:'))return{file:i.startsWith('std:')?'models/std/'+i.slice(4)+'.glb':'/out/'+i+(mode==='toon'?'-toon':'')+'.glb'};const[l,b,hd,ws='',yaw='0',bo]=i.slice(2).split('/');return{yaw:+yaw,r:{legs:N(l),body:N(b),head:N(hd),booster:!!bo,weps:ws.split(',').filter(Boolean).map((n,k)=>({name:N(n.split('@')[0]),slot:+(n.split('@')[1]??k)}))}}});
+fs.writeFileSync(t,JSON.stringify([{items,opt:{w:+w,h:+h,az:+az,el:+el,gap:+gap,mode,...JSON.parse(ex)},out:o}]));console.log(x('node',[__dirname+'/shot.cjs',t],{env:process.env}).toString().slice(0,600))
