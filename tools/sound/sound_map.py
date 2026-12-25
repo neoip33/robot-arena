@@ -454,6 +454,33 @@ score('boss', 'seoul3', '보스전')
 score('story_open', 'open', '이야기 시작 25초: 차갑고 조용하다가 끝 6초에 결의', False)
 score('story_bridge', 'bridge', '스테이지 사이 8초: 낮은 긴장', False)
 score('story_end', 'ending', '서울 탈환 41초: 정적에서 따뜻해지고 34초쯤부터 불안한 한 음', False)
+# ---- 11단계(2026-12-25, 윤호 "오락실 코인넣는듯한 사운드"): 신호·화면 소리를 낮은 기계음으로 (build_kit10.py). old = 예전 소리. sound3.js의 SFX_SET = 'old' 또는 주소 &sfx=old로 되돌림 ----
+def mech(key, name, vol, note, pitch=None):
+    e = EV[key]; EV[key] = {**e, 'files': [name], 'vol': vol, 'pitch': e['pitch'] if pitch is None else pitch, 'note': note, 'old': {k: e[k] for k in ('files', 'vol', 'pitch', 'max')}}
+mech('tell', 'sig_brace', 1.0, '상대가 큰 공격을 준비: 유압이 차오르고 관절이 두 번 잠김', .03)
+mech('forecast', 'sig_read', .8, '우리 관제 모듈이 공격을 읽음: 릴레이 둘과 낮은 웅', .03)
+mech('counter', 'parry_foe', .9, '반격당하거나 막힘')
+mech('counter.ring', 'ring_ratchet', .8, '링이 좁혀 오기 시작할 때 재생. 래칫이 빨라지고 파일 1.0초 지점 = 완벽 반격 순간(예고 1.6초)')
+mech('counter.perfect', 'parry_perfect', 1.0, '완벽 반격')
+mech('counter.good', 'parry_good', .9, '반격 성공')
+mech('weak.chance', 'weak_throb', .9, '약점 찬스 열림(0.4초 고동 3번)')
+mech('ult.full', 'ult_locked', .9, '궁극기 게이지 100%: 탄창이 물리고 동력이 차오름')
+mech('ult.ready', 'ult_locked', .9, '궁극기 준비됨')
+mech('dmg.count', 'count_ratchet', .35, '궁극기 피해 숫자: 낮은 래칫')
+mech('rot.cool', 'barrel_cool', .6, '과열이 풀리며 식는 소리')
+mech('ai.beep', 'ai_relay', .6, '양산형 AI 기체 소리 신호')
+mech('order', 'ui_slide', .45, '이동 지시 버튼')
+mech('ui.click', 'ui_tap', .45, '단추 누름', .04)
+mech('ui.confirm', 'ui_lock', .7, '확인')
+mech('ui.open', 'ui_slide', .4, '창이 열림')
+mech('ui.notify', 'ui_sweep', .7, '알림')
+mech('ui.scan', 'ui_sweep', .8, '안내·정보가 뜸')
+mech('ui.hover', 'ui_tick', .7, '올림', .05)
+mech('gacha.reveal', 'box_reveal', .8, '내용물 공개')
+EV.update({
+  'ui.tap':     v(['ui_tap'], .75, .04, 3, note='2·3탄 단추 누름(ui-hit.js). 예전 = hit.block을 높게'),
+  'ui.release': v(['ui_rel'], .6, .04, 2, note='3탄 단추에서 손을 뗌. 예전 = asm.lever를 높게'),
+})
 # 같은 키 안에서 번갈아 나는 파일끼리 크기를 맞추는 배율(ffmpeg ebur128 순간 최대 음량으로 잰 값의 가운데에 맞춤, 최대 ±8dB). 2026-12-22 소리 점검
 TRIM = {
   'hit.cover': {'debris_3': .82, 'debris_4': .94, 'debris_1': 2.5, 'debris_2': 1.06},
@@ -474,7 +501,7 @@ SKIP = {
 }
 for _k, _t in SKIP.items(): EV[_k]['skip'] = _t
 def main():
-    names = sorted({f for e in EV.values() for f in e['files']})
+    names = sorted({f for e in EV.values() for f in e['files'] + e.get('old', {}).get('files', [])})
     for n in names: assert os.path.exists(R + f'sfx/ogg/{n}.ogg'), n
     out = {'version': 1, 'generated': '이 파일은 tools/sound/sound_map.py가 만든다. 직접 고치지 말고 sound_map.py의 EV·MUSIC을 고친 뒤 다시 실행할 것', 'note': '데모 기본 배정(윤호가 플레이 영상으로 보고 바꿀 수 있게 임시로 정함). 파일 경로는 assets/sounds/demo/ 기준', 'rules': RULES, 'music': MUSIC, 'events': EV}
     json.dump(out, open(R + 'sound-map.json', 'w'), ensure_ascii=False, indent=1)

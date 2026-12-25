@@ -631,3 +631,28 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 - 뺀 것: 신스 아르페지오·선율, 하이햇과 백비트 드럼, 삑삑거리는 신호음, 찌그러뜨린 기타, 라5까지 치솟는 트럼펫. 새 곡은 5kHz 위의 소리가 예전 곡보다 1~12dB 적음(패배 곡만 예외: 예전 곡이 거의 저음뿐이었음)
 - 주제 선율(레-파-도, 시b-솔-라)은 그대로, 한 옥타브 낮춤. 기계(어둑시니)가 부르면 끝이 반음 어긋남(라→솔#)
 - 크기: 전투·제목 -16, 로비·지도 -17, 패배 -17.5 LUFS. 반복 곡은 앞뒤를 돌려 붙인 채 크기를 맞추고, `score_` 곡은 배정표를 만들 때 다시 크기를 맞추지 않음(이음매가 튀지 않게)
+
+## 22. 신호·화면 소리를 낮은 기계음으로 (2026-12-25, 윤호 "오락실 코인넣는듯한 사운드가 있는데", "총소리 포탄소리는 너무 좋은데")
+
+만들기 `python3 tools/sound/build_kit10.py` 다음 `python3 tools/sound/sound_map.py`. 새로 받은 원본은 없음. 총·포·폭발·피격 소리는 그대로. 크기와 음색은 숫자로만 맞췄고 사람이 들어 본 확인은 따로 필요함.
+
+**되돌리기**: `prototype/sound3.js`의 `SFX_SET`을 `'old'`로 바꾸거나 주소 끝에 `&sfx=old`. 예전 소리는 배정표 events의 `old`에 남아 있음.
+
+가장 유력한 범인은 `tell`: 사각파 988Hz → 1480Hz 두 음(전형적인 동전 소리의 짜임)이고, 자동으로 돌린 한 판에 6~7번 울림.
+
+| 언제 | 키 | 예전 | 지금 |
+|---|---|---|---|
+| 상대가 큰 공격을 준비 | `tell` | 사각파 두 음 | sig_brace: 유압이 차고 관절이 두 번 잠김 |
+| 우리 관제 모듈이 읽음 | `forecast` | 맑게 올라가는 세 음 | sig_read: 릴레이 둘, 낮은 웅 |
+| 반격 테두리가 좁혀 옴 | `counter.ring` | 2400Hz 똑딱과 3520Hz 핑 | ring_ratchet: 빨라지는 래칫, 1.0초에 잠김 |
+| 반격 성공 / 완벽 / 당함 | `counter.good` `.perfect` `counter` | 맑은 화음과 칼날 반짝 | parry_good / parry_perfect / parry_foe |
+| 약점이 열림 | `weak.chance` | 660·990Hz 박동 | weak_throb: 낮은 고동 세 번 |
+| 궁극기 준비 | `ult.full` `ult.ready` | 도미솔도 화음, 띠링 | ult_locked: 동력이 차고 탄창이 물림 |
+| 궁극기 피해 숫자 | `dmg.count` | 점점 높아지는 딸깍 | count_ratchet: 낮은 드르륵 |
+| 과열된 총열이 식음 | `rot.cool` | 2600Hz 삑 네 번 | barrel_cool: 쇠가 톡톡 |
+| 이야기 장면의 기계 신호 | `ai.beep` | 전자 삑삑 | ai_relay: 낮은 릴레이 |
+| 단추 누름 / 뗌 / 올림 | `ui.tap` `ui.release` `ui.hover` | 방패 막는 소리·레버·래칫을 1.5~1.7배 높게 | ui_tap / ui_rel / ui_tick (`ui-hit.js`) |
+| 확인, 클릭, 창 열림, 지시, 안내 | `ui.confirm` `ui.click` `ui.open` `order` `ui.scan` `ui.notify` | 차임, 높은 딸깍, 위로 올라가는 쓸림 | ui_lock / ui_tap / ui_slide / ui_sweep |
+
+- 새 신호음 기준: 음 높이가 또렷한 음을 두 개 이상 잇지 않음, 위로 올라가는 음을 쓰지 않음, 소리의 중심은 300~1000Hz
+- 로비는 배정표를 거치지 않고 파일을 바로 틀므로 `lobby.js`의 `MECH`에서 이름을 바꿈

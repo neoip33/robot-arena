@@ -569,12 +569,20 @@
   },
   "order": {
    "files": [
-    "ui_open"
+    "ui_slide"
    ],
-   "vol": 0.7,
+   "vol": 0.45,
    "pitch": 0,
    "max": 1,
-   "note": "이동 지시 버튼"
+   "note": "이동 지시 버튼",
+   "old": {
+    "files": [
+     "ui_open"
+    ],
+    "vol": 0.7,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "elem.fire": {
    "files": [
@@ -794,11 +802,20 @@
   },
   "ult.ready": {
    "files": [
-    "ult_ready"
+    "ult_locked"
    ],
    "vol": 0.9,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "note": "궁극기 준비됨",
+   "old": {
+    "files": [
+     "ult_ready"
+    ],
+    "vol": 0.9,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "ult.cutin": {
    "files": [
@@ -842,19 +859,37 @@
   },
   "dmg.count": {
    "files": [
-    "dmg_count"
+    "count_ratchet"
    ],
-   "vol": 0.6,
+   "vol": 0.35,
    "pitch": 0.1,
-   "max": 8
+   "max": 8,
+   "note": "궁극기 피해 숫자: 낮은 래칫",
+   "old": {
+    "files": [
+     "dmg_count"
+    ],
+    "vol": 0.6,
+    "pitch": 0.1,
+    "max": 8
+   }
   },
   "ui.click": {
    "files": [
-    "ui_click_2"
+    "ui_tap"
    ],
-   "vol": 0.6,
-   "pitch": 0,
-   "max": 3
+   "vol": 0.45,
+   "pitch": 0.04,
+   "max": 3,
+   "note": "단추 누름",
+   "old": {
+    "files": [
+     "ui_click_2"
+    ],
+    "vol": 0.6,
+    "pitch": 0,
+    "max": 3
+   }
   },
   "ui.back": {
    "files": [
@@ -874,11 +909,20 @@
   },
   "ui.open": {
    "files": [
-    "ui_open"
+    "ui_slide"
    ],
-   "vol": 0.6,
+   "vol": 0.4,
    "pitch": 0,
-   "max": 2
+   "max": 2,
+   "note": "창이 열림",
+   "old": {
+    "files": [
+     "ui_open"
+    ],
+    "vol": 0.6,
+    "pitch": 0,
+    "max": 2
+   }
   },
   "ui.close": {
    "files": [
@@ -1067,36 +1111,71 @@
   },
   "ui.hover": {
    "files": [
-    "ui_hover"
+    "ui_tick"
    ],
-   "vol": 0.4,
-   "pitch": 0,
-   "max": 2
+   "vol": 0.7,
+   "pitch": 0.05,
+   "max": 2,
+   "note": "올림",
+   "old": {
+    "files": [
+     "ui_hover"
+    ],
+    "vol": 0.4,
+    "pitch": 0,
+    "max": 2
+   }
   },
   "ui.confirm": {
    "files": [
-    "ui_confirm"
+    "ui_lock"
    ],
-   "vol": 0.6,
+   "vol": 0.7,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "note": "확인",
+   "old": {
+    "files": [
+     "ui_confirm"
+    ],
+    "vol": 0.6,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "ui.notify": {
    "files": [
-    "ui_notify"
+    "ui_sweep"
    ],
-   "vol": 0.6,
+   "vol": 0.7,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "note": "알림",
+   "old": {
+    "files": [
+     "ui_notify"
+    ],
+    "vol": 0.6,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "ui.scan": {
    "files": [
-    "ui_scan"
+    "ui_sweep"
    ],
-   "vol": 0.5,
+   "vol": 0.8,
    "pitch": 0,
    "max": 1,
-   "note": "부품 정보 보기"
+   "note": "안내·정보가 뜸",
+   "old": {
+    "files": [
+     "ui_scan"
+    ],
+    "vol": 0.5,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "gacha.open": {
    "files": [
@@ -1108,11 +1187,20 @@
   },
   "gacha.reveal": {
    "files": [
-    "gacha_reveal"
+    "box_reveal"
    ],
    "vol": 0.8,
    "pitch": 0,
-   "max": 1
+   "max": 1,
+   "note": "내용물 공개",
+   "old": {
+    "files": [
+     "gacha_reveal"
+    ],
+    "vol": 0.8,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "merge.ok": {
    "files": [
@@ -1235,13 +1323,21 @@
   },
   "ai.beep": {
    "files": [
-    "ai_beep_1",
-    "ai_beep_2"
+    "ai_relay"
    ],
-   "vol": 0.5,
+   "vol": 0.6,
    "pitch": 0.06,
    "max": 2,
-   "note": "양산형 AI 기체 소리 신호"
+   "note": "양산형 AI 기체 소리 신호",
+   "old": {
+    "files": [
+     "ai_beep_1",
+     "ai_beep_2"
+    ],
+    "vol": 0.5,
+    "pitch": 0.06,
+    "max": 2
+   }
   },
   "ai.wake": {
    "files": [
@@ -1596,12 +1692,20 @@
   },
   "rot.cool": {
    "files": [
-    "rot_overheat_tick"
+    "barrel_cool"
    ],
-   "vol": 0.5,
+   "vol": 0.6,
    "pitch": 0.03,
    "max": 1,
-   "note": "과열이 풀리며 식는 소리"
+   "note": "과열이 풀리며 식는 소리",
+   "old": {
+    "files": [
+     "rot_overheat_tick"
+    ],
+    "vol": 0.5,
+    "pitch": 0.03,
+    "max": 1
+   }
   },
   "recoil.대구경": {
    "files": [
@@ -1623,30 +1727,54 @@
   },
   "tell": {
    "files": [
-    "sig_tell"
+    "sig_brace"
    ],
-   "vol": 0.7,
-   "pitch": 0,
+   "vol": 1.0,
+   "pitch": 0.03,
    "max": 1,
-   "note": "상대 패턴 예고(tell)"
+   "note": "상대가 큰 공격을 준비: 유압이 차오르고 관절이 두 번 잠김",
+   "old": {
+    "files": [
+     "sig_tell"
+    ],
+    "vol": 0.7,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "forecast": {
    "files": [
-    "sig_forecast"
+    "sig_read"
    ],
-   "vol": 0.6,
-   "pitch": 0,
+   "vol": 0.8,
+   "pitch": 0.03,
    "max": 1,
-   "note": "우리 머리가 패턴을 읽음(forecast), UI 버스 권장"
+   "note": "우리 관제 모듈이 공격을 읽음: 릴레이 둘과 낮은 웅",
+   "old": {
+    "files": [
+     "sig_forecast"
+    ],
+    "vol": 0.6,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "counter": {
    "files": [
-    "sig_counter"
+    "parry_foe"
    ],
-   "vol": 0.7,
+   "vol": 0.9,
    "pitch": 0.02,
    "max": 1,
-   "note": "카운터 성공"
+   "note": "반격당하거나 막힘",
+   "old": {
+    "files": [
+     "sig_counter"
+    ],
+    "vol": 0.7,
+    "pitch": 0.02,
+    "max": 1
+   }
   },
   "stagger": {
    "files": [
@@ -1659,12 +1787,20 @@
   },
   "ult.full": {
    "files": [
-    "ult_full"
+    "ult_locked"
    ],
-   "vol": 0.8,
+   "vol": 0.9,
    "pitch": 0,
    "max": 1,
-   "note": "궁극기 게이지 100%. ult.ready(버튼 켜짐)보다 화려"
+   "note": "궁극기 게이지 100%: 탄창이 물리고 동력이 차오름",
+   "old": {
+    "files": [
+     "ult_full"
+    ],
+    "vol": 0.8,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "coverBroken.car": {
    "files": [
@@ -1928,39 +2064,71 @@
   },
   "counter.ring": {
    "files": [
-    "counter_ring"
+    "ring_ratchet"
    ],
-   "vol": 0.7,
+   "vol": 0.8,
    "pitch": 0,
    "max": 1,
-   "note": "링이 좁혀 오기 시작할 때(예고 0.6초) 재생. 파일 1.0초 지점 = PERFECT 순간(예고 1.6초)"
+   "note": "링이 좁혀 오기 시작할 때 재생. 래칫이 빨라지고 파일 1.0초 지점 = 완벽 반격 순간(예고 1.6초)",
+   "old": {
+    "files": [
+     "counter_ring"
+    ],
+    "vol": 0.7,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "counter.perfect": {
    "files": [
-    "counter_perfect"
+    "parry_perfect"
    ],
-   "vol": 0.8,
+   "vol": 1.0,
    "pitch": 0.02,
    "max": 1,
-   "note": "PERFECT COUNTER"
+   "note": "완벽 반격",
+   "old": {
+    "files": [
+     "counter_perfect"
+    ],
+    "vol": 0.8,
+    "pitch": 0.02,
+    "max": 1
+   }
   },
   "counter.good": {
    "files": [
-    "counter_good"
+    "parry_good"
    ],
-   "vol": 0.8,
+   "vol": 0.9,
    "pitch": 0.03,
    "max": 1,
-   "note": "GOOD"
+   "note": "반격 성공",
+   "old": {
+    "files": [
+     "counter_good"
+    ],
+    "vol": 0.8,
+    "pitch": 0.03,
+    "max": 1
+   }
   },
   "weak.chance": {
    "files": [
-    "weak_chance"
+    "weak_throb"
    ],
-   "vol": 0.7,
+   "vol": 0.9,
    "pitch": 0,
    "max": 1,
-   "note": "약점 찬스 열림(0.4초 박동 3번)"
+   "note": "약점 찬스 열림(0.4초 고동 3번)",
+   "old": {
+    "files": [
+     "weak_chance"
+    ],
+    "vol": 0.7,
+    "pitch": 0,
+    "max": 1
+   }
   },
   "weak.hit": {
    "files": [
@@ -2319,6 +2487,24 @@
    "pitch": 0,
    "max": 1,
    "note": "방패와 한손 창이 한 벌로 맞물림"
+  },
+  "ui.tap": {
+   "files": [
+    "ui_tap"
+   ],
+   "vol": 0.75,
+   "pitch": 0.04,
+   "max": 3,
+   "note": "2·3탄 단추 누름(ui-hit.js). 예전 = hit.block을 높게"
+  },
+  "ui.release": {
+   "files": [
+    "ui_rel"
+   ],
+   "vol": 0.6,
+   "pitch": 0.04,
+   "max": 2,
+   "note": "3탄 단추에서 손을 뗌. 예전 = asm.lever를 높게"
   }
  }
 }
