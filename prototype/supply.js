@@ -34,8 +34,8 @@ ui.innerHTML = `<header><h1>보급</h1><p>스테이지를 되찾고 받은 회�
 <div id="stg" role="group" aria-label="열 상자"></div><div id="act"><button id="odds">확률 보기</button><button id="go" class="bigGo" disabled><b>상자 열기</b><small></small></button><button id="all" hidden>모두 열기</button><button id="skip" hidden>건너뛰기</button><button id="end" hidden>모두 건너뛰기</button></div><p id="msg" role="status"></p>
 <div id="tab" role="dialog" aria-modal="true" aria-label="확률표" hidden></div><div id="chip" role="dialog" aria-modal="true" aria-label="초기화 칩" hidden></div>`;
 let msgT = 0; const say = t => { const m = $('#msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), 2600); };
-const leave = to => { if (F) F.stop(true); for (const s of [...live]) s(); if (FLOW) return FLOW(to); location.href = (to === 'map' ? 'world-map.html' : 'lobby.html') + '?slice=3'; };
-if (!OVER) hudMenu({ el: ui, active: 'supply', locked: ['versus'], onPick(id) { if (id === 'supply') return; if (id === 'versus') return say('대전은 정식판에서 열립니다'); sound('ui_confirm', { vol: .5 }); leave(id === 'map' ? 'map' : 'lobby'); } });
+const leave = to => { if (F) F.stop(true); for (const s of [...live]) s(); if (FLOW) return FLOW(to); location.href = (to === 'map' ? 'world-map.html' : to === 'store' ? 'storage.html' : 'lobby.html') + '?slice=3'; };
+if (!OVER) hudMenu({ el: ui, active: 'supply', locked: ['versus'], onPick(id) { if (id === 'supply') return; if (id === 'versus') return say('대전은 정식판에서 열립니다'); sound('ui_confirm', { vol: .5 }); leave(id === 'map' || id === 'store' ? id : 'lobby'); } });
 else { document.body.classList.add('over'); $('#back').onclick = () => { sound('ui_confirm', { vol: .5 }); leave('back'); }; }
 const spk = () => { const b = $('#snd'); b.textContent = sndOn ? '소리 켜짐' : '소리 꺼짐'; b.setAttribute('aria-pressed', sndOn); }; spk(); $('#snd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('robotArena.lobbySound', sndOn ? '1' : '0'); } catch (e) {} if (!sndOn) for (const s of [...live]) s(); spk(); };
 
@@ -127,6 +127,7 @@ async function main() {
     F.idle(G.box().tickets); await F.ready; stock();
   } catch (e) { F = null; console.warn('3D 화면을 열지 못함. 연출 없이 결과만 보여 줌', e); }
   if (window.COACHN) COACHN.once('gacha', ui);   // 처음 한 번 안내(coach-new.js가 있을 때만)
+  const pk = flowOpt().chip || Q.get('pick'); if (pk && G.box().items[pk] && G.box().chips) chipPanel(pk);   // 보관함에서 '초기화 칩 넣기'를 누르고 온 것
   document.body.classList.add('ok');
 }
 window.__supply = { ready: false, get busy() { return busy; }, get F() { return F; }, get V() { return V; }, open: openBox, openAll, chip: useChip, get D() { return D; }, skip };
