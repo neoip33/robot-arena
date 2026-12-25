@@ -182,9 +182,9 @@ const STARS = { budget: 11, legs: 2, body: 2, shield: 1 };
 // 무기는 여러 개(최대 4). b.weapons=[{key,grade}], 없으면 b.weapon/b.weaponGrade 한 개
 const GUN_PARTS = ['weapon', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6'];   // 5·6 = 캐터필러 + 포탑형(윤호 2026-12-24 "6개가 좋겠네")
 function wlist(b) { return (b.weapons && b.weapons.length ? b.weapons : [{ key: b.weapon, grade: b.weaponGrade || 3 }]).slice(0, GUN_PARTS.length); }   // 무기 칸은 바디·하체가 정함(격납고 SIM.wepSlots), 계산은 6칸까지 받음
-function gradeW(key, grade) { const w = C.weapons[key], g = WGRADE[grade || 3]; if (g === WGRADE[3]) return w;
+function gradeW(key, grade, up) { let w = C.weapons[key]; const g = WGRADE[grade || 3]; if (up) w = { ...w, dmg: w.dmg * up }; /* up = 뽑은 무기의 품질(gacha.js boost) */ if (g === WGRADE[3]) return w;
   return { ...w, dmg: w.dmg * g.dmg, hp: w.hp * g.hp, pen: w.pen ? w.pen.map(v => Math.round(v * g.pen)) : null }; }
-function gw(b) { const x = wlist(b)[0]; return gradeW(x.key, x.grade); }
+function gw(b) { const x = wlist(b)[0]; return gradeW(x.key, x.grade, x.up); }
 function starsOf(b) { if (b.stars != null) return b.stars; return STARS.legs + (b.body ? STARS.body : 0) + (b.shield ? STARS.shield * (b.shields || 1) : 0) + (b.headGrade || 3) + wlist(b).reduce((s, x) => s + (x.grade || 3), 0); }
 // 부품 이름으로 조립한 기체(3D 모델 데모): b.legStat·bodyStat·headStat이 종류 기본값을 덮어씀. 없으면 예전과 같음
 const legsOf = b => b.legStat ? { ...C.legs[b.legs], ...b.legStat } : C.legs[b.legs];
@@ -216,7 +216,7 @@ function loadOf(b) {
 
 function makeBot(b, x, dir, y) {
   const L = legsOf(b), B = bodyOf(b), H = headOf(b), w = gw(b);
-  const WL = wlist(b).map(x => ({ ...gradeW(x.key, x.grade), ammoKey: x.ammo || b.ammo })).map(x => b.rangeMul && x.speed > 0 && x.kind !== '근접' ? { ...x, range: x.range * b.rangeMul } : x);   // 저격(정찰 헤드 사거리_배율): 원거리 무기 사거리가 늘어남, 관제 모듈이 부서지면 원래대로   // 무기마다 탄을 따로 고름
+  const WL = wlist(b).map(x => ({ ...gradeW(x.key, x.grade, x.up), ammoKey: x.ammo || b.ammo })).map(x => b.rangeMul && x.speed > 0 && x.kind !== '근접' ? { ...x, range: x.range * b.rangeMul } : x);   // 저격(정찰 헤드 사거리_배율): 원거리 무기 사거리가 늘어남, 관제 모듈이 부서지면 원래대로   // 무기마다 탄을 따로 고름
   const hp = { body: B.hp, legs: L.hp, weapon: w.hp, head: H.hp, shield: b.shield ? B.hp * C.shield.hpRatio * (b.shields || 1) : 0 };
   WL.forEach((x, i) => { if (i) hp[GUN_PARTS[i]] = x.hp; });
   const wArm = x => x.kind === '근접' ? (x.hands === 2 ? C.weaponArmor.양손 : C.weaponArmor.한손) : C.weaponArmor.원거리;

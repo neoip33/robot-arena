@@ -17,6 +17,8 @@ const CSS = `
 .hm button:hover{color:#dce8f0;background:rgba(95,224,208,.07)}.hm button:focus-visible{outline:2px solid #5fe0d0;outline-offset:-3px}
 .hm button.on{color:#eafffb;background:linear-gradient(90deg,rgba(95,224,208,.42),rgba(95,224,208,.12));box-shadow:inset calc(4*var(--hu)) 0 0 #5fe0d0,inset 0 0 calc(18*var(--hu)) rgba(95,224,208,.28)}.hm button.on>svg:first-child{color:#a9fff1;filter:drop-shadow(0 0 calc(6*var(--hu)) rgba(95,224,208,.8))}.hm button.on::before,.hm button.on+button::before{display:none}
 .hm .lk{position:absolute;right:calc(17*var(--hu));top:calc(12*var(--hu));width:calc(11*var(--hu));height:calc(13*var(--hu));color:#f2b134}
+/* 열지 않은 회수 상자 수 */
+.hm button[data-n]::after{content:attr(data-n);position:absolute;right:calc(14*var(--hu));top:calc(8*var(--hu));min-width:18px;padding:0 4px;background:#f2b134;color:#1a1203;font:700 12px/18px 'IBM Plex Sans KR',sans-serif;text-align:center}
 @media (max-height:520px){.hm button{font-size:12px}}
 @media (max-height:400px){.hm{padding:6px 0 4px}.hm button{height:49px;gap:2px}.hm button>svg:first-child{width:22px;height:22px}.hm .lk{top:5px}}
 @media (prefers-reduced-motion:reduce){.hm button{transition:none}}`;
@@ -25,5 +27,6 @@ export function hudMenu({ el, active = 'hangar', onPick, locked = ['supply', 've
   const n = document.createElement('nav'); n.className = 'hm'; n.setAttribute('aria-label', '주 메뉴');
   n.innerHTML = ITEMS.map(([id, t]) => `<button data-id="${id}"${id === active ? ' class="on" aria-current="page"' : ''}${locked.includes(id) ? ' aria-label="' + t + ' (잠김)"' : ''}><svg viewBox="0 0 32 32" aria-hidden="true">${I[id]}</svg>${t}${locked.includes(id) ? LOCK : ''}</button>`).join('');
   n.addEventListener('click', e => { const b = e.target.closest('button'); if (b && onPick) onPick(b.dataset.id); });
+  n.badge = (id, v) => { const b = n.querySelector(`[data-id=${id}]`); if (v) b.dataset.n = v; else delete b.dataset.n; };   // 단추 모서리 숫자(0이면 지움)
   el.appendChild(n); return n;
 }
