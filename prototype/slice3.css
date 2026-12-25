@@ -80,7 +80,7 @@ html.s3 #b3d.slice .sb em{font-style:normal}html.s3 #b3d.slice .sb em.x{color:#f
   html.s3 #b3end .sc.scout .a{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-content:start;align-items:center;padding-left:16px}html.s3 #b3end .sc.scout .a table{grid-column:1/-1}
   html.s3 #b3end .sc.scout table{font-size:12.5px}html.s3 #b3end .sc.scout td,html.s3 #b3end .sc.scout th{padding-top:1px;padding-bottom:1px}
   html.s3 #b3end .sc.scout p.nt{margin:0;width:0;min-width:100%;line-height:1.35}
-  html.s3 #b3end .sc.scout .bt{grid-column:2;margin:0}html.s3 #b3end .sc.scout .bt button{flex:none;width:96px;height:38px;min-height:0;padding:0;font-size:15px}
+  html.s3 #b3end .sc.scout .bt{grid-column:2;margin:0}html.s3 #b3end .sc.scout .tod3{grid-column:1/-1;margin:0;flex-wrap:nowrap}html.s3 #b3end .sc.scout .tod3 p{flex:1 1 0;width:0}html.s3 #b3end .sc.scout .tod3 .sg button{min-height:34px}html.s3 #b3end .sc.scout .a:has(.tod3) :is(.nt,.bt){order:1}html.s3 #b3end .sc.scout .bt button{flex:none;width:96px;height:38px;min-height:0;padding:0;font-size:15px}
 }
 /* 전투 중 알림·단추도 가운데를 덜 덮게 작게(2026-12-25 윤호 "이것도 너무 방해되지?") */
 @media (min-width:901px) and (min-height:521px){

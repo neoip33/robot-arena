@@ -58,6 +58,7 @@
 | size | 새 크기에 맞춘 맞는 몫(다리 크게, 관제 모듈 작게)과 다리 장갑(`C.size.on`) |
 | bust | 숨은 상대를 가린 건물째 부수기(`C.bust.on`, `&bust=0`도 됨) |
 | hunt | 오래 조용하면 점점 잘 찾기(`C.sensor.hunt.on`, `&hunt=0`도 됨) |
+| tod | 출격 전에 낮·노을·밤 고르기(`prototype/tod-pick.js`, 보스 스테이지는 고정). 숫자는 `docs/TIME-OF-DAY.md` |
 | titan | 어둑시니가 건물을 부수며 쫓아오고 예고 있는 큰 공격 다섯 가지를 씀. `docs/BOSS-NIGHT.md` |
 | rain | 지원 사격이 탄막 포격으로(`C.support.barrage`, 바닥 예고 `prototype/support-zone.js`). 끄면 예전 명중 방식 |
 | anchor, ammo | 지지대 펴는 장면, 지원 사격 탄 고르기 |

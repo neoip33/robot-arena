@@ -13,7 +13,8 @@ import { makeCanal, canalWater, cutGeo } from '../kit/canal-road.js';
 import { makeBatch } from '../kit/batch.js';
 import { NIGHT } from '../kit/war-skin.js';
 import { widePlan, streetPlan, openGaps } from './city-plan.js';
-import { placeOf } from './places.js';
+import { placeOf, relight } from './places.js';
+import { timeOf } from './seoul-real-variants.js';
 import { loadAds } from '../kit/ad-slots.js';
 import { addLedges, raiseCovers, raiseStreet, raiseSides } from './height.js';
 
@@ -539,7 +540,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const canal = CNL ? makeCanal(THREE, K, WC, { ...CNL, zt: WIDE.field.st[1], seed: 11 }) : null; if (canal) { canal.group.position.x = FS; shift.add(canal.group); beamTicks.push(canal.tick); { const gb = new THREE.Group(); gb.position.x = FS; beams.add(gb); for (const [x, z, k] of CNL.fires) beamTicks.push(WC.fire(gb, x, CNL.size ? CNL.size.ledge : -1.7, z + WIDE.field.st[1], k, z), WC.smoke(gb, x, 0, z - .6 + WIDE.field.st[1], k * 1.1, 16, 5, z * .1)); for (const [x, z, y, k] of CNL.river.fires) beamTicks.push(WC.smoke(gb, x, y + 1.4, z - .6 + WIDE.field.st[1], k, 14, 5, x * .1), WC.fire(gb, x, y, z + WIDE.field.st[1], k, x)); } if (riverT) beamTicks.push(t => { riverT.value = t; }); }
   // 장소 파일이 그 장소만의 구조물을 놓는 자리. 모두 전장 좌표(원점 = 전장 가운데, y 0 = 거리 높이). g = 서 있는 것(카메라 코앞에서 비워짐), ground = 바닥에 까는 것, fx = 불·연기
   if (PL && PL.build) { const g = new THREE.Group(), ground = new THREE.Group(), fx = new THREE.Group(); g.name = 'place'; ground.name = 'placeGround'; fx.name = 'placeFx'; for (const o of [g, ground, fx]) o.position.set(FS, 0, WIDE.field.st[1]); SG.add(g); shift.add(ground); beams.add(fx);
-    await PL.build({ groups, THREE, K, WC, Q: SQ, ADV, VR, WX, WIDE, MOOD, SKIN, g, ground, fx, rnd, addHide, ginkgo, jerseyBlock, vehicle, stage: id => covers[id] ? covers[id].stage : 0, tick: f => beamTicks.push(f), br }); await br(); }
+    await PL.build({ relight: SWAP ? relight(VR.land, timeOf(VR.weather.id).k) : null, groups, THREE, K, WC, Q: SQ, ADV, VR, WX, WIDE, MOOD, SKIN, g, ground, fx, rnd, addHide, ginkgo, jerseyBlock, vehicle, stage: id => covers[id] ? covers[id].stage : 0, tick: f => beamTicks.push(f), br }); await br(); }
   for (const id in covers) { const c = covers[id].def; covers[id].group.rotation.y = c.rotY || 0; }
   // 엄폐물은 카메라 앞 비우기(아래 addCut)에서 빠져야 함. 합친 재질을 건물과 같이 쓰면 초소·바리케이드 윗부분이 지워지므로 따로 복사한 재질을 씀
   const ownMat = new Map(), own = g => g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || o.material.userData.own) return; let m = ownMat.get(o.material.uuid);
