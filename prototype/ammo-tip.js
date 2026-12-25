@@ -10,7 +10,8 @@ const CSS = `#amTip{position:fixed;left:0;top:0;z-index:9000;display:none;box-si
 #amTip h5{margin:0;font-size:16px;line-height:1.3;font-weight:700;color:var(--c)}#amTip h5 small{margin-left:8px;font-size:12px;font-weight:400;color:#9db2c4}#amTip p{margin:4px 0 8px;color:#fff}
 #amTip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;padding:8px 0;border-top:1px solid #22384c}#amTip dt{color:#9db2c4;white-space:nowrap}#amTip dd{margin:0;text-align:right;color:#fff}
 #amTip .w{border-top:1px solid #22384c;padding-top:8px}#amTip .w dt{font-weight:700}#amTip .w dd{text-align:left;color:#d3dfe9}#amTip .g{color:#5fd39a}#amTip .b{color:#ff8a7c}
-body.land #amTip{width:340px;padding:10px 14px;font-size:14.5px;line-height:1.45}`;
+#amTip.sm{width:max-content;max-width:min(340px,90vw);padding:3px 9px 4px;border-width:0 0 0 2px;font-size:12px;line-height:1.35;background:rgba(9,16,27,.8);box-shadow:none}#amTip.sm h5{display:inline;margin-right:7px;font-size:13px}#amTip.sm h5 small,#amTip.sm dl{display:none}#amTip.sm p{display:inline;margin:0}
+body.land #amTip:not(.sm){width:340px;padding:10px 14px;font-size:14.5px;line-height:1.45}`;
 
 /** 저절로 쏘는 탄: 줄마다 [이름, 값]. shoot()이 쓰는 값과 같은 식 */
 export function baseRows(C, w, key, bodies = []) {
@@ -56,8 +57,8 @@ export function ammoTip({ C, parts = () => [], color = () => '#7fe8ff' }) {
   if (window.AMMO_TIP) return window.AMMO_TIP;
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
   const el = Object.assign(document.createElement('div'), { id: 'amTip' }); el.setAttribute('role', 'tooltip'); document.body.appendChild(el);
-  let cur = '', tm = 0, off = 0;
-  const hide = () => { clearTimeout(tm); clearTimeout(off); off = 0; cur = ''; el.classList.remove('on'); };
+  let cur = '', tm = 0, off = 0, watch = 0;
+  const hide = () => { clearTimeout(tm); clearTimeout(off); clearInterval(watch); off = 0; cur = ''; el.classList.remove('on'); };
   function html(tip) {
     const [mode, wn, key] = tip.split('|'); if (mode === 'part') { const p = PART_TIP[wn] && PART_TIP[wn](C); el.style.setProperty('--c', '#7fe8ff'); return p ? `<h5>${wn}</h5><p>${p.line}.</p><dl class="w">${p.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''; }
     const w = C.weapons[wn], aim = mode !== 'base', fam = w ? w.kind : '', I = aim ? AMMO_INFO[key] : null, T = aim ? TIP[key] : TIP[`${key}:${fam}`] || TIP[key]; if (!T || aim && !I) return '';
@@ -70,13 +71,15 @@ export function ammoTip({ C, parts = () => [], color = () => '#7fe8ff' }) {
     const z = document.body.currentCSSZoom || 1, W = document.documentElement.clientWidth / z, H = Math.min(innerHeight, document.documentElement.clientHeight) / z, q = r => ({ l: r.left / z, r: r.right / z, t: r.top / z, b: r.bottom / z }), ring = t.closest('#aim3') ? [...t.parentNode.querySelectorAll('.aimB')].map(e => e.getBoundingClientRect()) : null,
       a = q(ring ? { left: Math.min(...ring.map(r => r.left)), right: Math.max(...ring.map(r => r.right)) } : (t.closest('.g-side,#supGo') || t).getBoundingClientRect()), b = q(t.getBoundingClientRect()), w = el.offsetWidth, h = el.offsetHeight, g = 10;
     let x, y = (b.t + b.b - h) / 2; if (a.l - g - w >= 6) x = a.l - g - w; else if (a.r + g + w <= W - 6) x = a.r + g; else { x = (b.l + b.r - w) / 2; y = b.t - g - h >= 6 ? b.t - g - h : b.b + g; }
+    if (inFight(t)) { const top = ring ? Math.min(...ring.map(r => r.top)) / z : b.t, low = ring ? Math.max(...ring.map(r => r.bottom)) / z : b.b; x = (a.l + a.r - w) / 2; y = top - g - h >= 6 ? top - g - h : low + g; }
     el.style.left = Math.max(6, Math.min(W - w - 6, x)) + 'px'; el.style.top = Math.max(6, Math.min(H - h - 6, y)) + 'px';
   }
-  function show(t) { const h = html(t.dataset.tip); if (!h) return hide(); clearTimeout(off); off = 0; cur = t.dataset.tip; el.innerHTML = h; el.classList.add('on'); place(t); }
+  const inFight = t => !!t.closest('#b3d') && !t.closest('#b3pit,#b3end,#loot');   // 싸우는 동안에는 이름과 한 줄만 단추 위에 작게(윤호 2026-12-25 "너무 방해된다"). 숫자까지 다 적힌 말풍선은 조립·정비 화면에서
+  function show(t) { const h = html(t.dataset.tip); if (!h) return hide(); clearTimeout(off); off = 0; cur = t.dataset.tip; el.innerHTML = h; el.classList.toggle('sm', inFight(t)); el.classList.add('on'); place(t); clearInterval(watch); if (inFight(t)) watch = setInterval(() => { if (!t.isConnected || !t.getClientRects().length) hide(); }, 80); }   // 탄을 쏘면 단추가 사라지는데 마우스가 가만있으면 창만 남아 싸움을 덮던 것
   const at = e => e.target.closest && e.target.closest('[data-tip]');
-  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const t = at(e); clearTimeout(tm); if (!t) { if (cur) hide(); return; } if (cur) { if (cur !== t.dataset.tip) show(t); } else tm = setTimeout(() => { if (t.isConnected) show(t); }, 120); });
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const t = at(e); clearTimeout(tm); if (!t) { if (cur) hide(); return; } if (cur) { if (cur !== t.dataset.tip) show(t); } else tm = setTimeout(() => { if (t.isConnected) show(t); }, inFight(t) ? 450 : 120); });
   document.documentElement.addEventListener('pointerleave', hide);
-  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') hide(); }, true);
+  document.addEventListener('pointerdown', e => { const t = at(e); if (e.pointerType !== 'mouse' || t && inFight(t)) hide(); }, true);
   document.addEventListener('click', e => { if (!e.isTrusted || e.pointerType === 'mouse' || !e.pointerType) return; const t = at(e); if (t && !t.closest('#b3d')) { show(t); off = setTimeout(hide, 6000); } }, true);   // 손가락: 조립 화면에서 누르면 뜨고, 다른 곳을 누르거나 6초가 지나면 사라짐. 전투 단추는 누르면 바로 쏘므로 띄우지 않음. 누르면 무기 목록을 다시 그려 스크롤·초점 이벤트가 나므로 그동안(off) 그 둘로는 지우지 않음
   document.addEventListener('scroll', () => { if (cur && !off) hide(); }, true); addEventListener('resize', hide);
   document.addEventListener('focusin', e => { const t = at(e); if (t && t.matches(':focus-visible')) show(t); }); document.addEventListener('focusout', () => { if (cur && !off) hide(); });
