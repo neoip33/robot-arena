@@ -9,12 +9,12 @@ const Q = Math.PI / 2, V = import.meta.url;
 const BLD = [[-52, 6, 4, 6, 1, 3, 1], [53, -2, 4, 5, 1, 1, 0], [-51, 50, 5, 4, 2, 4, 1], [54, 46, 4, 4, 1, 3, 1]];
 const BUS = [11.2, 3.4, 2.7], JER = [8, 1.8, 2.2], CAR = [4.4, 1.6, 2], TWR = [3.4, 13, 3.4];
 const OBJ = [
-  ['citybus', '멈춰 선 버스', 21, 4, Q + .12, BUS, 220, .85], ['citybus', '멈춰 선 버스', 36, 26, -Q, BUS, 220, .85], ['citybus', '멈춰 선 버스', -14, -34, .16, BUS, 220, .85], ['citybus', '멈춰 선 버스', 24, 45, Q - .3, BUS, 220, .85],
-  ['lattice', '붉은 감시탑', -32, -18, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', 44, -40, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', -10, 52, 0, TWR, 150, .4],
-  ['plinth', '화강암 단', -21, 24, 0, [9, 2.6, 6], 9999, .5, false], ['plinth', '화강암 단', -20, 2, 0, [9, 2.6, 6], 9999, .5, false],
-  ['jersey', '콘크리트 방호벽', 6, -14, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', 4, 18, -.15, JER, 80, .3], ['jersey', '콘크리트 방호벽', 8, 38, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', -48, -38, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', 20, -50, 0, JER, 80, .3], ['jersey', '콘크리트 방호벽', 37, -17, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', -31, 38, Q, JER, 80, .3],
-  ['container', '점령군 컨테이너', -36, -48, .2, [6.5, 2.6, 2.6], 300, 1], ['container', '점령군 컨테이너', 3, 3, Q, [6.5, 2.6, 2.6], 300, 1],
-  ['car', '불탄 승용차', 26, -30, .6, CAR, 80, .45], ['car', '버려진 승용차', 6, -44, 1.3, CAR, 80, .45], ['car', '버려진 승용차', 35, 8, 1.7, CAR, 80, .45], ['van', '버려진 승합차', -58, -20, .2, [4, 2.4, 2.2], 80, .45], ['crates', '점령군 물자 상자', -34, 14, .2, [4, 1.8, 2], 80, .45],
+  ['citybus', '멈춰 선 버스', 21.1, 5.4, Q + .12, BUS, 220, .85], ['citybus', '멈춰 선 버스', 36, 17.8, -Q, BUS, 220, .85], ['citybus', '멈춰 선 버스', -13.4, -34.1, .16, BUS, 220, .85], ['citybus', '멈춰 선 버스', 23.4, 46.8, Q - .3, BUS, 220, .85],
+  ['lattice', '붉은 감시탑', -31.1, -18.9, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', 44, -40, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', -9.3, 56.3, 0, TWR, 150, .4],
+  ['plinth', '화강암 단', -19.4, 21.4, 0, [9, 2.6, 6], 9999, .5, false], ['plinth', '화강암 단', -20, 4.5, 0, [9, 2.6, 6], 9999, .5, false],
+  ['jersey', '콘크리트 방호벽', 5.8, -11.3, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', 15.4, 11.5, -.15, JER, 80, .3], ['jersey', '콘크리트 방호벽', 9.5, 38.8, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', -52.3, -44.7, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', 19, -52.3, 0, JER, 80, .3], ['jersey', '콘크리트 방호벽', 37, -16.4, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', -33.1, 45.5, Q, JER, 80, .3],
+  ['container', '점령군 컨테이너', -37.6, -51.9, .2, [6.5, 2.6, 2.6], 300, 1], ['container', '점령군 컨테이너', 9.5, 7.1, Q, [6.5, 2.6, 2.6], 300, 1],
+  ['car', '불탄 승용차', 26.1, -29.6, .6, CAR, 80, .45], ['car', '버려진 승용차', 6, -44, 1.3, CAR, 80, .45], ['car', '버려진 승용차', 34.8, 9.4, 1.7, CAR, 80, .45], ['van', '버려진 승합차', -59.5, -18.8, .2, [4, 2.4, 2.2], 80, .45], ['crates', '점령군 물자 상자', -33.7, 13.4, .2, [4, 1.8, 2], 80, .45],
 ];
 const covers = () => OBJ.map(([type, name, x, z, rotY, size, hp, block, destructible = true], i) => ({ id: type + (i + 1), type, name, pos: [x, 0, z], rotY, size, hp, block, destructible }));
 const city = BLD.map(([x, z, nx, nz, floors, style, hurt], i) => [Math.abs(x) - nx * 1.6, z, nx, nz, floors, { side: x < 0 ? -1 : 1, fix: floors, style, seed: 61 + i * 7, hurt }]);
@@ -36,16 +36,16 @@ async function build(ctx) {
   X.box(.3, .17, 240, 12, 0, 104, 'conc', [.7, .69, .66]); X.box(.3, .17, 240, 45, 0, 104, 'conc', [.7, .69, .66]); X.box(300, .17, .3, 0, 0, -56, 'conc', [.7, .69, .66]);
 
   /* ── 광화문: 돌축대에 홍예 셋, 그 위에 2층 문루(정면 3칸 23.6m, 측면 2칸 6.2m, 우진각지붕). 실제 자리 북쪽 119m ── */
-  const gx = -7.5, gz = -119, SW = 34, SD = 13.6, SH = 8, st = [.7, .68, .63], zf = gz + SD / 2, arch = [[0, 5.5, 5.4], [-9.6, 4.45, 4.9], [9.6, 4.45, 4.9]];
+  const gx = -7.5, gz = -119, SW = 34, SD = 13.6, SH = 7, st = [.7, .68, .63], zf = gz + SD / 2, arch = [[0, 5.5, 5.4], [-9.6, 4.45, 4.9], [9.6, 4.45, 4.9]];
   { // 앞면은 홍예 자리를 비우고 돌을 한 켜씩 쌓음
-    const row = 8 / 11, inArch = (x, y) => arch.some(([a, w, h]) => Math.abs(x - a) < w / 2 + .12 && (y < h - w / 2 || Math.hypot(x - a, y - (h - w / 2)) < w / 2 + .12));
+    const row = SH / 11, inArch = (x, y) => arch.some(([a, w, h]) => Math.abs(x - a) < w / 2 + .12 && (y < h - w / 2 || Math.hypot(x - a, y - (h - w / 2)) < w / 2 + .12));
     for (let r = 0; r < 11; r++) { let x = -SW / 2 - (r % 2) * .8; while (x < SW / 2) { const w = 1.3 + q() * .8, a = Math.max(-SW / 2, x), b = Math.min(SW / 2, x + w); x += w; if (b - a < .1) continue; const y = r * row, k = .86 + q() * .22; for (let s = 0; s < 4; s++) { const m = a + (b - a) * (s + .5) / 4; if (!inArch(m, y + row / 2)) X.box((b - a) / 4 - (s === 3 ? .04 : -.01), row - .04, .5, gx + m, y, zf - .25, 'plain', st.map(v => v * k)); } } }
     X.box(SW, SH, SD - 1, gx, 0, gz - .4, 'plain', [.3, .29, .27]); for (const [a, w, h] of arch) { const N = 14, r = w / 2, y0 = h - r; X.poly([[gx + a - r, 0, zf - .32], [gx + a + r, 0, zf - .32], [gx + a + r, y0, zf - .32], [gx + a - r, y0, zf - .32]], 'plain', [[0, 0], [1, 0], [1, 1], [0, 1]], [.07, .065, .06]); X.poly(Array.from({ length: N + 1 }, (_, i) => [gx + a + Math.cos(i / N * Math.PI) * r, y0 + Math.sin(i / N * Math.PI) * r, zf - .32]), 'plain', Array.from({ length: N + 1 }, () => [.3, .3]), [.07, .065, .06]);
       for (let i = 0; i < 11; i++) { const t = (i + .5) / 11 * Math.PI; X.box(.55, .72, .2, gx + a + Math.cos(t) * (r + .3), y0 + Math.sin(t) * (r + .3) - .36, zf + .06, 'plain', st.map(v => v * (.96 + (i % 2) * .12)), { rz: t - Q }); } for (const s of [-1, 1]) X.box(.1, y0, 1.4, gx + a + s * (r - .5), 0, zf - .6, 'plain', [.42, .14, .1]); }
     X.box(SW + .7, .5, SD + .7, gx, SH, gz, 'plain', st); for (const [w, d, x, z] of [[SW, .5, gx, zf], [SW, .5, gx, gz - SD / 2], [.5, SD, gx - SW / 2, gz], [.5, SD, gx + SW / 2, gz]]) X.box(w, 1.5, d, x, SH + .5, z, 'plain', [.46, .36, .32]);
-    P.dancheong(gx, gz, 23.6, 6.6, SH + .4, 4.3, 3); P.giwa({ x: gx, z: gz, w: 30.5, d: 13, y: SH + 4.6, h: 2.8, ridge: .72 }); P.dancheong(gx, gz, 21, 4.9, SH + 7, 2.3, 3); P.giwa({ x: gx, z: gz, w: 28, d: 11.4, y: SH + 9.1, h: 5, ridge: .56 });
+    P.dancheong(gx, gz, 23.6, 6.6, SH + .4, 3.6, 3); P.giwa({ x: gx, z: gz, w: 30.5, d: 13, y: SH + 3.9, h: 2.5, ridge: .72 }); P.dancheong(gx, gz, 21, 4.9, SH + 5.9, 1.9, 3); P.giwa({ x: gx, z: gz, w: 28, d: 11.4, y: SH + 7.6, h: 4.4, ridge: .56 });
     // 현판: 2023년에 바뀐 검은 바탕 금빛 한자
-    ctx.K.sign(ctx.groups.signs, '光化門', '#15130f', '#e2b64c', 4.3, 1.4, gx, SH + 8.1, gz + 6.1, { w: 384, h: 128, glow: 0, border: false });
+    ctx.K.sign(ctx.groups.signs, '光化門', '#15130f', '#e2b64c', 3.7, 1.2, gx, SH + 6.8, gz + 6.1, { w: 384, h: 128, glow: 0, border: false });
     // 양옆 궁장(담장 5m)과 동십자각
     for (const s of [-1, 1]) for (let i = 0; i < 13; i++) { const x = gx + s * (SW / 2 + 5 + i * 10); X.box(10, 4.2, 1.4, x, 0, gz + 2, 'plain', st.map(v => v * (.84 + q() * .1))); X.box(10.1, .5, 2.4, x, 4.2, gz + 2, 'plain', [.34, .35, .37]); X.box(10.1, .5, 1.1, x, 4.7, gz + 2, 'plain', [.42, .43, .45]); }
     X.box(9, 5.4, 9, 128, 0, -108, 'plain', st); P.dancheong(128, -108, 5.6, 5.6, 5.4, 2.6, 3); P.giwa({ x: 128, z: -108, w: 9.4, d: 9.4, y: 8, h: 3.2, ridge: .06 }); }
