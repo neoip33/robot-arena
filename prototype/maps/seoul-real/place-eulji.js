@@ -50,9 +50,10 @@ function sides() { const O = []; let n = 700; const add = (x, z, nx, nz, floors,
   return O; }
 
 export default {
-  weather: { sky: { top: 0x7d848a, mid: 0x9a9fa1, horizon: 0xc2c5c4, ground: 0x5a5852, sunDir: [-.5, .62, -.6], sunColor: 0xd8dad8, sunSize: 300, sunGlow: .18, stars: 0, clouds: 1, cloudColor: 0x868b8e } },
-  mood: { road: '#242526', mark: .8, light: { key: [1.28, 1.27, 1.22], fill: [.72, .8, .9], amb: [1.2, 1.25, 1.32] } },
-  skin: { key: 'eulji', styles, brick: [4.8, 12], doors: 1, win: { x0: .15, x1: .85, y0: .26, y1: .78 }, look: [1.16, 1.14, 1.09], broken: .36, burnt: .87, cap: .5, green: [.62, .66, .62] },
+  weather: { env: { background: 0x92999b, fog: { color: 0x92999b, near: 70, far: 560, backdropFar: 560 }, lighting: { key: { c: 0xffffff, i: 1, dir: [-4, 12, 8] }, fill: { c: 0xffffff, i: 1, dir: [4, 6, -8] }, amb: { c: 0xffffff, i: 1 } } },
+    sky: { top: 0x4f565d, mid: 0x6e757a, horizon: 0xa3a8a9, ground: 0x45443f, sunDir: [-.5, .62, -.6], sunColor: 0xb4b8b8, sunSize: 300, sunGlow: .1, stars: 0, clouds: 1, cloudColor: 0x5a6167 } },
+  mood: { road: '#1b1c1e', mark: .62, light: { key: [1.02, 1.02, 1], fill: [.6, .68, .78], amb: [.9, .96, 1.04] } },
+  skin: { key: 'eulji', styles, brick: [4.8, 12], doors: 1, win: { x0: .15, x1: .85, y0: .26, y1: .78 }, look: [.94, .91, .85], broken: .36, burnt: .87, cap: .5, green: [.62, .66, .62] },
   off: { front: 1, back: 1, towers: 1, lamps: 1, rail: 1, cars: 1, brook: 1, props: 1, cross: 1, south: 1 },
   plan: { av: 17, lanes: [-10.2, -6.8, -3.4, 3.4, 6.8, 10.2], roads: [22, -22.4], walks: [33, 9.6, -11.4, -33.2], cross: [-8, 8], city, alley: [], tower: [['tile4', 22], ['d3R', -30]],
     lamps: [[15.3, 37], [15.3, 9], [15.3, -16], [15.3, -34], [34.5, 28.4], [66.5, 12.4], [66.5, -14]], spawn: { A: [-30, 20], B: [30, 20] } },
@@ -136,7 +137,7 @@ export default {
     const plane = (a, b, c, d, y, mat, u = 1, v = 1) => { const e = new THREE.PlaneGeometry(b - a, d - c); e.rotateX(-Math.PI / 2); e.translate((a + b) / 2, y, (c + d) / 2); const U = e.attributes.uv; for (let i = 0; i < 4; i++) U.setXY(i, U.getX(i) * u, U.getY(i) * v); const m = new THREE.Mesh(e, mat); m.userData.noMirror = true; ground.add(m); return m; };
     plane(-15, 15, -420, -62, .24, new THREE.MeshToonMaterial({ color: 0x28292a, gradientMap: K.grad })); plane(-.3, .3, -420, -62, .26, new THREE.MeshBasicMaterial({ color: 0x8a7230 }));
     plane(-15, 15, 61.3, 118, .24, new THREE.MeshToonMaterial({ color: 0x28292a, gradientMap: K.grad })); plane(-.3, .3, 61.3, 118, .26, new THREE.MeshBasicMaterial({ color: 0x8a7230 }));   // 카메라 뒤로 이어지는 대로
-    const wet = K.canvasTex(256, 256, c => { const r = rnd(5); c.clearRect(0, 0, 256, 256); for (let i = 0; i < 34; i++) { const x = 34 + r() * 188, y = 42 + r() * 172, w = 8 + r() * 26, h = 12 + r() * 30, a = c.createRadialGradient(0, 0, 0, 0, 0, 1); a.addColorStop(0, `rgba(176,186,192,${.06 + r() * .13})`); a.addColorStop(.75, 'rgba(170,180,188,.05)'); a.addColorStop(1, 'rgba(180,190,198,0)'); c.save(); c.translate(x, y); c.scale(w, h); c.fillStyle = a; c.fillRect(-1, -1, 2, 2); c.restore(); } }, { linear: true, repeat: true });
+    const wet = K.canvasTex(256, 256, c => { const r = rnd(5); c.clearRect(0, 0, 256, 256); for (let i = 0; i < 34; i++) { const x = 34 + r() * 188, y = 42 + r() * 172, w = 8 + r() * 26, h = 12 + r() * 30, a = c.createRadialGradient(0, 0, 0, 0, 0, 1); a.addColorStop(0, `rgba(176,186,192,${.05 + r() * .12})`); a.addColorStop(.75, 'rgba(170,180,188,.05)'); a.addColorStop(1, 'rgba(180,190,198,0)'); c.save(); c.translate(x, y); c.scale(w, h); c.fillStyle = a; c.fillRect(-1, -1, 2, 2); c.restore(); } }, { linear: true, repeat: true });
     const wm = new THREE.MeshBasicMaterial({ map: wet, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); plane(-15, 15, -62, 61, .095, wm, 1.4, 5).name = 'wetEulji';
 
     // 대로 위 검은 연기 기둥, 군데군데 불
