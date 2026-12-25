@@ -81,15 +81,15 @@ async function useChip(id, n) { if (busy) return; const u = G.box().units.find(u
 
 // ── 확률 보기 ──
 function odds() {
-  const t = $('#tab'), row = (a, p, c = '') => `<tr class="${p ? '' : 'z'}"><th>${a}</th>${c}<td>${fmt(p)}</td></tr>`, moved = V.grades.filter(g => g.to !== g.star);
+  const t = $('#tab'), row = (a, p, c = '', d = 2) => `<tr class="${p ? '' : 'z'}"><th>${a}</th>${c}<td>${+p.toFixed(d)}%</td></tr>`, SR = [...new Set(STD.filter(p => p.star && p.part).map(p => p.star))].sort((a, b) => a - b), hiG = V.grades.filter(g => g.full && g.to < g.star), loG = V.grades.filter(g => g.full && g.to > g.star);
   const groups = [...new Set(V.parts.map(p => p.part))].map(k => [k, V.parts.filter(p => p.part === k)]), again = Object.entries(D.etc);
   const GS = RP.gachaStages, tiers = Object.keys(GS.단계), grade = (k, st) => Object.entries(GS.단계[k]).find(([a]) => +a === st)[1], TI = tiers.map(k => Object.entries(GS.정식판).filter(([c]) => c !== '오프닝').flatMap(([c, L]) => { const w = ['1~5', '6~9', '보스'].filter((_, i) => L[i] === +k); return w.length ? [w.length === 3 ? c : `${c} ${w.join('·')}`] : []; }));
   t.innerHTML = `<div class="bx"><div class="hd"><h2>확률표</h2><div class="st" role="group" aria-label="스테이지">${OPEN.map(k => `<button data-k="${k}" aria-pressed="${k === ST}">${PLACE[k]}</button>`).join('')}</div><button id="tx">닫기</button></div><div class="sc">
 <section><h3>등급별 <em>합계 ${fmt(V.total)}</em></h3><table><tr><td></td><td>정식판</td><td>체험판</td></tr>${V.grades.map(g => row(star(g.star), g.now, `<td class="f">${fmt(g.full)}</td>`)).join('')}${again.map(([n, p]) => row(n, n === G.AGAIN ? V.again : V.chip, `<td class="f">${fmt(p)}</td>`)).join('')}</table>
-<p>등급을 먼저 정하고, 그 등급에 부품이 있는 부위끼리 똑같이, 그 부위의 부품끼리 똑같이 나눕니다. 체험판에는 2성과 2.5성 부품만 있습니다. ${moved.filter(g => g.to < g.star).length ? `${star(Math.min(...moved.filter(g => g.to < g.star).map(g => g.star)))} 이상은 2.5성으로, ` : ''}2성보다 낮은 등급은 2성으로 바뀌어 나옵니다.</p></section>
+<p>등급을 먼저 정하고, 그 등급에 부품이 있는 부위끼리 똑같이, 그 부위의 부품끼리 똑같이 나눕니다. 체험판에는 ${star(SR[0])}부터 ${star(SR.at(-1))}까지 있습니다. ${hiG.length ? `${star(hiG[0].star)} 이상은 ${star(SR.at(-1))}으로 바뀌어 나옵니다. ` : ''}${loG.length ? `${star(SR[0])}보다 낮은 등급은 ${star(SR[0])}으로 바뀌어 나옵니다.` : ''}</p></section>
 <section><h3>부위별 <em>합계 ${fmt(V.total)}</em></h3><table>${V.kinds.map(k => row(k.name, k.p)).join('')}${row(G.AGAIN, V.again)}${row(D.chipName, V.chip)}</table>
 <h3>품질별 <em>합계 ${fmt(V.qTotal)}</em></h3><table>${V.quality.map(q => row(q.name, q.pct, `<td class="f">+${q.up}%</td>`)).join('')}</table><p>부품이 나오면 품질을 한 번 더 정합니다. 품질은 ${Object.values(D.stat).join(', ')}를 올립니다.</p></section>
-<section class="w"><h3>부품별</h3>${groups.map(([k, L]) => `<h4>${G.PART_KO[k]}</h4><table>${L.map(p => row(`${PARTN.full(p.name)} <i>${star(p.star)}</i>`, p.p)).join('')}${k === 'weapon' ? row(PARTN.full(RECOVER), 0) : ''}</table>`).join('')}<p>소수 셋째 자리에서 반올림한 값입니다.</p></section>
+<section class="w"><h3>부품별</h3>${groups.map(([k, L]) => `<h4>${G.PART_KO[k]}</h4><table>${[...L].sort((a, b) => a.star - b.star).map(p => row(`${PARTN.full(p.name)} <i>${star(p.star)}</i>`, p.p, '', 3)).join('')}${k === 'weapon' ? row(PARTN.full(RECOVER), 0) : ''}</table>`).join('')}<p>소수 넷째 자리에서 반올림한 값입니다.</p></section>
 <section class="all"><h3>정식판 스테이지별 등급 확률</h3><table class="x"><tr><td></td>${TI.map(t => `<td>${t.map(x => `<span>${x}</span>`).join('')}</td>`).join('')}</tr>${V.grades.map(g => `<tr><th>${star(g.star)}</th>${tiers.map(k => { const p = grade(k, g.star); return `<td class="${p ? g.star >= 4 ? 'hi' : '' : 'z'}">${p ? fmt(p) : '-'}</td>`; }).join('')}</tr>`).join('')}</table><p>어려운 스테이지일수록 4성과 5성이 잘 나옵니다. 나머지는 모든 스테이지가 같습니다: ${again.map(([n, p]) => `${n} ${fmt(p)}`).join(', ')}.</p></section>
 <section class="all"><h3>${D.chipName} 품질 확률</h3><table class="x"><tr><td></td>${Object.keys(D.chip).map(n => `<td>${n}개</td>`).join('')}</tr>${D.quality.map((q, i) => `<tr><th>${q.name}</th>${Object.values(D.chip).map(p => `<td class="${p[i] ? '' : 'z'}">${fmt(p[i])}</td>`).join('')}</tr>`).join('')}</table><p>한 번에 넣은 개수로 정해집니다. 지금보다 낮은 품질이 나오면 지금 품질을 지킵니다.</p></section></div></div>`;
   t.hidden = false; $('#tx').onclick = shut; $('#tx').focus(); for (const b of t.querySelectorAll('.st button')) b.onclick = () => { use(b.dataset.k); odds(); };
@@ -122,7 +122,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#chip').hid
 async function stock() { for (const n of ['컬버린 대구경 포', '중장갑 헤드', '다총열 기관포', '공성 철퇴', '4연장 미사일', '정찰 헤드'].slice(0, lite ? 3 : 6)) { const m = await model(n, true).catch(() => null); if (m && F) F.stock(m); await new Promise(r => setTimeout(r, 120)); } }
 
 async function main() {
-  const [rp, std] = await Promise.all(['../robot-parts.json', 'models/std/std.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }))); NEW3.parts(std); for (const p of std.parts) partOf[p.name] = p;
+  const [rp, std] = await Promise.all([fetch('../robot-parts.json').then(r => { if (!r.ok) throw new Error('robot-parts.json ' + r.status); return r.json(); }), NEW3.load()]); for (const p of std.parts) partOf[p.name] = p;
   RP = rp; STD = std.parts; use(ST);
   if (!FLOW && (Q.has('box') || Q.has('chip'))) { const b = G.box(), n = k => Math.min(20, Math.max(0, Q.get(k) | 0)); for (let i = 0; i < n('box'); i++) G.give(b, STAGES[i % STAGES.length], 1); b.chips += n('chip'); G.put(b); }
   own(); const line = $('#line'), flashEl = $('#flash');
