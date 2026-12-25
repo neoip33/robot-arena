@@ -15,7 +15,7 @@ import { NIGHT } from '../kit/war-skin.js';
 import { widePlan, streetPlan, openGaps } from './city-plan.js';
 import { PLACES } from './places.js';
 import { loadAds } from '../kit/ad-slots.js';
-import { raiseCovers, raiseStreet, raiseSides } from './height.js';
+import { addLedges, raiseCovers, raiseStreet, raiseSides } from './height.js';
 
 
 // 물길 전장(주소 &variant=판1/a/비/물길, 시험장의 지형 고르기). 단위 m, 전장 좌표. 값 뜻은 kit/canal-road.js 맨 위
@@ -38,7 +38,7 @@ export async function buildSeoulReal(THREE, opt = {}) {
   // 전장 크기: 체험판 2탄(?slice=2)이나 &field=200x120 이면 200x120(교차로·골목·부서지는 건물 30채), 그 밖에는 80x21 거리. 100x60·400x400 은 시험용. 남쪽 가장자리(청계천 난간)는 그대로 두고 북쪽으로 넓힘
   const WIDE = VR ? widePlan(opt.size || (typeof location === 'undefined' ? '' : (q => q.get('field') || (/^[23]$/.test(q.get('slice')) ? '200x120' : ''))(new URLSearchParams(location.search))), VR, PL) : null;
   // 건물 높이: 3탄과 시험장은 실제 서울 도심만큼(height.js 한 곳에서 정함), 2탄은 예전 그대로
-  const TALL = !!(WIDE && WIDE.city) && (opt.tall ?? (typeof location === 'undefined' || new URLSearchParams(location.search).get('slice') !== '2')); if (TALL) { raiseCovers(WIDE.covers); raiseSides(WIDE.sides); }
+  const TALL = !!(WIDE && WIDE.city) && (opt.tall ?? (typeof location === 'undefined' || new URLSearchParams(location.search).get('slice') !== '2')); if (TALL) { raiseCovers(WIDE.covers); addLedges(WIDE.covers); raiseSides(WIDE.sides); }
   const MOOD = WIDE && WIDE.city && WX.mood ? { ...WX.mood, ...(PL && PL.mood) } : null, SKIN = WIDE && WIDE.city ? MOOD ? { ...NIGHT, ...MOOD.skin, ...(PL && PL.skin) } : NIGHT : null;   // 2탄 전장: 낡은 벽과 회갈색 밤거리(kit/war-skin.js)
   // 2탄 전장: 가운데 큰길 왼쪽을 파낸 물길(kit/canal-road.js). 교차로 바로 북쪽에서 시작해 화면 끝까지. 단위 m, 전장 좌표
   const CNL = SKIN && VR.canalRoad ? { ...CANAL_ROAD, ...(PL && PL.canal) } : null;
@@ -624,7 +624,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
   const chanF = data.channel.map(p => p[0].map(toField));
   const collision = { field: { w: FIELD.w, h: FIELD.h, floor: STREET ? '청계천 북쪽 도로' : !BED ? '도로 높이' : '청계천 바닥(도로보다 4.3m 아래)' },
     noStart: CNL ? [[CNL.x0 - 3.5, CNL.z0 - 3.5, CNL.x1 + 3.5, CNL.z1 + 3.5]] : [],
-    covers: covDefs.map(c => ({ id: c.id, type: c.type, name: c.name, pos: [c.pos[0], c.pos[2]], rotY: c.rotY, size: c.size, hp: c.hp, block: c.block, destructible: c.destructible })),
+    covers: covDefs.map(c => ({ id: c.id, type: c.type, name: c.name, pos: [c.pos[0], c.pos[2]], rotY: c.rotY, size: c.size, hp: c.hp, block: c.block, destructible: c.destructible, ...(c.led ? { led: c.led } : {}) })),
     trees: trees.map(t => ({ pos: [t.x, t.z], r: layout.trees.trunkRadius, hp: layout.trees.hp })),
     drop: !BED && !STREET ? chanF.filter(r => r.some(v => near(v, 20))) : [],
     shallow: !BED ? [] : [[-hw, -3.6, hw, 3.6]],
