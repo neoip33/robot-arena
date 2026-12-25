@@ -111,6 +111,8 @@ addToggle({ id: 'shieldLegs', label: '직접 쏜 하체 탄은 방패 밑으로'
 addToggle({ id: 'cover', label: '방패로 몸 앞 가리기(막을 때 당겨 버팀, 멈추면 땅에 세움)', ready: e => !!(e.win.SHFX && e.win.SHFX.raise), get: e => e.win.SHFX.CFG.cover.on, set: (e, v) => { e.win.SHFX.CFG.cover.on = v; } });
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
 addToggle({ id: 'boom', label: '큰 폭발, 무너지는 건물, 미사일 탄막', ready: e => !!e.win.BOOM3, get: e => e.win.BOOM3.on, set: (e, v) => { e.win.BOOM3.on = v; } });
+for (const [id, label, ks] of [['peek', '엄폐물 뒤에서 몸 내밀어 쏘기·큰 포탄에 움츠리기', ['peek']], ['wreck', '크게 부서진 기체의 연기·불꽃, 무너진 건물의 흙먼지', ['wreck', 'dust']], ['film', '불빛 머금은 연기·탄착 흙기둥(밤 전장이 가장 잘 보임)', ['film']]])
+  addToggle({ id: 'live_' + id, label, ready: e => !!e.win.LIVE3, get: e => !!e.win.LIVE3.CFG[ks[0]], set: (e, v) => { for (const k of ks) e.win.LIVE3.CFG[k] = v ? 1 : 0; } });   // prototype/live-fx.js
 /* 스텔스 몸(알바트로스): 숨은 동안 상대에게 보이는 거리 × stealth. 0이면 꺼짐(docs/TRIAL-v0.md 44장). 센서로 서로 찾는 판에서만 뜻이 있음 */
 const SBODY = e => C(e).stealth && C(e).bodyType.core;
 let stealthK = .55;

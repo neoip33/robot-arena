@@ -91,18 +91,19 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
  #include <colorspace_fragment>
 }`;
   /* 연기: 덩이마다 납작한 판 2장(뒤에 어두운 테두리, 앞에 흰 덩이). 겹치면 뭉게구름처럼 테두리가 하나로 이어짐 */
-  const PV = `attribute vec4 iP,iS;varying vec2 u;varying vec4 vS;varying vec3 vW;uniform vec4 bA,bB;
+  const PV = `attribute vec4 iP,iS;varying vec2 u;varying vec4 vS;varying vec3 vW,vG;uniform vec4 bA,bB,lP[8];uniform vec3 lC[8];
  /* 기체(발 자리 xyz, 키 w)와 화면에서 겹치는 덩이는 보이는 크기 그대로 기체 뒤로 물림: 폭발이 아무리 커도 기체 윤곽은 연기 앞에 남음 */
  void clr(vec4 b,inout vec4 m,inout float s){if(b.w<=0.)return;vec3 c=(viewMatrix*vec4(b.xyz+vec3(0.,b.w*.5,0.),1.)).xyz;float z=c.z-b.w*.55;if(m.z<=z||m.z>-.5)return;
   vec2 q=m.xy*(c.z/m.z)-c.xy;float r=s*c.z/m.z;if(length(q/vec2(b.w*.42+r,b.w*.58+r))<1.){float k=z/m.z;m.xyz*=k;s*=k;}}
- void main(){u=position.xy*2.;vS=iS;
+ void main(){u=position.xy*2.;vS=iS;vG=vec3(0.);for(int i=0;i<8;i++){float k=max(0.,1.-length(lP[i].xyz-iP.xyz)/lP[i].w);vG+=lC[i]*k*k;}   // 머금은 불빛(live-fx.js)
  vec4 mv=viewMatrix*vec4(iP.xyz,1.);float ol=step(.5,iS.x);float s=iP.w;clr(bA,mv,s);clr(bB,mv,s);mv.xy+=position.xy*2.*(s+ol*(.022+s*.05))*1.12;mv.z-=ol*(.05+s*.9);gl_Position=projectionMatrix*mv;}`;
-  const PF = `${NOISE}varying vec2 u;varying vec4 vS;uniform vec3 cW,cM,cD,cO;void main(){float r=length(u),a=atan(u.y,u.x);
+  const PF = `${NOISE}varying vec2 u;varying vec4 vS;uniform vec3 cW,cM,cD,cO;uniform vec4 amb;varying vec3 vG;vec3 lit(vec3 c,float l){float g=max(vG.r,max(vG.g,vG.b));c*=amb.rgb;return g>.02?mix(c,vG/g*(.35+.4*l),min(.85,g)*clamp(.35+l,0.,1.)):c;}void main(){float r=length(u),a=atan(u.y,u.x);
  float e=.86+.10*sin(a*3.+vS.y*9.)*sin(a*2.+vS.y*5.);if(vS.w<-.5)e+=.055*sin(a*7.+vS.y*13.);if(r>e)discard;float er=vS.z;if(er>0.&&n2(u*2.6+vS.y*31.)<er*1.1-.05+(r-.6)*.25*er)discard;
- if(vS.x>.5){gl_FragColor=vec4(vS.w<-.5?vec3(.115,.112,.115):cO,1.);}else{vec3 N=vec3(u/e,sqrt(max(0.,1.-r*r/(e*e))));float l=dot(N,normalize(vec3(-.5,.78,.42)))+(n2(u*2.2+vS.y*17.)-.5)*.3;
-  vec3 c=l>.50?cW:(l>.10?cM:cD);float w=max(0.,vS.w);if(vS.w<-.5){c=mix(c,vec3(.62),.5)*vec3(.62,.575,.52)*(.86+.28*n2(u*5.+vS.y*23.));w=clamp(vS.w+2.,0.,1.);}gl_FragColor=vec4(mix(c,c*vec3(1.12,.78,.46)+vec3(.10,.03,0.)+vec3(.5,.18,.02)*step(vS.w,-.5)*w,w),1.);}
+ if(vS.x>.5){gl_FragColor=vec4(vS.w<-.5?vec3(.115,.112,.115)*amb.rgb:cO*amb.rgb,1.);}else{vec3 N=vec3(u/e,sqrt(max(0.,1.-r*r/(e*e))));float l=dot(N,normalize(vec3(-.5,.78,.42)))+(n2(u*2.2+vS.y*17.)-.5)*.3;
+  vec3 c=l>.50?cW:(l>.10?cM:cD);float w=max(0.,vS.w);if(vS.w<-.5){c=mix(c,vec3(.62),.5)*vec3(.62,.575,.52)*(.86+.28*n2(u*5.+vS.y*23.));w=clamp(vS.w+2.,0.,1.);}c=lit(c,l);gl_FragColor=vec4(mix(c,c*vec3(1.12,.78,.46)+vec3(.10,.03,0.)+vec3(.5,.18,.02)*step(vS.w,-.5)*w,w),1.);}
  #include <colorspace_fragment>
 }`;
+  const LIT = window.FXLIT || (window.FXLIT = { P: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 1)) }, C: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, A: { value: new T.Vector4(1, 1, 1, 0) } });   // 불빛과 바탕 밝기: live-fx.js가 채움. 비어 있으면 예전 색 그대로
   let kit = null, F = null;
   const nm = n => new T.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(T.DynamicDrawUsage);
   function batch(n, names, mat, order) {
@@ -111,7 +112,7 @@ void main(){int k=int(vK+.5);float t=vS.z,o=vS.w,r=length(u),a=atan(u.y,u.x);vec
   }
   function setup(b) {
     const fx = batch(CFG.max, ['iP', 'iV', 'iS', 'iC'], new T.ShaderMaterial({ vertexShader: VERT.replace('THIN', CFG.thin.toFixed(5)), fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), 9);
-    const c = h => ({ value: new T.Color(h) }), sm = batch(CFG.puffs * 2, ['iP', 'iS'], new T.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: { cW: c(0xe9e6e0), cM: c(0xc6c6c8), cD: c(0x8e93a0), cO: c(0x363c48), bA: { value: new T.Vector4() }, bB: { value: new T.Vector4() } } }), 2);
+    const c = h => ({ value: new T.Color(h) }), sm = batch(CFG.puffs * 2, ['iP', 'iS'], new T.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: { cW: c(0xe9e6e0), cM: c(0xc6c6c8), cD: c(0x8e93a0), cO: c(0x363c48), lP: LIT.P, lC: LIT.C, amb: LIT.A, bA: { value: new T.Vector4() }, bB: { value: new T.Vector4() } } }), 2);
     b.scene.add(sm, fx); F = { b, fx, sm, L: [], T: [], B: [], D: [], W: [], seen: new Set(), later: [], r: V(1, 0, 0), u: V(0, 1, 0), f: V(0, 0, 1) };
   }
   function on() { const b = kit && kit.B; if (!b) return false; if (!F || F.b !== b) setup(b); F.r.setFromMatrixColumn(b.cam.matrixWorld, 0); F.u.setFromMatrixColumn(b.cam.matrixWorld, 1); F.f.setFromMatrixColumn(b.cam.matrixWorld, 2); return true }
