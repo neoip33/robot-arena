@@ -181,7 +181,7 @@ export async function startLab(X) {
   const V = await import('./maps/seoul-real/seoul-real-variants.js'), Q = new URLSearchParams(location.search);
   /* 3탄 전장 목록: STAGE3에 판이 늘면 저절로 한 줄 늘어남. PLACE는 실제 장소 이름과 주소 값(?map=), 없으면 판 이름을 그대로 씀 */
   const PLACE = { 골목: ['을지로', 'eulji'], 물길: ['청계천', 'cheong'], 빈터: ['서울역', 'station'] };
-  const FIELDS = Object.entries(V.STAGE3).map(([stage, o]) => ({ stage, weather: o.weather, land: o.land, slug: (PLACE[o.land] || [, stage])[1], name: PLACE[o.land] ? `${PLACE[o.land][0]}(${STAGE[stage] || o.name})` : STAGE[stage] || o.name || stage }));
+  const FIELDS = Object.entries(V.STAGE3).map(([stage, o]) => ({ stage, weather: o.weather, land: o.land, slug: (PLACE[o.land] || [, stage])[1], short: (PLACE[o.land] || [STAGE[stage] || stage])[0], name: PLACE[o.land] ? `${PLACE[o.land][0]}(${STAGE[stage] || o.name})` : STAGE[stage] || o.name || stage }));
   const fieldOf = c => FIELDS.find(f => f.stage === c.stage && f.land === c.land && f.weather === (c.weather || V.VARIANTS[c.stage].weather[0]));
   const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '', land: /[?&]canal=1/.test(location.search) ? '물길' : '' });
@@ -303,6 +303,7 @@ export async function startLab(X) {
   const LOOK = setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name: () => (fieldOf(live) || { name: `${live.stage} ${V.VARIANTS[live.stage].name}` }).name,
     /* 크기 비교용 기체가 설 자리(전투 좌표): 두 기체가 싸움을 시작하는 가운데 둘레. 서울역은 버스·승강장이 나란히 보이는 네거리 */
     spots: (S, i) => { const c = live.land === '빈터' ? [SIM.C.arena / 2 + 23, SIM.C.depth / 2 - 6] : [(S.A.x + S.B.x) / 2, (S.A.y + S.B.y) / 2]; return [c[0] + (live.land === '물길' ? [-31, -18, 18, 32] : [-18, -6, 6, 20])[i], c[1]];   /* 물길은 가운데 도랑을 피해 양쪽 길에 */ },
+    fields: FIELDS, now: () => fieldOf(live), go: f => goField(f),
     fight: () => { LOOK.set(false); restart(); } });
   ui.addEventListener('lookmenu', () => { tab = 'mech'; const o = !ui.classList.contains('open'); open(o); if (o) $('#labFields').scrollIntoView({ block: 'start' }); });
   const goField = f => { setField(cfg, f); restart(); };

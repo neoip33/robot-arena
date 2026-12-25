@@ -295,7 +295,7 @@ if (WHAT === 'armor') {   // 장갑 막대 안: 얇게+무기 가득 vs 두껍�
     rows.push(r); }
   console.table(rows); process.exit(0); }
 if (WHAT === 'load') {   // 적재 표: 기본 조립 무게와 과적, 하체·바디별 과적 없이 싣는 포 수
-  const TB = '모아이 바디', HB = '유압 브레이커', VP = '바이퍼 화학 분사기', show = (n, x) => { const b = buildOf(x), L = SIM.loadOf(b); return { 조립: n, 무게: Math.round(L.tot), 적재: L.load, 바디한도: L.carry === Infinity ? '-' : L.carry, 과적: Math.round(L.over), 속도: L.spdCut ? '-' + Math.round(L.spdCut * 100) + '%' : '' }; };
+  const TB = '모아이 바디', HB = '유압 브레이커', VP = '바이퍼 화학 분사기', show = (n, x) => { const b = buildOf(x), L = SIM.loadOf(b); return { 조립: n, 무게: Math.round(L.tot), 적재: L.load, 과적: Math.round(L.over), 속도: L.spdCut ? '-' + Math.round(L.spdCut * 100) + '%' : '' }; };
   const rows = [show('3탄 1호 이족 인간형 기관포2+창', { legs: LB, body: SB, head: HA, weps: [SM, HB, SM] }), show('3탄 2호 캐터 포탑 포+분사기', { legs: LT, body: TB, head: HA, weps: [SC, VP] }), show('3탄 3호 4족 인간형 포+기관포', { legs: LQ, body: SB, head: HL, weps: [SC, SM] }),
     show('캐터 인간형 포2', { legs: LT, body: SB, head: HA, weps: [SC, SC] }), show('캐터 포탑 포2+기관포4', { legs: LT, body: TB, head: HA, weps: [SC, SC, SM, SM, SM, SM] }), show('캐터 포탑 포6', { legs: LT, body: TB, head: HA, weps: [SC, SC, SC, SC, SC, SC] }), show('캐터 양팔 방패+포2', { legs: LT, body: SB, head: HA, weps: [SH, SH, SC, SC] })];
   console.table(rows); const mx = [];
