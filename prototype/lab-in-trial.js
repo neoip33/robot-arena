@@ -73,7 +73,7 @@
   /** 꺼 둔 무기가 저장된 편성에 남아 있으면 비슷한 것으로 바꿈(편성이 통째로 처음 값으로 돌아가지 않게) */
   function mend(r, BY) { if (r && Array.isArray(r.weps)) for (const w of r.weps) if (w && !BY[w.name] && /^(도검|도끼|랜스|할버드|바디시)$/.test(w.name)) { w.name = '유압 브레이커'; w.ammo = '철갑탄'; } }
   /** 로비처럼 전투 계산이 없는 화면에서 더할 무게(battle-sim.js C.armorStep·C.booster와 같은 식) */
-  function extraWt(r, st) { const m = on('armor') && { thin: .4, thick: 1.6 }[r.armor], mm = st.정면_유효_mm; return (m ? .1195 * (st.앞면적 || 1) * (Math.round(mm * m) - mm) : 0) + (on('booster') && r.booster ? 10 : 0); }
+  function extraWt(r, st) { const mm = st.정면_유효_mm, k = on('armor') && (r.armor === 'thin' || r.armor === 'thick') ? r.armor : null, T = { 92: [60, 160], 144: [100, 200], 29: [20, 60] }[mm], to = k ? (T ? T[k === 'thin' ? 0 : 1] : Math.round(mm * (k === 'thin' ? .4 : 1.6))) : mm; return (k ? .22 * (st.앞면적 || 1) * (to - mm) : 0) + (on('booster') && r.booster ? 10 : 0); }   // battle-sim.js C.armorStep(PR 409)과 같은 식
 
   // ── 상대도 새 부품을 들고나옴. 끈 기능은 원래 편성으로 ──
   function foes(E, TXT, BRIEF) {
