@@ -638,7 +638,9 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 
 **되돌리기**: `prototype/sound3.js`의 `SFX_SET`을 `'old'`로 바꾸거나 주소 끝에 `&sfx=old`. 예전 소리는 배정표 events의 `old`에 남아 있음.
 
-가장 유력한 범인은 `tell`: 사각파 988Hz → 1480Hz 두 음(전형적인 동전 소리의 짜임)이고, 자동으로 돌린 한 판에 6~7번 울림.
+윤호가 짚은 소리(20:24)는 **약점 원이 생길 때**: `weak.chance`(660·990Hz 박동 세 번), 붉은 치명 원이면 `ult.ready`("띠링")까지 겹쳤음(`aim-shot.js`). 치명 원은 이제 `weak.crit`(낮은 잠금쇠).
+
+같은 계열로 함께 바꾼 `tell`: 사각파 988Hz → 1480Hz 두 음(전형적인 동전 소리의 짜임)이고, 자동으로 돌린 한 판에 6~7번 울림.
 
 | 언제 | 키 | 예전 | 지금 |
 |---|---|---|---|

@@ -478,6 +478,7 @@ mech('ui.scan', 'ui_sweep', .8, '안내·정보가 뜸')
 mech('ui.hover', 'ui_tick', .7, '올림', .05)
 mech('gacha.reveal', 'box_reveal', .8, '내용물 공개')
 EV.update({
+  'weak.crit':  {**v(['ui_lock'], .9, 0, 1, note='치명 약점 원이 뜸: 낮은 잠금쇠를 약점 고동에 겹침'), 'old': v(['ult_ready'], .63, 0, 1)},
   'ui.tap':     v(['ui_tap'], .75, .04, 3, note='2·3탄 단추 누름(ui-hit.js). 예전 = hit.block을 높게'),
   'ui.release': v(['ui_rel'], .6, .04, 2, note='3탄 단추에서 손을 뗌. 예전 = asm.lever를 높게'),
 })

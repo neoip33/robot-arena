@@ -2488,6 +2488,23 @@
    "max": 1,
    "note": "방패와 한손 창이 한 벌로 맞물림"
   },
+  "weak.crit": {
+   "files": [
+    "ui_lock"
+   ],
+   "vol": 0.9,
+   "pitch": 0,
+   "max": 1,
+   "note": "치명 약점 원이 뜸: 낮은 잠금쇠를 약점 고동에 겹침",
+   "old": {
+    "files": [
+     "ult_ready"
+    ],
+    "vol": 0.63,
+    "pitch": 0,
+    "max": 1
+   }
+  },
   "ui.tap": {
    "files": [
     "ui_tap"
