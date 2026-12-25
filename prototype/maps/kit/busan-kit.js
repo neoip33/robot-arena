@@ -14,7 +14,10 @@ export const coversOf = OBJ => () => OBJ.map(([type, name, x, z, rotY, size, hp,
 // 부서지는 건물 [x, z, 가로 칸, 세로 칸, 위층 수, 무늬, 손상] (한 칸 3.2m, 높이 4 + 3.2×위층)
 export const cityOf = (BLD, seed = 31) => BLD.map(([x, z, nx, nz, floors, style, hurt], i) => [Math.abs(x) - nx * 1.6, z, nx, nz, floors, { side: x < 0 ? -1 : 1, fix: floors, style, seed: seed + i * 7, hurt }]);
 
-export function builders(ctx) { const { K, WC } = ctx, add = (g, G) => g.add(G.mesh(WC.wallM)); return { ...station.builders(ctx),
+export function builders(ctx) { const { K, WC, Q: SQ } = ctx, add = (g, G) => g.add(G.mesh(WC.wallM)); return { ...station.builders(ctx),
+  // 부산 버스(고증.md): 일반은 파랑 바탕에 흰 띠, 급행은 흰 바탕에 주황 띠, 작은 마을버스만 초록
+  citybus(g, c, st) { const small = c.size[0] < 10, ex = !small && c.pos[0] > 20, b = SQ.bus(g, 0, 0, 0, { num: small ? '2' : ex ? '1003' : '83', on: false, color: st > 1 ? 0x2a2622 : small ? 0x5f9a48 : ex ? 0xd8dad6 : 0x2f6cb8 }); if (st < 2 && !small) { const G = new WC.Geo(), k = c.size, w = ex ? [.86, .4, .1] : [.86, .88, .88]; for (const s of [-1, 1]) { G.box(k[0] * .97, .3, .05, 0, .72, s * (k[2] / 2 + .02), 'plain', w); G.box(k[0] * .3, .42, .05, -k[0] * .3, 1.02, s * (k[2] / 2 + .02), 'plain', w); } b.add(G.mesh(WC.wallM)); }
+    if (st === 3) { b.scale.y = .5; b.rotation.x = .1; } else b.rotation.z = .02 + st * .02; WC.paint(b, { k: st > 1 ? .4 : .7, soot: .5 + st * .15, seed: c.id.length }); },
   // 뭍으로 밀려 올라온 배(유람선·어선). 크기는 엄폐물 크기를 따름. 뱃머리는 +x
   ship(g, c, st, rr) { const [w, h, d] = c.size, G = new WC.Geo(), k = st > 1 ? .5 : 1, fish = /어선/.test(c.name), W = (fish ? [.74, .77, .76] : [.82, .82, .79]).map(v => v * k), N = (fish ? [.1, .36, .4] : [.12, .24, .42]).map(v => v * k), R = [.44, .16, .1].map(v => v * k), dk = h * .42, b = d / 2; K.blob(g, 0, 0, w + 3, d + 3, .5);
     const S = [[-w / 2, .86], [-w * .25, 1], [w * .12, 1], [w * .34, .7], [w / 2, .05]], rise = i => (i > 2 ? (i - 2) * h * .07 : 0);
