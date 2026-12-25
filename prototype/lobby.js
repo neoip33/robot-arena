@@ -31,7 +31,8 @@ let msgT = 0; const say = t => { const m = $('#msg'); m.textContent = t; m.class
 // ── 소리 ── 첫 누름 뒤에만 남
 const SFX = '../assets/sounds/sfx/mp3/', snd = { on: true, amb: null }; try { snd.on = localStorage.getItem('robotArena.lobbySound') !== '0'; } catch (e) {}
 // 누름 소리는 게임 쪽에서 냄(이 액자가 바로 치워져도 끊기지 않게)
-const play = (n, v = .5) => { if (!snd.on || !snd.amb) return; const a = new (FLOW ? parent : window).Audio(SFX + n + '.mp3'); a.volume = v; a.play().catch(() => {}); };
+const OLD = /[?&]sfx=old/.test((FLOW ? parent : window).location.search), MECH = { ui_confirm: 'ui_lock', ui_click: 'ui_tap' };   // 2026-12-25 낮은 기계음. &sfx=old면 예전 소리
+const play = (n, v = .5) => { if (!snd.on || !snd.amb) return; if (!OLD) n = MECH[n] || n; const a = new (FLOW ? parent : window).Audio(SFX + n + '.mp3'); a.volume = v; a.play().catch(() => {}); };
 function wake() { if (!snd.amb) { snd.amb = new Audio(SFX + 'amb_base_hum.mp3'); snd.amb.loop = true; snd.amb.volume = .28; } if (snd.on && !document.hidden) snd.amb.play().catch(() => {}); else snd.amb.pause(); }
 addEventListener('pointerdown', wake); addEventListener('keydown', wake); document.addEventListener('visibilitychange', () => snd.amb && wake());
 

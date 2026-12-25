@@ -15,6 +15,7 @@
   // ── 소리: 전투 소리를 작게. 원래 나던 버튼 소리는 겹치지 않게 잠깐 막음 ──
   let mute = 0, raw = null;
   function hook() { if (raw || !window.SND || !SND.play) return; raw = SND.play; SND.play = function (k, o) { if (performance.now() < mute && /^ui\.(click|confirm|open|back)$/.test(k)) return null; return raw.call(SND, k, o); }; }
+  const old = () => window.SND && SND.oldSfx;   // 주소 &sfx=old: 예전 단추 소리
   function snd(k, vol, rate, delay) { try { hook(); raw && raw.call(SND, k, { vol, rate: rate * rnd(.94, 1.06), delay }); } catch (e) {} }
 
   // ── 그리기: 조각이 있을 때만 돎 ──
@@ -39,7 +40,7 @@
   function shot(el, x, y) { const b = el.getBoundingClientRect(), dx = Math.sign(b.left + b.width / 2 - x) || 1, big = b.width > 220 ? .985 : .96;
     sparks(x, y, 11, 430, -Math.PI / 2, 1.5); add('flash', .1, { x, y, r: 26 }); add('scar', .3, { x, y }); wake();
     move(el, [{ scale: big, translate: `${dx * CFG.push}px 1.5px`, filter: 'brightness(1.5)' }, { scale: 1.02, translate: '0 0', filter: 'brightness(1.12)', offset: .55 }, window.S3 ? { offset: 1 } : { scale: 1, translate: '0 0', filter: 'none' }], 170);
-    snd('hit.block', CFG.vol * .8, 1.5); snd('shot.소구경', CFG.vol * .35, 1.25); }
+    old() ? snd('hit.block', CFG.vol * .8, 1.5) : snd('ui.tap', CFG.vol, 1); snd('shot.소구경', CFG.vol * .35, old() ? 1.25 : .9); }   // 쇠를 높게 올려 틀면 동전 소리처럼 들려서 낮은 철컥으로(2026-12-25)
   function boom(el, x, y) {
     sparks(x, y, 34, 900, -Math.PI / 2, 2.4); add('ring', .42, { x, y, r: 210, c: '#ffd38a' }); add('ring', .3, { x, y, r: 120, c: '#ffffff' }); if (!CALM) add('flash', .2, { x, y, r: 150 }); wake();
     move(el, [{ scale: .93, translate: '0 3px', filter: 'brightness(2)' }, { scale: .93, translate: '0 3px', filter: 'brightness(1.8)', offset: .2 }, { scale: 1.05, translate: '0 -1px', filter: 'brightness(1.2)', offset: .6 }, window.S3 ? { offset: 1 } : { scale: 1, translate: '0 0', filter: 'none' }], 260);   // 앞 0.05초는 맞은 채 멈춤
@@ -56,7 +57,7 @@
   let downT = -9e9, downEl = null;
   addEventListener('pointerdown', e => { if (e.button) return; const t = document.elementFromPoint(e.clientX, e.clientY), el = t && t.closest && t.closest(HOT); if (!el) return; if (window.SND && SND.init) SND.init(); downT = performance.now(); downEl = el; if (e.pointerType === 'touch' && el.matches('.g-pc')) return; hit(el, e.clientX, e.clientY); }, true);
   // 3탄: 뗄 때도 딸깍(큰 단추는 묵직하게). 누르는 동안의 모양은 ui-press.css
-  if (window.S3) addEventListener('pointerup', e => { const el = downEl; if (!el || !el.isConnected || el.disabled || e.button || performance.now() - downT < 60) return; const b = el.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return; if (el.matches(BIG)) snd('asm.clamp', CFG.vol * .7, .85); else snd('asm.lever', CFG.vol * .45, 1.5); }, true);
+  if (window.S3) addEventListener('pointerup', e => { const el = downEl; if (!el || !el.isConnected || el.disabled || e.button || performance.now() - downT < 60) return; const b = el.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return; if (el.matches(BIG)) snd('asm.clamp', CFG.vol * .7, .85); else if (old()) snd('asm.lever', CFG.vol * .45, 1.5); else snd('ui.release', CFG.vol * .5, 1); }, true);
   // 단축키(ENTER, 1~5)로 눌린 것: 누른 자리가 없으니 버튼 가운데에 맞음
   addEventListener('click', e => { const el = e.target.closest && e.target.closest(HOT); if (!el || !e.isTrusted && !el.offsetWidth || performance.now() - downT < 700 && (downEl === el || e.isTrusted)) return; const b = el.getBoundingClientRect(); if (b.width) hit(el, b.left + b.width / 2, b.top + b.height / 2); }, true);
   addEventListener('keydown', e => { if (!/^[1-5]$/.test(e.key) || e.repeat || !window.AIM3 || !AIM3.state().slow) return; const el0 = document.querySelectorAll('#aim3 [data-ammo]'); const el = [...el0].find(b => (b.querySelector('em') || {}).textContent === e.key); if (el) { const b = el.getBoundingClientRect(); hit(el, b.left + b.width / 2, b.top + b.height / 2); } }, true);
@@ -64,7 +65,7 @@
   // ── 커서 올림 = 조준, 부품 카드는 커서 쪽으로 기울기 ──
   let over = null, overT = 0;
   addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest(HOT); if (el === over) return; over = el; if (!el || el.closest('#aim3')) return; const now = performance.now(), b = el.getBoundingClientRect();
-    P = P.filter(p => p.k !== 'aim'); add('aim', .32, { b }); wake(); if (!el.disabled && now - overT > 60) { overT = now; snd('asm.ratchet', CFG.hover, 1.7); } }, true);
+    P = P.filter(p => p.k !== 'aim'); add('aim', .32, { b }); wake(); if (!el.disabled && now - overT > 60) { overT = now; old() ? snd('asm.ratchet', CFG.hover, 1.7) : snd('ui.hover', CFG.hover * 1.4, 1); } }, true);
   const lay = c => { c.style.transform = ''; };
   addEventListener('pointermove', e => { if (CALM || e.pointerType !== 'mouse' || e.buttons) return; const c = e.target.closest && e.target.closest('.g-pc'); for (const q of document.querySelectorAll('.g-pc[style*="rotate"]')) if (q !== c) lay(q); if (!c) return; const b = c.getBoundingClientRect(), u = (e.clientX - b.left) / b.width - .5, v = (e.clientY - b.top) / b.height - .5; c.style.transform = `perspective(700px) rotateX(${(-v * 6).toFixed(1)}deg) rotateY(${(u * 7).toFixed(1)}deg) translateY(-2px)`; }, { passive: true });
   const st = document.createElement('style'); st.textContent = '.g-pc{transition:transform .09s ease-out}#gGhost{transition:transform .07s ease-out}'; document.head.appendChild(st);

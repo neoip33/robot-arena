@@ -100,7 +100,7 @@
     b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); press(e.id); });
     b.addEventListener('click', () => press(e.id));   // 키보드·보조 기기용. 이미 눌렀으면 아무 일도 안 함
     const t = { e, b, x: null, y: null };
-    L.insertBefore(b, P); T.set(e.id, t); play('weak.chance', { rate: e.crit ? 1.35 : 1 }); if (e.crit) play('ult.ready', { vol: .7 });   // 치명 약점은 붉은 원과 다른 소리
+    L.insertBefore(b, P); T.set(e.id, t); play('weak.chance', { rate: e.crit ? 1.35 : 1 }); if (e.crit) play('weak.crit');   // 치명 약점은 붉은 원과 다른 소리
   }
   function close(id) { const t = T.get(id); if (!t) return; t.b.remove(); T.delete(id); if (sel && sel.id === id && !sel.keep) release(); }
   function clear() { release(); for (const t of T.values()) t.b.remove(); T.clear(); }
