@@ -4,8 +4,8 @@
 (function () {
   'use strict';
   const T = {
-    loot: ['부순 적의 부품을 써 보세요', '이제 수리 대신, <b>망가진 내 부품</b>을 이걸로 바꿔 달아요. 몇 개든 돼요'],
-    'loot-done': ['잘 붙었어요', '더 붙여도 되고, 다 했으면 <b>정비 마치기</b>를 누르세요'] };
+    loot: ['상대 부품 회수', '수리 대신 <b>부서진 내 부품</b>을 회수한 부품으로 바꿔 답니다. 개수 제한은 없습니다'],
+    'loot-done': ['장착 완료', '더 바꾸거나, 끝났으면 <b>정비 마치기</b>를 누르세요'] };
   const css = `
 #cLoot{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;box-sizing:border-box;width:max-content;max-width:min(380px,calc(100% - 24px));padding:12px 16px 8px;border:1px solid #f2b134;border-radius:8px;background:rgba(12,19,29,.96);color:#e3ecf4;font:16px/1.5 'IBM Plex Sans KR',sans-serif;word-break:keep-all;animation:cLoot .18s ease-out}
 #cLoot h4{margin:0 0 2px;font-size:18px;line-height:1.35;color:#f2b134}#cLoot p{margin:0}#cLoot b{color:#fff}

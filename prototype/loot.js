@@ -127,7 +127,7 @@ export function lootUI(X) {
   function labels() {
     const box = $('.foe'), top = box.scrollTop, left = box.scrollLeft; box.innerHTML = '<h4>예비 칸</h4>'; G.cards = [];
     for (const it of [...G.items].sort((a, b) => b.hp / b.max - a.hp / a.max)) { const c = G.cards.find(c => c.name === it.name); if (c) c.all.push(it); else G.cards.push({ name: it.name, part: it.part, all: [it] }); }
-    G.cards.sort((a, b) => ORD[kind(a.part)] - ORD[kind(b.part)]); for (const c of G.cards) { const it = c.all[0], b = document.createElement('button'), v = pct(it.hp, it.max); b.dataset.loot = it.part; b.className = it.wreck ? 'w' : ''; b.innerHTML = `${c.all.length > 1 ? `<em>×${c.all.length}</em>` : ''}${X.short(it.name)}${star(it.name)}<small>내구도 ${v}% · ${stat(it.name)}</small><i><u class="${v > 60 ? '' : v > 25 ? 'm' : 'l'}" style="width:${v}%"></u></i>`; for (const x of c.all) x.b = b; box.appendChild(b);
+    G.cards.sort((a, b) => ORD[kind(a.part)] - ORD[kind(b.part)]); for (const c of G.cards) { const it = c.all[0], b = document.createElement('button'), v = pct(it.hp, it.max); b.dataset.loot = it.part; b.className = it.wreck ? 'w' : ''; b.innerHTML = `${c.all.length > 1 ? `<em>×${c.all.length}</em>` : ''}${X.short(it.name)}${star(it.name)}<small>내구도 ${v}%, ${stat(it.name)}</small><i><u class="${v > 60 ? '' : v > 25 ? 'm' : 'l'}" style="width:${v}%"></u></i>`; for (const x of c.all) x.b = b; box.appendChild(b);
       b.addEventListener('pointerdown', e => { if (e.button > 0) return; if (e.pointerType !== 'touch') e.preventDefault(); b.focus({ preventScroll: true }); grab(e, it, true); }); b.onclick = e => { if (!e.detail) pick(it); }; }   // detail 0 = 자판으로 누름
     box.scrollTop = top; box.scrollLeft = left;
   }
@@ -138,16 +138,16 @@ export function lootUI(X) {
   }
   function tabs() {
     $('.tabs').innerHTML = ''; G.M.my.forEach((r, i) => { const b = document.createElement('button'), mx = SIM.makeBot(r.build, 0, 1).max, hp = r.hp || mx, w = Object.keys(mx).filter(p => p !== 'body' && mx[p] > 0).map(p => [p, pct(hp[p] ?? mx[p], mx[p])]).sort((a, b) => a[1] - b[1])[0];
-      b.className = i === G.i ? 'on' : ''; b.disabled = r.dead; b.dataset.mech = i; b.innerHTML = `${r.name}<small>${r.dead ? '부서짐' : w[1] >= 95 ? '멀쩡함' : `${KO[w[0]] || (w[0] === 'shield' ? '방패' : '무기')} ${w[1] ? w[1] + '%' : '부서짐'}`}</small>`;
+      b.className = i === G.i ? 'on' : ''; b.disabled = r.dead; b.dataset.mech = i; b.innerHTML = `${r.name}<small>${r.dead ? '부서짐' : w[1] >= 95 ? '정상' : `${KO[w[0]] || (w[0] === 'shield' ? '방패' : '무기')} ${w[1] ? w[1] + '%' : '부서짐'}`}</small>`;
       b.onclick = () => { if (G.ok || i === G.i) return; const h = G.held; if (h) letGo(true); G.i = i; showMine(); tabs(); renderMine(); info(); snd('ui.click'); if (h) pick(h); }; $('.tabs').appendChild(b); });
   }
   const f1 = v => Math.round(v * 10) / 10;   // 격납고와 같은 자리까지(64.5를 65로 보이던 것)
-  const loadTxt = l => `하중 ${f1(l.tot)} / ${f1(l.load)}${l.spdCut > 0 ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : l.over > 0 ? ' · 조금 무거움' : ''}`;
+  const loadTxt = l => `하중 ${f1(l.tot)} / ${f1(l.load)}${l.spdCut > 0 ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : l.over > 0 ? ' · 적재량 초과' : ''}`;
   function info() {
     const h = G.held, r = G.M.my[G.i]; let l = G.over; if (h && G.aim) l = SIM.loadOf(X.build(graft(G.rec, h, G.aim.k, isSh, X.wepMax ? X.wepMax(G.rec.asm) : 4).asm, G.i));
     ld.className = 'ld' + (l.over > 0 ? ' bad' : ''); ld.textContent = `${r.name} ${loadTxt(l)}`;
     const fix = !h && l.over > 0 ? lighten() : null; for (const b of el.querySelectorAll('.mine button.off')) b.classList.toggle('rec', !!fix && +b.dataset.off === fix.n);
-    tip.textContent = h ? '빛나는 자리에 놓으면 붙어요. 떼어 낸 부품도 성하면 예비 칸에 들어가요.' : l.over > 0 ? (fix ? `무거워요. ${X.short(fix.name)}을(를) 떼면 ${loadTxt(fix.load)}` : G.hist.length ? '무거워요. 되돌리기를 누르면 붙이기 전으로 돌아가요.' : '무거워요. 가벼운 부품으로 바꿔 보세요.') : (G.got ? `${G.foe.name}에게서 부품 ${G.got}개를 챙겼어요. ` : '') + '끌어다 붙이고, 뗄 때는 무기를 누르거나 예비 칸으로 끌어요.';
+    tip.textContent = h ? '빛나는 자리에 놓으면 장착됩니다. 떼어 낸 부품도 부서지지 않았으면 예비 칸에 남습니다.' : l.over > 0 ? (fix ? `적재량 초과. 표시된 무기(${X.short(fix.name)})를 떼면 ${loadTxt(fix.load)}` : G.hist.length ? '적재량 초과. 되돌리기를 누르면 장착하기 전으로 돌아갑니다.' : '적재량 초과. 더 가벼운 부품으로 바꾸세요.') : (G.got ? `${G.foe.name}에게서 부품 ${G.got}개를 회수했습니다. ` : '') + '부품을 기체로 끌면 장착되고, 무기를 누르거나 예비 칸으로 끌면 떼어집니다.';
     $('.un').hidden = !G.hist.length;
   }
   // ── 떼기 · 되돌리기 ──
@@ -191,7 +191,7 @@ export function lootUI(X) {
     if (!p.tag) pop(p.n, e.clientX, e.clientY); else if (overBin(e.clientX, e.clientY)) detach(p.n);
   }
   addEventListener('pointermove', e => {
-    if (!G || !pull || e.pointerId !== pull.id) return; if (!pull.tag) { if (Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 8 || !canOff(pull.n)) return; pull.tag = document.createElement('button'); pull.tag.className = 'pop drag'; pull.tag.textContent = `${X.short(G.rec.asm.weps[pull.n].name)} → 예비 칸에 놓기`; vw.appendChild(pull.tag); snd('asm.detach'); }
+    if (!G || !pull || e.pointerId !== pull.id) return; if (!pull.tag) { if (Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 8 || !canOff(pull.n)) return; pull.tag = document.createElement('button'); pull.tag.className = 'pop drag'; pull.tag.textContent = `${X.short(G.rec.asm.weps[pull.n].name)}, 예비 칸에 놓기`; vw.appendChild(pull.tag); snd('asm.detach'); }
     const c = vw.getBoundingClientRect(), z = X.UZ(); pull.tag.style.left = `${(e.clientX - c.left) / z}px`; pull.tag.style.top = `${(e.clientY - c.top) / z}px`; el.classList.toggle('drop', overBin(e.clientX, e.clientY));
   });
   addEventListener('pointerup', endPull); addEventListener('pointercancel', endPull);
@@ -224,7 +224,7 @@ export function lootUI(X) {
     G.tg = ks.map(k => { const b = document.createElement('button'), i = wp ? slotIdx(G.rec.asm, k) : -1, p = !wp ? k : i < 0 ? null : isSh(G.rec.asm.weps[i].name) ? 'shield' : GUN[i], n = !wp ? G.rec.asm[k] : i < 0 ? '' : G.rec.asm.weps[i].name, v = p && pct((G.rec.hp || G.rec.max)[p] ?? G.rec.max[p], G.rec.max[p]);
       b.dataset.at = k; b.innerHTML = `${wp ? SLOT[k] : KO[k] + ' 자리'}<small>${p ? `지금 ${X.short(n)}${star(n)} ${v ? v + '%' : '부서짐'}` : '비어 있음'}</small>`; box.appendChild(b); const t = { k, b, i, part: p }; b.onclick = () => { if (G && G.held === it) mount(t); }; b.onpointerenter = b.onfocus = () => { if (!drag && G && G.held) { G.hover = t; aim(t); } }; b.onpointerleave = () => { if (!drag && G) aim(null); }; return t; })
       .filter(t => { const last = it.part === 'shield' && t.part && t.part !== 'shield' && G.rec.asm.weps.filter(w => !isSh(w.name)).length < 2; if (last) t.b.remove(); return !last; });   // 쏠 무기 하나는 남김
-    if (RA.slotUse3) RA.slotUse3(G.R, wp ? it.name : null); if (!wp) aim(G.tg[0]); info(); if (swing) tip.textContent = '포탑형 바디는 휘두르는 무기를 못 달아요. 위에서 다른 기체를 골라 보세요.'; else if (wp && !ks.length) tip.textContent = held2 ? '이 기체는 두 손으로 무기를 들고 있어 방패를 못 들어요.' : '두 손으로 드는 무기라 팔이 달린 바디에만 달 수 있어요.';
+    if (RA.slotUse3) RA.slotUse3(G.R, wp ? it.name : null); if (!wp) aim(G.tg[0]); info(); if (swing) tip.textContent = '포탑형 바디에는 휘두르는 무기를 달 수 없습니다. 위에서 다른 기체를 고르세요.'; else if (wp && !ks.length) tip.textContent = held2 ? '양손 무기를 든 기체에는 방패를 달 수 없습니다.' : '양손 무기는 두 팔이 있는 바디에만 달 수 있습니다.';
   }
   function letGo(now) { const it = G.held; if (!it) return; guide('open'); aim(null); G.held = null; if (!it.wreck) now = true; it.b.classList.remove('h'); $('.mine').innerHTML = ''; G.tg = null; F.tug(null); if (now) seat(it); else { it.back = 0; it.bp = it.o.position.clone(); it.bq = it.o.quaternion.clone(); snd('asm.arm'); } renderMine(); info(); }
   function seat(it) { if (!it.wreck) { it.o.removeFromParent(); return; } const h = it.home; h.p.add(it.o); it.o.position.copy(h.pos); it.o.quaternion.copy(h.q); it.o.scale.copy(h.s); it.back = null; }
@@ -245,7 +245,7 @@ export function lootUI(X) {
     G.items = G.items.filter(x => x !== it); for (const c of n.out) if (c.hp > 0) G.items.push({ ...c, src }); save(); labels(); showMine();
     const wi = typeof t.k === 'number' ? slotIdx(n.asm, t.k) : -1, ob = wi >= 0 ? G.R.guns[wi].g : t.k === 'head' ? G.R.hd : null, ax = wi >= 0 ? G.R.slotAt[t.k].n.clone() : V().set(0, 1, 0);
     G.drop = { ob: ob || G.R.mirror, base: (ob || G.R.mirror).position.clone(), ax, h: wi >= 0 ? .6 : .55, t: 0, kind: wi >= 0 ? 'w' : t.k, wt: BY[it.name].stats.무게 || 60, name: it.name };
-    tabs(); renderMine(); info(); G.ok = `${r.name} ${typeof t.k === 'number' ? SLOT[t.k] : KO[t.k]}에 ${X.short(it.name)}`; el.classList.add('ok'); G.did.push(G.ok); tip.textContent = '붙였어요'; ld.textContent = `${G.ok} · ${loadTxt(G.over)}`; G.okT = 0; for (const x of [it, ...G.items]) for (const [m, c, k] of x.mats || []) { m.emissive.copy(c); m.emissiveIntensity = k; }
+    tabs(); renderMine(); info(); G.ok = `${r.name} ${typeof t.k === 'number' ? SLOT[t.k] : KO[t.k]}에 ${X.short(it.name)}`; el.classList.add('ok'); G.did.push(G.ok); tip.textContent = '장착 완료'; ld.textContent = `${G.ok} · ${loadTxt(G.over)}`; G.okT = 0; for (const x of [it, ...G.items]) for (const [m, c, k] of x.mats || []) { m.emissive.copy(c); m.emissiveIntensity = k; }
   }
 
   // ── 매 화면 ──
@@ -263,7 +263,7 @@ export function lootUI(X) {
     const D = G.drop; if (D) { D.t += dt; const u = Math.min(1, D.t / .15), off = D.h * (1 - u * u) / (D.ob.parent ? D.ob.parent.getWorldScale(tmp).y : 1); D.ob.position.copy(D.base).addScaledVector(D.ax, off); if (u >= 1) { D.ob.position.copy(D.base); R.mirror.updateMatrixWorld(true); const at = D.kind === 'legs' ? R.bd.g.getWorldPosition(V()) : D.ob.getWorldPosition(V()); F.hit(D.kind, at, { wt: D.wt, dir: D.kind === 'w' ? D.ax : null }); if (D.kind === 'w' && D.name) F.lock(G.rec.asm, D.name, BY); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} G.drop = null; } }
     lines(); ren.render(sc, cam); if (ren.info.programs.length !== G.pn) { RA.keep3(ren); G.pn = ren.info.programs.length; }
     if (G.ok) { if ((G.okT += dt) > 1.3) { G.ok = null; el.classList.remove('ok'); info(); guide('done'); } return; }
-    const stop = G.did.length && G.over.over > 0; if (G.t !== Infinity && !G.held && !pull && !stop) G.t -= dt; const s = G.t === Infinity ? '천천히 고르세요' : stop ? '시간 멈춤' : Math.max(0, Math.ceil(G.t)) + '초'; if (clock.textContent !== s) clock.textContent = s; if (G.t <= 0) shut();
+    const stop = G.did.length && G.over.over > 0; if (G.t !== Infinity && !G.held && !pull && !stop) G.t -= dt; const s = G.t === Infinity ? '시간 제한 없음' : stop ? '시간 멈춤' : Math.max(0, Math.ceil(G.t)) + '초'; if (clock.textContent !== s) clock.textContent = s; if (G.t <= 0) shut();
   }
   /** 집은 부품: 손끝을 따라오다가 자리에 가까우면 자석처럼 끌려감. 누르기로 집었으면 그 자리에 떠 있음 */
   function carry(dt) {

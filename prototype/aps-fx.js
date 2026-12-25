@@ -51,7 +51,7 @@ function tick(b,dt){if(!b||!b.S||!b.R)return;
  for(let i=live.length-1;i>=0;i--){const q=live[i];if(b.S.time<q.t0)continue;if(!q.fired)launch(q);const u=Math.min(1,Math.max(0,(b.S.time-q.t0)/(q.at-q.t0))),at=q.m.clone().lerp(q.to,u),d=q.to.clone().sub(q.m),L=d.length();d.normalize();const tail=Math.min(L*u,3.2);
   if(tail>.05){line(at.clone().addScaledVector(d,-tail/2),V(0,0,0),{life:.06,w:.34,len:tail,dir:d,col:CY,a:1});line(at.clone().addScaledVector(d,-tail*.2),V(0,0,0),{life:.06,w:.15,len:tail*.4,dir:d,col:WH,a:1})}
   if(u>=1){if(!q.ok){line(q.to.clone(),d.clone().multiplyScalar(30),{life:.3,w:.1,len:.06,col:CY,a:.8});q.miss=1}q.done=(q.done||0)+dt;if(q.done>1.1||q.miss)live.splice(i,1);
-   if(q.miss){q.R.apsSay={t:1.2,txt:'요격 실패',cls:'no'}}else if(!q.said){q.said=1;q.R.apsSay={t:1.4,txt:'요격!'+(q.left!=null?' · 남은 '+q.left:''),cls:''}}}}
+   if(q.miss){q.R.apsSay={t:1.2,txt:'요격 실패',cls:'no'}}else if(!q.said){q.said=1;q.R.apsSay={t:1.4,txt:'요격'+(q.left!=null?', 남은 요격탄 '+q.left:''),cls:''}}}}
  for(const w of['A','B']){const R=b.R[w],B=b.S[w];if(!R||!B)continue;const has=B.aps&&!B.dead&&!R.dead3&&!b.cine&&!b.S.over,el=tags[w];
   if(B.aps){for(const n of nodes(R)){if(n.t.length){n.hold=Math.max(0,(n.hold||0)-Math.max(0,dt));const to=n.hold>0?n.aim||0:0;let da=to-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*CFG.slew);for(const o of n.t)o.rotation.y=n.a}for(const o of n.l)o.visible=B.aps.n>0}}
   const s=R.apsSay;if(s&&(s.t-=dt)<=0)R.apsSay=null;

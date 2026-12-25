@@ -751,7 +751,7 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
       if (ammo.splash) { ev.splash = []; for (const k of ['body', 'legs', 'head', ...b.guns.map(g => g.part)].filter(k => k !== part && b.hp[k] > 0).slice(0, 2)) { damagePart(S, b, k, dmg * ammo.splash, bw, 1, cell); ev.splash.push(k); } } }
     else if (ric) { dmg *= C.ang.ricDmg; a.st.bounces++; ev.res = 'bounce'; ev.ric = true; }
     else { const base = w.kind === '근접' ? C.ammo.철갑탄.fail : ammo.fail, part = Math.pow(Math.min(1, pen / eff), C.partialPen); dmg *= Math.max(base, part); a.st.bounces++; ev.res = 'bounce'; }
-    if (w.kind !== '근접' && (part === 'legs' || part === 'weapon')) dmg *= ammo.breaker;
+    if (w.kind !== '근접' && (part === 'legs' || GUN_PARTS.includes(part))) dmg *= ammo.breaker;   // 무기는 모든 칸(전엔 첫 무기만, 12-25 고침)
   }
   const CH = b.chance && b.t.chance > 0 && !b.chance.used && b.chance.part === part ? C.v03.chance : null;
   if (CH) { b.chance.used = true; dmg *= CH.dmg; gaugeMul *= CH.gauge; ev.chance = 1; S._chanceHit = true; }
@@ -1183,30 +1183,30 @@ function reasons(S, who) {
   const me = S[who], op = S[who === 'A' ? 'B' : 'A'], won = S.winner === who, out = [];
   const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
   if (me.st.hits > 10 && me.st.bounces / me.st.hits > .25)
-    out.push({ s: me.st.bounces / me.st.hits, bad: true, slot: 'ammo', title: `내 공격의 ${pc(me.st.bounces, me.st.hits)}%가 튕겼어요`, tip: `상대 바디 장갑이 ${Math.round(op.armor.body)}mm예요. ${me.b.ammo === '철갑탄' ? '고폭탄은 못 뚫어도 50%가 들어가요.' : '근접이나 화학 무기는 두꺼운 장갑을 처리해요.'}` });
+    out.push({ s: me.st.bounces / me.st.hits, bad: true, slot: 'ammo', title: `내 공격의 ${pc(me.st.bounces, me.st.hits)}%가 튕겼습니다`, tip: `상대 바디 장갑이 ${Math.round(op.armor.body)}mm입니다. ${me.b.ammo === '철갑탄' ? '고폭탄은 뚫지 못해도 피해의 50%가 들어갑니다.' : '근접 무기와 화학 무기는 두꺼운 장갑에도 통합니다.'}` });
   if ((me.st.weak.head || 0) + (me.hp.head <= 0 ? 1 : 0) > 0)
-    out.push({ s: .5 + me.st.headStunT / 20, bad: true, slot: 'shield', title: me.hp.head <= 0 ? '머리(통제 장치)가 부서졌어요' : `머리가 고장 나 ${me.st.headStunT.toFixed(1)}초 동안 명중·회피가 떨어졌어요`, tip: me.b.shield === 'head' && me.hp.shield <= 0 ? '머리 앞 방패가 부서진 뒤 맞았어요. 거리를 벌리거나 방패 내구도가 큰 바디(방패는 바디의 40%)를 써 보세요.' : me.b.shield === 'head' ? '방패가 다 못 가린 틈으로 맞았어요. 화학탄은 머리 고장을 2배로 채워요.' : '머리 앞에 방패를 달면 정면 공격을 70% 막아요.' });
+    out.push({ s: .5 + me.st.headStunT / 20, bad: true, slot: 'shield', title: me.hp.head <= 0 ? '머리(통제 장치)가 부서졌습니다' : `머리가 고장 나 ${me.st.headStunT.toFixed(1)}초 동안 명중과 회피가 떨어졌습니다`, tip: me.b.shield === 'head' && me.hp.shield <= 0 ? '머리 앞 방패가 부서진 뒤 맞았습니다. 거리를 벌리거나 방패 내구도가 큰 바디(방패는 바디의 40%)로 바꾸세요.' : me.b.shield === 'head' ? '방패가 가리지 못한 틈으로 맞았습니다. 화학탄은 머리 고장을 2배로 채웁니다.' : '머리 앞에 방패를 달면 정면 공격을 70% 막습니다.' });
   if (me.st.selfDmg > 3 && me.ld.over > 0)
-    out.push({ s: me.st.selfDmg / me.max.legs + .2, bad: true, slot: 'legs', title: `과적으로 다리가 스스로 ${Math.round(me.st.selfDmg)} 상했어요`, tip: `하중 ${me.ld.tot}/${me.ld.load}. 짐을 줄이거나 적재량이 큰 하체로 바꿔 보세요.` });
+    out.push({ s: me.st.selfDmg / me.max.legs + .2, bad: true, slot: 'legs', title: `과적으로 하체가 ${Math.round(me.st.selfDmg)} 손상됐습니다`, tip: `하중 ${me.ld.tot}/${me.ld.load}. 무게를 줄이거나 적재량이 큰 하체로 바꾸세요.` });
   if (me.st.enemyHits > 5 && me.st.enemyPens / me.st.enemyHits > .6 && me.b.body !== '중장갑')
-    out.push({ s: me.st.enemyPens / me.st.enemyHits * .8, bad: true, slot: 'body', title: `상대 공격의 ${pc(me.st.enemyPens, me.st.enemyHits)}%가 내 장갑을 뚫었어요`, tip: `바디 장갑 ${me.B.armor}mm. 더 두꺼운 바디는 무겁지만 튕겨 내요.` });
+    out.push({ s: me.st.enemyPens / me.st.enemyHits * .8, bad: true, slot: 'body', title: `상대 공격의 ${pc(me.st.enemyPens, me.st.enemyHits)}%가 내 장갑을 뚫었습니다`, tip: `바디 장갑 ${me.B.armor}mm. 더 두꺼운 바디는 무겁지만 공격을 튕겨 냅니다.` });
   if (me.st.takenAll > 20 && me.st.takenReload / me.st.takenAll > .3)
-    out.push({ s: me.st.takenReload / me.st.takenAll, bad: true, slot: 'order', title: `재장전하는 동안 받은 피해가 ${pc(me.st.takenReload, me.st.takenAll)}%예요`, tip: '재장전이 시작되면 "벌려라" 지시로 거리를 벌려 보세요.' });
+    out.push({ s: me.st.takenReload / me.st.takenAll, bad: true, slot: 'order', title: `재장전하는 동안 받은 피해가 ${pc(me.st.takenReload, me.st.takenAll)}%입니다`, tip: '재장전이 시작되면 "벌려라" 지시로 거리를 벌리세요.' });
   if (me.st.weaponLost && me.guns.every(g => me.hp[g.part] <= 0))
-    out.push({ s: .7, bad: true, slot: 'shield', title: me.guns.length > 1 ? '무기가 모두 부서져 박치기로 싸웠어요' : '내 무기가 부서져 박치기로 싸웠어요', tip: me.w.kind === '근접' ? '근접 무기도 대구경·화학에는 부서져요.' : '원거리 무기 장갑은 5mm로 얇아요. 무기 앞에 방패를 달아 보세요.' });
+    out.push({ s: .7, bad: true, slot: 'shield', title: me.guns.length > 1 ? '무기가 모두 부서져 박치기로 싸웠습니다' : '내 무기가 부서져 박치기로 싸웠습니다', tip: me.w.kind === '근접' ? '근접 무기도 대구경 포와 화학 무기에는 부서집니다.' : '원거리 무기의 장갑은 5mm로 얇습니다. 무기 앞에 방패를 다세요.' });
   if (me.st.enemyShots > 10 && me.st.iDodged / me.st.enemyShots < .08 && op.w.speed > 0)
-    out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했어요`, tip: `${op.w.name}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어려워요. 장갑이나 방패로 버티는 쪽이 나아요.' : '느린 편이에요. 이족과 "피해라" 지시로 더 피할 수 있어요.'}` });
+    out.push({ s: .35, bad: true, slot: 'legs', title: `상대 탄을 ${pc(me.st.iDodged, me.st.enemyShots)}%밖에 못 피했습니다`, tip: `${op.w.name}은 탄이 ${op.w.speed >= 100 ? '아주 빨라 피하기 어렵습니다. 장갑이나 방패로 버티는 편이 낫습니다.' : '느린 편입니다. 이족 하체와 "피해라" 지시로 더 피할 수 있습니다.'}` });
   if ((me.st.flanked || 0) > 6 && me.st.enemyHits && me.st.flanked / me.st.enemyHits > .25)
-    out.push({ s: .3 + me.st.flanked / me.st.enemyHits, bad: true, slot: 'body', title: `옆·뒤를 ${me.st.flanked}번 맞았어요`, tip: `옆은 장갑 70%, 뒤는 45%만 막고 약점이 2~3배로 차요. 몸통이 빨리 도는 가벼운 바디로 바꾸거나, "벌려라"로 벽을 등지면 뒤를 안 잡혀요.` });
+    out.push({ s: .3 + me.st.flanked / me.st.enemyHits, bad: true, slot: 'body', title: `옆·뒤를 ${me.st.flanked}번 맞았습니다`, tip: `옆은 장갑 70%, 뒤는 45%만 막고 약점이 2~3배로 찹니다. 몸통이 빨리 도는 가벼운 바디로 바꾸거나, "벌려라"로 벽을 등지면 뒤를 잡히지 않습니다.` });
   if ((me.st.flank || 0) > 6 && me.st.hits && me.st.flank / me.st.hits > .25)
-    out.push({ s: .3 + me.st.flank / me.st.hits, bad: false, good: true, slot: 'legs', title: `상대 옆·뒤를 ${me.st.flank}번 쳤어요`, tip: '빠른 하체로 돌아 들어가 얇은 쪽 장갑을 노렸어요.' });
+    out.push({ s: .3 + me.st.flank / me.st.hits, bad: false, good: true, slot: 'legs', title: `상대 옆·뒤를 ${me.st.flank}번 맞혔습니다`, tip: '빠른 하체로 돌아 들어가 얇은 쪽 장갑을 노렸습니다.' });
   if (op.st.iBlocked > 5)
-    out.push({ s: op.st.iBlocked / Math.max(1, me.st.hits), bad: true, slot: 'ammo', title: `상대 방패가 내 공격을 ${op.st.iBlocked}번 막았어요`, tip: '고폭탄은 방패를 1.5배로 부숴요. 방패가 없는 부위가 맞기를 노릴 수도 있어요.' });
+    out.push({ s: op.st.iBlocked / Math.max(1, me.st.hits), bad: true, slot: 'ammo', title: `상대 방패가 내 공격을 ${op.st.iBlocked}번 막았습니다`, tip: '고폭탄은 방패에 1.5배 피해를 줍니다. 방패가 없는 부위를 노려도 됩니다.' });
   // 잘한 점
-  if (me.st.hits > 5 && me.st.pens / me.st.hits > .5) out.push({ s: me.st.pens / me.st.hits, bad: false, slot: 'ammo', title: `내 공격의 ${pc(me.st.pens, me.st.hits)}%가 장갑을 뚫었어요`, tip: '무기와 탄이 상대에게 잘 맞았어요.' });
-  if (me.st.iBlocked > 3) out.push({ s: .6, bad: false, slot: 'shield', title: `방패가 ${me.st.iBlocked}번 막았어요`, tip: '방패 자리를 잘 골랐어요.' });
-  if (me.st.enemyShots > 10 && me.st.iDodged / me.st.enemyShots > .25) out.push({ s: .5, bad: false, slot: 'legs', title: `상대 탄의 ${pc(me.st.iDodged, me.st.enemyShots)}%를 피했어요`, tip: '횡이동이 잘 통했어요.' });
-  if ((op.st.weak.head || 0) > 0) out.push({ s: .55, bad: false, slot: 'ammo', title: '상대 머리를 고장냈어요', tip: '머리가 고장 난 동안 상대의 명중·회피가 떨어졌어요.' });
+  if (me.st.hits > 5 && me.st.pens / me.st.hits > .5) out.push({ s: me.st.pens / me.st.hits, bad: false, slot: 'ammo', title: `내 공격의 ${pc(me.st.pens, me.st.hits)}%가 장갑을 뚫었습니다`, tip: '무기와 탄이 상대에게 효과가 컸습니다.' });
+  if (me.st.iBlocked > 3) out.push({ s: .6, bad: false, slot: 'shield', title: `방패가 ${me.st.iBlocked}번 막았습니다`, tip: '방패 위치가 좋았습니다.' });
+  if (me.st.enemyShots > 10 && me.st.iDodged / me.st.enemyShots > .25) out.push({ s: .5, bad: false, slot: 'legs', title: `상대 탄의 ${pc(me.st.iDodged, me.st.enemyShots)}%를 피했습니다`, tip: '옆으로 움직여 피했습니다.' });
+  if ((op.st.weak.head || 0) > 0) out.push({ s: .55, bad: false, slot: 'ammo', title: '상대 머리를 고장 냈습니다', tip: '머리가 고장 난 동안 상대의 명중과 회피가 떨어졌습니다.' });
   const pick = out.filter(r => r.bad !== won).sort((x, y) => y.s - x.s);
   return won ? pick.slice(0, 1) : pick.slice(0, 3);
 }

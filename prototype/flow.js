@@ -34,7 +34,7 @@ export function makeFlow({ on }) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
     if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && (wake(n.f, true) || n.early)) { fr = n.f; el.classList.add('pic'); el.classList.remove('sea'); show(true); fr.contentWindow.focus(); return; } n.f.remove(); }
     show(true); el.classList.toggle('pic', k === 'lobby'); el.classList.remove('sea');
-    const done = (o.done || []).join(','); fr = frame(k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: done } : done ? { done } : {}) : 'lobby.html' + query()); if (k === 'map') fr.title = '월드맵';
+    const done = (o.done || []).join(','); fr = frame(k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: done } : done ? { done } : {}) : 'lobby.html' + query()); if (k === 'map') fr.title = '작전 지도';
     const f = fr; f.onload = () => { try { fr === f && f.contentWindow.focus(); } catch (e) {} };
   }
   if (window.S3) for (const u of ['scenes/v3/lobby.jpg', 'scenes/scout.jpg']) { const i = new Image(); i.src = u; i.decode().catch(() => {}); pics.push(i); }   // 바탕 그림은 미리 받아 둠: 누른 순간 검은 화면이 안 보이게

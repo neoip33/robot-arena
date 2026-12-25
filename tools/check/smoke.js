@@ -542,7 +542,7 @@ async function chemTaste(page) {
       // 제한은 게임 시간으로 잼(그래픽카드 없는 검사 기계는 1게임초가 몇 초씩 걸려, 빗나가 다시 쏘기만 해도 70초를 넘었음). 벽시계는 멈춤 방지용
       while (S.time - T0 < 45 && Date.now() - t0 < 180000) {
         await new Promise(r => setTimeout(r, 40)); if (S !== b.S || S.over || S.A.dead || S.B.dead) return ''; full(); ang.on = CHEM3.step === 'ap2' ? false : ric; thick();   // 마지막 '뚫기' 한 발은 비스듬히 튕기는 난수를 끔(맛보는 흐름을 보는 검사) if (!dry && CHEM3.step === 'ap1' && !AIM3.slow && !S.A.aim.T.length) { dry = 1; S.A.aim.left.ap = 0; S.aimNext = null; }   // 첫 철갑탄이 빗나가 다 떨어진 경우에도 이어지는지(원이 이미 떠 있으면 기다림)
-        if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '다리 묶임')) glue = 1; const st = C.state();
+        if (window.CHEMST && CHEMST.kit && CHEMST.kit.B.g.visible && CHEMST.list(S.B).some(x => x[0] === '이동 방해')) glue = 1; const st = C.state();
         if (st.stop) { if (log[log.length - 1] !== st.stop) log.push(st.stop); if (st.stop === 'chem-ap1' && !st.seen.includes('ring')) return '맛보기 원을 딱 맞게 눌렀는데 기억하지 않음'; if (st.stop === 'chem') return log.join() === 'chem-ap1,chem-acid,chem' ? glue ? '' : '점착 덩어리가 안 보임' : '순서가 다름 ' + log.join(); await new Promise(r => setTimeout(r, 600)); tap(document.querySelector('#coach3 .cVeil')); continue; }
         if (AIM3.slow) { await new Promise(r => setTimeout(r, 350)); const L = [...document.querySelectorAll('#aim3 .aimB')]; const q = AIM3.view().sel; if (CHEM3.step && q && CHEM3.owns(q.id) && L.length !== 1) return CHEM3.step + ' 걸음에 탄이 ' + L.length + '장'; tap(L[0]); continue; }
         if (st.ring === 'now') tap(document.querySelector('#aim3 .aimT'));
@@ -849,7 +849,7 @@ async function mechaOne(page, errs, tag) {
         const shown = await page.evaluate(() => (document.body.innerText || '').trim().length + document.querySelectorAll('canvas').length);
         if (!shown) errs.push('화면이 비어 있음');
         // 시작 실패 안내 화면이 떴는지
-        const failBox = await page.evaluate(() => /시작하다가 문제가 생겼어요|불러오지 못했어요/.test(document.body.innerText || ''));
+        const failBox = await page.evaluate(() => /시작하지 못했습니다|불러오지 못했습니다|불러오지 못했어요/.test(document.body.innerText || ''));
         if (failBox) errs.push('게임의 "시작 실패" 안내가 화면에 뜸');
         await page.screenshot({ path: path.join(OUT, `${P.url.replace(/[^A-Za-z0-9-]/g, '_').replace(/^_/, '')}-${V.tag}.png`) });
         if (P.extra && (P.touch || V.tag === 'pc') && !errs.length) await P.extra(page, errs, V.tag);
