@@ -32,10 +32,10 @@ export function makeFlow({ on }) {
   const show = v => { el.classList.toggle('on', v); el.classList.toggle('nap', !v && !!nap); document.body.classList.toggle('flowOn', v); };
   function open(k, o = {}) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
-    if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && (wake(n.f, true) || n.early)) { fr = n.f; el.classList.add('pic'); el.classList.remove('sea'); show(true); fr.contentWindow.focus(); return; } n.f.remove(); }
+    if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && (wake(n.f, true) || n.early)) { fr = n.f; el.classList.add('pic'); el.classList.remove('sea'); show(true); if (!(window.STORY && STORY.on)) fr.contentWindow.focus(); return; } n.f.remove(); }
     el.classList.toggle('over', !!o.over); show(true); el.classList.toggle('pic', k === 'lobby'); el.classList.remove('sea');   // over = 승리 화면(z 60) 위에 뜸
     const done = (o.done || []).join(','); fr = frame(k === 'supply' ? 'supply.html' + query() : k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: done } : done ? { done } : {}) : 'lobby.html' + query()); fr.title = { map: '작전 지도', supply: '보급' }[k] || '로비';
-    const f = fr; f.onload = () => { try { fr === f && f.contentWindow.focus(); } catch (e) {} };
+    const f = fr; f.onload = () => { try { fr === f && !(window.STORY && STORY.on) && f.contentWindow.focus(); } catch (e) {} };
   }
   if (window.S3) for (const u of ['scenes/v3/lobby.jpg', 'scenes/scout.jpg']) { const i = new Image(); i.src = u; i.decode().catch(() => {}); pics.push(i); }   // 바탕 그림은 미리 받아 둠: 누른 순간 검은 화면이 안 보이게
   /* 제목이 떠 있는 동안 로비를 안 보이게 미리 열어 둠(3탄): 시작을 누르면 바로 보임. 덜 됐을 때 누르면 만들던 것을 그대로 이어서 씀 */
@@ -45,6 +45,6 @@ export function makeFlow({ on }) {
      get lobbyUp() { return lobbyUp(); }, close() { drop(); cur = null; show(false); }, curtain(t) { drop(true); cur = 'curtain'; show(true); el.classList.remove('pic'); el.classList.toggle('sea', !!window.S3); const p = document.createElement('p'); p.textContent = t; el.appendChild(p); },
     go(k, a) { on[k](a); }, free, get at() { return cur; }, get frame() { return fr; }, get opt() { return opt; } };
   // 액자가 떠 있는 동안 뒤의 조립 화면 단축키(ENTER 출격 등)가 눌리지 않게
-  addEventListener('keydown', e => { if (cur) e.stopImmediatePropagation(); }, true);
+  addEventListener('keydown', e => { if (cur && !(window.STORY && STORY.on)) e.stopImmediatePropagation(); }, true);
   return window.__flow = api;
 }
