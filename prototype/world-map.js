@@ -66,7 +66,7 @@ export function createWorldMap(opt = {}) {
   }
 
   /* ── 보는 자리: s = 경도 1도의 화면 길이(px) ── */
-  const menu = hudMenu({ el: root, active: 'map', onPick(id) { if (id !== 'map' && !(opt.onMenu && opt.onMenu(id))) say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id] || '준비 중입니다'); } });
+  const menu = hudMenu({ el: root, active: 'map', ...(opt.locked ? { locked: opt.locked } : {}), onPick(id) { if (id !== 'map' && !(opt.onMenu && opt.onMenu(id))) say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id] || '준비 중입니다'); } });
   let W = 1, H = 1, small = false, L = { l: 90, r: 310, t: 56, b: 46 }; const v = { x: 72, y: 60, s: 5 }; let fly = null, drag = null, wave = null, fx = null, msgT = 0, moved = false;
   const css = n => parseFloat(getComputedStyle(root).getPropertyValue(n)) || 0;
   function fit() { const lk = small ? .62 : 1, s = Math.max((W - L.l - L.r - (small ? 34 + 108 : L.t > 60 ? 70 + 212 : 62 + 168)) / 134.4, (H - L.t) / (Y(80) - Y(-28))), left = L.l + (small ? 30 : 60); const top = small ? L.t + 44 : L.t + H * .135; return { x: 5.3 + (W / 2 - left) / s, y: Y(68.97) - (H / 2 - top) / s, s }; }

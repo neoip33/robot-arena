@@ -126,5 +126,5 @@ export default {
   field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-26, 56], B: [30, -48] } }, sides: [], covers, cam: { el: [12, 16], lift: [.18, .3] },
   weather: { env: { background: 0x1c2740, fog: { color: 0x1c2740, near: 110, far: 1300, backdropFar: 1300 }, lighting: { key: { c: 0xffffff, i: 1, dir: [-4, 12, 8] }, fill: { c: 0xffffff, i: 1, dir: [4, 6, -8] }, amb: { c: 0xffffff, i: 1 } } } },
   off: { old: 1, front: 1, back: 1, towers: 1, lamps: 1, rail: 1, scars: 1, dress: 1, props: 1, cars: 1, brook: 1 }, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 },
-  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation', builders: station.builders, build,
+  license: '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation. 산 높이: AWS Terrain Tiles(SRTM, USGS 제공)', builders: station.builders, build,
 };

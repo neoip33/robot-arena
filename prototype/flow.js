@@ -2,7 +2,7 @@
    로비(lobby.html)와 월드맵(world-map.html)은 게임 화면을 끄지 않고 그 위에 액자(iframe)로 띄움. 조립 화면과 부품을 다시 받지 않고, 그림 그리는 창(WebGL)은 액자를 닫으면 함께 사라짐.
    로비는 편성이 그대로면 다시 열 때 새로 만들지 않고 재워 둔 것을 깨움(폰은 기억 공간을 아끼려고 매번 새로). 전투에 들어가면 모두 버림
      const F = makeFlow({ on: { hangar, sortie } });  F.open('lobby') · F.open('map', { done: ['seoul'], fresh: true }) · F.curtain('글') · F.close()
-   액자 쪽은 inFlow()로 받은 함수로 알림: go('lobby' | 'map' | 'hangar' | 'sortie'). 혼자 열었을 때는 null이라 예전처럼 주소로 이동
+   액자 쪽은 inFlow()로 받은 함수로 알림: go('lobby' | 'map' | 'hangar' | 'sortie' | 'supply' | 'back'). 혼자 열었을 때는 null이라 예전처럼 주소로 이동
    액자가 열리는 동안에는 격납고 그림(scenes/v3/lobby.jpg)을 깔아 둠. opt.next = 다음에 싸울 판 이름(3탄)
    끄기: &flow=0. 자동 플레이(&coach=0)는 예전 길(제목 → 조립 화면)이 기본이고 &flow=1이면 이 길 */
 const Q = new URLSearchParams(location.search);
@@ -14,7 +14,7 @@ export function inFlow() { try { return window.parent !== window && window.paren
 /** 게임이 액자를 열 때 준 값(없으면 {}) */
 export function flowOpt() { try { return (window.parent !== window && window.parent.__flow && window.parent.__flow.opt) || {}; } catch (e) { return {}; } }
 
-const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}#flow.nap{display:block;visibility:hidden;pointer-events:none}
+const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}#flow.on.over{z-index:65}#flow.nap{display:block;visibility:hidden;pointer-events:none}
 #flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#flow.pic{background:#0a1422 url(scenes/v3/lobby.jpg) center/cover}#flow.sea{background:linear-gradient(rgba(8,14,24,.5),rgba(8,14,24,.5)),url(scenes/scout.jpg) center/cover #0a1422}body.land #flow iframe{width:calc(100%/var(--fk,1));height:calc(100%/var(--fk,1));transform:scale(var(--fk,1));transform-origin:0 0}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
 
 export function makeFlow({ on }) {
@@ -28,13 +28,13 @@ export function makeFlow({ on }) {
   // 지금 액자를 치움. 다 열린 로비는 재워 두고, all이면 그것까지 버림
   const drop = all => { const p = el.querySelector('p'); if (p) p.remove(); if (fr && !all && cur === 'lobby' && !phone && wake(fr, false)) nap = { f: fr, key: opt.key }; else if (fr) fr.remove(); fr = null; if (all) free(); }, free = () => { if (nap) { nap.f.remove(); nap = null; } };
   const frame = src => { const f = document.createElement('iframe'); f.title = '로비'; f.allow = 'autoplay; fullscreen'; f.src = src; el.appendChild(f); return f; };
-  const query = (o = {}) => { const s = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}), ...o }).toString(); return s ? '?' + s : ''; };
+  const query = (o = {}) => { const s = new URLSearchParams({ ...(window.S3 ? { slice: 3 } : {}), ...(Q.has('lite') ? { lite: 1 } : {}), ...(Q.has('off') ? { off: Q.get('off') } : {}), ...(Q.has('gacha') ? { gacha: Q.get('gacha') } : {}), ...o }).toString(); return s ? '?' + s : ''; };
   const show = v => { el.classList.toggle('on', v); el.classList.toggle('nap', !v && !!nap); document.body.classList.toggle('flowOn', v); };
   function open(k, o = {}) {
     drop(); cur = k; opt = o; if (document.activeElement) document.activeElement.blur();
     if (k === 'lobby' && nap) { const n = nap; nap = null; if (n.key === o.key && (wake(n.f, true) || n.early)) { fr = n.f; el.classList.add('pic'); el.classList.remove('sea'); show(true); fr.contentWindow.focus(); return; } n.f.remove(); }
-    show(true); el.classList.toggle('pic', k === 'lobby'); el.classList.remove('sea');
-    const done = (o.done || []).join(','); fr = frame(k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: done } : done ? { done } : {}) : 'lobby.html' + query()); if (k === 'map') fr.title = '작전 지도';
+    el.classList.toggle('over', !!o.over); show(true); el.classList.toggle('pic', k === 'lobby'); el.classList.remove('sea');   // over = 승리 화면(z 60) 위에 뜸
+    const done = (o.done || []).join(','); fr = frame(k === 'supply' ? 'supply.html' + query() : k === 'map' ? 'world-map.html' + query(o.fresh ? { fresh: done } : done ? { done } : {}) : 'lobby.html' + query()); fr.title = { map: '작전 지도', supply: '보급' }[k] || '로비';
     const f = fr; f.onload = () => { try { fr === f && f.contentWindow.focus(); } catch (e) {} };
   }
   if (window.S3) for (const u of ['scenes/v3/lobby.jpg', 'scenes/scout.jpg']) { const i = new Image(); i.src = u; i.decode().catch(() => {}); pics.push(i); }   // 바탕 그림은 미리 받아 둠: 누른 순간 검은 화면이 안 보이게

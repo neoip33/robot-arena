@@ -18,8 +18,8 @@ const builders = ctx => ({ ...winterBuilders(ctx),
 
 async function build(ctx) { const { K, WC, groups, ground, br } = ctx, T = winterTools(ctx), { tone, floor } = T, X = new WC.Geo(), L = new WC.Geo(), q = K.rnd(52), D = await loadData('square', import.meta.url);
   // 바닥 하나에 길을 색으로 섞어 넣음: 길 가운데로 갈수록 눈이 녹아 어두운 아스팔트
-  const seg = D.roads.filter(r => r[0] > 5).flatMap(([w, l]) => l.slice(1).map((p, i) => [w / 2, ...l[i], ...p])).concat([[15, -62, 5, 62, 7], [13, 2, -60, 5, 62]]), near = (x, z) => { let m = 0; for (const [r, ax, az, bx, bz] of seg) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - r; if (d < 3) m = Math.max(m, Math.min(1, (3 - d) / 5)); } return m; };
-  floor(ground, tone(T.snowT, [.4, .44, .52]), -210, 210, -150, 120, 3, 8, .065, (x, z) => { const w = Math.sin(x * .19 + Math.sin(z * .13) * 2) * Math.sin(z * .23 + x * .05), k = (.9 + .08 * Math.sin(x * .07 + 2) * Math.sin(z * .09)) * (1 - near(x, z) * (.62 + .1 * w)); return [k * .97, k * .98, k]; }, 'yard');
+  const mix = T.roadMix(D.roads.filter(r => r[0] > 5).concat([[30, [[-62, 5], [62, 7]]], [26, [[2, -60], [5, 62]]]]));
+  floor(ground, tone(T.snowT, [.4, .44, .52]), -210, 210, -150, 120, 3, 8, .065, (x, z) => { const k = (.9 + .08 * Math.sin(x * .07 + 2) * Math.sin(z * .09)) * (1 - mix(x, z)); return [k * .97, k * .98, k]; }, 'yard');
   for (const [x, z, w, d, n] of [[-4, 46, 1, 6, 9], [44, 6, 6, 1, 0], [-6, -52, 1, 6, 9]]) for (let i = 0; i < (n || 9); i++) X.box(w > 2 ? 5.5 : .9, .02, d > 2 ? 5.5 : .9, x + (d > 2 ? i * 1.9 : 0), .1, z + (d > 2 ? 0 : i * 1.9 - 8), 'plain', [.72, .74, .78]);
   T.hill(D.hill, { cut: (x, z) => z > -150 && Math.abs(x) < 200, lift: -1.4 }); T.city(D.near, { lit: .24, skip: b => b.p.some(([x, z]) => Math.abs(x) < 72 && z > -62) }); await br(); T.far(D.far, { lit: .28 }); await br();
   { const [x, z, y] = D.drop[0]; T.hotel(x, z, y, -.14, X, L); K.glow(groups.detail, x, 6, z + 26, 60, 14, 0xffd9a0, .22); }
