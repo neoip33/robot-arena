@@ -8,6 +8,7 @@
   if (window.NEW3) return;
   const Q = location.search, S3 = /[?&]slice=3/.test(Q), LAB = /[?&]lab\b/.test(Q), ALL = S3 && !LAB && !/[?&]new4=0/.test(Q), KEY = 'robotArena.new3.off.v1';
   const LIST = [   // [열쇠, 이름, 설명]
+    ['drive', '직접 조종', '전투 화면의 자동·수동 단추나 Tab 키로 로봇을 직접 몹니다'],
     ['melee', '근접 무기 다섯 가지', '도검, 도끼, 랜스, 할버드, 바디시를 달 수 있습니다'],
     ['crush', '장갑을 부수는 철퇴', '공성 철퇴가 맞은 자리의 장갑을 얇게 만듭니다'],
     ['smash', '근접 무기의 약점 공격', '도끼는 부위를, 철퇴는 장갑을 더 크게 부숩니다'],
