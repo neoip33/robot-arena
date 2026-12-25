@@ -22,16 +22,16 @@ const OBJ = [
   ...PIERS.map(([x, z, h]) => ['bpier', '반포대교 기둥', x, z, 0, [2.8, h, 2.8], 9999, 1, false]),
   ['slab', '떨어진 다리 상판', at(4, -HALF)[0] - 1.4 - 8.5, at(4, -HALF)[1] - .4, 0, [17, 4.6, 9], 9999, .9, false],
   ['boat', '떠밀려 온 배', -46, -14, .5, [9, 3, 3.2], 160, .7], ['boat', '떠밀려 온 배', 2, -45, -.35, [9, 3, 3.2], 160, .7],
-  ['lattice', '붉은 감시탑', -57, 2, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', 30, 48, 0, TWR, 150, .4],
+  ['lattice', '붉은 감시탑', -61.3, -1.7, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', 30.2, 57.5, 0, TWR, 150, .4],
   ['foodtruck', '야시장 푸드트럭', -17, 10, .25, [6.2, 3, 2.4], 160, .9], ['foodtruck', '야시장 푸드트럭', -16, 46, Q + .2, [6.2, 3, 2.4], 160, .9],
-  ['jersey', '콘크리트 방호벽', 45, -20, .13, JER, 80, .3], ['jersey', '콘크리트 방호벽', 45, 20, -.05, JER, 80, .3], ['jersey', '콘크리트 방호벽', -62, 46, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', -2, -22, Q + .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', 19, -31, .3, JER, 80, .3],
+  ['jersey', '콘크리트 방호벽', 57.6, -18.5, .13, JER, 80, .3], ['jersey', '콘크리트 방호벽', 44.5, 34.7, -.05, JER, 80, .3], ['jersey', '콘크리트 방호벽', -50.2, 46.3, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', -5.1, -31.7, Q + .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', 23.4, -29.8, .3, JER, 80, .3],
   // 옆과 뒤가 막힌 자리 둘: 편의점 북쪽, 매표소 남쪽 벽에 방호벽 날개를 붙임
-  ...[[-48.9, 15.5], [-35.1, 15.5], [-28.3, -25.5], [-15.7, -25.5]].map(([x, z]) => ['jersey', '콘크리트 방호벽', x, z, Q, JER, 80, .3]),
-  ['container', '점령군 컨테이너', -24, -8, .2, [6.5, 2.6, 2.6], 300, 1], ['car', '물에 잠긴 승용차', -44, -50, .6, CAR, 80, .45], ['car', '버려진 승용차', 61, -28, Q, CAR, 80, .45],
+  ...[[-51.4, 19.5], [-33.8, 15.2], [-45.6, -31.5], [-21.4, -24.6]].map(([x, z]) => ['jersey', '콘크리트 방호벽', x, z, Q, JER, 80, .3]),
+  ['container', '점령군 컨테이너', -26.4, -18.9, .2, [6.5, 2.6, 2.6], 300, 1], ['car', '물에 잠긴 승용차', -46.4, -46.6, .6, CAR, 80, .45], ['car', '버려진 승용차', 61.9, -23.2, Q, CAR, 80, .45],
 ];
 const covers = () => OBJ.map(([type, name, x, z, rotY, size, hp, block, destructible = true], i) => ({ id: type + (i + 1), type, name, pos: [x, 0, z], rotY, size, hp, block, destructible }));
 const city = BLD.map(([x, z, nx, nz, floors, style, hurt], i) => [Math.abs(x) - nx * 1.6, z, nx, nz, floors, { side: x < 0 ? -1 : 1, fix: floors, style, seed: 31 + i * 7, hurt }]);
-const CONC = [.52, .51, .48], RUST = [.4, .22, .14];
+const CONC = [.55, .58, .61], RUST = [.4, .22, .14];
 
 function builders(ctx) { const { K, WC } = ctx, add = (g, G) => g.add(G.mesh(WC.wallM)); return { ...station.builders(ctx),
   // 반포대교 기둥: 상판이 떨어져 나가 위가 부러진 둥근 콘크리트 기둥. 아래에 물 높이 눈금
@@ -95,7 +95,11 @@ async function build(ctx) {
         bx(m, e * 12.95, ZU - .75, .5, .5, L, 'plain', [.7, .71, .72], { under: 1 }); if (m < 420) for (let k = 0; k < L / 3 - .5; k++) { bx(s + 1.5 + k * 3, e * 13.35, ZU - .62, .5, .24, .24, 'plain', [.3, .31, .33]); bx(s + 1.5 + k * 3, e * 13.7, ZU - .5, .3, .34, .34, 'plain', [.8, .8, .78]); } } if (n) { dashY(m, L); } }
     for (let s = s0 + 10; s < s1; s += 40) for (const e of [-1, 1]) { bx(s, e * 12.2, ZU, .2, 9.4, .2, 'plain', [.3, .31, .32]); bx(s, e * 11, ZU + 9.3, 2.6, .13, .13, 'plain', [.3, .31, .32]); bx(s, e * 9.8, ZU + 9.15, .9, .14, .4, 'plain', [1.6, 1.15, .6]); } };
   const dashY = (m, L) => { for (const o of [-8, -4.4, 4.4, 8]) bx(m, o, ZU + .01, .15, .02, 3, 'plain', [.7, .68, .6]); };
-  const bent = (s, top = ZU - 2.5) => { for (const o of [-HALF, HALF]) { const [x, z] = at(s, o); X.cyl(1.3, 1.25, top - 1.4, x, 0, z, CONC, 14); X.cyl(2.3, 2.3, .9, x, -.2, z, CONC.map(v => v * .7), 14); } bx(s, 0, top - 1.6, 25.4, 1.6, 2.8, 'conc', CONC, { under: 1 }); };
+  const bent = (s, top = ZU - 2.5) => { for (const o of [-HALF, HALF]) { const [x, z] = at(s, o); X.cyl(1.3, 1.25, top - 1.4, x, 0, z, CONC, 14); X.cyl(2.3, 2.3, .9, x, -.2, z, CONC.map(v => v * .7), 14); } bx(s, 0, top - 1.6, 25.4, 1.6, 2.8, 'conc', CONC, { under: 1 }); haunch(s, top); };
+  // 문 모양 교각의 안쪽 모서리: 기둥과 들보가 만나는 곳을 비스듬히 채움(사진)
+  const haunch = (s, top) => { for (const e of [-1, 1]) { const p = (o, y, k) => { const [x, z] = at(s + k * 1.3, o); return [x, y, z]; }, a = e * (HALF - .9), b = e * (HALF - 5), y = top - 1.6, both = (...v) => { X.quad(...v, 'conc', [0, 0, .5, .5], CONC); X.quad(...v.reverse(), 'conc', [0, 0, .5, .5], CONC); }; for (const k of [-1, 1]) both(p(a, y, k), p(a, y - 3.6, k), p(b, y, k), p(b, y, k)); both(p(a, y - 3.6, -1), p(a, y - 3.6, 1), p(b, y, 1), p(b, y, -1)); } };
+  // 둔치 위 교각도 둘씩 이어진 문 모양. 강 쪽 하나만 온전하고 나머지는 들보가 부러짐
+  bx(44, 0, 13.4, 25.4, 1.6, 2.8, 'conc', CONC, { under: 1 }); haunch(44, 15); { const [x, z] = at(4, HALF - 2.6); X.box(7, 1.6, 2.8, x, 13.2, z, 'conc', CONC, { ry: BA, under: 1 }); X.box(9, 1.5, 2.8, ...(([a, b]) => [a, .3, b])(at(4, -.5)), 'conc', CONC.map(v => v * .85), { ry: BA + .2, rz: .1 }); }
   const G0 = 54, G1 = 138, G2 = 204; upper(G0, G1); upper(G2, END); for (let s = 84; s < END; s += 40) if (s < G1 || s > G2) bent(s); else for (const o of [-HALF, HALF]) { const [x, z] = at(s, o); X.cyl(1.3, 1.25, 9 + q() * 4, x, 0, z, CONC, 14); }
   // 부러진 끝: 늘어진 철근과 덜 떨어진 조각
   for (const [s, e] of [[G0, -1], [G1, 1], [G2, -1]]) for (let k = 0; k < 30; k++) { const o = -12.2 + k * .84, [x, z] = at(s, o), [x2, z2] = at(s + e * (.8 + q() * 1.8), o + (q() - .5)); P.tube([[x, ZU - .35, z], [(x + x2) / 2, ZU - .5, (z + z2) / 2], [x2, ZU - 1.2 - q() * 2.4, z2]], .05, RUST, 4); if (k % 2) X.chunk(.5 + q() * .8, x, ZU - 1 + q() * .4, z, q, CONC); }

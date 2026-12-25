@@ -5,7 +5,7 @@
 //   다시 굽기: python3 -I tools/maps/place-data.py --bld … --lon 127.071834 --lat 37.512105 --rot 168.6 --r 1500 --south 200 --dem 9000 --step 200 --drop 잠실야구장 --drop "올림픽 주경기장" --out prototype/maps/full/seoul-ballpark.json
 // 치수: [실측] 좌우 담장 100m, 좌우중간 120m, 가운데 125m, 담장 2.6m, 전광판 31.2×9.9m(고증.md), 지상 3층(위키백과). 바깥 윤곽 반지름 99m, 홈 뒤 여유 17m(오픈스트리트맵 윤곽). 베이스 27.43m, 투수판 18.44m, 마운드 지름 5.49m(야구 규칙)
 //   [추정] 1층 앞 블루, 1층 뒤 레드·오렌지, 위층 네이비, 외야 그린(예매 안내의 좌석 이름과 블록 번호 1xx·2xx·3xx·4xx로 나눔). 관중석 높이 18~22m, 조명탑 6기 높이 44m, 전광판 다리 높이, 바깥 기둥 모양
-//   남쪽 관중석: 카메라를 가리므로 z 52 넘는 곳은 위층을 비우고 1층(8m 아래)만 둠. 실제로는 홈 뒤가 가장 높음. 실제 구장에는 지붕이 없어 둘째 모습은 위층 관중석과 조명탑이 부서짐
+//   남쪽 관중석: 카메라를 가리므로 z 52 넘는 곳은 위층을 비우고 1층(8m 아래)만 둠. 실제로는 홈 뒤가 가장 높음. 지붕은 위층만 덮고 앞으로 내밀며 외야에는 없음(고증.md 사진, 내민 길이와 두께는 추정). 둘째 모습은 위층 관중석·지붕·조명탑이 부서짐
 //   싸움터 네 귀퉁이는 담장·관중석 밖이라 안 보이는 상자(stand)로 막음. 배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/seoul-ballpark.js (2도)
 import { makePlaceKit } from '../kit/place-kit.js';
 const Q = Math.PI / 2, V = import.meta.url, HZ = 52, CZ = 9, RO = 99, RAD = Math.PI / 180;   // 홈 z, 관중석 고리의 가운데 z와 바깥 반지름
@@ -22,12 +22,12 @@ const STAND = [[46, 53, -60, -54], [53, 59, -60, -49], [59, 64, -60, -41], [59, 
 const objs = S2 => [
   ['bay', '기체 정비대', -17, -26, 0, BAY, 500, .9], ['bay', '기체 정비대', 18, -30, 0, BAY, 500, .9],
   ['tent', '정비 천막', 12, 8, 0, TENT, 140, .5], ['tent', '정비 천막', -32, -53, 0, TENT, 140, .5],
-  ['jersey', '콘크리트 방호벽', -38.4, -46, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', -25.6, -46, Q, JER, 80, .3],
+  ['jersey', '콘크리트 방호벽', -38.4, -44.5, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', -22.2, -45.2, Q, JER, 80, .3],
   S2 ? ['fallen', '무너진 조명탑', -2, -45, 0, [24, 4, 4], 9999, .7, false] : ['lightcar', '조명차', -2, -46, 0, LCAR, 160, .6],
   ['lightcar', '조명차', -31, 13, 0, LCAR, 160, .6], ['lightcar', '조명차', 28, 22, 0, LCAR, 160, .6],
-  ['parts', '부품 선반', -4, 19, 0, [6.5, 3.6, 2.6], 200, .8], ['container', '저항군 컨테이너', 36, -46, .2, CON, 300, 1],
-  ['container', '저항군 컨테이너', 14.1, 40, 0, CON, 300, 1], ['container', '저항군 컨테이너', 20.6, 40, 0, CON, 300, 1], ['jersey', '콘크리트 방호벽', 9.8, 36, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', 24.9, 36, Q, JER, 80, .3],
-  ['jersey', '콘크리트 방호벽', 0, -12, .1, JER, 80, .3], ['genset', '발전기', -24, 36, 0, [4.2, 2.6, 2.2], 120, .6], ['crates', '부품 상자', -40, 1, 0, [4, 1.8, 2], 80, .45],
+  ['parts', '부품 선반', -4, 19, 0, [6.5, 3.6, 2.6], 200, .8], ['container', '저항군 컨테이너', 35.7, -42.2, .2, CON, 300, 1],
+  ['container', '저항군 컨테이너', 20.2, 33.5, 0, CON, 300, 1], ['container', '저항군 컨테이너', 23, 36.6, 0, CON, 300, 1], ['jersey', '콘크리트 방호벽', 14.5, 25.5, Q, JER, 80, .3], ['jersey', '콘크리트 방호벽', 25.2, 36.3, Q, JER, 80, .3],
+  ['genset', '발전기', -24, 36, 0, [4.2, 2.6, 2.2], 120, .6], ['crates', '부품 상자', -35.3, 10.2, 0, [4, 1.8, 2], 80, .45],
 ];
 const covers = S2 => [...objs(S2), ...STAND.flatMap(([a, b, c, d]) => [1, -1].map(s => ['stand', '관중석', s * (a + b) / 2, (c + d) / 2, 0, [b - a, 6, d - c], 9999, 1, false]))]
   .map(([type, name, x, z, rotY, size, hp, block, destructible = true], i) => ({ id: type + (i + 1), type, name, pos: [x, 0, z], rotY, size, hp, block, destructible }));
@@ -108,6 +108,8 @@ const build = S2 => async ctx => {
     if (am > T2 && am < T3) { if (!hit(m, 1)) { face(a, b, rC, yC, cn(94), yC, [.36, .35, .34]); face(a, b, cn(94), yC, cn(94), yD, [.17, .17, .18]); face(a, b, rD, z => yD(z) - 1.1, rD, z => yD(z) + 1, [.72, .7, .66]); face(a, b, rD, z => yD(z) + 1, z => rD(z) + .6, z => yD(z) + .1, CONC); face(a, b, z => 94, yD, rD, z => yD(z) - 1.1, [.2, .2, .2]); tier(a, b, z => rD(z) + .6, yD, rE, yE, C.navy); if (Math.round(m) % 8 === 1) face(m - .35, m + .35, z => rD(z) + .6, z => yD(z) + .1, rE, z => yE(z) + .1, [.72, .7, .66]); face(a, b, rE, yE, rE, z => yE(z) + 1.4, CONC); X.box(.7, yD(m) - yC(m) - .5, .7, ...at(m, rD(m) + 1.5, yC(m)), 'conc', [.5, .49, .46]); }
       else { for (let k = 0; k < 3; k++) X.box(.3, 2 + q() * 4, .3, ...at(a + q() * 2, 88 + q() * 7, yC(m) + q() * 3), 'plain', [.36, .24, .18], { rz: (q() - .5) * 1.4, rx: (q() - .5) * 1.2 }); if (q() < .8) X.box(5 + q() * 3, .5, 3, ...at(m, rD(m) + 6, yC(m) + 1 + q() * 2), 'conc', [.42, .4, .38], { ry: -m * RAD, rx: .5 + q() * .5, rz: (q() - .5) * .7, back: 1, under: 1 }); } }
     else if (am >= T3) { face(a, b, rC, yC, cn(97), yC, [.55, .54, .5]); face(a, b, cn(97), yC, cn(97), z => yC(z) + 1.2, CONC); }
+    // 위층 지붕: 뒤쪽 기둥에서 앞으로 내민 얇은 판. 홈 쪽이 높고 파울 기둥 쪽으로 낮아짐(사진). 외야에는 없음
+    if (am > T2 && am < T3 && !hit(m, 1)) { const rF = z => rD(z) + (95.5 - rD(z)) * .18, yR = z => yE(z) + 4 + big(z) * 2.5, yF = z => yR(z) + 1.6, UN = [.2, .21, .22]; face(a, b, rF, z => yF(z) + .5, cn(98.5), z => yR(z) + 1.3, [.74, .73, .7], 'plain'); face(a, b, cn(98.5), yR, rF, yF, UN, 'plain'); face(a, b, rF, yF, rF, z => yF(z) + .5, [.8, .79, .76], 'plain'); X.quad(at(b, 98.5, yR(b)), at(a, 98.5, yR(a)), at(a, 98.5, yR(a) + 1.3), at(b, 98.5, yR(b) + 1.3), 'plain', [.3, .4, .5, .6], CONC); if (Math.round(a) % 6 === 0) { X.box(.8, yR(a) - yE(a) + .2, 1.2, ...at(a, 96.4, yE(a)), 'conc', [.52, .51, .48], { ry: -a * RAD }); P.tube([at(a, 96, yR(a) - 2.6), at(a, 84, yR(a) + .55)], .22, [.4, .41, .42], 4); } }
     // 바깥벽: 아래는 물러난 통로, 위로 휘어 나오는 콘크리트 기둥
     const top = am > T2 && am < T3 ? hit(m, 1) ? yD(m) : yE(m) + 1.4 : yC(m) + 1.2; X.quad(at(b, 95, 0), at(a, 95, 0), at(a, 97.5, top), at(b, 97.5, top), 'plain', [.3, .4, .5, .6], [.36, .35, .34]); X.quad(at(b, 97.5, top), at(a, 97.5, top), at(a, 95.4, top), at(b, 95.4, top), 'plain', [.3, .4, .5, .6], CONC);
     for (let y = 1; y < top - 3; y += 4.2) { const o = 95.05 + 2.5 * (y + 1.5) / top + .12; X.quad(at(b, o, y), at(a, o, y), at(a, o + .3, y + 2.5), at(b, o + .3, y + 2.5), 'plain', [.3, .4, .5, .6], [.1, .1, .11]); }
@@ -132,7 +134,7 @@ const build = S2 => async ctx => {
     for (const u of [-1, 1]) for (const w of [-1, 1]) P.tube([put(u * w0, 0, w * w0), put(u * wd(top), top, w * wd(top))], .2, col, 4); for (let y = 0, k = 0; y < top - 1; y += 3.8, k++) { const e = Math.min(top, y + 3.8), A = wd(y), B = wd(e); for (const w of [-1, 1]) { P.tube([put((k % 2 ? 1 : -1) * A, y, w * A), put((k % 2 ? -1 : 1) * B, e, w * B)], .1, col, 3); P.tube([put(w * A, y, (k % 2 ? 1 : -1) * A), put(w * B, e, (k % 2 ? -1 : 1) * B)], .1, col, 3); P.tube([put(-B, e, w * B), put(B, e, w * B)], .1, col, 3); } }
     const hd = (u, y, w, bw, bh, bd, cc, G = X, n = 'plain') => { const t = .2, p = put(u, H + y * Math.cos(t) - w * Math.sin(t) - bh / 2, 1.4 + y * Math.sin(t) + w * Math.cos(t)); G.box(bw, bh, bd, ...p, n, cc, { ry, rx: t, back: G === X ? 1 : 0 }); };
     if (broke) { for (const u of [-1, 0, 1]) P.tube([put(u, top, 0), put(u * 2 + 3, top + 3, 1.5), put(u * 2 + 7, top - 2, 3)], .16, col, 4); P.fire(x, top, z, 2); P.smoke(x, top + 1, z, 3, 40, 10); continue; }
-    hd(0, 4, 0, 14, 8.6, .5, [.3, .32, .34]); for (let r = 0; r < 5; r++) for (let k = 0; k < 9; k++) { const u = -5.8 + k * 1.45, y = .8 + r * 1.6, ok = on && !(S2 && q() < .2); hd(u, y, .5, 1.15, 1.15, .5, [.5, .52, .53]); hd(u, y, .82, .95, .95, .08, ok ? S2 ? [1, .97, .88] : [1, .95, .8] : [.16, .18, .2], ok ? L : X); } if (on) { const p = put(0, H + 4, 3.4); K.glow(groups.detail, ...p, 30, 20, 0xffeec4, S2 ? .75 : .3, { ry }); } }
+    hd(0, 4, 0, 18, 7.2, .5, [.3, .32, .34]); for (let r = 0; r < 4; r++) for (let k = 0; k < 12; k++) { const u = -7.98 + k * 1.45, y = 1.6 + r * 1.6, ok = on && !(S2 && q() < .2); hd(u, y, .5, 1.15, 1.15, .5, [.5, .52, .53]); hd(u, y, .82, .95, .95, .08, ok ? S2 ? [1, .97, .88] : [1, .95, .8] : [.16, .18, .2], ok ? L : X); } if (on) { const p = put(0, H + 4, 3.4); K.glow(groups.detail, ...p, 30, 20, 0xffeec4, S2 ? .75 : .3, { ry }); } }
 
   /* ── 올림픽 주경기장(홈 뒤쪽, 실제 자리): 조선백자처럼 부푼 곡선의 흰 지붕과 기둥 80개 ── */
   { const cx = -1, cz = 423, N = 80, pt = (i, r, y) => { const a = i / N * 6.2832; return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r * 1.03]; }, hh = i => 30 + 9 * Math.cos(i / N * 12.566), w = [1.02, 1, .95]; for (let i = 0; i < N; i++) { const h0 = hh(i), h1 = hh(i + 1), prof = [[118, 0, 0], [124, .35, .35], [131, .7, .7], [133, .9, .9], [126, 1.06, 1.06], [92, 1.02, 1.02]]; for (let k = 0; k < 5; k++) { const [r0, f0] = prof[k], [r1, f1] = prof[k + 1]; for (const rev of k > 2 ? [0, 1] : [0]) { const p = [pt(i + 1, r0, h1 * f0), pt(i, r0, h0 * f0), pt(i, r1, h0 * f1), pt(i + 1, r1, h1 * f1)]; X.quad(...(rev ? p.reverse() : p), 'plain', [.3, .4, .4, .5], k < 2 ? [.5, .49, .47] : w); } if (k < 3) { const a = pt(i, r0 + 1.6, h0 * f0), b = pt(i, r1 + 1.6, h0 * f1); P.tube([a, b], .8, w, 4); } } } }
