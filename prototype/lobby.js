@@ -33,8 +33,10 @@ const play = (n, v = .5) => { if (!snd.on || !snd.amb) return; const a = new (FL
 function wake() { if (!snd.amb) { snd.amb = new Audio(SFX + 'amb_base_hum.mp3'); snd.amb.loop = true; snd.amb.volume = .28; } if (snd.on && !document.hidden) snd.amb.play().catch(() => {}); else snd.amb.pause(); }
 addEventListener('pointerdown', wake); addEventListener('keydown', wake); document.addEventListener('visibilitychange', () => snd.amb && wake());
 
+/* 여는 순서(2026-12-25 윤호 "로딩이 너무 길어"): 공간과 지금 고른 기체만 준비되면 바로 보여 주고, 나머지 두 대와 작은 그림은 보이는 동안 하나씩 채움 */
 async function main() {
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
+  ren.debug.checkShaderErrors = !!navigator.webdriver;   // 재질 오류를 하나씩 되묻는 일은 자동 검사에서만(물을 때마다 화면이 기다림)
   ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.localClippingEnabled = true;
   await document.fonts.load('600 20px "IBM Plex Sans KR"', '03').catch(() => {}); prog(15);
   const P = await loadParts(), S = P.S; prog(25);
@@ -42,18 +44,16 @@ async function main() {
   const pm = new T.PMREMGenerator(ren), env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
   const wipe = new T.Plane(new T.Vector3(0, -1, 0), 99);   // 기체를 바꿀 때 위아래로 훑는 면
   const fix = o => { const m = o.material; if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = .7; m.color.multiplyScalar(1.55); m.roughness = Math.max(.45, m.roughness); if (/^glow_/.test(m.name)) m.emissiveIntensity = 1.1; } m.clippingPlanes = [wipe]; m.clipShadows = true; };
-  const bots = []; let cur = Math.max(0, Math.min(2, S.cur | 0)), n = 0;
-  await Promise.all(S.team.map(async (r, i) => { bots[i] = await P.build(r, fix); bots[i].root.visible = false; bots[i].root.userData.clip = true; prog(45 + ++n * 15); }));
-  for (const b of bots) { b.root.position.y = H.discY; H.turn.add(b.root); }
-  const hurt = S.team.map((r, i) => P.scar(i)); bots.forEach((b, i) => { b.scar = hurt[i] && scarLook(b, hurt[i]); });   // 지난 전투의 그을음
+  const bots = []; let nap = false, cur = Math.max(0, Math.min(2, S.cur | 0)); prog(50);
+  const hurt = S.team.map((r, i) => P.scar(i)), stand = async i => { const b = await P.build(S.team[i], fix); b.root.visible = false; b.root.userData.clip = true; b.root.position.y = H.discY; H.turn.add(b.root); b.scar = hurt[i] && scarLook(b, hurt[i]); bots[i] = b; };   // scar = 지난 전투의 그을음
+  await stand(cur); prog(70);
 
   // ── 작은 그림(편성 카드·무기 칸): 실제 모델을 한 번씩 찍음 ──
   const shot = async (obj, w, h, dir, fit) => {
     const sc = new T.Scene(); sc.environment = env; sc.add(new T.HemisphereLight(0xcfe4ee, 0x302a24, 2.6)); const d = new T.DirectionalLight(0xffffff, 4.5); d.position.set(-3, 5, 4); sc.add(d, obj);
     const b = new T.Box3().setFromObject(obj), c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()); if (fit.top) { c.y = b.max.y - s.y * fit.top; } const k = fit.top ? s.y * fit.zoom : Math.max(s.y * .8, s.z * .96 / (w / h)) * .5, cm = new T.OrthographicCamera(-k * w / h, k * w / h, k, -k, .1, 50); cm.position.copy(c).addScaledVector(dir.normalize(), 12); cm.lookAt(c);
-    L.planes(obj.userData.clip ? [wipe] : null); await ren.compileAsync(sc, cm).catch(() => {}); ren.setPixelRatio(1); ren.setSize(w, h, false); ren.setClearColor(0, 0); ren.setRenderTarget(null); ren.render(sc, cm); const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(cv, 0, 0); return o; };
-  const face = []; for (const b of bots) { const p = b.root.parent; b.root.visible = true; face.push(await shot(b.root, 180, 174, new T.Vector3(-.55, .22, 1), { top: .3, zoom: .33 })); b.root.visible = false; p.add(b.root); }
-  const wepPic = {}; for (const r of S.team) for (const w of r.weps) if (!wepPic[w.name]) wepPic[w.name] = await shot((await P.get(w.name)).g.clone(true), 138, 144, new T.Vector3(-1, .3, .25), {});
+    L.planes(obj.userData.clip ? [wipe] : null); await ren.compileAsync(sc, cm).catch(() => {}); L.planes(obj.userData.clip ? [wipe] : null); ren.setPixelRatio(1); ren.setSize(w, h, false); ren.setClearColor(0, 0); ren.setRenderTarget(null); ren.render(sc, cm); const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(cv, 0, 0); size(); if (!nap) draw(); return o; };   // 찍고 나서 같은 순간에 로비를 다시 그려 깜빡이지 않음
+  const wepPic = {};
   const copy = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
 
   // ── 화면 틀 ──
@@ -63,7 +63,6 @@ async function main() {
 <ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 ${P.nick(i)} 보기"><span class="im"></span><span class="tx"><b${P.nick(i) ? ' class="nk"' : ''}>${P.nick(i) || i + 1 + '호'}</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '하중 초과' : hurt[i] ? '수리 중' : '완성'}</small></span></button></li>`).join('')}</ul>
 <div id="dm" hidden></div><div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
 ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
-  ui.querySelectorAll('.tabs .im').forEach((e, i) => e.appendChild(face[i]));
   const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
   hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
   if ($('#asm')) $('#asm').onclick = () => { play('ui_confirm'); go('hangar'); };
@@ -74,13 +73,13 @@ ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? 
     $('#nm').innerHTML = `<h2><em>${i + 1}호</em>${P.nick(i) || `${r.body.replace(/ 바디$/, '')} · ${x.legs.type}`}</h2><div class="rw ${x.over ? 'bad' : ''}"><span>적재</span>${bar(10, x.load / x.cap, x.over ? 'bad' : 'am')}<b>${x.load}/${x.cap}</b></div><div class="rw"><span>별</span>${bar(10, x.stars / 15)}<b>${x.stars}/15</b></div>`;   // 15 = 한 대에 달 수 있는 가장 비싼 조립
     const h = hurt[i], won = P.looted(i), dm = $('#dm'), pc = v => Math.max(1, Math.round(v * 100)) + '%'; dm.hidden = !h;
     if (h) { const wr = h.weps.filter(v => v <= 0).length, L = [h.body <= 0 ? '<b>크게 부서짐</b>' : h.body < .9 && `바디 ${pc(h.body)}`, h.legs <= 0 ? '<b>하체 부서짐</b>' : h.legs < .9 && `하체 ${pc(h.legs)}`, h.head <= 0 ? '<b>관제 모듈 부서짐</b>' : h.head < .9 && `관제 모듈 ${pc(h.head)}`, wr && `<b>무기 ${wr}개 부서짐</b>`].filter(Boolean); dm.innerHTML = `<em>수리 중</em>${(L.length ? L : ['무기 손상']).join(', ')}<small>출격 전에 모두 고쳐져요</small>`; }
-    const w = $('#wp'); w.innerHTML = ''; for (let k = 0; k < Math.max(3, r.weps.length); k++) { const d = document.createElement('div'); if (r.weps[k]) { d.title = r.weps[k].name + (won.includes(k) ? ' (노획)' : ''); if (won.includes(k)) d.className = 'lt'; if (h && h.weps[k] <= 0) d.classList.add('bk'); d.appendChild(copy(wepPic[r.weps[k].name])); } else { d.className = 'no'; d.title = '빈 무기 자리'; } w.appendChild(d); }
+    const w = $('#wp'); w.innerHTML = ''; for (let k = 0; k < Math.max(3, r.weps.length); k++) { const d = document.createElement('div'); if (r.weps[k]) { d.title = r.weps[k].name + (won.includes(k) ? ' (노획)' : ''); if (won.includes(k)) d.className = 'lt'; if (h && h.weps[k] <= 0) d.classList.add('bk'); d.dataset.w = r.weps[k].name; if (wepPic[r.weps[k].name]) d.appendChild(copy(wepPic[r.weps[k].name])); } else { d.className = 'no'; d.title = '빈 무기 자리'; } w.appendChild(d); }
   }
 
   // ── 기체 바꾸기: 청록 빛이 위에서 아래로 훑어 사라지고 다시 올라오며 나타남 ──
   const ringM = new T.MeshBasicMaterial({ color: new T.Color(.5, 2.6, 2.3), transparent: true, blending: T.AdditiveBlending, depthTest: false, side: T.DoubleSide }), ring = new T.Mesh(new T.RingGeometry(1.5, 1.56, 72).rotateX(-Math.PI / 2), ringM); ring.visible = false; H.fx.add(ring);
-  let sw = null; const top = b => b.box.max.y + H.discY + .15;
-  function select(i, now) { if (i === cur && !now) return; play('ui_click', .5); show(i); P.pick(i); if (now || calm || still) { bots[cur].root.visible = false; cur = i; bots[i].root.visible = true; sw = null; wipe.constant = 99; ring.visible = false; return; } play('hydraulic_1', .4); sw = { from: sw && sw.u >= .5 ? sw.to : cur, to: i, u: 0 }; if (bots[cur] && !bots[sw.from].root.visible) bots[sw.from].root.visible = true; }
+  let sw = null, pend = null; const top = b => b.box.max.y + H.discY + .15;
+  function select(i, now) { if (i === cur && !now && pend == null) return; play('ui_click', .5); show(i); P.pick(i); pend = null; if (!bots[i] || !bots[i].ok) { pend = i; return; } if (i === cur && !now) return; /* 아직 준비 중인 기체는 다 되면 바뀜 */ if (now || calm || still) { bots[cur].root.visible = false; cur = i; bots[i].root.visible = true; sw = null; wipe.constant = 99; ring.visible = false; return; } play('hydraulic_1', .4); sw = { from: sw && sw.u >= .5 ? sw.to : cur, to: i, u: 0 }; if (bots[cur] && !bots[sw.from].root.visible) bots[sw.from].root.visible = true; }
   ui.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) select(+b.dataset.i); };
   addEventListener('keydown', e => { if ('123'.includes(e.key) && e.key) select(+e.key - 1); });
 
@@ -100,22 +99,31 @@ ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? 
   function step(dt) {
     t += dt; H.tick(dt, t);
     if (!hold) { vel += (SPIN - vel) * Math.min(1, dt * 1.6); if (!still) yaw += vel * dt; } H.turn.rotation.y = yaw;
-    if (sw) { sw.u += dt / 1.15; const A = bots[sw.from], B = bots[sw.to]; if (sw.u < .5) wipe.constant = top(A) * (1 - sw.u * 2); else { if (cur !== sw.to || !B.root.visible) { for (const b of bots) b.root.visible = false; cur = sw.to; B.root.visible = true; frame(B); } wipe.constant = top(B) * (sw.u * 2 - 1); } ring.visible = true; ring.position.y = Math.max(.2, wipe.constant); if (sw.u >= 1) { sw = null; wipe.constant = 99; ring.visible = false; play('land', .35); } }
+    if (sw) { sw.u += dt / 1.15; const A = bots[sw.from], B = bots[sw.to]; if (sw.u < .5) wipe.constant = top(A) * (1 - sw.u * 2); else { if (cur !== sw.to || !B.root.visible) { for (const b of bots) if (b) b.root.visible = false; cur = sw.to; B.root.visible = true; frame(B); } wipe.constant = top(B) * (sw.u * 2 - 1); } ring.visible = true; ring.position.y = Math.max(.2, wipe.constant); if (sw.u >= 1) { sw = null; wipe.constant = 99; ring.visible = false; play('land', .35); } }
     const b = bots[cur], br = Math.sin(t * 1.3); b.torso.position.y = b.ty + br * .006; if (b.scar) b.scar.tick(dt, H, still); else if (!quiet) { H.smoke(0, OFF, 0); H.smoke(1, OFF, 0); } quiet = !b.scar; b.neck.rotation.y = still ? 0 : Math.sin(t * .37) * .16 * (Math.sin(t * .11) > -.3 ? 1 : .3);
     dist += (want - dist) * Math.min(1, dt * 3); px += (mx - px) * Math.min(1, dt * 2); py += (my - py) * Math.min(1, dt * 2);
     cam.position.set(px * .5 + (still ? 0 : Math.sin(t * .13) * .05), EYE - py * .22, dist); cam.lookAt(px * .2, EYE, -2);
   }
   const draw = () => L.render(H.scene, H.fx, cam, H.U);
   show(cur); bots[cur].root.visible = true; frame(bots[cur]); dist = want;
-  for (const b of bots) b.root.visible = true; await L.warm(H.scene, cam, { fx: H.fx, bots: bots.map(b => b.root), clip: [wipe] }).catch(() => {}); for (const b of bots) b.root.visible = b === bots[cur];   // 셰이더를 미리 만들어 첫 장이 굳지 않게
+  await L.warm(H.scene, cam, { fx: H.fx, bots: [bots[cur].root], clip: [wipe] }).catch(() => {}); bots[cur].ok = true;   // 셰이더를 미리 만들어 첫 장이 굳지 않게
   for (let i = 0; i < 90; i++) H.tick(1 / 30, t += 1 / 30);
   step(1 / 60); draw(); prog(100); loadEl.classList.add('off');
 
   // 그리기: 느리면 해상도를 낮춰 매끄러움을 먼저 지킴
-  let last = performance.now(), slow = 0, cnt = 0, stop = false, nap = false;
+  let last = performance.now(), slow = 0, cnt = 0, stop = false;
   const loop = now => { if (stop) return; requestAnimationFrame(loop); if (nap) { last = now; return; } const ms = now - last; last = now; if (document.hidden || matchMedia('(orientation:portrait) and (max-width:900px)').matches) return; step(Math.min(.05, ms / 1000)); draw(); if (++cnt > 30) { slow += ((ms > 24 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .7) { scale = Math.max(.7, scale * .8); slow = 0; cnt = 0; size(); draw(); } } };
   requestAnimationFrame(loop);
-  window.__lobby = { ready: true, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
+  // 보인 뒤에 채우는 것: 나머지 두 대 → 편성 카드 얼굴 → 무기 그림. 하나마다 화면에 차례를 넘김
+  const rest = () => new Promise(r => { const t = setTimeout(r, 100); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
+  const fill = async () => {
+    const im = ui.querySelectorAll('.tabs .im'), face = async i => { const f = bots[i].root.clone(true); f.traverse(o => { o.visible = true; }); f.position.y = 0; f.userData.clip = false; im[i].appendChild(await shot(f, 180, 174, new T.Vector3(-.55, .22, 1), { top: .3, zoom: .33 })); await rest(); };
+    const guns = async r => { for (const w of r.weps) if (!wepPic[w.name]) { const c = wepPic[w.name] = await shot((await P.get(w.name)).g.clone(true), 138, 144, new T.Vector3(-1, .3, .25), {}); ui.querySelectorAll('#wp [data-w]').forEach(d => { if (d.dataset.w === w.name && !d.firstChild) d.appendChild(copy(c)); }); await rest(); } };
+    await rest(); await face(cur); await guns(S.team[cur]);
+    for (let i = 0; i < 3; i++) if (!bots[i]) { await stand(i); await rest(); const b = bots[i]; b.root.visible = true; const w = L.warm(H.scene, cam, { bots: [b.root], clip: [wipe], only: true }).catch(() => {}); b.root.visible = false; await w; b.ok = true; if (pend === i) { pend = null; select(i); } await rest(); await face(i); await guns(S.team[i]); }
+  };
+  window.__lobby = { ready: true, full: false, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
     set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
+  fill().catch(e => console.warn('로비 나머지 준비 실패', e)).then(() => { __lobby.full = true; });
 }
 main().catch(e => { console.error(e); loadEl.classList.add('err'); $('p', loadEl).textContent = '격납고를 열지 못했어요. 새로 고침해 주세요'; });
