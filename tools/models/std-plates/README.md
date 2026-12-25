@@ -60,3 +60,8 @@
 - 붙는 자리는 std.json `arms`의 `at`(바디 모델 좌표, 앞이 +z). 세 바디 모두 등 가운데 판(폭 .5, 높이 .4~.6, z -.65~-.73)이 비어 있어 같은 값
 - 노드: `boost_pod_L/R` = 위아래로 꺾이는 분사통(축은 파일 z), `thrust_back_L/R` = 불꽃 자리. 움직임은 `prototype/move-fx.js`의 pods()
 - 게임에 다는 곳: `assembly-3d.html` skin3(조립 화면·전투), `lobby-robot.js`(로비). 전투에서는 기체의 묶음 그리기에 들어가고, 자기 그림이 있어 그리기 횟수는 단 기체마다 1번 늘어남
+
+## merge/refill.mjs (줄이다 망가진 전투용 조각 되살리기, 2026-12-25)
+캐터필러 전투용의 `base_glow_part`(작은 등 여러 개)와 `base_plate_part`가 lighten-battle에서 서로 이어 붙어 긴 띠로 뭉개지고, 뒤 배기통이 사라졌음(PR 308부터). 조립용 모델에서 모양만 다시 가져옴.
+`node merge/refill.mjs legs-tracked.glb legs-tracked-toon.glb 나올.glb '^base_(glow|plate)_part$=1' '^tripo_node_=.3'`
+- 새로 줄인 뒤에는 조립용과 전투용을 앞뒤로 나란히 볼 것. 떨어진 작은 조각이 한 노드에 모여 있으면 lighten-battle의 "그대로 둘 이름"에 넣을 것
