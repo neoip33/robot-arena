@@ -18,7 +18,7 @@ void main() { p = turn > .5 ? position.zx : position.xz; vec4 mvPosition = model
 #include <fog_vertex>
 }`;
 // 물: 어두운 청록 바탕, 흐름 방향으로 길게 끊긴 물결 두 단, 간판 빛이 비친 줄기, 벽 쪽 거품, 기체가 헤친 물결
-const FS = `uniform float t; uniform vec4 uR; uniform vec3 uB[2]; uniform vec3 uF[4]; uniform vec3 cD, cM, cL; varying vec2 p; varying vec3 wp;
+const FS = `uniform float t; uniform vec4 uR; uniform vec3 uB[2]; uniform vec3 uF[4]; uniform vec3 cD, cM, cL, sun; varying vec2 p; varying vec3 wp;
 #include <fog_pars_fragment>
 float h(vec2 a) { a = fract(a * vec2(.1031, .1030)); a += dot(a, a.yx + 33.33); return fract((a.x + a.y) * a.x * 7.3); }
 float n(vec2 a) { vec2 i = floor(a), f = fract(a); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -30,6 +30,7 @@ void main() { vec2 q = p; float far = smoothstep(60., 170., length(cameraPositio
   float oil = smoothstep(.6, .72, n(vec2(q.x * .42, q.y * .16 - t * .04) + 31.)), sh = n(vec2(q.x * 1.3, q.y * .7 - t * .1) + a);   // 새어 나온 기름막: 검고 무지갯빛 테두리
   c = mix(c, vec3(.015, .016, .02) + (1. - far) * smoothstep(.45, .6, sh) * smoothstep(.75, .6, sh) * vec3(.045, .025, .06) + smoothstep(.6, .72, sh) * vec3(.012, .03, .03), oil * .6);
   for (int i = 0; i < 4; i++) { vec2 d = q - uF[i].xy; float m = uF[i].z; if (m > .0) c += vec3(1., .42, .1) * m * exp(-abs(d.x + (b - .5) * 1.6) * .75) * exp(-abs(d.y) * .22) * (.25 + .9 * smoothstep(.42, .56, w)) * (.85 + .15 * sin(t * 11. + d.y)); }
+  if (sun.x > .0) { float rp = n(vec2(q.x * .9 + a * 1.4, q.y * 3.4 - t * 1.1)), r2 = n(vec2(q.x * 2.6, q.y * 7. - t * 1.7 + a * 2.)), k = exp(-pow((q.x - (uR.x + uR.y) * .5 + (n(vec2(q.y * .35, 2.)) - .5) * 3.) / ((uR.y - uR.x) * .24), 2.)); c = mix(c, cD * .8, .35); c += sun * (.05 + k * (.10 + .55 * smoothstep(.52, .78, rp * .6 + r2 * .4)) + .16 * smoothstep(.62, .8, r2)); }   // 물길 끝에 걸린 해가 비친 줄기
   float e = min(q.x - uR.x, uR.y - q.x); c = mix(c, cL * .8, step(e, .08 + .16 * b) * .6);
   for (int i = 0; i < 2; i++) { vec2 d = q - uB[i].xy; float r = length(d * vec2(1., .85)), m = uB[i].z; if (m > .01) { float f = fract(t * .55) * 2.4, o = smoothstep(.34, .0, abs(r - 1.9 - f + (b - .5) * .6)) * (1. - f / 2.4) + smoothstep(.34, .0, abs(r - 1.9 - fract(t * .55 + .5) * 2.4 + (a - .5) * .6)) * (1. - fract(t * .55 + .5)); o += smoothstep(2.1, 1.5, r + (b - .5) * .9); c = mix(c, vec3(.52, .66, .70), clamp(o, 0., 1.) * m * .8); } }
   gl_FragColor = vec4(c, 1.);
@@ -37,7 +38,7 @@ void main() { vec2 q = p; float far = smoothstep(60., 170., length(cameraPositio
 #include <fog_fragment>
 }`;
 
-export function canalWater(THREE, { x0, x1, turn = 0, fires = [], zt = 0 }) { const col = k => new THREE.Color(k), U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, turn: { value: turn }, uR: { value: new THREE.Vector4(x0, x1, 1, 0) }, uB: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uF: { value: [0, 1, 2, 3].map(i => fires[i] ? new THREE.Vector3(fires[i][0], fires[i][1] + zt, Math.min(1, fires[i][2] * .5)) : new THREE.Vector3()) }, cD: { value: col(0x0a1614) }, cM: { value: col(0x15282a) }, cL: { value: col(0x4a6764) } }]);
+export function canalWater(THREE, { x0, x1, turn = 0, fires = [], zt = 0, sun = null }) { const col = k => new THREE.Color(k), U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, turn: { value: turn }, uR: { value: new THREE.Vector4(x0, x1, 1, 0) }, uB: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uF: { value: [0, 1, 2, 3].map(i => fires[i] ? new THREE.Vector3(fires[i][0], fires[i][1] + zt, Math.min(1, fires[i][2] * .5)) : new THREE.Vector3()) }, cD: { value: col(0x0a1614) }, cM: { value: col(0x15282a) }, cL: { value: col(0x4a6764) }, sun: { value: new THREE.Vector3(...(sun || [0, 0, 0])) } }]);
   return new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, fog: true }); }
 
 export function cutGeo(THREE, geo, holes, local = (x, z) => [x, z]) {
@@ -129,11 +130,11 @@ export function makeCanal(THREE, K, WC, o) {
 
   const solid = G.mesh(WC.wallM); solid.name = 'canalStone'; group.add(solid);
   const wg = new THREE.PlaneGeometry(W - C.ledgeW * 2 + .02, z1 - z0).rotateX(-Math.PI / 2); wg.translate(cx, C.water, (z0 + z1) / 2 + zt);
-  const water = new THREE.Mesh(wg, canalWater(THREE, { x0: x0 + C.ledgeW, x1: x1 - C.ledgeW, fires: o.fires, zt })), U = water.material.uniforms; water.name = 'canalWater'; group.add(water); for (const m of [solid, water]) { m.userData.keep = true; m.frustumCulled = false; }
+  const water = new THREE.Mesh(wg, canalWater(THREE, { x0: x0 + C.ledgeW, x1: x1 - C.ledgeW, fires: o.fires, zt, sun: o.sun })), U = water.material.uniforms; water.name = 'canalWater'; group.add(water); for (const m of [solid, water]) { m.userData.keep = true; m.frustumCulled = false; }
 
   // 발 높이(m): 물길 안은 바닥까지 내려서고, 아치 다리 위는 상판, 평평한 다리와 길 위는 0. 가장자리는 1.4m 에 걸쳐 이어짐
   const ease = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
-  const whole = arches.filter(([, , cut]) => !(cut && cut.length === NS && cut.every(Boolean))), floorAt = (x, z) => { if (x < x0 - BX || x > x1 + BX || z < z0 || z > z1 + 1) return 0; const e = Math.min(x - x0, x1 - x, z1 - z) / 1.4, near = L => Math.max(0, ...L.map(([c, w]) => ease((w / 2 + .9 - Math.abs(z - c)) / 1.3))), d = near(decks), a = near(whole), bed = Math.max(C.bed * ease(e), Math.min(0, Math.max(rampY(1, x, z), rampY(-1, x, z)))); return bed * (1 - Math.max(d, a)) + (deckY(x) - .12) * a; };
+  const whole = arches.filter(([, , cut]) => !(cut && cut.length === NS && cut.every(Boolean))), floorAt = (x, z) => { if (x < x0 - BX || x > x1 + BX || z < z0 || z > z1 + 1) return 0; const e = Math.min(x - x0, x1 - x, z1 - z) / 1.4, near = L => Math.max(0, ...L.map(([c, w]) => ease((w / 2 + .9 - Math.abs(z - c)) / 1.3))), d = near(decks), a = near(whole), wide = C.ledgeW > 2 ? C.bed + (C.ledge - C.bed) * ease((C.ledgeW + .5 - Math.min(x - x0, x1 - x)) / 1) : C.bed, bed = Math.max(wide * ease(e), Math.min(0, Math.max(rampY(1, x, z), rampY(-1, x, z)))); return bed * (1 - Math.max(d, a)) + (deckY(x) - .12) * a; };
   // 기체가 물에 들어왔으면 그 둘레에 물결(전장 좌표). k = 0~1
   const wade = pts => pts.forEach((p, i) => { if (i > 1) return; const f = floorAt(p[0], p[1]), v = U.uB.value[i]; v.set(p[0], p[1] + zt, f < -.8 ? 1 : 0); });
   // 기체를 바닥에 세움(화면 전용): 발 둘레 다섯 곳의 높이를 부드럽게 따라가고, 비탈과 휜 다리 위에서는 몸을 기울임(R.slope, roof-climb.js tilt 가 더함). R = 화면 기체, k = 1m 의 화면 길이
