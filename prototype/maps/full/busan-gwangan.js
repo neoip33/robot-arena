@@ -28,7 +28,7 @@ async function build(ctx) {
   strip('sand', -37.5, 2, { y: P.Y - .03, col: [1.1, 1.02, .88] }); strip('sand', -38.5, -33, { y: P.Y + .02, col: [.66, .6, .52] });   // 젖은 모래
   strip('paver', 2, 9, { y: P.Y + .03, col: [1.04, 1, .96] }); strip('asphalt', 9, 22, { y: P.Y + .02, col: [.95, .95, .95] }); strip('paver', 22, 27, { y: P.Y + .03, col: [.9, .9, .9] }); P.floor('concrete', -470, 470, -70, 420, { y: -.02, step: 40, col: [.72, .72, .72] });
   X.box(300, .5, .5, 0, 0, 2, 'conc', [.7, .69, .66]); X.box(300, .17, .3, 0, 0, 9, 'conc', [.7, .69, .66]); X.box(300, .17, .3, 0, 0, 22, 'conc', [.7, .69, .66]);
-  P.lane(15.5, -150, 150, { across: 1, gap: 0, col: P.YELLOW }); P.lane(12.3, -150, 150, { across: 1 }); P.lane(18.8, -150, 150, { across: 1 }); P.zebra(-39, -35, 9.6, 21.4, 1); P.zebra(-2, 2, 9.6, 21.4, 1); P.arrow(-8, 13.8, -Q); P.arrow(18, 17.2, Q); P.roadText('천천히', -52, 13.9, 2.6, 6, Q);
+  P.lane(15.5, -150, 150, { across: 1, gap: 0, col: P.YELLOW }); P.lane(12.3, -150, 150, { across: 1 }); P.lane(18.8, -150, 150, { across: 1 }); P.zebra(-39, -35, 9.6, 21.4, 1); P.zebra(-2, 2, 9.6, 21.4, 1); P.arrow(-8, 13.8, Q); P.arrow(18, 17.2, -Q); P.roadText('천천히', -52, 13.9, 2.6, 6, Q);
   foam(P, SH.slice(1, -1).map(p => [p[0], p[1] - .4])); foam(P, SH.slice(1, -1).map(p => [p[0], p[1] - 26]), { off: [0, -14], w: 1.5 });
 
   /* 광안대교: 방향·모양은 지도 그대로, 전장 쪽으로 600m, 옆으로 100m 옮김 */
