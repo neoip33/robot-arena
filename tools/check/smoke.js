@@ -711,8 +711,9 @@ async function aimFlow(page, errs, tag) {
   const seen = await page.evaluate(() => ['#b3d>.ords', '#b3ult'].filter(q => { const e = document.querySelector(q); return e && !(e.hidden && getComputedStyle(e).display === 'none'); })); if (seen.length) errs.push('약점 타격: 궁극기·명령 칸이 완전히 숨겨지지 않음: ' + seen.join(', '));
   const field = await page.evaluate(() => [RA.SIM.C.arena, RA.SIM.C.depth]); if (field[0] < 60 || field[1] < 18) errs.push(`약점 타격: 싸우는 중 전장 크기가 줄어듦(${field.join('×')}). 서울 전장은 80×21 이상`);
   // 불릿 타임: 원이 떠 있고 쏠 수 있으면 누르기 전에도 0.5배속
+  await drawRatio(page, .12);   // 다른 전투 검사처럼 덜 그림. 전부 그리면 원이 뜨는 전투 3초까지 느린 검사 기계에서 100초를 넘기도 했음(2026-12-25)
   const see = await page.waitForFunction(() => AIM3.state().see === 1 && Math.abs(AIM3.time(1) - .5) < .01, null, { timeout: 100000, polling: 50 }).then(() => true, () => false);
-  if (!see) { errs.push('약점 타격: 원이 떠도 0.5배속으로 안 느려짐'); return; }
+  if (!see) { errs.push('약점 타격: 원이 떠도 0.5배속으로 안 느려짐 ' + await page.evaluate(() => JSON.stringify({ 전투초: +RA.B3.S.time.toFixed(1), 끝: RA.B3.S.over, 장면: !!RA.B3.cine, 원: AIM3.state() })).catch(() => '')); return; }
   let a = await press(); if (!a) { if (!errs.length) errs.push('약점 타격: 2분 동안 원이 안 뜸'); return; }
   if (a.bad) { errs.push('약점 타격: 원을 다른 것이 가림(' + a.bad + ')'); return; }
   if (!a.slow || a.n < 1) { errs.push(`약점 타격: 눌러도 슬로우·탄종 선택이 안 뜸(탄종 ${a.n}칸)`); return; }
