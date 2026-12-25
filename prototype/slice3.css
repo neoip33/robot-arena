@@ -1,14 +1,11 @@
 /* 체험판 3탄 화면 글자(2026-12-24 점검): PC에서 11px이던 글을 12~13px로, 흐린 글을 읽히는 밝기로. 2탄은 그대로.
    다른 화면 파일이 나중에 끼워 넣는 규칙보다 앞서도록 html.s3을 앞에 붙임 */
-html.s3 body.slice .g-bot #gEn button:disabled{opacity:1;color:#8ea2b5;border-color:#24384b}
-html.s3 body.slice .g-bot #gEn button:disabled b{color:#a9bccd}
 html.s3 #b3d.slice .bot h3{flex-wrap:wrap;gap:0 8px}
 html.s3 #b3d.slice .bot h3 small{overflow:visible;text-overflow:clip;white-space:normal;color:#a9bccd}
 @media (min-width:901px){
   html.s3 .g-top .tabs .m,html.s3 .g-top .tabs small,html.s3 .g-stats small,html.s3 .g-ptabs small,html.s3 .g-pc h4 em,html.s3 .g-pc .ty,html.s3 .g-pc .bg,html.s3 .g-pc .tag,html.s3 .g-pc .pc,html.s3 .g-pc .why,html.s3 .g-card small,html.s3 #gCap,html.s3 #gCo div,html.s3 #gCo em,html.s3 #gHelp small,html.s3 .rs .ty,html.s3 .rs .fx span,html.s3 #b3pit button small{font-size:12px}
   html.s3 .g-pc .ty,html.s3 .g-top .tabs .m,html.s3 #gCo div,html.s3 .g-stats small{color:#9db1c3}
   html.s3 .g-pc .r,html.s3 .g-pc .r b{font-size:13px}
-  html.s3 body.slice .g-bot #gEn button{font-size:12px}
   html.s3 #b3d.slice .bot .side{width:286px}
   html.s3 #b3d.slice .bot h3 small,html.s3 #b3d.slice .bot .st,html.s3 #b3d.slice .sb{font-size:12.5px}
   html.s3 #gTitle .ver{font-size:12px}
@@ -39,8 +36,8 @@ html.s3 body #b3d #b3bark{display:none!important}
 /* 폰 가로 조립: 부품 칸을 화면 맨 아래까지 늘림(무기 칸에서 카드가 이름도 안 보이던 것). 판 단추와 출격은 왼쪽 아래로 모음 */
 html.s3 body.land.slice .g-side{bottom:-54px;z-index:3}
 html.s3 body.land.slice .g-bot{padding-right:470px;gap:8px}
-html.s3 body.land.slice .g-bot #gEn button{padding:0 9px}
-html.s3 body.land.slice .g-bot .go{flex:1 1 auto;width:auto;min-width:120px}
+html.s3 body.land.slice .g-bot .go{flex:none;width:130px}
+html.s3 body.land #gScout{gap:12px}html.s3 body.land #gScout .tx{max-width:526px;box-sizing:border-box}html.s3 body.land #gScout .hd{padding-right:12px}
 html.s3 body.land #gGuide.do small{display:inline;margin-left:8px;font-size:12px}
 html.s3 body.land.slice .g-body{overflow:visible}
 html.s3 body.land.slice #gEq{max-height:120px;gap:5px 8px}
@@ -51,6 +48,9 @@ html.s3 body.land #b3d:has(#aim3.slow) .bot{opacity:.2}
 @media (max-height:520px) and (orientation:landscape){
   html.s3 body.land #b3end .sc.scout .hd{left:0;right:0;min-height:52px;box-sizing:border-box;background:rgba(8,13,20,.92)}
   html.s3 body.land #b3end .sc.scout .ft:not(.one){grid-template-columns:repeat(3,1fr) 356px;padding-left:24px;padding-right:24px}html.s3 body.land #b3end .sc.scout .e{padding:0 14px}html.s3 body.land #b3end .sc.scout .e:first-child{padding-left:0}
+  /* 그림이 글 칸에 다 가려지던 것 → 글 칸은 아래에 붙이고 그 위로 전장과 상대가 보이게(2026-12-25) */
+  html.s3 body.land #b3end .sc.scout .hd{padding-bottom:8px}html.s3 body.land #b3end .sc.scout .hd p{display:block;margin:2px 0 0;font-size:13px}
+  html.s3 body.land #b3end .sc.scout .ft{top:auto;max-height:calc(100% - 66px)}html.s3 body.land #b3end .sc.scout .bg{top:40px;bottom:auto;height:230px}html.s3 body.land #b3end .sc.scout .bg canvas{object-position:50% 26%}html.s3 body.land #b3end .sc.scout:has(.ft.one) .bg canvas{object-position:50% 6%}
   html.s3 body.land #b3end .sc.scout .ft td,html.s3 body.land #b3end .sc.scout .ft th{white-space:nowrap}
 }
 /* 폰 가로 예비 칸: 무기 줄의 "떼기"가 다음 줄로 떨어지던 것 */

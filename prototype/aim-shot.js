@@ -172,7 +172,7 @@
     const T0 = { pierce: ['장갑 관통!', `${p}에 철갑탄 직격`], bounce: ['튕겨 나감', g && g.pen >= g.arm ? `${p}에 비스듬히 맞아 미끄러짐` : g && g.arm > 300 ? `${p}에 너무 비스듬히 맞아 미끄러짐` : g && g.arm ? `관통 ${g.pen}mm, ${p} 장갑 ${armorOf(S, e.part)}mm${g.arm > armorOf(S, e.part) + 2 ? `(비스듬히 맞아 ${g.arm}mm)` : ''}` : `${p} 장갑에 막힘`, ' brk'], blast: ['폭압 직격!', `${p} 안쪽까지 충격이 들어감`], shock: ['회로 마비!', `${sec}초 동안 ${p} 먹통`, ' good'], melt: ['장갑 부식!', `${p} 장갑 ${Math.round(e.val || 0)}mm 녹음`, ' good'], heat: ['과열!', `${sec}초 동안 불타고 발사가 느려짐`], stick: ['다리가 묶임!', `${sec}초 동안 느리게 움직임`, ' good'] }[e.fx];
     if (!T0) return;
     if (e.who === 'A') { note.textContent = `피격 · 내 ${p} ${{ pierce: '관통', bounce: '방어', blast: '폭압', shock: '마비', melt: '부식', heat: '과열', stick: '점착' }[e.fx]}`; note.style.display = 'block'; clearTimeout(note.tm); note.tm = setTimeout(() => note.style.display = 'none', 1500); return; }
-    if (g && g.guard) { T0[0] = '방어에 막힘'; T0[1] = `${p} 피해가 크게 줄어듦 · 자세가 풀린 뒤 노리세요`; T0[2] = ' brk'; }
+    if (g && g.guard) { T0[0] = '방어에 막힘'; T0[1] = `${p} 피해가 크게 줄었어요. 막는 자세가 풀린 뒤 노리세요`; T0[2] = ' brk'; }
     const crit = g && g.crit && e.fx !== 'bounce'; if (crit) { T0[0] = '치명타! ' + T0[0]; T0[2] = ' brk'; critHit(); }
     setTimeout(() => {
       if (S !== S0 || !window.RING3) return; const brk = S.events.some(x => x.type === 'broken' && x.who === 'B' && Math.abs(x.t - e.t) < .35);
@@ -263,7 +263,7 @@
         shade(W, Hh, sel.R); V.style.transform = `translate(${cx - W}px,${cy - Hh}px)`;
         put(line, 'display', r > 50 ? 'block' : 'none'); line.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${r / 100})`;
         if (window.S3 && window.LAND && LAND()) put(hint, 'left', Math.abs(cx - W / 2) > 260 ? '50%' : cx < W / 2 ? '76%' : '24%');   // 폰 가로: 가운데에서 고르면 안내 글이 아래쪽 탄 단추를 덮어 옆으로 비킴
-        put(hint, 'display', 'block'); put(hint, 'text', W < 760 || (window.LAND && LAND()) ? (sel.free ? '천천히 골라도 돼요 · 다른 곳을 누르면 취소' : '탄을 골라 쏘세요 · 다른 곳을 누르면 취소') : (sel.free ? '천천히 골라도 돼요 · ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 탄 고르기 · Space 취소`);
+        put(hint, 'display', 'block'); put(hint, 'text', W < 760 || (window.LAND && LAND()) ? (sel.free ? '천천히 골라도 돼요. 다른 곳을 누르면 취소돼요' : '탄을 골라 쏘세요. 다른 곳을 누르면 취소돼요') : (sel.free ? '천천히 골라도 돼요. ' : '') + `${sel.keys.length > 1 && sel.keys.every((n, i) => n === i + 1) ? '1~' + sel.keys.length : sel.keys.join(' 또는 ')} 키로 탄을 골라요. Space를 누르면 취소돼요`);
       }
     },
     /* 안내(coach.js)가 읽는 것: 뜬 원의 화면 자리와 판정 시각, 고르는 중인 탄 칸의 자리 */
