@@ -1726,7 +1726,7 @@ function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;if(QUAL3==='낮음'){b.
  const U=P3A.material.uniforms,V=P3S.material.uniforms,uS0=U.uS.value,uM0=U.uMax.value,uS1=ih*r.getPixelRatio()/(2*Math.tan(c.fov*Math.PI/360));U.uS.value=V.uS.value=uS1;U.uMax.value=V.uMax.value=ih*r.getPixelRatio()*.2;   // 작은 창 카메라 기준으로 불꽃 점 크기를 다시 계산(안 하면 확대 화면에서 불꽃이 하얀 덩어리로 커짐)
  const pr=r.getPixelRatio(),B=b.useComp?hcBuf3(b):null,win=()=>{r.setScissorTest(true);r.setScissor(x,H-y-ih,iw,ih);r.setViewport(x,H-y-ih,iw,ih)};
  // '높음'은 큰 화면과 같은 중간 그림판에 먼저 그림. 화면에 바로 그리면 색 설정이 달라 셰이더 50개를 그 순간 새로 만들어 멈칫했음(개발 4팀이 찾음)
- if(B){B.rt.setSize(Math.round(iw*pr),Math.round(ih*pr));r.setRenderTarget(B.rt);r.render(b.scene,c);r.setRenderTarget(null);win();r.render(B.sc,B.cam)}else{win();r.render(b.scene,c)}U.uS.value=V.uS.value=uS0;U.uMax.value=V.uMax.value=uM0;for(const o of b.hcHide||[])o.visible=true;r.setScissorTest(false);r.setViewport(0,0,W,H);
+ if(B){const bw=Math.round(iw*pr),bh=Math.round(ih*pr);if(!h.n||h.n&1||B.rt.width!==bw||B.rt.height!==bh){B.rt.setSize(bw,bh);r.setRenderTarget(B.rt);r.render(b.scene,c);r.setRenderTarget(null)}h.n=(h.n||0)+1;/* 장면은 두 장에 한 번만 새로 그리고 사이 장은 그대로 씀(처음 두 장은 이어 그림). 맞는 순간에 장면을 통째로 두 번 그려 가장 무거웠음(2026-12-25) */win();r.render(B.sc,B.cam)}else{win();r.render(b.scene,c)}U.uS.value=V.uS.value=uS0;U.uMax.value=V.uMax.value=uM0;for(const o of b.hcHide||[])o.visible=true;r.setScissorTest(false);r.setViewport(0,0,W,H);
  h.box=[x,y,iw,ih]}
 function drawHitcamFrame(g){const h=B3.hc;if(!h||!h.box)return;const[x,y,w,hh]=h.box,a=Math.min(1,(h.dur-h.t)/.2);g.globalAlpha=a;
  g.strokeStyle=h.col;g.lineWidth=2;g.strokeRect(x+.5,y+.5,w-1,hh-1);g.fillStyle='rgba(5,9,15,.85)';g.fillRect(x,y,w,20);
