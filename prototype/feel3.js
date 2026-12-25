@@ -26,7 +26,11 @@ const PAL=[ // 밝은 면·중간·어두운 면·테두리 어둡게 (FX-SPEC 0
  [0xcfc7b6,0xaaa191,0x8c8476,.85],   // 1 먼지
  [0xffd99a,0xf2a55a,0x9a5a3a,.62],   // 2 불빛 받은 연기
  [0xc3cad3,0x98a2af,0x6c7685,.7],   // 3 파손 연기: 검정 대신 옅은 회색(기체를 가리지 않게, 윤호 지적)
- [0xb9fff0,0x4fd6b4,0x1f7f72,.7]];  // 4 플라즈마에 녹은 장갑의 청록 연기
+ [0xb9fff0,0x4fd6b4,0x1f7f72,.7],  // 4 플라즈마에 녹은 장갑의 청록 연기
+ [0x7d838c,0x4d525b,0x2c3038,.62],  // 5 크게 부서진 기체의 짙은 연기(live-fx.js, 기체 뒤로 물려서 피움)
+ [0x57504a,0x37322e,0x1e1b1a,.6]];  // 6 탄이 땅에 박혀 솟는 젖은 흙(live-fx.js)
+// 연기가 머금는 불빛: 순간 조명과 가까운 불 여덟까지(자리 + 닿는 거리, 색). 값은 live-fx.js가 매 화면 채우고, 비어 있으면 예전 그대로
+const LIT=window.FXLIT||(window.FXLIT={P:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,1))},C:{value:Array.from({length:8},()=>new T.Vector3())},A:{value:new T.Vector4(1,1,1,0)}});   // A = 전장 밝기에 맞춘 연기 바탕색, w = 덩이를 둥글고 부드럽게(0이면 예전 모양)
 let F=null;   // 이 경기의 상태(B3가 바뀌면 새로 만듦)
 
 /* ── 만화풍 연기 재질: 인스턴스마다 (찢김, 불투명, 씨앗, 색표) ── */
@@ -37,18 +41,23 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fbm(vec3 p){return vn(p)*.62+vn(p*2.03)*.38;}`;   // 잡음 2겹(느린 컴퓨터에서 화면 한 장 그리는 시간을 줄임)
 function puffMat(){const c=k=>PAL.map(p=>new T.Color(p[k]));
  return new T.ShaderMaterial({transparent:true,depthWrite:true,
-  uniforms:{cL:{value:c(0)},cM:{value:c(1)},cD:{value:c(2)},rim:{value:PAL.map(p=>p[3])},Ld:{value:new T.Vector3(.45,.8,.4).normalize()}},
-  vertexShader:`attribute vec4 iA;uniform vec3 cL[5],cM[5],cD[5];uniform float rim[5];
-   varying vec3 vW,vN,vL,qL,qM,qD;varying float vEr,vOp,vRim;
-   void main(){int k=int(iA.w+.5);qL=cL[k];qM=cM[k];qD=cD[k];vRim=rim[k];vEr=iA.x;vOp=iA.y;
-    mat4 mm=modelMatrix*instanceMatrix;vec4 w=mm*vec4(position,1.);vW=w.xyz;vL=position+iA.z*vec3(3.1,7.7,5.3);vN=normalize(mat3(mm)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`${NOISE}uniform vec3 Ld;varying vec3 vW,vN,vL,qL,qM,qD;varying float vEr,vOp,vRim;
+  uniforms:{cL:{value:c(0)},cM:{value:c(1)},cD:{value:c(2)},rim:{value:PAL.map(p=>p[3])},lP:LIT.P,lC:LIT.C,amb:LIT.A,Ld:{value:new T.Vector3(.45,.8,.4).normalize()}},
+  vertexShader:`attribute vec4 iA;uniform vec3 cL[7],cM[7],cD[7],lC[8];uniform vec4 lP[8];uniform float rim[7];
+   uniform vec4 amb;varying vec3 vW,vN,vL,qL,qM,qD,vG,vA;varying float vEr,vOp,vRim;
+   void main(){int k=int(iA.w+.5);vA=k==2?mix(vec3(1.),vec3(.8,.5,.32),amb.w*(1.-amb.r)):amb.rgb;   // 불덩이 색(2)은 스스로 빛나므로 덜 어둡게, 밤에는 더 붉게
+    qL=cL[k];qM=cM[k];qD=cD[k];vRim=rim[k];vEr=iA.x;vOp=iA.y;
+    mat4 mm=modelMatrix*instanceMatrix;vec4 w=mm*vec4(position,1.);vW=w.xyz;vL=position+iA.z*vec3(3.1,7.7,5.3);vN=normalize(mat3(mm)*mix(normal,normalize(position),amb.w*.85));
+    vG=vec3(0.);for(int i=0;i<8;i++){vec3 d=lP[i].xyz-w.xyz;float l=length(d),k=max(0.,1.-l/lP[i].w);vG+=lC[i]*k*k*(.45+.55*max(0.,dot(vN,d/max(l,.01))));}   // 불빛 쪽 면이 더 밝음
+    gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`${NOISE}uniform vec3 Ld;uniform vec4 amb;varying vec3 vW,vN,vL,qL,qM,qD,vG,vA;varying float vEr,vOp,vRim;
    void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
     float n=fbm(vL*1.7);float fr=max(0.,1.-abs(dot(N,V)));   // 정면 점은 계산 오차로 0보다 아주 조금 작아질 수 있고, 음수의 pow는 숫자가 아닌 값이 되어 빛 번짐이 화면 전체로 퍼뜨림(윤호 2026-12-24 엣지 검은 화면)
    
     float th=vEr*.7+pow(fr,2.2)*.8;if(n<th+.012)discard;              // 가장자리일수록 많이 찢김(만화풍이라 반투명 대신 딱 끊음)
     float l=dot(N,Ld)*.5+.5+(n-.5)*.28;vec3 col=l>.64?qL:(l>.4?qM:qD);
-    col=mix(col*vRim,col,smoothstep(th+.035,th+.09,n));gl_FragColor=vec4(col,vOp);}`})}
+    col=mix(col*vRim,col,smoothstep(th+.035,th+.09,n));col*=vA;
+    float g=max(vG.r,max(vG.g,vG.b));if(g>.02){float s=g>.75?1.:g>.38?.68:g>.14?.36:.12;col=mix(col,vG/g*(.25+.75*col/max(.05,max(col.r,max(col.g,col.b))))*min(.92,.3+.62*s),s*.85);}   // 만화풍에 맞게 네 단. 하얗게 타지 않도록 밝기 위를 막음
+    gl_FragColor=vec4(col,vOp*mix(1.,smoothstep(.01,.16,n-th),amb.w));}`})}
 function puffGeo(){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,v=new T.Vector3();
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=1+.16*Math.sin(v.x*2.3+1.1)*Math.sin(v.y*2.1+2.7)+.1*Math.sin(v.z*3.7+.4+v.x*1.3);v.multiplyScalar(k);p.setXYZ(i,v.x,v.y,v.z)}
  g.computeVertexNormals();return g}
@@ -182,7 +191,7 @@ window.FEEL3={CFG,rimMat,   // rimMat: 다른 효과가 기체 재질을 고치�
  shot(R,e,mz){const b=window.__B3?window.__B3():null;if(!ready(b))return;if(e.counter&&e.grade==='perfect')perfShot(mz);if(e.kind==='대구경'){heavyFire(R,mz);snd('recoil.대구경',{pan:pan(e.who),delay:.35})}else if(e.kind==='소구경')lightFire(R,mz,rotary(R))},
  /* 회전식이고 반복 소리가 있으면 한 발씩 나는 소리를 끔 */
  quietShot(R,e){return e.kind==='소구경'&&rotary(R)&&sndOK('rot.fire.loop')},
- hit(f){if(F)onHit(f);window.AMMO3&&AMMO3.arrive(f);window.BLAST3&&BLAST3.landed(f)},   // 반경 폭발(ammo-fx.js)과 예광탄 잔광(blast-fx.js)도 닿는 순간을 여기서 받음
+ hit(f){if(F)onHit(f);window.LIVE3&&LIVE3.hit(f);window.AMMO3&&AMMO3.arrive(f);window.BLAST3&&BLAST3.landed(f)},   // 반경 폭발(ammo-fx.js)과 예광탄 잔광(blast-fx.js)도 닿는 순간을 여기서 받음
  /* 매 프레임(events3 다음): 이벤트 훑기, 히트스톱, 덩이 움직임 */
  tick(b,dt){if(!ready(b))return;{const now=performance.now(),ms=F.lastNow?now-F.lastNow:16;F.lastNow=now;F.ms=(F.ms??16)*.8+ms*.2;F.slowK=F.ms>150?.1:F.ms>70?.3:F.ms>45?.6:1}   // 한 화면이 0.07초 넘게 걸리면 덩이 수를 더 줄임
  if(F.S!==b.S){F.S=b.S;F.ev=0}const S=b.S;
