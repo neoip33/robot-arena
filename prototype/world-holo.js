@@ -36,7 +36,8 @@ export function createHolo() {
     const x = cv.getContext('2d'); x.clearRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, 0, 0, W, H); return p => { const q = p.clone().applyMatrix4(g.matrixWorld).project(cam); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
   }
   return { uT, draw,
-    async boss() { const J = await get('models/boss/boss.json'), P = k => J.parts.find(p => p.id === 'boss-lord-' + k); return assemble('models/boss/', { legs: P('legs'), body: P('body'), head: P('helm'), weps: [{ p: P('rail'), slot: 0 }, { p: P('launcher'), slot: 1 }] }); },
+    async boss(who) { if (who) { const J = await get('models/boss/full/full.json'), P = k => J.parts.find(p => p.id === `boss-${who}-${k}`); return assemble('models/boss/full/', { legs: P('legs'), body: P('body'), head: P('head'), weps: [{ p: P('weapon-r'), slot: 0 }, { p: P('weapon-l'), slot: 1 }] }); }   /* 정식판 보스 */
+      const J = await get('models/boss/boss.json'), P = k => J.parts.find(p => p.id === 'boss-lord-' + k); return assemble('models/boss/', { legs: P('legs'), body: P('body'), head: P('helm'), weps: [{ p: P('rail'), slot: 0 }, { p: P('launcher'), slot: 1 }] }); },
     /* 저장된 편성을 읽음. 못 읽으면 garage.js의 추천 편성(DEF)과 같은 것 */
     async squad() { const J = NEW3.parts(await get('models/std/std.json')), N = n => J.parts.find(p => p.name === n && p.file), D = defTeam();
       let t = null; try { t = JSON.parse(localStorage.getItem(TEAM_KEY) || 'null')?.team; } catch (e) {} if (!Array.isArray(t) || t.length !== 3) t = D;
