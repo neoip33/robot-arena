@@ -3,14 +3,14 @@
 import sys,os,json,importlib,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from hi import *
 import bpy
-for f in ('five','legs','bodies','heads','guns','chems','melees','shields'):
+for f in ('five','legs','bodies','heads','guns','chems','melees','shields','hero5'):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),f+'.py')): importlib.import_module(f)
 STD=os.environ.get('STD',os.path.join(os.path.dirname(os.path.abspath(__file__)),'std/'))   # 압축 푼 체험판 부품(unpack.mjs)
 LEG={'이족':1.25,'4족':1.15,'캐터필러':1.15}
 def simple():
     M=kit.materials()
     if os.environ.get('FULL'): return
-    C=dict(paint=(.034,.058,.130),paint2=(.070,.110,.215),amber=(.72,.36,.05),metal=(.085,.09,.10),dark=(.035,.037,.042),steel=(.30,.31,.33),chrome=(.5,.5,.52),brass=(.30,.19,.08),copper=(.26,.11,.05),rubber=(.02,.02,.022))
+    C=dict(plate=(.026,.030,.038),gun=(.05,.052,.058),paint=(.034,.058,.130),paint2=(.070,.110,.215),amber=(.72,.36,.05),metal=(.085,.09,.10),dark=(.035,.037,.042),steel=(.30,.31,.33),chrome=(.5,.5,.52),brass=(.30,.19,.08),copper=(.26,.11,.05),rubber=(.02,.02,.022))
     for k,m in M.items():
         if k in C:
             nt=m.node_tree; b=nt.nodes.get('Principled BSDF')

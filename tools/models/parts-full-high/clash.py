@@ -20,7 +20,7 @@ def pts(id):
         import trimesh
         if os.path.exists(fn): p=np.load(fn)
         else: m=trimesh.load(STD+id+'.glb',force='mesh'); p=sample(m.vertices,m.faces); np.save(fn,p)
-    elif os.path.exists(fn) and os.path.getmtime(fn)>max(os.path.getmtime(x+'.py') for x in('legs','bodies','heads','guns','chems','melees','shields')): p=np.load(fn)
+    elif os.path.exists(fn) and os.path.getmtime(fn)>max(os.path.getmtime(x+'.py') for x in('legs','bodies','heads','guns','chems','melees','shields','hero5')): p=np.load(fn)
     else: P=PARTS[id](); p=np.vstack([sample(n['v'],n['f']) for n in P.nodes.values() if n['f']]); p=p[np.unique(np.round(p/(C*.5)).astype(int),axis=0,return_index=True)[1]]; np.save(fn,p)
     p=p@F2G.T; p=p[np.unique(np.round(p/(C*.5)).astype(int),axis=0,return_index=True)[1]]; _c[id]=p; return p
 key=lambda p:(lambda q:(q[:,0]+400)*1000000+(q[:,1]+400)*1000+q[:,2]+400)(np.floor(p/C).astype(np.int64))
