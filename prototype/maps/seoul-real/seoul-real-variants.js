@@ -30,7 +30,17 @@ const W = {
   갠밤: { note: '맑게 갠 밤, 간판 절반이 켜짐', sky: null, env: null, signLit: 3 },
   붉은안개: { note: '감시등 빛에 물든 안개', sky: { ...SKY, top: 0x0a0a14, mid: 0x1a1220, horizon: 0x3a1a22, stars: 0, clouds: .6, cloudColor: 0x2a1820 }, env: env(0x24141e, 0x3c1a22, 40, 260, [0xb0b4e4, 1.35], [0xff5a3c, .6], [0x3a3a60, .95]), signLit: 0, lamp: 0xff7a4a },
   정전: { note: '도시 불이 모두 꺼지고 달빛과 감시등만', sky: { ...SKY, top: 0x050a16, mid: 0x101e38, horizon: 0x22345a, stars: .6, clouds: .25 }, env: env(0x0c1730, 0x122040, 70, 900, [0xc0d4ff, 1.7], [0x4a78c8, .55], [0x283c6c, .85]), signLit: 0, lamp: 0xbcd4ff },
+  // 3탄 세 판의 시간대. mood = 밤 톤 대신 쓸 값: skin(벽 색 kit/war-skin.js 덮어쓰기), light(기준 조명에 곱할 빛깔: 해, 보조, 전체), sun(해 자리), key(기체를 비추는 해 세기), rain, refl(젖은 바닥 반사), mark(길 자국 밝기), glow(가로등 불빛), beam(감시탑 빛줄기), road(노면 색), signOff(간판 불 끔)
+  낮: { note: '연기 낀 흐린 한낮', sky: { top: 0x5f7d96, mid: 0x93a6ad, horizon: 0xc4c8c2, ground: 0x6a665c, sunDir: [-.5, .62, -.6], sunColor: 0xfff0d0, sunSize: 420, sunGlow: .5, stars: 0, clouds: .85, cloudColor: 0xb9bab4 }, env: env(0xb4bcbd, 0xb4bcbd, 70, 620, [0xffffff, 1], [0xffffff, 1], [0xffffff, 1]), signLit: 0, wet: 0, lamp: null,
+    mood: { skin: { look: [1.3, 1.27, 1.2], tint: [1.35, 1.32, 1.24], cover: [1.3, 1.26, 1.18], cap: .6, neon: .5, litWin: 0, shopLit: .3 }, light: { key: [1.5, 1.4, 1.2], fill: [.7, .85, 1], amb: [1.2, 1.3, 1.45] }, sun: [-6, 12, 6], key: 2.5, rain: 0, refl: 0, mark: .9, back: 1, glow: .12, beam: .35, signOff: 1, road: '#4c4b47' } },
+  노을: { note: '해가 지는 저녁, 붉은 하늘이 물길에 비침', sky: { top: 0x3b3a5e, mid: 0xa85e52, horizon: 0xf2a054, ground: 0x4a3830, sunDir: [-.42, .09, -.9], sunColor: 0xffc070, sunSize: 520, sunGlow: 1, stars: 0, clouds: .8, cloudColor: 0xc06a50 }, env: env(0xc07a50, 0xc07a50, 45, 420, [0xffffff, 1], [0xffffff, 1], [0xffffff, 1]), signLit: 1, wet: .8, lamp: 0xffc890,
+    mood: { skin: { look: [1.05, .9, .8], tint: [.85, .68, .58], cover: [.86, .74, .66], cap: .48, neon: 1, litWin: .06, shopLit: .6 }, light: { key: [1.45, .95, .58], fill: [.9, .72, .95], amb: [1.05, .85, .95] }, sun: [-10, 5, 4], key: 2.4, rain: 0, refl: .5, mark: .6, back: .8, glow: .6, beam: .8, road: '#40372f' } },
+  밤비: { note: '비 쏟아지는 밤, 어둑시니의 붉은 감시등만 켜짐', sky: { ...SKY, top: 0x04070d, mid: 0x0c1520, horizon: 0x1d2c3a, stars: 0, clouds: .95, cloudColor: 0x141c28 }, env: env(0x182632, 0x182632, 22, 260, [0xffffff, 1], [0xffffff, 1], [0xffffff, 1]), signLit: 1, wet: 1.7, lamp: 0xff5a3a,
+    mood: { skin: { look: [.6, .64, .72], tint: [.27, .31, .38], cover: [.46, .5, .58], litWin: .04 }, light: { key: [.8, .92, 1.15], fill: [1.5, .5, .42], amb: [.7, .85, 1.1] }, sun: [-6, 10, 7], key: 1.95, rain: 1.6, refl: 1, mark: .34, back: .42, glow: 1, beam: 1.5, road: '#2c2f33' } },
 };
+// 3탄(?slice=3) 서울 세 판: 판마다 시간대와 지형이 다름. land: 골목(큰길에 낮은 가게 줄), 물길(파낸 물길과 아치 다리), 빈터(교차로 건물을 밀어 버린 광장)
+export const STAGE3 = { 판1: { weather: '낮', land: '골목', name: '도심 골목' }, 판2: { weather: '노을', land: '물길', name: '물길 다리 앞' }, 판3: { weather: '밤비', land: '빈터', name: '어둑시니 빈터' } };
+export const LANDS = ['골목', '물길', '빈터'];
 
 export const VARIANTS = {
   판1: { name: '수표교 다리 앞', st: [-32, -15.5], cross: [-20, 8], seed: 4, canal: [-15, -4], bus: 13, cars: [[-34, 0x7a828e, 0], [31, 0x6a4a44, Math.PI]], towers: [[-26, 15, 0], [6, -13, 1], [32, -15, 2]], screen: 21, state: 'occupied', theme: 'bridge', weather: ['해진직후', '물안개'], layouts: {
@@ -50,8 +60,9 @@ export const VARIANTS = {
 // 판 이름이 표에 없으면 null(원래 모습). last = 지난번 v.id
 export function pickVariant(key, o = {}) {
   const V = VARIANTS[key]; if (!V) return null; const rand = o.rand || Math.random, [, lastL, lastW] = (o.last || '').split('/');
+  if (o.s3 && STAGE3[key]) o = { ...o, weather: STAGE3[key].weather, land: STAGE3[key].land };
   const pick = (list, avoid) => { const l = list.length > 1 ? list.filter(x => x !== avoid) : list; return l[Math.floor(rand() * l.length) % l.length]; };
   const lk = o.layout || pick(Object.keys(V.layouts), o.last && o.last.startsWith(key + '/') ? lastL : null), wk = o.weather || pick(V.weather, o.last && o.last.startsWith(key + '/') ? lastW : null), L = V.layouts[lk]; n = 0;
-  return { id: `${key}/${lk}/${wk}`, key, name: V.name, layoutName: L.name, st: V.st, state: V.state, theme: V.theme, clear: V.clear, cross: V.cross, seed: V.seed, canal: V.canal, gaps: V.gaps, bus: V.bus, cars: V.cars, towers: V.towers, screen: V.screen, weather: { id: wk, ...W[wk] }, covers: L.covers(), props: { lamps: mir(L.lamps), drums: mir(L.drums) } };
+  return { id: `${key}/${lk}/${wk}`, key, name: V.name, layoutName: L.name, st: V.st, state: V.state, theme: V.theme, clear: V.clear, cross: V.cross, seed: V.seed, canal: V.canal, gaps: V.gaps, bus: V.bus, cars: V.cars, towers: V.towers, screen: V.screen, land: o.land || '', canalRoad: o.land === '물길' ? 1 : 0, weather: { id: wk, ...W[wk] }, covers: L.covers(), props: { lamps: mir(L.lamps), drums: mir(L.drums) } };
 }
 export const variantIds = () => Object.keys(VARIANTS).flatMap(k => Object.keys(VARIANTS[k].layouts).flatMap(l => VARIANTS[k].weather.map(w => `${k}/${l}/${w}`)));
