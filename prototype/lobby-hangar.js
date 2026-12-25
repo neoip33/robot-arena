@@ -1,6 +1,7 @@
 /* 로비 격납고 공간(윤호 기준 그림 2026-12-23): 크레인·철골 통로·형광등·사슬·드럼통·턴테이블·용접 불꽃·김.
    모두 코드로 만든 3D. 고정된 물건은 재질별로 한 덩어리로 합쳐 그리는 횟수를 줄임(전체 10번 안팎).
-     const H = buildHangar({ lite });  → { scene, fx, turn, flash(), tick(dt, t), key }
+     const H = buildHangar({ lite, extra });  → { scene, fx, turn, tick(dt, t), key, ... }
+   extra(도구) = 같은 격납고에 다른 설비를 세울 때(보급 공장 supply-factory.js). 가운데 둘레의 작업대·상자를 비우고, 함께 합쳐 그림. { weld: [[x,y,z],[x,y,z]] }를 돌려주면 용접 자리를 옮김
    scene = 외곽선(잉크)을 입힐 물건들, fx = 외곽선 뒤에 얹는 빛·김·불꽃(lobby-look.js가 깊이를 넘겨줌), turn = 도는 원판(기체를 여기에 올림)
    좌표: 기체 자리가 원점, 카메라 쪽이 +z, 1칸 = 2.4m(기체 키 약 3.3칸 = 8m) */
 import * as T from 'three';
@@ -22,10 +23,10 @@ function grimeTex(N = 512) {
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
 }
 /** 칠한 금속: 좌표로 무늬를 입혀 상자마다 그림을 따로 만들지 않아도 낡아 보임. stripe = 노랑·검정 경고 줄무늬 */
-function paint(m, G, { stripe = 0, k = 1 } = {}) {
+export function paint(m, G, { stripe = 0, k = 1, local = false } = {}) {   // local = 움직이는 물건: 무늬가 물건에 붙어 다님
   m.onBeforeCompile = s => {
     s.uniforms.gT = { value: G };
-    s.vertexShader = 'varying vec3 gP;varying vec3 gN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 gw=vec4(transformed,1.);gP=(modelMatrix*gw).xyz;gN=mat3(modelMatrix)*objectNormal;');
+    s.vertexShader = 'varying vec3 gP;varying vec3 gN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 gw=vec4(transformed,1.);gP=' + (local ? 'gw.xyz;gN=objectNormal;' : '(modelMatrix*gw).xyz;gN=mat3(modelMatrix)*objectNormal;'));
     s.fragmentShader = 'uniform sampler2D gT;varying vec3 gP;varying vec3 gN;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
  {vec3 a=abs(gN);vec2 q=a.y>max(a.x,a.z)?gP.xz:a.x>a.z?gP.zy:gP.xy;bool up=a.y>max(a.x,a.z);
   ${stripe ? 'float st=smoothstep(.47,.53,fract((q.x+q.y)*2.6));diffuseColor.rgb=mix(vec3(.62,.38,.07),vec3(.035,.04,.045),st);' : ''}
@@ -36,10 +37,10 @@ function paint(m, G, { stripe = 0, k = 1 } = {}) {
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.07,.035),smoothstep(.60,.72,h.r*.5+g.g*.5)*.5*${k.toFixed(2)});
   diffuseColor.rgb+=(h.b*.10+g.b*.05)*vec3(.8,.9,1.);}`);
   };
-  m.customProgramCacheKey = () => 'lob' + stripe + k; return m;
+  m.customProgramCacheKey = () => 'lob' + stripe + k + local; return m;
 }
 
-export function buildHangar({ lite = false } = {}) {
+export function buildHangar({ lite = false, extra = null } = {}) {
   const scene = new T.Scene(), fx = new T.Scene(), G = grimeTex();
   scene.background = new T.Color(0x0b1116); scene.fog = new T.FogExp2(0x22313a, .036);
   const buf = { m: [], s: [], g: [], w: [] }, V = new T.Vector3(), E = new T.Euler(), Q = new T.Quaternion(), M = new T.Matrix4(), ONE = new T.Vector3(1, 1, 1);
@@ -121,15 +122,15 @@ export function buildHangar({ lite = false } = {}) {
   for (const [s, y, z] of [[-1, 4.45, -5.1], [-1, 4.4, -7.7], [-1, 1.95, -4.9], [-1, 2.6, -7.6], [1, 4.4, -5.2], [1, 2.55, -7.4], [1, 2.5, -3.2]]) lamp(s * (W - .38), y, z, .62, 0, true);
 
   // ── 왼쪽: 작업대, 제어반, 상자 ──
-  scaffold(-2.95, -3.4, 1.15, .95, 1.32); rail([[-3.55, -2.9], [-2.38, -2.9], [-2.38, -3.88], [-3.55, -3.88], [-3.55, -2.9]], 1.36); for (let i = 0; i < 6; i++) rod([-3.62, .1 + i * .22, -2.82], [-3.32, .1 + i * .22, -2.82], .035, C.steel);
+  if (!extra) { scaffold(-2.95, -3.4, 1.15, .95, 1.32); rail([[-3.55, -2.9], [-2.38, -2.9], [-2.38, -3.88], [-3.55, -3.88], [-3.55, -2.9]], 1.36); for (let i = 0; i < 6; i++) rod([-3.62, .1 + i * .22, -2.82], [-3.32, .1 + i * .22, -2.82], .035, C.steel); }
   { const x = -5.0, z = -3.3, r = .5; box(.85, .85, .6, x, .42, z, C.blue, r); box(.85, .55, .34, x - .06, 1.1, z - .1, C.blue, r); box(.66, .36, .04, x + .05, 1.14, z + .07, 0x173b44, r); box(.56, .26, .045, x + .055, 1.14, z + .075, 0x236b67, r, 0, 0, 'g'); box(.8, .06, .4, x + .12, .87, z + .2, C.steel, r, 0, .3); for (let i = 0; i < 5; i++) box(.06, .04, .06, x - .1 + i * .11, .92, z + .32 - i * .055, i % 2 ? 0xffb23a : 0x59d8cc, r, 0, 0, 'g'); }
   box(.12, .5, .4, -6.35, 1.5, -2.3, C.beam); cyl(.05, .09, -5.35, 1.44, -3.2, 0xff3a28, 0, 0, .05, 10, 'g');
   for (const [z, h] of [[-5.6, .7], [-6.3, .55]]) { box(.25, h, .5, -6.3, 1.45, z, vary(C.steel)); box(.04, h * .7, .36, -6.16, 1.45, z, C.beamD); } tube([[-6.2, 1.2, -5.6], [-6.0, .9, -5.4], [-6.05, .5, -5.2], [-5.7, .06, -4.9]], .035, C.rubber);
-  crate(.62, -5.25, 0, -1.55, .15); crate(.6, -5.95, 0, -1.7, -.1); crate(.55, -5.6, .53, -1.62, .2); crate(.52, -4.75, 0, -.95, -.25); crate(.7, -6.0, 0, -.7, .1); crate(.42, -4.65, 0, -6.2, .2); crate(.5, -4.1, 0, -6.6, -.2); drum(-4.25, -4.2, C.red); drum(-2.6, -7.3, C.green); drum(-3.1, -7.5, C.red); crate(.6, -1.8, 0, -7.6, .3); crate(.45, -1.75, .52, -7.6, .1);
+  if (!extra) { crate(.62, -5.25, 0, -1.55, .15); crate(.6, -5.95, 0, -1.7, -.1); crate(.55, -5.6, .53, -1.62, .2); crate(.52, -4.75, 0, -.95, -.25); crate(.7, -6.0, 0, -.7, .1); crate(.42, -4.65, 0, -6.2, .2); crate(.5, -4.1, 0, -6.6, -.2); drum(-4.25, -4.2, C.red); drum(-2.6, -7.3, C.green); drum(-3.1, -7.5, C.red); crate(.6, -1.8, 0, -7.6, .3); crate(.45, -1.75, .52, -7.6, .1); }
   box(1.4, .56, .8, -3.55, .28, 2.5, C.dark, .18); box(1.46, .09, .86, -3.55, .6, 2.5, 0x2d363a, .18); for (const s of [-.4, .4]) box(.09, .7, .9, -3.55 + s * .98, .33, 2.5 - s * .18, C.beamD, .18);   // 앞쪽 공구함
   // ── 오른쪽: 작업대, 계단 탑, 드럼통 ──
-  scaffold(3.35, -3.2, 1.0, .9, 1.5); rail([[2.82, -2.72], [3.88, -2.72], [3.88, -3.66], [2.82, -3.66], [2.82, -2.72]], 1.54);
-  scaffold(4.75, -4.2, 1.0, 1.3, deckY - .03); rail([[4.22, -3.52], [5.25, -3.52]], deckY + .05); rail([[4.22, -3.52], [4.22, -4.9]], deckY + .05); box(1.9, .09, 1.4, 4.55, deckY, -4.2, C.deck); rail([[3.6, -3.5], [4.22, -3.5]], deckY + .05); rail([[3.6, -3.5], [3.6, -4.9]], deckY + .05);
+  if (!extra) { scaffold(3.35, -3.2, 1.0, .9, 1.5); rail([[2.82, -2.72], [3.88, -2.72], [3.88, -3.66], [2.82, -3.66], [2.82, -2.72]], 1.54);
+  scaffold(4.75, -4.2, 1.0, 1.3, deckY - .03); rail([[4.22, -3.52], [5.25, -3.52]], deckY + .05); rail([[4.22, -3.52], [4.22, -4.9]], deckY + .05); box(1.9, .09, 1.4, 4.55, deckY, -4.2, C.deck); rail([[3.6, -3.5], [4.22, -3.5]], deckY + .05); rail([[3.6, -3.5], [3.6, -4.9]], deckY + .05); }
   for (const [x, z, c] of [[5.0, .1, C.blue], [5.45, .45, C.red], [4.3, -.75, C.red], [5.3, -.1, C.blue], [2.3, -7.6, C.red], [5.4, -1.7, C.red], [1.25, -7.9, C.crane]]) drum(x, z, c, 0, 1.05);
   crate(.62, 4.35, 0, -1.65, -.15, C.woodD); crate(.7, 5.1, 0, -1.0, .1); crate(.68, 5.05, .6, -1.02, -.15); crate(.45, 4.6, 0, .85, .3, C.woodD); crate(.6, 5.5, 0, -2.4, .1); crate(.5, 4.35, 0, -6.6, .1); crate(.5, 4.9, 0, -6.4, -.2);
   { const x = 4.95, z = -.6; box(.42, .72, .4, x, .4, z, C.beamD, -.2); box(.34, .24, .03, x - .03, .52, z + .21, 0x173f3c, -.2, 0, 0, 'g'); box(.46, .06, .44, x, .78, z, C.steel, -.2); }
@@ -137,14 +138,15 @@ export function buildHangar({ lite = false } = {}) {
   // ── 바닥 케이블·격자 뚜껑 ──
   tube([[4.6, .05, -.2], [3.9, .05, -.6], [3.4, .05, -1.5], [2.7, .05, -2.0], [2.9, .05, -2.6], [3.9, .05, -2.3], [5.2, .05, -2.1]], .042, C.rubber, 50);
   tube([[-2.6, .05, 1.9], [-2.9, .05, 1.1], [-3.8, .05, .8], [-4.3, .05, .1], [-5.2, .05, .1], [-6, .05, -.2]], .045, C.rubber, 50); tube([[-2.5, .05, 1.7], [-3.1, .05, .7], [-4.0, .05, .5], [-4.6, .05, -.3]], .03, C.rubber, 40);
-  for (const s of [-.12, 0, .12]) tube([[1.0 + s, .06, 2.45], [1.15 + s, .08, 2.9], [1.3 + s * 1.6, .06, 3.6], [1.8 + s * 2, .06, 4.6]], .05, C.rubber, 24);
-  box(.5, .16, .34, .98, .1, 2.55, C.beamD, .3);
+  if (!extra) { for (const s of [-.12, 0, .12]) tube([[1.0 + s, .06, 2.45], [1.15 + s, .08, 2.9], [1.3 + s * 1.6, .06, 3.6], [1.8 + s * 2, .06, 4.6]], .05, C.rubber, 24);
+  box(.5, .16, .34, .98, .1, 2.55, C.beamD, .3); }
 
   // ── 턴테이블 ── 고정 테두리 + 도는 원판
-  cyl(2.86, .07, 0, .035, 0, C.beam, 0, 0, 2.84, 72); cyl(2.7, .13, 0, .065, 0, 0x4d5759, 0, 0, 2.64, 72); cyl(2.43, .14, 0, .068, 0, C.dark, 0, 0, 2.43, 72);
+  if (!extra) { cyl(2.86, .07, 0, .035, 0, C.beam, 0, 0, 2.84, 72); cyl(2.7, .13, 0, .065, 0, 0x4d5759, 0, 0, 2.64, 72); cyl(2.43, .14, 0, .068, 0, C.dark, 0, 0, 2.43, 72);
   for (let i = 0; i < 36; i++) { const a = i / 36 * 6.2832; cyl(.035, .03, Math.cos(a) * 2.53, .14, Math.sin(a) * 2.53, C.steel, 0, 0, .035, 6); }
-  for (const a of [.55, 1.05, 2.45, 3.7, 5.4]) { const g = new T.BoxGeometry(.95, .07, .7); g.translate(0, .05, 2.98); g.rotateY(a); put('m', g, C.beam, 0, 0, 0); for (const s of [-.4, .4]) { const h = new T.BoxGeometry(.09, .08, .66); h.translate(s, .052, 2.98); h.rotateY(a); put('s', h, 0xffffff, 0, 0, 0); } }
+  for (const a of [.55, 1.05, 2.45, 3.7, 5.4]) { const g = new T.BoxGeometry(.95, .07, .7); g.translate(0, .05, 2.98); g.rotateY(a); put('m', g, C.beam, 0, 0, 0); for (const s of [-.4, .4]) { const h = new T.BoxGeometry(.09, .08, .66); h.translate(s, .052, 2.98); h.rotateY(a); put('s', h, 0xffffff, 0, 0, 0); } } }
 
+  const more = extra ? extra({ box, cyl, rod, tube, sag, ibeam, rail, crate, drum, vary, put, C }) || {} : {};
   const mats = {
     m: paint(new T.MeshStandardMaterial({ vertexColors: true, roughness: .74, metalness: .12 }), G),
     s: paint(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .05 }), G, { stripe: 1 }),
@@ -185,7 +187,7 @@ export function buildHangar({ lite = false } = {}) {
   });
   const turn = new T.Group(), disc = new T.Mesh(new T.CylinderGeometry(RT, RT, .1, 72), [new T.MeshStandardMaterial({ color: C.dark }), new T.MeshStandardMaterial({ map: discT, roughness: .55, metalness: .25 }), new T.MeshStandardMaterial({ color: C.dark })]);
   { const uv = disc.geometry.attributes.uv, p = disc.geometry.attributes.position, nn = disc.geometry.attributes.normal; for (let i = 0; i < p.count; i++) if (nn.getY(i) > .9) uv.setXY(i, p.getX(i) / RT / 2 + .5, p.getZ(i) / RT / 2 + .5); }
-  disc.position.y = .1; disc.receiveShadow = true; turn.add(disc); scene.add(turn);
+  disc.position.y = .1; disc.receiveShadow = true; turn.add(disc); if (!extra) scene.add(turn);
 
   // ── 조명 ── 왼쪽 위 큰 등(그림자) + 뒤쪽 차가운 테두리 빛 + 벽을 적시는 등 + 용접 불빛 둘
   const key = new T.SpotLight(0xf6f3e4, 300, 26, .62, .7, 2); key.position.set(-4.2, 8.2, 6.2); key.target.position.set(.2, 1.1, 0); key.castShadow = true; key.shadow.mapSize.setScalar(lite ? 1024 : 2048); key.shadow.camera.near = 3; key.shadow.camera.far = 22; key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 4; scene.add(key, key.target);
@@ -193,7 +195,7 @@ export function buildHangar({ lite = false } = {}) {
   const rim = new T.DirectionalLight(0xa8d4e6, 1.3); rim.position.set(3.5, 5.5, -7); scene.add(rim);
   const pl = (x, y, z, c, i, d) => { const l = new T.PointLight(c, i, d, 1.8); l.position.set(x, y, z); scene.add(l); return l; };
   pl(-3.6, 5, -5.6, 0xdcecf0, 15, 11); pl(3.2, 4.9, -6, 0xd4e8f0, 15, 11); pl(-5.4, 1.8, -4.6, 0xe9efe0, 9, 5); pl(4.4, 2.3, 1.6, 0xffe6c0, 12, 7);
-  const weld = [{ p: new T.Vector3(-2.42, 1.72 + .75, -3.3), on: 1, l: 0 }, { p: new T.Vector3(3.05, 1.62, -3.0), on: 0, l: 0 }];
+  const weld = more.weld ? more.weld.map((p, i) => ({ p: new T.Vector3(...p), on: i ? 0 : 1, l: 0 })) : [{ p: new T.Vector3(-2.42, 1.72 + .75, -3.3), on: 1, l: 0 }, { p: new T.Vector3(3.05, 1.62, -3.0), on: 0, l: 0 }];
   for (const w of weld) w.light = pl(w.p.x, w.p.y, w.p.z + .25, 0xffb060, 0, 6);
 
   // ── 빛줄기·김·불꽃(fx) ── 깊이를 읽어 물건 뒤로 자연스럽게 숨음
@@ -224,5 +226,5 @@ export function buildHangar({ lite = false } = {}) {
     for (const w of weld) { w.on -= dt; const burn = w.on > 0; if (w.on < -w.rest || w.rest == null) { w.on = rr(1.6, 3.8); w.rest = rr(.5, 1.6); } const f = burn ? (.55 + .45 * Math.sin(t * 61 + w.k) * Math.sin(t * 37)) : 0; w.l += (f - w.l) * Math.min(1, dt * 30); w.light.intensity = w.l * 16; const c = weld.glow; c.setXYZ(w.k, 2.6 * w.l, 1.35 * w.l, .5 * w.l); c.needsUpdate = true; if (burn) for (let n = dt * (lite ? 45 : 80) + rnd(); n >= 1; n--) spark(w); }
     SP.tick(dt);
   }
-  return { scene, fx, turn, tick, spark: p => spark({ p }), smoke, key, U, weld, discY: .15 };
+  return { scene, fx, turn, tick, spark: p => spark({ p }), smoke, key, U, weld, discY: .15, G, fmat, glow: mats.g };
 }

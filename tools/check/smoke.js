@@ -73,8 +73,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
-  [/^prototype\/part-name\.js$/, ['assembly-3d', 'hit-lab', 'lobby', 'supply', 'world-map', 'flow=1']],
-  [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
+  [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'supply', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
   [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
@@ -850,13 +849,17 @@ async function garageSockets(page, errs) {
 async function supplyCheck(page, errs, tag) {
   const E = m => errs.push('보급: ' + m); if (!await page.waitForFunction(() => window.__supply && __supply.ready, null, { timeout: 60000 }).then(() => true, () => false)) return E('화면이 60초 안에 안 열림');
   if (!await page.evaluate(() => !!__supply.F)) return E('공장 화면을 못 만듦'); await layoutCheck(page, errs, ['.hm', '#go', '#odds', '#side', '#snd'], '보급');
-  await page.click('#odds'); const o = await page.evaluate(() => { const n = t => parseFloat(t.lastElementChild.textContent), T = [...document.querySelectorAll('#tab table')].map(t => [...t.rows].filter(r => r.querySelector('th'))), s = R => R.reduce((a, r) => a + n(r), 0), g = T[0];
-    return { sums: [s(g), s(T[1]), s(T[2]), T.slice(3).reduce((a, R) => a + s(R), 0) + __supply.V.again], five: n(g.find(r => /^5성/.test(r.textContent))), dim: g.filter(r => r.className === 'z').length, em: [...document.querySelectorAll('#tab h3 em')].map(e => e.textContent), now: g.slice(0, 10).map(n), want: __supply.V.grades.map(x => +x.now.toFixed(2)) }; });
-  if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 9 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
+  await page.click('#odds'); const o = await page.evaluate(() => { const n = t => parseFloat(t.lastElementChild.textContent), T = [...document.querySelectorAll('#tab table:not(.x)')].map(t => [...t.rows].filter(r => r.querySelector('th'))), s = R => R.reduce((a, r) => a + n(r), 0), g = T[0];
+    return { sums: [s(g), s(T[1]), s(T[2]), T.slice(3).reduce((a, R) => a + s(R), 0) + __supply.V.again + __supply.V.chip], five: n(g.find(r => /^5성/.test(r.textContent))), dim: g.filter(r => r.className === 'z').length, em: [...document.querySelectorAll('#tab h3 em')].map(e => e.textContent), now: g.slice(0, 10).map(n), want: __supply.V.grades.map(x => +x.now.toFixed(2)) }; });
+  if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 8 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
+  if (await page.evaluate(() => { const a = [...document.querySelectorAll('#tab table.x')]; return a.length !== 2 || a.some(t => t.closest('section').clientHeight < t.offsetHeight); })) E('정식판 스테이지별 표나 칩 확률표가 안 보임');
   await page.click('#tx'); const box = () => page.evaluate(() => GACHA3.box()), a = await box(); await page.click('#go'); await page.click('#skip');
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
-  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(await page.evaluate(n => PARTN.of(n), l.name))) E('결과 글이 저장과 다름');
+  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.name === '다시 뽑기' ? 0 : 1) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(await page.evaluate(n => PARTN.of(n), l.name))) E('결과 글이 저장과 다름');
   await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
+  if (tag !== 'phone') return;   // 초기화 칩: 다섯 개를 넣으면 걸작이 확정되고 칩이 줄어듦. 그리기가 빠른 폰 크기에서만 봄
+  const nm = await page.evaluate(() => { const g = GACHA3.box(), n = __supply.V.parts[0].name; g.items[n] = { q: '보통', up: 1 }; g.chips = 5; GACHA3.put(g); __supply.chip(n, 5); return n; }); await page.click('#skip');
+  if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('칩을 넣어도 결과가 안 나옴'); const c = await box(); if (c.chips !== 0 || c.items[nm].q !== '걸작') E('칩 다섯 개인데 걸작이 아님 ' + JSON.stringify(c));
 }
 
 async function lobbyCheck(page, errs, tag) {
