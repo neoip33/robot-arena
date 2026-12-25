@@ -351,7 +351,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="spot-cut.js"></script><!-- 2탄: 레이더 포착 알림(선제·경계)과 적이 드러나는 짧은 컷 -->
 <script type="module" src="title-reel.js"></script><!-- 제목 화면 예고편: 실제 장면을 배경에서 이어서 연기 -->
 <script type="module" src="rush-fx.js"></script><!-- 자폭 돌진: 비틀거리는 돌진 자세, 붉은 점멸, 검은 스파크, 경보 -->
-<script type="module" src="alarm-fx.js"></script><!-- 피격 경보: 미사일·지원 사격이 날아올 때(시험장, &alarm=1) -->
+<script type="module" src="alarm-fx.js"></script><!-- 피격 경보: 미사일·지원 사격이 날아올 때(끄기 &off=alarm) -->
 <script type="module" src="boss-read.js"></script><!-- 마지막 기체의 대응: 방어 태세·엇박자·회피를 눈빛과 자세로 미리 보여 줌 -->
 <script type="module" src="boss-fx.js"></script><!-- 큰 보스의 예고·어둠·쓰러지는 장면(화면) -->
 <script type="module" src="support-zone.js"></script><!-- 지원 포격의 바닥 예고(떨어질 구역과 자리) -->
@@ -364,7 +364,7 @@ window.THREE={...T0,mergeVertices,mergeGeometries,EffectComposer,RenderPass,Unre
 <script type="module" src="anchor-fx.js"></script><!-- 캐터필러 앵커 록·사격 통제·강철 폭우 화면 -->
 <script type="module" src="aps-fx.js"></script><!-- 능동 방어 모듈 요격 화면 -->
 <script type="module" src="melee-fx.js"></script><!-- 근접무기별 휘두르는 자취·닿는 순간 -->
-<script type="module" src="tank-hit.js"></script><!-- 전차 피격 폭발: 황토 흙먼지 띠·검은 연기 기둥(시험장, 끄기 &tank=0) --><script type="module" src="film-hit.js"></script><!-- 불타는 타격: 불덩이·불똥·휘두르는 불길·달아오른 자국(시험장, 끄기 &film=0) -->
+<script type="module" src="tank-hit.js"></script><!-- 전차 피격 폭발: 황토 흙먼지 띠·검은 연기 기둥(시험장·3탄, 끄기 &tank=0) --><script type="module" src="film-hit.js"></script><!-- 불타는 타격: 불덩이·불똥·휘두르는 불길·달아오른 자국(시험장, 끄기 &film=0) -->
 <script type="module" src="stealth-fx.js"></script><!-- 스텔스 몸: 위장막, 드러나는 순간, 회피 잔상 -->
 <script type="module" src="two-hand.js"></script><!-- 양손 근접무기(랜스·할버드·바디시)를 두 손으로 쥐고 휘두르기 -->
 <script type="module" src="boom-fx.js"></script><script type="module" src="collapse-fx.js"></script><script type="module" src="barrage-fx.js"></script><script type="module" src="quad-jump.js"></script><!-- 화끈한 폭발·건물 파괴(시험장에서만 켜짐, 윤호 확인 대기) -->
@@ -2017,9 +2017,9 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function quad3(R,b,yL,side,dt){if(!(dt>0))return;const p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side});let vx=(p.x-q.x)/dt,vz=(p.z-q.z)/dt;const sp=Math.hypot(vx,vz),lk=R.lk||1,k=(sp>9?9/sp:1)/lk,flip=q.s!==side,w=flip?0:Math.max(-3,Math.min(3,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side;vx*=k*side;vz*=k;
  const c=Math.cos(yL),s=Math.sin(yL),dead=(R.lv[1]||0)>=2,wall=window.ROOF3?ROOF3.gait(R,b,dt):null,snipe=wall==null&&((b.roof&&b.roof.ph==='on')||Math.hypot(vx,vz)<.25)?1:0;R.root.position.y=lk*R.quad.step(dt,{side:wall!=null?0:vx*c-vz*s,fwd:wall!=null?wall/lk:vx*s+vz*c,turn:w,crouch:Math.max(Math.min(1,R.tellA||0),snipe*.85),brace:snipe||R.recoil>.15?1:0,limp:dead?R.limp:null})}
 // 이족 걸음(biped-gait.js): 위와 같은 방식. 대시·도약 중과 다리가 부서진 뒤에는 발을 땅에 묶지 않음(그 자세는 move-fx.js). 등장 컷은 콘티가 자세를 정하므로 선 자세로
-function biped3(R,b,yL,side,dt,mv){const G=R.gait,p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side}),c=B3.cine;if(c&&c.k==='entry'&&B3.R[c.w]===R){const o=G.reset();R.root.position.set(0,-o.crouch*(R.lk||1),0);R.q0=null;return}
+function biped3(R,b,yL,side,dt,mv){const G=R.gait,p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side}),c=B3.cine;if(c&&c.k==='entry'&&B3.R[c.w]===R){const o=G.reset();R.root.position.set(0,-o.crouch*(R.lk||1),0);R.q0=null;R.crouch=0;return}
  let vx=0,vz=0,w=0;if(dt>0){const flip=q.s!==side,u=Math.hypot(p.x-q.x,p.z-q.z)/dt,k=(u>7?7/u:1)/(R.hk||1)/(R.lk||1)/dt;vx=(p.x-q.x)*k*side;vz=(p.z-q.z)*k;w=flip?0:Math.max(-4,Math.min(4,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side}
- const cs=Math.cos(yL),sn=Math.sin(yL),o=G.step(dt,{side:vx*cs-vz*sn,fwd:vx*sn+vz*cs,turn:w,free:!!b.boost||b.dead||b.drag||(R.lv[1]||0)>=2,crouch:(R.crouch||0)/(R.lk||1)}),lk=R.lk||1;
+ const cs=Math.cos(yL),sn=Math.sin(yL),o=G.step(dt,{side:vx*cs-vz*sn,fwd:vx*sn+vz*cs,turn:w,free:!!b.boost||b.dead||b.drag||(R.lv[1]||0)>=2,crouch:b.drag||b.hp.legs<=0?0:(R.crouch||0)/(R.lk||1)}),lk=R.lk||1;R.crouch=0;   // 굽힘은 매 화면 쓰고 비움: 다리가 부서지면 비우는 곳(move-fx.js biped)을 안 지나 움츠림·방패 세우기가 쌓여 기체가 땅속으로 꺼졌음(2026-12-26 윤호)
  R.root.position.set(-o.sway*cs*lk,(o.y-o.crouch)*lk,o.sway*sn*lk);const m=o.mv,a=Math.sin(o.phase*6.283);if(mv){R.bd.g.position.y-=R.lg.bob(B3.t,mv)+.04;R.bd.J.armL.rotation.x=.05-a*.4*m}R.bd.g.rotation.x+=.03*m+(window.STANCE3&&STANCE3.gait&&!b.dead?STANCE3.CFG.lean*(1-STANCE3.CFG.fly*o.fly):0)}
 // 보스의 궤도 다리: 걷지 않고 미끄러짐. 두 다리가 번갈아 앞뒤로 조금 밀려 나가고 무거운 몸이 늦게 출렁임
 function glide3(R,t,mv,dt){R.gk=(R.gk||0)+((mv&&!(R.lv[1]>=2)?1:0)-(R.gk||0))*Math.min(1,dt*2.5);const k=R.gk,a=Math.sin(t*2.6);for(const g of R.glide)if(!g.o.userData.popped)g.o.position.x=g.x+a*.16*k*g.k;

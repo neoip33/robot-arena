@@ -2,10 +2,10 @@
    화면 전용. 승패 계산(battle-sim.js)은 읽기만 하고 아무것도 바꾸지 않는다.
    지시문 1의 엄폐 자세(벽 뒤에서 상체만 내밀기)는 만들어 보고 뺌(윤호 2026-12-25 "엄폐는 빼자 그럼": 계산이 가려 주는 때가 한 판에 1초 안팎이라 거의 안 보임).
    assembly-3d.html이 LIVE3.pose(기체 자세를 다 정한 뒤)와 LIVE3.tick(매 화면)을, feel3.js가 LIVE3.hit(탄이 닿는 순간)을, boom-fx.js가 LIVE3.ground(건물이 내려앉은 순간)를 부름.
-   시험장에서 기본으로 켜짐. 끄기 &live=0, 3탄에서 미리 보기 &live=1. 양은 화질과 기기(폰)로 나눔: 아래 AMOUNT */
+   시험장과 3탄에서 기본으로 켜짐. 끄기 &live=0, 3탄은 '새 기능' 창이나 &off=live. 양은 화질과 기기(폰)로 나눔: 아래 AMOUNT */
 (function () {
   const T = window.THREE; if (!T) return;
-  const q = new URLSearchParams(location.search), START = q.get('live') === '0' ? 0 : q.get('live') === '1' || q.has('lab') ? 1 : 0;
+  const q = new URLSearchParams(location.search), START = q.get('live') === '0' ? 0 : q.get('live') === '1' || q.has('lab') || window.NEW3 && NEW3.on('live') ? 1 : 0;
   const CFG = {
     flinch: START, wreck: START, dust: START, film: START,
     duck: { lead: .24, up: 9, down: 3.2, duck: .2, crouch: .26, k: 95, c: 9, push: 3.1, max: .3 },   // lead 닿기 이만큼 전부터 움츠림(초), duck 숙임, k·c 흔들렸다 돌아오는 힘·줄어듦, push 맞은 세기

@@ -28,8 +28,12 @@ const css=document.createElement('style');css.textContent=`.ancTag,.ancRing{posi
 .ancVeil i{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 55%,transparent 46%,rgba(255,176,70,.95) 100%)}
 .ancRing{width:92px;height:92px;border-radius:50%;border:3px solid #f2b134;background:radial-gradient(circle,rgba(95,224,208,.22) 0 18px,transparent 19px);cursor:crosshair;touch-action:manipulation;padding:0}
 .ancRing i{position:absolute;inset:-3px;border-radius:50%;border:2px solid #5fe0d0;pointer-events:none}
-.ancRing b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:30px;padding:1px 8px 2px;background:rgba(10,20,34,.85);color:#dffaf6;font-size:13px;pointer-events:none}`;
+.ancRing b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:30px;padding:1px 8px 2px;background:rgba(10,20,34,.85);color:#dffaf6;font-size:13px;pointer-events:none}
+.ancRing.pad b{top:auto;bottom:100%;margin:0 0 26px}.ancRing.pad{background:radial-gradient(circle,rgba(95,224,208,.22) 0 18px,rgba(9,18,31,.55) 19px)}.ancRing.pad::before{content:'';position:absolute;inset:-14px;border-radius:50%}#b3d:has(#aim3.slow) .ancRing.pad{visibility:hidden}`;
 
+/* 폰 가로 3탄: 원을 상대 위가 아니라 오른손 엄지 자리(대시·하체 특기 단추 바로 위)에 늘 같은 곳에 띄움. r = 손가락이 눌리는 반지름(보이는 원 46 + 여유 14, 아래 '지지대 풀기'를 잘못 누르지 않게)(2026-12-25 윤호 "핸드폰으로 할때 사격통제위치 바꿔야할듯"). 상대를 따라다니면 이동 패드와 겹침 */
+const PAD={right:96,bottom:176,r:60};
+const pad=(W,H)=>window.S3&&!window.LAB&&window.LAND&&LAND()?{x:W-PAD.right,y:H-PAD.bottom,r:PAD.r}:null;
 function host(b){return b.ren.domElement.parentNode}
 const P=new T.Vector3();
 function place(el,b,pos,lift){const cv=b.ren.domElement;P.copy(pos);P.y+=lift;P.project(b.cam);if(P.z>1){el.style.display='none';return false}
@@ -137,6 +141,8 @@ function tick(b,dt){if(!b||!b.R||!b.S)return;const S=b.S,live=!b.cine&&!S.over;
  const A=S.A,an=A&&A.anchor,r=an&&an.ring,show=game&&live&&S.anchorUI&&S.anchorUI.A&&r&&b.R.B&&!b.R.B.dead3;
  if(!show){if(ring){ring.style.display='none';ring.done=0;ring.rid=null}return}
  const el=ringEl();if(el.rid!==r.id){el.rid=r.id;el.done=0}if(el.done){el.style.display='none';return}
- if(el.parentNode!==host(b))host(b).append(el);if(place(el,b,b.R.B.mirror.position,2.1*(b.R.B.hk||1))){const lead=window.RA.SIM.C.anchor.ctl.lead;el.firstChild.style.transform=`scale(${(1+Math.max(0,r.act-S.time)/lead*1.4).toFixed(3)})`}}
-window.ANC3={CFG,tick,shot,hit};
+ if(el.parentNode!==host(b))host(b).append(el);const cv=b.ren.domElement,pd=pad(cv.clientWidth,cv.clientHeight);el.classList.toggle('pad',!!pd);
+ if(pd){el.style.display='';el.style.left=cv.offsetLeft+pd.x+'px';el.style.top=cv.offsetTop+pd.y+'px'}
+ if(pd||place(el,b,b.R.B.mirror.position,2.1*(b.R.B.hk||1))){const lead=window.RA.SIM.C.anchor.ctl.lead;el.firstChild.style.transform=`scale(${(1+Math.max(0,r.act-S.time)/lead*1.4).toFixed(3)})`}}
+window.ANC3={CFG,tick,shot,hit,pad};
 })();

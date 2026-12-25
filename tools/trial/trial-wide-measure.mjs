@@ -383,14 +383,14 @@ if (WHAT === 'anchor') {   // 앵커 록(캐터필러) 조립을 이기는 조�
   if (process.env.MELEE) { for (const k in ME) delete ME[k]; Object.assign(ME, { '이족 철퇴+방패': [LB, SB, HA, MC, SH], '이족 랜스': [LB, SB, HA, '랜스'], '이족 할버드+기관포': [LB, SB, HA, '할버드', SM], '4족 할버드+기관포': [LQ, SB, HA, '할버드', SM], '이족 도검+기관포': [LB, SB, HA, '도검', SM] });
     for (const k in FOE) if (/랜스|철퇴/.test(k)) delete FOE[k]; Object.assign(FOE, { '캐터 모아이 포3+미사일3': [LT, TB, HA, SC, SC, SC, SR, SR, SR], '캐터 모아이 포2+기관포4': [LT, TB, HA, SC, SC, SM, SM, SM, SM], '캐터 로리카 포+분사기': [LT, SB, HA, SC, VP] }); }
   const all = { ...ME, ...FOE }, rows = []; let sd = 1, TT = 0, TN = 0;
-  let W1 = 0, far = 0, lg = 0; const TOT = { n: 0 };
+  let W1 = 0, far = 0, lg = 0; const MS = { n: 0, hit: 0, dash: 0, t: 0 }; const TOT = { n: 0 };
   for (const ka in ME) { const r = { 앵커조립: ka }; let best = 100, bk = '', set = 0, nn = 0;
     for (const kb in FOE) { const [la, ba, ha, ...wa] = all[ka], [lb, bb, hb, ...wb] = all[kb], A = buildOf({ legs: la, body: ba, head: ha, weps: wa }), B = buildOf({ legs: lb, body: bb, head: hb, weps: wb }); let v = 0;
       for (let q = 0; q < N; q++) { const sw = q % 2, s = duel(sw ? B : A, sw ? A : B, null, null, (sd++) * 7919, { A: false, B: false }, null, MODE, MODE), me = sw ? 'B' : 'A'; const wA = s.B.dead && !s.A.dead ? 1 : s.A.dead && !s.B.dead ? 0 : .5; v += sw ? 1 - wA : wA;
-        nn++; TT += s.time; TN++; if (s.events.some(e => e.type === 'anchor' && e.ph === 'on' && e.who === me)) set++; const fo = sw ? 'A' : 'B', won = s[fo].dead && !s[me].dead; if (won) { W1++; if (s[fo].st.dealt < s[me].max.body * .2) far++; if (s[fo].hp.legs <= 0) lg++; } }
+        nn++; TT += s.time; TN++; for (const e of s.events) { if (e.who !== me) continue; if (e.type === 'shot' && e.kind === '근접') { MS.n++; if (e.res !== 'miss' && e.res !== 'dodge') MS.hit++; } if (e.type === 'boost' && e.k === 'dash') MS.dash++; } MS.t += s.time; if (s.events.some(e => e.type === 'anchor' && e.ph === 'on' && e.who === me)) set++; const fo = sw ? 'A' : 'B', won = s[fo].dead && !s[me].dead; if (won) { W1++; if (s[fo].st.dealt < s[me].max.body * .2) far++; if (s[fo].hp.legs <= 0) lg++; } }
       const p = Math.round(100 * v / N); r[kb] = p; if (p < best) { best = p; bk = kb; } }
     r.평균 = Math.round(Object.keys(FOE).reduce((x, k) => x + r[k], 0) / Object.keys(FOE).length); r['가장 약한 상대'] = `${bk} ${best}`; r['앵커 박은 판'] = Math.round(100 * set / nn) + '%'; rows.push(r); console.error(ka, r.평균, r['가장 약한 상대']); }
-  console.table(rows); console.log(`판 길이 평균 ${Math.round(TT / TN)}초 · 앞쪽이 이긴 판 ${W1}: 상대가 앵커 기체 바디 20%도 못 깎고 끝남 ${Math.round(100 * far / W1)}%, 상대 하체가 부서져 있었음 ${Math.round(100 * lg / W1)}%`); process.exit(0); }
+  console.table(rows); console.log(`판 길이 평균 ${Math.round(TT / TN)}초 · 앞쪽 근접 휘두름 ${(60 * MS.n / MS.t).toFixed(1)}/분(맞음 ${(60 * MS.hit / MS.t).toFixed(1)}) · 대시 ${(60 * MS.dash / MS.t).toFixed(1)}/분 · 앞쪽이 이긴 판 ${W1}: 상대가 앵커 기체 바디 20%도 못 깎고 끝남 ${Math.round(100 * far / W1)}%, 상대 하체가 부서져 있었음 ${Math.round(100 * lg / W1)}%`); process.exit(0); }
 if (WHAT === 'grid') {   // 종합 표: 대표 조합 9 × 관제 모듈 3을 모두 맞붙임(쌍마다 N판, 자리 번갈아). 조합끼리 승률, 조합별 모듈 승률, 1대1 길이·첫 사격·주도권 바뀜
   const BLD = { '이족 기관포+방패': [LB, SM, SH], '이족 철퇴+기관포': [LB, MC, SM], '이족 철퇴+방패': [LB, MC, SH], '4족 저격(포+기관포)': [LQ, SC, SM], '4족 화학(분사기+기관포)': [LQ, VP, SM], '캐터 포탑 6문(포2+기관포4)': ['T', LT, SC, SC, SM, SM, SM, SM], '캐터 양팔 방패+대구경2': [LT, SH, SH, SC, SC], '이족 브레이커+기관포': [LB, HB, SM], '4족 미사일+기관포': [LQ, SR, SM] };
   const HD = { 정찰: HL, '능동 방어': HA, '코어 바이저': '내장형 코어 바이저' }, L = [];

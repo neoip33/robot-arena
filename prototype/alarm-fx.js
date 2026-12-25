@@ -1,6 +1,6 @@
 /* 피격 경보 (2026-12-25 윤호 "경보만 넣자"): 내 기체를 겨눈 미사일·지원 사격이 날아올 때 낮고 거친 버저.
    소리만 냄. 계산(battle-sim.js)의 shot{who,kind:'미사일'}·support{foe,arrive}를 읽기만 하고 승패 숫자는 안 건드림.
-   시험장은 켜짐(단추 '피격 경보'), 3탄은 윤호가 들어 볼 때까지 꺼짐(주소 &alarm=1로 켬). 소리는 tools/sound/build_kit11.py */
+   시험장은 단추 '피격 경보', 3탄은 lab-in-trial.js의 alarm('새 기능' 창)으로 켜고 끔. 주소 &alarm=0이면 둘 다 꺼짐. 소리는 tools/sound/build_kit11.py */
 (function(){
 const Q=location.search,CFG={on:/[?&]alarm=1/.test(Q)||(/[?&]lab\b/.test(Q)&&!/[?&]alarm=0/.test(Q)),
  volley:1.2,     // 앞 미사일에서 이만큼(전투 시간, 초) 지나야 새 일제사격으로 봄
