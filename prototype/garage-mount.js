@@ -3,6 +3,7 @@
    - 폰: 카드 줄은 옆으로 밀면 넘어가고, 위로 끌면 집힘(스크롤과 안 부딪힘). 누르고 → 자리 누르기도 같음
    무기마다 붙은 자리 번호(w.slot 0 오른팔·1 왼팔·2 등 오른쪽·3 등 왼쪽)를 저장함. 없으면 예전처럼 목록 순서 = 자리 */
 export const SLOT = ['오른팔', '왼팔', '등 오른쪽', '등 왼쪽', '차체 오른쪽', '차체 왼쪽'];   // 5·6번은 캐터필러+포탑형만
+export const NONE = '남은 부품 없음';
 const PART = { legs: '하체 자리', body: '바디 자리', head: '관제 모듈 자리' };
 export const slotOf = (r, i) => r.weps[i].slot ?? i;
 export const slotIdx = (r, k) => r.weps.findIndex((w, i) => slotOf(r, i) === k);
@@ -43,10 +44,11 @@ export function mountUI(X) {
   // 못 다는 까닭 [카드, 자세한 설명(무기 이름 뒤에 이어짐), 자리 단추, 집었을 때]. 양손 무기는 자기 팔이 없어 바디의 두 팔로 쥐고, 포탑형은 휘두르는 무기를 못 닮(윤호 2026-12-23)
   const cant = n => two(n) ? ['양손 무기입니다. 두 팔이 있는 로리카 바디에만 달 수 있습니다', '양손 무기입니다. 바디를 <b>로리카</b>로 바꾸면 달 수 있습니다. 도끼와 도검은 무기에 팔이 붙어 있어 다른 바디에도 달 수 있습니다.', '두 팔 필요', '양손 무기입니다. 로리카 바디에만 달 수 있습니다']
     : ['포탑형 바디에는 휘두르는 무기를 달 수 없습니다', '휘두르는 무기라 포탑형 바디에는 달 수 없습니다. 근접 상대에 대비하려면 <b>유압 브레이커</b>를 다세요.', '포탑형은 장착 불가', '포탑형 바디에는 휘두르는 무기를 달 수 없습니다. 유압 브레이커는 달 수 있습니다'];
-  const why = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return cant(p.name)[2]; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기와 함께 장착 불가'; if (p.part === 'weapon' && k === 1 && !two(p.name) && BY[p.name].family !== '근접' && r.weps.some(w => two(w.name))) return '양손 무기 사용 중'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
-  async function mount(p, k) {
+  const why = (r, p, k) => no1(r, p, k) || (X.lack && X.lack(r, trial(r, p, k)) ? NONE : ''), trial = (r, p, k) => { const n = JSON.parse(JSON.stringify(r)); put(n, p, k); return n; };   // 남은 개수(part-store.js)
+  const no1 = (r, p, k) => { if (p.part === 'weapon' && X.noSwing(r, p.name)) return cant(p.name)[2]; if (p.part === 'weapon' && X.isSh(p.name) && r.weps.some(w => two(w.name))) return '양손 무기와 함께 장착 불가'; if (p.part === 'weapon' && k === 1 && !two(p.name) && BY[p.name].family !== '근접' && r.weps.some(w => two(w.name))) return '양손 무기 사용 중'; const i = slotIdx(r, k); return p.part === 'weapon' && X.isSh(p.name) && i >= 0 && !X.isSh(r.weps[i].name) && X.gunsOf(r).length < 2 ? '마지막 무기' : ''; };   // 쏠 무기 하나는 남김
+  async function mount(p, k) {   // 부품이 하나 줄고, 떼어 낸 것은 다시 남은 부품이 됨
     if (!P3.src[p.name]) { $('gMsg').textContent = p.name + ' 불러오는 중…'; await P3.need([p.name]); $('gMsg').textContent = ''; }
-    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = '이 바디에 달 수 없는 근접 무기를 유압 브레이커로 바꿨습니다';
+    const r = rec(); if (why(r, p, k)) return; drop(); const o = put(r, p, k); X.bounce(o); X.placed(p); X.save(); X.renderAll(); if (o.offSh && X.twoHand) X.twoHand(); if (o.swap) $('gMsg').textContent = o.swap === 'off' ? '이 바디에 달 수 없는 근접 무기를 뗐습니다' : '이 바디에 달 수 없는 근접 무기를 유압 브레이커로 바꿨습니다';
   }
 
   // ── 집기·내려놓기 ──
