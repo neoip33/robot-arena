@@ -36,22 +36,22 @@ const PAGES = [
   { url: '/prototype/mecha-one.html', name: '로봇 한 대 데모', wait: 6000, extra: mechaOne },
   { url: '/prototype/assembly-3d.html?demo=1', name: '조립 공방(Tripo 부품)', wait: 3000, extra: garageSockets },
   { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 조립(기준 부품)', wait: 3000, extra: sliceCheck },
-  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [250] },
-  { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 60] },
-  { url: '/prototype/assembly-3d.html?slice=2&flow=0', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [90, 10] },
+  { url: '/prototype/assembly-3d.html?slice=1', name: '체험판 흐름', wait: 1000, extra: sliceFlow, views: ['pc'], cost: [215] },
+  { url: '/prototype/assembly-3d.html?slice=1&aim=1', name: '체험판 약점 타격', wait: 1000, extra: aimFlow, cost: [60, 20] },
+  { url: '/prototype/assembly-3d.html?slice=2&flow=0', name: '체험판 2탄', wait: 1000, extra: slice2, cost: [260, 12] },
   { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=0', name: '체험판 2탄 폰 가로', wait: 1000, touch: true, views: ['phone'], extra: landPhone, cost: [20, 20] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [40, 10] },
-  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [50, 50] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [80, 80] },
-  { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [70, 5], views: ['pc'] },
-  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
-  { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
-  { url: '/prototype/storage.html?slice=3', name: '보관함', wait: 500, touch: 'phone', extra: storageCheck, cost: [15, 12] },
-  { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [25, 15] },
-  { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
-  { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=1&heat=1&flow=0', name: '제목 예고편', wait: 1000, extra: titleReel, cost: [105, 10] },
+  { url: '/prototype/assembly-3d.html?slice=2&reel=0&flow=1', name: '2탄 한 흐름', wait: 1000, touch: true, extra: flowCheck, cost: [60, 70] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [340, 150] },
+  { url: '/prototype/assembly-3d.html?slice=3&flow=0&coach=0&notitle=1&again=1', name: '전투 뒤 조립 화면', wait: 1000, extra: garageAgain, cost: [245, 5], views: ['pc'] },
+  { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [130, 5], views: ['pc'] },
+  { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [60, 22] },
+  { url: '/prototype/storage.html?slice=3', name: '보관함', wait: 500, touch: 'phone', extra: storageCheck, cost: [23, 15] },
+  { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [40, 50] },
+  { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [12, 24] },
+  { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [21, 11] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
-  { url: '/prototype/hit-lab.html', name: '피탄 효과 비교', wait: 2000, extra: hitLab, cost: [60, 12] },
+  { url: '/prototype/hit-lab.html', name: '피탄 효과 비교', wait: 2000, extra: hitLab, cost: [35, 6] },
   // gen3d.glb는 "있으면 넣는" 선택 파일이라 없어도 정상
   { url: '/prototype/model-compare/index.html', name: '모델 비교', wait: 4000, optional: [/\/assets\/gen3d\.glb$/] },
   { url: '/prototype/toon-compare/index.html', name: '전투 화풍 비교', wait: 15000 },
@@ -59,8 +59,8 @@ const PAGES = [
   { url: '/reference/ultimate-demo.html', name: '신기전 시안', wait: 3000 },
   { url: '/reference/ultimate-gumiho.html', name: '구미호 시안', wait: 3000 },
 ];
-// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼. 적지 않으면 [20, 20]
-const COST = { '/prototype/assembly-3d.html': [130, 15], '/prototype/assembly-3d.html?slice=1': [20, 12], '/prototype/mecha-one.html': [75, 15], '/prototype/assembly-3d.html?demo=1': [25, 12], '/prototype/socket-tool.html': [10, 10], '/prototype/model-compare/index.html': [12, 12], '/prototype/toon-compare/index.html': [35, 45], '/v1.html': [8, 8], '/index.html': [3, 3] };
+// 묶음 나누기용 대략 시간(초) [PC, 폰]. GitHub 검사 기계 기록에서 잼(2026-12-25 PR 530). 실제와 크게 다르면 무거운 것이 한 묶음에 몰려 20분 한도에 걸림. 적지 않으면 [20, 20]
+const COST = { '/prototype/assembly-3d.html': [55, 10], '/prototype/assembly-3d.html?slice=1': [34, 12], '/prototype/mecha-one.html': [43, 17], '/prototype/assembly-3d.html?demo=1': [25, 12], '/prototype/socket-tool.html': [10, 10], '/prototype/model-compare/index.html': [12, 12], '/prototype/toon-compare/index.html': [35, 45], '/v1.html': [8, 8], '/index.html': [3, 3] };
 // 묶음 하나의 목표 시간(초). 검사 기계 한 대는 켜는 데만 1분쯤 들고 1분 단위로 무료 시간을 씀 → 너무 잘게 나누지 않음
 const SHARD_SEC = 270, SHARD_MAX = 4;
 
