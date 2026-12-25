@@ -35,3 +35,24 @@ html.s3 body #b3d #b3bark{display:none!important}
 /* 터치 기기의 전투 단추는 40px 이상 */
 /* 폰 가로는 화면이 약 0.83배로 줄어 48px이어야 실제 40px */
 @media (pointer:coarse){html.s3 body #b3d.slice .top button{min-height:48px;min-width:48px}}
+
+/* 폰 가로 조립: 부품 칸을 화면 맨 아래까지 늘림(무기 칸에서 카드가 이름도 안 보이던 것). 판 단추와 출격은 왼쪽 아래로 모음 */
+html.s3 body.land.slice .g-side{bottom:-54px;z-index:3}
+html.s3 body.land.slice .g-bot{padding-right:470px;gap:8px}
+html.s3 body.land.slice .g-bot #gEn button{padding:0 9px}
+html.s3 body.land.slice .g-bot .go{flex:1 1 auto;width:auto;min-width:120px}
+html.s3 body.land #gGuide.do small{display:inline;margin-left:8px;font-size:12px}
+html.s3 body.land.slice .g-body{overflow:visible}
+html.s3 body.land.slice #gEq{max-height:120px;gap:5px 8px}
+html.s3 body.land #gGuide.do small{white-space:nowrap}
+/* 폰 가로 탄 고르기: 탄 단추가 아래 내구도 판과 겹쳐 글이 섞이던 것 → 고르는 동안 판을 흐리게 */
+html.s3 body.land #b3d:has(#aim3.slow) .bot{opacity:.2}
+/* 폰 가로 정찰: 표의 "가까이서만"이 두 줄로 쪼개지던 것, 판 이름 뒤 밝은 배경 */
+@media (max-height:520px) and (orientation:landscape){
+  html.s3 body.land #b3end .sc.scout .hd{left:0;right:0;min-height:52px;box-sizing:border-box;background:rgba(8,13,20,.92)}
+  html.s3 body.land #b3end .sc.scout .ft:not(.one){grid-template-columns:repeat(3,1fr) 356px;padding-left:24px;padding-right:24px}html.s3 body.land #b3end .sc.scout .e{padding:0 14px}html.s3 body.land #b3end .sc.scout .e:first-child{padding-left:0}
+  html.s3 body.land #b3end .sc.scout .ft td,html.s3 body.land #b3end .sc.scout .ft th{white-space:nowrap}
+}
+/* 폰 가로 예비 칸: 무기 줄의 "떼기"가 다음 줄로 떨어지던 것 */
+html.s3 body.land #loot .mine{width:200px}
+html.s3 #loot .foe button.h em{color:#2b2310}

@@ -11,11 +11,13 @@ export const FLOW_ON = !!window.S2 && Q.get('flow') !== '0' && (Q.get('coach') !
 export function inFlow() { try { return window.parent !== window && window.parent.__flow ? window.parent.__flow.go : null; } catch (e) { return null; } }   // 다른 주소의 액자 안이면 접근이 막혀 null
 
 const CSS = `#flow{position:fixed;inset:0;z-index:55;display:none;background:#0a1422;color:#9db4c2;font:16px/1.5 'IBM Plex Sans KR',sans-serif}#flow.on{display:block}#flow.nap{display:block;visibility:hidden;pointer-events:none}
-#flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a1422}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
+#flow iframe.zz{visibility:hidden;pointer-events:none}#flow iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a1422}body.land #flow iframe{width:calc(100%/var(--fk,1));height:calc(100%/var(--fk,1));transform:scale(var(--fk,1));transform-origin:0 0}#flow p{position:absolute;inset:0;display:grid;place-items:center;margin:0;letter-spacing:.02em}`;
 
 export function makeFlow({ on }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'flow'; document.body.appendChild(el);
+  // 폰 가로는 게임 폭을 1000칸으로 잡아 화면이 약 0.8배로 줄어 보임. 액자 안은 폰 전용 배치가 따로 있어 한 번 더 줄면 글자가 8px대가 되므로, 액자는 폰 실제 폭으로 그려서 키움
+  el.style.setProperty('--fk', Math.min(1.28, Math.max(1, 1000 / Math.max(screen.width, screen.height))).toFixed(3));
   let cur = null, fr = null, nap = null, opt = {}; const phone = matchMedia('(pointer:coarse)').matches;
   const wake = (f, v) => { f.classList.toggle('zz', !v); try { f.contentWindow.__lobby.sleep(!v); return true; } catch (e) { return false; } };
   // 지금 액자를 치움. 다 열린 로비는 재워 두고, all이면 그것까지 버림
