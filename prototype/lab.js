@@ -2,7 +2,7 @@
    게임과 같은 계산(battle-sim.js)·같은 3D 화면(RA.open3D)을 그대로 쓰고, 고르는 판과 조절 도구만 얹음. 쓰는 법·단추 더하는 법은 docs/LAB.md
    저장된 팀은 읽지도 쓰지도 않음(열 때마다 같은 기본값) */
 import { buildTag } from './build-tag.js';
-import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
+import { newKey, keyTally, keyLine, keyHTML, putReport, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
 import { startPilot } from './pilot.js';
 import { setupLook } from './lab-look.js';
@@ -314,8 +314,9 @@ export async function startLab(X) {
     onEnd: () => {
       if (replay) endReplay();   // 이미 끝난 판의 '마지막 장면': 판이 끝나는 걸음에서는 onStep이 더 안 불려, 여기서 끝내지 않으면 다시 보기가 안 풀림
       if (on('loop')) return setTimeout(() => restart(), 600);
-      const won = RA.B3.S.winner === 'A', key = keyLine(keyTally(newKey(), RA.B3.S), won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
+      const won = RA.B3.S.winner === 'A', WK = keyTally(newKey(), RA.B3.S), key = keyLine(WK, won);   // 이번 판 승패 요인 한 줄(win-key.js, 3탄 결과 화면과 같음)
       const be = RA.endPanel(`<div class="rs">${keyHTML(key && key.t, won)}<h3>${won ? '내 기체 승리' : '상대 승리'}</h3><div class="row"><button class="big" data-l="again">다시 싸우기</button><button class="alt" data-l="parts">부품 바꾸기</button><button class="alt" data-l="replay">마지막 장면</button></div></div>`);
+      putReport(be, WK, won);
       be.querySelector('[data-l=parts]').onclick = () => { tab = 'mech'; open(true); };
       be.querySelector('[data-l=again]').onclick = () => restart(); be.querySelector('[data-l=replay]').onclick = () => startReplay();
     },
