@@ -16,18 +16,18 @@ body.labLook #cutGate,body.labLook #labAnchor,body.labLook #labRing{display:none
 #lab.look #lookBar{display:flex}#lab.open #lookBar{left:calc((100% - 340px)/2);max-width:calc(100% - 356px)}body.land #lab.open #lookBar{left:calc((100% - min(340px,46vw))/2);max-width:calc(100% - min(340px,46vw) - 16px)}
 #lookBar button{min-height:42px;margin:0}body.land #lab #lookBar button{min-height:44px;padding:0 9px;font-size:14px}
 #lookBar span{align-self:center;color:#cfe0ee;text-shadow:0 1px 3px #000;padding:0 2px}
-#lookTop{position:absolute;left:18px;top:12px;display:none;text-shadow:0 1px 4px #000}#lab.look #lookTop{display:block}#lookTop b{display:block;font-size:17px;color:#f2b134}#lookTop small{color:#cfe0ee;font-size:12px}
+#lookTop{position:absolute;left:18px;top:12px;display:none;text-shadow:0 1px 4px #000}#lab.look #lookTop{display:block}#lookTop b{display:block;font-size:17px;color:#f2b134}#lookTop small{color:#cfe0ee;font-size:12px}#lookTop div{display:flex;gap:5px;margin-top:6px;pointer-events:auto;width:max-content}body.land #lab #lookTop button{min-height:44px}
 #lab.look #labTag{top:auto;bottom:62px}body.land #lab.look #labTag{display:none}
 #lookTags i{position:absolute;transform:translate(-50%,-100%);font-style:normal;padding:1px 7px;border:1px solid #2f4b66;border-radius:3px;background:rgba(9,18,31,.8);white-space:nowrap;font-size:12px}#lookTags i.sel{border-color:#f2b134;color:#f2b134}
 #lookTags{display:none}#lab.look #lookTags{display:block}`;
 
-export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name, spots, fight }) {
+export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name, spots, fight, fields, go, now }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-  const box = document.createElement('div'); box.innerHTML = `<div id="lookPad"></div><div id="lookTags"></div><div id="lookTop"><b></b><small></small></div><div id="lookBar"><button data-k="cam">전투 카메라로</button>${MECHS.map(m => `<button data-k="m:${m[0]}">${m[1]}</button>`).join('')}<button data-k="menu">전장 고르기</button><button data-k="fight" class="go">여기서 싸우기</button></div>`;
+  const box = document.createElement('div'); box.innerHTML = `<div id="lookPad"></div><div id="lookTags"></div><div id="lookTop"><b></b><small></small><div>${fields.map((f, i) => `<button data-f="${i}">${f.short}</button>`).join('')}</div></div><div id="lookBar"><button data-k="all">전체 보기</button><button data-k="cam">전투 카메라로</button>${MECHS.map(m => `<button data-k="m:${m[0]}">${m[1]}</button>`).join('')}<button data-k="menu">전장 고르기</button><button data-k="fight" class="go">여기서 싸우기</button></div>`;
   ui.prepend(...box.childNodes);
   const $ = s => ui.querySelector(s), pad = $('#lookPad'), tags = $('#lookTags'), touch = matchMedia('(pointer:coarse)').matches;
   const want = new Set(MECHS.map(m => m[0])), placed = new Map();   // want = 세워 둘 기체, placed = 지금 전장에 서 있는 것
-  let on = false, field = null, sel = null, view = null, adding = false, home = null;   // view = null이면 전투 카메라 그대로
+  const FOV = 42; let on = false, field = null, sel = null, view = null, adding = false, home = null;   // view = null이면 전투 카메라 그대로
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)), k = RA.SC3;
   const recipe = m => ({ legs: m[2], body: m[3], head: m[4], weps: m[5].map(n => ({ name: n, ammo: '철갑탄' })), ...(m[6] ? { look: m[6], tall: 14.5, grade: 5 } : {}) });
 
@@ -58,7 +58,12 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
       }
     } catch (e) { console.error(e); msg('기체를 세우지 못했어요: ' + (e.message || e), 4); } finally { adding = false; marks(); }
   }
-  function marks() { for (const b of ui.querySelectorAll('#lookBar [data-k^="m:"]')) b.classList.toggle('on', want.has(b.dataset.k.slice(2))); $('#lookBar [data-k=cam]').classList.toggle('on', !view); }
+  /* 전장 전체가 한 화면에 들어오는 높은 시점(열 때 기본) */
+  function whole() {
+    const b = RA.B3, q = b && b.cam.aspect || 1.8, t = Math.tan(FOV * Math.PI / 360), W = SIM.C.arena * k, H = SIM.C.depth * k, el = .95;
+    return { x: 0, y: 0, z: H * .04, d: Math.min(205 * k, Math.max((W / 2 + 4) / (t * q) + H * .22, H * .62 / t)), az: 0, el };
+  }
+  function marks() { ui.querySelectorAll('#lookTop [data-f]').forEach((b, i) => b.classList.toggle('on', now() === fields[i])); for (const b of ui.querySelectorAll('#lookBar [data-k^="m:"]')) b.classList.toggle('on', want.has(b.dataset.k.slice(2))); $('#lookBar [data-k=cam]').classList.toggle('on', !view); }
 
   /* 매 장 카메라 자리. null이면 전투 카메라(건물 비우기까지 전투와 같음) */
   function cam(b, ov, dt) {
@@ -67,26 +72,28 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
     b.stop = 1; b.shake = 0; for (const w of ['A', 'B']) b.R[w].mirror.visible = b.R[w].shadow.visible = false;   // 계산은 세워 두고 싸우는 둘은 감춤. 비·물·연기는 계속 움직임
     for (const p of placed.values()) RA.stand3(p.R, p.S, 0, dt);
     if (b.cine) b.cine.skip = true;
+    if (view === 'all') { view = whole(); marks(); }
     if (!view) {   // 전투 카메라가 따라가는 두 자리를 세워 둔 기체들의 양 끝으로 잠깐 옮김(나올 때 되돌림)
       home = home || { S: b.S, at: ['A', 'B'].map(w => [b.S[w].x, b.S[w].y]) }; const L = [...placed.values()].map(p => [p.S.x, p.S.y]).sort((a, c) => a[0] - c[0]);
       if (L.length) ['A', 'B'].forEach((w, i) => { const q = L[i ? L.length - 1 : 0], [x, z] = RA.w3(...q); b.S[w].x = q[0]; b.S[w].y = q[1]; b.R[w].mirror.position.set(x, 0, z); });
       return null;
     }
     const c = Math.cos(view.el), pos = new V(view.x + Math.sin(view.az) * c * view.d, view.y + Math.sin(view.el) * view.d, view.z + Math.cos(view.az) * c * view.d);
-    pos.x = cl(pos.x, -185 * k, 185 * k); pos.y = cl(pos.y, .6 * k, 125 * k); pos.z = cl(pos.z, -145 * k, 250 * k);   // 이 밖에서는 안 보이는 면을 덜어 낸 건물(splitMap3)의 뒤가 비어 보임
+    pos.x = cl(pos.x, -185 * k, 185 * k); pos.y = cl(pos.y, .6 * k, 170 * k); pos.z = cl(pos.z, -145 * k, 250 * k);   // 이 밖에서는 안 보이는 면을 덜어 낸 건물(splitMap3)의 뒤가 비어 보임
+    if (b.cam.fov !== FOV) { b.cam.fov = FOV; b.cam.updateProjectionMatrix(); }
     if (b.map && b.map.setBlock) b.map.setBlock(pos, [], dt);
     return { pos, look: new V(view.x, view.y, view.z), look3: true, free: true };
   }
   function drawTags() {
     requestAnimationFrame(drawTags); const b = RA.B3; if (!on || !b || field !== b) { if (tags.firstChild) tags.textContent = ''; return; }
     const cv = b.ren.domElement, q = cv.getBoundingClientRect(); while (tags.children.length > placed.size) tags.lastChild.remove(); while (tags.children.length < placed.size) tags.append(document.createElement('i'));
-    let i = 0; for (const [id, p] of placed) { const e = tags.children[i++], v = p.R.mirror.position.clone(); v.y += (p.h + .8) * k; v.project(b.cam); const t = `${p.m[1]} · 높이 ${p.h.toFixed(1)}m`; if (e.textContent !== t) e.textContent = t; e.className = sel === id ? 'sel' : ''; e.style.display = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? '' : 'none'; e.style.left = q.left + (v.x + 1) / 2 * q.width + 'px'; e.style.top = q.top + (1 - v.y) / 2 * q.height + 'px'; }
+    let i = 0; for (const [id, p] of placed) { const e = tags.children[i++], v = p.R.mirror.position.clone(); v.y += (p.h + .8) * k; v.project(b.cam); const t = view && view.d > 110 * k ? p.m[1] : `${p.m[1]} · 높이 ${p.h.toFixed(1)}m`;   /* 멀리서는 이름만(글자가 겹침) */ if (e.textContent !== t) e.textContent = t; e.className = sel === id ? 'sel' : ''; e.style.display = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? '' : 'none'; e.style.left = q.left + (v.x + 1) / 2 * q.width + 'px'; e.style.top = q.top + (1 - v.y) / 2 * q.height + 'px'; }
   }
   drawTags();
 
   /* 손: 한 손가락·왼쪽 끌기 = 돌리기, 두 손가락·오른쪽 끌기 = 옮기기, 벌리기·휠 = 당기기, 짧게 누르기 = 기체 고르기·옮기기 */
   function take() {   // 전투 카메라에서 이어받기: 지금 보이는 구도 그대로 시작
-    if (view || !RA.B3) return; const c = RA.B3.cam, V = c.position.constructor, f = new V(); c.getWorldDirection(f); const d = f.y < -.05 ? Math.min((c.position.y - 1.5 * k) / -f.y, 90 * k) : 40 * k, t = c.position.clone().addScaledVector(f, d);
+    if (view === 'all') view = whole(); if (view || !RA.B3) return; const c = RA.B3.cam, V = c.position.constructor, f = new V(); c.getWorldDirection(f); const d = f.y < -.05 ? Math.min((c.position.y - 1.5 * k) / -f.y, 90 * k) : 40 * k, t = c.position.clone().addScaledVector(f, d);
     view = { x: t.x, y: t.y, z: t.z, d, az: Math.atan2(-f.x, -f.z), el: Math.asin(cl(-f.y, -1, 1)) }; marks();
   }
   const turn = (dx, dy) => { take(); view.az -= dx * .005; view.el = cl(view.el + dy * .004, -.25, 1.5); };
@@ -112,13 +119,15 @@ export function setupLook({ RA, SIM, P3, buildOf, specOf, partsOf, ui, msg, name
   pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
   pad.addEventListener('wheel', e => { e.preventDefault(); if (RA.B3) zoom(Math.exp(cl(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * .0008)); }, { passive: false });
   $('#lookBar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset.k; b.blur();
-    if (q === 'cam') view = null; else if (q === 'fight') fight(); else if (q === 'menu') ui.dispatchEvent(new CustomEvent('lookmenu')); else { const id = q.slice(2); want.has(id) ? want.delete(id) : want.add(id); sync(); } marks(); };
+    if (q === 'all') view = 'all'; else if (q === 'cam') view = null; else if (q === 'fight') fight(); else if (q === 'menu') ui.dispatchEvent(new CustomEvent('lookmenu')); else { const id = q.slice(2); want.has(id) ? want.delete(id) : want.add(id); sync(); } marks(); };
+
+  $('#lookTop').onclick = e => { const b = e.target.closest('button'); if (b) { b.blur(); view = 'all'; go(fields[+b.dataset.f]); } };
 
   function set(v) {
-    if (v === on) { title(); return; } on = v; ui.classList.toggle('look', v); document.body.classList.toggle('labLook', v); view = null; sel = null; pts.clear();
+    if (v === on) { title(); return; } on = v; ui.classList.toggle('look', v); document.body.classList.toggle('labLook', v); view = v ? 'all' : null; sel = null; pts.clear();
     const b = RA.B3; if (!v && b && b.S) { for (const p of placed.values()) if (field === b) RA.drop3(p.R); placed.clear(); field = null; b.stop = 0; if (home && home.S === b.S) ['A', 'B'].forEach((w, i) => { [b.S[w].x, b.S[w].y] = home.at[i]; }); home = null; for (const w of ['A', 'B']) b.R[w].mirror.visible = b.R[w].shadow.visible = true; }
-    title(); marks();
+    title();
   }
-  function title() { $('#lookTop b').textContent = name(); $('#lookTop small').textContent = touch ? '한 손가락 돌리기 · 두 손가락 옮기기·당기기 · 기체를 누르고 땅을 누르면 옮김' : '끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 당기기 · 기체를 클릭하고 땅을 클릭하면 옮김'; }
+  function title() { marks(); $('#lookTop b').textContent = name(); $('#lookTop small').textContent = touch ? '한 손가락 돌리기 · 두 손가락 옮기기·당기기 · 기체를 누르고 땅을 누르면 옮김' : '끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 당기기 · 기체를 클릭하고 땅을 클릭하면 옮김'; }
   return { set, cam, title, get on() { return on; }, placed, get view() { return view; }, set view(v) { view = v; } };
 }
