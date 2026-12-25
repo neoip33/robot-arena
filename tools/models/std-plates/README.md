@@ -34,3 +34,10 @@
 ## aps.py (중장갑 관제 모듈 = 능동 방어 모듈, 2026-12-24 윤호)
 `aps-head`(머리)·`aps-tower`(포탑형 관측탑). `bash run.sh aps aps-head 3500 .15 1 256` → lighten-battle .7 → gain.mjs 1.2 → graft.mjs `'^(aps_turret|fix_aps)_'`.
 노드: `aps_turret_L/R`(세로축 yaw로 돔, +yaw = R 쪽), 그 자식 `aps_muzzle_L/R`(불꽃 자리, 앞 = 파일 +x)·`aps_lamp_L/R`(청록 빛, 재충전 중 끄기).
+
+## gunx.py (컬버린·다총열 기관포 덧붙임, 2026-12-25)
+전투 거리에서 두 무기만 검은 덩어리로 보여서, 판 둘레의 호박색 테·굵은 빛 줄·포신 옆 받침 팔·탄통 판을 더함. 원본 모델(커밋 f29e7af의 cannon-1, weapon-minigun)에서 시작할 것(이미 붙은 모델에 다시 하면 밝기가 두 번 올라감).
+1. `bash run.sh gunx gunx-cannon 4000 .15 1 512`, `bash run.sh gunx gunx-minigun 5000 .15 1 512`
+2. 전투용: 새 조각은 lighten-battle .6 뒤 gain.mjs 1.25, 원본 -toon은 gain.mjs 로 컬버린 1.45, 기관포 1.6
+3. `merge/graft.mjs 원본 새조각 출력 '^gunx_'`, 이어서 `merge/glowmat.mjs 입력 출력`(빛 줄을 편 색 재질로. 안 하면 적 기체에서도 청록으로 남음)
+노드: `gunx_side`·`gunx_top`·`gunx_drum`은 같은 이름의 `armor_*` 판의 자식(같이 떨어짐), `gunx_brl`은 `barrel`의 자식(같이 돎), `gunx_body`는 몸체에 고정.
