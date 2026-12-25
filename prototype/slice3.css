@@ -42,8 +42,6 @@ html.s3 body.land #gGuide.do small{display:inline;margin-left:8px;font-size:12px
 html.s3 body.land.slice .g-body{overflow:visible}
 html.s3 body.land.slice #gEq{max-height:120px;gap:5px 8px}
 html.s3 body.land #gGuide.do small{white-space:nowrap}
-/* 폰 가로 탄 고르기: 탄 단추가 아래 내구도 판과 겹쳐 글이 섞이던 것 → 고르는 동안 판을 흐리게 */
-html.s3 body.land #b3d:has(#aim3.slow) .bot{opacity:.2}
 /* 폰 가로 정찰: 표의 "가까이서만"이 두 줄로 쪼개지던 것, 판 이름 뒤 밝은 배경 */
 @media (max-height:520px) and (orientation:landscape){
   html.s3 body.land #b3end .sc.scout .hd{left:0;right:0;min-height:52px;box-sizing:border-box;background:rgba(8,13,20,.92)}
@@ -109,3 +107,15 @@ html.s3 #loot .ld{min-width:0;font-size:13px;color:#9db1c3}html.s3 #loot .ld p{m
 html.s3 #loot .un{min-height:42px;border-color:#2c4a63;background:none;color:#c5d8e6;font-weight:500}html.s3 #loot .no{min-height:46px;font-size:16px;font-weight:700}
 html.s3 body.land #loot .ft{gap:10px;padding:5px 12px 9px}html.s3 body.land #loot .tabs button{width:172px;grid-template-columns:36px auto}html.s3 body.land #loot .tabs img{width:36px;height:46px}html.s3 body.land #loot .tabs .ps{gap:0 7px}
 @media (max-width:760px){html.s3 body:not(.land) #loot .tabs button{display:block;width:auto;padding:5px 8px}html.s3 body:not(.land) #loot .tabs img,html.s3 body:not(.land) #loot .tabs .ps>span{display:none}html.s3 body:not(.land) #loot .tabs .nm{display:block}html.s3 body:not(.land) #loot .tabs small{display:block}}
+/* 폰 가로 전투 배치(2026-12-25 윤호 "사격통제위치 바꿔야할듯", "체력바를 위쪽으로"): 내구도는 위 가운데 라운드 표시 양옆에 좁게, 비워진 아래 구석에 이동 패드(왼손)와 대시·하체 특기(오른손). 사격 통제 원 자리는 anchor-fx.js PAD, 약점 원이 단추를 비키는 것은 aim-shot.js pads */
+html.s3 body.land #b3d.slice .bot{top:10px;bottom:auto;left:50%;right:auto;width:528px;margin-left:-264px}
+html.s3 body.land #b3d.slice .bot .side{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;align-content:start;width:148px;padding:3px 8px 6px}
+html.s3 body.land #b3d.slice .bot .side.en{border-width:0 2px 0 0}
+html.s3 body.land #b3d.slice .bot h3{grid-column:1/-1;margin:0}
+html.s3 body.land #b3d.slice .bot .sb{display:block;line-height:15px}html.s3 body.land #b3d.slice .bot .sb i{display:block}
+html.s3 body.land #b3d.slice .bot h3+.sb{grid-column:1/-1;display:grid}html.s3 body.land #b3d.slice .bot h3+.sb i{height:5px}html.s3 body.land #b3d.slice .bot h3~.sb~.sb i{height:4px}
+html.s3 body.land #pilot.t3 .tb button{word-break:keep-all}
+html.s3 body.land #pilot.t3 .st{left:24px;bottom:22px}html.s3 body.land #pilot.t3 .tb{right:20px;bottom:26px}
+html.s3 body.land #b3d:has(#aim3.slow) #pilot.t3 .st{opacity:.15}html.s3 body.land #b3d:has(#aim3.slow) #pilot.t3 .tb{visibility:hidden}
+/* 전체 화면으로 돌아가는 단추가 자동 단추를 반쯤 덮던 것 */
+html.s3 body.land:has(#fullGo.on) #pilot.t3 .md{left:56px!important}
