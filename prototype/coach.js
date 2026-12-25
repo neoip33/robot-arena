@@ -6,6 +6,7 @@
      화학탄      화학 무기를 단 기체가 나오면 한 라운드에 하나씩(부식액은 coach-chem.js의 맛보기가 가르침)
      상대의 대응   방어·엇박자·회피가 처음 나올 때
    aim-shot.js가 매 프레임 COACH3.tick(b)를 부르고, 배속은 AIM3.time이 COACH3.rate()로 눌림. 탄·부위의 이름과 색은 aim-shot.js의 AMMO_INFO·PART_INFO.
+   3탄의 새 기능(스텔스, 저격 레이저, 능동 방어, 직접 조종 …)은 coach-new.js의 쪽지가 맡음. 3탄은 부위 파괴도 처음 한 번만 멈추고 다음부터는 쪽지로 알림
    주소 &coach=0 이면 안 나옴(자동 플레이·측정용), &coach=1 이면 처음부터 다시 */
 (function () {
   'use strict';
@@ -32,6 +33,7 @@
     plasma: { A: ['플라즈마 절삭', '닿을수록 장갑이 녹아 얇아집니다. <b>같은 곳을 이어서</b> 노리세요'], B: ['상대 플라즈마 주의', '닿을수록 내 장갑이 녹아 얇아집니다. <b>상대 무기부터</b> 부수면 막을 수 있습니다'] },
     spear: ['방패와 창', '정면은 방패가 막고, 창은 <b>먼저 닿습니다.</b> 붙어 싸울 때 강합니다'],
     sensor: ['상대를 찾아야 쏠 수 있습니다', '건물에 가리면 보이지 않습니다. <b>레이더에 잡히면</b> 약점 원이 뜹니다'],
+    glue: n => `하체에 <b>엉겨 붙어</b> ${n}초 동안 거의 움직이지 못하게 합니다. 빠르게 달아나는 상대에게 효과가 큽니다`,
     off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
   const css = `
 #coach3{position:absolute;inset:0;z-index:9;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
@@ -70,7 +72,7 @@
   }
   const off = () => { window.CHEM3 && window.CHEM3.stop(); st.off = true; save(); clear(); };
   const offBtn = () => { const b = el('button', 'cOff', T.off); b.type = 'button'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); off(); }); b.addEventListener('click', off); return b; };
-  function clear() { if (stop) { stop.nodes.forEach(n => n.remove()); stop = null; } endRing(); setCap(''); queue = []; }
+  function clear() { if (window.COACHN) window.COACHN.clear(); if (stop) { stop.nodes.forEach(n => n.remove()); stop = null; } endRing(); setCap(''); queue = []; }
 
   /* 화면 좌표: 카드를 (x,y)의 옆에 두되 화면 안으로. 좁으면 아래나 위 */
   function beside(card, x, y, gap) {
@@ -116,7 +118,7 @@
   /* 도움말 한 장: 누르면 언제든 다시 봄. 전투는 멈춤 */
   function help() {
     if (!setup()) return; const A = window.AMMO_INFO, P = window.PART_INFO, row = (n, d, c) => `<dt${c ? ` style="--c:${c}"` : ''}>${n}</dt><dd>${d}</dd>`;
-    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 약점 원이 뜨면, 고리가 원과 <b>겹칠 때</b> 누르고 <b class="g">효과 큼</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점은 효과가 큰 탄의 색입니다. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어듭니다.</p><div class="cTwo"><div><h4>탄의 효과</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위 파괴 효과</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 통합니다')}${row('대구경 포, 미사일', '철갑탄, 고폭탄. 고폭탄이 얇은 하체까지 부숩니다')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있습니다')}${row('철퇴', '탄 대신 돌진해 내려치는 <b>강타</b>')}</dl><div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
+    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 약점 원이 뜨면, 고리가 원과 <b>겹칠 때</b> 누르고 <b class="g">효과 큼</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점은 효과가 큰 탄의 색입니다. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어듭니다.</p><div class="cTwo"><div><h4>탄의 효과</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위 파괴 효과</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 통합니다')}${row('대구경 포, 미사일', '철갑탄, 고폭탄. 고폭탄이 얇은 하체까지 부숩니다')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있습니다')}${row('철퇴', '탄 대신 돌진해 내려치는 <b>강타</b>')}</dl>${window.S3 && window.COACHN ? `<h4>기술과 장비</h4><dl>${window.COACHN.help().map(q => row(...q)).join('')}</dl>` : ''}<div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
     sheet.addEventListener('pointerdown', e => e.stopPropagation()); sheet.addEventListener('click', e => { const k = e.target.dataset.c; if (e.target === sheet || k === 'x') shut(); else if (k === 'again') { COACH3.reset(); shut(); } else if (k === 'off') { off(); shut(); } });
     L.appendChild(sheet); sheet.querySelector('.go').focus({ preventScroll: true }); snd('ui.scan');
   }
@@ -124,7 +126,7 @@
 
   window.COACH3 = {
     CFG, get on() { return live(); }, help, off,
-    reset() { clear(); window.CHEM3 && window.CHEM3.reset(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
+    reset() { clear(); window.COACHN && window.COACHN.resetOnce(); window.CHEM3 && window.CHEM3.reset(); st = { seen: {}, off: false }; save(); ammoSaid = false; },   // 처음부터 다시 안내
     know(...k) { k.forEach(seen); },   // 이미 아는 것으로 표시(검사용)
     /* 전투 배속 상한. null이면 간섭 안 함 */
     rate() { return stop || sheet ? 0 : ring && ring.rate != null ? ring.rate : null; },
@@ -141,10 +143,10 @@
       if (stop) { if (now - stop.t0 > CFG.hold * 1000) next(); return; } if (sheet) return;
       if (!live()) { ev = S.events.length; if (ring || cap) clear(); return; }
       const v = AIM3.view();
-      if (!ammoSaid && S.time > .3) { ammoSaid = true; const L = RA.SIM.aimAmmo(S, 'A'), k = st.seen.chem && ['fire', 'slow', 'emp'].find(k => !st.seen['new-' + k] && L.some(a => a.k === k && a.ok)), i = k && window.AMMO_INFO[k]; if (i) add({ key: 'new-' + k, c: i.col, t: ['화학탄: ' + i.name, i.long] }); }
+      if (!ammoSaid && S.time > .3) { ammoSaid = true; const L = RA.SIM.aimAmmo(S, 'A'), k = st.seen.chem && ['fire', 'slow', 'emp'].find(k => !st.seen['new-' + k] && L.some(a => a.k === k && a.ok)), i = k && window.AMMO_INFO[k]; if (i) add({ key: 'new-' + k, c: i.col, t: ['화학탄: ' + i.name, k === 'slow' && window.NEW3 && NEW3.on('glue') ? T.glue(RA.SIM.C.aim.phys.chem.slow.dur) : i.long] }); }
       if (!st.seen.sensor && RA.SIM.C.sensor && RA.SIM.C.sensor.mode === 'sensor' && S.A.spot === false && S.time > .6) add({ key: 'sensor', c: '#5fe0d0', t: T.sensor });   // 첫 판: 서로 찾는 싸움(PR 348)
       for (; ev < S.events.length; ev++) { const e = S.events[ev];
-        if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; if (t) add({ key: (mine ? 'my-' : 'foe-') + p, t, who: e.who, part: e.part, c: mine ? '#ff8a7a' : '' }); }
+        if (e.type === 'broken' && e.part !== 'body') { const p = partKey(e.part), mine = e.who === 'A', t = T[mine ? 'my' : 'foe'][p]; const k = (mine ? 'my-' : 'foe-') + p, c = mine ? '#ff8a7a' : ''; if (t && window.S3 && window.COACHN && !st.seen[k] && Object.keys(st.seen).some(q => /^(my|foe)-/.test(q))) window.COACHN.push({ key: k, t, c, must: 1 }); else if (t) add({ key: k, t, who: e.who, part: e.part, c }); }
         else if (window.S3 && e.type === 'roofOn' && (e.who === 'A' || S.A.spot !== false)) add({ key: 'roof', c: '#7fe8ff', t: T.roof[e.who], who: e.who, part: 'legs' });
         else if (window.S3 && e.type === 'anchor' && e.ph === 'set' && (e.who === 'A' || S.A.spot !== false)) add({ key: 'anchor', c: '#f2b134', t: T.anchor[e.who], who: e.who, part: 'legs' });
         else if (window.S3 && e.type === 'shot' && e.melt) add({ key: 'plasma', c: '#c9adff', t: T.plasma[e.who], who: e.who === 'A' ? 'B' : 'A', part: e.part });
@@ -159,6 +161,7 @@
       const i = queue.findIndex(q => q.boss ? !v.slow && v.targets.some(t => t.id === q.boss) : !v.slow && !v.targets.length && now - q.born > CFG.delay * 1000);
       if (i >= 0) { const q = queue.splice(i, 1)[0]; if (q.boss) { const t = v.targets.find(t => t.id === q.boss); let l = [t.x, t.y]; q.at = () => { const n = AIM3.view().targets.find(t => t.id === q.boss); return l = n ? [n.x, n.y] : l; }; q.gap = 96; } if (q.el) { const w = q.el.offsetWidth, h = q.el.offsetHeight, x = L.clientWidth / 2, y = q.el.offsetTop + h / 2; q.at = () => [x, y]; q.gap = L.clientWidth > 760 ? w / 2 + 20 : h / 2 + 16; } show(b, q); return; }
       if (live() && !st.seen.chem && window.CHEM3) window.CHEM3.tick(b, v, { show: q => show(b, q), done: () => seen('chem'), seen: k => !!st.seen[k], busy: !!queue.length || v.slow });
+      if (window.S3 && window.COACHN) window.COACHN.tick(b, { L, seen: k => !!st.seen[k], know: seen, card: add, quiet: !stop && !ring && !v.slow && !queue.length });
       if (stop) return; if (!st.seen.ring || v.targets.some(t => chem(t.id))) ringTick(b, v); else endRing();
       setCap(v.slow ? chem(v.sel && v.sel.id) ? window.CHEM3.cap() : hid && !st.seen.hid ? T.hid : missed && !st.seen.early ? T.early : !good ? T.none : !st.seen.menu ? T.menu : !st.seen.menu2 ? T.menu2 : '' : '');
       if (capEl && v.sel) { const h = capEl.offsetHeight, w = capEl.offsetWidth, top = v.sel.y - v.sel.R - 56 - h; capEl.style.transform = `translate(${Math.max(14, Math.min(L.clientWidth - w - 14, v.sel.x - w / 2))}px,${top > 62 ? top : Math.min(L.clientHeight - h - 8, v.sel.y + v.sel.R + 52)}px)`; }
