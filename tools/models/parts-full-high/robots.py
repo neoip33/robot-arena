@@ -51,4 +51,4 @@ if __name__=='__main__':
     else: robot(*(TEAM[what] if what in TEAM else what.split(',')),booster=len(sys.argv)>7); c,sp=(0,1.75,0),5.0
     sc=bpy.context.scene; sc.render.film_transparent=what!='trio'
     if what=='trio': sc.world.node_tree.nodes['Background'].inputs[0].default_value=(.20,.24,.29,1) if sc.world and sc.world.use_nodes else (.2,.24,.29,1)
-    shot('/tmp/r.png',az,float(sys.argv[8]) if len(sys.argv)>8 else 8,c,sp,(w,h)); tilepics(['/tmp/r.png'],out,1)
+    rp='/tmp/r%d.png'%__import__('os').getpid(); shot(rp,az,float(sys.argv[8]) if len(sys.argv)>8 else 8,c,sp,(w,h)); tilepics([rp],out,1)
