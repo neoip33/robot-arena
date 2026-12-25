@@ -1,0 +1,15 @@
+/* 3탄 공용 단추 모양과 누르는 맛 (2026-12-25 윤호 "UI 크기를 좀 줄이고 뭔가 누를 맛 나게 바꿔주라")
+   올리면 테가 밝아지고 빛이 스침 → 누르는 동안 눌려 있음 → 떼면 튀어 오름. 불꽃과 소리는 ui-hit.js.
+   큰 호박 단추(.go·.no·.best)는 아래에 두께가 있어 더 깊이 눌림. 화면마다 따로 올림·눌림을 만들지 말고 여기 값만 고칠 것.
+   새 화면에 쓰려면 html에 s3, 바깥 상자에 pressUI, 큰 결정 단추에 bigGo 클래스를 붙이면 됨 */
+html.s3{--pb:#7fe8ff;--pd:0 2px 0 rgba(3,8,14,.75)}
+html.s3 :where(.pressUI,#garage,#b3d,#b3end,#b3pit,#loot,#gTitle,#labBar,#labPan) :where(button):not(.aimT){transition:translate .11s cubic-bezier(.2,1.7,.4,1),scale .11s cubic-bezier(.2,1.7,.4,1),border-color .12s,box-shadow .12s}
+@media (hover:hover){html.s3 :is(.pressUI,#garage,#b3d,#b3end,#b3pit,#loot,#gTitle,#labBar) button:not(:disabled,.aimT,.aimB):hover{border-color:var(--pb);box-shadow:0 0 0 1px rgba(127,232,255,.35),0 0 14px rgba(127,232,255,.22),inset 0 0 12px rgba(127,232,255,.1)}}
+html.s3 :is(.pressUI,#garage,#b3d,#b3end,#b3pit,#loot,#gTitle,#labBar,#labPan) button:not(:disabled,.aimT):active{translate:0 2px;scale:.97;transition-duration:.03s;box-shadow:inset 0 2px 8px rgba(0,0,0,.6),inset 0 0 0 1px rgba(127,232,255,.5)}
+/* 큰 결정 단추 */
+html.s3 :is(.bigGo,#gGo,#gStart,#b3end .go,#loot .no,#b3pit button.best):not(:disabled){position:relative;overflow:hidden;box-shadow:0 4px 0 #8a5a0c,0 8px 18px rgba(0,0,0,.45)}
+@media (hover:hover){html.s3 :is(.pressUI .bigGo,#garage #gGo,#gTitle #gStart,#b3d #b3end .go,#b3end .go,#b3d #loot .no,#b3d #b3pit button.best):not(:disabled):hover{border-color:#ffe2a0;box-shadow:0 4px 0 #8a5a0c,0 0 24px rgba(242,177,52,.6);filter:brightness(1.08)}}
+html.s3 :is(.pressUI .bigGo,#garage #gGo,#gTitle #gStart,#b3d #b3end .go,#b3end .go,#b3d #loot .no,#b3d #b3pit button.best):not(:disabled):active{translate:0 4px;scale:.985;box-shadow:0 0 0 #8a5a0c,inset 0 3px 10px rgba(90,50,0,.55);filter:brightness(.94)}
+html.s3 :is(.bigGo,#gGo,#gStart,#b3end .go,#loot .no,#b3pit button.best)::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);translate:-110% 0;pointer-events:none}
+@media (hover:hover){html.s3 :is(.bigGo,#gGo,#gStart,#b3end .go,#loot .no,#b3pit button.best):not(:disabled):hover::after{translate:110% 0;transition:translate .5s ease-out}}
+@media (prefers-reduced-motion:reduce){html.s3 :where(.pressUI,#garage,#b3d,#b3end,#b3pit,#loot,#gTitle) button{transition:none}html.s3 :is(.bigGo,#gGo,#gStart,#b3end .go,#loot .no,#b3pit button.best)::after{display:none}}

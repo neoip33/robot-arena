@@ -149,16 +149,41 @@ export function lootUI(X) {
     if (it.o) return; const R = X.make(it.src.asm, it.src.spec, it.src.team); G.srcs.push(R);
     sc.add(R.mirror); R.mirror.updateMatrixWorld(true); it.o = objOf(R, it.part, it.src.asm); sc.attach(it.o); R.mirror.removeFromParent(); it.o.removeFromParent(); it.loose = { q: it.o.quaternion.clone(), s: it.o.scale.clone() }; it.mats = [];
   }
+  /* 3탄 기체 칸: 기체 그림 + 부위별 막대. 그림은 이 화면의 그리기를 한 장 빌려 찍고(부서진 부위는 까맣게) 같은 조립이면 다시 안 찍음 */
+  const FACE = new Map(), faceKey = r => JSON.stringify([r.asm, Object.keys(r.hp || {}).filter(p => r.hp[p] <= 0)]);
+  function face(r, im) {
+    const k = faceKey(r); if (FACE.has(k)) { im.src = FACE.get(k); return; }
+    setTimeout(() => { if (!G || !im.isConnected || FACE.has(k)) { if (FACE.has(k)) im.src = FACE.get(k); return; } if (drag || G.held || G.drop) return face(r, im);
+      const R = X.make(r.asm, r.spec, 'A'), hid = sc.children.filter(o => o.visible && !o.isLight), c = cam.clone(), src = ren.domElement, out = document.createElement('canvas'); out.width = out.height = 112;
+      try { hid.forEach(o => { o.visible = false; }); sc.add(R.mirror); R.mirror.rotation.y = .5; R.mirror.updateMatrixWorld(true); burnt(R, r.hp || {}, SIM.makeBot(r.build, 0, 1).max);
+        const b = boxOf(R.mirror), q = b.getCenter(V()), s = b.getSize(V()), d = Math.max(s.x, s.y) * .47 / Math.tan(Math.PI / 12); c.position.set(q.x, q.y + d * .12, q.z + d); c.lookAt(q); c.updateMatrixWorld();
+        ren.render(sc, c); const h = src.height, a = Math.min(h, src.width); const g2 = out.getContext('2d'); g2.filter = 'brightness(1.35)'; g2.drawImage(src, (src.width - a) / 2, (h - a) / 2, a, a, 0, 0, 112, 112); FACE.set(k, im.src = out.toDataURL()); if (FACE.size > 24) FACE.delete(FACE.keys().next().value);
+      } catch (e) { console.warn('기체 그림을 찍지 못함', e); } finally { wipe(R); hid.forEach(o => { o.visible = true; }); ren.render(sc, cam); } }, 260);
+  }
+  function tabs3() {
+    const box = $('.tabs'); box.innerHTML = ''; G.M.my.forEach((r, i) => { const b = document.createElement('button'), mx = SIM.makeBot(r.build, 0, 1).max, hp = r.dead ? {} : r.hp || mx, v = p => r.dead ? 0 : pct(hp[p] ?? mx[p], mx[p]), ps = Object.keys(mx).filter(p => mx[p] > 0), g = ps.filter(p => GUN.includes(p)), sum = o => g.reduce((s, p) => s + Math.max(0, o(p)), 0);
+      const row = [['바디', v('body')], ['하체', v('legs')], ['무기', r.dead || !g.length ? 0 : pct(sum(p => hp[p] ?? mx[p]), sum(p => mx[p]))], ['관제', v('head')]], w = ps.map(p => [p === 'body' ? '바디' : KO[p] || (p === 'shield' ? '방패' : '무기'), v(p)]).sort((x, y) => x[1] - y[1])[0], cl = x => x > 60 ? '' : x > 25 ? 'm' : 'l';
+      b.className = i === G.i ? 'on' : ''; b.disabled = r.dead; b.dataset.mech = i; b.setAttribute('aria-pressed', String(i === G.i));
+      b.innerHTML = `<img alt=""><span class="nm"><b>${r.name}</b><small class="${r.dead ? 'l' : w[1] >= 95 ? 'k' : cl(w[1])}">${r.dead ? '부서짐' : w[1] >= 95 ? '정상' : `${w[0]} ${w[1] ? w[1] + '%' : '부서짐'}`}</small></span><span class="ps">${row.map(([k, x]) => `<span class="${x ? '' : 'x'}">${k}<i><u class="${cl(x)}" style="width:${x}%"></u></i></span>`).join('')}</span>`;
+      b.onclick = () => choose(i); box.appendChild(b); face(r, b.firstChild); });
+  }
+  const choose = i => { if (G.ok || i === G.i) return; const h = G.held; if (h) letGo(true); G.i = i; showMine(); tabs(); renderMine(); info(); snd('ui.click'); if (h) pick(h); };
   function tabs() {
+    if (window.S3) return tabs3();
     $('.tabs').innerHTML = ''; G.M.my.forEach((r, i) => { const b = document.createElement('button'), mx = SIM.makeBot(r.build, 0, 1).max, hp = r.hp || mx, w = Object.keys(mx).filter(p => p !== 'body' && mx[p] > 0).map(p => [p, pct(hp[p] ?? mx[p], mx[p])]).sort((a, b) => a[1] - b[1])[0];
       b.className = i === G.i ? 'on' : ''; b.disabled = r.dead; b.dataset.mech = i; b.innerHTML = `${r.name}<small>${r.dead ? '부서짐' : w[1] >= 95 ? '정상' : `${KO[w[0]] || (w[0] === 'shield' ? '방패' : '무기')} ${w[1] ? w[1] + '%' : '부서짐'}`}</small>`;
-      b.onclick = () => { if (G.ok || i === G.i) return; const h = G.held; if (h) letGo(true); G.i = i; showMine(); tabs(); renderMine(); info(); snd('ui.click'); if (h) pick(h); }; $('.tabs').appendChild(b); });
+      b.onclick = () => choose(i); $('.tabs').appendChild(b); });
   }
   const f1 = v => Math.round(v * 10) / 10;   // 격납고와 같은 자리까지(64.5를 65로 보이던 것)
   const loadTxt = l => `하중 ${f1(l.tot)} / ${f1(l.load)}${l.spdCut > 0 ? ` · 속도 -${Math.round(l.spdCut * 100)}%` : l.over > 0 ? ' · 적재량 초과' : ''}`;
+  /** 하중: 3탄은 글자 아래 막대(지금 청록, 집은 부품을 달면 늘어나는 몫 호박, 적재량을 넘으면 빨강). 색은 조립 화면(inv2.js)과 같음 */
+  function load(pre, l, was) {
+    if (!window.S3) { ld.textContent = pre + loadTxt(l); return; } const w = v => Math.min(100, 100 * v / l.load), a = w(Math.min(was.tot, l.tot)), b = w(l.tot);
+    ld.innerHTML = `<p>${pre}하중 <b>${f1(l.tot)}</b> / ${f1(l.load)}${loadTxt(l).split(' · ').slice(1).map(t => ` · ${t}`).join('')}</p><i><u style="width:${a}%"></u><u class="up" style="width:${b - a}%"></u></i>`;
+  }
   function info() {
     const h = G.held, r = G.M.my[G.i]; let l = G.over; if (h && G.aim) l = SIM.loadOf(X.build(graft(G.rec, h, G.aim.k, isSh, X.wepMax ? X.wepMax(G.rec.asm) : 4).asm, G.i));
-    ld.className = 'ld' + (l.over > 0 ? ' bad' : ''); ld.textContent = `${r.name} ${loadTxt(l)}`;
+    ld.className = 'ld' + (l.over > 0 ? ' bad' : ''); load(`${r.name} `, l, G.over);
     const fix = !h && l.over > 0 ? lighten() : null; for (const b of el.querySelectorAll('.mine button.off')) b.classList.toggle('rec', !!fix && +b.dataset.off === fix.n);
     tip.textContent = h ? '빛나는 자리에 놓으면 장착됩니다. 떼어 낸 부품도 부서지지 않았으면 예비 칸에 남습니다.' : l.over > 0 ? (fix ? `적재량 초과. 표시된 무기(${X.short(fix.name)})를 떼면 ${loadTxt(fix.load)}` : G.hist.length ? '적재량 초과. 되돌리기를 누르면 장착하기 전으로 돌아갑니다.' : '적재량 초과. 더 가벼운 부품으로 바꾸세요.') : (G.got ? `${G.foe.name}에게서 부품 ${G.got}개를 회수했습니다. ` : '') + '부품을 기체로 끌면 장착되고, 무기를 누르거나 예비 칸으로 끌면 떼어집니다.';
     $('.un').hidden = !G.hist.length;
@@ -258,7 +283,7 @@ export function lootUI(X) {
     G.items = G.items.filter(x => x !== it); for (const c of n.out) if (c.hp > 0) G.items.push({ ...c, src }); save(); labels(); showMine();
     const wi = typeof t.k === 'number' ? slotIdx(n.asm, t.k) : -1, ob = wi >= 0 ? G.R.guns[wi].g : t.k === 'head' ? G.R.hd : null, ax = wi >= 0 ? G.R.slotAt[t.k].n.clone() : V().set(0, 1, 0);
     G.drop = { ob: ob || G.R.mirror, base: (ob || G.R.mirror).position.clone(), ax, h: wi >= 0 ? .6 : .55, t: 0, kind: wi >= 0 ? 'w' : t.k, wt: BY[it.name].stats.무게 || 60, name: it.name };
-    tabs(); renderMine(); info(); G.ok = `${r.name} ${typeof t.k === 'number' ? SLOT[t.k] : KO[t.k]}에 ${X.short(it.name)}`; el.classList.add('ok'); G.did.push(G.ok); tip.textContent = '장착 완료'; ld.textContent = `${G.ok} · ${loadTxt(G.over)}`; G.okT = 0; for (const x of [it, ...G.items]) for (const [m, c, k] of x.mats || []) { m.emissive.copy(c); m.emissiveIntensity = k; }
+    tabs(); renderMine(); info(); G.ok = `${r.name} ${typeof t.k === 'number' ? SLOT[t.k] : KO[t.k]}에 ${X.short(it.name)}`; el.classList.add('ok'); G.did.push(G.ok); tip.textContent = '장착 완료'; load(`${G.ok} · `, G.over, G.over); G.okT = 0; for (const x of [it, ...G.items]) for (const [m, c, k] of x.mats || []) { m.emissive.copy(c); m.emissiveIntensity = k; }
   }
 
   // ── 매 화면 ──
