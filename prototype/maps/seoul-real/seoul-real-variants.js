@@ -47,6 +47,10 @@ const W = {
 };
 // 3탄(?slice=3) 서울 세 판: 판마다 시간대와 지형이 다름. land: 골목(큰길에 낮은 가게 줄), 물길(파낸 물길과 아치 다리), 빈터(교차로 건물을 밀어 버린 광장)
 export const STAGE3 = { 판1: { weather: '낮', land: '골목', name: '도심 골목' }, 판2: { weather: '노을', land: '물길', name: '물길 다리 앞' }, 판3: { weather: '밤비', land: '빈터', name: '어둑시니 빈터' } };
+// 시간대(전투 계산 battle-sim.js C.tod): 날씨 이름 → 낮·노을·밤. wx = 비·안개(센서 가림 C.sensor.occ)
+const TIME = { 낮: 'day', 아침: 'day', 노을: 'dusk', 해진직후: 'dusk' }, RAIN = { 비: 'rain', 밤비: 'rain', 물안개: 'fog', 붉은안개: 'fog' };
+export const TIMES = [['낮', 'day'], ['노을', 'dusk'], ['밤', 'night']];
+export function timeOf(id, sky) { const k = TIME[id] || 'night', d = sky && sky.sunDir, l = d && Math.hypot(d[0], d[2]); return { k, wx: RAIN[id] || null, sun: l ? [d[0] / l, d[2] / l] : null }; }   // sun = 전장 좌표에서 해가 있는 쪽(화면의 x, z가 계산의 x, y)
 export const LANDS = ['골목', '물길', '빈터'];
 
 export const VARIANTS = {
@@ -70,6 +74,6 @@ export function pickVariant(key, o = {}) {
   if (o.s3 && STAGE3[key]) o = { ...o, weather: STAGE3[key].weather, land: STAGE3[key].land };
   const pick = (list, avoid) => { const l = list.length > 1 ? list.filter(x => x !== avoid) : list; return l[Math.floor(rand() * l.length) % l.length]; };
   const lk = o.layout || pick(Object.keys(V.layouts), o.last && o.last.startsWith(key + '/') ? lastL : null), wk = o.weather || pick(V.weather, o.last && o.last.startsWith(key + '/') ? lastW : null), L = V.layouts[lk]; n = 0;
-  return { id: `${key}/${lk}/${wk}`, key, name: V.name, layoutName: L.name, st: V.st, state: V.state, theme: V.theme, clear: V.clear, cross: V.cross, seed: V.seed, canal: V.canal, gaps: V.gaps, bus: V.bus, cars: V.cars, towers: V.towers, screen: V.screen, land: o.land || '', canalRoad: o.land === '물길' ? 1 : 0, weather: { id: wk, ...W[wk] }, covers: L.covers(), props: { lamps: mir(L.lamps), drums: mir(L.drums) } };
+  return { id: `${key}/${lk}/${wk}`, key, name: V.name, layoutName: L.name, st: V.st, state: V.state, theme: V.theme, clear: V.clear, cross: V.cross, seed: V.seed, canal: V.canal, gaps: V.gaps, bus: V.bus, cars: V.cars, towers: V.towers, screen: V.screen, land: o.land || '', swap: o.swap ? 1 : 0, canalRoad: o.land === '물길' ? 1 : 0, weather: { id: wk, ...W[wk] }, covers: L.covers(), props: { lamps: mir(L.lamps), drums: mir(L.drums) } };
 }
 export const variantIds = () => Object.keys(VARIANTS).flatMap(k => Object.keys(VARIANTS[k].layouts).flatMap(l => VARIANTS[k].weather.map(w => `${k}/${l}/${w}`)));

@@ -360,6 +360,7 @@ if (WHAT === 'melee') {   // 근접 8종 표(TRIAL-v0 44장): 근접 조립 × �
   process.exit(0); }
 if (WHAT === 'trace') { (await import('./tactic-trace.mjs')).default({ SIM, C, buildOf, ROOT, require }); process.exit(0); }
 if (WHAT === 'tactic') { (await import('./tactic-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 상식적인 움직임 켬·끔 비교(docs/TACTICS.md)
+if (WHAT === 'tod') { (await import('./tod-measure.mjs')).default({ SIM, C, buildOf, duel, N, MODE, ROOT, require }); process.exit(0); }   // 전투 시간대 비교(docs/TIME-OF-DAY.md)
 if (WHAT === 'anchor') {   // 앵커 록(캐터필러) 조립을 이기는 조립이 있는가(윤호 12-25 "앵커록이 많이 세긴 하다"): 3탄 스위치 값 + 상식 움직임으로 앵커 조립 × 상대 12종, 앵커를 박은 판 비율도
   Object.assign(C.aim.smash, { trait: 1 }); Object.assign(C.jump4, { on: 1, h: 7, over: 7 }); Object.assign(C.shield, { knock: 6, pen: .3 }); C.roof.seek = 1; C.roof.high = 1; C.blast.k = .18; C.multiFire = 0; C.size.on = 1; C.bust.on = 1; C.sensor.hunt.on = 1; C.bodyType.core.stealth = .55; if (C.tactic) C.tactic.on = 1;   // lab-in-trial.js와 같은 값
   Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); Object.assign(C.weapons[SR], { mag: 8, rof: 4, reload: 12, dmg: 25, coverMul: 3 });   // 점착액·탄막 미사일(lab-in-trial.js glue·BARRAGE)
