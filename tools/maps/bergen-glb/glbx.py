@@ -1,5 +1,5 @@
 # 베르겐 상징물 → GLB. 블렌더 시안의 모델 코드를 그대로 불러, 재질을 이어 붙는 그림 여섯 장 + 점 색으로 바꾸고, 가려짐(AO)을 점 색에 구워 내보냄
-# 실행: python glbx.py <이름…>   이름: bryggen brick church johannes skansen carred carblue mathallen zacharias kjott tent0 tent1
+# 실행: python glbx.py <이름…>   이름: bryggen brick church johannes skansen carred carblue mathallen zacharias kjott tent0 tent1 mast station rest cabyel cabred pylon bodred bodwhite bodochre
 #   나오는 것: glb/<이름>.glb (그림 들어 있음, 유니티·블렌더용), glb/web/<이름>.glb (그림 없음, 게임이 tex/ 를 함께 씀)
 # 좌표: 앞으로 +x = 건물 기준선, 위 +y, 뒤 -z. 단위 m. 원점은 땅 높이
 import sys, os, json, struct, io, math
@@ -9,7 +9,7 @@ def _w(name,c,rough=.8,tile=None,metal=0,dirt=1.,spec=.4,_o=kit.wall):
 def _f(name,c,rough=.6,metal=0,emit=0,noise=.4,_o=kit.flat): REC[name]=('emit' if emit>1 else 'flat',c,rough,None,metal); return _o(name,c,rough,metal,emit,noise)
 def _g(name,c,*a,_o=kit.glass,**k): REC[name]=('glass',c,.1,None,0); return _o(name,c,*a,**k)
 kit.wall,kit.flat,kit.glass=_w,_f,_g
-BUF=[]; IV=[0]; kit.Mesh.build=lambda s,**k:BUF.append(s)
+BUF=[]; IV=[0]; DROP=set(); kit.Mesh.build=lambda s,**k:BUF.append(s)
 import numpy as np, bpy
 from PIL import Image
 OUT=os.path.abspath(os.environ.get('GLB_OUT','glb'))+'/'; os.makedirs(OUT+'web',exist_ok=True); os.makedirs(OUT+'tex',exist_ok=True)
@@ -56,6 +56,7 @@ def gather(frame,cut=2.4):
     for M in BUF:
         for S,tri in((M.q,0),(M.t,1)):
             for m,l in S.items():
+                if m in DROP: continue
                 k,col=kind(m)
                 for P,c in l:
                     P=frame(P.astype(np.float64)); 
@@ -171,7 +172,21 @@ if __name__=='__main__':
     def mh(): mathallen(); return local(_w2(c0),math.radians(-37),1.6)
     J=dict(bryggen=lambda:br(brick=False),brick=lambda:(bryggen(.45,mk=False,back=False),BUF[0].__dict__,row)[2],church=ch,johannes=jo,skansen=sk,carred=lambda:car('fred'),carblue=lambda:car('fblue'),mathallen=mh,
       zacharias=lambda:(zacharias(),local(_w2((63.,-240.)),math.radians(-27.5),1.6))[1],kjott=lambda:(kjott(),local(_w2((159.,-178.3)),math.radians(42.7),2.2))[1],tent0=lambda:tn(0),tent1=lambda:tn(1))
+    def ul(f):
+        """울리켄: 재질을 만들고 f(모듈, 그물)로 그림"""
+        import ulriken_lm as U; U.ulriken_mats(); return f(U)
+    def top(U): # 송신탑·기계동(mast), 윗역(station), 전망 식당(rest)을 따로 냄: 게임 땅 높이가 셋 다 다름. 셋 다 원점 = 탑 가운데, +x = 동쪽
+        setup(5.387,60.3776,900); U.ulriken(True,(),.5); DROP.add('cable'); return local(U.conv(-312,-45),0,U.BASE)
+    def cab(p): return lambda U:(lambda M:(U.gondola(M,(0,0,0),0.,p,'gyel',hang=4.),M.build(),local((0,0),0))[2])(Mesh('cab'))
+    def pyl(U): U.e1=lambda x,y:3.; U.line_pts=lambda **k:(np.array([[0,0,0],[1.,0,0]]),0.); M=Mesh('py'); U.pylon4(M,(0,30.)); M.build(); return local((0,0),0)
+    def bd(col,door,trim='trim'): # 산비켄 창고 한 채: 폭 13, 길이 16, 앞(물 쪽) 박공이 웹의 +z. 창살은 게임에서 보이게 굵게
+        g={}; src=open(kit.__file__.replace('kit.py','sjobod_lm.py')).read().replace('(.07,.03,hh)','(.16,.04,hh)').replace('(ww,.03,.045)','(ww,.04,.12)').replace('for k in(1,2)]','for k in(1.5,)]'); exec(compile(src,'sjobod_lm','exec'),g); g['sjo_mats'](); O.setdefault('lon',5.3215); O.update(lon=5.3215,lat=60.406,KX=1.,KY=1.)
+        M=Mesh('bod'); g['bod'](M,0,0,13.,16.,math.pi/2,9.6,5.4,col,door,z0=0.,lit=.3,r=np.random.default_rng(len(col+door)),trim=trim,arks=False); M.build(); return local((0,0),0)
+    J.update(mast=lambda:ul(top),station=lambda:ul(top),rest=lambda:ul(top),cabyel=lambda:ul(cab('gyel')),cabred=lambda:ul(cab('gred')),pylon=lambda:ul(pyl),bodred=lambda:bd('sr','dgreen'),bodwhite=lambda:bd('sw','dblue','dgrey'),bodochre=lambda:bd('so','dred'))
     for nm in [a for a in sys.argv[1:] if a in J]:
         fr=J[nm](); D=gather(fr)
         if nm=='brick': D={k:(lambda m:(p[m],c[m]))(p[:,:,0].mean(1)>86) for k,(p,c) in D.items()}
+        if nm in('mast','station','rest'):
+            def part(p): c=p.mean(1); m=np.where(c[:,1]>24,2,np.where((np.hypot(c[:,0],c[:,1])>7)&(c[:,0]<-4.8),1,0)); return m==('mast','station','rest').index(nm)
+            D={k:(p[part(p)],c[part(p)]) for k,(p,c) in D.items()}
         n0=sum(len(p) for p,_ in D.values()); R=ao({k:v for k,v in D.items() if len(v[0])}); a=write(nm,R,1); b=write(nm,R,0); P=np.concatenate([p.reshape(-1,3) for p,_,_ in R.values()]); print('GLB',nm,'면',n0,'→ 세모',a[0],'크기MB',round(a[1]/1e6,2),round(b[1]/1e6,2),'범위',P.min(0).round(1),P.max(0).round(1),{k:len(v[0]) for k,v in R.items()},flush=True)
