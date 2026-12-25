@@ -39,7 +39,8 @@
       let line = Math.atan2(dz, dx); if (line > Math.PI / 2) line -= Math.PI; if (line < -Math.PI / 2) line += Math.PI;
       const tz0 = -cl(line, -CFG.turn * D2R, CFG.turn * D2R) * cl((L - 2) / 4, 0, 1), tz = ph ? tz0 : tz0 + CFG.side * D2R * (1 - Math.abs(tz0) / (CFG.turn * D2R));   // 바싹 붙으면 선의 방향이 휙휙 바뀌므로 돌지 않음
       const [ya, yb] = o.ey || [0, 0];
-      const el = (mix(CFG.el[0], CFG.el[1], far) + (ph ? 5 : 0) + CFG.roof.el * cl(Math.max(ya, yb) / 3, 0, 1)) * D2R;
+      const pc = o.cam || {}, EL = pc.el || CFG.el, LF = pc.lift || CFG.lift;   // 전장이 준 시점(장소 파일의 cam: 멀리 있는 산·탑이 전투 중에도 보이게 덜 내려다봄)
+      const el = (mix(EL[0], EL[1], far) + (ph ? 5 : 0) + CFG.roof.el * cl(Math.max(ya, yb) / 3, 0, 1)) * D2R;
       if (!s) s = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, d: 0, el, az: tz, f: 0, y: (ya + yb) / 2, dy: Math.abs(ya - yb) };
       const e = k => 1 - Math.exp(-dt * k);
       const fv = ph ? 0 : mix(CFG.fov[0], CFG.fov[1], far); if (fv) { s.fv = s.fv ? s.fv + (fv - s.fv) * e(CFG.k.el) : fv; o = { ...o, tv: Math.tan(s.fv * D2R / 2) }; }
@@ -58,7 +59,7 @@
       s.x += (mx - s.x) * e(CFG.k.pos); s.z += (mz - s.z) * e(CFG.k.pos);
       s.f += ((o.slow ? 1 : 0) - s.f) * e(CFG.focus.k);
       s.n = (s.n || 0) + ((near ? 1 : 0) - (s.n || 0)) * e(CFG.close.k); if (near) s.np = { ...near }; if (s.n < .002) s.np = null; near = null;
-      const f = s.f; let lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(CFG.lift[0], CFG.lift[1], far) * d * o.tv / Math.cos(s.el) * (1 - CFG.roof.mid * cl((s.dy - 3) / 3, 0, 1));   // (높은 옥상과 땅처럼 높이 차가 크면 가운데로: 아래 기체가 정보판 밑으로 안 내려가게) 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
+      const f = s.f; let lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(LF[0], LF[1], far) * d * o.tv / Math.cos(s.el) * (1 - CFG.roof.mid * cl((s.dy - 3) / 3, 0, 1));   // (높은 옥상과 땅처럼 높이 차가 크면 가운데로: 아래 기체가 정보판 밑으로 안 내려가게) 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
       if (s.np) { const n = s.n, C = CFG.close; lx = mix(lx, s.np.x, n); lz = mix(lz, s.np.z, n); ly = mix(ly, s.np.y + o.rh * C.up, n); up *= 1 - n; d = Math.min(d, mix(d, o.rh / (2 * o.tv * C.size), n)); }
       const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); pt += dt; const fk = s.fv ? s.fv + kick() : 0; if (fk && !hand && Math.abs(c.fov - fk) > .001) { c.fov = fk; c.updateProjectionMatrix(); }
       if (hand) { const u = cl((hand.t += dt) / hand.T, 0, 1), k = u * u * (3 - 2 * u), q = c.position.clone(), L = hand.look.clone().set(mix(hand.look.x, lx, k), mix(hand.look.y, ly + up, k), mix(hand.look.z, lz, k)); c.position.lerpVectors(hand.pos, q, k); c.lookAt(L); c.fov = mix(hand.fov, s.fv || hand.to, k); c.updateProjectionMatrix(); if (u >= 1) hand = null; }
