@@ -29,7 +29,7 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     L = document.createElement('div'); L.id = 'ring3'; L.setAttribute('aria-live', 'polite');
     ring = Object.assign(document.createElement('div'), { className: 'rg' });
-    hint = Object.assign(document.createElement('div'), { className: 'ringTip', innerHTML: '테두리가 버튼에 겹치는 순간 누르세요.<span> 딱 맞으면 완벽 반격, 상대 약점이 열려요.</span>' });
+    hint = Object.assign(document.createElement('div'), { className: 'ringTip', innerHTML: '테두리가 버튼에 겹치는 순간 누르세요.<span> 정확히 맞추면 완벽 반격, 상대 약점이 열립니다.</span>' });
     L.append(ring, hint); d.appendChild(L); return true;
   }
   const btnOf = k => document.querySelector(`#b3d [data-o3="${k}"]`);
@@ -49,8 +49,8 @@
       const b = boxOf(btn), r = document.createElement('div'); r.className = 'rp' + (pf ? '' : ' good'); place(r, b, b.w, b.h); L.appendChild(r); setTimeout(() => r.remove(), 400);
       btn.classList.add('ringPress'); setTimeout(() => btn.classList.remove('ringPress'), 120);
     }
-    const when = pf ? '' : e.off < 0 ? '조금 빨랐어요 · ' : '조금 늦었어요 · ';
-    say(pf ? '완벽 반격!' : '반격 성공', `${when}반격 사격 · 궁극기 +${pf ? c.ultCounter : c.ultGood}%${pf ? ' · 약점 노출' : ''}`, pf ? '' : ' good');
+    const when = pf ? '' : e.off < 0 ? '조금 빠름 · ' : '조금 늦음 · ';
+    say(pf ? '완벽 반격' : '반격 성공', `${when}반격 사격 · 궁극기 +${pf ? c.ultCounter : c.ultGood}%${pf ? ' · 약점 노출' : ''}`, pf ? '' : ' good');
   }
   /* 큰 타격 글자는 화면 위쪽 한 자리에 한 줄만: 새 글자가 앞 글자를 바로 바꿈. 기체 위에는 겹치지 않음 */
   let pend = null, last = null;
@@ -60,7 +60,7 @@
     const t = document.createElement('div'); t.className = 'tx' + (cls || ''); t.innerHTML = `<b>${big}</b><small>${small || ''}</small>`;
     L.appendChild(t); setTimeout(() => t.remove(), 1400);
   }
-  const BROKE = { legs: ['다리 파괴!', '상대 이동이 크게 느려짐'], head: ['관제 모듈 파손!', '상대 명중·회피 떨어짐'], shield: ['방패 파괴!', '막아 줄 것이 없음'] };
+  const BROKE = { legs: ['하체 파괴', '상대 이동 크게 느려짐'], head: ['관제 모듈 파괴', '상대 명중과 회피 하락'], shield: ['방패 파괴', '상대 정면이 비었음'] };
 
   window.RING3 = {
     tick(b) {
@@ -86,7 +86,7 @@
       if (cur.hint) { const half = hint.offsetWidth / 2 + 6; hint.style.left = Math.max(half, Math.min(L.clientWidth - half, bx.x + bx.w / 2)) + 'px'; hint.style.top = bx.y - 26 + 'px'; }
     },
     /* 상대 부위 파괴(assembly-3d.html events3). 바디 파괴는 격파 컷이 맡으므로 false */
-    broke(part) { if (part === 'body') return false; const t = /^weapon/.test(part) ? ['무장 파괴!', '상대 무기 하나를 못 쓰게 함'] : BROKE[part]; if (!t) return false; say(t[0], t[1], ' brk'); return true; },
+    broke(part) { if (part === 'body') return false; const t = /^weapon/.test(part) ? ['무기 파괴', '상대 무기 하나 사용 불가'] : BROKE[part]; if (!t) return false; say(t[0], t[1], ' brk'); return true; },
     say,
     /* 지금 예고 원이 떠 있는지 */
     state() { return cur ? { rem: +(cur.act - S0.time).toFixed(3), win: cur.win, key: cur.key } : null; }

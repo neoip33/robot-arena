@@ -8,8 +8,8 @@
   'use strict';
   const CFG = { start: .6, settle: 1.25, tries: 4, thick: 130 };   // 시작 뒤 이만큼(전투 초) 지나서 · 쏜 뒤 결과를 모으는 시간 · 빗나가거나 엄폐물에 막히면 다시 해 보는 횟수 · 이보다 두꺼운(mm) 상대에게만 맛보기를 하고 분사기 기체를 먼저 내보냄
   const T = {
-    ap1: ['장갑이 두꺼운 상대예요', '<b>철갑탄</b>이 통하는지 한 발 쏴 봐요'], acid: ['이번엔 화학 무기예요', '<b>부식액</b>으로 같은 곳을 쏴 보세요'], ap2: ['이제 철갑탄을 쏴 보세요', '부식액에 장갑이 녹아 얇아졌어요. 이번엔 <b>철갑탄</b>이 뚫어요!'],
-    bounce: (n, m) => ['튕겼어요!', `장갑 <b>${n}mm</b>를 뚫지 못했어요. 이럴 때 화학 무기로 장갑을 녹여요`], near: n => ['가까워서 뚫렸어요', `장갑 <b>${n}mm</b>는 멀리서는 튕겨요. 화학 무기로 녹이면 멀리서도 뚫려요`], swap: (n, m, w) => ['튕겼어요!', `장갑 <b>${n}mm</b>는 멀리서 못 뚫어요. 다음엔 <b>${w}</b>를 내보내 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았어요. 녹은 장갑은 돌아오지 않아요`], pierce: () => ['뚫었어요!', '두꺼운 상대는 <b>녹인 다음 뚫기.</b> 화학 무기와 포를 함께 달면 할 수 있어요'] };
+    ap1: ['두꺼운 장갑', '<b>철갑탄</b>이 통하는지 한 발 쏘세요'], acid: ['이번에는 화학 무기', '<b>부식액</b>으로 같은 곳을 쏘세요'], ap2: ['이제 철갑탄', '부식액에 장갑이 녹아 얇아졌습니다. 이번에는 <b>철갑탄</b>이 뚫습니다'],
+    bounce: (n, m) => ['튕김', `장갑 <b>${n}mm</b>를 뚫지 못했습니다. 이럴 때는 화학 무기로 장갑을 녹입니다`], near: n => ['근거리 관통', `장갑 <b>${n}mm</b>는 멀리서 쏘면 튕깁니다. 화학 무기로 녹이면 멀리서도 뚫립니다`], swap: (n, m, w) => ['튕김', `장갑 <b>${n}mm</b>는 멀리서 뚫지 못합니다. 다음에는 <b>${w}</b>를 내보내 화학 분사기로 녹이세요`], melt: (n, m) => [`장갑 -${n}mm`, `이제 <b>${m}mm</b>만 남았습니다. 녹은 장갑은 돌아오지 않습니다`], pierce: () => ['장갑 관통', '두꺼운 장갑은 <b>녹인 다음 뚫습니다.</b> 화학 무기와 포를 함께 다세요'] };
   const AMMO = { ap1: 'ap', acid: 'acid', ap2: 'ap' }, NEXT = { ap1: 'acid', acid: 'ap2' }, C = { ap: '#4fdcff', acid: '#9dff3a' };
   let S0 = null, step = '', id = 0, shot = null, tries = 0, ev = 0, alone = false, want = null, moved = '', mm0 = 0;   // alone: 분사기가 없는 기체 · mm0: 만났을 때의 바디 장갑 · want: 못 뚫은 상대 { ib 번호, mm 바디 장갑 }. 정비 창의 추천에 씀
 
@@ -32,15 +32,15 @@
     /** 첫 라운드에 나갈 기체: 맛보기를 아직 안 했고 첫 상대가 포로 못 뚫는 두꺼운 장갑이면 분사기를 단 기체. 아니면 원래 순서 */
     first(M) { const e = M.en[M.ib], mm = e && e.build && e.build.bodyStat ? e.build.bodyStat.armor : 0, i = holder(M), c = window.COACH3; moved = ''; if (i < 1 || mm < CFG.thick || !c || !c.on || c.state().seen.includes('chem')) return M.ia; moved = M.my[i].name; return i; },
     /** 정비 창의 추천: 못 뚫은 상대가 아직 서 있으면 분사기를 단 기체로 교체 */
-    pit(M, swaps) { const e = M.en[M.ib], mm = e.build && e.build.bodyStat ? e.build.bodyStat.armor : 0, i = want && !e.dead && (want.ib === M.ib || mm >= want.mm * .9) ? holder(M) : -1; return swaps.some(([, n]) => n === i) ? { k: 's' + i, t: `${M.my[i].name} 출격`, why: '화학 분사기로 두꺼운 장갑을 녹일 수 있어요' } : null; },
+    pit(M, swaps) { const e = M.en[M.ib], mm = e.build && e.build.bodyStat ? e.build.bodyStat.armor : 0, i = want && !e.dead && (want.ib === M.ib || mm >= want.mm * .9) ? holder(M) : -1; return swaps.some(([, n]) => n === i) ? { k: 's' + i, t: `${M.my[i].name} 출격`, why: '화학 분사기로 두꺼운 장갑을 녹일 수 있습니다' } : null; },
     CFG, get step() { return step; }, get info() { return { id, shot: !!shot, tries, alone }; },   // info: 검사에서 멈춘 까닭을 볼 때
     stop() { stop(S0); }, reset() { stop(S0); tries = 0; },
     owns: t => !!step && t === id,
     /** 지금 걸음에서 고를 수 있는 탄. 맛보기 원이 아니면 null */
     ammo(target) { return step && target === id ? AMMO[step] : null; },
-    text: () => step === 'ap1' && moved ? [T.ap1[0], `그래서 <b>${moved}</b>가 먼저 나왔어요. <b>철갑탄</b>이 통하는지 한 발 쏴 봐요`] : T[step], color: () => C[AMMO[step]],
+    text: () => step === 'ap1' && moved ? [T.ap1[0], `그래서 <b>${moved}</b>가 먼저 나왔습니다. <b>철갑탄</b>이 통하는지 한 발 쏘세요`] : T[step], color: () => C[AMMO[step]],
     /** 탄을 고르는 동안 아래에 뜨는 한 줄 */
-    cap: () => step === 'ap1' ? '<b class="r">튕김</b>이라고 나와도 괜찮아요. 왜 튕기는지 보려고 쏘는 한 발이에요' : '',
+    cap: () => step === 'ap1' ? '<b class="r">튕김</b>이라고 나와도 쏘세요. 장갑 두께를 확인하는 한 발입니다' : '',
     fired(target, S) { if (step && target === id) { shot = { id, t: S.time, fx: {}, val: 0, armor: Math.round(S.B.armor.body) }; id = 0; } },
     /* api: { show(카드), done(끝남), busy(다른 카드가 떠 있음) } */
     tick(b, v, api) {

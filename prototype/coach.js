@@ -16,22 +16,22 @@
     hold: 7, guard: .5,       // 멈춤 카드: 이만큼(실제 초) 지나면 저절로 이어짐 · 뜬 직후 이 시간의 누름은 무시(원을 누르던 손이 카드를 닫지 않게)
     delay: .5, late: 8 };     // 부위가 부서진 뒤 카드까지(폭발이 보이게) · 이만큼(실제 초) 못 띄우면 버림
   const T = {
-    ring: ['약점이 보여요', '고리가 줄어들어요. <b>원에 딱 겹칠 때</b>까지 기다리세요'], now: ['지금이에요!', '<b>원을 누르세요.</b> 겹칠 때 누르면 빗나가지 않아요'],
-    hid: '상대가 건물에 가려져 있어요. 지금 쏘면 <b class="r">건물에 막혀요.</b> 취소하고 다음 원을 노리세요',
-    early: '고리가 딱 겹치지 않아서 <b>빗나가기 쉬워요.</b> 다음엔 겹칠 때 눌러 보세요',
-    menu: '<b class="g">잘 들음</b>이라고 적힌 탄을 고르세요. <b class="r">튕김</b>은 장갑에 막혀요', none: '여기는 두꺼워서 지금 탄으로는 잘 안 뚫려요. 다음엔 이름 옆에 <b>색 점</b>이 있는 원을 노리세요', menu2: '탄마다 잘 듣는 부위가 달라요. 원 이름 옆의 <b>색 점</b>이 잘 듣는 탄이에요',
-    foe: { weapon: ['상대 무기를 부쉈어요', '그 무기는 이제 못 쏴요. 무기를 다 잃은 기체는 <b>달려들어 자폭</b>하니 조심하세요'], legs: ['상대 하체를 부쉈어요', '이제 <b>느리게만</b> 움직여요. 달아나거나 달려들기 어려워요'], head: ['상대 관제 모듈을 부쉈어요', '조준이 흐려져서 탄이 <b>자주 빗나가고</b>, 쏘는 속도도 느려져요'], shield: ['상대 방패를 부쉈어요', '막아 주던 것이 없어졌어요. 이제 탄이 <b>몸에 바로</b> 맞아요'] },
-    my: { weapon: ['내 무기가 부서졌어요', '그 무기로는 더 못 쏴요. 남은 무기로 싸워요'], legs: ['내 하체가 부서졌어요', '<b>느려져서</b> 피하기 어려워요. 상대 무기부터 부수면 덜 맞아요'], head: ['내 관제 모듈이 부서졌어요', '조준이 흐려졌어요. 원을 눌러 쏘는 탄으로 만회하세요'], shield: ['내 방패가 부서졌어요', '이제 탄이 몸에 바로 맞아요'] },
-    boss: { guard: ['눈이 청록색이면 막고 있어요', '지금 쏘면 피해가 크게 줄어요. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['눈이 보라색이면 박자를 속여요', '고리가 줄다가 <b>한 번 다시 벌어져요.</b> 끝까지 보고 누르세요'], dodge: ['눈이 하얀색이면 피하려고 해요', '조금이라도 어긋나면 피해요. 고리가 <b>딱 겹칠 때만</b> 맞아요'] },
-    shieldFoe: ['상대가 방패를 들었어요', '정면으로 쏘면 방패가 막아요. <b>하체</b>를 노리면 방패 밑으로 들어가요. 옆·뒤에서 맞히거나 <b>부식액</b>으로 녹여도 돼요'],
-    support: n => ['지원 사격을 쓸 수 있어요', `부서진 <b>${n}</b>에 성한 무기가 남아 뒤에서 한 번 쏴 줘요. ${window.NEW4 ? '<b>탄을 골라</b> 누르세요' : '급할 때 누르세요'}`],
+    ring: ['약점 포착', '고리가 줄어듭니다. <b>원과 겹칠 때</b>까지 기다리세요'], now: ['지금 누르세요', '<b>원을 누르세요.</b> 겹치는 순간에 쏜 탄은 빗나가지 않습니다'],
+    hid: '상대가 건물 뒤에 있습니다. 지금 쏘면 <b class="r">건물에 막힙니다.</b> 취소하고 다음 원을 노리세요',
+    early: '고리가 겹치기 전이라 <b>빗나가기 쉽습니다.</b> 다음에는 겹칠 때 누르세요',
+    menu: '<b class="g">효과 큼</b>이라고 적힌 탄을 고르세요. <b class="r">튕김</b>은 장갑에 막힙니다', none: '장갑이 두꺼워 지금 가진 탄으로는 뚫기 어렵습니다. 다음에는 이름 옆에 <b>색 점</b>이 있는 원을 노리세요', menu2: '부위마다 효과가 큰 탄이 다릅니다. 원 이름 옆의 <b>색 점</b>이 그 탄의 색입니다',
+    foe: { weapon: ['상대 무기 파괴', '그 무기는 더 쏘지 못합니다. 무기를 모두 잃은 기체는 <b>달려들어 자폭</b>하니 주의하세요'], legs: ['상대 하체 파괴', '이제 <b>느리게만</b> 움직입니다. 달아나거나 달려들기 어렵습니다'], head: ['상대 관제 모듈 파괴', '조준이 흐려져 탄이 <b>자주 빗나가고</b>, 쏘는 속도도 느려집니다'], shield: ['상대 방패 파괴', '이제 탄이 <b>기체에 바로</b> 맞습니다'] },
+    my: { weapon: ['내 무기 파괴', '그 무기는 더 쏘지 못합니다. 남은 무기로 싸웁니다'], legs: ['내 하체 파괴', '<b>느려져서</b> 피하기 어렵습니다. 상대 무기부터 부수면 덜 맞습니다'], head: ['내 관제 모듈 파괴', '조준이 흐려졌습니다. 약점 원을 눌러 직접 쏘는 탄으로 만회하세요'], shield: ['내 방패 파괴', '이제 탄이 기체에 바로 맞습니다'] },
+    boss: { guard: ['눈이 청록색: 방어 중', '지금 쏘면 피해가 크게 줄어듭니다. <b>철퇴가 있으면 1번 강타</b>로 깨고, 없으면 다음 원을 노리세요'], shift: ['눈이 보라색: 박자를 속임', '고리가 줄다가 <b>한 번 다시 벌어집니다.</b> 끝까지 보고 누르세요'], dodge: ['눈이 하얀색: 회피 준비', '조금만 어긋나도 피합니다. 고리가 <b>정확히 겹칠 때만</b> 맞습니다'] },
+    shieldFoe: ['상대 방패 전개', '정면으로 쏘면 방패에 막힙니다. <b>하체</b>를 노리면 방패 밑으로 들어갑니다. 옆이나 뒤에서 맞히거나 <b>부식액</b>으로 녹이는 방법도 있습니다'],
+    support: n => ['지원 사격 가능', `쓰러진 <b>${n}</b>에 무기가 남아 있어 뒤에서 한 번 쏠 수 있습니다. ${window.NEW4 ? '<b>탄을 골라</b> 누르세요' : '급할 때 누르세요'}`],
     // 3탄 새 규칙(2026-12-24 윤호): 처음 나온 순간에 한 번만. 양손·플라즈마·방패+창은 그 무기를 단 기체가 나와야 뜨므로, 무기가 3탄에 들어오면 저절로 켜짐
-    roof: { A: ['옥상에 올라갔어요', '4족은 건물 위로 올라가요. 높은 곳에서는 <b>더 멀리 보고, 더 멀리 쏴요</b>'], B: ['상대가 옥상에 올라갔어요', '높은 곳에서 더 멀리 보고 쏴요. <b>건물을 무너뜨리면</b> 땅으로 끌어내릴 수 있어요'] },
-    anchor: { A: ['앵커 록: 땅에 말뚝을 박아요', '멈춰 서서 <b>모든 포를 한꺼번에</b> 쏴요. 상대 위에 고리가 뜨면 <b>겹칠 때 누르세요.</b> 딱 맞으면 강철 폭우'], B: ['상대가 앵커 록을 걸었어요', '멈춰 서서 모든 포를 한꺼번에 쏴요. <b>못 움직이는 지금</b>이 약점을 맞히기 좋은 때예요'] },
-    two: ['양손 무기를 들었어요', '방패는 함께 못 들어요. 대신 무기가 두꺼워서 <b>잘 안 부서져요</b>'],
-    plasma: { A: ['플라즈마가 장갑을 녹여요', '닿을수록 장갑이 얇아져요. <b>같은 곳을 이어서</b> 노리면 점점 잘 뚫려요'], B: ['상대 플라즈마가 장갑을 녹여요', '닿을수록 내 장갑이 얇아져요. <b>상대 무기부터</b> 부수면 막을 수 있어요'] },
-    spear: ['방패로 막고 창으로 찔러요', '정면은 방패가 막아 주고, 창은 <b>먼저 닿아요.</b> 붙어 싸울 때 강해요'],
-    sensor: ['적을 먼저 찾아야 쏠 수 있어요', '건물에 가리면 안 보여요. <b>센서에 잡히면</b> 약점 원이 떠요'],
+    roof: { A: ['옥상 점거', '4족 기체는 건물 위로 올라갑니다. 높은 곳에서는 <b>더 멀리 보고, 더 멀리 쏩니다</b>'], B: ['상대가 옥상 점거', '높은 곳에서 더 멀리 보고 쏩니다. <b>건물을 무너뜨리면</b> 땅으로 떨어뜨릴 수 있습니다'] },
+    anchor: { A: ['앵커 록: 지지대로 차체 고정', '멈춰 서서 <b>모든 포를 한꺼번에</b> 쏩니다. 상대 위에 고리가 뜨면 <b>겹칠 때 누르세요.</b> 정확히 맞추면 <b>강철 폭우</b>가 나갑니다'], B: ['상대 앵커 록', '멈춰 서서 모든 포를 한꺼번에 쏩니다. <b>움직이지 못하는 지금</b> 약점을 노리세요'] },
+    two: ['양손 무기', '방패는 함께 들 수 없습니다. 대신 무기가 두꺼워 <b>잘 부서지지 않습니다</b>'],
+    plasma: { A: ['플라즈마 절삭', '닿을수록 장갑이 녹아 얇아집니다. <b>같은 곳을 이어서</b> 노리세요'], B: ['상대 플라즈마 주의', '닿을수록 내 장갑이 녹아 얇아집니다. <b>상대 무기부터</b> 부수면 막을 수 있습니다'] },
+    spear: ['방패와 창', '정면은 방패가 막고, 창은 <b>먼저 닿습니다.</b> 붙어 싸울 때 강합니다'],
+    sensor: ['상대를 찾아야 쏠 수 있습니다', '건물에 가리면 보이지 않습니다. <b>레이더에 잡히면</b> 약점 원이 뜹니다'],
     off: '안내 그만 보기', go: '아무 데나 누르면 계속' };
   const css = `
 #coach3{position:absolute;inset:0;z-index:9;pointer-events:none;font-family:'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
@@ -103,7 +103,7 @@
   /* 첫 약점 원 */
   function endRing() { if (ring) { ring.card.remove(); ring = null; } }
   function ringTick(b, v) {
-    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp && (t.act > v.now || chem(t.id)) && (st.seen.ring ? chem(t.id) : true)); if (!t || v.slow) { endRing(); return; }   // 이미 겹친 때가 지난 평소 원에서는 새로 가르치지 않음("지금이에요!"에 눌러도 딱 맞지 않으므로)
+    const t = v.targets.find(t => ring ? t.id === ring.id : t.ok && t.ready && !t.resp && (t.act > v.now || chem(t.id)) && (st.seen.ring ? chem(t.id) : true)); if (!t || v.slow) { endRing(); return; }   // 이미 겹친 때가 지난 평소 원에서는 새로 가르치지 않음("지금 누르세요"에 눌러도 딱 맞지 않으므로)
     if (!ring) { const card = el('div', 'cCard'); L.appendChild(card); ring = { id: t.id, card, step: '', hit: 0, rate: CFG.ring }; }
     const rem = t.act - v.now, step = rem <= t.win * .4 ? 'now' : 'ring';
     if (step !== ring.step) { ring.step = step; const X = step === 'ring' && chem(ring.id) ? window.CHEM3.text() : T[step]; ring.card.style.setProperty('--c', chem(ring.id) ? window.CHEM3.color() : ''); ring.card.innerHTML = `<h4>${X[0]}</h4><p>${X[1]}</p>`; const f = el('div', 'cFt', '<span></span>'); f.appendChild(offBtn()); ring.card.appendChild(f); if (step === 'now') { ring.hit = performance.now(); snd('weak.chance', { rate: 1.2 }); } }
@@ -116,7 +116,7 @@
   /* 도움말 한 장: 누르면 언제든 다시 봄. 전투는 멈춤 */
   function help() {
     if (!setup()) return; const A = window.AMMO_INFO, P = window.PART_INFO, row = (n, d, c) => `<dt${c ? ` style="--c:${c}"` : ''}>${n}</dt><dd>${d}</dd>`;
-    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 원이 뜨면, 고리가 원에 <b>딱 겹칠 때</b> 누르고 <b class="g">잘 들음</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점도 잘 듣는 탄이에요. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어요.</p><div class="cTwo"><div><h4>탄마다 하는 일</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위가 부서지면</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 들어요')}${row('대구경 포·미사일', '철갑탄, 고폭탄. 고폭탄이 얇은 다리까지 부숴요')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있어요')}${row('철퇴', '탄 대신 달려가 때리는 <b>강타</b>')}</dl><div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
+    sheet = el('div', 'cSheet', `<div class="cBox" role="dialog" aria-label="도움말"><h3>싸우는 법</h3><p>상대에게 약점 원이 뜨면, 고리가 원과 <b>겹칠 때</b> 누르고 <b class="g">효과 큼</b>이 적힌 탄을 고르세요. 원 이름 옆의 색 점은 효과가 큰 탄의 색입니다. 붉은 원은 치명 약점이라 고리가 더 빨리 줄어듭니다.</p><div class="cTwo"><div><h4>탄의 효과</h4><dl>${Object.values(A).map(a => row(a.name, a.good, a.col)).join('')}</dl></div><div><h4>부위 파괴 효과</h4><dl>${Object.values(P).map(p => row(p.name, p.broke)).join('')}</dl></div></div><h4>무기마다 쏠 수 있는 탄</h4><dl>${row('기관포', '철갑탄, 고폭탄. 고폭탄은 약해서 상대 무기에만 통합니다')}${row('대구경 포, 미사일', '철갑탄, 고폭탄. 고폭탄이 얇은 하체까지 부숩니다')}${row('화학 분사기', '부식액, 소이액, 전도 연무, 점착액. <b>이 무기를 달아야</b> 쏠 수 있습니다')}${row('철퇴', '탄 대신 돌진해 내려치는 <b>강타</b>')}</dl><div class="cBt"><button class="go" data-c="x">계속 싸우기</button><button data-c="again">처음 안내 다시 켜기</button>${live() ? '<button data-c="off">안내 그만 보기</button>' : ''}</div></div>`);
     sheet.addEventListener('pointerdown', e => e.stopPropagation()); sheet.addEventListener('click', e => { const k = e.target.dataset.c; if (e.target === sheet || k === 'x') shut(); else if (k === 'again') { COACH3.reset(); shut(); } else if (k === 'off') { off(); shut(); } });
     L.appendChild(sheet); sheet.querySelector('.go').focus({ preventScroll: true }); snd('ui.scan');
   }

@@ -27,19 +27,19 @@ export function keyTally(K, S) {
 const top = k => Object.entries(k.by).sort((a, b) => b[1] - a[1])[0] || ['', 0], pc = (a, b) => b ? Math.round(a / b * 100) : 0;
 // [조건(이긴 쪽 w, 진 쪽 l), 이겼을 때 문장, 졌을 때 문장]
 const RULE = [
-  [w => w.boom, () => '마지막 자폭 돌진으로 상대를 함께 쓰러뜨렸어요', () => '상대의 마지막 자폭 돌진에 함께 쓰러졌어요'],
-  [w => w.melt >= 20 && w.meltPen >= w.dmg * .3, w => `플라즈마로 장갑 ${Math.round(w.melt)}mm를 녹인 뒤 격파했어요`, w => `상대 플라즈마가 장갑 ${Math.round(w.melt)}mm를 녹이고 뚫었어요`],
-  [w => w.lance >= w.dmg * .3, w => w.lanceFront >= w.lance * .5 ? '랜스 돌진으로 정면을 돌파했어요' : '랜스 돌진으로 옆과 뒤를 꿰뚫었어요', () => '상대의 랜스 돌진에 꿰뚫렸어요'],
-  [w => w.storm >= w.dmg * .3, w => `앵커를 박고 쏟아부은 강철 폭우로 격파했어요(피해의 ${pc(w.storm, w.dmg)}%)`, w => `상대의 강철 폭우에 무너졌어요(받은 피해의 ${pc(w.storm, w.dmg)}%)`],
-  [w => w.roof >= w.dmg * .35, w => `옥상에서 내려다보며 쏴서 이겼어요(피해의 ${pc(w.roof, w.dmg)}%)`, w => `옥상에 올라간 상대에게 당했어요(받은 피해의 ${pc(w.roof, w.dmg)}%)`],
-  [w => w.acid >= 20 && w.acidPen >= w.dmg * .3, w => `부식액으로 장갑 ${Math.round(w.acid)}mm를 녹인 뒤 격파했어요`, w => `상대 부식액이 장갑 ${Math.round(w.acid)}mm를 녹이고 뚫었어요`],
-  [w => w.flank >= w.dmg * .5, w => `얇은 옆과 뒤를 노려 격파했어요(피해의 ${pc(w.flank, w.dmg)}%)`, w => `얇은 옆과 뒤를 내줬어요(받은 피해의 ${pc(w.flank, w.dmg)}%)`],
-  [(w, l) => w.block >= 8 && w.block >= l.hits * .35, w => `방패로 ${w.block}발을 막아 내며 버텨 이겼어요`, w => `상대 방패에 ${w.block}발이 막혔어요. 하체나 옆을 노려 보세요`]];
+  [w => w.boom, () => '자폭 돌진으로 상대와 함께 파괴', () => '상대의 자폭 돌진에 함께 파괴'],
+  [w => w.melt >= 20 && w.meltPen >= w.dmg * .3, w => `플라즈마로 장갑 ${Math.round(w.melt)}mm를 녹이고 격파`, w => `상대 플라즈마에 장갑 ${Math.round(w.melt)}mm가 녹아 관통당함`],
+  [w => w.lance >= w.dmg * .3, w => w.lanceFront >= w.lance * .5 ? '랜스 돌진으로 정면 돌파' : '랜스 돌진으로 옆과 뒤를 관통', () => '상대의 랜스 돌진에 관통당함'],
+  [w => w.storm >= w.dmg * .3, w => `앵커 록 '강철 폭우'로 격파(피해의 ${pc(w.storm, w.dmg)}%)`, w => `상대의 '강철 폭우'에 격파당함(받은 피해의 ${pc(w.storm, w.dmg)}%)`],
+  [w => w.roof >= w.dmg * .35, w => `옥상을 차지하고 사격해 승리(피해의 ${pc(w.roof, w.dmg)}%)`, w => `옥상을 차지한 상대의 사격에 격파당함(받은 피해의 ${pc(w.roof, w.dmg)}%)`],
+  [w => w.acid >= 20 && w.acidPen >= w.dmg * .3, w => `부식액으로 장갑 ${Math.round(w.acid)}mm를 녹이고 격파`, w => `상대 부식액에 장갑 ${Math.round(w.acid)}mm가 녹아 관통당함`],
+  [w => w.flank >= w.dmg * .5, w => `장갑이 얇은 옆과 뒤를 노려 격파(피해의 ${pc(w.flank, w.dmg)}%)`, w => `장갑이 얇은 옆과 뒤를 공격당함(받은 피해의 ${pc(w.flank, w.dmg)}%)`],
+  [(w, l) => w.block >= 8 && w.block >= l.hits * .35, w => `방패로 ${w.block}발을 막아 내고 승리`, w => `상대 방패에 ${w.block}발이 막힘. 하체나 옆을 노리세요`]];
 export function keyLine(K, won) {
   const w = K[won ? 'A' : 'B'], l = K[won ? 'B' : 'A'], r = RULE.find(q => (w.dmg > 0 || w.boom) && q[0](w, l)); if (r) return { t: r[won ? 1 : 2](w, l), top: true };
   if (!w.dmg) return null; const [n, d] = top(w), s = pc(d, w.dmg);
-  if (s >= 99) return { t: won ? `${n} 하나로 쓰러뜨렸어요` : `상대 ${n}에 쓰러졌어요`, top: false };
-  return { t: won ? `${ro(n)} 피해의 ${s}%를 넣어 이겼어요` : `상대 ${n}에 가장 많이 맞았어요(받은 피해의 ${s}%)`, top: false };
+  if (s >= 99) return { t: won ? `${ro(n)} 피해 전부를 입혀 승리` : `상대 ${n}에 격파당함`, top: false };
+  return { t: won ? `${ro(n)} 피해의 ${s}%를 입혀 승리` : `가장 큰 피해: 상대 ${n}(받은 피해의 ${s}%)`, top: false };
 }
 /** 결과 화면 맨 위의 한 줄 */
 export const keyHTML = (t, won) => t ? `<div class="why key${won ? '' : ' bad'}"><b>${won ? '승리 요인' : '패배 요인'}</b><span>${t}</span></div>` : '';

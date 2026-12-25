@@ -29,7 +29,7 @@
   const LTOK = !!(window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('longtask'));
   const LT = []; if (LTOK) try { new PerformanceObserver(l => { for (const e of l.getEntries()) { LT.push([e.startTime, e.startTime + e.duration]); for (const s of M.stalls) if (e.startTime < s.b && e.startTime + e.duration > s.a) s.js += Math.min(s.b, e.startTime + e.duration) - Math.max(s.a, e.startTime); } if (LT.length > 60) LT.splice(0, 30); }).observe({ type: 'longtask' }); } catch (e) {}
   const ren = () => window.RA && RA.B3 && RA.B3.ren;
-  function where() { const fl = window.__flow && __flow.at; if (fl === 'lobby' || fl === 'map') return (fl === 'map' ? '월드맵' : '로비') + (window.RA && RA.B3 && RA.B3.heat ? '(전투 준비)' : ''); const b = window.RA && RA.B3; if (!b) return document.getElementById('gStart') ? '제목' : '격납고';
+  function where() { const fl = window.__flow && __flow.at; if (fl === 'lobby' || fl === 'map') return (fl === 'map' ? '작전 지도' : '로비') + (window.RA && RA.B3 && RA.B3.heat ? '(전투 준비)' : ''); const b = window.RA && RA.B3; if (!b) return document.getElementById('gStart') ? '제목' : '격납고';
     if (b.reel) return b.heat ? '격납고(전투 준비)' : '제목'; if (b.hold || M.step && b.cine) return '출격 준비'; if (b.pit) return '정비'; if (b.result) return '결과';
     const r = b.M ? b.M.round + '라운드 ' : ''; const x = busy(b); if (b.cine) return r + ({ entry: '등장', round: '시작 글자', kill: '파괴 장면', final: '마지막 장면', ult: '궁극기' }[b.cine.k] || '장면') + x; return r + (b.S ? b.S.time.toFixed(0) + '초' : '') + x; }
   // 무거울 만한 일이 벌어지는 중인지: 폭발(터진 뒤 0.8초), 무너지는 건물, 미사일 떼
@@ -76,9 +76,9 @@
       '장면별 속도', ...[...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 10).map(([k, g]) => `  ${k}: 초당 ${Math.round(g[0] / g[1] * 1000)}장, 가장 긴 틈 ${Math.round(g[2])}ms, 그리기 ${Math.round(g[3] / g[0])}번, 삼각형 ${man(g[4] / g[0])}`), '',
       '가장 느린 순간', ...top.map(x => `  ${Math.round(x[1])}ms · ${x[2]} · 그리기 ${x[3]}번 · 삼각형 ${man(x[4])} · ${((now - x[0]) / 1000).toFixed(0)}초 전`), '', '켠 뒤로 ' + stalls(8)].join('\n'); };
   const cb = box.querySelector('[data-c]'), say = t => { cb.textContent = t; setTimeout(() => { cb.textContent = '기록 복사'; }, 2000); };
-  cb.onclick = async () => { const t = M.report(); try { await navigator.clipboard.writeText(t); return say('복사했어요'); } catch (e) {}
+  cb.onclick = async () => { const t = M.report(); try { await navigator.clipboard.writeText(t); return say('복사했습니다'); } catch (e) {}
     const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;inset:10% 10%;z-index:99999;font:13px/1.5 sans-serif;padding:10px;background:#0a1422;color:#d8e6f2'; document.body.appendChild(a); a.focus(); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-    if (ok) { a.remove(); return say('복사했어요'); } say('글을 길게 눌러 복사'); a.addEventListener('blur', () => a.remove()); };   // 복사를 막은 브라우저에서는 글을 화면에 펼쳐 줌
+    if (ok) { a.remove(); return say('복사했습니다'); } say('글을 길게 눌러 복사'); a.addEventListener('blur', () => a.remove()); };   // 복사를 막은 브라우저에서는 글을 화면에 펼쳐 줌
   box.querySelector('[data-x]').onclick = () => PERF3.set(false);
   raf = requestAnimationFrame(tick); window.FPSM = M;
   return { stop() { dead = true; cancelAnimationFrame(raf); if (open) M.end(); window.FPSM = null; box.remove(); for (const f of undo) f(); } };
