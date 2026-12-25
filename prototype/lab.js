@@ -4,6 +4,7 @@
 import { buildTag } from './build-tag.js';
 import { newKey, keyTally, keyLine, keyHTML, KEY_CSS } from './win-key.js';
 import { TWO_HAND } from './garage-guide.js';
+import { startPilot } from './pilot.js';
 
 const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
   SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', VIPER = '바이퍼 화학 분사기', MACE = '공성 철퇴', HB = '유압 브레이커', AB = '알바트로스 바디', LA = '랜스', HD = '할버드', BR = '바디시';
@@ -33,6 +34,7 @@ const TOGGLES = [], SLIDERS = [];
 const CHEM = [['', '보통(게임과 같음)'], ['acid', '부식액'], ['fire', '소이액'], ['emp', '전도 연무']];
 const addToggle = t => TOGGLES.push(t), addSlider = s => SLIDERS.push(s);
 const C = e => e.SIM.C;
+let pilot = null;   // 직접 조종(pilot.js)
 
 /* 회피 대시: 하체마다 '읽고 피할 확률'을 0으로 두면 꺼짐(근접 기체와 예전 이족 대시의 확률까지) */
 { let kept = null; const list = e => [C(e).boost, C(e).boost.melee, ...Object.values(C(e).boost.dodge || {})].filter(Boolean);
@@ -54,6 +56,7 @@ addToggle({ id: 'roofSeek', label: '4족 늘 높은 자리 찾기(새 판단, 3�
 addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀림(충격 배율, 0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 20, step: 1, get: e => C(e).shield.knock || 0, set: (e, v) => { C(e).shield.knock = v; } });
 addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
+addToggle({ id: 'mouse', label: '수동일 때 마우스로 조준·사격(끄면 자동 조준)', get: () => !!(pilot && pilot.mouse), set: (e, v) => { pilot.setMouse(v); } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
 addToggle({ id: 'bust', label: '숨은 상대 건물째 부수기(놓친 자리를 가린 엄폐물을 포·미사일로)', ready: e => !!C(e).bust, get: e => !!C(e).bust.on, set: (e, v) => { C(e).bust.on = v ? 1 : 0; } });
 addToggle({ id: 'hunt', label: '오래 조용하면 점점 잘 찾기·망가진 상대는 연기로 더 잘 보임', ready: e => !!C(e).sensor.hunt, get: e => !!C(e).sensor.hunt.on, set: (e, v) => { C(e).sensor.hunt.on = v ? 1 : 0; } });
@@ -235,7 +238,7 @@ export async function startLab(X) {
 
   // 사람이 누른 조작(탄 쏘기·지원·자폭·명령)을 적어 두어야 '다시 보기'가 같은 장면이 됨
   const SIM0 = {}; let replayCall = false;
-  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult']) {
+  for (const fn of ['anchorHit', 'aimShot', 'order', 'supportFire', 'selfDestruct', 'ult', 'drive']) {
     SIM0[fn] = SIM[fn];
     SIM[fn] = (S, ...args) => { const live = RA.B3 && S === RA.B3.S; if (live && replay && !replayCall && args[0] !== 'B') return false; if (live && !replay && !replayCall && args[0] !== 'B') log.push({ n: stepN, fn, args }); return SIM0[fn](S, ...args); };
   }
@@ -425,6 +428,9 @@ export async function startLab(X) {
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
   window.LAB = { addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
+  pilot = startPilot({ RA, root: ui, busy: () => !!replay || paused || busy || !!window.LAB.touring, say: msg });
+  if (/[?&]drive=1/.test(location.search)) pilot.set(true);
+  window.LAB.pilot = pilot;
   SIM.C.maxT = 900;   // 시험장은 90초 시간 끝이 없음
   skip(); watch();
   await restart();
