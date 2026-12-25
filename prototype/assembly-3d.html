@@ -1526,24 +1526,29 @@ function updCover3(g){const c=g.userData.c,r=c.hp/c.max,st=c.hp<=0?3:r>.66?0:r>.
 
 /* ── 불꽃·연기·폭발: 점 두 묶음(더하기 빛 / 연기)으로 그리기 2번에 끝냄 ── */
 const PMAX=3200;
-function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(PMAX*3),3));g.setAttribute('col',new T.Float32BufferAttribute(new Float32Array(PMAX*4),4));g.setAttribute('size',new T.Float32BufferAttribute(new Float32Array(PMAX),1));
+function makePts(add){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(PMAX*3),3));g.setAttribute('col',new T.Float32BufferAttribute(new Float32Array(PMAX*4),4));g.setAttribute('size',new T.Float32BufferAttribute(new Float32Array(PMAX),1));g.setAttribute('ex',new T.Float32BufferAttribute(new Float32Array(PMAX*2),2));   // ex = 씨앗(+10이면 불꽃 모양), 나이 0~1
  const m=new T.ShaderMaterial({uniforms:{uS:{value:400},uMax:{value:160}},transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,
-  vertexShader:'attribute vec4 col;attribute float size;uniform float uS,uMax;varying vec4 vC;void main(){vC=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*uS/-mv.z,uMax);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'varying vec4 vC;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC.rgb,vC.a*(1.-smoothstep(.25,.5,r)));}'});
+  vertexShader:'attribute vec4 col;attribute float size;attribute vec2 ex;uniform float uS,uMax;varying vec4 vC;varying vec2 vE;void main(){vC=col;vE=ex;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*uS/-mv.z,uMax);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:add?`varying vec4 vC;varying vec2 vE;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;
+   if(vE.x>9.){float y=1.-gl_PointCoord.y,x=(gl_PointCoord.x-.5)*2.+sin(y*7.-vE.y*9.+vE.x*40.)*.26*y,w=.62*sqrt(1.-y)*(.6+.4*smoothstep(0.,.25,y)),e=1.-abs(x)/w-y*.3;if(e<0.)discard;gl_FragColor=vec4(e>.55?vec3(1.,.82,.4):e>.25?vec3(1.,.46,.1):vec3(.75,.16,.03),vC.a);return;}   // 망가진 부위의 불꽃: 끝이 갈라져 흔들리는 세 단 불길
+   gl_FragColor=vec4(vC.rgb,vC.a*(1.-smoothstep(.25,.5,r)));}`
+  :`varying vec4 vC;varying vec2 vE;void main(){vec2 u=gl_PointCoord*2.-1.;float s=vE.x*40.,a=atan(u.y,u.x),r=length(u),e=.8+.11*sin(a*3.+s)+.07*sin(a*7.-s*1.7);if(r>e)discard;
+   float n=.5+.5*sin(u.x*4.6+s)*sin(u.y*5.1+s*1.3+vE.y*1.5);if(n+(1.-r)*.5<vE.y*1.05-.35)discard;   // 뭉게뭉게한 테두리, 끝나 갈 때 가장자리부터 찢어짐
+   float l=dot(u,vec2(-.55,-.8))+(n-.5)*.55;gl_FragColor=vec4(vC.rgb*(l>.24?1.16:l>-.22?.96:.72),vC.a*.9*smoothstep(e,e-.3,r));}`});
  const p=new T.Points(g,m);p.frustumCulled=false;p.layers.set(L3);p.userData.list=[];return p}
 let P3A=null,P3S=null;
-function part3(sys,o){if(sys.userData.list.length<PMAX)sys.userData.list.push(o)}
+let PSD=0;function part3(sys,o){if(sys.userData.list.length<PMAX){PSD=(PSD+.618034)%1;o.sd=PSD+(o.fl?10:0);sys.userData.list.push(o)}}
 const COLS={spark:[[1,.95,.7],[1,.6,.12]],fire:[[1,.9,.5],[1,.35,.1]],boom:[[1,.97,.85],[1,.5,.15]],blast:[[1,.72,.32],[.95,.34,.08]],chem:[[.85,1,.8],[.25,.75,.3]],blue:[[.8,.9,1],[.35,.6,1]],white:[[1,1,1],[.6,.65,.7]]};
 function burst3(x,y,z,n,kind){for(let i=0;i<n;i++){const a=Math.random()*6.28,u=Math.random()*2-1,s=(kind==='debris'?2:3)+Math.random()*4;
  part3(P3A,{x,y,z,vx:Math.cos(a)*Math.sqrt(1-u*u)*s,vy:Math.abs(u)*s+1,vz:Math.sin(a)*Math.sqrt(1-u*u)*s,g:-9,t:0,life:.25+Math.random()*.35,size:.07+Math.random()*.05,col:COLS[kind==='debris'?'spark':kind]||COLS.spark})}}
-function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:dark?1:1.6,col:dark?[[.52,.54,.58],[.36,.38,.42]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.16:.3})}   // 2026-12-22 윤호 '검정 그림자' 지적: 검은 연기가 로봇을 덮지 않게 짙은 회색·옅게
+function smoke3(x,y,z,dark,r=.5,life=1.2){part3(P3S,{x,y,z,vx:.14+(Math.random()-.5)*.4,vy:.8+Math.random()*.5,vz:(Math.random()-.5)*.3,g:0,t:0,life,size:r,grow:dark?1:1.6,col:dark?[[.52,.54,.58],[.36,.38,.42]]:[[.6,.68,.76],[.35,.4,.46]],a:dark?.16:.3})}   // 2026-12-22 윤호 '검정 그림자' 지적: 검은 연기가 로봇을 덮지 않게 짙은 회색·옅게
 function boom3(x,y,z,r,kind){if(kind!=='화학'&&window.VOLLEY3&&VOLLEY3.merge(new T.Vector3(x,y,z),r))return;/* 몰린 폭발은 묶어 그림 */phyBlast3(x,y,z,r*2.4,r*5);if(r>=.8&&B3)B3.bloomDip=.35;const c=kind==='화학'?COLS.chem:COLS.boom;light3({x,y:y+.3,z},kind==='화학'?0x8dff7a:0xff9a40,r*32,.4);
  if(window.BLAST3&&r>=.3)BLAST3.boom(new T.Vector3(x,y,z),r,{chem:kind==='화학'});   // 섬광 → 충격파 → 불꽃 조각 → 흰 연기 꼬리(blast-fx.js)
  for(let i=0;i<3;i++)smoke3(x+(Math.random()-.5)*r,y+(Math.random()-.5)*r*.5,z,1,r*.6,1.1);burst3(x,y,z,Math.round(5+r*6),kind==='화학'?'chem':'spark');FLASH3=Math.max(FLASH3,Math.min(1,r*.5))}
-function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.position.array,C=sys.geometry.attributes.col.array,Z=sys.geometry.attributes.size.array;let n=0;
+function tickPts(sys,dt){const L=sys.userData.list,P=sys.geometry.attributes.position.array,C=sys.geometry.attributes.col.array,Z=sys.geometry.attributes.size.array,E=sys.geometry.attributes.ex.array;let n=0;
  sys.userData.list=L.filter(p=>{p.t+=dt;if(p.t>p.life)return false;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.02){p.y=.02;p.vy*=-.3;p.vx*=.6;p.vz*=.6}
-  const f=p.t/p.life,a=p.col[0],b=p.col[1];P[n*3]=p.x;P[n*3+1]=p.y;P[n*3+2]=p.z;C[n*4]=a[0]+(b[0]-a[0])*f;C[n*4+1]=a[1]+(b[1]-a[1])*f;C[n*4+2]=a[2]+(b[2]-a[2])*f;C[n*4+3]=(p.a||1)*(1-f);Z[n]=p.size*(1+(p.grow||0)*f);n++;return true});
- sys.geometry.setDrawRange(0,n);for(const k of['position','col','size'])sys.geometry.attributes[k].needsUpdate=true}
+  const f=p.t/p.life,a=p.col[0],b=p.col[1];P[n*3]=p.x;P[n*3+1]=p.y;P[n*3+2]=p.z;C[n*4]=a[0]+(b[0]-a[0])*f;C[n*4+1]=a[1]+(b[1]-a[1])*f;C[n*4+2]=a[2]+(b[2]-a[2])*f;C[n*4+3]=(p.a||1)*(1-f);Z[n]=p.size*(1+(p.grow||0)*f);E[n*2]=p.sd;E[n*2+1]=f;n++;return true});
+ sys.geometry.setDrawRange(0,n);for(const k of['position','col','size','ex'])sys.geometry.attributes[k].needsUpdate=true}
 
 /* ── 탄(2단계): 무기 계열마다 다른 모양. 모두 인스턴스 묶음이라 탄이 많아도 그리기 횟수는 그대로 ──
  소구경=빠른 예광탄 줄기(심+번짐)와 튀는 탄피 / 대구경=큰 포구 화염, 굵은 포탄과 연기 궤적 / 미사일=연기 꼬리와 휘는 유도 곡선
@@ -1728,7 +1733,7 @@ function renderHitcam(dt){const b=B3,h=b.hc;if(!h)return;if(QUAL3==='낮음'){b.
  const U=P3A.material.uniforms,V=P3S.material.uniforms,uS0=U.uS.value,uM0=U.uMax.value,uS1=ih*r.getPixelRatio()/(2*Math.tan(c.fov*Math.PI/360));U.uS.value=V.uS.value=uS1;U.uMax.value=V.uMax.value=ih*r.getPixelRatio()*.2;   // 작은 창 카메라 기준으로 불꽃 점 크기를 다시 계산(안 하면 확대 화면에서 불꽃이 하얀 덩어리로 커짐)
  const pr=r.getPixelRatio(),B=b.useComp?hcBuf3(b):null,win=()=>{r.setScissorTest(true);r.setScissor(x,H-y-ih,iw,ih);r.setViewport(x,H-y-ih,iw,ih)};
  // '높음'은 큰 화면과 같은 중간 그림판에 먼저 그림. 화면에 바로 그리면 색 설정이 달라 셰이더 50개를 그 순간 새로 만들어 멈칫했음(개발 4팀이 찾음)
- if(B){B.rt.setSize(Math.round(iw*pr),Math.round(ih*pr));r.setRenderTarget(B.rt);r.render(b.scene,c);r.setRenderTarget(null);win();r.render(B.sc,B.cam)}else{win();r.render(b.scene,c)}U.uS.value=V.uS.value=uS0;U.uMax.value=V.uMax.value=uM0;for(const o of b.hcHide||[])o.visible=true;r.setScissorTest(false);r.setViewport(0,0,W,H);
+ if(B){const bw=Math.round(iw*pr),bh=Math.round(ih*pr);if(!h.n||h.n&1||B.rt.width!==bw||B.rt.height!==bh){B.rt.setSize(bw,bh);r.setRenderTarget(B.rt);r.render(b.scene,c);r.setRenderTarget(null)}h.n=(h.n||0)+1;/* 장면은 두 장에 한 번만 새로 그리고 사이 장은 그대로 씀(처음 두 장은 이어 그림). 맞는 순간에 장면을 통째로 두 번 그려 가장 무거웠음(2026-12-25) */win();r.render(B.sc,B.cam)}else{win();r.render(b.scene,c)}U.uS.value=V.uS.value=uS0;U.uMax.value=V.uMax.value=uM0;for(const o of b.hcHide||[])o.visible=true;r.setScissorTest(false);r.setViewport(0,0,W,H);
  h.box=[x,y,iw,ih]}
 function drawHitcamFrame(g){const h=B3.hc;if(!h||!h.box)return;const[x,y,w,hh]=h.box,a=Math.min(1,(h.dur-h.t)/.2);g.globalAlpha=a;
  g.strokeStyle=h.col;g.lineWidth=2;g.strokeRect(x+.5,y+.5,w-1,hh-1);g.fillStyle='rgba(5,9,15,.85)';g.fillRect(x,y,w,20);
@@ -1777,7 +1782,7 @@ function chipsTick(dt,X,n){CHIPS=CHIPS.filter(c=>{c.t+=dt;if(c.t>1.6)return fals
 function setQual3(q){QUAL3=q;edgeMat.visible=q!=='낮음';if(B3&&B3.map){B3.map.groups.backdrop.visible=q!=='낮음';B3.dk=10;if(B3.map.baked)bakeSet3(B3.map.root,q!=='높음'&&!B3.noBake)}if(!(B3&&B3.swap))applyPx3();   // 낮음: 먼 배경 도시도 뺌
     // 낮음: 로봇 가는 선(외곽 선분)을 빼서 그리기 횟수를 줄임
  document.querySelectorAll('[data-q3]').forEach(b=>b.classList.toggle('on',b.dataset.q3===q));if(B3)setupFx3()}
-function setupFx3(){const b=B3,Q=Q3[QUAL3];for(const l of b.lp||[])b.scene.remove(l);b.lp=[];
+function setupFx3(){const b=B3,Q=Q3[QUAL3];b.map&&b.map.fxQuality&&b.map.fxQuality(QUAL3);/* 전장 불·연기 양 */for(const l of b.lp||[])b.scene.remove(l);b.lp=[];
  for(let i=0;i<Q.lights;i++){const l=new T.PointLight(0xffb060,0,7,2);l.layers.enable(L3);b.scene.add(l);b.lp.push(l)}
  b.lights[2].intensity=Q.lights?.62:.85;   // 빛이 보이게 바탕 조명을 조금 낮춤
  if(Q.bloom&&!b.comp){const C=new T.EffectComposer(b.ren);C.renderTarget1.samples=C.renderTarget2.samples=b.ren.getPixelRatio()>1?0:2;/* 빛 번짐을 켜면 기본 가장자리 다듬기가 꺼져 외곽선이 계단처럼 깨지던 것. 촘촘한 화면은 티가 안 나므로 끔(속도) */C.addPass(new T.RenderPass(b.scene,b.cam));b.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),.85,.45,.82);C.addPass(b.bloom);const O=new T.OutputPass();safePx3(b.bloom.materialHighPassFilter,'vec4 texel = texture2D( tDiffuse, vUv );','texel');safePx3(O.material,'gl_FragColor = texture2D( tDiffuse, vUv );','gl_FragColor');C.addPass(O);b.comp=C;resize3D()}
@@ -2061,7 +2066,7 @@ function damage3(w){const R=B3.R[w],b=B3.S[w],lv=dmgLevels(b);let ch=false;
  if(R.arms&&!b.dead&&!R.dead3)R.arms.forEach((A,k)=>{const G=R.glb[9+k],n=k?'armL':'armR',hp=b.hp[n];if(!A||hp==null)return;const l=hp<=0?2:hp<b.max[n]*.5?1:0,was=G.lv||0;if(l===was)return;G.lv=l;
   if(l===2){const p=partPoint(R,9+k);boom3(p.x,p.y,p.z,.6,'소구경');burst3(p.x,p.y,p.z,26,'debris')}glbDamage3(R,9+k,l,was)});
  // 망가진 부위에서 연기·불꽃
- if(!b.dead)lv.forEach((l,q)=>{if(!l)return;const sm=R.smT||(R.smT=[]);if(!(Math.abs(B3.t-sm[q])<(l===2?.3:.6))){sm[q]=B3.t-Math.random()*.08;/* 부위마다 0.3초(반파 0.6초)에 한 번. 예전엔 화면 한 장마다 뽑아서 화면이 빠를수록 연기가 겹겹이 쌓여 검은 덩어리가 됨 */const p=partPoint(R,q);smoke3(p.x,p.y+.3,p.z,l===2,l===2?.28:.22,l===2?1:.8)}if(l===2&&Math.random()<.25){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}if(l===2&&(q===0||q===1)&&Math.random()<.35){const p=partPoint(R,q);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.3,vy:1+Math.random(),vz:0,g:0,t:0,life:.45,size:.3,grow:-.5,col:COLS.fire});light3(p,0xff7a30,6,.12)}})}
+ if(!b.dead)lv.forEach((l,q)=>{if(!l)return;const sm=R.smT||(R.smT=[]);if(!(Math.abs(B3.t-sm[q])<(l===2?.3:.6))){sm[q]=B3.t-Math.random()*.08;/* 부위마다 0.3초(반파 0.6초)에 한 번. 예전엔 화면 한 장마다 뽑아서 화면이 빠를수록 연기가 겹겹이 쌓여 검은 덩어리가 됨 */const p=partPoint(R,q);smoke3(p.x,p.y+.3,p.z,l===2,l===2?.28:.22,l===2?1:.8)}if(l===2&&Math.random()<.25){const p=partPoint(R,q);burst3(p.x,p.y,p.z,3,'spark')}if(l===2&&(q===0||q===1)&&Math.random()<.35){const p=partPoint(R,q);part3(P3A,{x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*.3,vy:1+Math.random(),vz:0,g:0,t:0,life:.45,size:.5,grow:-.5,fl:1,col:COLS.fire});light3(p,0xff7a30,6,.12)}})}
 function float3(w,txt,col,big,pos){const R=B3.R[w];
  // 작은 판정 글자(튕김·빗나감·막음)는 기체마다 한 줄만: 이어지면 새로 쌓지 않고 횟수를 올림(배경 건물 위로 흩어지지 않게)
  if(!big&&!pos&&/^[가-힣]+$/.test(txt)){const o=B3.FL.find(f=>f.w===w&&f.sm);if(o){if(o.base===txt)o.n++;else{o.base=txt;o.n=1}o.txt=txt+(o.n>1?' ×'+o.n:'');o.col=col;o.t=Math.min(o.t,.25);return}B3.FL.push({p:R.mirror.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,3.3*(R.hk||1),0)),txt,base:txt,n:1,sm:true,col,big:0,t:0,w,pos:false});return}const p=pos||R.mirror.getWorldPosition(new T.Vector3()).add(new T.Vector3((Math.random()-.5)*.3,3.4*(R.hk||1),0));
@@ -2192,7 +2197,7 @@ function drawBarks3(g,W,H){const bk=B3.bk;if(!bk)return;for(const c of bk.cur){i
 let shT3=null;function shTex3(){if(shT3)return shT3;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(255,255,255,.72)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return shT3=new T.CanvasTexture(c)}
 function teamRing3(R){const t=R.spec.team;if(!t)return;const c=t==='A'?0x35d6c4:0xff5040,r=Math.max(.9,footRad3(R,true)*SC3*1.05),g=new T.Group();
  const m=(geo,op)=>{const k=new T.Mesh(geo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide}));k.rotation.x=-Math.PI/2;k.renderOrder=1;g.add(k);return k};
- m(new T.RingGeometry(r*.9,r,48),.85);m(new T.CircleGeometry(r*.9,48),.14);m(new T.RingGeometry(r*1.06,r*1.1,48,1,0,Math.PI*.5),.6).rotation.z=Math.PI*.25;
+ m(new T.RingGeometry(r*.9,r,48),.85);m(new T.CircleGeometry(r*.9,48),window.S3?.05:.14);m(new T.RingGeometry(r*1.06,r*1.1,48,1,0,Math.PI*.5),.6).rotation.z=Math.PI*.25;
  g.position.y=.04;g.userData.team=1;g.traverse(o=>o.layers.enableAll());R.mirror.add(g);R.teamRing=g}
 function addRobot3(spec){const R=makeRobot3D(spec);B3.scene.add(R.mirror);teamRing3(R);if(R.xrayM)R.mirror.traverse(o=>{if((o.isMesh||o.isLine)&&!o.userData.xray&&o.renderOrder<2)o.renderOrder=2});   // 투시 윤곽은 맵에 가린 곳만: 자기 몸 조각이 먼저 그려지면 자기 뒤쪽이 줄무늬로 비침
 const soft=window.S3&&shTex3(),sh=new T.Mesh(soft?new T.PlaneGeometry(3.3,3.3):new T.CircleGeometry(.9,24),new T.MeshBasicMaterial(soft?{color:0,map:soft,transparent:true,opacity:.8,depthWrite:false}:{color:0,transparent:true,opacity:.45,depthWrite:false}));if(soft)sh.renderOrder=.96;/* 젖은 바닥 거울(.95) 위에 얹혀야 발이 땅에 붙어 보임 */sh.rotation.x=-Math.PI/2;sh.position.y=.01;sh.layers.set(L3);B3.scene.add(sh);R.shadow=sh;R.eyeK=1;batchRobot3(R);
