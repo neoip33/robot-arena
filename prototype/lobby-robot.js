@@ -13,6 +13,7 @@ import './body-arm.js';
 import './part-name.js';
 import './shield-pose.js';
 import './lab-in-trial.js';
+import './iphone.js';
 import './stance.js';
 import './biped-gait.js';
 
@@ -25,7 +26,7 @@ export const CAP = 45, CLEAR = 3;   // 팀 별 상한(garage.js CAP), 서울 판
 export async function loadParts() {
   const std = await NEW3.load(), BY = {}; for (const p of [...std.parts, ...(std.arms || [])]) BY[p.name] = p;
   for (const p of std.parts) if (p.obs) BY[p.name + ' (포탑)'] = { ...p, file: p.obs.file };   // 포탑형에 얹은 관제 모듈의 겉모습
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const loader = IOS3.slim(new GLTFLoader()); loader.setMeshoptDecoder(MeshoptDecoder);
   const src = {}, get = n => src[n] || (src[n] = loader.loadAsync('models/std/' + BY[n].file).then(g => { const w = new T.Group(); g.scene.rotation.y = BY[n].fwd === 'x' ? -Math.PI / 2 : 0; w.add(g.scene); w.updateMatrixWorld(true); return { g: w, box: new T.Box3().setFromObject(w) }; }));
   // 조립 화면에서 저장한 내 팀. 없거나 모르는 부품이 있으면 추천 조립
   let S = null; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}

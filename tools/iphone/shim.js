@@ -1,0 +1,22 @@
+/* 페이지 맨 앞에 끼우는 아이폰 흉내 값과 그래픽 메모리 세기(drv.js가 넣음) */
+(()=>{const land=()=>innerWidth>innerHeight,SW=__SW__,SH=__SH__;const D=(o,k,g)=>{try{Object.defineProperty(o,k,{configurable:true,get:g})}catch(e){}};
+D(Navigator.prototype,'userAgent',()=>'__UA__');D(Navigator.prototype,'platform',()=>'iPhone');D(Navigator.prototype,'maxTouchPoints',()=>5);D(Navigator.prototype,'webdriver',()=>false);
+D(Screen.prototype,'width',()=>SW);D(Screen.prototype,'height',()=>SH);D(window,'devicePixelRatio',()=>__DPR__);
+const mm=window.matchMedia.bind(window);window.matchMedia=q=>{const r=mm(q);if(/pointer:\s*coarse|hover:\s*none/.test(q))return{matches:true,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};if(/pointer:\s*fine|hover:\s*hover/.test(q))return{matches:false,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};return r};
+for(const k of['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen']){delete Element.prototype[k];delete HTMLElement.prototype[k]}if(window.ScreenOrientation)delete ScreenOrientation.prototype.lock;delete Navigator.prototype.vibrate;delete Document.prototype.exitFullscreen;
+const send=t=>{try{const x=new XMLHttpRequest();x.open('POST','/__log',true);x.send(t)}catch(e){}};const P=location.pathname.split('/').pop();
+addEventListener('error',e=>send('ERR '+P+' '+(e.message||(e.target&&(e.target.src||e.target.href)))+' '+(e.filename||'').split('/').pop()+':'+e.lineno+' '+(e.error&&e.error.stack||'').slice(0,300)),true);addEventListener('unhandledrejection',e=>send('REJ '+P+' '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)));
+for(const k of['error','warn']){const o=console[k];console[k]=(...a)=>{send(k+' '+P+' '+a.map(x=>x&&x.message||String(x)).join(' ').slice(0,400));o.apply(console,a)}}
+// GPU 메모리 대략 세기
+const M=window.__mem={tex:0,buf:0,rb:0,ctx:0,cv:0};const bpp=f=>({0x8058:4,0x8C43:4,0x881A:8,0x8814:16,0x8C3A:4,0x8229:1,0x822B:2,0x81A5:2,0x81A6:4,0x88F0:4,0x8CAC:4,0x822D:2,0x822F:4,0x8051:4,0x8C41:4,0x1908:4,0x1907:4}[f]||4);
+for(const C of[window.WebGL2RenderingContext,window.WebGLRenderingContext])if(C){const p=C.prototype,cur=new WeakMap(),sz=new WeakMap();const add=(o,b,k)=>{const q=sz.get(o)||0;sz.set(o,b);M[k]+=b-q};
+const w=(n,f)=>{const o=p[n];if(o)p[n]=function(...a){const r=o.apply(this,a);try{f.call(this,a)}catch(e){}return r}};const c=g=>{let x=cur.get(g);if(!x)cur.set(g,x={u:0,t:{},b:{},r:null});return x};
+w('activeTexture',function(a){c(this).u=a[0]});w('bindTexture',function(a){c(this).t[c(this).u+'|'+a[0]]=a[1]});w('bindBuffer',function(a){c(this).b[a[0]]=a[1]});w('bindRenderbuffer',function(a){c(this).r=a[1]});
+const T=(g,t)=>c(g).t[c(g).u+'|'+(t>=0x8515&&t<=0x851A?0x8513:t)];
+const TS=window.__ts=window.__ts||new Map();w('texStorage2D',function(a){const t=T(this,a[0]);let s=0;for(let i=0;i<a[1];i++)s+=Math.max(1,a[3]>>i)*Math.max(1,a[4]>>i);TS.set(t,a[3]+'x'+a[4]+' f'+a[2].toString(16)+' m'+a[1]+(a[0]===0x8513?' cube':''));add(t,s*bpp(a[2])*(a[0]===0x8513?6:1),'tex')});
+w('texImage2D',function(a){if(a[1])return;const t=T(this,a[0]);const W=a.length>6?a[3]:a[5].width||a[5].videoWidth,H=a.length>6?a[4]:a[5].height||a[5].videoHeight;TS.set(t,W+'x'+H+' i'+a[2].toString(16));add(t,W*H*bpp(a[2]),'tex')});
+w('bufferData',function(a){add(c(this).b[a[0]],typeof a[1]==='number'?a[1]:a[1].byteLength,'buf')});w('renderbufferStorageMultisample',function(a){add(c(this).r,a[1]*a[3]*a[4]*bpp(a[2]),'rb')});w('renderbufferStorage',function(a){add(c(this).r,a[2]*a[3]*bpp(a[1]),'rb')});
+w('deleteTexture',function(a){TS.delete(a[0]);a[0]&&add(a[0],0,'tex')});w('deleteBuffer',function(a){a[0]&&add(a[0],0,'buf')});w('deleteRenderbuffer',function(a){a[0]&&add(a[0],0,'rb')})}
+const gc=HTMLCanvasElement.prototype.getContext;const CV=window.__cv=new Set();HTMLCanvasElement.prototype.getContext=function(t,...a){const r=gc.call(this,t,...a);if(r&&!this.__c){this.__c=t;CV.add(new WeakRef(this));if(/webgl/.test(t)){M.ctx++;this.addEventListener('webglcontextlost',()=>send('CTXLOST '+P))}}return r};
+window.__top=()=>{const m={};for(const[t,k]of(window.__ts||new Map()))m[k]=(m[k]||0)+1;return Object.entries(m).sort((a,b)=>{const z=k=>{const[x,y]=k.split(/[x ]/);return x*y};return z(b[0])*b[1]-z(a[0])*a[1]}).slice(0,12).map(x=>x[0]+' ×'+x[1]).join(', ')};window.__memNow=()=>{let c2=0,n=0;for(const r of CV){const e=r.deref();if(e){n++;c2+=e.width*e.height*4}}const m=x=>Math.round(x/1048576);return{p:P,tex:m(M.tex),buf:m(M.buf),rb:m(M.rb),gl:M.ctx,cv:m(c2),n}};
+})();
