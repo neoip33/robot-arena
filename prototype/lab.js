@@ -208,7 +208,7 @@ export async function startLab(X) {
   // 상대 특수탄을 고르면 화학 분사기를 달아 줌(자리가 없으면 마지막 무기 대신)
   const foeRig = c => { if (!c.ammo) return c.foe; const w = c.foe.weps.slice(0, wepMax(c.foe)).map(n => n || ''); if (!w.includes(VIPER)) { let i = w.indexOf(''); if (i < 0) { i = w.length - 1; while (i > 0 && isSh(w[i])) i--; } w[i] = VIPER; } return { ...c.foe, weps: w }; };
   const make = () => {
-    const one = (r, name, extra) => { const q = rig(r), b = buildOf(q); if (name === '내 기체' && on('booster')) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
+    const one = (r, name, extra) => { const q = rig(r); if (name === '내 기체' && on('booster')) q.booster = 1; const b = buildOf(q); if (q.booster) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
     const foe = one(foeRig(live), '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
     return { my: [one(live.me, '내 기체')], en: [foe] };
   };
@@ -280,7 +280,7 @@ export async function startLab(X) {
     try {
       const quick = !full && RA.B3 && shownVariant === variant();
       if (quick) msg('다시 시작하는 중…'); else loading('부품 모델 받는 중', .03);
-      await P3.needToon([...partsOf(rig(live.me)), ...partsOf(rig(foeRig(live)))]);
+      await P3.needToon([...(on('booster') ? ['등 부스터'] : []), ...partsOf(rig(live.me)), ...partsOf(rig(foeRig(live)))]);
       document.body.classList.remove('titleOn');
       if (SIM.C.sensor) SIM.C.sensor.mode = live.place === 'random' ? 'sensor' : 'timer';   // 계산이 판을 만들기 전에 정해야 함
       if (quick) RA.restart3(pre());

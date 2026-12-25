@@ -105,7 +105,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   if (SLICE) { await P3.loadStd(true); for (const p of P3.list) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const N3 = window.NEW3; if (N3) N3.apply();   // 시험장 기능 켜기(lab-in-trial.js)
   const lookOf = r => r.look && P3.by[r.look.body] ? r.look : null;   // 보스 모델 목록을 못 받으면 원래 부품 모습으로
-  const partsOf = r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name), ...(lookOf(r) ? [r.look.legs, r.look.body, r.look.head, ...r.look.weps] : [])] : [];   // look = 보스 전용 겉모습(수치는 원래 부품)
+  const boostOf = r => r && r.booster && !lookOf(r) && (QS.has('lab') || N3 && N3.on('booster')) && P3.by['등 부스터'] ? '등 부스터' : null;   // 등 부스터 겉모습(std.json arms)
+  const partsOf = r => r ? [...(boostOf(r) ? [boostOf(r)] : []), r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name), ...(lookOf(r) ? [r.look.legs, r.look.body, r.look.head, ...r.look.weps] : [])] : [];   // look = 보스 전용 겉모습(수치는 원래 부품)
 
   // ── 부품 수치 → 전투 계산 단위 ──
   const isSh = n => !!BY[n] && BY[n].family === '방패', shMax = r => r && BY[r.body] && (SIM.C.bodyType[BY[r.body].bodyType] || {}).arm ? 2 : 1,   // 방패 개수: 팔 달린 인간형은 팔마다 하나씩 두 개(윤호 2026-12-24), 나머지 하나
@@ -144,7 +145,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
       bodyStat: SIM.armorStep(B.stats, N3 && N3.all && !N3.on('armor') ? 'base' : r.armor || 'base'),   // r.armor: 'thin'|'base'|'thick'(장갑 세 단계) 또는 mm 숫자(나중 막대)
       headStat: { hp: H.stats.내구도, armor: H.stats.장갑_mm, wt: 5 } };
   }
-  const specOf = r => ({ legs: codeLegs(BY[r.legs].type), legsKo: BY[r.legs].type, body: BY[r.body].type, head: 1, equip: r.weps.map((w, i) => ({ key: lookOf(r) ? r.look.weps[i] : w.name, at: w.at || null, ...(w.slot != null ? { slot: w.slot } : {}) })), parts: lookOf(r) ? { legs: r.look.legs, body: r.look.body, head: r.look.head } : { legs: r.legs, body: r.body, head: r.head }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
+  const specOf = r => ({ legs: codeLegs(BY[r.legs].type), legsKo: BY[r.legs].type, body: BY[r.body].type, head: 1, equip: r.weps.map((w, i) => ({ key: lookOf(r) ? r.look.weps[i] : w.name, at: w.at || null, ...(w.slot != null ? { slot: w.slot } : {}) })), parts: lookOf(r) ? { legs: r.look.legs, body: r.look.body, head: r.look.head } : { legs: r.legs, body: r.body, head: r.head, ...(boostOf(r) ? { booster: boostOf(r) } : {}) }, legBulk: Math.max(.85, Math.min(1.15, .65 + .4 * (BY[r.legs].stats.적재 / 100))) });   // 하체 크기 = 적재량 비례
   const R_ = (legs, body, head, ...weps) => ({ legs, body, head, weps: weps.map(n => ({ name: n, ammo: '철갑탄' })) });
   if (QS.has('lab')) { ld.remove(); return (await import('./lab.js')).startLab({ RA, BY, P3, buildOf, specOf, partsOf, isSh }); }   // 전투 시험장(lab.html, docs/LAB.md): 조립 화면 대신
   const DEF0 = [R_('랩터', '두정갑', '도깨비', '석궁'), R_('눈사태', '현무', '아르주나', '컬버린'), R_('켄타우로스', '사슬갑옷', '브레이커', '독침', '머스킷')];
@@ -562,7 +563,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   }
   let shown = null;
   function renderAll() { renderTabs(); renderEquip(); renderList(); renderStats(); renderBottom();
-    const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && BY[n] && BY[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
+    const miss = partsOf(S.team[S.cur]).filter(n => !P3.src[n] && P3.by[n] && P3.by[n].file); if (miss.length) { P3.need(miss).then(renderAll); return; }   // 아직 안 받은 부품이면 받은 뒤 다시 그림
     const key = JSON.stringify(S.team[S.cur]); if (key !== shown) { shown = key; showRobot(); } else if (BOUNCE) { if (robot) startBounce(BOUNCE); BOUNCE = null; }   // 같은 부품으로 바꿔도 꽂히는 느낌은 나게
     if (ARM) renderArmor();
     if (!picsOk && booted) setTimeout(() => { if (picsOk || GOING || (FLOW && FLOW.at) || $('b3d').classList.contains('open') || document.body.classList.contains('titleOn')) return; bootSkip = false; bootFast = false; pics().catch(() => {}); }); }   // 결과 화면에서 바로 조립으로 온 때: 카드를 보이는 동안 채움
