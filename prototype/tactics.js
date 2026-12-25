@@ -45,7 +45,7 @@
     while (HEAP.length) { const [, k] = pop(); if (k === g0) break; if (from[k] === -2) continue; const x = k % W, y = (k - x) / W, c0 = cost[k];
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const i = x + di, j = y + dj; if (i < 0 || j < 0 || i >= W || j >= G.h) continue; const q = j * W + i;
         if (G.bad[q] || (di && dj && (G.bad[y * W + i] || G.bad[j * W + x]))) continue;
-        let m = 1 + (vis && vis[q] ? expo : 0) + G.slow[q] * rub + K.vary * ((Math.imul(q + 1, T.salt) >>> 16) & 255) / 255;
+        let m = 1 + (vis && vis[q] ? expo : 0) + G.slow[q] * rub + K.vary * ((Math.imul((j / 5 | 0) * 997 + (i / 5 | 0) + 1, T.salt) >>> 16) & 255) / 255;   // 판마다 다른 길은 15m 덩어리로(칸마다 다르면 갈지자로 걸음)
         for (const u of T.burn) if ((cx(G, q) - u.x) ** 2 + (cy(G, q) - u.y) ** 2 < K.burnR * K.burnR) m += K.burn;
         const c = c0 + (di && dj ? 1.414 : 1) * m; if (c < cost[q]) { cost[q] = c; from[q] = k; push(c + Math.hypot(cx(G, q) - gx, cy(G, q) - gy) / G.s, q); } } }
     if (cost[g0] > 1e8) return null; const L = []; for (let k = g0; k !== s0 && k >= 0; k = from[k]) L.push([cx(G, k), cy(G, k)]); return L.reverse(); }
@@ -57,6 +57,10 @@
       const L = route(S, a, tx, ty, expo, E ? seen(S, a, E, G) : null); R = T.path = L && { L, i: 0, tx, ty, ver: G.ver, until: S.time + K.keep * (.8 + S.R() * .4) }; }
     if (!R || !R.L.length) return [tx, ty];
     while (R.i < R.L.length - 1 && Math.hypot(R.L[R.i][0] - a.x, R.L[R.i][1] - a.y) < K.cell * 1.1) R.i++;
+    { let bj = R.i, bd = Math.hypot(R.L[R.i][0] - a.x, R.L[R.i][1] - a.y); for (let j = R.i + 1; j < Math.min(R.L.length, R.i + 7); j++) { const d = Math.hypot(R.L[j][0] - a.x, R.L[j][1] - a.y); if (d <= bd) { bd = d; bj = j; } } if (bj > R.i) R.i = Math.min(R.L.length - 1, bj + 1); }   // 대시로 지나친 칸은 버림(되돌아가지 않게)
+    if (!(S.time < R.lookT)) { R.lookT = S.time + .3; const V = T.vis && T.vis.ver === G.ver ? T.vis.m : null; let seenN = 0, to = R.i;   // 곧게 질러갈 수 있는 가장 먼 칸으로: 막히지 않고, 길보다 더 보이지 않을 때만
+      for (let j = R.i; j < Math.min(R.L.length, R.i + 9); j++) { const [x, y] = R.L[j]; if (V && V[at(G, x, y)]) seenN++; const n = Math.ceil(Math.hypot(x - a.x, y - a.y) / (G.s * .5)); let ok = 1, e = 0; for (let k = 1; k <= n && ok; k++) { const q = at(G, a.x + (x - a.x) * k / n, a.y + (y - a.y) * k / n); if (G.bad[q]) ok = 0; else if (V && V[q]) e++; } if (ok && e / 2 <= seenN + .5) to = j; }
+      R.i = to; }
     return R.i >= R.L.length - 1 && Math.hypot(R.L[R.i][0] - a.x, R.L[R.i][1] - a.y) < K.cell ? [tx, ty] : R.L[R.i]; }
 
   /* ── 기체의 역할: 조립에서 저절로 나옴 ── */
@@ -101,7 +105,7 @@
   /** 상대를 칠 자리: 상대에게서 r쯤 떨어지고 사선이 트인 곳. want 'back' = 상대 몸통이 안 보는 쪽 먼저 */
   function pickSpot(S, a, E, r, want) { const G = grid(S), T = a.tac, me = angTo(E, a); let best = null, bs = 1e9;
     for (let i = 0; i < 20; i++) for (const m of [.75, 1]) { const th = i / 20 * Math.PI * 2, x = E.x + Math.cos(th) * r * m, y = E.y + Math.sin(th) * r * m; if (x < 3 || y < 3 || x > C.arena - 3 || y > C.depth - 3 || G.bad[at(G, x, y)] || !clear(S, x, y, E.x, E.y)) continue;
-      const turn = wrap(th - me); let sc = Math.hypot(x - a.x, y - a.y) + S.R() * 8;
+      const turn = wrap(th - me); let sc = Math.hypot(x - a.x, y - a.y) + S.R() * 8 - (T.act && T.act.x != null && Math.hypot(x - T.act.x, y - T.act.y) < 6 ? 10 : 0);   // 가던 자리를 먼저(생각할 때마다 목적지가 흔들리지 않게)
       if (want === 'back') { sc = sc * .5 + (E.hT != null ? (Math.cos(wrap(th - E.hT)) + 1) * 22 : 0) + (turn * T.side < 0 ? 10 : 0); for (const u of T.burn) if (Math.hypot(x - u.x, y - u.y) < K.burnR * 1.5) sc += 25; }
       if (sc < bs) { bs = sc; best = { x, y }; } }
     return best; }
@@ -172,8 +176,8 @@
     const see = known && !coverBetween(S, a, b); if (known) { T.hT = b.hT; T.met = 1; } caught(S, a, b, see);
     const E = { x: b.x, y: b.y, elev: b.elev || 0, hT: known ? b.hT : T.hT }, to = (x, y, expo, mode, o) => { const p = follow(S, a, x, y, expo, E); return { x: p[0], y: p[1], mode, ...o }; }, shield = U.shAlive(a) > 0;
     T.debt = T.act && T.act.k === '은신' || T.find === '은신' ? (T.debt || 0) + dt : Math.max(0, (T.debt || 0) - dt * .3);   // 숨어 있던 시간: 숨기만 해서는 못 이기므로 쌓일수록 숨는 이득이 줄어듦
-    if (!known) return search(S, a, E, d, X, to, legs);
-    T.watch = null; T.find = null;
+    if (!known) return search(S, a, b, E, d, X, to, legs);
+    T.watch = null; T.find = null; T.seek = null;
     if (!(S.time < T.thinkAt) || T.fresh || !T.act) { T.thinkAt = S.time + K.think * (.85 + S.R() * .3); decide(S, a, b, E, X, see); }
     const q = T.act; if (!q) return null; if (T.why && T.why.act === q.k) { T.why.why = q.why; T.why.gain = pct(q.gain); T.why.risk = pct(q.risk); } const go = q.x != null ? Math.hypot(q.x - a.x, q.y - a.y) : 0, ex = K.expo[T.role];
     switch (q.k) {
@@ -187,15 +191,23 @@
     return null; }
 
   /** 상대를 모를 때: 하체에 맞는 찾기(4족은 roofStep이 옥상으로 올림). 캐터필러는 "기다리면 올 것 같은 몫"이 "가서 찾는 몫"보다 클 때만 길목을 지킴 */
-  function search(S, a, E, d, X, to, legs) {
+  function search(S, a, b, E, d, X, to, legs) {
     const T = a.tac, tell = (k, why) => { if (T.find !== k) { T.find = k; say(S, a, X.aw, { k, why }, null); } }; T.act = null;
     if (a.last && T.met && S.time - (T.caughtAt ?? -99) < 4 && T.role === 'ghost' && !(T.debt > 5)) { const h = pickHideQ(S, a, E); if (h) { tell('은신', '들켜서 다른 길을 찾음'); return to(h.x, h.y, K.expo.ghost, '은신', { dash: 1 }); } } else T.hq = null;
-    if (T.role === 'track') { if (!T.watch || Math.hypot(T.watch.ex - E.x, T.watch.ey - E.y) > 12) { const s = S.time >= (T.ancAt || 0) ? (T.ancAt = S.time + 2, pickSite(S, a, E, 14, 80)) : null; T.watch = { ...(s || E), ok: !!s, ex: E.x, ey: E.y, t: 0 }; }
-      const w = T.watch, near = Math.hypot(w.x - a.x, w.y - a.y) < 4; if (near) w.t += C.dt; const come = Math.exp(-w.t / (K.watch * T.patience)), go = .4;   // 기다린 만큼 올 가능성을 낮게 봄
-      if (w.ok && come > go) { tell('길목 지키기', '느려서 쫓기보다 트인 길을 겨눔'); return near ? { x: a.x, y: a.y, mode: '길목 지키기', stop: 1 } : to(w.x, w.y, 1, '길목으로'); } }
-    if (!legs) return null;
-    if (a.b.legs !== '캐터필러' && T.role !== 'melee' && d > 26) { const th = angTo(E, a) + T.side * K.flank, x = cl(E.x + Math.cos(th) * 22, 4, C.arena - 4), y = cl(E.y + Math.sin(th) * 22, 4, C.depth - 4); tell('수색', '정면 말고 옆에서 확인'); return to(x, y, K.expo[T.role] * .6, '수색', { dash: 1 }); }
-    tell('수색', a.last ? '마지막 본 자리로' : '안 둘러본 곳으로'); return to(E.x, E.y, K.expo[T.role] * .6, '수색', { dash: d > 26 ? 1 : 0 }); }
+    if (T.role === 'track' && (!T.watch || Math.hypot(T.watch.ex - E.x, T.watch.ey - E.y) > 12)) { const s = S.time >= (T.ancAt || 0) ? (T.ancAt = S.time + 2, pickSite(S, a, E, 14, 80)) : null; T.watch = { ...(s || E), ok: !!s, ex: E.x, ey: E.y, t: 0 }; }
+    const w = T.role === 'track' && T.watch.ok ? T.watch : null, near = w && Math.hypot(w.x - a.x, w.y - a.y) < 4; if (near) w.t += C.dt;
+    if (!legs && !w) return null;
+    if (!(S.time < T.findAt) || !T.seek) { T.findAt = S.time + K.think * 2; const v = speedOf(a), G = grid(S), L = [], sure = a.last ? .7 : .4;   // sure = 거기 있을 가능성 어림. 마주치면 20m쯤에서 싸운다고 보고 얻는 것·위험을 교전과 같은 식으로 잼
+      const add = (k, x, y, los, exp, q) => { const go = Math.hypot(x - a.x, y - a.y); L.push(Object.assign({ k, x, y, t: Math.min(K.H * .7, go / v), d: 20, los, exp, way: way(S, a, E, x, y, G) * sure * .3 }, q)); };
+      if (legs) { add('수색', E.x, E.y, sure, sure, { how: 'go', why: a.last ? '마지막 본 자리로' : '안 둘러본 곳으로' });
+        if (a.b.legs !== '캐터필러' && T.role !== 'melee' && d > 26) { const o = T.seek && T.seek.how === 'side' && Math.hypot(T.seek.ex - E.x, T.seek.ey - E.y) < 8 && Math.hypot(T.seek.x - a.x, T.seek.y - a.y) > 5 ? T.seek : null, th = angTo(E, a) + T.side * K.flank;   // 가던 옆자리가 있으면 그대로
+          add('수색', o ? o.x : cl(E.x + Math.cos(th) * 22, 4, C.arena - 4), o ? o.y : cl(E.y + Math.sin(th) * 22, 4, C.depth - 4), sure, sure * .6, { how: 'side', ex: o ? o.ex : E.x, ey: o ? o.ey : E.y, why: '정면 말고 옆에서 확인' }); } }   // 옆에서 보면 상대가 돌아볼 때까지 덜 맞음
+      if (w) { const come = Math.exp(-w.t / (K.watch * T.patience)); add('길목 지키기', w.x, w.y, come * (.45 + .55 * w.open), come * .7, { how: 'watch', way: 0, why: '느려서 쫓기보다 트인 길을 겨눔' }); }   // 기다린 만큼 올 가능성을 낮게 봄
+      let top = null, cur = null; for (const q of L) { Object.assign(q, weigh(S, a, b, E, q)); if (!top || q.sc > top.sc) top = q; if (T.seek && q.how === T.seek.how) cur = q; }
+      if (cur && top !== cur && top.sc < cur.sc + K.margin) top = cur; T.seek = top; const key = top.how + top.why; if (T.find !== key) { T.find = key; say(S, a, X.aw, top, null); } else if (T.why) { T.why.gain = pct(top.gain); T.why.risk = pct(top.risk); } }
+    const q = T.seek; if (q.how === 'watch' && w) return near ? { x: a.x, y: a.y, mode: '길목 지키기', stop: 1 } : to(w.x, w.y, 1, '길목으로');
+    if (q.how === 'side') return to(q.x, q.y, K.expo[T.role] * .6, '수색', { dash: 1 });
+    return to(E.x, E.y, K.expo[T.role] * .6, '수색', { dash: d > 26 ? 1 : 0 }); }
   function pickHideQ(S, a, E) { const T = a.tac; if (!T.hq) T.hq = pickHide(S, a, E, 20); return T.hq; }
 
   /** 앵커 록을 여기서 박을까: 점수를 재서 '앵커 록'을 골랐을 때만. 자리 찾기로 다 왔으면 그 자리에서 */
