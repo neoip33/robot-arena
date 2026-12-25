@@ -166,7 +166,7 @@ async function build({ THREE, K, WC, Q: SQ, ADV, groups, ground: shift, fx: gb, 
 
   // 감시탑 빛줄기(탑이 반 넘게 부서지면 꺼짐), 불과 연기
   for (const [x, z, ax, az, id] of OBJ.map((o, i) => [o[2], o[3], 0, 0, o[0] + (i + 1), o[0]]).filter(o => o[5] === 'lattice').map((o, i) => [o[0], o[1], ...[[-8, -6], [12, 2], [-26, 34]][i], o[4]])) { const n0 = gb.children.length, f = SQ.guardTower(new THREE.Group(), gb, x, 6.6, z, { h: 4.6, aim: [ax, .5, az], phase: x, width: 4.6 }), beam = gb.children[n0]; ticks.push(t => { beam.visible = stage(id) < 2; f(t); }); }
-  for (const [x, y, z, s] of [[1, 2.4, -46, 3.6], [-5, 1, -47, 2.2], [-61.5, .8, 8, 2.4], [-13.4, 1.3, 13, 1.7], [30, .9, -71.4, 2], [66, 1, 11, 1.6]]) ticks.push(WC.fire(gb, x, y, z, s, x));
+  for (const [x, y, z, s] of [[1, 2.4, -46, 3.6], [-5, 1, -47, 2.2], [-61.5, .8, 8, 2.4], [-13.4, 1.3, 13, 1.7], [30, .9, -71.4, 2], [66, 1, 11, 1.6]]) ticks.push(WC.fire(gb, x, y, z, s, x, { floor: 0 }));
   ticks.push(WC.smoke(gb, 1, 5, -52, 11, 58, 16, .1), WC.smoke(gb, 16, 40, -60, 20, 80, 12, .33), WC.smoke(gb, -61.5, 2.4, 6, 4, 34, 12, .4), WC.smoke(gb, -13.4, 2, 12.6, 1.8, 16, 5, .7), WC.smoke(gb, 104, 96, -118, 14, 70, 7, .3));
   K.pool(SG, 0, -42, 34, 24, 0xff8a38, .38, Y + .03); K.pool(SG, -58, 8, 24, 18, 0xff8a38, .34, Y + .03); K.pool(SG, -13, 13, 9, 8, 0xff7a28, .3, Y + .03);
 }
