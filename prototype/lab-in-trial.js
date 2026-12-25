@@ -9,6 +9,7 @@
   const Q = location.search, S3 = /[?&]slice=3/.test(Q), LAB = /[?&]lab\b/.test(Q), ALL = S3 && !LAB && !/[?&]new4=0/.test(Q), KEY = 'robotArena.new3.off.v1';
   const LIST = [   // [열쇠, 이름, 설명]
     ['busan', '부산 작전', '서울을 되찾으면 부산 10개 스테이지가 열립니다. 마지막에 보스 이무기가 나옵니다'],
+    ['tod', '전투 시간대 고르기', '출격 전에 낮, 노을, 밤을 고릅니다. 밤에는 스텔스가, 낮에는 먼 사격이 유리합니다'],
     ['drive', '직접 조종', '전투 화면의 자동·수동 단추나 Tab 키로 로봇을 직접 몹니다'],
     ['melee', '근접 무기 다섯 가지', '도검, 도끼, 랜스, 할버드, 바디시를 달 수 있습니다'],
     ['crush', '장갑을 부수는 철퇴', '공성 철퇴가 맞은 자리의 장갑을 얇게 만듭니다'],
@@ -59,7 +60,7 @@
     if (on('jump4')) { C.jump4.on = 1; C.jump4.h = C.jump4.over = 7; } if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1; if (!on('rain')) C.support.barrage.on = 0;
     if (on('knock')) C.shield.knock = 6; if (on('pen')) C.shield.pen = .3; if (on('supauto')) C.support.autoA = 1; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .18; if (on('fire6')) C.multiFire = 0; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
     if (on('glue')) glue(C); if (on('fast') && SIM.fastOn) SIM.fastOn(); if (on('apblast')) C.ammoHE.on = 1; if (on('titan') && C.titan) C.titan.on = 1;
-    if (on('tactic') && C.tactic) C.tactic.on = 1;
+    if (on('tactic') && C.tactic) C.tactic.on = 1; if (on('tod')) C.tod.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
 

@@ -23,8 +23,12 @@ import eulji from './place-eulji.js';
 import cheong from './place-cheong.js';
 import station from './place-station.js';
 import { FULL } from '../full/index.js';
+import { timeOf } from './seoul-real-variants.js';
 // 잿빛 골목(을지로)을 예전 서울 거리로 되돌려 보기: 주소에 &oldmap=1
 const OLD_STREET = typeof location !== 'undefined' && /[?&]oldmap\b/.test(location.search);
 // 정식판 전장(maps/full)은 열 때만 받는 함수로 들어감. 실제 장소 파일은 placeOf(이름)로 꺼낼 것
 export const PLACES = { 골목: OLD_STREET ? null : eulji, 물길: cheong, 빈터: station, ...Object.fromEntries(FULL.map(f => [f.land, f.load])) };
+/** 정식판 장소는 땅·벽·물 색이 그 장소의 원래 시간대에 맞춰 칠해져 있음. 다른 시간대를 고르면 곱할 값(빨강, 초록, 파랑). 같은 시간대나 서울 세 장소면 null */
+const TONE = { day: [1, .98, .94], dusk: [.95, .74, .62], night: [.44, .48, .64] };
+export function relight(land, k) { const f = FULL.find(x => x.land === land), b = f && timeOf(f.weather).k; return !f || b === k ? null : TONE[k].map((v, i) => Math.min(1.7, v / TONE[b][i])); }
 export const placeOf = async land => { const p = PLACES[land]; return typeof p === 'function' ? (await p()).default : p; };
