@@ -15,6 +15,13 @@ PLACES = {
     'square': dict(at=(33.0745, 68.9702), mid=(24, -22), brg=30, near=330, floor=None, flat=82, drop=[(98, 118, 48)]),
     'estate': dict(at=(33.090, 68.946), mid=(8, 14), brg=319, near=330, floor=None, flat=82, clear=[(-8, -63, 30)], mark=(33.06069, 68.95846)),
     'lake': dict(at=(33.0899, 68.9916), mid=(22, -132), brg=288, near=260, floor=None, lake=1, mark=(33.0711, 68.9931)),
+    'coal': dict(at=(33.063, 68.984), mid=(32, -51), brg=232, near=330, floor=4.0),
+    'bridge': dict(at=(33.045, 68.9073), mid=(-714, -47), brg=8.6, near=330, floor=4.0),
+    'yard': dict(at=(33.0535, 68.963), mid=(-3, 59), brg=230, near=330, floor=4.0),
+    'wreck': dict(at=(33.035, 68.981), mid=(-148, 6), brg=112, near=260, floor=1.2),
+    'avenue': dict(at=(33.0775, 68.9665), mid=(-126, -61), brg=275.5, near=330, floor=None, flat=90),
+    'pier': dict(at=(33.0605, 68.9748), mid=(-29, -98), brg=0, near=330, floor=4.2),
+    'stadium': dict(at=(33.0828, 68.9736), mid=(-62, 2), brg=230, near=330, floor=None, flat=110),
 }
 KY = 110540
 

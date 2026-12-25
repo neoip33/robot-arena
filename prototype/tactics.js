@@ -59,7 +59,7 @@
     while (R.i < R.L.length - 1 && Math.hypot(R.L[R.i][0] - a.x, R.L[R.i][1] - a.y) < K.cell * 1.1) R.i++;
     { let bj = R.i, bd = Math.hypot(R.L[R.i][0] - a.x, R.L[R.i][1] - a.y); for (let j = R.i + 1; j < Math.min(R.L.length, R.i + 7); j++) { const d = Math.hypot(R.L[j][0] - a.x, R.L[j][1] - a.y); if (d <= bd) { bd = d; bj = j; } } if (bj > R.i) R.i = Math.min(R.L.length - 1, bj + 1); }   // 대시로 지나친 칸은 버림(되돌아가지 않게)
     if (!(S.time < R.lookT)) { R.lookT = S.time + .3; const V = T.vis && T.vis.ver === G.ver ? T.vis.m : null; let seenN = 0, to = R.i;   // 곧게 질러갈 수 있는 가장 먼 칸으로: 막히지 않고, 길보다 더 보이지 않을 때만
-      for (let j = R.i; j < Math.min(R.L.length, R.i + 9); j++) { const [x, y] = R.L[j]; if (V && V[at(G, x, y)]) seenN++; const n = Math.ceil(Math.hypot(x - a.x, y - a.y) / (G.s * .5)); let ok = 1, e = 0; for (let k = 1; k <= n && ok; k++) { const q = at(G, a.x + (x - a.x) * k / n, a.y + (y - a.y) * k / n); if (G.bad[q]) ok = 0; else if (V && V[q]) e++; } if (ok && e / 2 <= seenN + .5) to = j; }
+      for (let j = R.i; j < Math.min(R.L.length, R.i + 9); j++) { const [x, y] = R.L[j]; if (V && V[at(G, x, y)]) seenN++; const n = Math.ceil(Math.hypot(x - a.x, y - a.y) / (G.s * .5)); let ok = 1, e = 0; for (let k = 1; k <= n && ok; k++) { const q = at(G, a.x + (x - a.x) * k / n, a.y + (y - a.y) * k / n); if (G.bad[q]) ok = 0; else if (V && V[q]) e++; } if (ok && e / 2 <= seenN + (T.role === 'ghost' ? 0 : .5)) to = j; }
       R.i = to; }
     return R.i >= R.L.length - 1 && Math.hypot(R.L[R.i][0] - a.x, R.L[R.i][1] - a.y) < K.cell ? [tx, ty] : R.L[R.i]; }
 
@@ -71,6 +71,8 @@
     if (U.shAlive(a) > 0) return 'shield';
     if (g.some(x => x.w.kind === '대구경' || x.w.kind === '미사일') && (a.b.rangeMul > 1 || a.b.legs === '4족')) return 'sniper';
     return 'line'; }
+
+  function peeks(a) { return alive(a).some(g => g.w.kind !== '소구경'); }   // 한 발 쏘고 숨을 수 있는 무기인가. 기관포만 들면 계속 겨눠야 해서 숨어 쏘기가 손해
 
   function init(S, a) { return a.tac = { salt: Math.floor(S.R() * 65535) * 2 + 40503, side: S.R() < .5 ? 1 : -1, burn: [], seenAt: {}, patience: .8 + S.R() * .5 }; }
 
@@ -107,6 +109,7 @@
     for (let i = 0; i < 20; i++) for (const m of [.75, 1]) { const th = i / 20 * Math.PI * 2, x = E.x + Math.cos(th) * r * m, y = E.y + Math.sin(th) * r * m; if (x < 3 || y < 3 || x > C.arena - 3 || y > C.depth - 3 || G.bad[at(G, x, y)] || !clear(S, x, y, E.x, E.y)) continue;
       const turn = wrap(th - me); let sc = Math.hypot(x - a.x, y - a.y) + S.R() * 8 - (T.act && T.act.x != null && Math.hypot(x - T.act.x, y - T.act.y) < 6 ? 10 : 0);   // 가던 자리를 먼저(생각할 때마다 목적지가 흔들리지 않게)
       if (want === 'back') { sc = sc * .5 + (E.hT != null ? (Math.cos(wrap(th - E.hT)) + 1) * 22 : 0) + (turn * T.side < 0 ? 10 : 0); for (const u of T.burn) if (Math.hypot(x - u.x, y - u.y) < K.burnR * 1.5) sc += 25; }
+      if (T.role === 'ghost' && K.nook && peeks(a)) { const V = seen(S, a, E, G), k = at(G, x, y); let nk = 0; for (const u of [-1, 1, -G.w, G.w, -2, 2, -2 * G.w, 2 * G.w]) if (V[k + u] === 0 && !G.bad[k + u]) nk = 1; if (!nk) sc += K.nook; }   // 숨는 몸은 한두 걸음 옆이 가려진 자리에서 쏨
       if (sc < bs) { bs = sc; best = { x, y }; } }
     return best; }
   /** 상대 눈에서 벗어날 자리: 가까우면서 상대 쪽으로 가지 않고, 들킨 길과 다른 쪽 */
@@ -133,6 +136,7 @@
     const aware = S.time - (T.caughtAt ?? -99) < 5 ? 1 : .45, foe = T.met ? 1 : .7;   // 들키지 않았으면 덜 맞음
     let risk = (dps(S, b, a, d0, {}) * (q.way || 0) * t * (q.back ? 1.35 : 1) + dps(S, b, a, d1, {}) * q.exp * Math.max(0, rest - turn)) * aware * foe / Math.max(20, a.hp.body);
     if (q.anc) risk += (1 - (q.cover || 0)) * .06;   // 박은 동안은 돌아 들어오는 상대를 못 피함
+    if (T.role === 'ghost' && peeks(a)) { const rdy = alive(a).some(g => !(g.reloadT > 0)), hid = S.time - (T.caughtAt ?? -99) > 5; risk += K.open * ((q.way || 0) * t + q.exp * rest * (rdy ? .4 : 1)) / H * (hid ? 1 : .5); }   // 숨는 몸은 훤히 드러나는 것 자체가 위험. 쏠 수 있을 때는 덜
     gain = Math.min(1, gain); risk = Math.min(1.2, risk); return { gain, risk, sc: gain - risk + (q.plus || 0) }; }
   function speedOf(a) { const L = a.L, dash = (C.legsMove[a.b.legs] || {}).dash && a.hp.legs > 0 ? 2 : 0; return Math.max(.3, L.spd * ((a.T && a.T.move) || C.bodyMove[a.b.body] || 1) * (1 - a.ld.spdCut) * (a.hp.legs > 0 ? 1 : .35) + dash); }
   function way(S, a, E, x, y, G) { const V = seen(S, a, E, G); let n = 0; for (let i = 1; i <= 5; i++) n += V[at(G, a.x + (x - a.x) * i / 6, a.y + (y - a.y) * i / 6)]; return n / 5; }
@@ -174,7 +178,7 @@
     const T = a.tac || init(S, a), dt = C.dt, known = a.spot !== false, d = dist(a, b), legs = a.hp.legs > 0;
     T.role = roleOf(a); if (T.burn.length && S.time - T.burn[0].t > K.burnT) T.burn.shift();
     const see = known && !coverBetween(S, a, b); if (known) { T.hT = b.hT; T.met = 1; } caught(S, a, b, see);
-    const E = { x: b.x, y: b.y, elev: b.elev || 0, hT: known ? b.hT : T.hT }, to = (x, y, expo, mode, o) => { const p = follow(S, a, x, y, expo, E); return { x: p[0], y: p[1], mode, ...o }; }, shield = U.shAlive(a) > 0;
+    const E = { x: b.x, y: b.y, elev: b.elev || 0, hT: known ? b.hT : T.hT }, to = (x, y, expo, mode, o) => { const p = follow(S, a, x, y, expo, E); if (T.role === 'ghost' && mode !== '은신' && crossWait(S, a, E, p)) return { x: a.x, y: a.y, mode: '틈 보기', stop: 1 }; return { x: p[0], y: p[1], mode, ...o }; }, shield = U.shAlive(a) > 0;
     T.debt = T.act && T.act.k === '은신' || T.find === '은신' ? (T.debt || 0) + dt : Math.max(0, (T.debt || 0) - dt * .3);   // 숨어 있던 시간: 숨기만 해서는 못 이기므로 쌓일수록 숨는 이득이 줄어듦
     if (!known) return search(S, a, b, E, d, X, to, legs);
     T.watch = null; T.find = null; T.seek = null;
@@ -189,6 +193,12 @@
       case '은신': return to(q.x, q.y, K.expo.ghost, '은신', { dash: go > 5 ? 1 : 0 });
       case '자리 찾기': return to(q.x, q.y, ex, '자리 찾기'); }
     return null; }
+
+  /** 숨는 몸: 가려진 곳에서 훤한 곳으로 나서기 직전, 상대가 이쪽을 보고 있으면 고개를 돌릴 때까지 K.cross초까지 기다림 */
+  function crossWait(S, a, E, p) { const T = a.tac, G = grid(S), V = T.vis && T.vis.ver === G.ver ? T.vis.m : null; if (!V || !K.cross || E.hT == null) return false;
+    const n = Math.hypot(p[0] - a.x, p[1] - a.y) || 1, k = at(G, a.x + (p[0] - a.x) / n * 4, a.y + (p[1] - a.y) / n * 4), out = !V[at(G, a.x, a.y)] && V[k];
+    if (!out || Math.abs(wrap(angTo(E, a) - E.hT)) > .9) { T.crossT = Math.max(0, (T.crossT || 0) - C.dt * .3); return false; }
+    return (T.crossT = (T.crossT || 0) + C.dt) < K.cross; }
 
   /** 상대를 모를 때: 하체에 맞는 찾기(4족은 roofStep이 옥상으로 올림). 캐터필러는 "기다리면 올 것 같은 몫"이 "가서 찾는 몫"보다 클 때만 길목을 지킴 */
   function search(S, a, b, E, d, X, to, legs) {
