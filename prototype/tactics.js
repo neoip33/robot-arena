@@ -209,7 +209,7 @@
     const why = rel > reach ? 'flank' : !c.los ? 'los' : 'far'; T.act = null; T.thinkAt = 0; say(S, a, c.aw, { k: '앵커 풀기', why: why === 'flank' ? '뒤를 잡혀 겨눌 수 없음' : why === 'los' ? `${N.bad.toFixed(0)}초째 쏠 상대가 안 보임` : '상대가 사거리 밖', gain: move / Math.max(20, b.hp.body), risk: keep / Math.max(20, b.hp.body) }, null); return why; }
   /** 4족이 지붕에 오를까: 지금 자리와 지붕 자리의 점수를 견줌. 상대를 모르면 높은 곳에서 찾는 것이 늘 이득 */
   function roofOk(S, a, b, n) { const T = a.tac || init(S, a), who = S.A === a ? 'A' : 'B'; if (a.spot === false) { say(S, a, who, { k: '옥상', why: '높은 곳에서 찾음' }, null); return true; }
-    const E = { x: b.x, y: b.y, elev: b.elev || 0, hT: b.hT }, see = !coverBetween(S, a, b), up = { x: n.c.x, y: n.c.y, t: Math.hypot(n.hx - a.x, n.hy - a.y) / speedOf(a) + 1.2, los: 1, exp: .75, way: see ? .6 : .2 }, now = { x: a.x, y: a.y, t: 0, way: 0, los: see ? 1 : .35, exp: see ? 1 : .35 };
+    const E = { x: b.x, y: b.y, elev: b.elev || 0, hT: b.hT }, see = !coverBetween(S, a, b), up = { x: n.c.x, y: n.c.y, t: Math.hypot(n.hx - a.x, n.hy - a.y) / speedOf(a) + (n.up || 1.2), los: 1, exp: .75, way: see ? .6 : .2 }, now = { x: a.x, y: a.y, t: 0, way: 0, los: see ? 1 : .35, exp: see ? 1 : .35 };
     const u = weigh(S, a, b, E, up), w = weigh(S, a, b, E, now); if (u.sc < w.sc + K.margin * .5) return false; say(S, a, who, { k: '옥상', why: see ? '다리를 가리고 멀리 쏨' : '막힌 사선을 위에서 엶', ...u }, null); return true; }
 
   SIM.setTactics({ ghost, goal, anchorOk, anchorStay, roofOk, roleOf, siteScore, dps });

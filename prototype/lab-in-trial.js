@@ -21,6 +21,7 @@
     ['boom', '큰 폭발과 무너지는 건물', '폭발이 커지고 건물이 층째 무너집니다'],
     ['jump4', '네 다리 로봇의 점프', '옥상으로 뛰어오르고 길을 뛰어 건넙니다'],
     ['seek', '네 다리 로봇이 높은 곳 찾기', '늘 옥상 같은 높은 자리를 먼저 찾아갑니다'],
+    ['high', '네 다리 로봇의 고층 등반', '30m 옥상까지 벽을 타고 오릅니다. 더 높은 건물은 저층부 턱에 올라섭니다'],
     ['legblast', '폭발에 덜 부서지는 하체', '빗나간 포탄의 폭발이 하체에 주는 피해가 줄어듭니다'],
     ['size', '커진 하체, 작아진 관제 모듈', '크기가 바뀐 만큼 하체는 더 잘 맞고 관제 모듈은 덜 맞습니다. 하체 장갑도 두꺼워집니다'],
     ['bust', '숨은 상대는 건물째 부수기', '상대가 숨으면 포와 미사일로 가린 건물을 부숩니다'],
@@ -41,7 +42,7 @@
   const SIM = window.BattleSim;
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
-    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
+    if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
     if (on('glue')) glue(C);
     if (on('tactic') && C.tactic) C.tactic.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
