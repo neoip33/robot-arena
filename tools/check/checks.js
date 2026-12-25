@@ -186,6 +186,21 @@ check('관제 모듈 3형태(정찰·중장갑·내장형)', () => {
   return H.map(p => `${p.name} ${Math.round(p.stats.피탄_계수 * 100)}%`).join(' · ');
 });
 
+// 5-2. 큰 보스(어둑시니)의 예고 공격: 예고 → 본동작 순서, 한 판이 끝나는지, 끄면 아무 일도 안 하는지
+check('큰 보스의 예고 있는 공격(boss-ai.js)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), TI = require(path.join(ROOT, 'prototype', 'boss-ai.js')), keep = S.C.titan;
+  TI.install(S);
+  const mine = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0 }, boss = { ...mine, legs: '캐터필러', body: '중장갑', headGrade: 5, tall: 14.5 };
+  const one = (on, k, seed) => { S.C.titan.on = on; const f = S.create(mine, boss, seed, { quick: true }); f.B.max.body = f.B.hp.body = 2000; f.A.max.body = f.A.hp.body = 2000; let n = 0; while (!f.over && n++ < 3000) { if (k && f.B.tt && !f.B.tt.act && n % 160 === 0) { f.B.tt.next = 0; f.B.tt.force = k; f.B.pat.ph = null; f.B.t.stag = 0; } S.step(f); } if (!f.over) throw new Error(k + ' 판이 안 끝남'); if (f.nanAt) throw new Error(k + ' 자리가 숫자가 아님'); return f.events.filter(e => e.type === 'titan'); };
+  try {
+    if (one(0, '', 1).length) throw new Error('껐는데 보스 공격이 나옴');
+    for (const k of ['charge', 'pierce', 'rain', 'stomp']) { const L = one(1, k, 3).filter(e => e.k === k), go = L.filter(e => e.st === 'go'); if (!go.length) throw new Error(k + ' 본동작이 없음');
+      for (const g of go) { const t = L.find(e => e.id === g.id && e.st === 'tell'); if (!t || g.t - t.t < .9) throw new Error(k + ' 예고가 없거나 0.9초보다 짧음'); } }
+    if (!one(1, 'dark', 5).some(e => e.k === 'dark' && e.st === 'end')) throw new Error('어둠이 안 끝남');
+  } finally { S.setTitan(null); if (keep) S.C.titan = keep; else delete S.C.titan; }
+  return '돌진·관통 포격·미사일 비·발 구르기·어둠';
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));

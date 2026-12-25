@@ -14,6 +14,7 @@
     ['smash', '근접 무기의 약점 공격', '도끼는 부위를, 철퇴는 장갑을 더 크게 부숩니다'],
     ['feel', '무기마다 다른 타격감', '맞는 순간의 멈춤, 카메라, 밀려나는 정도가 무기마다 다릅니다'],
     ['knock', '방패로 막으면 밀려남', '방패로 포탄을 막은 로봇이 뒤로 밀려납니다'],
+    ['gacha', '회수 상자', '스테이지를 되찾으면 상자를 받고, 보급에서 열어 더 좋은 부품을 얻습니다'],
     ['armor', '바디 장갑 두께 고르기', '바디 칸에서 얇게, 기본, 두껍게 가운데 고릅니다'],
     ['booster', '등 부스터', '바디 칸에서 답니다. 대시가 빠르고 잦아지는 대신 무거워집니다'],
     ['stealth', '스텔스 몸', '알바트로스 바디가 숨어서 다가가고, 피할 때 잔상을 남깁니다'],
@@ -29,7 +30,7 @@
     ['hunt', '오래 숨어 있으면 들키기', '서로 못 찾는 시간이 길어지면 점점 잘 찾아냅니다'],
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 펼 때 카메라가 다가갑니다'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 고릅니다'],
-    ['gacha', '회수 상자', '스테이지를 되찾으면 상자를 받고, 보급에서 열어 더 좋은 부품을 얻습니다'],
+    ['titan', '사냥하는 어둑시니', '어둑시니가 건물을 부수며 쫓아오고, 예고가 있는 큰 공격을 합니다'],
     ['tactic', '상식적으로 움직이는 로봇', '행동하기 전에 얻는 것과 위험을 잽니다. 숨어서 돌아가고, 앵커 록은 까닭이 있을 때만 풉니다'],
     ['glue', '발이 붙는 점착액', '점착액에 맞으면 5초 동안 거의 움직이지 못합니다. 회전과 사격은 됩니다'],
   ];
@@ -45,7 +46,7 @@
   if (SIM && ALL) { const C = SIM.C;
     if (on('jump4')) C.jump4.on = 1; if (on('smash')) C.aim.smash.trait = 1; if (on('ammo')) C.support.ammo = 1;
     if (on('knock')) C.shield.knock = 4; if (on('seek')) C.roof.seek = 1; if (on('high')) C.roof.high = 1; if (on('legblast')) C.blast.k = .24; if (on('size')) C.size.on = 1; if (!on('bust') && C.bust) C.bust.on = 0; if (!on('hunt') && C.sensor.hunt) C.sensor.hunt.on = 0;
-    if (on('glue')) glue(C);
+    if (on('glue')) glue(C); if (on('titan') && C.titan) C.titan.on = 1;
     if (on('tactic') && C.tactic) C.tactic.on = 1;
     if (on('stealth')) { C.bodyType.core.stealth = .55; if (on('smoke')) C.stealth.smoke.on = 1; } }
   window.NEW4 = LAB ? S3 && !/[?&]new4=0/.test(Q) : on('ammo');   // support-fire.js·coach.js가 읽음(지원 사격 탄 고르기)
