@@ -81,7 +81,7 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint }) {
 
   // ── 시간 ── 건너뛰기는 시간을 30배로. 움직임 줄이기면 바로 끝으로
   let speed = 1, now = 0, shakeA = 0, zoom = 0, held = null, mats = [], rainbow = false, busy = false, off = false; const tw = [], IO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, IN = x => x * x * x, OUT = x => 1 - Math.pow(1 - x, 3), BACK = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
-  const tween = (T, f, e = x => x) => new Promise(r => tw.push({ a: now, T: calm ? .01 : T, f, e, r })), wait = T => tween(T, () => {}), shake = a => { if (!calm) shakeA = Math.max(shakeA, a); }, snd = (n, o = {}) => speed > 4 ? () => {} : sound(n, o);
+  const tween = (T, f, e = x => x) => new Promise(r => tw.push({ a: now, T: calm ? .01 : T, f, e, r })), wait = T => tween(T, () => {}), shake = a => { if (!calm) shakeA = Math.max(shakeA, a); }, playSfx = (n, o = {}) => speed > 4 ? () => {} : sound(n, o);
   const armTo = (a, P, T) => { const f = a.cur.clone(); return tween(T, k => aim(a, f.clone().lerp(P, k)), IO); };
   const paint = c => { ring.material.color.set(c).multiplyScalar(2); pad.material.color.set(c); for (const s of strips) s.material.color.set(c).multiplyScalar(1.1); cut.material.color.set(c); edge.material.color.set(c).multiplyScalar(2); cutL.color.set(c); topL.color.set(c); column.material.color.set(c); tint(c); };
   const lamp = (c, k) => { for (const l of lamps) l.material.color.set(c).multiplyScalar(k); };
@@ -89,34 +89,34 @@ export function makeFactory(canvas, { lite, calm, sound, flash, say, tint }) {
   function idle() { if (held) { S.remove(held); held.traverse(o => { if (o.isMesh) o.material.dispose(); }); held = null; } mats = []; rainbow = false; ingot.visible = false; cut.material.opacity = edge.material.opacity = 0; cutL.intensity = topL.intensity = column.material.opacity = pad.material.opacity = 0; claw.position.y = 9; for (const f of fingers) f.rotation.z = 0; press.position.y = 10; for (const a of ARMS) { aim(a, a.home); a.light.intensity = 0; } lamp(0xdff6ff, .5); zoom = 0; dim(1); paint('#7fe8ff'); }
 
   async function make(model, power, color) {
-    busy = true; speed = 1; idle(); const stops = [], loop = (n, o) => { const s = snd(n, { ...o, loop: true }); stops.push(s); return s; };
+    busy = true; speed = 1; idle(); const stops = [], loop = (n, o) => { const s = playSfx(n, { ...o, loop: true }); stops.push(s); return s; };
     try {
-      loop('asm_factory_loop', { vol: .3 }); snd('asm_power', { vol: .7 }); say('회수 합금 투입', .05); lamp(0xdff6ff, 1.6);
-      let W = 2, D = 2, H = 1.6; ingot.visible = true; const top = () => PED + H; ingot.scale.set(W, H, D); cutH(PED - .01); snd('asm_arm', { vol: .45, rate: .8 });
+      loop('asm_factory_loop', { vol: .3 }); playSfx('asm_power', { vol: .7 }); say('회수 합금 투입', .05); lamp(0xdff6ff, 1.6);
+      let W = 2, D = 2, H = 1.6; ingot.visible = true; const top = () => PED + H; ingot.scale.set(W, H, D); cutH(PED - .01); playSfx('asm_arm', { vol: .45, rate: .8 });
       // 1) 크레인: 내려오는 동안 부품 모델을 받음
       const src = Promise.resolve(model).catch(() => null);
-      await tween(.62, k => { const y = 9 - (9 - top() - .05) * k; claw.position.y = y; ingot.position.y = y - H / 2 - .05; }, OUT); ingot.position.y = PED + H / 2; snd('asm_drop_heavy', { rate: .9, vol: .9 }); shake(.16); emit(60, V(0, PED + .05, 0), 0x8ea3b8, 3, { up: .6, g: 3, t: .7 }); wave(PED + .03, 0x9fb3c6, 4, .5);
-      fingers.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * .5; }); snd('asm_hiss', { vol: .4 }); const up = tween(.4, k => { claw.position.y = top() + k * (9 - top()); }, IN);
+      await tween(.62, k => { const y = 9 - (9 - top() - .05) * k; claw.position.y = y; ingot.position.y = y - H / 2 - .05; }, OUT); ingot.position.y = PED + H / 2; playSfx('asm_drop_heavy', { rate: .9, vol: .9 }); shake(.16); emit(60, V(0, PED + .05, 0), 0x8ea3b8, 3, { up: .6, g: 3, t: .7 }); wave(PED + .03, 0x9fb3c6, 4, .5);
+      fingers.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * .5; }); playSfx('asm_hiss', { vol: .4 }); const up = tween(.4, k => { claw.position.y = top() + k * (9 - top()); }, IN);
       const obj = await src; if (obj) { held = new THREE.Group(); held.add(obj); const b = new THREE.Box3().setFromObject(held), s = b.getSize(V(0, 0, 0)), c = b.getCenter(V(0, 0, 0)), k = Math.min(2.5 / Math.max(s.x, s.z, .01), 2.1 / Math.max(s.y, .01)); obj.position.sub(V(c.x, b.min.y, c.z)); held.scale.setScalar(k);
         held.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m = o.material = o.material.clone(); m.clippingPlanes = [cutDown]; if (m.emissive && !/^glow_/.test(m.name)) { m.emissiveMap = null; m.emissive.set(0xff3a08); m.emissiveIntensity = .45; mats.push(m); } }); held.position.y = PED + .02; held.rotation.y = -.5; S.add(held);
         const w = s.x * k, d = s.z * k, q = Math.abs(Math.cos(.5)), z = Math.abs(Math.sin(.5)); W = w * q + d * z + .15; D = w * z + d * q + .15; H = s.y * k + .1; ingot.scale.set(W, H, D); ingot.position.y = PED + H / 2; }
       cut.scale.set(W + .06, 1, D + .06); edge.scale.copy(cut.scale);
       // 2) 가공: 팔 둘이 아래부터 깎아 올림
-      say('가공 중', .25); snd('servo_2', { vol: .5 }); await Promise.all([up, armTo(AL, V(-W / 2 - .15, PED + .15, .3), .35), armTo(AR, V(W / 2 + .15, PED + .15, -.2), .35), armTo(AB, V(0, top() + .6, -D / 2 - .2), .35)]);
+      say('가공 중', .25); playSfx('servo_2', { vol: .5 }); await Promise.all([up, armTo(AL, V(-W / 2 - .15, PED + .15, .3), .35), armTo(AR, V(W / 2 + .15, PED + .15, -.2), .35), armTo(AB, V(0, top() + .6, -D / 2 - .2), .35)]);
       cut.material.opacity = .5; edge.material.opacity = 1; cutL.intensity = 8; let weld = loop('asm_weld', { vol: .45 }); const steps = [['#9fb6c8'], ['#5fe0d0'], ['#5fe0d0', color], ['#5fe0d0', '#6fb8ff', color]][power];
       for (let i = 0; i < steps.length; i++) {
-        if (i) { weld(); if (power === 3 && i === 2) { snd('asm_buzzer', { vol: .6, rate: .7 }); await tween(.3, k => dim(1 - k * .9)); lamp(0x111111, 1); cut.material.opacity = cutL.intensity = 0; await wait(.45); flash(.9, 600); dim(1); lamp(0xffffff, 2); cut.material.opacity = .6; cutL.intensity = 12; rainbow = true; shake(.3); } else { snd('asm_buzzer', { vol: .45 }); flash(.35, 240); shake(.1); wave(cut.position.y, steps[i], 5, .6); await wait(.12); } weld = loop('asm_weld', { vol: .45 }); }
+        if (i) { weld(); if (power === 3 && i === 2) { playSfx('asm_buzzer', { vol: .6, rate: .7 }); await tween(.3, k => dim(1 - k * .9)); lamp(0x111111, 1); cut.material.opacity = cutL.intensity = 0; await wait(.45); flash(.9, 600); dim(1); lamp(0xffffff, 2); cut.material.opacity = .6; cutL.intensity = 12; rainbow = true; shake(.3); } else { playSfx('asm_buzzer', { vol: .45 }); flash(.35, 240); shake(.1); wave(cut.position.y, steps[i], 5, .6); await wait(.12); } weld = loop('asm_weld', { vol: .45 }); }
         paint(steps[i]); const h0 = i / steps.length, h1 = (i + 1) / steps.length;
         await tween((1.15 + power * .2) / steps.length, k => { const f = h0 + (h1 - h0) * k, y = PED + f * H, sw = Math.sin(now * 7) * D * .4, l = V(-W / 2 - .05, y, sw), r = V(W / 2 + .05, y, -sw); cutH(y); say('가공 중', .25 + f * .5); aim(AL, l.clone().add(V(-.25, 0, 0))); aim(AR, r.clone().add(V(.25, 0, 0))); AL.light.position.copy(l); AR.light.position.copy(r); AL.light.intensity = AR.light.intensity = 6 + rand() * 6; for (const [p, s] of [[l, -.6], [r, .6]]) emit(3 + power, p, 0xff9e38, 3.4, { up: 1.2, g: 9, t: .55, white: .45, dir: V(s, .2, .3) }); });
       }
       weld(); AL.light.intensity = AR.light.intensity = cutL.intensity = cut.material.opacity = edge.material.opacity = 0; ingot.visible = false; cutH(99);
       // 3) 압착기
-      say('압착', .85); const home = Promise.all(ARMS.map(a => armTo(a, a.home, .25))); snd('hydraulic_1', { vol: .7 }); await home; const py = top() + .02; await tween(.3, k => { press.position.y = 10 - (10 - py) * k; }, IN);
-      snd('asm_drop_heavy', { rate: .75 }); snd('ult_impact_1', { vol: .3 + power * .1 }); shake(.24 + power * .07); flash(.25 + power * .1, 240 + power * 60); wave(PED + .05, color, 6 + power * 2); emit(110 + power * 50, V(0, PED + .1, 0), 0x8ea3b8, 5, { up: 1, g: 4, t: .9 }); await wait(.22); snd('asm_hiss', { vol: .45 });
+      say('압착', .85); const home = Promise.all(ARMS.map(a => armTo(a, a.home, .25))); playSfx('hydraulic_1', { vol: .7 }); await home; const py = top() + .02; await tween(.3, k => { press.position.y = 10 - (10 - py) * k; }, IN);
+      playSfx('asm_drop_heavy', { rate: .75 }); playSfx('ult_impact_1', { vol: .3 + power * .1 }); shake(.24 + power * .07); flash(.25 + power * .1, 240 + power * 60); wave(PED + .05, color, 6 + power * 2); emit(110 + power * 50, V(0, PED + .1, 0), 0x8ea3b8, 5, { up: 1, g: 4, t: .9 }); await wait(.22); playSfx('asm_hiss', { vol: .45 });
       for (let i = 0; i < 6; i++) emit(9, V(Math.cos(i * 1.047) * 1.6, PED + .3, Math.sin(i * 1.047) * 1.6), 0x6a7684, 1.2, { up: 1.4, g: -.6, white: 0 });
       // 4) 출고: 식으며 떠오름
       say('출고', 1); tween(.45, k => { press.position.y = py + k * (10 - py); }, IN); await wait(.18); paint(color); topL.intensity = 14 + power * 4; column.material.opacity = .12 + power * .09; pad.material.opacity = .25; emit([50, 110, 190, 340][power], V(0, PED + 1.2, 0), color, 4 + power * 2, { up: 3 }); if (power > 1) wave(PED + .2, color, 14, 1.2);
-      snd(['jingle_gacha_low', 'jingle_gacha_low', 'jingle_gacha_mid', 'jingle_gacha_high'][power], { vol: .7 }); for (const s of stops) s(); tween(1, k => { zoom = k; }, OUT); tween(1.1, k => { for (const m of mats) m.emissiveIntensity = .45 * (1 - k); });
+      playSfx(['jingle_gacha_low', 'jingle_gacha_low', 'jingle_gacha_mid', 'jingle_gacha_high'][power], { vol: .7 }); for (const s of stops) s(); tween(1, k => { zoom = k; }, OUT); tween(1.1, k => { for (const m of mats) m.emissiveIntensity = .45 * (1 - k); });
       await tween(.6, k => { if (held) { held.position.y = PED + .02 + k * .3; held.rotation.y = -.5 + k * Math.PI * .9; } }, BACK);
     } finally { for (const s of stops) s(); busy = false; speed = 1; }
   }
