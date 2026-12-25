@@ -237,7 +237,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     store(part) { save(); FLOW.open('store', { part }); bgm('slice_hangar'); },   // 보관함(storage.html). part = 먼저 펼칠 부위
     supply(chip) { save(); FLOW.open('supply', { chip }); bgm('slice_hangar'); }, back() { FLOW.close(); boxBtn(); },   // 회수 상자 열기(supply.html). back = 승리 화면 위에서 열었을 때 그 화면으로
     map(fresh) { save(); FLOW.open('map', { done: (S.freed || []).filter(c => BU || c === 'seoul'), fresh, next: BU ? { seoul: nextOp('seoul'), busan: nextOp('busan') } : nextOp() }); bgm('slice_map'); },
-    async hangar(part) { restock(); if (!booted) await boot(true); else if (!picsOk) { await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); FLOW.hush(); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); if (COUNT) save(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
+    async hangar(part) { restock(); if (!booted) await boot(true); else if (!picsOk) { FLOW.hush(); await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); if (COUNT) save(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
     async sortie(city) {
       if (!booted) { await boot('sortie'); LS.hide(); }
@@ -270,7 +270,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const bootWait = new Promise(r => { bootGo = r; }); let bootDone = null; const bootEnd = new Promise(r => { bootDone = r; });
   const calmBg = () => !PHONE && !RA.slowGL3(), nextFrame = () => new Promise(r => { const t = setTimeout(r, 100); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
   // 조립 화면 열기. fast = 사람이 기다리는 중: 불러오기 화면을 덮고 쉬지 않고 끝냄('sortie'면 출격에 필요한 것만)
-  async function boot(fast) { if (fast) { bootFast = true; bootSkip = fast === 'sortie'; if (!booted) { await LS.show(); if (FLOW) FLOW.hush(); await LS.to(.05, bootSkip ? '출격 준비 중' : '조립 화면을 여는 중'); } } if (!bootRun) { bootRun = bootEnd.then(() => { booted = true; }); bootGo(); } await bootRun; if (fast) await LS.to(1, '준비 끝'); }
+  async function boot(fast) { if (fast) { bootFast = true; bootSkip = fast === 'sortie'; if (!booted) { if (FLOW) FLOW.hush(); await LS.show(); await LS.to(.05, bootSkip ? '출격 준비 중' : '조립 화면을 여는 중'); } } if (!bootRun) { bootRun = bootEnd.then(() => { booted = true; }); bootGo(); } await bootRun; if (fast) await LS.to(1, '준비 끝'); }
   let bgOn = false;
   async function background() {
     if (bgOn || !calmBg()) return; bgOn = true;
@@ -474,9 +474,11 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; o.material.envMapIntensity = .8; } });
     try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); await rest(); thumbOf.go = true; try { const u = thumbOf(name); for (const im of document.querySelectorAll('#gList img[data-n]')) if (im.dataset.n === name) { im.src = u; im.classList.remove('wait'); } } finally { thumbOf.go = false; } await rest();
   }
-  let picsRun = null; const pics = () => picsRun || (picsRun = (async () => { if (bootSkip) return; if (booted) await P3.need(P3.list.map(p => p.name)).catch(() => {}); if (bootFast) await softAll(); for (const p of P3.list) { if (bootSkip) return; await thumbSoft(p.name); } picsOk = true; })().finally(() => { picsRun = null; }));
+  // 부품을 셀 때는 조립 화면 목록에 나올 것(남은 부품과 기체에 단 것)만 미리 찍음. 나중에 가져온 부품은 목록에 처음 나올 때 thumbOf가 찍음
+  const picList = () => { if (!COUNT) return P3.list; const on = new Set([...left().keys(), ...S.team.flatMap(partsOf)]); return P3.list.filter(p => on.has(p.name)); };
+  let picsRun = null; const pics = () => picsRun || (picsRun = (async () => { if (bootSkip) return; if (booted) await P3.need(picList().map(p => p.name)).catch(() => {}); if (bootFast) await softAll(); for (const p of picList()) { if (bootSkip) return; await thumbSoft(p.name); } picsOk = true; })().finally(() => { picsRun = null; }));
   // 기다리는 사람이 있으면 부품 그림의 재질을 한꺼번에 맡김
-  async function softAll(names = P3.list.map(p => p.name)) { if (!e2) e2 = RA.envFor3(r2); const g = new T.Group(); for (const n of names) if (P3.src[n] && !THUMB[n]) g.add(P3.src[n].g.clone(true)); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; } }); try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
+  async function softAll(names = picList().map(p => p.name)) { if (!e2) e2 = RA.envFor3(r2); const g = new T.Group(); for (const n of names) if (P3.src[n] && !THUMB[n]) g.add(P3.src[n].g.clone(true)); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = e2; } }); try { await r2.compileAsync(g, c2, s2); RA.keep3(r2); } catch (e) {} g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
   // 조립 화면의 첫 기체도 재질부터 뒤에서 만들고 그림을 한 장씩 올림
   async function softRobot() { shown = JSON.stringify(S.team[S.cur]); showRobot(); await rest(); try { await ren.compileAsync(sc, cam); await RA.gentle3(ren, sc, cam, bootFast ? { show: async () => {} } : {}); } catch (e) { console.warn('조립 화면 미리 맡기기 실패', e); } }
   P3.onLoad = name => { for (const im of document.querySelectorAll('#gList img[data-n]')) if (im.dataset.n === name) { im.src = thumbOf(name); im.classList.remove('wait'); } };
