@@ -2689,6 +2689,7 @@ function frame3D(now){if(b3endEl.classList.contains('open')){endT3=endT3||now;if
 const _p=new T.Vector3();
 /* 글자·검은 띠를 그리는 판의 크기와 배율. 배율은 기억에 기대지 않고 매 장 실제 판 크기에서 다시 구함: 큰 화면(글자판 1.5배)에서 그래픽카드가 한 번 끊겼다 돌아오면 배율이 1로 풀려 왼쪽 위 67%에만 그려지고, 아래 검은 띠가 화면을 가로지름 */
 function fitOv3(){const w=b3cv.clientWidth,h=b3cv.clientHeight,d=Math.min(devicePixelRatio*UZ(),3),W=Math.round(w*d),H=Math.round(h*d);if(b3ov.width!==W||b3ov.height!==H){b3ov.width=W;b3ov.height=H}b3g.setTransform(W/Math.max(1,w),0,0,H/Math.max(1,h),0,0)}
+let crE=null;function credit3(t){if(!crE){crE=document.createElement('div');crE.id='b3credit';document.getElementById('b3d').appendChild(crE)}if(crE.textContent!==t)crE.textContent=t}   // 3탄 지도 출처: 내구도 판 아래 맨 밑줄(판 결과 창 위에도 보임, slice3.css)
 function overlay3(dt){fitOv3();const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3g,b=B3;g.clearRect(0,0,W,H);
  const scr=p=>{_p.copy(p).project(b.cam);return[(_p.x+1)/2*W,(1-_p.y)/2*H,_p.z<1]};
  g.textAlign='center';b.FL=b.FL.filter(f=>(f.t+=dt)<=.9);
@@ -2726,7 +2727,8 @@ function overlay3(dt){fitOv3();const W=b3cv.clientWidth,H=b3cv.clientHeight,g=b3
  if(b.whiteT>0){g.fillStyle=`rgba(255,255,255,${Math.min(.85,b.whiteT*2.2)})`;g.fillRect(0,0,W,H);b.whiteT-=dt}
  if(c&&c.k!=='round'){g.textAlign='right';g.font='12px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.6)';g.fillText('화면을 누르면 건너뛰기',W-10,H-8);g.textAlign='center'}
  drawBarks3(g,W,H);
- if(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c)){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';let cy=H-8;if(window.S3){const a=document.getElementById('b3hudA'),r=a&&a.getBoundingClientRect(),cr=g.canvas.getBoundingClientRect();if(r&&r.height&&cr.height&&r.top-cr.top>cr.height*.5)cy=(r.top-cr.top)*H/cr.height-6}if(window.S3&&b.map.layout.license){g.fillText('건물·도로: © OpenStreetMap contributors (ODbL)',8,cy-14);g.fillText('지형: Copernicus DEM GLO-30 (ESA·EU)',8,cy)}else g.fillText(b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)',8,cy);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
+ const crT=(b.map&&b.map.layout&&(b.map.layout.license||(b.map.layout.backdrop&&b.map.layout.backdrop.credit))&&(b.result||!c))?b.map.layout.license?'건물·도로: © OpenStreetMap contributors (ODbL) · 지형: Copernicus DEM GLO-30 (ESA·EU)':'먼 배경 지형: Copernicus DEM GLO-30 (ESA·EU)':'';if(window.S3)credit3(crT);
+ else if(crT){g.textAlign='left';g.font='11px "IBM Plex Sans KR",sans-serif';g.fillStyle='rgba(216,230,242,.45)';g.fillText(crT,8,H-8);g.textAlign='center'}   // 실제 지도 전장은 오픈스트리트맵 표기 필수(ODbL)
  if(b.result&&!b.result.panel){const r=b.result,M=b.M;g.globalAlpha=Math.min(1,r.t*3);g.fillStyle='rgba(8,14,22,.78)';g.fillRect(0,0,W,H);bigTxt(r.won?'승리':'패배',r.won?'#f2b134':'#ff5a4a','위의 "다시"로 한 번 더');
   g.font='13px "IBM Plex Sans KR",sans-serif';g.fillStyle='#9fb6c8';M.log.slice(-6).forEach((l,i)=>g.fillText(l,W/2,H/2+56+i*18));
   g.fillStyle='#eef6fc';g.fillText(`내 팀 ${M.my.map(x=>x.dead?'✕':'●').join(' ')}   상대 ${M.en.map(x=>x.dead?'✕':'●').join(' ')}`,W/2,H/2-48);g.globalAlpha=1}

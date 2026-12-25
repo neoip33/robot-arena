@@ -7,7 +7,8 @@ import { buildHangar } from './lobby-hangar.js';
 import { makeLook } from './lobby-look.js';
 import { loadParts, CAP, CLEAR } from './lobby-robot.js';
 import { hudMenu } from './hud-menu.js';
-import { inFlow } from './flow.js';
+import { scarLook } from './lobby-scar.js';
+import { inFlow, flowOpt } from './flow.js';
 import { GAME_URL, TAN } from './team-default.js';
 
 const Q = new URLSearchParams(location.search), still = Q.has('still'), $ = (s, r = document) => r.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -44,6 +45,7 @@ async function main() {
   const bots = []; let cur = Math.max(0, Math.min(2, S.cur | 0)), n = 0;
   await Promise.all(S.team.map(async (r, i) => { bots[i] = await P.build(r, fix); bots[i].root.visible = false; bots[i].root.userData.clip = true; prog(45 + ++n * 15); }));
   for (const b of bots) { b.root.position.y = H.discY; H.turn.add(b.root); }
+  const hurt = S.team.map((r, i) => P.scar(i)); bots.forEach((b, i) => { b.scar = hurt[i] && scarLook(b, hurt[i]); });   // 지난 전투의 그을음
 
   // ── 작은 그림(편성 카드·무기 칸): 실제 모델을 한 번씩 찍음 ──
   const shot = async (obj, w, h, dir, fit) => {
@@ -55,12 +57,12 @@ async function main() {
   const copy = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
 
   // ── 화면 틀 ──
-  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), clr = (S.freed || []).includes('seoul') ? CLEAR : Math.min(CLEAR, S.cleared || 0);
+  const ui = $('#ui'), I = S.team.map(P.info), total = I.reduce((s, x) => s + x.stars, 0), NEXT = flowOpt().next || '', clr = (S.freed || []).includes('seoul') ? CLEAR : Math.min(CLEAR, S.cleared || 0);
   ui.innerHTML = `<div class="tb">${TOPSVG}<div class="l">${EM}<div class="pg"><p><span>서울 탈환</span><b>${clr}/${CLEAR}</b></p>${bar(CLEAR, clr / CLEAR)}</div></div>
 <div class="cap" title="세 대에 단 부품 별을 모두 더한 값"><p><span>팀 별 상한</span><b>${total}/${CAP}</b></p>${bar(15, total / CAP, total > CAP ? 'bad' : 'am')}</div><button id="snd"></button></div>
-<ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 보기"><span class="im"></span><span class="tx"><b>${i + 1}호</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '하중 초과' : '완성'}</small></span></button></li>`).join('')}</ul>
-<div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
-${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
+<ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 보기"><span class="im"></span><span class="tx"><b>${i + 1}호</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '하중 초과' : hurt[i] ? '수리 중' : '완성'}</small></span></button></li>`).join('')}</ul>
+<div id="dm" hidden></div><div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
+${NEXT ? `<p id="nx">다음 작전 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
   ui.querySelectorAll('.tabs .im').forEach((e, i) => e.appendChild(face[i]));
   const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
   hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급(뽑기·보관함)은 정식판에서 열려요', versus: '대전은 정식판에서 열려요' }[id]); } } });
@@ -70,7 +72,9 @@ ${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button 
   function show(i) {
     const x = I[i], r = S.team[i]; ui.querySelectorAll('.tabs li').forEach((e, k) => { e.classList.toggle('on', k === i); e.firstChild.classList.toggle('on', k === i); e.firstChild.setAttribute('aria-pressed', k === i); });
     $('#nm').innerHTML = `<h2><em>${i + 1}호</em>${r.body.replace(/ 바디$/, '')} · ${x.legs.type}</h2><div class="rw ${x.over ? 'bad' : ''}"><span>적재</span>${bar(10, x.load / x.cap, x.over ? 'bad' : 'am')}<b>${x.load}/${x.cap}</b></div><div class="rw"><span>별</span>${bar(10, x.stars / 15)}<b>${x.stars}/15</b></div>`;   // 15 = 한 대에 달 수 있는 가장 비싼 조립
-    const w = $('#wp'); w.innerHTML = ''; for (let k = 0; k < Math.max(3, r.weps.length); k++) { const d = document.createElement('div'); if (r.weps[k]) { d.title = r.weps[k].name; d.appendChild(copy(wepPic[r.weps[k].name])); } else { d.className = 'no'; d.title = '빈 무기 자리'; } w.appendChild(d); }
+    const h = hurt[i], won = P.looted(i), dm = $('#dm'), pc = v => Math.max(1, Math.round(v * 100)) + '%'; dm.hidden = !h;
+    if (h) { const wr = h.weps.filter(v => v <= 0).length, L = [h.body <= 0 ? '<b>크게 부서짐</b>' : h.body < .9 && `바디 ${pc(h.body)}`, h.legs <= 0 ? '<b>하체 부서짐</b>' : h.legs < .9 && `하체 ${pc(h.legs)}`, h.head <= 0 ? '<b>관제 모듈 부서짐</b>' : h.head < .9 && `관제 모듈 ${pc(h.head)}`, wr && `<b>무기 ${wr}개 부서짐</b>`].filter(Boolean); dm.innerHTML = `<em>수리 중</em>${(L.length ? L : ['무기 손상']).join(' · ')}<small>출격 전에 모두 고쳐져요</small>`; }
+    const w = $('#wp'); w.innerHTML = ''; for (let k = 0; k < Math.max(3, r.weps.length); k++) { const d = document.createElement('div'); if (r.weps[k]) { d.title = r.weps[k].name + (won.includes(k) ? ' (노획)' : ''); if (won.includes(k)) d.className = 'lt'; if (h && h.weps[k] <= 0) d.classList.add('bk'); d.appendChild(copy(wepPic[r.weps[k].name])); } else { d.className = 'no'; d.title = '빈 무기 자리'; } w.appendChild(d); }
   }
 
   // ── 기체 바꾸기: 청록 빛이 위에서 아래로 훑어 사라지고 다시 올라오며 나타남 ──
@@ -92,11 +96,12 @@ ${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button 
   let yaw = -(Q.has('yaw') ? +Q.get('yaw') : 27) * Math.PI / 180, vel = 0, hold = null, t = 0; const SPIN = calm ? 0 : .11;   // 한 바퀴 약 57초
   cv.addEventListener('pointerdown', e => { hold = { x: e.clientX }; vel = 0; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => { if (!hold) return; const d = (e.clientX - hold.x) * .008; hold.x = e.clientX; yaw += d; vel = d * 60; }); const off = () => { hold = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', off); cv.addEventListener('pointercancel', off);
+  const OFF = new T.Vector3(0, -9, 0); let quiet = true;
   function step(dt) {
     t += dt; H.tick(dt, t);
     if (!hold) { vel += (SPIN - vel) * Math.min(1, dt * 1.6); if (!still) yaw += vel * dt; } H.turn.rotation.y = yaw;
     if (sw) { sw.u += dt / 1.15; const A = bots[sw.from], B = bots[sw.to]; if (sw.u < .5) wipe.constant = top(A) * (1 - sw.u * 2); else { if (cur !== sw.to || !B.root.visible) { for (const b of bots) b.root.visible = false; cur = sw.to; B.root.visible = true; frame(B); } wipe.constant = top(B) * (sw.u * 2 - 1); } ring.visible = true; ring.position.y = Math.max(.2, wipe.constant); if (sw.u >= 1) { sw = null; wipe.constant = 99; ring.visible = false; play('land', .35); } }
-    const b = bots[cur], br = Math.sin(t * 1.3); b.torso.position.y = b.ty + br * .006; b.neck.rotation.y = still ? 0 : Math.sin(t * .37) * .16 * (Math.sin(t * .11) > -.3 ? 1 : .3);
+    const b = bots[cur], br = Math.sin(t * 1.3); b.torso.position.y = b.ty + br * .006; if (b.scar) b.scar.tick(dt, H, still); else if (!quiet) { H.smoke(0, OFF, 0); H.smoke(1, OFF, 0); } quiet = !b.scar; b.neck.rotation.y = still ? 0 : Math.sin(t * .37) * .16 * (Math.sin(t * .11) > -.3 ? 1 : .3);
     dist += (want - dist) * Math.min(1, dt * 3); px += (mx - px) * Math.min(1, dt * 2); py += (my - py) * Math.min(1, dt * 2);
     cam.position.set(px * .5 + (still ? 0 : Math.sin(t * .13) * .05), EYE - py * .22, dist); cam.lookAt(px * .2, EYE, -2);
   }
