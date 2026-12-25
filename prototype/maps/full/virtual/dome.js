@@ -2,7 +2,7 @@
 // 원점 = 경기장 바닥 가운데. x 동쪽, z 남쪽, 단위 m. 배치를 바꾸면 node tools/maps/place-check.mjs prototype/maps/full/virtual/dome.js 로 통로 폭을 잴 것.
 // 관중석·지붕은 안쪽 면만 그림: 전투 카메라가 남쪽 관중석 뒤로 물러나도, 위에서 내려다봐도 경기장이 가려지지 않음
 import { Q, coverList, makeTools, ringPath } from './kit.js';
-export const SIZE = { floor: [148, 128, 30], wall: 7, lower: { rows: 26, d: .85, h: .42 }, suite: 6, upper: { rows: 26, d: .8, h: .54 }, roofY: 54, open: [66, 46], arch: { span: 264, top: 82, w: 5.2, h: 9 } };   // 좌석 한 줄 깊이 .8m 이상
+export const SIZE = { floor: [148, 128, 30], wall: 7, lower: { rows: 26, d: .85, h: .33 }, suite: 6, upper: { rows: 26, d: .8, h: .54 }, roofY: 54, open: [66, 46], arch: { span: 264, top: 82, w: 5.2, h: 9 } };   // 좌석 한 줄 깊이 .8m 이상. 경사는 아래층 21도, 위층 34도
 const RISER = [10, 7.2, 9], PIL = [5, 14, 5], WALL = [12, 3.6, 2.4], LOW = [8, 1.8, 2.2], HULK = [7, 3.6, 5];
 const OBJ = [
   ['riser', '올라온 승강 단', -20, -17, 0, RISER, 420, 1], ['riser', '올라온 승강 단', 20, 17, 0, RISER, 420, 1],
@@ -75,6 +75,9 @@ async function build({ THREE, K, WC, groups, ground, fx: gb, tick, stage, br }) 
   B.add(mesh(T, seat, 'seats'));
   // 통로 계단: 좌석 28개(14m)마다. 줄마다 단이 보이게
   { let next = 7; for (let i = 0; i < R.length - 1; i++) while (R[i + 1].s > next) { const a = R[i], b = R[i + 1], t = (next - a.s) / (b.s - a.s), mix = d => { const p = a.at(d), r = b.at(d); return [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t]; }, ry = Math.atan2(-a.nx, -a.nz); for (const [d0, y0, T0, k] of [[1, W0, lo, 1], [d2, y2, up, .5]]) for (let r = 0; r < T0.rows; r++) { const e = .75, tx = Math.cos(ry), tz = -Math.sin(ry), P = (o, f) => { const [x, z] = mix(d0 + (r + f) * T0.d); return [x + tx * o - a.nx * .12, y0 + (r + f) * T0.h + .12, z + tz * o - a.nz * .12]; }; quad(U, P(-e, .1), P(e, .1), P(e, .72), P(-e, .72), 0, 0, .1, .1, [1.5 * k, 1.6 * k, 1.75 * k]); } next += 14; } } await br();
+  // 사람 크기를 알려 주는 것: 장갑 벽의 사람 문(높이 2.1m, 24m마다)과 벽 위 난간(1.1m). 둘 다 안쪽 면만
+  { band(U, .3, W0 + 1.02, .3, W0 + 1.1, 6, .02, [2, 2.1, 2.2], [2, 2.1, 2.2]); band(U, .3, W0 + .52, .3, W0 + .57, 6, .02, [1.5, 1.6, 1.7], [1.5, 1.6, 1.7]); let next = 12, post = 0; const wall = (i, s0, w, d, ya, yb, col) => { const a = R[i], b = R[i + 1], P = (s, y) => { const t = (s - a.s) / (b.s - a.s), p = a.at(d), r = b.at(d); return [p[0] + (r[0] - p[0]) * t, y, p[1] + (r[1] - p[1]) * t]; }; quad(U, P(s0 - w / 2, ya), P(s0 + w / 2, ya), P(s0 + w / 2, yb), P(s0 - w / 2, yb), 0, 0, w / 6, (yb - ya) / 6, col); };
+    for (let i = 0; i < R.length - 1; i++) { for (; R[i + 1].s > post; post += 2.35) wall(i, post, .08, .3, W0, W0 + 1.1, [1.6, 1.7, 1.8]); for (; R[i + 1].s > next; next += 24) { wall(i, next, 1.5, -.05, 0, 2.35, [1.7, 1, .35]); wall(i, next, 1.1, -.09, 0, 2.1, [.2, .23, .28]); } } }
   // 유리 방 안의 불빛과 벽 위 주황 띠 전광판
   const L = bufs(); for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], P = (r, d, y) => { const [x, z] = r.at(d); return [x, y, z]; }; quad(L, P(a, -.06, W0 - 1.5), P(b, -.06, W0 - 1.5), P(b, -.06, W0 - .6), P(a, -.06, W0 - .6), 0, 0, 1, 1, i % 6 === 5 ? [.12, .07, .02] : [.95, .55, .16]); if (q() < .4) quad(L, P(a, d1 - .9, y1 + 1.4), P(b, d1 - .9, y1 + 1.4), P(b, d1 - 1.9, y1 + 3.6), P(a, d1 - 1.9, y1 + 3.6), 0, 0, 1, 1, [.35, .45, .5], [.2, .27, .32]); }
   S.add(mesh(L, flat(null), 'ribbon'));

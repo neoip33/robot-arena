@@ -1,0 +1,3 @@
+import {NodeIO} from '@gltf-transform/core'; import {ALL_EXTENSIONS} from '@gltf-transform/extensions'; import {dequantize} from '@gltf-transform/functions'; import {MeshoptDecoder} from 'meshoptimizer';
+await MeshoptDecoder.ready; const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+for(const p of process.argv.slice(3)){const d=await io.read(p); await d.transform(dequantize()); for(const e of d.getRoot().listExtensionsUsed()) if(/meshopt|quantiz/.test(e.extensionName)) e.dispose(); await io.write(process.argv[2]+'/'+p.split('/').pop(),d)}
