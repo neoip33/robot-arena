@@ -115,6 +115,7 @@ const C = {
   // reverse=캐터필러 후진 속도 배율, block·blockR=막혀서 기대한 걸음의 blockR 배도 못 간 시간이 block초 넘으면 방향 바꿈, patSlow=빈틈·재장전 예고 때 속도(예전 .5), 엄폐: hide초 숨었다가 peekOut m 옆으로 나와 쏘고(최대 peek초, 나온 자리에선 peekStay초) 다시 숨음
   // 자폭 돌진(윤호 2026-12-22 지시문): v 속도(m/s), legless 다리 완파 때 배율, reach 닿았다고 볼 거리(몸 간격 밖으로 m), r 폭발 반경(몸 간격 밖으로 m), maxT 이 시간 안에 못 닿으면 그 자리 폭발
   // 폭발: Z(m/kg^⅓) × 작약^⅓ = 반경(Z 8.5 = 가벼운 구조물이 부서지는 환산 거리 → 대구경 11.1m·미사일 17.7m, 총괄·윤호 "건물째 날리게"). he = 계열별 작약 kg(31장: 30mm 0.035, 120mm 2.2, 미사일 탄두 9(기획 2팀 TRIAL-WIDE)), k = 직격 아닌 기체 피해 배율(반경 끝에서 0), cover = 엄폐물 피해 배율, miss = 빗나간 탄이 떨어지는 거리(m)
+  ammoHE: { on: 0, 철갑탄: .02, 고폭탄: 1, 지연작약탄: .3 },   // 대구경 탄의 작약 몫(고폭탄 = 1, 윤호 12-25 "철갑탄의 빗나간 파편은 다리에 피해를 덜, 고폭탄이 그 역할", "주변이 터지는 폭압으로 크니까"). 반경 = Z × (작약 kg × 몫)^⅓ → 철갑탄 11.1m → 3.0m(파편만). 시험장·3탄 켬
   blast: { Z: 8.5, he: { 대구경: 2.2, 미사일: 9 }, k: .3, cover: 2, miss: 5 },
   accFall: 160,
   // 하체별 기동(윤호 2026-12-22 지시문): dash·hop = 부스터 있음, recoil = 대구경·미사일을 쏜 뒤 다리로 버티는 초(그동안 속도 × recoilSlow)
@@ -680,9 +681,9 @@ function bigOf(b, w) { return w.speed > 0 ? .55 + .45 * (b.b.bodyArea || 1) : 1;
 
 // 폭발 반경(윤호 2026-12-22): 대구경·미사일 고폭은 터진 자리에서 반경 r 안의 엄폐물과 기체에 피해. r = Z × 작약(kg)^(1/3) (폭약량 세제곱근, BALANCE 31장 작약 값)
 // 직격이 아닐 때(빗나감·피함·엄폐물에 맞음) 기체는 거리에 따라 줄어드는 피해를 하체(없으면 바디)에 받음. 엄폐물 뒤에 숨어도 반경 안이면 맞고, 엄폐물도 함께 부서짐
-function blastR(w) { const kg = w.he != null ? w.he : C.blast.he[w.kind]; return kg ? C.blast.Z * Math.cbrt(kg) : 0; }
+function blastR(w, ak) { const kg = (w.he != null ? w.he : C.blast.he[w.kind]) * (C.ammoHE.on && w.kind === '대구경' && ak ? C.ammoHE[ak] ?? 1 : 1); return kg ? C.blast.Z * Math.cbrt(kg) : 0; }   // ak = 탄 이름: 철갑탄은 작약이 거의 없어 폭압 반경이 작음(C.ammoHE)
 function blast(S, a, b, aw, bw, w, ev, x, y, direct, skip) { const AM = S._aim && S[S._aim.who] === a ? S._aim : null; if (AM && w.kind === '대구경' && AM.ammo !== 'he') return;   // 새 조작: 대구경은 고폭탄을 골랐을 때만 터짐
-  const r = blastR(w); if (!r) return;
+  const r = blastR(w, AM ? '고폭탄' : w.ammoKey || a.b.ammo || '철갑탄'); if (!r) return;
   const RF = onRoof(b) ? b.roof.c : null, bz = RF && !skip && rectGap({ x, y }, RF) < .5 ? b.elev : 0;   // 옥상 위 상대를 노린 탄은 그 옥상에서 터짐
   const B = C.blast, bl = { x: +x.toFixed(2), y: +y.toFixed(2), r: +r.toFixed(2), z: +bz.toFixed(2), covers: [], hit: [] };   // z = 터진 높이(m, 옥상)
   for (const c of S.covers) { if (c.hp <= 0 || c === skip) continue; const ex = Math.max(0, Math.abs(x - c.x) - (c.w || c.r * 2) / 2), ey = Math.max(0, Math.abs(y - c.y) - (c.d || c.r * 2) / 2), dd = Math.hypot(ex, ey);
