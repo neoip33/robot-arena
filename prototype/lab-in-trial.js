@@ -33,6 +33,7 @@
     ['anchor', '지지대 펴는 장면', '캐터필러가 지지대를 펼 때 카메라가 다가갑니다'],
     ['ammo', '지원 사격 탄 고르기', '지원 사격을 부를 때 쏠 탄을 고릅니다'],
     ['rain', '탄막으로 쏟아지는 지원 사격', '예고한 구역에 포탄이 흩어져 떨어집니다. 원 밖으로 나가면 맞지 않습니다. 끄면 예전처럼 명중률로 맞힙니다'],
+    ['alarm', '미사일·지원 사격 경보', '나를 노린 미사일이나 지원 사격이 날아올 때 낮은 경보음이 울립니다'],
     ['fire6', '여러 무기를 달아도 안 느려짐', '무기를 여러 개 달아도 하나하나의 발사 속도가 그대로예요'],
     ['titan', '사냥하는 어둑시니', '어둑시니가 건물을 부수며 쫓아오고, 예고가 있는 큰 공격을 합니다'],
     ['tactic', '상식적으로 움직이는 로봇', '행동하기 전에 얻는 것과 위험을 잽니다. 숨어서 돌아가고, 앵커 록은 까닭이 있을 때만 풉니다'],
@@ -100,7 +101,7 @@
   /** 조립 화면에 늘어놓을 부품: 새 부품은 얻었거나 달고 있는 것만(전부 받으면 50MB). 0.5성부터 시작(&start=low)이면 모든 부품이 그렇음 */
   function mine(L, team) { const T = new Set(window.GACHA3 ? GACHA3.box().units.map(u => u.name) : []); for (const n of (team || []).flatMap(r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [])) T.add(n); const low = /[?&]start=low/.test(location.search); return L.filter(p => !p.full && !low || T.has(p.name)); }
   /** 화면 연출 켜기(연출 파일이 다 읽힌 뒤 garage.js가 한 번 부름) */
-  function apply() { if (!ALL) return; if (window.ANC3) ANC3.CFG.show = on('anchor') ? 1 : 0; if (window.MELEE3) MELEE3.feel = on('feel'); }
+  function apply() { if (!ALL) return; if (window.ANC3) ANC3.CFG.show = on('anchor') ? 1 : 0; if (window.MELEE3) MELEE3.feel = on('feel'); if (window.ALARM3) ALARM3.CFG.on = on('alarm') && !/[?&]alarm=0/.test(Q); }
 
   // ── 양손 무기 규칙(시험장 rig()와 같음): 두 팔로 잡으므로 0번(오른팔)에 두고 1번(왼팔)을 비움. 방패·다른 근접 무기와 같이 못 닮 ──
   const two = p => !!(p && p.part === 'weapon' && p.stats.손 === '양손');

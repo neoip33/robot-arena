@@ -670,5 +670,5 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 
 - 22장 기준대로 같은 높이만 되풀이하고 위로 올라가지 않음. 경보 사이 최소 3초(`prototype/alarm-fx.js`의 `CFG`)
 - 내가 쏜 것, 건물을 겨눈 것, 못 찾고 쏜 미사일에는 울리지 않음. 승패 계산은 안 건드림
-- 시험장은 켜짐(시스템 탭 '피격 경보', 켤 때 두 소리를 한 번 들려줌. `&alarm=0`으로 끔). 3탄은 윤호 확인 전까지 꺼짐, 주소 `&alarm=1`로 켬
+- 시험장은 켜짐(시스템 탭 '피격 경보', 켤 때 두 소리를 한 번 들려줌. `&alarm=0`으로 끔). 3탄도 기본으로 켜짐(2026-12-26, `lab-in-trial.js`의 `alarm`). 끄기는 게임 안 '새 기능' 창이나 주소 `&off=alarm`
 - 무전 치직음 `radio_static_1`(짧게) `radio_static_2`(두 번 끊김) `radio_drop`(끊김)은 `assets/sounds/sfx/`에 파일만 있음. 배정표에 없어 게임에서 나지 않음. 이을 자리는 부위 완파 순간
