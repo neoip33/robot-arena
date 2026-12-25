@@ -181,6 +181,7 @@ body.slice{zoom:var(--uz)}
 #b3d.slice #b3bark,#b3d.slice #b3snd,#b3d.slice #b3close{display:none}
 #b3d.slice .top.menu #b3bark,#b3d.slice .top.menu #b3snd,#b3d.slice .top.menu #b3close{display:block;position:absolute;right:16px;top:60px;width:170px;height:42px;padding:0 14px 0 42px;font-size:13px;text-align:left;background-position:12px center;background-color:rgba(12,19,29,.97)}
 #b3d.slice .top.menu #b3snd{top:106px}#b3d.slice .top.menu #b3close{top:152px}
+#b3d.slice #b3perf{display:none}#b3d.slice .top.menu #b3perf{display:block;position:absolute;right:16px;top:198px;width:170px;height:42px;padding:0 14px 0 42px;font-size:13px;text-align:left;background-color:rgba(12,19,29,.97)}#b3perf.on{color:#5fe3f0!important}
 #b3d.slice #b3stage{position:absolute;inset:0}
 #b3rnd{display:none}#b3d.slice #b3rnd{display:flex;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;align-items:center;gap:14px;pointer-events:none}
 #b3rnd b{display:grid;place-items:center;min-width:76px;padding:4px 12px 6px;background:rgba(18,30,44,.9);border:1px solid #2c4a63;border-radius:6px;font:400 26px/1 'Orbit',sans-serif;color:#e6f0f8}#b3rnd b small{font-size:11px;letter-spacing:.3em;color:#8aa0b4;margin-bottom:4px}
@@ -269,7 +270,7 @@ html.pre,html.pre body{background:#0a1422}html.pre body:not(.demo)>*{visibility:
 </main>
 <div id="b3d" role="dialog" aria-label="3D 전투">
  <div class="top"><h2>3D 전투 · 시험</h2><span id="b3title" style="color:var(--tx);font-size:13px"></span>
-  <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3bark" title="대사 컷인: 켜기 / 장면에서만 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3spd" title="전투 배속 바꾸기">×1</button><button id="b3set" aria-expanded="false" aria-label="설정" title="설정"></button><button id="b3again">다시</button><button id="b3close">나가기</button></div>
+  <div class="r"><span class="fps" id="b3fps"></span><span class="qlab">화질</span><button data-q3="높음">높음</button><button data-q3="보통">보통</button><button data-q3="낮음">낮음</button><button data-s3="1" class="on">×1</button><button data-s3="2">×2</button><button data-s3="4">×4</button><button id="b3perf" title="속도 표시: 초당 장수와 그리기 양을 화면에 띄우고 기록을 복사" onclick="PERF3.set(!PERF3.on)">속도 표시</button><button id="b3bark" title="대사 컷인: 켜기 / 장면에서만 / 중요한 것만 / 끄기">대사 켜기</button><button id="b3snd" title="소리 켜기/끄기">소리 켬</button><input id="b3vol" type="range" min="0" max="100" aria-label="소리 크기" title="소리 크기"></div><button id="b3spd" title="전투 배속 바꾸기">×1</button><button id="b3set" aria-expanded="false" aria-label="설정" title="설정"></button><button id="b3again">다시</button><button id="b3close">나가기</button></div>
  <div id="b3stage"><canvas id="b3cv"></canvas><canvas id="b3ov"></canvas><div id="b3rnd" aria-hidden="true"></div><div id="b3tell" aria-live="polite"></div><div id="b3pit" role="dialog" aria-label="정비"></div><div id="b3end" role="dialog" aria-label="판 결과"></div></div>
  <div class="ords"><span style="white-space:nowrap">전술 명령</span> <button data-o3="무기 노려" title="4초 동안 상대 주포를 우선 조준">무장 제압</button><button data-o3="다리 끊어" title="4초 동안 상대 하체를 우선 조준">기동 봉쇄</button><button data-o3="붙어라" title="상대에게 바짝 붙음">전진 압박</button><button data-o3="피해라" title="옆걸음·회피 2배, 서울에서는 엄폐물 뒤로">긴급 회피</button><span id="b3ord"></span><button id="b3ult" class="ult" disabled title="궁극기: 라운드마다 1번, 시작 5초 뒤부터 (단축키 스페이스)">궁극기</button></div>
  <div class="bot"><div class="side" id="b3hudA"></div><div class="side en" id="b3hudB"></div></div>
@@ -308,7 +309,7 @@ html.pre,html.pre body{background:#0a1422}html.pre body:not(.demo)>*{visibility:
 <script>window.S3=/[?&]slice=3/.test(location.search);if(window.S3){document.documentElement.classList.add('s3');document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'slice3.css'}))}window.S2=window.S3||/[?&]slice=2/.test(location.search);/* 3탄(2026-12-24)은 2탄의 전투·화면을 그대로 쓰고, 기본 팀·불러오기·보스 숫자만 다름(S3) */window.LOOT=window.S2&&!/[?&]loot=0/.test(location.search);/* 라운드 사이 수리 대신 전리품 노획(loot.js)과 지원 사격(support-fire.js). 2026-12-23 윤호 "응 켜줘". 예전 수리 방식은 &loot=0 */   // 체험판 2탄(2026-12-22 윤호 "내일 해볼 수 있는 체험판 2탄"): 새 조작이 기본. 1탄(?slice=1)은 그대로
 window.AIM=window.S2?!/[?&]aim=0/.test(location.search):/[?&]slice=1/.test(location.search)&&/[?&]aim=1/.test(location.search)   // 새 조작(원 → 탄종). 흐름은 aim-flow.js</script>
 <script src="phone-land.js"></script>
-<script src="fps-meter.js"></script><!-- 속도 숫자판(&fps=1) -->
+<script src="fps-meter.js"></script><!-- 속도 표시(&perf=1, &fps=1, 설정의 "속도 표시") -->
 <script src="battle-sim.js"></script>
 <script>window.NEW4=!!window.S3&&!/[?&]new4=0/.test(location.search);if(window.NEW4){const C=BattleSim.C;C.jump4.on=1;C.aim.smash.trait=1;C.support.ammo=1}/* 3탄 본편에서 켜는 시험장 기능(2026-12-25 윤호): 4족 점프, 근접 강타 무기 특성, 지원 사격 탄 고르기, 폭발·건물 파괴(boom-fx.js). 전후 비교는 &new4=0 */</script>
 <script src="sound3.js"></script>
@@ -414,7 +415,6 @@ const wingMat=new T.MeshToonMaterial({color:0xcfefff,gradientMap:grad,transparen
 const glowMat=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
 const GLOWS=[];function glow(parent,r,c,x,y,z){const m=new T.Mesh(new T.SphereGeometry(r,10,8),glowMat(c));m.position.set(x,y,z);m.layers.set(1);parent.add(m);GLOWS.push(m);return m}
 
-const STD_HEAD=.7;   // 기준 관제 모듈(정찰·중장갑·내장형)은 이 배율을 전제로 만든 모델. 바꾸면 내장형 바이저가 가슴에서 어긋남. 맞는 면적은 std.json 피탄_계수
 /* ── 머리: 투구형. 가로 틈새 바이저 하나, 턱 가리개, 한쪽에만 뒤로 누운 센서 날 ── */
 function makeHead(){
  const g=new T.Group();
@@ -1268,9 +1268,9 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
  // 기준 부품(std)끼리는 같은 단위(바디 폭 약 1)라 바디 배율 하나로 모두 키움(하중 계산 비율 유지, STANDARD.md 9장)
  const isStd=n=>n&&P3.by[n]&&P3.by[n].std&&P3.src[n],stdBody=isStd(P.body),Kstd=1;   // 바디 폭 1 = 2.4m(STANDARD.md 9장) = 게임 1칸 → 이족 기체 키 약 3.3(로봇 8m)
  // ① 하체: 땅에 세우고 허리 소켓이 하체 그룹 원점 바로 위(x=z=0)에 오게
- if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.legs)?Kstd:Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
+ if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.legs)?(P3.by[P.legs].boss?1:SK.LEG_K[P3.by[P.legs].type]||1):Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
   R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,-S.box.min.y*k,-ws.p[2]*k);keep(G,R.lg.g);
-  waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;
+  waistY=(ws.p[1]-S.box.min.y)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;R.lk=k;   // lk = 하체 배율: 걸음(biped-gait·quad-gait)은 모델 크기로 계산하므로 속도는 나누고 높이는 곱함
   for(const o of slotPieces(R,1))o.visible=false;R.glb[1]=G;const ty=P3.by[P.legs].type;
   // 관절 노드(hip·knee·ankle)가 있는 하체는 노드를 돌려 걸음. 없으면 꼭짓점 흔들기
   R.outrig=ty==='캐터필러'&&window.Outrig?Outrig.bind(G.g):null;
@@ -1304,8 +1304,8 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
  R.root.updateMatrixWorld(true);
  // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
  const hn=(()=>{const b=P.body&&P3.by[P.body],h=P.head&&P3.by[P.head];return b&&b.bodyType==='turret'&&h&&h.obsName&&P3.src[h.obsName]?h.obsName:P.head})();
- if(P.head&&P3.src[hn]){const G=glbClone3(R,hn,3),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.head)?(P3.by[P.head].boss?1:Kstd*STD_HEAD):Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
-  if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);keep(G,R.hd);R.radar=G.g.getObjectByName('spin_radar');
+ if(P.head&&P3.src[hn]){const G=glbClone3(R,hn,3),S=G.S,sz=S.box.getSize(new T.Vector3()),own=stdBody&&isStd(P.head)&&!P3.by[P.head].boss,k=own?SK.HEAD_K:stdBody&&isStd(P.head)?1:Math.min(.62/Math.max(sz.x,sz.z),.5/sz.y),nm=sock3(P.head).neck_mount;
+  if(BS){R.hd.position.set(0,0,0);R.hd.scale.set(1,1,1)}if(own)SK.seatHead(G.g,nm,hn!==P.head,Kstd);else{G.g.scale.setScalar(k);SK.mate(G.g,nm,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true)}keep(G,R.hd);R.radar=G.g.getObjectByName('spin_radar');
   if(BS)pair('목',R.bd.g,R.bd.J.neck.position.toArray(),R.hd,[0,0,0]);
   for(const o of slotPieces(R,3))o.visible=false;R.glb[3]=G;
   if(BS&&!(P3.by[P.body].std&&P3.by[P.head].std)){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
@@ -1963,13 +1963,13 @@ b3cv.parentElement.addEventListener('pointerdown',e=>{if(!B3||!B3.cine||e.target
 /* ── 로봇 자세: 전투 계산의 위치·하체 방향(hL)·몸통 방향(hT)을 그대로. 왼쪽을 볼 때는 거울로 뒤집어 도트처럼 무기 쪽이 카메라를 봄 ── */
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // 4족 걸음(quad-gait.js): 화면에서 실제로 움직인 만큼 발을 디뎌 미끄러지지 않게. 세계 속도 → 로봇 기준(좌우 거울·하체 방향을 되돌림)
-function quad3(R,b,yL,side,dt){if(!(dt>0))return;const p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side});let vx=(p.x-q.x)/dt,vz=(p.z-q.z)/dt;const sp=Math.hypot(vx,vz),k=sp>9?9/sp:1,flip=q.s!==side,w=flip?0:Math.max(-3,Math.min(3,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side;vx*=k*side;vz*=k;
- const c=Math.cos(yL),s=Math.sin(yL),dead=(R.lv[1]||0)>=2,wall=window.ROOF3?ROOF3.gait(R,b,dt):null,snipe=wall==null&&((b.roof&&b.roof.ph==='on')||Math.hypot(vx,vz)<.25)?1:0;R.root.position.y=R.quad.step(dt,{side:wall!=null?0:vx*c-vz*s,fwd:wall!=null?wall:vx*s+vz*c,turn:w,crouch:Math.max(Math.min(1,R.tellA||0),snipe*.85),brace:snipe||R.recoil>.15?1:0,limp:dead?R.limp:null})}
+function quad3(R,b,yL,side,dt){if(!(dt>0))return;const p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side});let vx=(p.x-q.x)/dt,vz=(p.z-q.z)/dt;const sp=Math.hypot(vx,vz),lk=R.lk||1,k=(sp>9?9/sp:1)/lk,flip=q.s!==side,w=flip?0:Math.max(-3,Math.min(3,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side;vx*=k*side;vz*=k;
+ const c=Math.cos(yL),s=Math.sin(yL),dead=(R.lv[1]||0)>=2,wall=window.ROOF3?ROOF3.gait(R,b,dt):null,snipe=wall==null&&((b.roof&&b.roof.ph==='on')||Math.hypot(vx,vz)<.25)?1:0;R.root.position.y=lk*R.quad.step(dt,{side:wall!=null?0:vx*c-vz*s,fwd:wall!=null?wall/lk:vx*s+vz*c,turn:w,crouch:Math.max(Math.min(1,R.tellA||0),snipe*.85),brace:snipe||R.recoil>.15?1:0,limp:dead?R.limp:null})}
 // 이족 걸음(biped-gait.js): 위와 같은 방식. 대시·도약 중과 다리가 부서진 뒤에는 발을 땅에 묶지 않음(그 자세는 move-fx.js). 등장 컷은 콘티가 자세를 정하므로 선 자세로
 function biped3(R,b,yL,side,dt,mv){const G=R.gait,p=R.mirror.position,q=R.q0||(R.q0={x:p.x,z:p.z,y:yL,s:side}),c=B3.cine;if(c&&c.k==='entry'&&B3.R[c.w]===R){G.reset();R.root.position.set(0,0,0);R.q0=null;return}
- let vx=0,vz=0,w=0;if(dt>0){const flip=q.s!==side,u=Math.hypot(p.x-q.x,p.z-q.z)/dt,k=(u>7?7/u:1)/(R.hk||1)/dt;vx=(p.x-q.x)*k*side;vz=(p.z-q.z)*k;w=flip?0:Math.max(-4,Math.min(4,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side}
- const cs=Math.cos(yL),sn=Math.sin(yL),o=G.step(dt,{side:vx*cs-vz*sn,fwd:vx*sn+vz*cs,turn:w,free:!!b.boost||b.dead||b.drag||(R.lv[1]||0)>=2,crouch:R.crouch||0});
- R.root.position.set(-o.sway*cs,o.y-o.crouch,o.sway*sn);const m=o.mv,a=Math.sin(o.phase*6.283);if(mv){R.bd.g.position.y-=R.lg.bob(B3.t,mv)+.04;R.bd.J.armL.rotation.x=.05-a*.4*m}R.bd.g.rotation.x+=.03*m}
+ let vx=0,vz=0,w=0;if(dt>0){const flip=q.s!==side,u=Math.hypot(p.x-q.x,p.z-q.z)/dt,k=(u>7?7/u:1)/(R.hk||1)/(R.lk||1)/dt;vx=(p.x-q.x)*k*side;vz=(p.z-q.z)*k;w=flip?0:Math.max(-4,Math.min(4,wrap(yL-q.y)/dt));q.x=p.x;q.z=p.z;q.y=yL;q.s=side}
+ const cs=Math.cos(yL),sn=Math.sin(yL),o=G.step(dt,{side:vx*cs-vz*sn,fwd:vx*sn+vz*cs,turn:w,free:!!b.boost||b.dead||b.drag||(R.lv[1]||0)>=2,crouch:(R.crouch||0)/(R.lk||1)}),lk=R.lk||1;
+ R.root.position.set(-o.sway*cs*lk,(o.y-o.crouch)*lk,o.sway*sn*lk);const m=o.mv,a=Math.sin(o.phase*6.283);if(mv){R.bd.g.position.y-=R.lg.bob(B3.t,mv)+.04;R.bd.J.armL.rotation.x=.05-a*.4*m}R.bd.g.rotation.x+=.03*m}
 // 보스의 궤도 다리: 걷지 않고 미끄러짐. 두 다리가 번갈아 앞뒤로 조금 밀려 나가고 무거운 몸이 늦게 출렁임
 function glide3(R,t,mv,dt){R.gk=(R.gk||0)+((mv&&!(R.lv[1]>=2)?1:0)-(R.gk||0))*Math.min(1,dt*2.5);const k=R.gk,a=Math.sin(t*2.6);for(const g of R.glide)if(!g.o.userData.popped)g.o.position.x=g.x+a*.16*k*g.k;
  R.bd.g.position.y+=(Math.sin(t*5.2-.6)*.05-.05)*k+Math.sin(t*1.1)*.012;R.bd.g.position.x+=a*.05*k;R.bd.g.rotation.x+=Math.sin(t*2.6-.8)*.025*k}
@@ -2209,13 +2209,15 @@ function batchRobot3(R){if(!R.glb||!P3.toon)return;const bins=new Map();R.mirror
  R.mirror.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isBatchedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.userData.xray||!(o.layers.mask&(1<<L3)))return;const M=o.material;let k=null;
   if(M===OLM3||M===OLB3)k='외곽';else if(M.isMeshToonMaterial&&!M.transparent&&M.side===T.FrontSide&&!M.vertexColors){if(M.map){if(o.userData.glbSlot==null||(R.legU&&!R.legJ&&o.userData.glbSlot===1))return;/* 다리를 셰이더로 흔드는 옛 하체만 빼고 묶음 */k='그림'+o.userData.glbSlot+M.map.uuid+M.color.getHexString()}else if(M.emissive.getHex()===0)k='민'+(M.gradientMap?M.gradientMap.uuid:'')}
   if(k){if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o)}});
- R.bat=[];for(const[k,os]of bins){if(os.length<2)continue;const thin=[0,0,.02,.02,.026,.03][LV3.lv],gs=os.map(o=>{const n=o.geometry.index?o.geometry.index.count:0;const b=batGeo3(o.geometry,n<1500||!thin||LV3.lv<2||k==='외곽'?0:thin/Math.max(1e-6,o.matrixWorld.getMaxScaleOnAxis()));return o.matrixWorld.determinant()*md<0?flipGeo3(b):b}),uq=[...new Set(gs)];let v=0,ix=0;for(const g of uq){v+=g.attributes.position.count;ix+=g.index.count}
+ R.bat=[];for(const[k,os]of bins){if(os.length<2)continue;const thin=[0,0,.02,.02,.026,.03][LV3.lv],gs=os.map(o=>{const n=o.geometry.index?o.geometry.index.count:0;const b=batGeo3(o.geometry,n<1500||!thin||LV3.lv<2?0:(k==='외곽'?thin*1.5:thin)/Math.max(1e-6,o.matrixWorld.getMaxScaleOnAxis()));return o.matrixWorld.determinant()*md<0?flipGeo3(b):b}),uq=[...new Set(gs)];let v=0,ix=0;for(const g of uq){v+=g.attributes.position.count;ix+=g.index.count}
   const plain=k[0]==='민',mat=plain?new T.MeshToonMaterial({gradientMap:os[0].material.gradientMap}):os[0].material,B=new T.BatchedMesh(os.length,v,ix,mat);B.frustumCulled=false;B.perObjectFrustumCulled=false;B.sortObjects=false;B.layers.set(L3);B.renderOrder=R.xrayM?2:0;B.userData.outline=1;B.userData.bat=1;B.raycast=()=>{};
-  const id=new Map(uq.map(g=>[g,B.addGeometry(g)])),rec=os.map((o,i)=>({o,g:o.geometry,i:B.addInstance(id.get(gs[i])),c:null,on:true}));R.mirror.add(B);R.bat.push({B,rec,plain});
+  const id=new Map(uq.map(g=>[g,B.addGeometry(g)])),rec=os.map((o,i)=>({o,g:o.geometry,i:B.addInstance(id.get(gs[i])),c:null,on:true}));R.mirror.add(B);R.bat.push({B,rec,plain,ol:k==='외곽'});
   // 2탄: 건물에 가린 곳만 팀색 빗금으로 비침(겉껍질을 한 번 더 그림. 맵 다음, 기체 앞 순서)
   if(window.S2&&k==='외곽'&&R.xrayM){const xm=xrayTeam(R.spec.team);xm.vertexShader='#include <batching_pars_vertex>\nvoid main(){vec3 transformed=position;mat4 bm=mat4(1.);\n#ifdef USE_BATCHING\nbm=getBatchingMatrix(getIndirectIndex(gl_DrawID));\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*bm*vec4(transformed,1.);}';
+   // 빗금은 성긴 무늬라 모양을 굵게 줄여도 같아 보임. 모든 화질에서 윤곽 삼각형의 4분의 1쯤으로 그림(2026-12-25)
+   const xg=new Map(gs.map((g,i)=>[g,batGeo3(g,.1/Math.max(1e-6,os[i].matrixWorld.getMaxScaleOnAxis()))])),xu=[...new Set(xg.values())];v=ix=0;for(const g of xu){v+=g.attributes.position.count;ix+=g.index.count}
    const X=new T.BatchedMesh(os.length,v,ix,xm);X.frustumCulled=false;X.perObjectFrustumCulled=false;X.sortObjects=false;X.layers.set(L3);X.renderOrder=1;X.userData.outline=1;X.userData.bat=1;X.userData.xray=true;X.raycast=()=>{};
-   const xi=new Map(uq.map(g=>[g,X.addGeometry(g)]));R.mirror.add(X);R.bat.push({B:X,rec:os.map((o,i)=>({o,g:o.geometry,i:X.addInstance(xi.get(gs[i])),c:null,on:true})),plain:false})}}}
+   const xi=new Map(uq.map(g=>[g,X.addGeometry(xg.get(g))]));R.mirror.add(X);R.bat.push({ol:true,B:X,rec:os.map((o,i)=>({o,g:o.geometry,i:X.addInstance(xi.get(gs[i])),c:null,on:true})),plain:false})}}}
 const _bi=new T.Matrix4(),_bm=new T.Matrix4();let BSN3=0;
 /* three.js는 "투명 + 양면" 재질을 뒷면·앞면으로 두 번 그리고, 그때마다 재질을 새것처럼 다시 확인함(높음에서 한 장에 127번, 약 1.7ms).
    빛을 더하기만 하는 재질과 평평한 판은 한 번에 그려도 그림이 같으므로 한 번만 그리게 함 */

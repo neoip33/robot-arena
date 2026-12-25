@@ -345,7 +345,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     sc.add(robot.mirror);
     // 기체 전체가 보이게: 키에 맞춰 바라보는 높이·거리(아래 능력치 카드에 하체가 가리지 않게 조금 위로 올려 보이게)
     { robot.mirror.updateMatrixWorld(true); const bx = new T.Box3(); robot.mirror.traverse(o => { if (o.isMesh && o.visible && !o.userData.outline) bx.expandByObject(o); });
-      if (!bx.isEmpty()) { const h = bx.max.y - Math.max(0, bx.min.y); const nd = Math.max(8, h * 2.9); camY = Math.max(1.2, h * .36); if (Math.abs(nd - fitD) > .3) { dist = dist * nd / fitD; fitD = nd; } } }
+      if (!bx.isEmpty()) { const h = bx.max.y - Math.max(0, bx.min.y); const L = robot.glb && robot.glb[1], fw = L ? Math.max(...['x', 'z'].map(k => L.box.max[k] - L.box.min[k])) : 0, nd = Math.max(8, h * 2.9, fw * 3.4);   /* 넓은 하체(4족·캐터필러)는 폭에도 맞추고, 앞발이 능력치 카드에 안 가리게 조금 올려 보임 */ camY = Math.max(1, h * .36 - (fw > 2.4 ? .25 : 0)); if (Math.abs(nd - fitD) > .3) { dist = dist * nd / fitD; fitD = nd; } } }
     if (SG) SG.onRobot(robot); if (FIRE) FIRE.tint(robot, gunList());
     if (BOUNCE) { startBounce(BOUNCE); BOUNCE = null; }
   }
