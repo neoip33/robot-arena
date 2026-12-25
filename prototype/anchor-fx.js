@@ -22,7 +22,7 @@ const puff=(...a)=>window.FEEL3&&FEEL3.puff&&FEEL3.puff(...a),kick=(...a)=>windo
 const say=(a,b,c)=>window.RING3&&!RING3.state()&&RING3.say(a,b,c||'');
 
 const css=document.createElement('style');css.textContent=`.ancTag,.ancRing{position:absolute;z-index:7;transform:translate(-50%,-50%);font-family:"IBM Plex Sans KR",sans-serif;white-space:nowrap}
-.ancTag{padding:2px 10px 4px;background:rgba(10,20,34,.82);border:1px solid rgba(242,177,52,.75);color:#ffdf9e;font-weight:600;font-size:13px;pointer-events:none;transform:translate(-50%,0)}
+.ancTag{padding:2px 10px 4px;background:rgba(10,20,34,.82);border:1px solid rgba(242,177,52,.75);color:#ffdf9e;font-weight:600;font-size:13px;pointer-events:none;transform:translate(-50%,0)}#b3d:has(#aim3.slow) .ancTag{visibility:hidden}
 .ancVeil{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 38%,rgba(3,8,18,.62) 100%);opacity:0;transition:opacity .25s}
 .ancVeil.on{opacity:1}
 .ancVeil i{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 55%,transparent 46%,rgba(255,176,70,.95) 100%)}
