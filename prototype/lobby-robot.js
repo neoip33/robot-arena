@@ -6,11 +6,11 @@
 import * as T from 'three';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { mate, WEAPON_SLOTS, slotsOf } from './sockets.js';
+import { mate, seatHead, LEG_K, WEAPON_SLOTS, slotsOf } from './sockets.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
 import './body-arm.js';
 
-const HEAD_K = .7, HEAD_WT = 5, SHIELD_WT = 10;   // assembly-3d.html STD_HEAD, garage.js headStat.wt, battle-sim.js C.shield.wt
+const HEAD_WT = 5, SHIELD_WT = 10;   // garage.js headStat.wt, battle-sim.js C.shield.wt
 const CARRY = { humanoid: 130, turret: 180, core: 50 };   // 바디가 버티는 무장 무게(battle-sim.js C.bodyType의 carry)
 const ownArm = p => p.family === '근접';   // 자기 관절 팔이 달린 무기는 어깨에 바로(assembly-3d.html ownArm3)
 const KEY = TEAM_KEY, DEF = defTeam();   // 저장 열쇠와 추천 팀은 team-default.js
@@ -42,12 +42,12 @@ export async function loadParts() {
   async function build(r, fix) {
     const [L, B, H, ...Ws] = await Promise.all([r.legs, r.body, BY[r.body].bodyType === 'turret' && BY[r.head].obs ? r.head + ' (포탑)' : r.head, ...r.weps.map(w => w.name)].map(get)), armSrc = BY[r.body].arm ? await get(BY[r.body].arm) : null, V = a => new T.Vector3().fromArray(a), up = V([0, 1, 0]), root = new T.Group();
     const inst = S => { const g = S.g.clone(true); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.castShadow = o.receiveShadow = !/^glow_/.test(o.material.name); fix && fix(o); } }); return g; };
-    const part = { weps: [] }, legs = part.legs = inst(L), ws = BY[r.legs].sockets.waist_socket.p; legs.position.set(-ws[0], -L.box.min.y, -ws[2]); root.add(legs);
+    const part = { weps: [] }, legs = part.legs = inst(L), ws = BY[r.legs].sockets.waist_socket.p, lk = LEG_K[BY[r.legs].type] || 1; legs.scale.setScalar(lk); legs.position.set(-ws[0] * lk, -L.box.min.y * lk, -ws[2] * lk); root.add(legs);
     for (const [n, k] of [['L', -1], ['R', 1]]) { const h = legs.getObjectByName('hip_' + n), a = legs.getObjectByName('ankle_' + n); if (h && a && legs.getObjectByName('knee_' + n)) { h.rotation.x += k * .12; a.rotation.order = 'ZXY'; a.rotation.x -= k * .12; } }   // 이족은 다리를 조금 벌려 듬직하게 섬
-    const torso = new T.Group(); torso.position.y = ws[1] - L.box.min.y; root.add(torso);
+    const torso = new T.Group(); torso.position.y = (ws[1] - L.box.min.y) * lk; root.add(torso);
     const bs = BY[r.body].sockets, body = part.body = inst(B); mate(body, bs.waist_mount, { p: new T.Vector3(), n: up }, true); torso.add(body);
     const neck = new T.Group(); neck.position.copy(V(bs.neck_socket.p)).add(body.position); torso.add(neck);
-    const head = part.head = inst(H); head.scale.setScalar(HEAD_K); mate(head, BY[r.head].sockets.neck_mount, { p: new T.Vector3(), n: up }, true); neck.add(head);
+    const head = part.head = inst(H); seatHead(head, BY[r.head].sockets.neck_mount, BY[r.body].bodyType === 'turret' && !!BY[r.head].obs); neck.add(head);
     // 인간형 바디: 어깨에 팔을 달고, 그 자리의 무기는 아래팔 받침에(철퇴처럼 자기 팔이 달린 무기는 어깨에 바로)
     const arms = [], pose = { a: -.2, p: -.45 };   // body-arm.js의 늘어뜨린 자세
     if (armSrc) for (const [k, sd] of [[0, -1], [1, 1]]) {
