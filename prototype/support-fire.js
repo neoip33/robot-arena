@@ -13,8 +13,8 @@
   let go, say, off = 0;
   const live = () => { const b = window.RA && RA.B3, S = b && b.S; return S && !b.cine && !b.pit && !b.result && RA.SIM.supportCan(S, 'A') ? S : null; };
   /* 탄 고르기(3탄, C.support.ammo): 남은 무기가 쏠 수 있는 탄마다 단추 하나. 추천 = 상대 AI와 같은 기준(supportPick), T는 추천 탄으로 쏨 */
-  const AM = !!window.NEW4, fire = ammo => { const S = live(); if (!S) return; const k = AM ? ammo || RA.SIM.supportPick(S, 'A') : undefined; if (RA.SIM.supportFire(S, 'A', k)) { shot = k; go.classList.remove('on'); } };
-  let list = '', shot;
+  const AM = !!window.NEW4, fire = ammo => { const S = live(); if (!S) return; const k = AM ? ammo || RA.SIM.supportPick(S, 'A') : undefined; if (RA.SIM.supportFire(S, 'A', k)) { go.classList.remove('on'); } };
+  let list = '';
   function ammos(S) {
     const ks = RA.SIM.supportAmmo(S, 'A'), rec = RA.SIM.supportPick(S, 'A'), k = ks + '|' + rec; if (k === list) return; list = k;
     go.lastChild.style.setProperty('--n', Math.min(3, ks.length)); go.lastChild.innerHTML = ks.map(k => { const a = AMMO_INFO[k]; return `<button type="button" data-am="${k}" data-tip="sup||${k}" class="${k === rec ? 'amR' : ''}" style="--c:${a.col}">${a.name}<small>${k === rec ? '추천<i> · ' + a.use + '</i>' : a.use}</small></button>`; }).join('');
@@ -31,6 +31,6 @@
     /** 부서진 기체 가운데 남은 원거리 무기의 한 번 피해가 가장 큰 것. 없으면 null */
     pick(L) { let best = null, bs = 0; for (const r of L) { if (!r.dead || !r.build || r.boss) continue; const m = RA.SIM.makeBot(r.build, 0, 1), hp = r.hp || m.max, s = m.guns.reduce((a, g) => a + (g.w.kind !== '근접' && (hp[g.part] ?? m.max[g.part]) > 0 ? g.w.dmg : 0), 0); if (s > bs) { bs = s; best = r; } } return best && { build: best.build, hp: { ...best.hp }, name: best.name }; },
     /** 한 묶음의 첫 발에서 알림 */
-    said(e) { if (!setup()) return; say.className = e.who === 'B' ? 'on b' : 'on'; say.textContent = e.who === 'B' ? `상대 지원 사격 · ${e.name}${e.ammo && window.AMMO_INFO ? ' · ' + AMMO_INFO[e.ammo].name : ''}` : `${e.name} 지원 사격${shot && window.AMMO_INFO ? ' · ' + AMMO_INFO[shot].name : ''}`; off = performance.now() + 2400; },
+    said(e) { if (!setup()) return; say.className = e.who === 'B' ? 'on b' : 'on'; say.textContent = e.who === 'B' ? `상대 지원 사격 · ${e.name}${e.ammo && window.AMMO_INFO ? ' · ' + AMMO_INFO[e.ammo].name : ''}` : `${e.name} 지원 사격${e.ammo && window.AMMO_INFO ? ' · ' + AMMO_INFO[e.ammo].name : ''}`; off = performance.now() + 2400; },
   };
 })();
