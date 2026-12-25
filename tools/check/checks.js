@@ -218,6 +218,8 @@ check('지원 포격(탄막)', () => {
     for (let n = 0; n < 200 && f.supQ.length; n++) { f.B.x = hold[0]; f.B.y = hold[1]; f.B.dead = false; f.over = false; f.B.hp.body = f.B.max.body; f.A.hp.body = f.A.max.body; S.step(f); if (f.time < z.t0 - .06 && f.events.some(e => e.type === 'support' && e.dmg > 0)) early++; }
     const d = f.events.filter(e => e.type === 'support').reduce((q, e) => q + e.dmg, 0); if (out) far += d; else near += d; }
   if (early) throw new Error('예고가 끝나기 전에 맞음'); if (far) throw new Error('구역 밖인데 맞음: ' + far); if (!near) throw new Error('구역 가운데 서 있는데 한 발도 안 맞음'); return `서 있으면 한 번에 ${Math.round(near / 20)}, 밖이면 0`;
+});
+
 // 5-2b. 몸통 회전: 2026-12-25에 이 한 줄이 주석 뒤로 딸려 들어가 모든 기체의 몸통이 굳었는데 검사가 못 잡음(윤호 "몸통이 회전을 안한다")
 check('몸통이 겨누는 쪽으로 도는지(자동·직접 조준)', () => {
   const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), W = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x))), bad = [], C = S.C, keep = [C.arena, C.arena0, C.depth, C.depth0];
