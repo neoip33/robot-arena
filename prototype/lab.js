@@ -55,6 +55,7 @@ addSlider({ id: 'shieldKnock', group: '방패', label: '방패로 막으면 밀�
 addSlider({ id: 'shieldPen', group: '방패', label: '방패를 뚫은 탄이 넘어가는 몫(0 = 꺼짐, 새 계산)', unit: '', min: 0, max: 1, step: .05, get: e => C(e).shield.pen || 0, set: (e, v) => { C(e).shield.pen = v; } });
 addSlider({ id: 'blastK', group: '폭발', label: '빗나간 포탄 폭발이 다리에 주는 몫', unit: '', min: 0, max: .5, step: .02, get: e => C(e).blast.k, set: (e, v) => { C(e).blast.k = v; } });
 addToggle({ id: 'aim', label: '약점 원·탄 고르기', again: true, value: true });
+addToggle({ id: 'size', label: '새 크기(하체 크게·관제 모듈 작게의 맞는 몫, 하체 장갑 보강)', ready: e => !!C(e).size, get: e => !!C(e).size.on, set: (e, v) => { C(e).size.on = v ? 1 : 0; } });
 addToggle({ id: 'booster', label: '내 기체에 등 부스터(대시·회피 더 멀리·자주, 무게 10, 새 부품)', again: true, value: false });
 addSlider({ id: 'bstV', group: '등 부스터', label: '대시 속도', unit: '배', min: 1, max: 2, step: .05, ready: e => !!C(e).booster, get: e => C(e).booster.v, set: (e, v) => { C(e).booster.v = v; } });
 addSlider({ id: 'bstCd', group: '등 부스터', label: '다시 쓰기까지', unit: '배', min: .3, max: 1, step: .05, ready: e => !!C(e).booster, get: e => C(e).booster.cd, set: (e, v) => { C(e).booster.cd = v; } });
@@ -171,7 +172,7 @@ export async function startLab(X) {
   const { RA, BY, P3, buildOf, specOf, partsOf, isSh } = X, SIM = RA.SIM;
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
-  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24;   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  if (!SIM.C.shield.knock) SIM.C.shield.knock = 4; SIM.C.roof.seek = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .24; SIM.C.size.on = 1;   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (window.ANC3) window.ANC3.CFG.show = 1;   // 지지대 가까이 보기는 시험장에서만(윤호 확인 뒤 3탄)
   const def = () => ({ me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: '판1', layout: 'a', weather: '', land: /[?&]canal=1/.test(location.search) ? '물길' : '' });
   function fromPreset(i) { const [, legs, body, head, ...w] = PRESETS[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
