@@ -5,7 +5,7 @@
   'use strict';
   if (!window.S2) return;
   const CFG = { vol: .5, big: .55, hover: .16, push: 2.2, shake: 4 };          // 소리 크기(전투보다 작게), 밀림·흔들림(px)
-  const HOT = 'button,.g-pc,select,label.btn,[role=button]', BIG = '#gGo,#lastGo,#gStart,#gAsm,.go,[data-b],[data-a=retry],[data-a=sortie],[data-a=next]';
+  const HOT = 'button,.g-pc,select,label.btn,[role=button]', BIG = '.bigGo,#gGo,#lastGo,#loot .no,#b3pit .best,#gStart,#gAsm,.go,[data-b],[data-a=retry],[data-a=sortie],[data-a=next]';
   const LOAD = { ap: ['reload.대구경', 1.15], he: ['reload.대구경', .85], emp: ['rot.spinUp', 1.5], acid: ['hit.chem', .9], fire: ['asm.hiss', .8] };   // 탄종마다 다른 장전음
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas'); cv.id = 'uiHit'; cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000;display:none'; document.documentElement.appendChild(cv);
@@ -38,11 +38,11 @@
   const move = (el, f, ms) => { try { el.animate(f, { duration: ms, easing: 'cubic-bezier(.2,.9,.3,1)' }); } catch (e) {} };
   function shot(el, x, y) { const b = el.getBoundingClientRect(), dx = Math.sign(b.left + b.width / 2 - x) || 1, big = b.width > 220 ? .985 : .96;
     sparks(x, y, 11, 430, -Math.PI / 2, 1.5); add('flash', .1, { x, y, r: 26 }); add('scar', .3, { x, y }); wake();
-    move(el, [{ scale: big, translate: `${dx * CFG.push}px 1.5px`, filter: 'brightness(1.5)' }, { scale: 1.02, translate: '0 0', filter: 'brightness(1.12)', offset: .55 }, { scale: 1, translate: '0 0', filter: 'none' }], 170);
+    move(el, [{ scale: big, translate: `${dx * CFG.push}px 1.5px`, filter: 'brightness(1.5)' }, { scale: 1.02, translate: '0 0', filter: 'brightness(1.12)', offset: .55 }, window.S3 ? { offset: 1 } : { scale: 1, translate: '0 0', filter: 'none' }], 170);
     snd('hit.block', CFG.vol * .8, 1.5); snd('shot.소구경', CFG.vol * .35, 1.25); }
   function boom(el, x, y) {
     sparks(x, y, 34, 900, -Math.PI / 2, 2.4); add('ring', .42, { x, y, r: 210, c: '#ffd38a' }); add('ring', .3, { x, y, r: 120, c: '#ffffff' }); if (!CALM) add('flash', .2, { x, y, r: 150 }); wake();
-    move(el, [{ scale: .93, translate: '0 3px', filter: 'brightness(2)' }, { scale: .93, translate: '0 3px', filter: 'brightness(1.8)', offset: .2 }, { scale: 1.05, translate: '0 -1px', filter: 'brightness(1.2)', offset: .6 }, { scale: 1, translate: '0 0', filter: 'none' }], 260);   // 앞 0.05초는 맞은 채 멈춤
+    move(el, [{ scale: .93, translate: '0 3px', filter: 'brightness(2)' }, { scale: .93, translate: '0 3px', filter: 'brightness(1.8)', offset: .2 }, { scale: 1.05, translate: '0 -1px', filter: 'brightness(1.2)', offset: .6 }, window.S3 ? { offset: 1 } : { scale: 1, translate: '0 0', filter: 'none' }], 260);   // 앞 0.05초는 맞은 채 멈춤
     if (!CALM) { const s = CFG.shake; for (const q of document.querySelectorAll('#garage,#gTitle.on,#b3end.open')) move(q, [{ translate: '0 0' }, { translate: `${s}px ${-s * .6}px` }, { translate: `${-s * .7}px ${s * .5}px` }, { translate: `${s * .3}px 0` }, { translate: '0 0' }], 190); }
     snd('shot.대구경', CFG.big, 1.05); snd('hit.block', CFG.big * .7, .8, .03); }
   let tip = null;
@@ -55,6 +55,8 @@
     if (el.disabled || el.classList.contains('off') && el.closest('#aim3')) ric(el, x, y); else if (el.dataset.ammo && el.closest('#aim3')) load(el, x, y); else if (el.matches(BIG)) boom(el, x, y); else shot(el, x, y); }
   let downT = -9e9, downEl = null;
   addEventListener('pointerdown', e => { if (e.button) return; const t = document.elementFromPoint(e.clientX, e.clientY), el = t && t.closest && t.closest(HOT); if (!el) return; if (window.SND && SND.init) SND.init(); downT = performance.now(); downEl = el; if (e.pointerType === 'touch' && el.matches('.g-pc')) return; hit(el, e.clientX, e.clientY); }, true);
+  // 3탄: 뗄 때도 딸깍(큰 단추는 묵직하게). 누르는 동안의 모양은 ui-press.css
+  if (window.S3) addEventListener('pointerup', e => { const el = downEl; if (!el || !el.isConnected || el.disabled || e.button || performance.now() - downT < 60) return; const b = el.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return; if (el.matches(BIG)) snd('asm.clamp', CFG.vol * .7, .85); else snd('asm.lever', CFG.vol * .45, 1.5); }, true);
   // 단축키(ENTER, 1~5)로 눌린 것: 누른 자리가 없으니 버튼 가운데에 맞음
   addEventListener('click', e => { const el = e.target.closest && e.target.closest(HOT); if (!el || !e.isTrusted && !el.offsetWidth || performance.now() - downT < 700 && (downEl === el || e.isTrusted)) return; const b = el.getBoundingClientRect(); if (b.width) hit(el, b.left + b.width / 2, b.top + b.height / 2); }, true);
   addEventListener('keydown', e => { if (!/^[1-5]$/.test(e.key) || e.repeat || !window.AIM3 || !AIM3.state().slow) return; const el0 = document.querySelectorAll('#aim3 [data-ammo]'); const el = [...el0].find(b => (b.querySelector('em') || {}).textContent === e.key); if (el) { const b = el.getBoundingClientRect(); hit(el, b.left + b.width / 2, b.top + b.height / 2); } }, true);
