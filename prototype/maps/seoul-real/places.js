@@ -20,6 +20,6 @@
 import eulji from './place-eulji.js';
 import cheong from './place-cheong.js';
 import station from './place-station.js';
-// 새 을지로는 시험장(lab)에서 먼저 봄. 윤호가 확인하면 LAB 조건을 떼어 3탄에도 켬(그때 정찰 그림도 다시 굽기: tools/scenes/bake-stages.js 판1). 3탄에서 미리 보기 &newmap=1
-const LAB = typeof location !== 'undefined' && /[?&](lab|newmap)\b/.test(location.search);
-export const PLACES = { 골목: LAB ? eulji : null, 물길: cheong, 빈터: station };
+// 잿빛 골목(을지로)을 예전 서울 거리로 되돌려 보기: 주소에 &oldmap=1
+const OLD_STREET = typeof location !== 'undefined' && /[?&]oldmap\b/.test(location.search);
+export const PLACES = { 골목: OLD_STREET ? null : eulji, 물길: cheong, 빈터: station };
