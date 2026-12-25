@@ -74,7 +74,7 @@ const ONLY = [
   [/^prototype\/model-compare\//, ['model-compare']],
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/storage\.(js|html|css)$/, ['storage', 'flow=1']],
-  [/^prototype\/part-store\.js$/, ['storage', 'assembly-3d', 'hit-lab', 'flow=1']],
+  [/^prototype\/part-store\.js$/, ['storage', 'supply', 'assembly-3d', 'hit-lab', 'flow=1']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'supply', 'flow=1']],
   [/^prototype\/hud-menu\.js$/, ['storage', 'lobby', 'world-map', 'supply', 'flow=1']],
@@ -454,10 +454,12 @@ async function flowCheck(page, errs, tag, started) {
   const supply = () => frame('supply.html', () => !!(window.__supply && __supply.ready));
   if (started) { await page.evaluate(() => localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 1 }))); await press(f, '.hm [data-id=supply]'); f = await supply(); if (!f) return; await press(f, '#go'); await press(f, '#skip');
     if (!await f.waitForFunction(() => !__supply.busy && GACHA3.box().n === 1, null, { timeout: 60000 }).then(() => true, () => false)) E('로비에서 연 보급에서 상자가 안 열림'); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return;
-    // 보관함: 도끼를 격납고로 옮기면 조립 화면 목록에 나오고, 안 옮긴 도검은 안 나와야 함
-    await press(f, '.hm [data-id=store]'); f = await frame('storage.html', () => !!(window.__store && __store.ready)); if (!f) return E('로비에서 보관함이 안 열림'); await f.evaluate(() => { document.querySelector('#grid [data-i="도끼"]').click(); document.querySelector('#det [data-m]').click(); }); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return; }
+    // 보관함: 도끼를 격납고로 옮기면 조립 화면 목록에 나오고, 안 옮긴 랜스는 안 나와야 함. 도끼를 달면 남은 수가 0이 되고 저장에 번호가 적히며, 되돌리면 돌아옴
+    await page.evaluate(() => { const b = GACHA3.box(); for (const n of ['도끼', '랜스']) GACHA3.add(b, n, '양호', 2); GACHA3.put(b); }); await press(f, '.hm [data-id=store]'); f = await frame('storage.html', () => !!(window.__store && __store.ready)); if (!f) return E('로비에서 보관함이 안 열림'); await f.evaluate(() => { document.querySelector('#grid [data-i^="도끼|"]').click(); document.querySelector('#det [data-m]').click(); }); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return; }
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
-  if (started) { const L = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const L = [...document.querySelectorAll('#gList .g-pc')].map(c => c.dataset.part); document.querySelector('#gPT [data-k=legs]').click(); return L; }); if (!L.includes('도끼') || L.includes('도검')) E('보관함에서 옮긴 부품만 조립 화면에 나와야 함: ' + L.join(', ')); }
+  if (started) { const L = await page.evaluate(() => { document.querySelector('#gPT [data-k=weapon]').click(); const L = [...document.querySelectorAll('#gList .g-pc')].map(c => c.dataset.part); document.querySelector('#gPT [data-k=legs]').click(); return L; }); if (!L.includes('도끼') || L.includes('랜스')) E('보관함에서 옮긴 부품만 조립 화면에 나와야 함: ' + L.join(', '));
+    const k = await page.evaluate(async () => { const q = s => document.querySelector(s), W = f => new Promise(r => { const t0 = performance.now(), go = () => f() ? r(true) : performance.now() - t0 > 30000 ? r(false) : setTimeout(go, 100); go(); }), lf = () => (q('#gList [data-part="도끼"] .lf') || {}).textContent, on = () => JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')).team[0].weps.some(w => w.name === '도끼' && w.u > 0);
+      q('#gPT [data-k=weapon]').click(); if (lf() !== '남은 1') return '처음 ' + lf(); q('#gList [data-part="도끼"]').click(); q('#gDet .go2 button').click(); if (!await W(() => on() && lf() === '남은 0')) return '달아도 ' + lf(); q('#gUndo').click(); if (!await W(() => !on() && lf() === '남은 1')) return '되돌려도 ' + lf(); q('#gPT [data-k=legs]').click(); return ''; }); if (k) E('부품 개수가 틀림: ' + k); }
   // 3탄은 인물 대사가 없음(2026-12-24 윤호)
   if (await page.evaluate(() => window.S3 && document.getElementById('b3bark').textContent !== '대사 끄기')) E('3탄에 인물 대사가 켜져 있음');
   // 기체 이름 짓기(2026-12-25 윤호): 고른 칸을 눌러 쓰고 Enter로 저장. 태그 글자는 글로만, 이름은 전투까지 이어짐(아래에서 확인)
@@ -490,9 +492,9 @@ async function flowCheck(page, errs, tag, started) {
     if (!await drv(false) || await page.evaluate(() => PILOT3.man)) E('직접 조종이 없거나 처음부터 수동임'); else { await page.keyboard.press('Tab'); if (!await drv(true)) E('Tab을 눌러도 수동으로 안 바뀜');
       else { const sp = () => page.evaluate(() => (document.querySelector('[data-s3].on') || {}).dataset?.s3), v0 = await sp(); await page.keyboard.press('Space'); if (await sp() !== v0) E('수동에서 Space(점프)를 눌렀는데 배속이 바뀜'); }   // 윤호 2026-12-25 "점프는 스페이스로"
       await page.keyboard.press('Tab'); if (!await drv(false)) E('다시 Tab을 눌러도 자동으로 안 돌아옴'); } }
-  // 이기면 회수 상자를 받고, 승리 화면 위에서 열었다가 그 화면으로 돌아옴. 뽑은 부품의 품질은 내 기체 전투 수치에만 들어감
+  // 이기면 회수 상자를 받고, 승리 화면 위에서 열었다가 그 화면으로 돌아옴. 뽑은 부품의 품질은 그 한 개를 단 기체의 전투 수치에만 들어감(안 단 하체 걸작은 안 들어감)
   if (started) { await page.waitForFunction(() => !document.getElementById('cutGate'), null, { timeout: 60000 }).catch(() => E('출격 문이 안 열림'));
-    const q = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')).team[0], b = { legStat: { hp: 100 }, bodyStat: { hp: 100 }, detect: 100, weapons: [{ key: r.weps[0].name }] }; localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 0, items: { [r.body]: { q: '걸작', up: 5 }, [r.weps[0].name]: { q: '걸작', up: 5 } } })); GACHA3.boost(b, r);
+    const q = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')).team[0], b = { legStat: { hp: 100 }, bodyStat: { hp: 100 }, detect: 100, weapons: [{ key: r.weps[0].name }] }; localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 0, start: 1, units: [{ id: r.u.body[1], name: r.body, q: '걸작', up: 5 }, { id: r.weps[0].u, name: r.weps[0].name, q: '걸작', up: 5 }, { id: 9999, name: r.legs, q: '걸작', up: 5 }] })); GACHA3.boost(b, r);
       const w = BattleSim.makeBot({ ...RA.B3.M.my[0].build, weapons: [{ ...RA.B3.M.my[0].build.weapons[0], up: 1.05 }] }, 0, 1), w0 = BattleSim.makeBot({ ...RA.B3.M.my[0].build, weapons: [{ ...RA.B3.M.my[0].build.weapons[0], up: 0 }] }, 0, 1); RA.B3.Q = [{ k: 'end', won: true }]; RA.B3.cine = { k: 'round', t: 0, dur: .01, fired: {}, at: performance.now() }; return [b.bodyStat.hp, b.legStat.hp, b.weapons[0].up, +(w.guns[0].w.dmg / w0.guns[0].w.dmg).toFixed(3)].join(); });
     if (q !== '105,100,1.05,1.05') E('뽑은 품질이 전투 수치에 안 들어감: ' + q);
     if (!await page.waitForFunction(() => /\(1\)/.test((document.querySelector('#b3end.open [data-a=box]') || {}).textContent || ''), null, { timeout: 60000 }).then(() => true, () => false)) E('이겼는데 회수 상자 단추가 없음');
@@ -867,15 +869,22 @@ async function garageSockets(page, errs) {
 
 // 로비: 기체 세 대가 서고, 편성 카드를 누르면 바뀌고, 글자판이 화면 밖으로 안 나가는지. 폰은 세로면 안내, 가로면 화면
 // 보급(뽑기): 확률표가 gacha.js 계산과 같고 합이 100%인지, 상자를 열어 건너뛰면 결과가 나오고 상자가 줄고 부품이 저장되는지
-/* 보관함: 부품을 격납고로 옮기고 되돌리기, 장착 중인 부품은 못 빼기, 품질 거르기 */
+/* 보관함: 부품을 한 개씩 격납고로 옮기고 되돌리기, 달린 것은 안 보이기, 품질 거르기. 개수 세기(part-store.js): 달면 줄고 떼면 돌아오기, 회수품, 예전 저장 옮기기 */
 async function storageCheck(page, errs) {
   const E = m => errs.push('보관함: ' + m), ready = () => page.waitForFunction(() => window.__store && __store.ready, null, { timeout: 60000 }).then(() => true, () => false); if (!await ready()) return E('화면이 60초 안에 안 열림');
-  await page.evaluate(() => { const b = GACHA3.box(); b.items['도끼'] = { q: '걸작', up: 5 }; b.chips = 3; GACHA3.put(b); }); await page.reload(); if (!await ready()) return E('다시 안 열림'); await layoutCheck(page, errs, ['.hm', '#tree', '#grid', '#det', '#shelf'], '보관함');
-  const bad = await page.evaluate(() => { const q = s => document.querySelector(s), out = [], G = n => q(`#grid [data-i="${n}"]`), S = n => q(`#shelf [data-i="${n}"]`), total = [...document.querySelectorAll('#grid [data-i], #shelf [data-i]')].filter(e => __store.P.some(p => p.name === e.dataset.i)).length;
-    if (total !== __store.P.length) out.push(`부품 ${__store.P.length}개 중 ${total}개만 보임`); if (q('#grid .it').dataset.i !== '도끼') out.push('걸작이 맨 위가 아님'); if (!G('chip')) out.push('초기화 칩이 안 보임');
-    G('도끼').click(); q('#det [data-m]').click(); if (!S('도끼') || G('도끼')) out.push('격납고로 안 옮겨짐'); S('도끼').click(); q('#det [data-m]').click(); if (S('도끼') || !G('도끼')) out.push('보관함으로 안 돌아옴');
-    S('이족 하체').click(); if (!q('#det [data-m]').disabled) out.push('장착 중인 부품을 뺄 수 있음'); q('#fq').value = '3'; q('#fq').onchange(); if (document.querySelectorAll('#grid .it').length !== 1) out.push('품질 거르기가 안 됨'); return out; });
-  bad.forEach(E); if (!await page.waitForFunction(() => Object.keys(__store.PIC).length >= __store.P.length, null, { timeout: 60000 }).then(() => true, () => false)) E('부품 그림이 다 안 나옴');
+  await page.evaluate(() => { const b = GACHA3.box(); GACHA3.add(b, '도끼', '걸작', 5); GACHA3.add(b, '도끼', '걸작', 5); GACHA3.add(b, '랜스', '보통', 1); b.chips = 3; GACHA3.put(b); }); await page.reload(); if (!await ready()) return E('다시 안 열림'); await layoutCheck(page, errs, ['.hm', '#tree', '#grid', '#det', '#shelf'], '보관함');
+  const bad = await page.evaluate(() => { const q = s => document.querySelector(s), out = [], n = (w, k) => (__store[w].find(c => c.k === k) || { ids: [] }).ids.length, G = k => q(`#grid [data-i="${k}"]`), S = k => q(`#shelf [data-i="${k}"]`), A = '도끼|3', H = A + '@h', go = () => q('#det [data-m]').click();
+    if (q('#grid .it').dataset.i !== A || !/×2/.test(G(A).textContent)) out.push('걸작 두 개가 맨 위 한 칸에 안 모임'); if (!G('chip')) out.push('초기화 칩이 안 보임');
+    G(A).click(); go(); if (n('kept', A) !== 1 || n('shelf', H) !== 1) out.push('격납고로 한 개만 옮겨져야 함'); go(); if (G(A) || n('shelf', H) !== 2) out.push('남은 한 개가 이어서 안 옮겨짐'); S(H).click(); go(); if (n('kept', A) !== 1 || !G(A)) out.push('보관함으로 안 돌아옴');
+    if (S('컬버린 대구경 포|-1@h')) out.push('기체에 다 달린 부품이 격납고에 남은 것으로 보임'); q('#fq').value = '3'; q('#fq').onchange(); if (document.querySelectorAll('#grid .it').length !== 1) out.push('품질 거르기가 안 됨'); return out; });
+  bad.forEach(E); if (!await page.waitForFunction(() => [...__store.kept, ...__store.shelf].every(c => __store.PIC[c.p.name]), null, { timeout: 60000 }).then(() => true, () => false)) E('부품 그림이 다 안 나옴');
+  const cnt = await page.evaluate(async () => { const P = await import('/prototype/part-store.js'), { defTeam } = await import('/prototype/team-default.js'), out = [], J = o => JSON.parse(JSON.stringify(o)), n = (S, k) => (P.free(S).get(k) || []).length, item = (r, s) => ({ part: 'weapon', name: s.name }), must = (c, m) => c || out.push(m), SM = '다총열 기관포';
+    localStorage.clear(); let S = { team: defTeam() }; P.start(S); P.bind(S, { grant: true }); must(GACHA3.box().units.length === S.team.reduce((a, r) => a + 3 + r.weps.length, 0) + P.EXTRA.length, '기본 지급 수가 추천 팀 + 여분과 다름'); const g = n(S, SM), all = GACHA3.box().units.length;
+    let was = J(S.team); S.team[0].weps.push({ name: SM }); P.bind(S, { was, item }); must(n(S, SM) === g - 1, '달아도 남은 수가 안 줄어듦'); const r = J(S.team[1]); r.weps[0] = { name: '도끼' }; must(P.lack(P.free(S), S.team[1], r) === '도끼', '없는 부품을 달 수 있음'); was = J(S.team); S.team[0].weps.pop(); P.bind(S, { was, item }); must(n(S, SM) === g, '떼어도 안 돌아옴');
+    S.base = J(S.team); S.spare = [{ part: 'weapon', name: '랜스', u: 'L' }]; must(n(S, '랜스') === 1, '회수한 부품이 안 세어짐'); was = J(S.team); S.team[0].weps.push({ name: '랜스' }); P.bind(S, { was, item }); must(!S.spare.length && !n(S, '랜스'), '회수한 부품을 달아도 예비 칸에 남음'); was = J(S.team); S.team[0].weps.pop(); P.bind(S, { was, item }); must(S.spare.length === 1 && n(S, '랜스') === 1, '회수한 부품을 떼면 예비 칸으로 안 돌아감');
+    S.team = S.base; delete S.base; delete S.spare; P.bind(S, {}); must(!n(S, '랜스') && GACHA3.box().units.length === all, '도시를 마친 뒤 회수한 부품이 남거나 부품 수가 달라짐');
+    localStorage.clear(); localStorage.setItem(GACHA3.KEY, JSON.stringify({ items: { 도끼: { q: '걸작', up: 5 } } })); S = { team: defTeam() }; S.team[0].weps[1] = { name: '도끼' }; P.start(S); P.bind(S, { grant: true }); const u = GACHA3.box().units.filter(u => u.name === '도끼'); must(u.length === 1 && u[0].q === '걸작' && S.team[0].weps[1].u === u[0].id, '예전 저장의 품질이 달고 있던 부품에 안 이어짐'); return out; });
+  cnt.forEach(m => E('개수 세기: ' + m));
 }
 
 async function supplyCheck(page, errs, tag) {
@@ -887,11 +896,11 @@ async function supplyCheck(page, errs, tag) {
   if (await page.evaluate(() => { const a = [...document.querySelectorAll('#tab table.x')]; return a.length !== 2 || a.some(t => t.closest('section').clientHeight < t.offsetHeight); })) E('정식판 스테이지별 표나 칩 확률표가 안 보임');
   await page.click('#tx'); const box = () => page.evaluate(() => GACHA3.box()), a = await box(); await page.click('#go'); await page.click('#skip');
   if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
-  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.name === '다시 뽑기' ? 0 : 1) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(await page.evaluate(n => PARTN.of(n), l.name))) E('결과 글이 저장과 다름');
+  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.name === '다시 뽑기' ? 0 : 1) || l.star && b.units.length !== a.units.length + 1) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(await page.evaluate(n => PARTN.of(n), l.name))) E('결과 글이 저장과 다름');
   await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
   if (tag !== 'phone') return;   // 초기화 칩: 다섯 개를 넣으면 걸작이 확정되고 칩이 줄어듦. 그리기가 빠른 폰 크기에서만 봄
-  const nm = await page.evaluate(() => { const g = GACHA3.box(), n = __supply.V.parts[0].name; g.items[n] = { q: '보통', up: 1 }; g.chips = 5; GACHA3.put(g); __supply.chip(n, 5); return n; }); await page.click('#skip');
-  if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('칩을 넣어도 결과가 안 나옴'); const c = await box(); if (c.chips !== 0 || c.items[nm].q !== '걸작') E('칩 다섯 개인데 걸작이 아님 ' + JSON.stringify(c));
+  const nm = await page.evaluate(() => { const g = GACHA3.box(), n = __supply.V.parts[0].name; const u = GACHA3.add(g, n, '보통', 1); g.chips = 5; GACHA3.put(g); __supply.chip(u.id, 5); return u.id; }); await page.click('#skip');
+  if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('칩을 넣어도 결과가 안 나옴'); const c = await box(); if (c.chips !== 0 || c.units.find(u => u.id === nm).q !== '걸작') E('칩 다섯 개인데 걸작이 아님 ' + JSON.stringify(c));
 }
 
 async function lobbyCheck(page, errs, tag) {
