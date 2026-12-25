@@ -1891,8 +1891,8 @@ let my,en;if(pre){const t=pre.make();my=t.my;en=t.en}else{
  TEAM[CUR]=snapBuild();my=TEAM.map((t,i)=>{loadBuild(t);const sp=snapSprite();return{name:(i+1)+'호',spec:b3Spec(t),build:{...buildOf(t),area:sp.area},hp:null,dead:false}});loadBuild(TEAM[CUR]);
  const order=[ENEMY_K,...Object.keys(ENEMY).filter(k=>k!==ENEMY_K)];
  en=order.map(k=>{const E=ENEMY[k],sp=captureEnemy(E);return{key:k,name:E.label,spec:b3Spec({legs:E.b.legs,body:E.b.body,equip:[{key:E.b.weapon}],shield:E.b.shield},E.paint),build:{...E.b,area:sp.area,headGrade:3},hp:null,dead:false}});loadBuild(TEAM[CUR])}
- const scene=kc?kc.scene:new T.Scene();scene.matrixWorldAutoUpdate=false;/* 자리 계산은 frame3D가 한 장에 한 번만(거울·본 화면·명중 창이 저마다 다시 하던 것) */scene.background=new T.Color(0x05090f);scene.fog=new T.Fog(0x05090f,26,60);
- if(map&&!kc){const E=map.env;scene.background=new T.Color(E.background);const ff=E.fog.backdropFar||E.fog.far;scene.fog=new T.Fog(E.fog.color,E.fog.near*SC3*1.6,ff*SC3)}
+ const scene=kc?kc.scene:new T.Scene();scene.matrixWorldAutoUpdate=false;/* 자리 계산은 frame3D가 한 장에 한 번만(거울·본 화면·명중 창이 저마다 다시 하던 것) */if(!kc)scene.background=new T.Color(0x05090f);const fogC=kc&&scene.fog.color;scene.fog=new T.Fog(0x05090f,26,60);
+ if(map){const E=map.env;if(!kc)scene.background=new T.Color(E.background);const ff=E.fog.backdropFar||E.fog.far;scene.fog=new T.Fog(fogC||E.fog.color,E.fog.near*SC3*1.6,ff*SC3)}   // kc(불러오기 때 지은 도시): 하늘·안개 색을 이어 씀. 2026-12-25까지는 첫 판만 기본값(거의 검정, 가까운 안개)으로 되돌아가 먼 건물이 까맣게 묻혔음
  const lights=kc?kc.lights:[new T.DirectionalLight(0xffffff,2.4),new T.DirectionalLight(0x9fc4ff,1.6),new T.AmbientLight(0xffffff,.85)];
  if(!kc){lights[0].position.set(-6,10,7);lights[1].position.set(5,4,-8)}
  // 변형의 날씨 빛: 도시(굽기)는 그대로, 기체를 비추는 빛은 절반만 물들여 잘 보이게
