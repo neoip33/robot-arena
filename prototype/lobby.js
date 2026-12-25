@@ -10,6 +10,7 @@ import { hudMenu } from './hud-menu.js';
 import { scarLook } from './lobby-scar.js';
 import { inFlow, flowOpt } from './flow.js';
 import { GAME_URL, TAN } from './team-default.js';
+import './gacha.js';
 
 const Q = new URLSearchParams(location.search), still = Q.has('still'), $ = (s, r = document) => r.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const phone = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 520, lite = Q.has('lite') || phone;
@@ -63,8 +64,9 @@ async function main() {
 <ul class="tabs" style="margin:0;padding:0">${I.map((x, i) => `<li><button data-i="${i}" aria-label="${i + 1}호 ${P.nick(i)} 보기"><span class="im"></span><span class="tx"><b${P.nick(i) ? ' class="nk"' : ''}>${P.nick(i) || i + 1 + '호'}</b><span class="st" title="부품 평균 등급 ${x.avg.toFixed(1)}성">${stars(x.avg)}</span><small class="${x.over ? 'bad' : ''}"><em>★${x.stars}</em>${x.over ? '적재 초과' : hurt[i] ? '수리 중' : '완성'}</small></span></button></li>`).join('')}</ul>
 <div id="dm" hidden></div><div class="bl"><div class="pn nm">${EM}<div id="nm"></div></div><div class="pn wp" id="wp"></div></div>
 ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? '<button id="asm">기체 조립 <b>▶</b></button>' : ''}<button id="go">${GOSVG}<span>출격</span><small>SORTIE</small></button><div id="msg" role="status"></div><div id="fade"></div>`;
-  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
-  hudMenu({ el: ui, active: 'hangar', locked: ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id]); } } });
+  const go = to => { $('#fade').classList.add('on'); setTimeout(() => { if (FLOW) FLOW(to); else location.href = to === 'supply' ? 'supply.html?slice=3' : to === 'map' ? 'world-map.html' + (TAN === 3 ? '?slice=3' : '') : GAME; }, FLOW ? 260 : 480); };
+  const BOX = GACHA3.on(), menu = hudMenu({ el: ui, active: 'hangar', locked: BOX ? ['versus'] : ['supply', 'versus'], onPick(id) { if (id === 'hangar' || id === 'map' || BOX && id === 'supply') { play('ui_confirm'); go(id); } else { play('ui_error', .35); say({ supply: '보급은 정식판에서 열립니다', versus: '대전은 정식판에서 열립니다' }[id]); } } });
+  const badge = () => BOX && menu.badge('supply', GACHA3.box().tickets); badge();   // 열지 않은 회수 상자
   if ($('#asm')) $('#asm').onclick = () => { play('ui_confirm'); go('hangar'); };
   $('#go').onclick = () => { if (total > CAP) { play('ui_error', .4); return say(`팀 등급 합계가 ${CAP}성을 넘었습니다. 기체 조립에서 낮추세요`); } play('ui_start', .7); go(FLOW ? 'map' : 'hangar'); };
   const sb = () => { $('#snd').innerHTML = SPK(snd.on); $('#snd').setAttribute('aria-label', snd.on ? '소리 끄기' : '소리 켜기'); }; sb(); $('#snd').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('robotArena.lobbySound', snd.on ? '1' : '0'); } catch (e) {} wake(); sb(); };
@@ -122,7 +124,7 @@ ${NEXT ? `<p id="nx">다음 스테이지 <b>${NEXT}</b></p>` : ''}${TAN === 3 ? 
     await rest(); await face(cur); await guns(S.team[cur]);
     for (let i = 0; i < 3; i++) if (!bots[i]) { await stand(i); await rest(); const b = bots[i]; b.root.visible = true; const w = L.warm(H.scene, cam, { bots: [b.root], clip: [wipe], only: true }).catch(() => {}); b.root.visible = false; await w; b.ok = true; if (pend === i) { pend = null; select(i); } await rest(); await face(i); await guns(S.team[i]); }
   };
-  window.__lobby = { ready: true, full: false, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
+  window.__lobby = { ready: true, full: false, H, L, cam, ren, bots, select, step, draw, size, get cur() { return cur; }, stop() { stop = true; }, sleep(v) { nap = v; if (!v) badge(); $('#fade').classList.remove('on'); if (snd.amb) { if (v) snd.amb.pause(); else wake(); } },   // 게임 안에서 다른 화면으로 간 동안 재워 둠(flow.js)
     set yaw(v) { yaw = v; }, set scale(v) { scale = v; size(); } };   // 검사·사진용
   fill().catch(e => console.warn('로비 나머지 준비 실패', e)).then(() => { __lobby.full = true; });
 }

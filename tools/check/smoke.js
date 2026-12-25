@@ -45,6 +45,7 @@ const PAGES = [
   { url: '/prototype/assembly-3d.html?slice=3&flow=1&heat=1', name: '체험판 3탄 한 흐름', wait: 1000, touch: 'phone', extra: trial3, cost: [60, 60] },
   { url: '/prototype/assembly-3d.html?slice=3&lab=1&flow=0&coach=0&notitle=1', name: '전투 시험장', wait: 1000, extra: labCheck, cost: [100, 5], views: ['pc'] },
   { url: '/prototype/lobby.html', name: '격납고 로비', wait: 1000, extra: lobbyCheck, cost: [25, 15] },
+  { url: '/prototype/supply.html?slice=3&box=2', name: '보급(뽑기)', wait: 500, touch: 'phone', extra: supplyCheck, cost: [25, 15] },
   { url: '/prototype/world-map.html', name: '월드맵 작전 지도', wait: 1000, extra: worldMap, cost: [25, 10] },
   { url: '/prototype/world-globe.html?intro=0', name: '지구본 비교안', wait: 3000, cost: [25, 20] },
   { url: '/prototype/socket-tool.html', name: '소켓 찍기(개발용)', wait: 5000, extra: async (page, errs) => { const ok = await page.waitForFunction(() => window.__sockTool && Object.keys(__sockTool.get()).length >= 6, null, { timeout: 30000 }).then(() => true, () => false); if (!ok) errs.push('소켓 찍기 도구가 바디 소켓을 못 그림'); } },
@@ -72,14 +73,18 @@ const ONLY = [
   [/^prototype\/mecha-one(\.html$|\/)/, ['mecha-one']],
   [/^prototype\/inv2\.js$/, ['assembly-3d', 'hit-lab']],
   [/^prototype\/lobby[\w-]*\.(js|html|css)$/, ['lobby', 'flow=1']],
-  [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'flow=1']],
+  [/^prototype\/hud-menu\.js$/, ['lobby', 'world-map', 'supply', 'flow=1']],
+  [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
+  [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
+  [/^prototype\/gacha\.js$/, ['supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
+  [/^robot-parts\.json$/, ['supply', 'assembly-3d', 'index.html', 'v1.html']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
   [/^prototype\/hit-lab\.(html|js)$/, ['hit-lab']],
   [/^prototype\/world-(map|holo)\.(js|css|html)$|^prototype\/world-map\/borders\.json$|^prototype\/world-map\/relief\.webp$/, ['world-map', 'flow=1']],
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
-  [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-new\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby', 'supply']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -435,6 +440,10 @@ async function flowCheck(page, errs, tag, started) {
   if (!started) await page.evaluate(() => document.getElementById('gStart').click());
   let f = await lobby(); if (!f) return;
   await page.keyboard.press('Enter'); await page.waitForTimeout(300); if (await page.evaluate(() => document.getElementById('b3d').classList.contains('open'))) return E('로비에서 ENTER를 눌렀는데 뒤의 조립 화면이 출격함');
+  // 3탄 회수 상자: 로비 메뉴 '보급'에서 열고 로비로 돌아옴
+  const supply = () => frame('supply.html', () => !!(window.__supply && __supply.ready));
+  if (started) { await page.evaluate(() => localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 1 }))); await press(f, '.hm [data-id=supply]'); f = await supply(); if (!f) return; await press(f, '#go'); await press(f, '#skip');
+    if (!await f.waitForFunction(() => !__supply.busy && GACHA3.box().n === 1, null, { timeout: 60000 }).then(() => true, () => false)) E('로비에서 연 보급에서 상자가 안 열림'); await press(f, '.hm [data-id=hangar]'); f = await lobby(); if (!f) return; }
   await press(f, '.hm [data-id=hangar]'); /* 그래픽카드 없는 검사 기계는 로비 한 장에 1초 가까이 걸려 5초로는 모자랐음 */ if (!await page.waitForFunction(() => !__flow.at, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)) return E('로비의 격납고를 눌러도 조립 화면으로 안 감');
   // 3탄은 인물 대사가 없음(2026-12-24 윤호)
   if (await page.evaluate(() => window.S3 && document.getElementById('b3bark').textContent !== '대사 끄기')) E('3탄에 인물 대사가 켜져 있음');
@@ -462,12 +471,21 @@ async function flowCheck(page, errs, tag, started) {
   // 직접 조종(pilot.js): 처음에는 자동, Tab이면 수동으로 계산에 입력이 들어가고 다시 Tab이면 자동
   if (started) { const drv = v => page.waitForFunction(v => { const b = RA.B3; if (b && b.cine) b.cine.skip = true; return !!(b && b.S && window.PILOT3 && !!(b.S.drive && b.S.drive.A) === v); }, v, { timeout: 60000 }).then(() => true, () => false);
     if (!await drv(false) || await page.evaluate(() => PILOT3.man)) E('직접 조종이 없거나 처음부터 수동임'); else { await page.keyboard.press('Tab'); if (!await drv(true)) E('Tab을 눌러도 수동으로 안 바뀜'); await page.keyboard.press('Tab'); if (!await drv(false)) E('다시 Tab을 눌러도 자동으로 안 돌아옴'); } }
+  // 이기면 회수 상자를 받고, 승리 화면 위에서 열었다가 그 화면으로 돌아옴. 뽑은 부품의 품질은 내 기체 전투 수치에만 들어감
+  if (started) { await page.waitForFunction(() => !document.getElementById('cutGate'), null, { timeout: 60000 }).catch(() => E('출격 문이 안 열림'));
+    const q = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('robotArena.slice3Team.v1')).team[0], b = { legStat: { hp: 100 }, bodyStat: { hp: 100 }, detect: 100, weapons: [{ key: r.weps[0].name }] }; localStorage.setItem(GACHA3.KEY, JSON.stringify({ tickets: 0, items: { [r.body]: { q: '걸작', up: 5 }, [r.weps[0].name]: { q: '걸작', up: 5 } } })); GACHA3.boost(b, r);
+      const w = BattleSim.makeBot({ ...RA.B3.M.my[0].build, weapons: [{ ...RA.B3.M.my[0].build.weapons[0], up: 1.05 }] }, 0, 1), w0 = BattleSim.makeBot({ ...RA.B3.M.my[0].build, weapons: [{ ...RA.B3.M.my[0].build.weapons[0], up: 0 }] }, 0, 1); RA.B3.Q = [{ k: 'end', won: true }]; RA.B3.cine = { k: 'round', t: 0, dur: .01, fired: {}, at: performance.now() }; return [b.bodyStat.hp, b.legStat.hp, b.weapons[0].up, +(w.guns[0].w.dmg / w0.guns[0].w.dmg).toFixed(3)].join(); });
+    if (q !== '105,100,1.05,1.05') E('뽑은 품질이 전투 수치에 안 들어감: ' + q);
+    if (!await page.waitForFunction(() => /\(1\)/.test((document.querySelector('#b3end.open [data-a=box]') || {}).textContent || ''), null, { timeout: 60000 }).then(() => true, () => false)) E('이겼는데 회수 상자 단추가 없음');
+    else { await page.evaluate(() => document.querySelector('#b3end [data-a=box]').click()); f = await supply(); if (!f) return; const top = await page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e === __flow.frame ? '' : e ? e.tagName + '#' + e.id + '.' + e.className : '없음'; }); if (top) E('승리 화면 위로 보급이 안 올라옴: 맨 위가 ' + top);
+      await press(f, '#back'); if (!await page.waitForFunction(() => !__flow.at && document.getElementById('b3end').classList.contains('open'), null, { timeout: 20000 }).then(() => true, () => false)) E('보급에서 돌아가기를 눌러도 승리 화면으로 안 돌아옴'); }
+    await page.evaluate(() => { delete document.getElementById('b3d').dataset.result; }); }
   // 불러올 때 지은 도시를 첫 판에 다시 쓸 때 하늘·안개가 기본값(거의 검정)으로 돌아가지 않는지(2026-12-25)
   if (started && await page.evaluate(() => { const c = RA.B3 && RA.B3.scene, d = 0x05090f; return !!c && (c.background.getHex() === d || c.fog.color.getHex() === d); })) E('첫 판의 하늘이나 안개가 기본값이라 먼 건물이 까맣게 묻힘');
   // 3탄: 전투를 그만두면 조립 화면이 아니라 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀")
   if (started) { await page.evaluate(() => { const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K)); S.scars = S.team.map((r, i) => ({ legs: [r.legs, 1], body: [r.body, i ? 1 : 0], head: [r.head, 1], weps: r.weps.map(w => [w.name, 1]) })); RA.close3D(); localStorage.setItem(K, JSON.stringify(S)); });
     f = await lobby(); if (!f) return; const L = await f.evaluate(() => [document.getElementById('nx')?.textContent || '', document.getElementById('dm').hidden ? '' : document.getElementById('dm').textContent]);
-    if (!/잿빛 골목/.test(L[0])) E('로비에 다음 스테이지 이름이 없음: ' + L[0]); if (!/수리 중/.test(L[1])) E('로비 기체에 지난 전투 손상이 안 보임'); }
+    if (!/끊어진 다리/.test(L[0])) E('로비에 다음 스테이지 이름이 없음: ' + L[0]); if (!/수리 중/.test(L[1])) E('로비 기체에 지난 전투 손상이 안 보임'); }
   await page.evaluate(() => { RA.close3D(); __flow.open('map', { done: ['seoul'], fresh: true }); }); f = await map(); if (!f) return;
   if (!await f.waitForFunction(() => __worldMap.view.done.includes('seoul'), null, { timeout: 30000 }).then(() => true, () => false)) E('첫 해방 뒤 지도에서 서울이 해방으로 안 바뀜');
 }
@@ -780,6 +798,19 @@ async function garageSockets(page, errs) {
 }
 
 // 로비: 기체 세 대가 서고, 편성 카드를 누르면 바뀌고, 글자판이 화면 밖으로 안 나가는지. 폰은 세로면 안내, 가로면 화면
+// 보급(뽑기): 확률표가 gacha.js 계산과 같고 합이 100%인지, 상자를 열어 건너뛰면 결과가 나오고 상자가 줄고 부품이 저장되는지
+async function supplyCheck(page, errs, tag) {
+  const E = m => errs.push('보급: ' + m); if (!await page.waitForFunction(() => window.__supply && __supply.ready, null, { timeout: 60000 }).then(() => true, () => false)) return E('화면이 60초 안에 안 열림');
+  if (!await page.evaluate(() => !!__supply.F)) return E('공장 화면을 못 만듦'); await layoutCheck(page, errs, ['.hm', '#go', '#odds', '#side', '#snd'], '보급');
+  await page.click('#odds'); const o = await page.evaluate(() => { const n = t => parseFloat(t.lastElementChild.textContent), T = [...document.querySelectorAll('#tab table')].map(t => [...t.rows].filter(r => r.querySelector('th'))), s = R => R.reduce((a, r) => a + n(r), 0), g = T[0];
+    return { sums: [s(g), s(T[1]), s(T[2]), T.slice(3).reduce((a, R) => a + s(R), 0) + __supply.V.again], five: n(g.find(r => /^5성/.test(r.textContent))), dim: g.filter(r => r.className === 'z').length, em: [...document.querySelectorAll('#tab h3 em')].map(e => e.textContent), now: g.slice(0, 10).map(n), want: __supply.V.grades.map(x => +x.now.toFixed(2)) }; });
+  if (o.sums.some(x => Math.abs(x - 100) > .1) || o.em.length !== 3 || o.em.some(t => !/ 100%$/.test(t))) E('확률표 합이 100%가 아님 ' + JSON.stringify(o)); if (o.five !== 0 || o.dim !== 9 || o.now.join() !== o.want.join()) E('등급표가 계산과 다름 ' + JSON.stringify(o));
+  await page.click('#tx'); const box = () => page.evaluate(() => GACHA3.box()), a = await box(); await page.click('#go'); await page.click('#skip');
+  if (!await page.waitForFunction(() => !__supply.busy && !document.getElementById('res').hidden, null, { timeout: 60000 }).then(() => true, () => false)) return E('상자를 열고 건너뛰어도 결과가 안 나옴');
+  const b = await box(), l = b.log[0]; if (b.n !== a.n + 1 || b.tickets !== a.tickets - (l.star ? 1 : 0) || l.star && !b.items[l.name]) E('열고 난 저장이 틀림 ' + JSON.stringify(b)); if (!(await page.textContent('#res')).includes(l.name)) E('결과 글이 저장과 다름');
+  await layoutCheck(page, errs, ['#res', '#go'], '보급 결과');
+}
+
 async function lobbyCheck(page, errs, tag) {
   if (!(await page.waitForFunction(() => window.__lobby && __lobby.ready, null, { timeout: 60000 }).then(() => true, () => false))) { errs.push('로비가 60초 안에 열리지 않음'); return; }
   if (tag === 'phone') { if (!(await page.locator('#turnPhone').isVisible())) errs.push('로비: 폰 세로에서 돌려 달라는 안내가 안 보임'); await page.setViewportSize({ width: 844, height: 390 }); if (await page.locator('#turnPhone').isVisible()) errs.push('로비: 폰 가로에서도 안내가 안 사라짐'); }
