@@ -1,6 +1,6 @@
 /* 비 오는 밤 톤과 젖은 바닥 — 개발 3팀, 2026-12-22 (윤호 지시문 1·2번: 어둡고 차가운 배경, 젖은 바닥 반사)
      WET3.tone(맵 묶음, 0~1)  도시 재질 색을 한 번 어둡고 차갑게(간판·불 켜진 창·빛 번짐은 그대로). 조명을 굽기 전에 부름
-     맵이 넓어지면: 맵 묶음에 wetFloor {w,d,x,z}(단위 m)를 주면 거울 바닥이 그 크기가 됨(기본 220×25)
+     맵이 넓어지면: 맵 묶음에 wetFloor {w,d,x,z}(단위 m)를 주면 거울 바닥이 그 크기가 됨(기본 220×25). holes [[x0,z0,x1,z1]]는 거울을 비울 자리(물길)
      WET3.setup(b)            비 줄기·바닥 물결(그리기 2번), '높음'은 바닥 거울(기체·간판·폭발이 젖은 노면에 비침)
      WET3.mirror(b)           '높음'에서 화면을 그리기 직전에 거울 그림을 한 번 더 그림(가로세로 절반, 바닥·하늘·먼 배경은 뺌) */
 (function () {
@@ -32,9 +32,10 @@
     const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.frustumCulled = false; m.layers.set(L3); m.renderOrder = order; return m }
   /* ── 젖은 노면 거울: 뒤집은 카메라로 절반 크기 그림을 그려 노면 판에 비춤. 세로로 길게 뭉개고 물결로 흔듦 ── */
   const MV = `uniform mat4 tm;varying vec4 q;varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}`;
-  const MF = `uniform sampler2D map;uniform float t,k;uniform vec3 uC;varying vec4 q;varying vec3 w;
+  const MF = `uniform sampler2D map;uniform float t,k;uniform vec3 uC;uniform vec4 uH[4];varying vec4 q;varying vec3 w;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.3);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz*vec2(3.7,15.)-vec2(t*.2,0.)),pd=smoothstep(.36,.62,n(w.xz*vec2(.42,.8)+7.)*.7+n(w.xz*vec2(1.4,2.7))*.3);   // pd = 물이 고인 자리
+void main(){for(int i=0;i<4;i++)if(w.x>uH[i].x&&w.x<uH[i].z&&w.z>uH[i].y&&w.z<uH[i].w)discard;   // uH = 물길처럼 바닥을 파낸 자리
+ vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz*vec2(3.7,15.)-vec2(t*.2,0.)),pd=smoothstep(.36,.62,n(w.xz*vec2(.42,.8)+7.)*.7+n(w.xz*vec2(1.4,2.7))*.3);   // pd = 물이 고인 자리
  float jx=((a-.5)*.009+(b-.5)*.007)*(1.1-.6*pd),st=mix(.040,.012,pd);vec3 c=vec3(0.);float W=0.;for(int i=0;i<7;i++){float f=float(i)/6.-.5,g=1.-abs(f)*1.2;c+=min(texture2D(map,u+vec2(jx*(1.+f),(f+(b-.5)*.5)*st*2.)).rgb,vec3(3.))*g;W+=g;}c/=W;
  float l=max(c.r,max(c.g,c.b)),br=mix(.55+.75*smoothstep(.35,.65,b*.6+a*.4),1.,pd*.6);vec3 V=normalize(cameraPosition-w);float fr=mix(.42,1.,pow(max(0.,1.-V.y),2.));
  float e=smoothstep(1.,.75,abs(w.x-uC.x)/30.)*k*fr*br*mix(.55,1.,pd);gl_FragColor=vec4(c*(.75+.65*smoothstep(.12,.7,l))*e,.30*pd*k);   // 물이 고인 곳은 노면이 더 어두움
@@ -48,7 +49,7 @@ void main(){vec2 u=q.xy/q.w;float a=n(w.xz*vec2(1.3,5.)+vec2(0.,t*.25)),b=n(w.xz
     b.map.root.traverse(o => { if (o.name === 'rain') o.visible = false });
     if (Q === '높음') {
       W.rt = new T.WebGLRenderTarget(64, 64, { type: T.HalfFloatType }); W.cam = new T.PerspectiveCamera(); W.cam.layers.set(L3);
-      const M = { map: { value: W.rt.texture }, tm: { value: new T.Matrix4() }, t: U.t, k: { value: CFG.refl }, uC: U.uC }, k = b.map.root.scale.x, F = b.map.wetFloor || { w: 220, d: 25, x: 0, z: 0 }, g = new T.PlaneGeometry(F.w * k, F.d * k).rotateX(-Math.PI / 2); W.M = M;   // 맵 묶음이 wetFloor {w,d,x,z}(m)를 주면 그 크기로
+      const M = { map: { value: W.rt.texture }, tm: { value: new T.Matrix4() }, t: U.t, k: { value: CFG.refl }, uC: U.uC }, k = b.map.root.scale.x, F = b.map.wetFloor || { w: 220, d: 25, x: 0, z: 0 }, g = new T.PlaneGeometry(F.w * k, F.d * k).rotateX(-Math.PI / 2); W.M = M; M.uH = { value: [0, 1, 2, 3].map(i => { const h = (F.holes || [])[i] || [0, 0, 0, 0]; return new T.Vector4(h[0] * k, h[1] * k, h[2] * k, h[3] * k) }) };   // 맵 묶음이 wetFloor {w,d,x,z}(m)를 주면 그 크기로
       W.floor = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: MV, fragmentShader: MF, uniforms: M, transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); W.floor.position.set((F.x || 0) * k, .012, (F.z || 0) * k); W.floor.renderOrder = .95; W.floor.frustumCulled = false; W.floor.layers.set(L3); b.scene.add(W.floor);
     }
   }

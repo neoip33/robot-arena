@@ -1801,8 +1801,8 @@ let MAP3='dome';
 {const mb=document.getElementById('mapBtns');for(const k in MAPS3){const b=document.createElement('button');b.className='enemy';b.dataset.k=k;b.innerHTML=`${MAPS3[k].name}<small>${MAPS3[k].sub}</small>`;b.onclick=()=>{MAP3=k;mb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===k))};mb.appendChild(b)}mb.querySelector('button').classList.add('on')}
 function preMap3(k){const D=MAPS3[k];if(!D||!D.mod)return;import(D.mod).catch(()=>{});if(D.variants)import(D.variants).catch(()=>{});for(const u of[D.layout,D.dem,D.opt&&D.opt.dataUrl])if(u)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}   // 제목 화면에서 미리 받아 두기(출격이 빨라짐)
 // 판별 변형: 판 이름(판1~3)으로 구간·날씨·소품 배치를 무작위로 고르고, 바로 전에 나온 것은 피함. 주소에 &variant=판1/a/비 로 콕 집어 보기, &variant=0 이면 원래 맵
-async function pickVar3(D,key){const q=new URLSearchParams(location.search).get('variant');if(!D.variants||!key||q==='0')return null;const V=await import(D.variants),[k,layout,weather]=(q||(String(key).includes('/')?key:'')).split('/'),K='ra_variant';let last='';try{last=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(!last||typeof last!=='object')last={};
- const v=V.pickVariant(k||key,{last:last[k||key],layout,weather});if(v){last[v.key]=v.id;try{localStorage.setItem(K,JSON.stringify(last))}catch(e){}}return v}
+async function pickVar3(D,key){const q=new URLSearchParams(location.search).get('variant');if(!D.variants||!key||q==='0')return null;const V=await import(D.variants),[k,layout,weather,ex]=(q||(String(key).includes('/')?key:'')).split('/'),K='ra_variant';let last='';try{last=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}if(!last||typeof last!=='object')last={};
+ const v=V.pickVariant(k||key,{last:last[k||key],layout,weather});if(v&&ex==='물길')v.canalRoad=1;if(v){last[v.key]=v.id;try{localStorage.setItem(K,JSON.stringify(last))}catch(e){}}return v}
 // 화면에 차례를 넘김: 앞서 넘긴 지 0.012초가 지났을 때만. 맵 두 개를 한꺼번에 짓지 않게 줄을 세우고(MAPQ3), 출격처럼 급한 것이 기다리면 앞의 것은 쉬지 않고 끝냄
 const YCH3=new MessageChannel(),YQ3=[];YCH3.port1.onmessage=()=>{const f=YQ3.shift();f&&f()};let MAPQ3=Promise.resolve(),HURRY3=0;
 const breath3=()=>{let t=performance.now();return async()=>{if(HURRY3||performance.now()-t<12)return;await new Promise(r=>{YQ3.push(r);YCH3.port2.postMessage(0)});t=performance.now()}};
@@ -1975,6 +1975,7 @@ function glide3(R,t,mv,dt){R.gk=(R.gk||0)+((mv&&!(R.lv[1]>=2)?1:0)-(R.gk||0))*Ma
 function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  R.kb.multiplyScalar(Math.exp(-dt*9));const lp=R.lv[1]||0;R.ey=(b.elev||0)*SC3;R.mirror.position.set(x+R.dx+R.kb.x,R.dropY+R.ey,z+(R.dz||0)+R.kb.z);R.mirror.rotation.z=-R.kb.x*.5+(lp&&b.moving&&!b.dead?Math.sin(t*7)*.03*lp:0);R.mirror.scale.x=side;{const on=b.roof&&b.roof.ph==='on',up=R.dropY+(on?0:R.ey);R.shadow.position.set(x+R.dx+R.kb.x,.01+(on?R.ey+.03:0),z+(R.dz||0)+R.kb.z);R.shadow.scale.setScalar((up>0?Math.max(.3,1-up/12):1)*(R.hk||1))}
  const loc=h=>Math.atan2(side*Math.cos(h),Math.sin(h));const yL=loc(b.hL),yT=loc(b.hT);R.root.rotation.y=yL;R.bd.g.rotation.y=wrap(yT-yL);
+ if(B3.map&&B3.map.canal)B3.map.canal.stand(R,SC3,dt);   // 서울 물길: 물에 들어오면 바닥까지 내려서고 아치 다리 위에서는 올라섬(화면만, 승패 계산과 무관)
  const mv=(b.moving&&!B3.S.over||R.rolling)&&!b.dead;R.lg.update(t,mv,dt);
  if(R.cleat.length){const f=Math.floor((((R.lg.getRoll()/R.lg.spacing)%1)+1)%1*4)%4;R.cleat.forEach((fr,i)=>fr.forEach(m=>m.visible=i===f))}
  R.recoil=Math.max(0,R.recoil-dt*.6);R.bd.g.position.set(0,R.lg.hip+R.lg.bob(t,mv)-(R.lv[1]?(.04+Math.max(0,Math.sin(t*7))*.05)*R.lv[1]*(mv?1:.4):0),-R.recoil);
@@ -2536,6 +2537,7 @@ const PHY3={max:70,step:1/60};
 function phyWorld3(){const C=window.CANNON;if(!C||!B3)return null;if(B3.phy)return B3.phy;
  const w=new C.World({gravity:new C.Vec3(0,-9.8*SC3*1.6,0),allowSleep:true});w.broadphase=new C.SAPBroadphase(w);w.defaultContactMaterial.friction=.55;w.defaultContactMaterial.restitution=.22;
  const g=new C.Body({mass:0,shape:new C.Plane()});g.quaternion.setFromEuler(-Math.PI/2,0,0);w.addBody(g);B3.phy=w;B3.phyCov={};
+ if(B3.map&&B3.map.canal){const c=B3.map.canal,F=300,D=-c.pit.y*SC3;g.position.y=-D;let z=-F;const slab=(x0,z0,x1,z1)=>{if(x1-x0<.05||z1-z0<.05)return;const s=new C.Body({mass:0,shape:new C.Box(new C.Vec3((x1-x0)/2,D/2,(z1-z0)/2))});s.position.set((x0+x1)/2,-D/2,(z0+z1)/2);w.addBody(s)},X0=c.pit.x0*SC3,X1=c.pit.x1*SC3;slab(-F,-F,X0,F);slab(X1,-F,F,F);for(const h of c.holes){slab(X0,z,X1,h[1]*SC3);z=h[3]*SC3}slab(X0,z,X1,F)}   // 물길 자리는 바닥을 파서 잔해가 물에 떨어지게(길 = 상자, 물 바닥 = 판)
  const AW=SIM.C.arena*SC3/2+1.2,AD=SIM.C.depth*SC3/2;for(const[x,z,ry]of[[AW,0,-Math.PI/2],[-AW,0,Math.PI/2],[0,AD+.9,Math.PI],[0,-AD-2.2,0]]){const b=new C.Body({mass:0,shape:new C.Plane()});b.position.set(x,0,z);b.quaternion.setFromEuler(0,ry,0);w.addBody(b)}   // 경기장 네 면 보이지 않는 벽: 잔해가 카메라 앞으로 굴러오지 않게
  if(B3.map&&B3.map.covers)for(const id in B3.map.covers)phyCover3(id,B3.map.covers[id]);return w}
 function phyCover3(id,mc){const w=B3&&B3.phy,C=window.CANNON;if(!w||!mc||!mc.group)return;if(B3.phyCov[id]){w.removeBody(B3.phyCov[id]);delete B3.phyCov[id]}

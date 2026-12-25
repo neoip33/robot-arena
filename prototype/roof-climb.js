@@ -14,8 +14,9 @@
   const at = R => R.mirror.position, rnd = k => (Math.random() - .5) * k;
   window.ROOF3 = { CFG,
     init(k) { kit = k; const X = k.T; q = new X.Quaternion(); ax = new X.Vector3(); n = new X.Vector3(); up = new X.Vector3(0, 1, 0); },
-    tilt(R, B) { const p = window.QJUMP3 && QJUMP3.leap(B) ? 0 : B.pitch || 0, r = B.roof; if (!q || p < .001 || !r) return; n.set(r.nx, 0, r.ny); ax.crossVectors(up, n).normalize(); R.mirror.quaternion.premultiply(q.setFromAxisAngle(ax, p * Math.PI / 2)); },
-    ring(R, B) { if (window.QJUMP3 && QJUMP3.leap(B)) return 0; return B.pitch > .02 ? null : (B.roof && B.roof.ph === 'on' ? R.ey || 0 : 0); },
+    tilt(R, B) { if (R.slope && !(B.elev > 0)) { R.mirror.rotation.x += R.slope[0]; R.mirror.rotation.z += R.slope[1]; }   /* 물길 둑·아치 다리 위(maps/kit/canal-road.js stand) */
+      const p = window.QJUMP3 && QJUMP3.leap(B) ? 0 : B.pitch || 0, r = B.roof; if (!q || p < .001 || !r) return; n.set(r.nx, 0, r.ny); ax.crossVectors(up, n).normalize(); R.mirror.quaternion.premultiply(q.setFromAxisAngle(ax, p * Math.PI / 2)); },
+    ring(R, B) { if (window.QJUMP3 && QJUMP3.leap(B)) return 0; return B.pitch > .02 ? null : (B.roof && B.roof.ph === 'on' ? R.ey || 0 : R.sinkY || 0); },
     gait(R, B, dt) { const r = B.roof; if (!r || r.ph !== 'up' || r.jump) { R.ey0 = null; return null; } const y = R.ey || 0, v = R.ey0 == null || !(dt > 0) ? 0 : (y - R.ey0) / dt; R.ey0 = y;
       if (kit && B.pitch > .6 && Math.random() < dt * CFG.dust) { const p = at(R); kit.burst3(p.x + rnd(1.6), y + rnd(1.2), p.z + rnd(1.6) * (r.nx ? 1 : .2), 1, 'debris'); kit.smoke3(p.x + rnd(1.6), y - .8, p.z + r.ny * .2, 0, .3, .7); }
       return Math.max(0, Math.min(3, v)); },
