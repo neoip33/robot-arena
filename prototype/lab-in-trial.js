@@ -110,8 +110,8 @@
   function bodyRow(el, r, body, done) {
     if (!on('armor') && !on('booster')) return; css(); const d = document.createElement('div'); d.className = 'n3';
     const btn = (t, small, sel, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t}<small>${small}</small>`; b.className = sel ? 'on' : ''; b.setAttribute('aria-pressed', !!sel); b.onclick = () => { fn(); done(); }; d.appendChild(b); return b; };
-    if (on('armor')) { d.insertAdjacentHTML('beforeend', '<b>장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { if (k === 'base') delete r.armor; else r.armor = k; }).dataset.armor = k; } }
-    if (on('booster')) btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset.booster = 1;
+    if (on('armor')) { d.insertAdjacentHTML('beforeend', '<b data-tip="part|장갑 두께">장갑</b>'); for (const [k, n] of [['thin', '얇게'], ['base', '기본'], ['thick', '두껍게']]) { const a = SIM.armorStep(body.stats, k); const q = btn(n, `${a.mm}mm · 무게 ${Math.round(a.wt)}`, (r.armor || 'base') === k, () => { if (k === 'base') delete r.armor; else r.armor = k; }); q.dataset.armor = k; q.dataset.tip = 'part|장갑 두께'; } }
+    if (on('booster')) Object.assign(btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset, { booster: 1, tip: 'part|등 부스터' });
     el.appendChild(d);
   }
   window.NEW3 = { all: ALL, on, LIST, parts, apply, two, hands, mend, extraWt, foes, panel, bodyRow };

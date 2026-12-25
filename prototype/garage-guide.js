@@ -14,14 +14,15 @@ export const GUIDE_CSS = `
 body.slice .g-ptabs button.cue{color:#ffd27a;box-shadow:inset 0 -3px 0 #f2b134}#gList.cue .g-pc:not(.on){border-color:#a87d2b}#gList.cue .g-pc:not(.on) .im{animation:guideCue 1s ease-in-out infinite alternate}@keyframes guideCue{to{background-color:rgba(242,177,52,.16)}}
 body.slice .g-bot .go.cue{animation:guideGo .7s ease-in-out infinite alternate}@keyframes guideGo{to{box-shadow:0 0 0 3px #fff3d6,0 0 40px rgba(242,177,52,.9)}}
 #gCap,.g-stats .load{cursor:help}
+.g-pc .pq{display:inline-grid;place-items:center;position:relative;flex:none;width:18px;height:18px;margin:0;border:1px solid #4d7d94;border-radius:50%;color:#7fe8ff;font:600 12px/1 'IBM Plex Sans KR',sans-serif;vertical-align:1px;cursor:help}.g-pc .pq::after{content:'';position:absolute;inset:-12px}.g-pc .pq:hover,.g-pc .pq:focus-visible{background:#7fe8ff;color:#06121a;outline:0}
 .g-pc .am{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0 5px;font-size:11px;color:#8aa0b4}.g-pc .am i{padding:0 5px;border:1px solid var(--c);border-radius:3px;color:var(--c);font:600 11px/17px 'IBM Plex Sans KR',sans-serif;cursor:help}.g-pc .am i.later{opacity:.45;border-style:dashed}.g-pc .am i:hover,.g-pc .am i.see{background:var(--c);color:#06121a;opacity:1}
 @media (max-width:900px){#gGuide{padding:7px 12px;font-size:12.5px;gap:8px}#gGuide.do{padding:8px 12px;font-size:13.5px}#garage #gGuide button{min-height:40px}.g-pc .am{gap:2px;margin:2px 0}.g-pc .am i{padding:0 3px;font-size:11px;line-height:18px}}
 @media (prefers-reduced-motion:reduce){#gList.cue .im,.g-bot .go.cue{animation:none!important}}`;
 
 const how = w => window.LAND && LAND() ? '카드를 왼쪽으로 끌면' : w ? '카드를 기체로 끌면' : '카드를 위로 끌면';
 const STEPS = [
-  ['legs', w => `<b>하체부터</b> 고르세요. ${how(w)} 장착됩니다.`],
-  ['body', () => '다음은 <b>바디</b>입니다. 장갑이 두꺼울수록 잘 버티지만 무겁습니다.'],
+  ['legs', w => `<b>하체부터</b> 고르세요. ${how(w)} 장착됩니다.${window.S3 ? ' 이름 옆 <b>?</b>에서 특기를 볼 수 있습니다.' : ''}`],
+  ['body', () => '다음은 <b>바디</b>입니다. 장갑이 두꺼울수록 잘 버티지만 무겁습니다.' + (window.NEW3 && NEW3.on('armor') ? ' 장갑 두께와 등 부스터도 여기서 고릅니다.' : '')],
   ['head', () => '<b>관제 모듈</b>은 상대를 찾고 조준합니다. 식별 등급이 높으면 먼저 찾습니다.'],
   ['weapon', () => '<b>무기</b>를 빛나는 자리에 놓으세요. 색 글자는 전투에서 골라 쏠 수 있는 탄입니다.'],
   ['go', () => '준비가 끝났습니다. <b>출격</b>한 뒤 상대에게 <b>약점 원이 뜨면 눌러서</b> 탄을 고르세요.']];

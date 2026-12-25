@@ -78,7 +78,7 @@ const ONLY = [
   [/^prototype\/world-globe\.(js|html)$/, ['world-globe']],
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
   [/^prototype\/models\/std\//, ['assembly-3d', 'hit-lab', 'world-map', 'lobby']],
-  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
+  [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-new\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|quad-gait\.js|biped-gait\.js|city-break\.js|battle-sim\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들
 function pagesOf(file) {
@@ -451,6 +451,12 @@ async function flowCheck(page, errs, tag, started) {
   if (!await page.waitForFunction(() => document.getElementById('b3d').classList.contains('open') && !__flow.at && !document.querySelector('#flow iframe'), null, { timeout: 60000 }).then(() => true, () => false)) return E('작전 투입 뒤 전투가 안 열리거나 액자가 남음');
   if (started && !await page.waitForFunction(() => window.RA.B3 && RA.B3.S && RA.B3.S.covers.length > 30, null, { timeout: 60000 }).then(() => true, () => false)) E('3탄 전투가 서울 큰 전장으로 열리지 않음');
   if (started && !await page.evaluate(() => RA.B3.M.my.some(r => r.name === '＜b＞불곰'))) E('지은 기체 이름이 전투에 안 나옴');
+  // 새 기능 첫 안내(coach-new.js, 2026-12-25): 글이 비지 않고, 쪽지가 화면 안에 뜨고, 누르면 닫히는지. 전투를 멈추지 않으므로 여기서 직접 띄워 봄
+  if (started) { const n = await page.evaluate(() => { const b = RA.B3, C = RA.SIM.C, L = document.getElementById('coach3') || document.getElementById('b3d'), api = { L, seen: () => true, know() {}, card() {}, quiet: true }, bad = [];
+      for (const q of COACHN.LIST) for (const who of ['A', 'B']) { const t = typeof q.t === 'function' ? q.t(C, { who }, b.S) : q.t; if (!t || !t[0] || !t[1] || /undefined|NaN|null/.test(t.join())) bad.push(q.key); } for (const h of COACHN.help()) if (/undefined|NaN|null/.test(h.join())) bad.push('도움말 ' + h[0]);
+      if (bad.length) return '글이 이상함: ' + bad.join(); COACHN.tick(b, api); COACHN.push({ key: '_t', must: 1, c: '#fff', t: ['검사', '두 줄이 될 만큼 긴 글을 넣어 화면 밖으로 나가지 않는지 봅니다. 폰 가로에서도 같습니다'] }); COACHN.tick(b, api);
+      const e = document.querySelector('.cNote'); if (!e) return '쪽지가 안 뜸'; const r = e.getBoundingClientRect(); if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return '쪽지가 화면 밖: ' + [r.left, r.top, r.right, r.bottom].map(Math.round);
+      e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const shut = COACHN.now === null && e.classList.contains('out'); COACHN.clear(); return shut ? '' : '쪽지를 눌러도 안 닫힘'; }); if (n) E('새 기능 안내 ' + n); }
   // 불러올 때 지은 도시를 첫 판에 다시 쓸 때 하늘·안개가 기본값(거의 검정)으로 돌아가지 않는지(2026-12-25)
   if (started && await page.evaluate(() => { const c = RA.B3 && RA.B3.scene, d = 0x05090f; return !!c && (c.background.getHex() === d || c.fog.color.getHex() === d); })) E('첫 판의 하늘이나 안개가 기본값이라 먼 건물이 까맣게 묻힘');
   // 3탄: 전투를 그만두면 조립 화면이 아니라 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀")

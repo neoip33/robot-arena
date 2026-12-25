@@ -3,6 +3,7 @@
    원·슬로우·탄종 선택은 2팀 파일, 탄종 수치는 battle-sim.js(SIM.C.aim). 문구는 모두 이 파일 위쪽 TXT에 모아 둠 */
 import './coach-chem.js';
 import './coach-loot.js';
+import './coach-new.js';   // 3탄 새 기능 첫 안내(쪽지)
 import './coach.js';   // 처음 하는 사람 안내(약점 원·탄·부위 파괴·보스 대응)
 export const AIM = !!window.AIM;
 
