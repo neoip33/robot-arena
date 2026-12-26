@@ -18,6 +18,22 @@
       const u = t / 5.2; view(mix([40, 3, 20], [36, 3.4, 19], u), [-60, 14, -10], 45); P.m.tick(dt); P.R.render(P.S, P.cam); g.globalCompositeOperation = 'source-over'; g.drawImage(P.R.domElement, 0, 0, 1280, 720);
       g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(62,80,124)'; g.fillRect(0, 0, 1280, 720);
       for (let i = 0; i < 15; i++) { const s = seg(t, .9 + i * .1, 1.5 + i * .1) * (1 - seg(t, 4.1 + i * .02, 4.7 + i * .02)), a = t * 1.1 - i * .42, x = 14 - t * 6 + i * 1.7, q = proj([x, 0, 24 - (14 - x) * .12 + Math.sin(a) * 3]); if (q[2] < 1) { const r = 1500 / Math.max(6, Math.hypot(40 - x, 6)); glow(q[0] * 1280, q[1] * 720, r * (1.25 - i * .035), r * .3, s * (i ? .5 : .85), '255,140,40'); if (!i) glow(q[0] * 1280, q[1] * 720, r * 2.4, r * .6, s * .3, '255,90,30'); } }
-      black(Math.max(1 - seg(t, 0, .7), seg(t, 4.6, 5.2))); } } };
+      black(Math.max(1 - seg(t, 0, .7), seg(t, 4.6, 5.2))); } },
+    /* 이무기 예고(2026-12-27, 정식판 다음 도시의 보스): 항구 바다에서 솟아올라 눈에 불이 켜지고, 쏘는 순간 끝남 */
+    e5: { page: 'busan', len: 5.6, still: 4.9, draw(t, dt) {
+      const b = P.boss, D = b.userData, up = ease(seg(t, .8, 3.5)), lit = seg(t, 3.55, 3.7) * (t < 3.85 && t > 3.75 ? .35 : 1), u = t / 5.6, X = 10, Z = 25; b.visible = D.halo.visible = true; b.position.set(X, -18 + 15.6 * up, Z); b.rotation.set(0, 1.3 + .12 * ease(seg(t, 3.9, 4.9)), Math.sin(t * 1.3) * .01); D['weapon-r'].rotation.x = .16 * (1 - ease(seg(t, 3.9, 4.8)));
+      D.halo.position.set(X - 9, 5.5, Z); D.halo.material.opacity = .16 * up + .62 * lit; if (window.__sc !== 'e5') { window.__sc = 'e5'; sparks = []; }
+      const kick = t > 5.1 ? (rnd() - .5) * .5 : 0; view(mix([30, .9, 27], [25.5, .4, 27.6], u).map((v, i) => i ? v + kick : v), mix([X, 1.6, Z + 1], [X, 4.1, Z + .4], ease(seg(t, .8, 3.6))), 42); P.m.tick(dt); P.R.render(P.S, P.cam); g.globalCompositeOperation = 'source-over'; g.drawImage(P.R.domElement, 0, 0, 1280, 720);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(74,94,138)'; g.fillRect(0, 0, 1280, 720); g.globalCompositeOperation = 'source-over';
+      /* 물보라와 떨어지는 물 */
+      const rise = seg(t, .8, 1.2) * (1 - seg(t, 3.1, 3.9)), w = proj([X + 3, -1.6, Z]), sx = w[0] * 1280, sy = w[1] * 720;
+      for (let i = 0; i < 110 * rise; i++) { const a = rnd() * 2 - 1, drip = rnd() < .4; sparks.push(drip ? { x: sx + a * 200, y: sy - rnd() * 430 * up, vx: 0, vy: 60, t: .7, r: .7 + rnd() * .7 } : { x: sx + a * 230, y: sy + 6 + rnd() * 14, vx: a * 210, vy: -60 - rnd() * rnd() * 560 * (1.15 - Math.abs(a)), t: .5 + rnd() * .6, r: .8 + rnd() * rnd() * 2.6 }); }
+      sparks = sparks.filter(s => { s.t -= dt; s.vy += 620 * dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.y > sy + 30) return false; g.fillStyle = `rgba(170,205,225,${cl(s.t * 1.6) * .42})`; g.beginPath(); g.ellipse(s.x, s.y, s.r, s.r * (1 + Math.abs(s.vy) / 110), 0, 0, 7); g.fill(); return s.t > 0; });
+      glow(sx, sy + 4, 560, 54, .34 * rise + .1 * up, '150,200,225'); glow(sx, sy - 40, 380, 150, .16 * rise, '150,190,215');
+      /* 눈과 포구에 불이 들어옴 → 포구가 이쪽을 보고 번쩍 */
+      const mz = D['weapon-r'].localToWorld(new THREE.Vector3(...D.muzzle)), q = proj([mz.x, mz.y, mz.z]), hd = D.head.localToWorld(new THREE.Vector3(0, .25, .5)), e = proj([hd.x, hd.y, hd.z]), ch = ease(seg(t, 4.1, 5.1));
+      glow(e[0] * 1280, e[1] * 720, 190, 70, lit * .75, '60,225,240'); glow(q[0] * 1280, q[1] * 720, 60 + 260 * ch, 50 + 170 * ch, lit * .35 + ch * .6, '110,235,250');
+      const fl = seg(t, 5.1, 5.2) * (1 - seg(t, 5.22, 5.36)); if (fl) { g.fillStyle = `rgba(225,250,255,${fl * .85})`; g.fillRect(0, 0, 1280, 720); }
+      black(Math.max(1 - seg(t, .1, .9), seg(t, 5.24, 5.4))); } } };
   window.EXSTEP = (n, t, dt) => { g.globalAlpha = 1; EXTRA[n].draw(t, dt); return cv.toDataURL('image/jpeg', .93); };
 })();
