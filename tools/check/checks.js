@@ -255,6 +255,19 @@ check('정식판 보스의 예고 있는 공격(boss-kits.js)', () => {
   if (bad.length) throw new Error([...new Set(bad)].join(', ')); return `공격 ${n}가지`;
 });
 
+// 5-4. 스테이지마다 다른 상대(foe-kits.js, 시험장): 예고 → 포격 → 푸는 순서로 돌고, 판이 끝나고, 정면을 지키며, 옆·뒤에서 크게 맞으면 끊기는지
+check('정면 방패형 상대의 고정 포격(foe-kits.js)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), FO = require(path.join(ROOT, 'prototype', 'foe-kits.js')), C = S.C, keep = [C.titan, C.arena, C.arena0, C.depth, C.depth0];
+  require(path.join(ROOT, 'prototype', 'boss-ai.js')).install(S); FO.install(S); C.arena = C.arena0 = 140; C.depth = C.depth0 = 90;
+  const base = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0, bodyType: 'humanoid', bodyStat: { hp: 900, armor: 80, wt: 30 }, legStat: { load: 150, hp: 600, spd: 4, strafe: 3, armor: 40 } }, T = C.foes.bulwark;
+  const play = (side, seed) => { const f = S.create(base, { ...base, legs: '캐터필러', boss: 'bulwark' }, seed, { quick: true }); f.A.y = f.B.y = 45; f.A.x = 50; f.B.x = 85; f.A.hL = f.A.hT = 0; f.B.hL = f.B.hT = Math.PI; f.covers.length = 0; f.A.spot = f.B.spot = true; let i = 0, turn = 0, h = null;
+    while (!f.over && i++ < 6000) { const q = f.B.tt && f.B.tt.act; if (side && q && q.st === 'on') { f.A.x = f.B.x - Math.cos(f.B.hT) * 12; f.A.y = f.B.y - Math.sin(f.B.hT) * 12; } h = q && q.st === 'on' && q.t > .1 ? f.B.hT : null; S.step(f); if (h != null && q.st === 'on') turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(f.B.hT - h), Math.cos(f.B.hT - h))) / C.dt * 180 / Math.PI); } return { f, turn, E: f.events.filter(e => e.type === 'foe') }; };
+  try { const bad = []; let shells = 0, brk = 0; for (const seed of [3, 4, 5, 6]) for (const side of [0, 1]) { const { f, turn, E } = play(side, seed), go = E.filter(e => e.st === 'go'); if (!f.over) bad.push('판이 안 끝남'); if (f.nanAt) bad.push('자리가 숫자가 아님'); if (!go.length) bad.push('포격이 없음'); if (turn > T.turn + .5) bad.push('포격 중 선회가 빠름 ' + turn.toFixed(1));
+      for (const g of go) { const t = E.find(e => e.id === g.id && e.st === 'tell'); if (!t || g.t - t.t < 1) bad.push('예고가 없거나 짧음'); } for (const e of E.filter(e => e.st === 'land')) { shells++; const w = E.find(q => q.id === e.id && q.st === 'shell' && q.i === e.i); if (!w || e.t - w.t < .7) bad.push('포탄 예고가 짧음'); } if (side) brk += E.filter(e => e.st === 'break').length; }
+    if (!brk) bad.push('등 뒤에서 때려도 안 끊김'); if (bad.length) throw new Error([...new Set(bad)].join(', ')); return `포탄 ${shells}발, 끊김 ${brk}번`; }
+  finally { S.setTitan(null); [C.titan, C.arena, C.arena0, C.depth, C.depth0] = keep; if (!keep[0]) delete C.titan; delete C.kits; delete C.foes; delete C.bodyType.shadow; }
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));
