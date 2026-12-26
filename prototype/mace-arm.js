@@ -49,6 +49,8 @@ function bind(root,file){
         const t=sm(cl((x-.38)/.62,0,1)),J=Math.exp(-x*20)*Math.cos(x*66)*3;A=mix3([T[0]-3,T[1]-6,0],R0,t);A[0]+=J;A[1]+=J;ram=x<.06?mix(-.07,.13,x/.06):.13*(1-sm(cl((x-.25)/.45,0,1)));lean=1-t}
       if(style!=='plasma')boost=style==='sword'?0:Math.max(0,1-x*9)}
     last=k;set(A,ram);return{hit,boost,lean:lean*K.lean,tw,touch}}
-  return{style,dn:K.dn,back:K.back,lift:K.lift,pose,reset(){last=0;from=null;set(R0,0);if(arc)arc.visible=false},parts:{shoulder:s,elbow:e,mace:m}}}
+  /* 근접 기술(melee-skill-fx.js)이 자세를 직접 정할 때: aim(y) = 높이 y를 때리는 각도, raw(각도, 밀기) */
+  const aim=(y,b=16)=>{s.updateWorldMatrix(true,false);const w=s.matrixWorld.elements;return reach((y-w[13])/Math.hypot(w[4],w[5],w[6]),b)};
+  return{aim,rest:R0,raw(A,ram){last=0;from=null;set(A,ram||0)},style,dn:K.dn,back:K.back,lift:K.lift,pose,reset(){last=0;from=null;set(R0,0);if(arc)arc.visible=false},parts:{shoulder:s,elbow:e,mace:m}}}
 G.MaceArm={bind,HIT,STYLE};
 })(typeof window==='undefined'?globalThis:window);

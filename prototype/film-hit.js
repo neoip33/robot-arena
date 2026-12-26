@@ -88,8 +88,8 @@ void main(){float t=vS.z,o=vS.w*(k==3||k==4?vN:1.),r=length(u);vec3 c=vC.rgb;vec
     const near = b.t - F.last[w], rep = near < .3 ? .7 : 1; F.last[w] = b.t;   // 미사일이 잇달아 맞으면 뒤는 작게: 불이 쌓여 기체를 덮지 않게
     const at = p.clone().addScaledVector(F.f, .5).addScaledVector(back, .15);
     if (melee) {
-      const st = f.gn && f.gn.mace && (f.gn.mace.style || 'ram') || 'ram', W = ARMS[st] || ARMS.ram, col = W.col || FIRE, k = (pen ? 1 : .55), s = V(-d.z, 0, d.x), v = f.gn && f.gn.sv < 0 ? -1 : 1, sg = b.R[e.who] && b.R[e.who].mirror.scale.x < 0 ? -1 : 1;
-      const cut = st === 'sword' ? s.clone().multiplyScalar(-v * .7).add(V(0, -.7, 0)) : st === 'sweep' ? s.clone().multiplyScalar(-sg).add(V(0, -.12, 0)) : st === 'lance' || st === 'halberd' && f.gn.hb !== 'chop' ? d.clone() : s.clone().multiplyScalar(-.25 * v).add(V(0, -1, 0)); cut.normalize();
+      const st = f.gn && f.gn.mace && (f.gn.mace.style || 'ram') || 'ram', W = { ...(ARMS[st] || ARMS.ram), ...(e.skill && window.MSKFX && MSKFX.FILM[e.skill]) }, col = W.col || FIRE, k = (pen ? 1 : .55), s = V(-d.z, 0, d.x), v = f.gn && f.gn.sv < 0 ? -1 : 1, sg = b.R[e.who] && b.R[e.who].mirror.scale.x < 0 ? -1 : 1;
+      const cut = st === 'sword' ? s.clone().multiplyScalar(-v * .7).add(V(0, -.7, 0)) : st === 'sweep' ? s.clone().multiplyScalar(-sg).add(V(0, -.12, 0)) : st === 'lance' || e.skill === 'sword.deep' || st === 'halberd' && f.gn.hb !== 'chop' ? d.clone() : s.clone().multiplyScalar(-.25 * v).add(V(0, -1, 0)); cut.normalize();
       if (W.cut) { put(K.slash, at, pen ? .3 : .18, { ax: cut, len: W.cut * k, s0: .8 * k, s1: 1.25 * k, col, a: .85, hold: .2 }); shower(at, cut, CFG.sparks.melee * .6 * k, 15, .75, col); }
       core(at, 1.15 * k * (W.core || 1), .1, col); ball(p, W.cut ? cut.clone().lerp(back, .35).normalize() : back, W.ball * k, col, A * .75); shower(at, back, CFG.sparks.melee * (W.cut ? .45 : .9) * k, 12, 1.5, col); if (pen) chunks(p, W.cut ? cut : back, CFG.chunks, col);
       put(K.haze, at, .5, { s0: 5 * k, s1: 7 * k, a: .13, col }); heat(p, CFG.heat.melee * k, col);
@@ -117,7 +117,8 @@ void main(){float t=vS.z,o=vS.w*(k==3||k==4?vN:1.),r=length(u);vec3 c=vC.rgb;vec
 }` })); m.frustumCulled = false; m.renderOrder = 13; m.layers.mask = F.m.layers.mask; b.scene.add(m); r = { g, m, G, L: [], d: 0, seen: null }; F.R.push(r); return r;
   }
   function swing(g) {
-    const b = CFG.on && on(), L = g.rib && g.rib.L; if (!b || b.cine || !L || !L.length) return; const s = L[L.length - 1], st = g.mace.style, W = ARMS[st]; if (!W) return; const r = ribbon(b, g); if (r.seen === s) return; r.seen = s;
+    const b = CFG.on && on(), L = g.rib && g.rib.L; if (!b || b.cine || !L || !L.length) return; const s = L[L.length - 1], st = g.mace.style, W0 = ARMS[st], W = W0 && g.skA ? { ...W0, hot: W0.hot * .28 } : W0; if (!W) return;   // 근접 기술은 자취가 길어 불길을 옅게(무기와 자세가 보이게)
+    const r = ribbon(b, g); if (r.seen === s) return; r.seen = s;
     const z = r.L[r.L.length - 1]; r.d = z ? z.d + z.o.distanceTo(s.o) : 0; if (z && z.o.distanceTo(s.o) > 3) r.L.length = 0; const mid = s.i.clone().lerp(s.o, -.12); r.L.push({ i: mid, o: s.o.clone(), t: 0, d: r.d }); if (r.L.length > N) r.L.shift();
     r.m.material.uniforms.col.value.set(...(W.col || FIRE)); r.m.material.uniforms.hot.value = W.hot; r.W = W;
     if (z && Math.random() < .5 * amt()) { const v = s.o.clone().sub(z.o).multiplyScalar(rnd(3, 9)); if (v.length() > 9) v.setLength(9); put(K.spark, s.o.clone().lerp(s.i, Math.random() * .6), rnd(.25, .6), { v: v.add(V(S() * 2, S() * 2, S() * 2)), g: -5, drag: 2, s0: .035, len: .05, col: W.col || FIRE }); }
