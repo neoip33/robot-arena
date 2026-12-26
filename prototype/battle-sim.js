@@ -176,10 +176,10 @@ const C = {
   //   H = 까닭·위험을 내다보는 초, think 다시 생각하는 간격, commit 고른 행동을 밀고 나가는 최소 초, margin 이만큼 나아야 행동을 바꿈, later 숨었다가 나중에 싸울 때 남는 이득의 몫, ghostPlus 숨는 몸이 돌거나 숨을 때 덤, open 숨는 몸이 훤히 드러난 동안의 벌점, nook 한두 걸음 옆에 가릴 곳이 없는 사격 자리의 벌점(m), cross 상대가 이쪽을 볼 때 훤한 곳으로 나서기 전 기다리는 최대 초, debt 숨어 있던 1초마다 숨는 이득이 주는 양, watch 길목에서 기다리는 초, stay 앵커 록에서 상대가 다시 나타나길 기대하는 초(클수록 오래 버팀), site 앵커 록 자리 점수
   // 속성 장치(윤호 12-26 "보조무기 개념보다 속성추가 느낌", "게이지는 무기가 적에게 준 피해 비례", 속성은 "데미지 주기보다 전투교란"): 무기에 붙여 그 무기가 준 피해만큼 상대의 속성 게이지를 채우고, 다 차면 효과가 터짐. on 0=꺼짐
   //   무기 = b.weapons[i].inf(속성 하나 또는 목록, 둘이면 반씩), 속성 장갑 = b.elArmor(속성 하나). 설명 docs/ELEMENTS.md
-  //   cap 게이지 크기(그 기체 바디 내구의 몫. 큰 기체일수록 통이 큼), bounce 튕기거나 방패에 막힌 탄이 채우는 몫(제 피해의), wt 장치 무게, pen 붙인 무기의 관통 배율, leak 장치 달린 무기가 부서지면 내 기체에 새는 세기
+  //   cap 게이지 크기(그 기체 바디 내구의 몫. 큰 기체일수록 통이 큼), bounce 튕기거나 방패에 막힌 탄이 채우는 몫(제 피해의), coat 맞은 탄마다 피해와 별도로 묻는 양(연사가 빠를수록 이득), wt 장치 무게, pen 붙인 무기의 관통 배율, leak 장치 달린 무기가 부서지면 내 기체에 새는 세기
   //   armor 속성 장갑이 줄이는 몫(최대 75%, 윤호), armorWt 속성 장갑 무게(바디 앞면적 1당)
   //   acid mm = 장갑이 녹는 두께, fire dur = 불타는 초, emp dur = 못 쏘는 초, cold spd·dur = 느려진 속도와 초
-  infuse: { on: 0, max: 2, cap: .2, bounce: 1, wt: 3, pen: .93, leak: .5, armor: .75, armorWt: 5, acid: { mm: 30 }, fire: { dur: 5 }, emp: { dur: 2.5 }, cold: { dur: 5, spd: .4 } },
+  infuse: { on: 0, max: 2, cap: .5, bounce: 1, coat: 20, wt: 3, pen: .93, leak: .5, armor: .75, armorWt: 5, acid: { mm: 30 }, fire: { dur: 7 }, emp: { dur: 4 }, cold: { dur: 8, spd: .35 } },
   rush: { on: 0, low: .35, foe: 1.2, rof: 1.3, cd: .5 },   // cd(12-26 "붙기 전 단계"): 근접 기체의 대시 쉬는 시간 배율. 다가가며 자주 대시·회피해 하체를 덜 잃고 빨리 붙음
     // 몰아치기(윤호 12-25 "붙었을 때 휘몰아쳐야 하는데 때리고 도망가고 반복", "근접무기 공격속도 올려야겠다"): 붙은 근접 기체는 바디 low 아래이거나 상대 근접이 foe배 넘게 셀 때만 물러남, 근접 무기 치는 속도 × rof(유압 브레이커 제외). 시험장·3탄 켬
   fast: { on: 0, mul: { 이족: 1.5, '4족': 1.5 }, dash: { v: 1.2, cd: .75 } },   // 빠른 이족·4족(윤호 12-25 "다른 기체의 이동속도를 올리는게 더 좋을듯"): 걷기·옆걸음 × mul, 근접·회피 대시 속도 × dash.v, 근접 대시 쉬는 시간 × dash.cd. fastOn()으로 켬(시험장·3탄)
@@ -854,9 +854,9 @@ function shoot(S, a, b, aw, bw, w, forceMiss, opt) { if (onRoof(a) && w.speed > 
 
 /* 속성 장치 */
 const infPen = w => w.inf && w.inf.length ? C.infuse.pen ** w.inf.length : 1;
-function infHit(S, b, bw, w, d, ev) {   // 준 피해만큼 게이지를 채움. 튕기거나 방패에 막힌 탄도 제 피해의 bounce만큼은 묻음
+function infHit(S, b, bw, w, d, ev) {   // 준 피해만큼 게이지를 채움. 튕기거나 방패에 막힌 탄도 제 피해의 bounce만큼은 묻고, 닿은 탄마다 coat가 더 묻음
   if (!w.inf || !w.inf.length || b.dead) return; const I = C.infuse, full = w.dmg * (w.kind === '소구경' ? (d <= w.range ? 1 - .4 * d / w.range : .3) : 1);
-  const amt = (/^(bounce|block)$/.test(ev.res) ? Math.max(ev.dmg || 0, full * I.bounce) : ev.dmg || 0) / w.inf.length;
+  const amt = (/^(bounce|block)$/.test(ev.res) ? Math.max(ev.dmg || 0, full * I.bounce) : ev.dmg || 0) / w.inf.length + (/^(miss|dodge)$/.test(ev.res) ? 0 : I.coat / w.inf.length);
   for (const k of w.inf) { if (b.t[k === 'fire' ? 'burn' : k === 'cold' ? 'cold' : k === 'emp' ? 'mute' : ''] > 0) continue;   // 걸려 있는 동안은 안 참
     b.inf[k] += amt; if (b.inf[k] >= b.infCap) { b.inf[k] = 0; infPop(S, b, bw, k, 1, ev); } } }
 function infPop(S, b, bw, k, mul, ev) {   // 터짐: 부식 = 장갑 녹음, 화염 = 불, 전기 = 사격 방해, 빙결 = 둔화. 맞는 속성 장갑이면 네 값 모두 armor만큼 줄어듦
