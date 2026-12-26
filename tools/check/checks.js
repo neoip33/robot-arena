@@ -281,6 +281,18 @@ check('엄폐 저격형 상대의 조준 사격(foe-kits.js)', () => {
   finally { S.setTitan(null); [C.titan, C.arena, C.arena0, C.depth, C.depth0] = keep; if (!keep[0]) delete C.titan; delete C.kits; delete C.foes; delete C.bodyType.shadow; }
 });
 
+// 5-6. 어둑시니 상대(시험장): 붉은 띠가 굳고 1초 뒤 돌진, 흘리면 오래 서 있고 장갑이 얇아졌다가 그대로 돌아오는지, 끄면 3탄 숫자로 돌아가는지
+check('어둑시니 상대의 돌진과 빈틈(foe-kits.js)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), FO = require(path.join(ROOT, 'prototype', 'foe-kits.js')), C = S.C, keep = [C.titan, C.arena, C.arena0, C.depth, C.depth0];
+  require(path.join(ROOT, 'prototype', 'boss-ai.js')).install(S); FO.install(S); C.titan.on = 1; const was = JSON.stringify(C.titan); FO.night(S, true); C.arena = C.arena0 = 160; C.depth = C.depth0 = 100;
+  const base = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0, bodyType: 'humanoid', bodyStat: { hp: 700, armor: 60, wt: 30 }, legStat: { load: 150, hp: 400, spd: 6, strafe: 4, armor: 40 } }, bad = []; let miss = 0, go = 0;
+  try { for (const seed of [3, 4, 5, 6]) { const f = S.create(base, { ...base, tall: 14.5, bodyStat: { hp: 1500, armor: 250, wt: 30 } }, seed, { quick: true }); f.A.x = 60; f.B.x = 90; f.A.y = f.B.y = 50; f.covers.length = 0; f.A.spot = f.B.spot = true; const arm = f.B.armor.body; let i = 0, thin = 0;
+      while (!f.over && i++ < 6000) { const q = f.B.tt && f.B.tt.act; if (q && q.k === 'charge' && q.locked && !q.stop && Math.abs((f.A.x - q.x) * q.dy - (f.A.y - q.y) * q.dx) < 14) { f.A.x -= q.dy * 1.2; f.A.y += q.dx * 1.2; } S.step(f); const p = f.B.tt && f.B.tt.act; if (p && p.vent) thin = Math.max(thin, arm - f.B.armor.body); else if (f.B.armor.body > arm + .01) bad.push('장갑이 원래보다 두꺼워짐'); }
+      if (!f.over) bad.push('판이 안 끝남'); const E = f.events.filter(e => e.type === 'titan' && e.k === 'charge'); for (const e of E.filter(e => e.st === 'go')) { go++; const l = E.find(q => q.id === e.id && q.st === 'lock'); if (!l || e.t - l.t < C.titan.charge.lock - .1) bad.push('굳은 경고가 짧음'); } const M = E.filter(e => e.miss); miss += M.length; if (M.length && thin < 100) bad.push('흘려도 장갑이 안 얇아짐'); if (M.some(e => e.dur !== C.titan.charge.miss)) bad.push('빈틈이 짧음'); }
+    if (!miss) bad.push('빗나간 돌진이 없음'); FO.night(S, false); if (JSON.stringify(C.titan) !== was) bad.push('꺼도 3탄 숫자로 안 돌아감'); if (bad.length) throw new Error([...new Set(bad)].join(', ')); return `돌진 ${go}번, 흘림 ${miss}번`; }
+  finally { FO.night(S, false); S.setTitan(null); [C.titan, C.arena, C.arena0, C.depth, C.depth0] = keep; if (!keep[0]) delete C.titan; delete C.kits; delete C.foes; delete C.bodyType.shadow; }
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));

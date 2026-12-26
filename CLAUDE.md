@@ -42,7 +42,7 @@
 - 전투 시간대(시험장·3탄, 2026-12-25. 3탄은 출격 단추 옆에서 고르고 보스 스테이지는 고정, `prototype/tod-pick.js`): 낮·노을·밤을 고르면 보이는 거리·먼 거리 명중·스텔스가 달라짐. 숫자와 대인전 주사위 규칙은 `docs/TIME-OF-DAY.md`
 - 무기에 붙이는 속성(시험장만, 2026-12-26): 화학 무기를 숨기고 부식·화염·전기·빙결 장치를 최대 2개 무기에 붙임, 맞수는 속성 장갑(최대 75%). 계산 `battle-sim.js`의 `C.infuse`, 화면 `prototype/infuse-fx.js`, 설명 `docs/ELEMENTS.md`, 끄기 `&inf=0`
 - 근접 무기 기술(시험장만, 2026-12-26): 약점 원에서 멀면 돌진(근접 무기 공통), 붙으면 철퇴·도검·랜스마다 기술 둘. 계산 `prototype/melee-skill.js`, 화면 `melee-skill-fx.js`, 설명 `docs/MELEE-SKILLS.md`, 끄기 `&mskill=0`
-- 스테이지마다 다른 상대(시험장만, `lab.html?rival=shield`, 2026-12-26): 끊어진 다리의 정면 방패형과 잿빛 골목의 엄폐 저격형(`?rival=sniper`). 행동 `prototype/foe-kits.js`, 화면 `foe-kits-fx.js`, 윤호 확정 기준과 자동·공략 승률은 `docs/STAGE-RIVALS.md`
+- 스테이지마다 다른 상대(시험장만, `lab.html?rival=shield`, 2026-12-26): 끊어진 다리의 정면 방패형과 잿빛 골목의 엄폐 저격형(`?rival=sniper`), 돌진을 흘리면 빈틈이 열리는 어둑시니(`?rival=night`). 행동 `prototype/foe-kits.js`, 화면 `foe-kits-fx.js`, 윤호 확정 기준과 자동·공략 승률은 `docs/STAGE-RIVALS.md`
 - `client/`: PC 데모 클라이언트(Electron). `prototype/assembly-3d.html` 본편 시험판을 윈도우 프로그램으로 묶음. 만드는 법은 `client/README.md`
 - 전투 계산은 `SIM-START`~`SIM-END` 사이에 있고 화면과 분리됨. 이 구조를 유지하고, 수치를 바꾸면 `node sim.js`로 확인
 
