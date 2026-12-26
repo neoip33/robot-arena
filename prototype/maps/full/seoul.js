@@ -10,4 +10,5 @@ export default [
   { slug: 'seoul-yeouido', land: '여의도', city: '서울', name: '여의도 여의대로', weather: '밤', spots: [[-10, 28], [14, -12], [-42, 4], [34, 18]], load: () => import('./seoul-yeouido.js') },
   { slug: 'seoul-namsan', land: '남산', city: '서울', name: '남산 비탈', weather: '아침', spots: [[-34, 34], [0, 0], [26, 32], [30, -20]], load: () => import('./seoul-namsan.js') },
   { slug: 'seoul-broadcast', land: '방송국거리', city: '서울', name: '방송국 거리', weather: '밤', spots: [[-2, 16], [16, -4], [-34, 44], [24, 44]], load: () => import('./seoul-broadcast.js') },
+  { slug: 'seoul-jonggak', land: '종각', city: '서울', name: '종각 네거리', weather: '노을', spots: [[-30, 22], [-4, -16], [8, 22], [-52, 14]], load: () => import('./seoul-jonggak.js') },
 ];
