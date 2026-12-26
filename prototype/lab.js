@@ -8,6 +8,7 @@ import { startPilot } from './pilot.js';
 import { setupLook } from './lab-look.js';
 import { installSea, seaView } from './sea-vars.js';
 import { STAGE } from './stage-text.js';
+import { ELEM, startInfuse } from './infuse-fx.js';
 
 const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
   SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', VIPER = '바이퍼 화학 분사기', MACE = '공성 철퇴', HB = '유압 브레이커', AB = '알바트로스 바디', LA = '랜스', HD = '할버드', BR = '바디시';
@@ -51,9 +52,15 @@ const kitName = k => `${k[0]}성 · ${k[1]} + ${k[2]} · ${k[4]}`;
    ready(env)가 false면 아직 게임에 없는 것: 흐리게 두고 못 누름 */
 const TOGGLES = [], SLIDERS = [];
 const CHEM = [['', '보통(기본값)'], ['acid', '부식액'], ['fire', '소이액'], ['emp', '전도 연무']];
+const INF = !/[?&]inf=0/.test(location.search);   // 무기에 붙이는 속성 장치(윤호 12-26, docs/ELEMENTS.md). &inf=0이면 예전처럼 화학 무기 하나가 네 탄을 약점 원에서 고름
 const addToggle = t => TOGGLES.push(t), addSlider = s => SLIDERS.push(s);
 const C = e => e.SIM.C;
 let pilot = null;   // 직접 조종(pilot.js)
+
+if (INF) {
+  addToggle({ id: 'infuse', label: '무기에 속성 붙이기·속성 장갑', again: true, get: e => !!C(e).infuse.on, set: (e, v) => { C(e).infuse.on = v ? 1 : 0; } });
+  for (const [id, label, unit, min, max, step, get, set] of [['infCap', '게이지 크기(바디 내구의 몫, 작을수록 자주 터짐)', '%', 10, 80, 5, I => I.cap * 100, (I, v) => { I.cap = v / 100; }], ['infBnc', '튕긴 탄이 채우는 몫', '%', 0, 100, 10, I => I.bounce * 100, (I, v) => { I.bounce = v / 100; }], ['infArm', '속성 장갑이 줄이는 몫', '%', 0, 75, 5, I => I.armor * 100, (I, v) => { I.armor = v / 100; }], ['infAcid', '부식: 장갑이 녹는 두께', 'mm', 5, 80, 5, I => I.acid.mm, (I, v) => { I.acid.mm = v; }], ['infFire', '화염: 불타는 시간', '초', 1, 10, .5, I => I.fire.dur, (I, v) => { I.fire.dur = v; }], ['infEmp', '전기: 사격 방해 시간', '초', .5, 6, .5, I => I.emp.dur, (I, v) => { I.emp.dur = v; }], ['infCold', '빙결: 둔화 시간', '초', 1, 10, .5, I => I.cold.dur, (I, v) => { I.cold.dur = v; }], ['infSpd', '빙결: 줄어드는 속도', '%', 20, 90, 5, I => (1 - I.cold.spd) * 100, (I, v) => { I.cold.spd = 1 - v / 100; }]])
+    addSlider({ id, group: '속성 장치', label, unit, min, max, step, build: id === 'infCap', get: e => get(C(e).infuse), set: (e, v) => set(C(e).infuse, v) }); }
 
 /* 회피 대시: 하체마다 '읽고 피할 확률'을 0으로 두면 꺼짐(근접 기체와 예전 이족 대시의 확률까지) */
 { let kept = null; const list = e => [C(e).boost, C(e).boost.melee, ...Object.values(C(e).boost.dodge || {})].filter(Boolean);
@@ -230,6 +237,7 @@ export async function startLab(X) {
   const env = { SIM, RA, BY, win: window };
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
   if (SIM.fastOn) SIM.fastOn(); SIM.C.ammoHE.on = 1; SIM.C.rush.on = 1; SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .18; SIM.C.size.on = 1; SIM.C.jump4.h = SIM.C.jump4.over = 7; SIM.C.shield.knock = 6; SIM.C.shield.pen = .3; SIM.C.multiFire = 0; { const M = BY['4연장 미사일'], W = SIM.C.weapons['4연장 미사일']; if (M) Object.assign(M.stats, { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12 }); if (W) Object.assign(W, { mag: 8, rof: 4, reload: 12 }); }   /* 12-25 윤호 시험 설정을 기본으로(총괄 추천): 다리 몫 .18, 점프 7m, 방패 밀림 6·관통 .3, 동시 사격 감속 0, 미사일 8발·.25초·12초 */ SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
+  if (INF) { SIM.C.infuse.on = 1; startInfuse(SIM); }
   SIM.C.tod.on = 1;   // 전투 시간대(윤호 12-25)
   if (SIM.tactics()) SIM.C.tactic.on = 1;   // 상식적인 움직임(tactics.js)
   const SEA = installSea(SIM), seaDraw = seaView(SIM);   // 밀물·바다 안개(sea-vars.js)
@@ -247,6 +255,7 @@ export async function startLab(X) {
   const SKYKO = { 해진직후: '해 진 직후', 갠밤: '맑은 밤', 비: '비 오는 밤', 밤비: '비 쏟아지는 밤', 붉은안개: '붉은 안개', 정전: '불 꺼진 밤' }, sky = w => SKYKO[w] || w;
   const { PLACES, placeOf } = await import('./maps/seoul-real/places.js');
   const setField = (c, f) => Object.assign(c, { stage: f.stage, layout: 'a', weather: f.weather, land: f.land });
+  const ELKEY = { 부식: 'acid', 화염: 'fire', 전기: 'emp', 빙결: 'cold' }, chem = n => !!BY[n] && BY[n].family === '화학';
   /* 보스(정식판 docs/BOSS-KITS.md): 상대 자리에 부품 조립 대신 보스 한 기를 세움. 행동은 boss-kits.js(어둑시니는 boss-ai.js) */
   if (window.TITAN3) { await import('./boss-kits.js'); await import('./boss-kits-fx.js'); window.KITS3.install(SIM); }
   const BOSSES = [['', '없음(부품으로 조립)'], ['lord', '어둑시니 · 거대 추격'], ['imugi', '이무기 · 앵커 록 포대'], ['zmey', '즈메이 · 여러 무기'], ['draug', '드라우그 · 근접과 방패'], ['ace', '에이스 · 4족 고기동'], ['kama1', '가마이타치 하나 · 스텔스'], ['kama2', '가마이타치 둘 · 스텔스'], ['kama3', '가마이타치 셋 · 스텔스'], ['nuri', '누리 · 드론 지휘']], bossName = k => (BOSSES.find(b => b[0] === k) || BOSSES[0])[1].split(' · ')[0];
@@ -255,8 +264,9 @@ export async function startLab(X) {
     const W = L.filter(e => e.part === 'weapon').sort((a, b) => k === 'lord' ? 0 : 'rlc'.indexOf(a.id.slice(-1)) - 'rlc'.indexOf(b.id.slice(-1))); return { legs: by('legs').borrow || bossLegs[by('legs').type], body: '로리카 바디', head: '정찰 헤드', weps: W.map(e => ({ name: '다총열 기관포', ammo: '철갑탄' })), look: { legs: by('legs').name, body: by('body').name, head: by('head').name, weps: W.map(e => e.name) }, tall: 14.5, grade: 5 }; }
   function bossFoe(c) { const q = bossRig(c.boss); if (!q) return null; const spec = { ...specOf(q), livery: 'enemy2' }, build = buildOf(q), at = P3.by[q.look.body].sockets.arm_C, m = (c.bossHp || 100) / 100; if (at && spec.equip[2]) spec.equip[2].at = at;
     if (c.boss === 'lord') { build.bodyStat = { ...build.bodyStat, hp: Math.round(build.bodyStat.hp * m) }; SIM.C.titan.on = 1; } else window.KITS3.dress(SIM, build, c.boss, m); return { name: bossName(c.boss), spec, build, hp: null, dead: false }; }
-  const def = () => ({ boss: '', bossHp: 100, me: fromPreset(0), foe: fromPreset(1), ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
-  function fromPreset(i, list = PRESETS) { const [, legs, body, head, ...w] = list[i]; return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => w[k] || '') }; }
+  const def = () => ({ boss: '', bossHp: 100, me: { ...fromPreset(0), dev: [{ el: 'fire', to: 1 }, { el: '', to: 0 }] }, foe: { ...fromPreset(1), dev: [{ el: 'emp', to: 0 }, { el: '', to: 0 }], elArm: 'cold' }, ammo: '', rev: 0, mode: 'fight', immortal: false, dist: 45, place: 'mid', stage: FIELDS[0].stage, layout: 'a', weather: FIELDS[0].weather, land: FIELDS[0].land });
+  function fromPreset(i, list = PRESETS) { const [, legs, body, head, ...w] = list[i]; const G = w.filter(n => BY[n] && !isSh(n) && !chem(n)), lite = Math.max(0, G.indexOf([...G].sort((a, b) => BY[a].stats.무게 - BY[b].stats.무게)[0])), D = INF ? w.filter(chem).slice(0, 2).map(n => ({ el: ELKEY[BY[n].stats.속성] || 'acid', to: lite })) : [];   // 화학 무기가 든 조립은 그 속성의 장치를 가장 가벼운 무기에 붙인 것으로 바꿈
+    return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => (INF ? w.filter(n => !chem(n)) : w)[k] || ''), dev: [0, 1].map(i => D[i] || { el: '', to: 0 }), elArm: '' }; }
   const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); const k = Q.get('boss'); if (BOSSES.some(b => b[0] === k)) setBoss(cfg, k); const t = V.TIMES.find(t => t.includes(Q.get('time'))); if (t && setTime(cfg, t[1])) cfg.place = 'random'; }   // &time=day|dusk|night: 시간대를 골라 서로 찾기부터
   function setBoss(c, k) { c.boss = k; const st = /^kama/.test(k); if (st) c.place = 'random'; else if (c.place === 'random') c.place = 'mid'; }   // 스텔스 보스는 서로 찾기부터
   for (const k of ['me', 'foe']) { const i = Q.get(k); if (i && KITS[i - 1] && (BY[KITS[i - 1][1]] || {}).full) cfg[k] = fromPreset(i - 1, KITS); }   // 주소 &me=1~36 &foe=1~36: 등급별 조립으로 시작
@@ -270,7 +280,7 @@ export async function startLab(X) {
   const wepMax = r => SIM.wepSlots(BY[r.body].stats, BY[r.legs].stats);   // 무기 칸: 캐터필러+포탑형이면 6
   const rig = r => {
     const turret = (SIM.C.bodyType[BY[r.body].bodyType] || {}).noSwing;
-    let w = r.weps.slice(0, wepMax(r)).filter(n => BY[n]).map(n => turret && BY[n].family === '근접' && (!BY[n].stats.미는힘 || BY[n].stats.손 === '양손') ? HB : n);
+    let w = r.weps.slice(0, wepMax(r)).filter(n => BY[n] && !(INF && chem(n))).map(n => turret && BY[n].family === '근접' && (!BY[n].stats.미는힘 || BY[n].stats.손 === '양손') ? HB : n);
     const big = w.find(n => BY[n].stats.손 === '양손'); if (big) w = [big, ...w.filter(n => !isSh(n) && BY[n].family !== '근접')].slice(0, Math.max(1, wepMax(r) - 1));   // 양손 무기: 무기 칸 두 개를 차지하고 방패·다른 근접 무기와 같이 못 닮
     if (!w.some(n => !isSh(n))) w = [SM, ...w].slice(0, wepMax(r));
     // 방패는 팔 달린 인간형이 팔마다 하나씩 두 개, 나머지는 하나. 두 개면 방패가 팔(0·1), 무기는 등(2부터)
@@ -278,18 +288,23 @@ export async function startLab(X) {
     const arm = (shields.length || big) && (SIM.C.bodyType[BY[r.body].bodyType] || {}).arm, sSlot = two ? [0, 1] : [1], gSlot = [0, 1, 2, 3, 4, 5].filter(k => !sSlot.includes(k));   // 팔 달린 바디는 방패를 팔에(하나면 왼팔)
     return { legs: r.legs, body: r.body, head: r.head, armor: r.armor, weps: [...guns.map((name, i) => ({ name, ammo: '철갑탄', ...(arm ? { slot: gSlot[i] } : {}) })), ...shields.map((name, i) => ({ name, ammo: '철갑탄', ...(arm ? { slot: sSlot[i] } : {}) }))] };
   };
+  // 속성 장치와 속성 장갑: 장치 최대 두 개, 붙일 무기를 고름(둘을 한 무기에 붙이면 게이지를 반씩 채움)
+  const gunsIn = r => rig(r).weps.filter(w => !isSh(w.name)), toOf = (r, d) => Math.min(+d.to || 0, gunsIn(r).length - 1);
+  const buildFor = (r, q = rig(r)) => { const b = buildOf(q); if (!INF) return b; for (const d of r.dev || []) if (d.el) { const w = b.weapons[toOf(r, d)]; w.inf = [...(w.inf || []), d.el]; } if (r.elArm) b.elArmor = r.elArm; return b; };
+  const gunName = (r, i) => PARTN.plain(gunsIn(r)[i].name), devText = r => (r.dev || []).filter(d => d.el).map(d => `${ELEM[d.el].n} 장치(${gunName(r, toOf(r, d))})`).concat(r.elArm ? [`${ELEM[r.elArm].n} 장갑`] : []);
+  const scout = c => !INF || !SIM.C.infuse.on ? '' : c.boss ? (c.foe.elArm ? `${ELEM[c.foe.elArm].n} 장갑` : '') : devText(c.foe).join(', ');   // 정찰에 보이는 상대의 속성
   // 상대 특수탄을 고르면 화학 분사기를 달아 줌(자리가 없으면 마지막 무기 대신)
   const foeRig = c => { if (!c.ammo) return c.foe; const w = c.foe.weps.slice(0, wepMax(c.foe)).map(n => n || ''); if (!w.includes(VIPER)) { let i = w.indexOf(''); if (i < 0) { i = w.length - 1; while (i > 0 && isSh(w[i])) i--; } w[i] = VIPER; } return { ...c.foe, weps: w }; };
   const make = () => {
-    const one = (r, name, extra) => { const q = rig(r); if (name === '내 기체' && on('booster')) q.booster = 1; const b = buildOf(q); if (q.booster) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
-    const foe = live.boss && bossFoe(live) || one(foeRig(live), '상대'); foe.spec = { ...foe.spec, livery: 'enemy2' };
+    const one = (r, name, extra) => { const q = rig(r); if (name === '내 기체' && on('booster')) q.booster = 1; const b = buildFor(r, q); if (q.booster) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
+    const foe = live.boss && bossFoe(live) || one(foeRig(live), '상대'); if (live.boss && INF && live.foe.elArm) foe.build.elArmor = live.foe.elArm; foe.spec = { ...foe.spec, livery: 'enemy2' };
     return { my: [one(live.me, '내 기체')], en: [foe] };
   };
 
   // ── 한 판 차리기 ──
   let seed = 1, stepN = 0, log = [], replay = null, rate = 1, paused = false, closing = false, busy = false, shownVariant = null, anchor = null;
   const variant = () => `${live.stage}/${live.layout}/${live.weather || V.VARIANTS[live.stage].weather[0]}${live.land ? '/' + live.land : ''}${live.land && live.weather !== (fieldOf(live) || live).weather ? '/1' : ''}`;
-  const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: on('sup') ? { A: { build: buildOf(rig(live.me)), name: '지원 기체' }, B: { build: buildOf(rig(foeRig(live))), name: '상대 지원' } } : undefined });
+  const simOpt = () => ({ aim: !!window.AIM && on('aim'), ult: !window.AIM, last: on('last') ? { A: true, B: true } : undefined, support: on('sup') ? { A: { build: buildFor(live.me), name: '지원 기체' }, B: { build: buildFor(foeRig(live)), name: '상대 지원' } } : undefined });
   const on = id => TOGGLES.find(t => t.id === id).value;
 
   function setTod(S) { const m = RA.B3 && RA.B3.map, t = V.timeOf(live.weather, m && m.sky); S.tod = SIM.C.tod.on ? { k: t.k, sun: t.sun } : null; S.weather = SIM.C.tod.on ? t.wx : null; }   // 고른 하늘을 계산에도: 낮·노을·밤, 비·안개
@@ -363,7 +378,7 @@ export async function startLab(X) {
       if (SIM.C.sensor) SIM.C.sensor.mode = live.place === 'random' || on('sea') && seaSpec && seaSpec.fog ? 'sensor' : 'timer';   /* 바다 안개가 있는 곳은 마주 보고 시작해도 놓칠 수 있음 */   // 계산이 판을 만들기 전에 정해야 함
       if (quick) RA.restart3(pre());
       else { loading('전장 짓는 중', .08); await new Promise(r => setTimeout(r, 30)); closing = true; if (RA.B3) RA.close3D(); closing = false; shownVariant = variant(); await RA.open3D(pre()); }
-      msg(replay ? '다시 보기 (절반 빠르기)' : '', replay ? 0 : 1);
+      msg(replay ? '다시 보기 (절반 빠르기)' : scout(live) ? `정찰: 상대에게서 ${scout(live)} 포착` : '', replay ? 0 : 5);
     } catch (e) { console.error(e); if (/webgl/i.test(e.message || e)) gpuNote('이 브라우저에서 3D를 켤 수 없습니다'); else msg('열지 못했습니다: ' + (e.message || e)); }
     loading(); busy = false; render();
   }
@@ -416,14 +431,19 @@ export async function startLab(X) {
   const opts = (list, cur, none) => (none ? `<option value="">${none}</option>` : '') + [...new Set(list.map(starOf))].map(g => { const o = list.filter(p => starOf(p) === g).map(p => `<option value="${p.name}"${p.name === cur ? ' selected' : ''}>${PARTN.plain(p.name)}${p.full ? ' · ' + kindOf(p) : ''}</option>`).join(''); return `<optgroup label="${g}">${o}</optgroup>`; }).join('');
   const armorOf = (body, k) => SIM.armorStep(BY[body].stats, k), KO = { thin: '얇게', base: '기본', thick: '두껍게' };
   function side(key, title) {
-    const r = cfg[key], q = rig(r), l = SIM.loadOf(buildOf(q));
+    const r = cfg[key], q = rig(r), l = SIM.loadOf(buildFor(r, q));
     return `<h3>${title}</h3><div class="row">${PRESETS.map((p, i) => `<button data-pre="${key}:${i}">${p[0]}</button>`).join('')}</div>`
       + (BY[KITS[0][1]].full ? `<label>등급별 조립<select data-kit="${key}"><option value="">0.5~5성 새 부품으로 고르기</option>${[...new Set(KITS.map(k => k[0]))].map(s => `<optgroup label="${s}성">${KITS.map((k, i) => k[0] === s ? `<option value="${i}"${k[1] === r.legs && k[2] === r.body && k[4] === r.weps[0] ? ' selected' : ''}>${kitName(k)}</option>` : '').join('')}</optgroup>`).join('')}</select></label>` : '')
       + [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈']].map(([k, n]) => `<label>${n}<select data-part="${key}:${k}">${opts(parts(k), r[k])}</select></label>`).join('')
       + (SIM.armorStep ? `<div class="arm"><span>장갑</span>${Object.entries(KO).map(([k, n]) => { const a = armorOf(q.body, k); return `<button data-arm="${key}:${k}" class="${(r.armor || 'base') === k ? 'on' : ''}">${n}<small>${a.mm}mm<br>무게 ${Math.round(a.wt)}</small></button>`; }).join('')}</div>` : '')
-      + Array.from({ length: wepMax(r) }, (_, i) => i).map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon'), r.weps[i], '없음')}</select></label>`).join('')
+      + Array.from({ length: wepMax(r) }, (_, i) => i).map(i => `<label>무기 ${i + 1}<select data-wep="${key}:${i}">${opts(parts('weapon').filter(p => !(INF && p.family === '화학')), r.weps[i], '없음')}</select></label>`).join('')
+      + (INF && SIM.C.infuse.on ? devRows(key, r) : '')
       + `<p>무게 ${Math.round(l.tot)} / 적재 ${l.load}${l.over > 0 ? ` · 과적 속도 -${Math.round(l.spdCut * 100)}%` : ''}</p>` + (q.weps.some(w => BY[w.name].stats.손 === '양손') ? '<p>양손 무기는 무기 칸 둘을 차지하고 방패와 함께 달 수 없습니다.</p>' : '');
   }
+  const elOpts = (cur, none) => `<option value="">${none}</option>` + Object.entries(ELEM).map(([k, e]) => `<option value="${k}"${cur === k ? ' selected' : ''}>${e.n}</option>`).join('');
+  const armRow = (key, r) => `<label>속성 장갑<select data-elarm="${key}">${elOpts(r.elArm, '없음')}</select></label>`;
+  const devRows = (key, r) => `<h3>속성 장치</h3>` + r.dev.map((d, i) => `<label>장치 ${i + 1}<select data-dev="${key}:${i}:el">${elOpts(d.el, '없음')}</select></label>` + (d.el ? `<label>붙일 무기<select data-dev="${key}:${i}:to">${gunsIn(r).map((g, k) => `<option value="${k}"${toOf(r, d) === k ? ' selected' : ''}>${k + 1}번 ${PARTN.plain(g.name)}</option>`).join('')}</select></label>` : '')).join('') + armRow(key, r)
+    + `<p>준 피해만큼 상대의 속성 게이지가 차고, 다 차면 효과가 터집니다. 부식은 장갑을 녹이고, 화염은 불태우고, 전기는 사격을 막고, 빙결은 느리게 합니다. 장치를 붙인 무기는 관통력이 ${Math.round((1 - SIM.C.infuse.pen) * 100)}% 줄고, 부서지면 내 로봇에 효과가 샙니다. 속성 장갑은 고른 속성의 효과를 ${Math.round(SIM.C.infuse.armor * 100)}% 줄입니다.</p>`;
   const num = (s, v) => +v.toFixed(s.step < 1 ? 2 : 0);
   let defaults = null; const opened = new Set(['여러 무기 동시 사격']);
   const shown = () => SLIDERS.filter(s => !s.ready || s.ready(env)), groups = () => { const m = new Map(); for (const s of shown()) { const g = s.group || ''; if (!m.has(g)) m.set(g, []); m.get(g).push(s); } return [...m].sort((a, b) => !a[0] - !b[0]); };
@@ -440,8 +460,8 @@ export async function startLab(X) {
     const times = now => { const k = timeK(cfg.weather), fx = fixTime(now); return `<h3>전투 시간대</h3><div class="tg row3">${V.TIMES.map(([, t]) => `<button data-time="${t}" class="${k === t ? 'on' : ''}"${fx && k !== t ? ' disabled' : ''}>${TIMEKO[t]}</button>`).join('')}</div><p>${fx ? '이 전장은 시간대가 정해져 있습니다. ' : ''}${SIM.C.tod.on ? TIP[k] + '.' : '시간대 효과를 꺼 두어 하늘만 바뀝니다.'}</p>`; };
     const fields = () => { const now = fieldOf(cfg); return `<h3 id="labFields">전장</h3>${CITIES.length > 1 ? `<label>도시<select data-city>${CITIES.map((c, i) => `<option value="${i}"${now && now.city === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<div class="tg">${FIELDS.map((f, i) => now && f.city !== now.city ? '' : `<button data-field="${i}" class="${now === f ? 'on' : ''}">${f.name}<small> ${sky(f.weather)}</small></button>`).join('')}</div><div class="row" style="margin-top:6px"><button data-look class="${LOOK.on ? 'on' : ''}">${LOOK.on ? '둘러보는 중 (누르면 전투로)' : '전투 없이 둘러보기'}</button></div>` + times(now) + detail(now); };
     const bossMoves = () => { const L = live.boss && live.boss === cfg.boss && live.boss !== 'lord' ? Object.keys(SIM.C.kits[live.boss]).filter(k => window.KITFX.SAY[k] || /^(fog|jam|vent|mend)$/.test(k)) : []; return L.length ? `<p>공격 하나를 바로 보기</p><div class="row">${L.map(k => `<button data-atk="${k}">${(window.KITFX.SAY[k] || window.KITFX.NOTE[k])[0]}</button>`).join('')}</div>` : ''; };
-    const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + side('me', '내 기체') + `<h3>보스</h3><label>상대할 보스<select data-boss>${BOSSES.map(([k, n]) => `<option value="${k}"${cfg.boss === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` + (cfg.boss ? `<div class="sl"><div><span>보스 내구</span><b data-out="bossHp">${cfg.bossHp}%</b></div><input type="range" min="40" max="200" step="10" value="${cfg.bossHp}" data-bosshp></div>` + bossMoves() : side('foe', '상대'))
-      + `<label>상대 행동${sel('mode', [['fight', '전투(기본)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + `<label>상대 탄${sel('ammo', CHEM)}</label>` + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 합니다.</p>' : '')
+    const mech = () => fields() + `<label class="auto"><input type="checkbox" data-auto${auto ? ' checked' : ''}> 바꾸면 바로 다시 시작</label>` + (scout(cfg) ? `<p class="scout"><b>정찰</b> 상대에게서 포착: ${scout(cfg)}</p>` : '') + side('me', '내 기체') + `<h3>보스</h3><label>상대할 보스<select data-boss>${BOSSES.map(([k, n]) => `<option value="${k}"${cfg.boss === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` + (cfg.boss ? `<div class="sl"><div><span>보스 내구</span><b data-out="bossHp">${cfg.bossHp}%</b></div><input type="range" min="40" max="200" step="10" value="${cfg.bossHp}" data-bosshp></div>` + (INF && SIM.C.infuse.on ? armRow('foe', cfg.foe) : '') + bossMoves() : side('foe', '상대'))
+      + `<label>상대 행동${sel('mode', [['fight', '전투(기본)'], ['still', '가만히 서 있음']])}</label><div class="row"><button data-imm class="${cfg.immortal ? 'on' : ''}">쓰러지지 않는 상대</button></div>` + (INF ? '' : `<label>상대 탄${sel('ammo', CHEM)}</label>`) + (cfg.ammo ? '<p>상대에게 화학 분사기를 달고, 약점 원에는 이 탄만 쏩니다(가끔, 2번까지). \'약점 원·탄 고르기\'가 켜져 있어야 합니다.</p>' : '')
       + '<h3>전투 시작</h3>'
       + `<label>시작 위치${sel('place', [['mid', '가운데'], ['left', '왼쪽 끝'], ['right', '오른쪽 끝'], ['random', '무작위, 서로 찾기부터(기본)']])}</label>`
       + `<div class="sl"><div><span>시작 거리</span><b data-out="dist">${cfg.dist}m</b></div><input type="range" min="5" max="120" step="5" value="${cfg.dist}" data-dist></div>`;
@@ -455,7 +475,7 @@ export async function startLab(X) {
     const a = ui.querySelector('[data-apply]'); a.classList.toggle('wait', pending()); a.textContent = pending() ? '적용 후 다시 ●' : '적용 후 다시';
   }
   function text() {
-    const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => PARTN.plain(w.name))].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
+    const rigT = r => { const q = rig(r); return [q.legs, q.body + (r.armor && r.armor !== 'base' ? `(장갑 ${KO[r.armor]})` : ''), q.head, ...q.weps.map(w => PARTN.plain(w.name)), ...(INF ? devText(r) : [])].join(' / '); };   // 복사하는 값은 지금 싸우는 판(live) 기준
     return [`[전투 ${$('#labTag').textContent}]`, `내 기체: ${rigT(live.me)}`, `상대: ${live.boss ? `보스 ${bossName(live.boss)}(내구 ${live.bossHp}%)` : rigT(live.foe)}`, `전장: ${LOOK.name()} · ${sky(live.weather)} · 거리 ${live.dist}m`, ...(live.ammo ? [`상대 탄: ${CHEM.find(c => c[0] === live.ammo)[1]}`] : []),
       ...shown().map(s => { const v = num(s, s.get(env)), d = defaults[s.id]; return `${s.group ? s.group + ' · ' : ''}${s.label}: ${v}${s.unit}${v !== d ? ` (원래 ${d}${s.unit})` : ''}`; }),
       ...(RA.B3 ? RA.B3.S.events.filter(e => e.type === 'think').slice(-20).map(e => `${e.t.toFixed(1)}초 ${e.who === 'A' ? '내 기체' : '상대'}: ${e.act} (${e.why || ''})${e.gain != null ? ` 얻는 것 ${e.gain} 위험 ${e.risk}` : ''}`) : []),
@@ -476,6 +496,8 @@ export async function startLab(X) {
     if (d.kit) { if (!t.value) return; cfg[d.kit] = fromPreset(+t.value, KITS); return restart(); }
     if (d.part) { const [k, p] = d.part.split(':'); cfg[k][p] = t.value; }
     else if (d.wep) { const [k, i] = d.wep.split(':'); cfg[k].weps[+i] = t.value; if (t.value && BY[t.value].stats.손 === '양손' && cfg[k].weps.some(n => n && isSh(n))) msg(TWO_HAND, 4); if (t.value && BY[t.value].stats.손 === '양손' && !(SIM.C.bodyType[BY[cfg[k].body].bodyType] || {}).arm) { cfg[k].body = SB; msg('양손 무기는 두 팔이 필요해 로리카 바디로 바꿨습니다', 4); } }
+    else if (d.dev) { const [k, i, f] = d.dev.split(':'); cfg[k].dev[+i][f] = f === 'to' ? +t.value : t.value; }
+    else if (d.elarm) cfg[d.elarm].elArm = t.value;
     else if (d.city !== undefined) return goField(FIELDS.find(f => f.city === CITIES[+t.value]));
     else if (d.cfg) { cfg[d.cfg] = t.value; }
     else if (d.dist === undefined && d.bosshp === undefined && !(d.sl && SLIDERS.find(x => x.id === d.sl).build)) return;
@@ -490,7 +512,7 @@ export async function startLab(X) {
     else if (d.look !== undefined) { LOOK.set(!LOOK.on); if (LOOK.on && matchMedia('(pointer:coarse)').matches) open(false); render(); }
     else if (d.close !== undefined) open(false);
     else if (d.apply !== undefined) restart();
-    else if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = fromPreset(+i); if (cfg[k].body === AB && SBODY(env)) { SBODY(env).stealth = stealthK; cfg.place = 'random'; sneakPlace = true; } else if (sneakPlace) { cfg.place = 'mid'; sneakPlace = false; } restart(); }
+    else if (d.pre) { const [k, i] = d.pre.split(':'); cfg[k] = { ...fromPreset(+i), dev: cfg[k].dev, elArm: cfg[k].elArm }; if (cfg[k].body === AB && SBODY(env)) { SBODY(env).stealth = stealthK; cfg.place = 'random'; sneakPlace = true; } else if (sneakPlace) { cfg.place = 'mid'; sneakPlace = false; } restart(); }
     else if (d.atk) { const B = RA.B3 && RA.B3.S.B; if (B && B.tt && !B.dead) { B.tt.force = d.atk; B.tt.next = 0; B.tt.act = null; } }
     else if (d.imm !== undefined) { cfg.immortal = !cfg.immortal; restart(); }
     else if (d.tg) { const t = TOGGLES.find(x => x.id === d.tg), v = !(t.get ? t.get(env) : t.value); if (t.set) t.set(env, v); else t.value = v; if (t.id === 'hand' && RA.B3) RA.B3.S.anchorUI = { A: v }; if (t.again) restart(); else render(); }
@@ -541,7 +563,7 @@ export async function startLab(X) {
   const skip = () => { const b = RA.B3; if (b && !on('cuts') && b.cine && /^(entry|round|spot)$/.test(b.cine.k)) b.cine.skip = true; requestAnimationFrame(skip); };
 
   /* 재기 도구: 조립 i번(PRESETS)과 보스 k를 화면 없이 seed로 한 판. 지금 열린 전장과 켜 둔 시스템 그대로(사람 조작 없음) */
-  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildOf(rig(fromPreset(i))), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); setTod(S); SEA.begin(S, on('sea') ? seaSpec : null); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
+  function duel(i, k, seed) { const e = bossFoe({ boss: k, bossHp: 100 }), S = SIM.create(buildFor(fromPreset(i)), e.build, seed, { map: RA.B3.S.map, aim: false, quick: true }); setTod(S); SEA.begin(S, on('sea') ? seaSpec : null); S.A.rad = RA.B3.S.A.rad; S.B.rad = e.build.tall ? 3.6 : 2.6; let n = 0; while (!S.over && n++ < 4000) SIM.step(S); return { win: S.winner, t: S.time, hp: S.B.hp.body / S.B.max.body, over: S.over, nan: S.nanAt || 0, ev: S.nanAt ? S.events.find(e => e.type === 'nanFix') : 0 }; }
   window.LAB = { duel, presets: PRESETS.map(p => p[0]), look: LOOK, fields: FIELDS, addToggle: t => { addToggle(t); render(); }, addSlider: s => { addSlider(s); if (defaults && (!s.ready || s.ready(env))) defaults[s.id] = num(s, s.get(env)); render(); }, restart, startReplay, cfg, env, text, get stepN() { return stepN; }, get touring() { return LOOK.on; }, get replaying() { return !!replay; }, set paused(v) { paused = v; }, set rate(v) { rate = v; } };
   pilot = startPilot({ RA, root: ui, busy: () => !!replay || paused || busy || !!window.LAB.touring, say: msg });
   if (/[?&]drive=1/.test(location.search)) pilot.set(true);

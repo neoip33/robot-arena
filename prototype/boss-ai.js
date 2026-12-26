@@ -85,7 +85,7 @@
       return false; };
 
     /* 걷기: 앵커 록으로 서지 않고 끝까지 쫓아감. 낮은 것은 밟고, 건물은 밀어 무너뜨리고, 고가 기둥만 돌아감 */
-    W.walk = (S, a, b, aw, dt) => { const T = C.titan, tt = a.tt; if (!tt) return null; const R = a.rad || 3.6, slow = (a.hp.legs <= 0 ? .4 : 1) * (a.t.leg > 0 ? 0 : 1) * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1); let gx, gy, v = T.speed[tt.ph] * slow;
+    W.walk = (S, a, b, aw, dt) => { const T = C.titan, tt = a.tt; if (!tt) return null; const R = a.rad || 3.6, slow = (a.hp.legs <= 0 ? .4 : 1) * (a.t.leg > 0 ? 0 : 1) * (a.t.bodyDown > 0 ? .7 : 1) * (a.t.ice > 0 ? .6 : 1) * (a.t.stick > 0 ? C.aim.phys.chem.slow.spd : 1) * (a.t.cold > 0 ? a.coldK : 1); let gx, gy, v = T.speed[tt.ph] * slow;
       if (tt.act && tt.act.k === 'dark') { const q = tt.act; if (q.gx == null) { q.gx = cx(b.x + Math.cos(q.ang) * T.dark.flank); q.gy = cy(b.y + Math.sin(q.ang) * T.dark.flank); } gx = q.gx; gy = q.gy; v = T.dark.v * slow; }
       else { const to = tt.seen || b, d = Math.hypot(to.x - a.x, to.y - a.y); if (d < T.near && a.spot !== false && !coverBetween(S, a, to)) { const s = a.zdir || 1, k = d < T.near * .6 ? -.35 : .15, u = (to.x - a.x) / d, w = (to.y - a.y) / d; const mx = C.arena / 2 - a.x, my = C.depth / 2 - a.y, m = Math.hypot(mx, my), pull = Math.min(1.1, m / 30); let hx = -w * s + u * k + mx / (m || 1) * pull, hy = u * s + w * k + my / (m || 1) * pull; const h = Math.hypot(hx, hy) || 1; gx = a.x + hx / h * 9; gy = a.y + hy / h * 9; v *= .75; }   // 가까우면 옆으로 돌며 넓은 가운데를 차지함
         else { gx = to.x; gy = to.y; } } 
