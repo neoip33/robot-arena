@@ -1,0 +1,17 @@
+/* 3탄 정비(노획) 화면. slice3.css에서 나눔(2026-12-26). 다른 화면 파일이 나중에 끼워 넣는 규칙보다 앞서도록 html.s3을 앞에 붙임 */
+/* 폰 가로 예비 칸: 무기 줄의 "떼기"가 다음 줄로 떨어지던 것 */
+html.s3 body.land #loot .mine{width:200px}
+html.s3 #loot .foe button.h em{color:#2b2310}
+/* 정비 창 아래 띠(2026-12-25 윤호 "여기도 세련되게 바꿔주고"): 기체 그림과 부위 막대, 하중 막대. 모양 값은 조립 화면(inv2.js)과 한 벌 */
+html.s3 #loot .ft{gap:16px;padding:8px 16px 12px;border-top:1px solid #2c4a63;background:linear-gradient(rgba(14,26,40,.96),rgba(8,15,25,.96))}
+html.s3 #loot .tabs{gap:8px}
+html.s3 #loot .tabs button{display:grid;grid-template-columns:48px auto;grid-template-rows:auto 1fr;gap:1px 8px;width:206px;min-height:0;padding:5px 10px 6px 5px;border-color:#2c4a63;background:rgba(12,22,33,.9)}
+html.s3 #loot .tabs img{grid-row:1/3;width:48px;height:50px;object-fit:contain;border-radius:4px;background:radial-gradient(circle at 50% 60%,rgba(127,232,255,.16),rgba(127,232,255,0) 70%)}html.s3 #loot .tabs img:not([src]){visibility:hidden}
+html.s3 #loot .tabs .nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap}html.s3 #loot .tabs .nm b{font-size:14px;line-height:18px}html.s3 #loot .tabs small{display:inline;font-size:12px;color:#9db1c3}html.s3 #loot .tabs small.k{color:#5fd39a}html.s3 #loot .tabs small.m{color:#f2b134}html.s3 #loot .tabs small.l{color:#ff8a7c}
+html.s3 #loot .tabs .ps{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:12px;font-weight:400;line-height:15px;color:#9db1c3}html.s3 #loot .tabs .ps>span{display:flex;align-items:center;gap:5px;white-space:nowrap}html.s3 #loot .tabs .ps .x{color:#ff8a7c}
+html.s3 #loot .tabs i{flex:1;height:3px;border-radius:2px;background:#1c2c3c;overflow:hidden}html.s3 #loot .tabs .x i{background:rgba(255,90,74,.45)}html.s3 #loot .tabs u{display:block;height:100%;background:#5fd39a}html.s3 #loot .tabs u.m{background:#f2b134}html.s3 #loot .tabs u.l{background:#ff5a4a}
+html.s3 #loot .tabs button.on{border-color:#f2b134;background:rgba(242,177,52,.08);box-shadow:inset 0 0 0 1px #f2b134}html.s3 #loot .tabs button:disabled{opacity:.5}
+html.s3 #loot .ld{min-width:0;font-size:13px;color:#9db1c3}html.s3 #loot .ld p{margin:0 auto 6px}html.s3 #loot .ld p b{font:400 19px/1 'Orbit',sans-serif;color:#fff}html.s3 #loot .ld>i{display:flex;max-width:300px;height:6px;margin:0 auto;border-radius:3px;background:#1c2c3c;overflow:hidden}html.s3 #loot .ld u{height:100%;background:#7fe8ff;transition:width .2s}html.s3 #loot .ld u.up{background:#f2b134}html.s3 #loot .ld.bad,html.s3 #loot .ld.bad p b{color:#ff8a7c}html.s3 #loot .ld.bad{animation:none;font-weight:400}html.s3 #loot .ld.bad u{background:#ff5a4a}
+html.s3 #loot .un{min-height:42px;border-color:#2c4a63;background:none;color:#c5d8e6;font-weight:500}html.s3 #loot .no{min-height:46px;font-size:16px;font-weight:700}
+html.s3 body.land #loot .ft{gap:10px;padding:5px 12px 9px}html.s3 body.land #loot .tabs button{width:172px;grid-template-columns:36px auto}html.s3 body.land #loot .tabs img{width:36px;height:46px}html.s3 body.land #loot .tabs .ps{gap:0 7px}
+@media (max-width:760px){html.s3 body:not(.land) #loot .tabs button{display:block;width:auto;padding:5px 8px}html.s3 body:not(.land) #loot .tabs img,html.s3 body:not(.land) #loot .tabs .ps>span{display:none}html.s3 body:not(.land) #loot .tabs .nm{display:block}html.s3 body:not(.land) #loot .tabs small{display:block}}

@@ -1,7 +1,7 @@
 /* 3탄 전투 시간대 고르기(2026-12-25 윤호 "전투 시간을 고를수 있게 하면 어떨까?", 3탄 반영 "다 반영해도 좋을것같아"). 숫자와 까닭은 docs/TIME-OF-DAY.md
    - 고르는 자리 셋: 조립 화면 아래 띠, 다음 상대 정찰 화면, 작전 지도의 브리핑. 모두 출격 단추 바로 옆이고 같은 값을 씀(저장 S.tods[스테이지] = 'day'|'dusk'|'night', 원래 시간이면 지움)
    - 어둑시니의 밤(판3)과 보스 스테이지는 이야기에 묶여 고정. 이때는 시간대 효과도 걸지 않아 보스전 난이도가 예전 그대로
-   - 끄기: 새 기능 창의 '전투 시간대 고르기' 또는 주소 &off=tod
+   - 끄기: 주소 &off=tod
    읽는 곳: garage.js · garage-slice.js · world-map.js */
 import './lab-in-trial.js';
 import { cell, fieldOf } from './busan-trial.js';

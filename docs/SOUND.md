@@ -578,7 +578,7 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 | shot.궤도포 | 어둑시니 궤도포(무기 이름으로 고름) |
 | support.call / support.in | 지원 사격 알림의 무전과 먼 포성 / 떨어지기 1초 전 휘익 |
 
-- 맞는 소리는 `assembly-3d.html`의 `hitSnd3` 한 곳에서만 냄. `hit-fx.js`·`ammo-fx.js`는 쿵과 남는 소리(불길, 감전, 부글거림)만 냄. 1탄은 예전 소리 그대로
+- 맞는 소리는 `b3-act.js`의 `hitSnd3` 한 곳에서만 냄. `hit-fx.js`·`ammo-fx.js`는 쿵과 남는 소리(불길, 감전, 부글거림)만 냄. 1탄은 예전 소리 그대로
 - 화학 소리는 포보다 15dB 넘게 작아 거의 안 들렸음 → 4~7dB 차이로 올림
 - 끊김: 소리는 전투 중 부담이 거의 없음(한 번 내는 데 약 0.24ms). 효과음 풀기는 넷씩 나눠 하고, 끝난 곡은 메모리에서 뺌
 
@@ -586,7 +586,7 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 
 만들기 `python3 tools/sound/build_kit8.py`(새 원본 없음). 점검 `play_check.js 폴더 --part=7`(시험장에서 여덟 종을 차례로). 크기와 음색은 숫자로만 맞춤.
 
-- 휘두름 `swing.<무기>`, 맞음 `hit.melee.<무기>`. 무기 이름과의 짝은 `assembly-3d.html`의 `MEL3`. 새 근접 무기는 여기에 한 줄 더하면 됨(없으면 옛 근접 공용 소리)
+- 휘두름 `swing.<무기>`, 맞음 `hit.melee.<무기>`. 무기 이름과의 짝은 `b3-act.js`의 `MEL3`. 새 근접 무기는 여기에 한 줄 더하면 됨(없으면 옛 근접 공용 소리)
 - 도검=높게 긁고 챙, 도끼=콱 쪼개짐, 철퇴=낮은 쿵, 플라즈마=치이익, 유압 창=텅 뚫고 압력 빠짐, 랜스=추진기 바람과 큰 충돌, 할버드=찌르기와 내려치기가 다름(이벤트의 halberd), 바디시=길게 가름
 - 튕기면 챙, 방패가 막으면 텅을 겹치고 무기 소리는 작게
 - 격납고: 양손 무기를 달면 `asm.lockTwo`(두 칸이 잠기는 철컥-철컥-쿵), 방패와 미는 한손 창이 함께면 `asm.pair`(한 벌로 맞물림). `garage-feel.js`의 `lock`을 격납고와 노획 화면이 부름
@@ -602,7 +602,7 @@ v0.3 신호 키(tell, forecast, counter, stagger, backblast)는 battle-sim.js �
 | 승리 곡 `win`·`slice_win` | win_victory_sting 8초 / win_brass_fanfare 12초 | win_embers 5초: 호른이 주제 동기 레-파-도를 불고 라로 내려앉음 |
 | 보급 고르기 `slice_supply`·`result` | result_hero_joyful (신나는 신스 록) | after_embers 32초 반복: 낮은 현과 먼 호른, 드럼 없음 |
 | 시험장 패배 `lose` | lose_hero_sadness 52초 | lose_embers 5초: 같은 선율이 라에 못 닿고 솔#에서 멈춤 |
-| 라운드 시작 `round` | round_start_bell + voice_fight (권투 종, "Fight!") | round_arm + round_go: 동력이 차오르고 0.9초에 큰북·강철·낮은 금관. 되돌리기는 `assembly-3d.html`의 `RSND3`를 `'round.old'`로 |
+| 라운드 시작 `round` | round_start_bell + voice_fight (권투 종, "Fight!") | round_arm + round_go: 동력이 차오르고 0.9초에 큰북·강철·낮은 금관. 되돌리기는 `b3-cine.js`의 `RSND3`를 `'round.old'`로 |
 | 보급 카드 고름 `supply.pick` | supply_pick (승인음 + 반짝) | supply_latch: 잠금쇠가 철컥 물림 |
 
 - 충격은 미리 받아 두는 효과음(`end`), 선율은 음악(`win`)으로 나눔. 음악 파일이 조금 늦게 풀려도 이긴 순간의 울림은 제때 남
