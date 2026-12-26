@@ -8,6 +8,7 @@ import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain } from './aim-flow.j
 import STORY from './story-cut.js';
 import { todEl, fieldNow, tint } from './tod-pick.js';
 import { scoutHTML, scoutScene, scoutBg, endHTML, endScene, preload as preScene } from './slice-scenes.js';
+import { teaseHTML, TEASE_CSS } from './tease.js';
 
 // ── 판 결과(패배·보급) 화면. 시안 slice-ui/v2/결과-*.png. #b3end 안에 그림 ──
 export const RESULT_CSS = `
@@ -38,9 +39,9 @@ const whyHTML = t => t ? `<div class="why"><b>승리한 조립</b>${t}</div>` : 
 const loseHTML = (sub, rec, cards, key) => `<div class="rs">${S3() ? keyHTML(key, false) : ''}<h3 class="lose">패배</h3><div class="esub">${sub}</div>${recHTML(rec)}
 <div class="cards" style="--n:${cards.length || 1}">${cards.map((c, i) => `<button class="card" data-i="${i}" style="--i:${i}"><div class="no">패배 원인 ${i + 1}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.title}</h4><p>${c.tip}</p><div class="ev">${c.ev}</div><div class="fx">${c.go}<span>${c.hint}</span></div></div></button>`).join('') || '<div class="esub">조립을 바꿔 다시 도전하세요</div>'}</div>
 <div class="row"><button class="go" data-a="retry">${S3() ? '다시 싸우기' : '다시 싸우기'}<kbd>ENTER</kbd></button><button class="alt" data-a="garage">${S3() ? '기체 조립' : '격납고에서 고치기'}<kbd>G</kbd></button></div></div>`;
-const supplyHTML = (sub, why, cards) => `<div class="rs sup">${S3() ? keyHTML(why, true) : whyHTML(why)}<h3 class="win">보급</h3><div class="esub">${sub}</div>
+const supplyHTML = (sub, why, cards, tz) => `<div class="rs sup">${S3() ? keyHTML(why, true) : whyHTML(why)}<h3 class="win">보급</h3><div class="esub">${sub}</div>
 <div class="cards">${cards.map((c, i) => `<button class="card" data-b="${c.k}" style="--i:${i};--g:${c.col}"><div class="ty">${c.ty}${c.gr ? `<i class="${c.top ? 'on' : ''}">${c.gr}</i>` : ''}</div><div class="im"><img alt="" src="${c.img}"></div><div class="bd"><h4>${c.t}</h4><div class="op">${c.d}</div><div class="sts">${c.rows.map(([k, a, b]) => `<div class="st">${k}<b>${a} → <em>${b}</em></b></div>`).join('')}</div><div class="pk">고르기<kbd>${i + 1}</kbd></div></div></button>`).join('')}</div>
-<div class="esub" style="margin-top:16px">숫자는 지금 우리 팀과 비교한 값입니다. 보급은 다음 스테이지에서 한 번만 쓸 수 있습니다.</div>
+<div class="esub" style="margin-top:16px">숫자는 지금 우리 팀과 비교한 값입니다. 보급은 다음 스테이지에서 한 번만 쓸 수 있습니다.</div>${tz}
 <div class="row"><button class="go" data-a="next">다음 상대 보기<kbd>ENTER</kbd></button>${S3() ? '<button class="alt" data-a="refight">다시 싸우기</button>' : ''}<button class="alt" data-a="garage">${S3() ? '기체 조립' : '격납고에서 손보기'}<kbd>G</kbd></button></div></div>`;
 
 /** 결과 화면. 돌려주는 값: end(r) = 판이 끝났을 때, fresh·log = 이 판의 기록, BONUS = 보급 세 가지. X는 garage.js의 상태와 함수 */
@@ -89,7 +90,7 @@ export function resultScreen(X) {
   }
   let AW = newAim();   // 조준 사격 기록(새 조작)
   let WHY = newWhy(), WK = newKey();   // 이 판의 기록(이긴 이유 한 줄 · 3탄 승패 요인)
-  if (window.S3) document.head.appendChild(Object.assign(document.createElement('style'), { textContent: KEY_CSS }));
+  if (window.S3) document.head.appendChild(Object.assign(document.createElement('style'), { textContent: KEY_CSS + TEASE_CSS }));
   const fresh = () => { WHY = newWhy(); WK = newKey(); AW = newAim(); }, log = st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); };
   const refight = k => { S.enemy = k; save(); hop(); };
   // 회수 상자(gacha.js): 이기면 받음
@@ -101,8 +102,8 @@ export function resultScreen(X) {
     if (r.won) { S[DONE[city]] = Math.max(doneOf(city), i + 1); if (BU) S.op = city; const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !freed(city); if (last) S.freed = [...new Set([...(S.freed || []), city])]; save();
       if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(5초)이 끝나면 이어서
       if (!last) { SND3('supply.in'); preScene(scoutBg(S.enemy)); if (BRIDGE()) STORY.warm(BRIDGE()); if (PREP3 && calmBg()) setTimeout(() => RA.city3(SLICE_MAP, fieldNow(S, ks[i + 1])), 1200); }   // 3탄: 보급·정찰 화면을 보는 동안 다음 도시를 뒤에서 조금씩 지어 출격을 앞당김
-      const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why), city, BU)
-        : supplyHTML(`${eul(E.name)} 되찾았습니다. ${rest ? '사직야구장 정비소에 들러 기체를 모두 수리했습니다. ' : ''}다음 스테이지에서 쓸 보급을 하나 고르세요`, why, supplyCards()));
+      const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why), city, BU, BU ? '' : teaseHTML(ks[i]))
+        : supplyHTML(`${eul(E.name)} 되찾았습니다. ${rest ? '사직야구장 정비소에 들러 기체를 모두 수리했습니다. ' : ''}다음 스테이지에서 쓸 보급을 하나 고르세요`, why, supplyCards(), BU ? '' : teaseHTML(ks[i])));
       if (window.S3) putReport(be, WK, true);
       if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '작전 지도로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first && city); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
       if (LOOP) be.querySelector('[data-a=garage]').firstChild.textContent = '로비로';

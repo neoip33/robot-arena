@@ -1,14 +1,24 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"../../prototype/vendor/three/build/three.module.js"}}</script>
 <script type="module">
-// 엔딩 끝의 부산 암시 장면. record.js가 열어서 찍음
+// 엔딩 끝의 부산 암시 장면(e4)과 이무기 예고 장면(e5). record.js가 열어서 찍음
 import * as THREE from 'three';
+import { GLTFLoader } from '../../prototype/vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../prototype/vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { buildBusanPort } from '../../prototype/maps/busan-port/busan-port.js';
 const D = '../../prototype/maps/busan-port/', R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); document.body.append(R.domElement);
 const S = new THREE.Scene(), L = [new THREE.DirectionalLight(0xffffff, 2.4), new THREE.DirectionalLight(0x9fc4ff, 1.6), new THREE.AmbientLight(0xffffff, .85)]; S.add(...L);
 const m = await buildBusanPort(THREE, { layoutUrl: D + 'busan-port-layout.json', demUrl: D + 'busan-dem.json' }); S.add(m.root); m.applyEnv(S, L, 1);
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .3, 9000);
-Object.assign(window, { THREE, P: { R, S, L, m, cam } });
+// 이무기: 게임의 보스 모델을 그대로 조립(world-holo.js assemble과 같은 법). 모델은 앞이 +x, 소켓은 앞이 +z
+const B = '../../prototype/models/boss/full/', J = await (await fetch(B + 'full.json')).json(), part = k => J.parts.find(p => p.id === 'boss-imugi-' + k), so = part('body').sockets, ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), boss = new THREE.Group();
+for (const [k, at] of [['legs'], ['body'], ['head', so.neck_socket.p], ['weapon-r', so.arm_R.p], ['weapon-l', so.arm_L.p]]) { const g = (await ld.loadAsync(B + part(k).file)).scene, o = new THREE.Group(); g.rotation.y = -Math.PI / 2; o.add(g); if (at) o.position.fromArray(at); o.name = k; boss.add(o); boss.userData[k] = o; }
+// 뒤에서 번지는 빛(윤곽이 드러나게)
+{ const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), x = c.getContext('2d'), q = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [a, k] of [[0, 1], [.2, .62], [.4, .3], [.6, .12], [.8, .03], [1, 0]]) q.addColorStop(a, `rgba(255,255,255,${k})`); x.fillStyle = q; x.fillRect(0, 0, 128, 128);
+  const h = boss.userData.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0x4fd8f0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); h.scale.set(64, 44, 1); h.visible = false; S.add(h); }
+boss.userData.muzzle = (part('weapon-r').sockets.muzzle || { p: [0, 0, 2.2] }).p;
+boss.visible = false; boss.scale.setScalar(2.44); S.add(boss);
+Object.assign(window, { THREE, P: { R, S, L, m, cam, boss } });
 window.view = (p, l, fov) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...l); cam.updateMatrixWorld(); };
 window.proj = p => { const v = new THREE.Vector3(...p).project(cam); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; };
 document.title = 'ready';
