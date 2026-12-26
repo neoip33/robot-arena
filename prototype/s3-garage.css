@@ -1,0 +1,20 @@
+/* 3탄 조립 화면. slice3.css에서 나눔(2026-12-26). 다른 화면 파일이 나중에 끼워 넣는 규칙보다 앞서도록 html.s3을 앞에 붙임 */
+@media (min-width:901px){
+  html.s3 .g-top .tabs .m,html.s3 .g-top .tabs small,html.s3 .g-stats small,html.s3 .g-ptabs small,html.s3 .g-pc h4 em,html.s3 .g-pc .ty,html.s3 .g-pc .bg,html.s3 .g-pc .tag,html.s3 .g-pc .pc,html.s3 .g-pc .why,html.s3 .g-card small,html.s3 #gCap,html.s3 #gCo div,html.s3 #gCo em,html.s3 #gHelp small,html.s3 .rs .ty,html.s3 .rs .fx span,html.s3 #b3pit button small{font-size:12px}
+  html.s3 .g-pc .ty,html.s3 .g-top .tabs .m,html.s3 #gCo div,html.s3 .g-stats small{color:#9db1c3}
+  html.s3 .g-pc .r,html.s3 .g-pc .r b{font-size:13px}
+}
+/* 폰 가로 무기·성향 단추 줄: 옆으로 잘리지 않게 다음 줄로 접음 */
+html.s3 body.land.slice #gEq{flex-wrap:wrap;overflow:visible}
+/* 셋째 칩이 반쯤 걸쳐 보여 "더 있음"을 알림 */
+html.s3 body.land.slice #gEq{max-height:132px;overflow-y:auto}
+
+/* 폰 가로 조립: 부품 칸을 화면 맨 아래까지 늘림(무기 칸에서 카드가 이름도 안 보이던 것). 판 단추와 출격은 왼쪽 아래로 모음 */
+html.s3 body.land.slice .g-side{bottom:-54px;z-index:3}
+html.s3 body.land.slice .g-bot{padding-right:470px;gap:8px}
+html.s3 body.land.slice .g-bot .go{flex:none;width:130px}
+html.s3 body.land #gScout{gap:12px}html.s3 body.land #gScout .tx{max-width:526px;box-sizing:border-box}html.s3 body.land #gScout .hd{padding-right:12px}
+html.s3 body.land #gGuide.do small{display:inline;margin-left:8px;font-size:12px}
+html.s3 body.land.slice .g-body{overflow:visible}
+html.s3 body.land.slice #gEq{max-height:120px;gap:5px 8px}
+html.s3 body.land #gGuide.do small{white-space:nowrap}

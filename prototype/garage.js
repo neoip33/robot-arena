@@ -1,15 +1,16 @@
 /* 데모 조립 공방 (assembly-3d.html?demo=1 일 때만 켜짐)
    Tripo 3D 모델이 있는 0.5~2성 부품 46개(models/parts.json)로 로봇 3대를 조립하고, 상대 팀·경기장을 골라 3D 전멸전으로 보냄.
    전투·연출은 assembly-3d.html의 3D 전투(window.RA)를 그대로 씀. 부품 수치는 robot-parts.json 값을 전투 계산(battle-sim.js) 단위로 옮김 */
-import { newWhy, tally, pickWhy } from './win-why.js';
-import { newKey, keyTally, keyLine, keyHTML, putReport, KEY_CSS } from './win-key.js';
-import { STAGE, BRIEF, eul } from './stage-text.js';
-import { BUSAN, cell, cityOf, musicOf, boxOf, busanFoes, ready as bossReady, dress } from './busan-trial.js';
-import { AIM, TXT, newAim, tallyAim, aimWin, aimLose, plain, ammoBox, kitOf } from './aim-flow.js';
+import { STAGE, BRIEF } from './stage-text.js';
+import { BUSAN, cell, cityOf, musicOf, busanFoes, ready as bossReady, dress } from './busan-trial.js';
+import { AIM, TXT, ammoBox, kitOf } from './aim-flow.js';
 import STORY from './story-cut.js';
-import { todEl, fieldNow, putTod, tint } from './tod-pick.js';
-import { SCENE_CSS, scoutHTML, scoutScene, scoutBg, endHTML, endScene, preload as preScene } from './slice-scenes.js';
-import { SLICE_CSS, RESULT_CSS, sliceGarage, loseHTML, supplyHTML, whyHTML } from './garage-slice.js';
+import { todEl, fieldNow, putTod } from './tod-pick.js';
+import { SCENE_CSS } from './slice-scenes.js';
+import { SLICE_CSS, sliceGarage } from './garage-slice.js';
+import { BASE_CSS } from './garage-css.js';
+import { titleCSS, titleScreen } from './title-screen.js';
+import { RESULT_CSS, resultScreen } from './result-screen.js';
 import { garageFeel } from './garage-feel.js';
 import { makeSparks } from './spark-kit.js';
 import { armorDial } from './armor-dial.js';
@@ -23,7 +24,6 @@ import { TEAM_KEY, defTeam } from './team-default.js';
 import { PICK, stageEl } from './stage-pick.js';
 import { storeOn, start as startParts, bind as bindParts, free as freeParts, lack } from './part-store.js';
 import { loadScreen } from './load-screen.js';
-import { buildTag } from './build-tag.js';
 const QS = new URLSearchParams(location.search), SLICE = QS.has('slice'), SLICE_MAP = QS.get('map') === 'city' ? 'city' : 'seoul', DEMO = QS.has('demo') || SLICE;
 const PREP3 = !!window.S3 && !QS.has('rec');   // 3탄: 무거운 준비를 불러오기 화면 하나로 모음. &rec=1은 제목 영상을 찍는 도구(tools/title-video)가 옛 방식(실시간 예고편)으로 열 때
 // ?slice=1: 체험판 틀(2026-12-22 단기 목표). 부품 목록을 기준(스탠다드) 부품(models/std/std.json)만으로 바꿈. 예전 46개는 숨김만(지우지 않음)
@@ -33,85 +33,13 @@ async function start() {
   const RA = window.RA, T = window.THREE, SIM = RA.SIM;
   document.body.classList.add('demo');
   const css = document.createElement('style');
-  css.textContent = `
-body.demo>header,body.demo>main,body.demo #battle{display:none!important}
-#gOff{position:fixed;left:0;top:0;z-index:31;display:none;pointer-events:none;padding:7px 12px;border:1px solid #7fe8ff;border-radius:6px;background:rgba(8,16,26,.94);color:#dff6ff;font-size:13px;text-align:center;white-space:nowrap}
-#gOff.on{display:block} #gOff.off{border-color:#f2b134;color:#ffd27a} #gOff.no{border-color:#e5533d;color:#ffb3a6} #gOff img{display:none;width:84px;height:84px;margin:0 auto 4px} #gOff.far img{display:block}
-body.gOffOn #gSideBox{outline:2px dashed #f2b134;outline-offset:-3px}
-#garage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:#0a1422;color:#e6f0f8;font:14px/1.5 'IBM Plex Sans KR',sans-serif;
- background-image:linear-gradient(rgba(95,224,208,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(95,224,208,.04) 1px,transparent 1px);background-size:48px 48px}
-#garage button{font:inherit;color:inherit;cursor:pointer}
-.g-top{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid #22384f}
-.g-top h1{margin:0;font:400 20px 'Orbit',sans-serif;letter-spacing:2px}.g-top h1 b{color:#f2b134;font-weight:400}
-.g-top .tabs{display:flex;gap:6px;margin-left:12px}
-.g-top .tabs button{min-height:40px;padding:0 14px;border:1px solid #2f4b66;border-radius:4px;background:rgba(14,27,44,.8)}
-.g-top .tabs button.on{border-color:#f2b134;color:#f2b134}.g-top .tabs small{display:block;font-size:11px;color:#8ea6ba;line-height:1.1}
-.g-top .home{margin-left:auto;min-height:40px;padding:0 14px;border:1px solid #2f4b66;border-radius:4px;background:none}
-.g-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,1fr);min-height:0}
-.g-view{position:relative;min-height:0;border-right:1px solid #22384f}
-.g-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
-.g-name{position:absolute;left:18px;right:120px;top:14px;font:400 15px 'Orbit',sans-serif;color:#5fe0d0;letter-spacing:1px;pointer-events:none}
-.g-stats{position:absolute;left:14px;right:14px;bottom:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;pointer-events:none}
-.g-stats div{background:rgba(10,20,34,.86);border:1px solid #22384f;border-radius:4px;padding:6px 8px}
-.g-stats b{display:block;font:500 16px 'Orbit','IBM Plex Sans KR',sans-serif;color:#eef6fc}.g-stats small{color:#8ea6ba;font-size:11px}
-.g-stats .bad b{color:#ff6a5a}
-.g-side{display:grid;grid-template-rows:auto auto 1fr;min-height:0}
-.g-ptabs{display:flex;gap:0;border-bottom:1px solid #22384f}
-.g-ptabs button{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:none;color:#8ea6ba;font-weight:500}
-.g-ptabs button.on{color:#f2b134;border-bottom-color:#f2b134}
-.g-equip{padding:8px 14px;border-bottom:1px solid #22384f;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:52px}
-.g-equip .cur{display:flex;align-items:center;gap:6px;border:1px solid #2f4b66;border-radius:4px;padding:3px 4px 3px 10px;background:rgba(14,27,44,.8)}
-.g-equip .cur b{font-weight:500}.g-equip .cur small{color:#8ea6ba}
-.g-equip .cur button{min-height:32px;min-width:32px;border:1px solid #2f4b66;border-radius:3px;background:none;font-size:12px;padding:0 6px}
-.g-equip .cur button.on{border-color:#5fe0d0;color:#5fe0d0}
-.g-equip .g-hint{color:#8ea6ba;font-size:12px}#gFireN b{color:#e3ecf4}
-.g-list{overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
-.g-card{display:block;text-align:left;border:1px solid #22384f;border-radius:5px;background:rgba(14,27,44,.75);padding:6px 8px 8px}
-.g-card:hover,.g-card:focus-visible{border-color:#5fe0d0;outline:none}
-.g-card.on{border-color:#f2b134;background:rgba(242,177,52,.07)}
-.g-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(circle at 50% 60%,#1a2d44,#0d1828 70%);border-radius:3px;margin-bottom:5px}
-.g-card img.wait{animation:gwait 1.1s ease-in-out infinite alternate}@keyframes gwait{from{opacity:.35}to{opacity:.8}}
-.g-card b{font-weight:600;font-size:14px}.g-card .st{color:#f2b134;font-size:12px;margin-left:4px;border:0;padding:0;background:none}
-.g-card small{display:block;color:#8ea6ba;font-size:11.5px;line-height:1.35}
-.g-bot{display:flex;align-items:center;gap:14px;padding:10px 18px;border-top:1px solid #22384f;flex-wrap:wrap}
-.g-bot .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.g-bot .lab{color:#8ea6ba;font-size:12px;margin-right:2px}
-.g-bot .grp button{min-height:40px;padding:0 12px;border:1px solid #2f4b66;border-radius:4px;background:rgba(14,27,44,.8);font-size:13px}
-.g-bot .grp button.on{border-color:#5fe0d0;color:#5fe0d0}
-.g-bot .go{margin-left:auto;min-height:48px;padding:0 28px;border:1px solid #f2b134;border-radius:4px;background:#f2b134;color:#0c131d!important;font-weight:600;font-size:16px}
-.g-bot .go:disabled{opacity:.45;cursor:not-allowed}
-.g-bot .msg{color:#ff8a7a;font-size:12px}.g-bot .msg.scout{color:#9fd8e8}.g-bot .grp button.done{color:#8ea6ba}
-.g-flash{animation:gflash .5s 4 alternate}@keyframes gflash{to{box-shadow:0 0 0 3px #ff5a4a;color:#ff5a4a}}
-#gload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a1422;color:#8ea6ba;font:15px 'IBM Plex Sans KR',sans-serif;z-index:5}
-@media (max-width:900px){#garage{display:block;overflow-y:auto}.g-top{flex-wrap:wrap;gap:8px;padding:8px 12px}.g-top h1{font-size:17px}.g-top .tabs{margin-left:0;order:3;width:100%}.g-top .tabs button{flex:1;padding:0 6px}.g-body{display:block}.g-view{border-right:0;border-bottom:1px solid #22384f}.g-view canvas{position:relative;height:340px}.g-stats{position:static;grid-template-columns:repeat(3,1fr);padding:0 12px 10px}.g-side{display:block}.g-list{overflow:visible;grid-template-columns:repeat(2,1fr)}.g-bot{gap:8px;padding:8px 12px 76px}.g-bot .go{position:fixed;left:12px;right:12px;bottom:10px;z-index:3;margin:0;box-shadow:0 -8px 20px #0a1422}}
-`;
+  css.textContent = BASE_CSS;
   document.head.appendChild(css);
   const ld = document.createElement('div'); ld.id = 'gload'; ld.textContent = '부품 모델 불러오는 중…'; document.body.appendChild(ld);
   // 지연 로딩: 부품 목록만 받고, 지금 보이는 1호 기체의 부품 GLB만 먼저(약 1MB). 나머지는 화면이 뜬 뒤 뒤에서 받음
   await RA.loadParts3D([]);
   const P3 = RA.P3, BY = P3.by;
-  const TITLE_CSS = `#gTitle{position:fixed;inset:0;z-index:50;display:none;pointer-events:none;color:#e6f0f8;font:15px/1.6 'IBM Plex Sans KR',sans-serif;background:linear-gradient(90deg,rgba(6,10,18,.92) 0%,rgba(6,10,18,.7) 30%,rgba(6,10,18,0) 55%),linear-gradient(0deg,rgba(6,10,18,.85),rgba(6,10,18,0) 18%)}
-body.titleOn #garage button{visibility:hidden}#gTitle .iosTip{position:absolute;right:20px;bottom:14px;max-width:330px;margin:0;padding:6px 12px;border-radius:6px;background:rgba(6,10,18,.78);color:#c8d6e2;font-size:13px;line-height:1.45;word-break:keep-all}@media (orientation:portrait){#gTitle .iosTip{display:none}}
-#gTitle.on{display:block;animation:tIn .6s ease-out}@keyframes tIn{from{opacity:0}to{opacity:1}}#gTitle .tbox,#gTitle .tag{pointer-events:auto}
-body.titleOn .g-view{position:fixed;inset:0;z-index:40;border:0;background:url(scenes/${window.S2 ? 'v2/' : ''}title.jpg)}
-body.titleOn .g-view{background-size:cover;background-position:center bottom}body.titleOn .g-view canvas{left:24%;width:76%;cursor:default}
-body.titleOn .g-top,body.titleOn .g-bot,body.titleOn .g-side,body.titleOn .g-stats,body.titleOn .g-name,body.titleOn .g-view>button,body.titleOn #gArm,body.titleOn #gFire,body.titleOn #gNew3,body.titleOn #gArmC{visibility:hidden}
-#gTitle .tbox{position:absolute;left:72px;top:50%;transform:translateY(-50%);width:min(440px,calc(100% - 48px))}
-#gTitle h1{margin:0;font:400 80px/1.05 'Orbit','IBM Plex Sans KR',sans-serif;letter-spacing:.02em;text-shadow:0 6px 30px rgba(0,0,0,.6)}#gTitle h1 b{font-weight:400;color:#f2b134}
-#gTitle .eng{margin:8px 0 0;font:400 14px 'Orbit',sans-serif;letter-spacing:.6em;color:#7fe8ff}#gTitle .line{height:2px;margin:12px 0 16px;width:330px;max-width:100%;background:linear-gradient(90deg,#f2b134,rgba(242,177,52,0))}
-#gTitle .lore{margin:0 0 30px;color:#c8d6e2}
-#gTitle .mn{display:flex;justify-content:space-between;align-items:center;width:300px;max-width:100%;height:50px;margin:0 0 10px;padding:0 16px;border:1px solid #2c4a63;border-radius:4px;background:rgba(12,19,29,.82);color:#e6f0f8;font:700 17px 'IBM Plex Sans KR',sans-serif;cursor:pointer;text-align:left}
-#gTitle .mn small{font:400 11px 'Orbit',sans-serif;color:#8aa0b4;letter-spacing:.1em}#gTitle .mn:hover{border-color:#5fe0d0}
-#gTitle .mn.go{height:58px;border:0;background:#f2b134;color:#0c131d;box-shadow:0 0 30px rgba(242,177,52,.35)}#gTitle .mn.go small{color:#5a4210}
-#gTitle .sub2{display:none;gap:6px;width:300px;max-width:100%;margin:-4px 0 10px}#gTitle .sub2.on{display:flex}
-#gTitle .sub2.many{flex-wrap:wrap;width:420px}#gTitle .sub2 button{flex:1 1 auto;padding:6px 5px;white-space:nowrap;border:1px solid #22384f;border-radius:4px;background:rgba(12,19,29,.82);color:#7f93a8;font:13px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#gTitle .sub2 button.now{border-color:#f2b134;color:#f2b134}#gTitle .sub2 button.done{border-color:#2e6b63;color:#5fe0d0}#gTitle .sub2 button:disabled{opacity:.45;cursor:default}
-#gTitle .tag{position:absolute;right:28px;top:24px;padding:6px 12px;border:1px solid #ff5a4a;border-radius:4px;color:#ff8a7a;font-size:12px;background:rgba(40,8,8,.6)}
-#gTitle .foot{position:absolute;left:72px;bottom:22px;font-size:12px;color:#7f93a8}#gTitle .ver{position:absolute;right:28px;bottom:22px;font:11px 'Orbit',sans-serif;color:#7f93a8}
-#gTitle .em{position:absolute;inset:0;overflow:hidden}#gTitle .em i{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffb060;box-shadow:0 0 8px #ff8a30;animation:emb linear infinite;opacity:0}
-@keyframes emb{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh);opacity:0}}
-@media (max-width:900px){body.titleOn .g-view canvas{left:0;width:100%;height:58%}#gTitle{background:linear-gradient(0deg,rgba(6,10,18,.96) 42%,rgba(6,10,18,0) 66%)}#gTitle .tbox{left:22px;top:auto;bottom:24px;transform:none}#gTitle h1{font-size:44px}#gTitle .eng{font-size:11px;letter-spacing:.4em}#gTitle .lore{margin-bottom:16px;font-size:13px}#gTitle .mn{width:100%;height:46px}#gTitle .mn.go{height:52px}#gTitle .sub2{width:100%}#gTitle .foot,#gTitle .ver{display:none}#gTitle .tag{right:12px;top:12px}}${window.S2 ? `
-/* 2탄 제목 뒤 그림은 예고편 첫 장면(기체까지 그림에 있음)이라 격납고 기체는 숨김 */
-${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#gTitleV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}#gTitleV.on{opacity:1}@media (max-width:900px){#gTitle .ver{display:block;right:12px;bottom:6px;font-size:10px}}' : ''}body.titleOn .g-view canvas{opacity:0}@media (max-aspect-ratio:1/1){body.titleOn .g-view{background-image:url(scenes/v2/title-m.jpg)}}` : ''}`;
-  if (SLICE) { await P3.loadStd(true); for (const p of P3.std) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+TITLE_CSS; document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
+  if (SLICE) { await P3.loadStd(true); for (const p of P3.std) if (p.part === 'body' && p.stats.측면_mm) for (const [k, q] of [['측면', '측면_mm'], ['후면', '후면_mm']]) p.stats[q] = Math.round(p.stats.정면_유효_mm * RA.SIM.C.side[k].armor);   /* 옆·뒤 장갑 글자는 전투가 실제로 쓰는 값(정면 × 방향 배율)으로 */ document.title = '로봇 투기장 체험판'; const st = document.createElement('style'); st.textContent = 'body.slice main .sub,body.slice header .sub,body.slice details.dev,body.slice .note,body.slice #b3again{display:none}'+SLICE_CSS+RESULT_CSS+SCENE_CSS+titleCSS(); document.head.appendChild(st); document.body.classList.add('slice'); }   // 체험판: 시제품 안내·개발용 도구 숨김
   const N3 = window.NEW3; if (N3) N3.apply();   // 시험장 기능 켜기(lab-in-trial.js)
   if (N3 && N3.on('drive')) import('./pilot.js').then(m => { window.PILOT3 = m.startPilot({ RA, root: document.getElementById('b3stage'), trial: true, busy: () => !!document.getElementById('b3quit'), say: t => window.RING3 && RING3.say('직접 조종', t) }); if (QS.has('drive')) window.PILOT3.set(true); });   // 직접 조종(기본은 자동)
   const lookOf = r => r.look && P3.by[r.look.body] ? r.look : null;   // 보스 모델 목록을 못 받으면 원래 부품 모습으로
@@ -289,34 +217,9 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     if (!picsOk && FLOW.at && FLOW.at !== 'curtain') { bootSkip = false; await pics(); }
   }
   async function openGarage() { await boot(true); LS.hide(); }
-  function title() {
-    let t = $('gTitle'); if (!t) { t = document.createElement('div'); t.id = 'gTitle'; document.body.appendChild(t); }
-    const city = cityNow(), n = doneOf(city), ks = keysOf(city), all = n >= ks.length, past = city === 'busan' ? keysOf('seoul') : [];
-    t.innerHTML = `<div class="em">${Array.from({ length: 34 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--dx:${((i * 53) % 120) - 60}px;animation-duration:${6 + (i * 7) % 9}s;animation-delay:-${(i * 13) % 14}s;transform:scale(${.5 + (i % 4) * .25})"></i>`).join('')}</div>
-<span class="tag">AI 점령 구역, ${city === 'busan' ? '부산 해안' : '서울 도심'}</span>
-<div class="tbox"><h1>로봇 <b>투기장</b></h1><p class="eng">RECLAIM · ${city === 'busan' ? 'BUSAN' : 'SEOUL'}</p><div class="line"></div>
-<p class="lore">점령 AI '보수'에게 빼앗긴 ${city === 'busan' ? '부산을' : '서울을'} 직접 조립한 기체 3대로 되찾는다.</p>
-<button class="mn go" id="gStart">${n ? (all ? '처음부터 다시' : '이어서 하기: ' + ENEMIES[ks[n]].name) : '출격 준비'}<small>ENTER</small></button>
-<button class="mn" id="gPick">스테이지 고르기<small>1 · 2 · 3</small></button>
-<div class="sub2${past.length ? ' many' : ''}" id="gPicks">${past.map(k => `<button data-k="${k}" class="done">${ENEMIES[k].name}</button>`).join('')}${ks.map((k, i) => `<button data-k="${k}" class="${i < n ? 'done' : i === Math.min(n, ks.length - 1) ? 'now' : ''}" ${i > n ? 'disabled' : ''}>${i > n ? '🔒 ' : ''}${ENEMIES[k].name}</button>`).join('')}</div>
-<button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
-<span class="foot">${/Firefox/.test(navigator.userAgent) ? '파이어폭스에서는 첫 출격 준비가 오래 걸립니다. 크롬이나 엣지를 권장합니다' : `체험판: ${BU ? '서울과 부산을' : '서울을'} 되찾는 ${Object.keys(ENEMIES).length}개 스테이지`}</span><span class="ver">${window.S3 ? buildTag() : 'DEMO v0.3'}</span>${window.S3 && IOS3.tip ? `<p class="iosTip">${IOS3.tip}</p>` : ''}`;
-    if (PREP3 && !/[?&]reel=0/.test(location.search) && !matchMedia('(prefers-reduced-motion:reduce)').matches && innerWidth > innerHeight) {   // 3탄 제목 배경: 게임 장면을 미리 찍은 영상(tools/title-video). 실시간 예고편과 달리 그래픽카드 준비가 필요 없음. 못 틀면 그림 그대로
-      const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, autoplay: true, src: 'scenes/v3/title.mp4' }); v.id = 'gTitleV'; v.setAttribute('aria-hidden', 'true'); v.onplaying = () => v.classList.add('on'); $('gcv').parentNode.append(v); v.play().catch(() => {}); }
-    t.classList.add('on'); document.body.classList.add('titleOn');
-    const close = async start => { if (PREP3 && !booted) { if (LS.on) return; removeEventListener('keydown', key); if (start === true && FLOW) { STORY.once('open'); FLOW.go('lobby'); background(); } else await openGarage(); } else if (PREP3 && start === true && FLOW) { STORY.once('open'); FLOW.go('lobby'); }   // 첫 시작이면 오프닝이 로비를 덮고, 그동안 로비와 전투를 준비함
-      { const v = $('gTitleV'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } } window.REEL3 && REEL3.stop(); t.classList.remove('on'); document.body.classList.remove('titleOn'); removeEventListener('keydown', key); yaw = YAW0; pitch = .1; dist = fitD; if (FLOW && start === true) { if (!PREP3) FLOW.go('lobby'); } else { bgm('slice_hangar'); firstHelp(); } if (heat && !PREP3) heat(); };
-    const key = e => { if (STORY.on) return; if (e.key === 'Enter') { e.preventDefault(); $('gStart').click(); } else if (/^[1-3]$/.test(e.key)) { const b = t.querySelectorAll('#gPicks button')[+e.key - 1]; if (b && !b.disabled) b.click(); } };
-    if (reel) reel();
-    if (window.SND && SND.warm) SND.warm(['ui.start', 'ui.click'], ['slice_title', 'slice_hangar']);
-    addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
-    $('gStart').onclick = () => { try { window.SND && (SND.init(), SND.play('ui.start')); } catch (e) {} if (all) { S[DONE[city]] = 0; S.enemy = ks[0]; save(); if (!PREP3 || booted) renderAll(); } close(true); };
-    $('gPick').onclick = () => $('gPicks').classList.toggle('on');
-    t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.enemy = b.dataset.k; S.op = cityOf(S.enemy); save(); if (!PREP3 || booted) renderAll(); close(); });
-    if (N3 && window.S3) { const b = document.createElement('button'); b.className = 'mn'; b.id = 'gNew'; b.innerHTML = '새 기능 켜고 끄기<small>시험판</small>'; b.onclick = N3.panel; $('gSet').after(b); }
-    if (STORY.enabled) { STORY.warm('open'); const b = document.createElement('button'); b.className = 'mn'; b.id = 'gStory'; b.innerHTML = '오프닝 다시 보기<small>27초</small>'; b.onclick = () => STORY.play('open').then(() => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }); $('gSet').before(b); }
-    $('gSet').onclick = () => { if (window.SND) { const on = SND.on === false; if (SND.master) SND.setOn(on); else { SND.on = on; try { localStorage.setItem('ra_snd', JSON.stringify({ on, vol: SND.vol })); } catch (e) {} } } $('gSet').firstChild.textContent = '소리 ' + (window.SND && SND.on === false ? '끔' : '켬'); };
-  }
+  // 제목 화면(title-screen.js)
+  const title = titleScreen({ $, S, N3, FLOW, LS, PREP3, ENEMIES, BU, DONE, keysOf, doneOf, cityNow, save, bgm: k => bgm(k), renderAll, firstHelp, background, openGarage,
+    get booted() { return booted; }, get reel() { return reel; }, get heat() { return heat; }, view0() { yaw = YAW0; pitch = .1; dist = fitD; } });
 
 
   // 3D 미리보기
@@ -621,152 +524,11 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   // 체험판 판 결과: 이기면 다음 판으로 바로, 지면 진 이유 카드 → 누르면 그 부품 칸이 깜빡이는 격납고
   const SLOT_OF = { legs: 'legs', body: 'body', head: 'head', weapon: 'weapon', ammo: 'weapon', shield: 'weapon', order: 'head' };
   function flashSlot(k) { if (k === 'order' && window.S3) { renderAll(); const c = $('gChip'); c.classList.remove('cue'); void c.offsetWidth; c.classList.add('cue'); setTimeout(() => c.classList.remove('cue'), 3200); return; } ptab = SLOT_OF[k] || 'weapon'; renderAll(); const i = PART_T.findIndex(([q]) => q === ptab), btn = $('gPT').children[i]; if (btn) { btn.classList.remove('g-flash'); void btn.offsetWidth; btn.classList.add('g-flash'); } }
-  // 판 승리 보상(다음 판 한 번만): 이미 있는 탄종·성향 칩·머리 판단 단계를 그대로 씀(새 규칙 없음)
-  const BONUS = {
-    탄약: { t: '강화탄 보급', d: '다음 스테이지를 더 센 탄으로 시작합니다. 대구경 포는 안에서 터지는 지연작약탄, 기관포는 잘 뚫는 초경심탄을 씁니다.', ap: b => { for (const w of b.weapons) { const k = (SIM.C.weapons[w.key] || {}).kind; if (k === '대구경') w.ammo = '지연작약탄'; else if (k === '소구경') w.ammo = '초경심탄'; } b.ammo = b.weapons[0].ammo; } },
-    제압: { t: '전술 지시: 무기 우선', d: '다음 스테이지에서 우리 로봇 세 대가 모두 상대 무기를 먼저 노립니다.', ap: b => { b.chip = '무기'; } },
-    지휘: { t: '지휘 모듈', d: '다음 스테이지에서 1호의 관제 모듈이 가장 똑똑해집니다. 명령을 4번 쓰고, 상대 공격을 2초 먼저 알아챕니다.', ap: (b, i) => { if (i === 0 && !b.coreSensor) b.headGrade = 5; } } };
-  if (AIM) BONUS.지휘.d = '다음 스테이지에서 1호의 관제 모듈이 최고 성능으로 작동합니다. 더 잘 맞히고 더 잘 피합니다.';
-  // 보급 카드: 지금 우리 팀 값과 받은 뒤 값을 전투 계산에서 그대로 읽어 비교
-  function supplyCards() {
-    const A = SIM.C.ammo, V = SIM.C.v03, g = buildOf(S.team[0]).headGrade, CN = k => (CHIPS.find(c => c[0] === k) || [, k])[1], big = BY[SC].stats.관통_mm, sm = BY[SM].stats.관통_mm;
-    return [
-      { k: '탄약', ty: '탄약', gr: '한 번만 사용', col: '#7fe8ff', img: thumbOf(SC), rows: [['기관포 관통(근거리)', `${sm}mm`, `${Math.round(sm * A.초경심탄.near[0])}mm`], ['대구경 피해', '100%', `${Math.round(A.지연작약탄.dmg * 100)}%`], ['대구경 폭발 피해(옆 부위)', '없음', `${Math.round(A.지연작약탄.splash * 100)}%`]] },
-      { k: '제압', ty: '전술 지시', gr: '한 번만 사용', col: '#5fd39a', img: thumbOf(SM), rows: S.team.map((r, i) => [`${NM(i)} 성향`, CN(buildOf(r).chip).replace(/ (노림|봉쇄|카이팅|파쇄)$/, ''), '무기 우선']) },
-      { k: '지휘', ty: '관제 모듈', gr: '4.5성급 성능', top: 1,   // 판단 5단계는 ★4.5 이상 관제 모듈의 값(buildOf headGrade)
-        col: '#f2b134', img: thumbOf(S.team[0].head), rows: AIM ? [[`${NM(0)} 명중 보정`, g, 5].map((x, i) => i ? `+${Math.round(SIM.C.headGrade[x].acc * 100)}%` : x), [`${NM(0)} 회피`, g, 5].map((x, i) => i ? `${Math.round(SIM.C.headGrade[x].dodge * 100)}%` : x)] : [[`${NM(0)} 전술 명령`, `${V.uses[g]}번`, `${V.uses[5]}번`], ['상대 예고', `${V.lead[g]}초 전`, `${V.lead[5]}초 전`], ['예고 알아챔', `${Math.round(V.detect[g] * 100)}%`, `${Math.round(V.detect[5] * 100)}%`]] }
-    ].map(c => ({ ...c, t: BONUS[c.k].t, d: BONUS[c.k].d }));
-  }
-  // 결과 화면 단축키: 1~3 보급 고르기, ENTER 다음/다시, G 격납고
-  if (SLICE) addEventListener('keydown', e => { const be = $('b3end'); if (!be.classList.contains('open') || e.repeat) return; const q = /^[1-3]$/.test(e.key) ? be.querySelectorAll('[data-b]')[+e.key - 1] : e.key === 'Enter' ? (document.activeElement && be.contains(document.activeElement) ? null : be.querySelector('.go')) : /^[gGㅎ]$/.test(e.key) ? be.querySelector('[data-a=garage]') : null; if (q) { e.preventDefault(); e.stopImmediatePropagation(); q.click(); } });
-  // 다음 상대 정찰(보급 뒤): 상대 셋의 모습과 무장, 내 무기가 뚫는 곳만 보여 줌. 정답 조립은 알려 주지 않음
-  const FOE = { 판1: ['셋 다 이족입니다. 빠르지만 관제 모듈이 둔합니다.', ['빠르게 다가와 쏩니다', '빠르게 다가와 쏩니다', '하중을 넘겨 느립니다']], 판2: ['셋 다 캐터필러입니다. 느리고, 정면만 두껍습니다.', ['과열 김이 오르면 포가 멈춥니다', '무기가 둘이라 한쪽을 부숴도 계속 쏩니다', '포가 둘이지만 느리고, 머리 판단이 1단계입니다']], 판3: ['기함은 내 카운터를 읽습니다.', ['느리지만 붙으면 탄을 쏟아냅니다', '빠르게 돌아 옆을 노립니다', '머리 판단이 5단계입니다']] };
-  if (AIM) Object.assign(FOE, window.S2 ? TXT.scout2 : TXT.scout);
-  if (BU) for (const k in ENEMIES) if (cell(k)) FOE[k] = [cell(k).intro, cell(k).foes.map(f => f[5])];
-  const BRIDGE = () => cell(S.enemy) ? '' : 'bridge' + S.enemy.slice(1);   // 판2 → bridge2. 부산은 사이 장면이 아직 없음
-  function showScout() {
-    if (S.enemy === '판3') STORY.warm('end');
-    bgm('slice_map'); const E = ENEMIES[S.enemy], F = FOE[S.enemy], b = BY[(lookOf(E.team[0]) || E.team[0]).body].stats, A = SIM.C.ammo, my = [...new Set(S.team.flatMap(r => gunsOf(r).map(w => w.name)))];
-    const rows = L => L.map(([k, v]) => `<b>${k}</b> ${v}`).join('<br>'), arm = r => { if (window.S2) { const L = lookOf(r); const sg = h => `식별\u00a0${BY[h].stats.식별등급 || 1}등급`; if (L) return rows([['무기', L.weps.join(', ')], ['바디', L.body], ['머리', sg(L.head)]]); const n = r.weps.map(w => w.name); return rows([['하체', r.legs], ['무기', n.length > 1 && n[0] === n[1] ? n[0] + ' 2문' : n.join(', ')], ['머리', `${r.head}(${sg(r.head)})`]]); }
-      const n = r.weps.map(w => w.name), s = x => x === SC ? '대구경 포' : '기관포'; return (n.length > 1 ? (n[0] === n[1] ? `${s(n[0])} 두 문` : `${s(n[0])}와 ${s(n[1])}`) : s(n[0])) + ', ' + r.head; };
-    const pen = n => BY[n].stats.관통_mm * (S.bonus === '탄약' && n === SM ? A.초경심탄.near[0] : 1);   // 가까운 거리 관통. 강화탄 보급을 골랐으면 그 값으로
-    // 2탄은 실제로 싸우는 거리(약 40m)로 계산. 전투와 같은 식: 거리에 따라 줄어든 관통 ≥ 정면 장갑 × 방향 배율. 10m 안에서만 뚫리면 '가까이서만'
-    const penAt = (n, d) => { const w = SIM.C.weapons[n], t = Math.min(1, d / w.range), sp = S.bonus === '탄약' && n === SM ? A.초경심탄.near : [1, 1]; return (w.pen[0] + (w.pen[1] - w.pen[0]) * t) * (sp[0] + (sp[1] - sp[0]) * t); };
-    // 새 조작은 플레이어가 고르는 철갑 조준탄 기준(전투의 aimPreview와 같은 관통). 비껴 맞으면 더 두꺼워지므로 '뚫림'은 흔한 각도에서도 뚫릴 때만
-    const slant = 1 / Math.cos(SIM.C.ang.maxDeg * Math.pow(.5, SIM.C.ang.skew) * Math.PI / 180), aimAt = (n, d) => { const w = SIM.C.weapons[n], P = SIM.C.aim.phys[w.kind === '소구경' ? 'small' : 'big'].ap; return P.near + (P.far - P.near) * Math.min(1, d / w.range); };
-    const cells = n => BY[n].family === '화학' ? [3, 3, 3] : AIM && window.S2 && BY[n].family !== '근접' ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return aimAt(n, 40) >= a * slant ? 2 : aimAt(n, 10) >= a ? 1 : 0; }) : window.S2 ? ['정면', '측면', '후면'].map(k => { const a = b.정면_유효_mm * SIM.C.side[k].armor; return BY[n].family !== '근접' && penAt(n, 40) >= a ? 2 : penAt(n, 10) >= a ? 1 : 0; }) : [b.정면_유효_mm, b.측면_mm, b.후면_mm].map(a => pen(n) >= a ? 2 : 0);
-    const sh = window.S2 ? E.team.map((r, i) => r.weps.some(w => isSh(w.name)) && E.names[i]).filter(Boolean) : [], note = window.S2 ? `40m 떨어진 곳에서 ${AIM ? '철갑탄을 ' : ''}쏠 때의 결과입니다.${sh.length ? ` ${sh.join(', ')}의 정면은 방패가 일부 막습니다` : ''}` : '';
-    const be = RA.endPanel(scoutHTML(E.name, (window.S3 && TXT.place3[S.enemy] ? TXT.place3[S.enemy] + ' ' : '') + F[0], E.team.map((r, i) => ({ n: E.names[i], l: arm(r), w: F[1][i] })), my.map(n => [n === SC ? '대구경 포' : n === SM ? '기관포' : n.replace(/^바이퍼 /, ''), ...cells(n)]), note));
-    be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
-    { const t = todEl(document, S, S.enemy, () => { save(); tint(be.querySelector('.bg'), S, S.enemy); }); if (t) be.querySelector('.bt').before(t); tint(be.querySelector('.bg'), S, S.enemy); }
-    be.querySelector('[data-a=sortie]').onclick = () => { hop(); };
-    P3.needToon(E.team.flatMap(partsOf)).then(() => scoutScene(be, RA, E.team.map(r => ({ ...specOf(r), livery: LIVERY[S.enemy] })), S.enemy)).catch(() => {});
-  }
-  let AW = newAim();   // 조준 사격 기록(새 조작)
-  let WHY = newWhy(), WK = newKey();   // 이 판의 기록(이긴 이유 한 줄 · 3탄 승패 요인)
-  if (window.S3) document.head.appendChild(Object.assign(document.createElement('style'), { textContent: KEY_CSS }));
   // 결과·정찰 화면에서 바로 다음 출격으로: 문이 닫히는 동안에도 가려진 조립 화면은 그리지 않음
   const hop = () => { GOING = bootSkip = true; RA.close3D(); renderAll(); if ($('gGo').disabled) { GOING = false; return; } $('gGo').click(); };
-  const refight = k => { S.enemy = k; save(); hop(); };
-  // 회수 상자(gacha.js): 이기면 받고, 뽑은 부품의 품질을 내 기체에만 더함
-  const BOX = !!(FLOW && window.S3 && window.GACHA3 && GACHA3.on()), tune = (b, r) => BOX ? GACHA3.boost(b, r) : b;
-  const boxBtn = () => { const b = document.querySelector('#b3end [data-a=box]'), n = GACHA3.box().tickets; if (b) { b.textContent = n ? `회수 상자 열기 (${n})` : '보급 보기'; } };
-  function sliceEnd(r) {
-    if (BOX && r.won) GACHA3.award(boxOf(S.enemy));
-    if (LOOP && r.my.every(m => m.asm)) { S.scars = scarsOf(r.my); save(); }
-    const city = cityOf(S.enemy), ks = SLICE ? keysOf(city) : Object.keys(ENEMIES), i = ks.indexOf(S.enemy), E = ENEMIES[S.enemy], rest = cell(S.enemy) && cell(S.enemy).rest, key = window.S3 ? keyLine(WK, r.won) : null;
-    if (r.won) { S[DONE[city]] = Math.max(doneOf(city), i + 1); if (BU) S.op = city; const last = i >= ks.length - 1, st = BY[SB].stats, why = (key && key.top && key.t) || (AIM && aimWin(AW)) || (key && key.t) || pickWhy(WHY, { fast: S.team.some(t => t.legs === LB), front: st.정면_유효_mm, side: st.측면_mm, back: st.후면_mm }); if (!last) S.enemy = ks[i + 1]; else lootBack(); const first = last && !freed(city); if (last) S.freed = [...new Set([...(S.freed || []), city])]; save();
-      if (window.SND && SND.musicNext) SND.musicNext('slice_supply');   // 승리 곡(5초)이 끝나면 이어서
-      if (!last) { SND3('supply.in'); preScene(scoutBg(S.enemy)); if (BRIDGE()) STORY.warm(BRIDGE()); if (PREP3 && calmBg()) setTimeout(() => RA.city3(SLICE_MAP, fieldNow(S, ks[i + 1])), 1200); }   // 3탄: 보급·정찰 화면을 보는 동안 다음 도시를 뒤에서 조금씩 지어 출격을 앞당김
-      const be = RA.endPanel(last ? endHTML(window.S3 ? keyHTML(why, true) : whyHTML(why), city, BU)
-        : supplyHTML(`${eul(E.name)} 되찾았습니다. ${rest ? '사직야구장 정비소에 들러 기체를 모두 수리했습니다. ' : ''}다음 스테이지에서 쓸 보급을 하나 고르세요`, why, supplyCards()));
-      if (window.S3) putReport(be, WK, true);
-      if (last && FLOW) { const m = document.createElement('button'), g = be.querySelector('.b .go'); m.className = 'go'; m.dataset.a = 'map'; m.textContent = '작전 지도로'; g.className = ''; g.before(m); m.onclick = () => { RA.close3D(); renderAll(); FLOW.go('map', first && city); }; }   // 첫 해방이면 지도가 청록으로 바뀌는 장면부터
-      if (LOOP) be.querySelector('[data-a=garage]').firstChild.textContent = '로비로';
-      if (BOX && GACHA3.box().tickets) { const m = document.createElement('button'), g = be.querySelector('[data-a=garage]'); m.className = last ? '' : 'alt'; m.dataset.a = 'box'; g.before(m); m.onclick = () => FLOW.open('supply', { over: true }); boxBtn(); }
-      if (last) { const st = city === 'seoul' ? STORY.play('end') : null; endScene(be, RA, S.team.map(specOf), STORY.enabled ? st : null, city); }
-      be.querySelectorAll('[data-b]').forEach(c => { c.onmouseenter = () => SND3('supply.hover'); c.onclick = () => { S.bonus = c.dataset.b; save(); SND3('supply.pick'); be.querySelectorAll('[data-b]').forEach(x => x.classList.toggle('pick', x === c)); be.querySelector('[data-a=next]').classList.remove('wait'); }; });
-      // 보급을 고르기 전에 나가면 보급을 잃으므로, 카드만 한 번 반짝이고 기다림
-      const needPick = f => () => { if (last || S.bonus) return f(); const c = be.querySelector('.cards'); c.classList.remove('need'); void c.offsetWidth; c.classList.add('need'); };
-      be.querySelector('[data-a=garage]').onclick = needPick(LOOP ? toLobby : () => { RA.close3D(); renderAll(); });
-      const nx = be.querySelector('[data-a=next]'); if (nx) { nx.classList.add('wait'); nx.onclick = needPick(() => { const st = BRIDGE() ? STORY.once(BRIDGE()) : null; showScout(); return st; }); }   // 다음 스테이지로 가는 짧은 장면이 정찰 화면을 덮고 시작해, 끝나면 같은 자리의 정찰 그림으로 이어짐
-      const ag = be.querySelector('[data-a=again]'); if (ag) ag.onclick = () => { S[DONE[city]] = 0; S.op = city; S.enemy = ks[0]; save(); if (LOOP) return toLobby(); RA.close3D(); renderAll(); };
-      const rf = be.querySelector('[data-a=refight]'); if (rf) rf.onclick = needPick(() => refight(ks[i]));   // 방금 이긴 상대와 한 번 더(3탄)
-      return; }
-    // 체험판엔 방패가 없어 방패 추천은 무기 칸으로 돌림(TRIAL-v0 0장 6번)
-    // 진 이유 카드(TRIAL-v0 7-1, 14장): 순위대로, 같은 칸은 한 장만, 최대 3장. 조언은 체험판 7종으로 할 수 있는 일만
-    const num = t => (t.match(/[\d.]+/) || [''])[0];
-    // 고칠 수 있는 원인이 먼저, '무기·머리가 부서짐' 같은 결과는 뒤(거의 모든 패배에 나와 늘 같은 카드가 되므로)
-    const FIX = [
-      [/과적/, 'legs', t => t, null, '캐터필러'],
-      [/궁극기를 한 번도/, 'ult', t => t, '전투 중 궁극기 버튼이 빛나면 누르세요. 한 번만 써도 승률이 크게 오릅니다.', '빛날 때 누르기'],
-      [/튕겼/, 'weapon', t => t, '상대 정면 장갑은 92mm라 기관포(관통 73mm)로는 뚫리지 않습니다. 대구경 포(관통 167mm)를 다세요.', '대구경 포'],
-      [/옆·뒤를/, 'legs', t => t, '옆은 64mm, 뒤는 41mm로 얇습니다. 빠른 이족 하체로 바꾸거나 상대 하체를 먼저 부수세요.', '이족'],
-      [/내 장갑을 뚫/, 'order', t => t, '대구경 포는 정면 92mm도 뚫습니다. 상대가 과열됐을 때 전진 압박으로 끊으세요.', '근접 돌격'],
-      [/예고를 .*놓쳤/, 'retry', t => t, '예고 창의 고리가 끝까지 줄었을 때 추천 버튼을 누르면 반격하고 궁극기가 25% 찹니다.', '예고에 맞추기'],
-      [/(머리가|관제 모듈이) 고장/, 'head', t => `관제 모듈이 고장 나 ${num(t)}초 동안 예고를 못 봤습니다`, '고장 난 동안에는 성능이 1단계로 떨어집니다. 더 튼튼한 중장갑 헤드로 바꾸세요.', '중장갑 헤드'],
-      [/재장전하는 동안/, 'weapon', t => t, '반대쪽에 무기를 하나 더 달면 재장전 중에도 쏩니다.', '하나 더'],
-      [/무기가 (모두 )?부서져|내 무기가 부서져/, 'weapon', () => '무기를 모두 잃고 몸으로 부딪쳐 싸움', '무기 장갑은 5mm로 얇습니다. 양쪽에 하나씩 달면 하나가 부서져도 계속 쏩니다.', '양쪽에 하나씩'],
-      [/(머리\(통제 장치\)가|관제 모듈이) 부서/, 'head', () => '관제 모듈 파괴', '관제 모듈이 없으면 예고도 명령도 쓸 수 없습니다. 중장갑 헤드(28mm)가 정찰 헤드(26mm)보다 잘 버팁니다.', '중장갑 헤드'],
-      [/못 피했/, 'legs', t => t, '대구경 포탄은 빨라서 피하기 어렵습니다. 기관포탄은 이족 기체가 잘 피합니다.', '이족']];
-    if (AIM) for (const f of FIX) { const t = TXT.tips.find(([k]) => f[0].source.includes(k)); if (t) f[3] = t[1]; }
-    // 추천할 부품을 이미 달고 있으면 다른 칸을 추천
-    const two = t => t.weps.length > 1, big2 = t => t.weps.some(w => w.name === SC), HAS = { '중장갑 헤드': t => t.head === HA, 캐터필러: t => t.legs === LT, 이족: t => t.legs === LB, '대구경 포': big2, '양쪽에 하나씩': two, '하나 더': two };
-    const ALT = { '중장갑 헤드': ['order', '관제 모듈은 이미 튼튼한 부품입니다. 전투 성향을 거리 유지로 바꿔 덜 맞게 하세요.', '거리 두기'], 캐터필러: ['weapon', '하체는 이미 적재량이 가장 큰 부품입니다. 무기를 하나 떼거나 가벼운 기관포로 바꾸세요.', '무게 덜기'], 이족: ['order', '하체는 이미 빠른 부품입니다. 전투 성향을 바꾸세요.', '성향 바꾸기'], '대구경 포': ['order', '관통력은 충분합니다. 전투 성향을 근접 돌격으로 바꿔 가까이에서 쏘세요.', '붙어 싸우기'], '양쪽에 하나씩': ['legs', '무기는 이미 2문입니다. 오래 버티는 캐터필러나 피하기 쉬운 이족 하체로 바꾸세요.', '다른 하체'], '하나 더': ['order', '무기는 이미 2문입니다. 전투 성향을 거리 유지로 바꿔 재장전 중에 덜 맞게 하세요.', '거리 두기'] };
-    // 추천대로 바꿨다가 더 나빠지는 조언 막기: 이족에 실으면 하중을 넘기는 기체, 이미 쓰고 있는 성향
-    const WANT = { '거리 두기': '카이팅', '근접 돌격': '돌격', '붙어 싸우기': '돌격' };
-    const better = (t, y, bounced) => {
-      const chip = t.chip || CHIP_DEF[BY[t.head].type], heavy = n => SIM.loadOf(buildOf(n)).over > 0;
-      // '튕겼어요' 카드인데 이미 대구경 포가 있을 때: '관통은 충분해요'라고 하면 앞뒤가 안 맞음. 무엇이 왜 튕겼는지를 말함
-      if (bounced && y[2] === '붙어 싸우기') y = chip === '돌격' ? ['order', '정면 92mm는 기관포가 뚫지 못하고, 포도 비스듬히 맞으면 튕깁니다. 전투 성향을 무기 우선으로 바꾸면 장갑이 5mm인 무기를 노립니다.', '무기 우선'] : ['order', t.weps.some(w => w.name === SM) ? '포는 뚫었지만 함께 쏜 기관포가 정면 92mm에 튕겼습니다. 전투 성향을 근접 돌격으로 바꾸면 기관포도 옆 장갑을 뚫습니다.' : '포는 92mm를 뚫지만 비스듬히 맞으면 튕깁니다. 전투 성향을 근접 돌격으로 바꿔 옆을 노리세요.', '붙어 싸우기'];
-      // 무기 둘이 다 부서졌을 때: 탄이 튕겨서 졌으면 포부터, 아니면 캐터필러. 이족과 캐터필러를 번갈아 권하지 않음
-      if (y[2] === '다른 하체') {
-        if (!big2(t) && (r.reasons || []).some(q => /튕겼/.test(q.title))) y = ['weapon', '무기가 2문인데도 탄이 정면 장갑(92mm)에 튕겼습니다. 한쪽을 대구경 포(관통 167mm)로 바꾸세요.', '대구경 포'];
-        else if (t.legs === LT) y = ['order', '무기는 이미 2문이고 하체도 튼튼합니다. 전투 성향을 거리 유지로 바꿔 덜 맞게 하세요.', '거리 두기'];
-        else y = ['legs', '무기는 이미 2문입니다. 더 오래 버티는 캐터필러로 바꾸세요.', '캐터필러']; }
-      if (y[2] === '이족' && heavy({ ...t, legs: LB })) y = ['order', '지금 무기는 이족 하체의 적재량을 넘어 더 느려집니다. 하체는 그대로 두고 전투 성향을 거리 유지로 바꾸세요.', '거리 두기'];
-      if (y[0] === 'order' && WANT[y[2]] === chip) y = ['order', '이미 그 성향입니다. 무기 우선으로 바꿔 상대 화력부터 줄이세요.', '무기 우선'];
-      return y; };
-    const li = Math.max(0, r.last), rs = [], used = new Set();
-    // 바로 앞 패배에서 보여 준 이유는 뒤로 미뤄 다른 이유부터 보여 줌. 과적만은 고칠 때까지 맨 앞
-    const seen = S.seenWhy || [], late = f => f !== FIX[0] && f[1] !== 'ult' && seen.includes(String(f[0])) ? 1 : 0, shown = [];
-    for (const f of [...FIX].sort((a, b) => late(a) - late(b))) { const [re, slot, ttl, tip, hint] = f; if (rs.length >= 3) break; if (used.has(slot)) continue; const x = (r.reasons || []).find(y => re.test(y.title) && !(/고장 나/.test(y.title) && +num(y.title) < 1)); /* 1초도 안 되는 고장은 진 이유가 아님 */ if (!x) continue; const ia = x.ia ?? li, has = HAS[hint] && HAS[hint](S.team[ia]), y = better(S.team[ia], has ? ALT[hint] : [slot, tip || x.tip || '', hint], /튕겼/.test(x.title)); if (used.has(y[0])) continue; used.add(y[0]); shown.push(String(re)); rs.push({ ...x, slot: y[0], ia, title: `${NM(ia)}: ${ttl(x.title)}`, tip: y[1], hint: y[2] }); }
-    S.seenWhy = shown; save();
-    const PART = (k, T0) => k === 'legs' ? T0.legs : k === 'weapon' ? T0.weps[0].name : T0.head, GO = { legs: '하체 바꾸기', head: '관제 모듈 바꾸기', order: '전투 성향 바꾸기', weapon: '무기 바꾸기', ult: '다시 싸우기', retry: '다시 싸우기', aim: '다시 싸우기' };
-    const now = (k, T0) => k === 'weapon' ? T0.weps.map(w => PARTN.of(w.name)).join(' + ') : k === 'order' ? `전투 성향 ${(CHIPS.find(c => c[0] === (T0.chip || CHIP_DEF[BY[T0.head].type])) || ['', '거리 유지'])[1]}` : PART(k, T0);
-    if (!rs.length) rs.push({ slot: 'order', ia: li, title: `${JO(li, '이가')} ${r.round}라운드에 먼저 쓰러짐`, tip: '상대에게 약점 원이 뜨면 바로 누르고 탄을 고르세요. 전투 성향을 바꾸면 싸우는 거리가 달라집니다.', hint: '성향 바꾸기' });   // 너무 빨리 져서 기록이 모자라도 한 장은 보여 줌
-    if (AIM) { const c = aimLose(AW); rs.forEach(x => { x.title = plain(x.title); x.tip = plain(x.tip); }); if (c) rs.splice(rs[0].slot === 'legs' && /과적/.test(rs[0].title) ? 1 : 0, 0, { ...c, ia: li }); rs.length = Math.min(3, rs.length); r.rec = { ...r.rec, aim: AW }; }
-    // 2탄 보스: 정면이 두꺼워 포만으로는 거의 못 이기고, 분사포와 철퇴는 한 기체에 함께 달아야 세짐(기획 2팀 측정: 1호에 함께 45%, 다른 기체에 나누면 2~15%) → 맨 앞에서 권함
-    const bossB = lookOf(E.team[0]);
-    if (bossB && E.team[0].kit) { rs.unshift({ slot: 'order', ia: li, title: `${E.names[0]}의 정면을 뚫지 못함`, tip: '지지대를 박은 동안 앞은 단단하고 옆과 뒤는 약합니다. 전투 성향을 근접 돌격으로 바꿔 붙으면 지지대를 풀고, 그때 크게 다칩니다.', hint: '붙어 싸우기' }); const u = new Set(); rs.splice(0, rs.length, ...rs.filter(x => !/92mm|64mm/.test(x.tip || '') && !u.has(x.slot) && u.add(x.slot)).slice(0, 3)); }
-    else if (bossB) {
-      const ACID = '바이퍼 화학 분사기', MACE = '공성 철퇴', LQ = '4족 하체', SH = '팔 방패', has = (t, f) => t.weps.some(w => BY[w.name].family === f && !BY[w.name].stats.미는힘), who = f => S.team.findIndex(t => has(t, f)), both = S.team.findIndex(t => has(t, '화학') && has(t, '근접')), a = who('화학'), m = who('근접');
-      const front = `어둑시니 정면 장갑 ${BY[bossB.body].stats.정면_유효_mm}mm`; let c = null;
-      if (both < 0) {
-        const ia = a < 0 && m < 0 ? 0 : m >= 0 ? m : a, need = m >= 0 ? ACID : MACE;
-        c = a < 0 && m < 0 ? { slot: 'weapon', ia, pic: ACID, title: front, tip: `${NM(0)}의 무기를 ${ACID}와 ${MACE}로 모두 바꾸세요. 장갑을 녹이면서 붙어서 부수는 방법이 가장 빠릅니다.`, hint: '둘을 함께 달기' }
-          : { slot: 'weapon', ia, pic: need, title: front, tip: `${NM(ia)}에 ${need}도 함께 다세요. 한 기체가 장갑을 녹이면서 부수는 방법이 가장 빠릅니다.`, hint: `${need} 달기` };
-      } else {
-        const t = S.team[both], quad = t.legs === LQ, sh = t.weps.some(w => isSh(w.name));
-        if (!quad || !sh) {   // 둘 다 있는데 졌으면 버티는 쪽: 4족 + 방패. 하중을 실제로 계산해 넘으면 표준 바디까지 권함
-          const n = b => { const r = { ...t, legs: LQ, body: b, weps: [{ name: ACID }, { name: MACE }, { name: SH }] }; return SIM.loadOf(buildOf(r)); }, own = n(t.body), sb = own.over > 0 && t.body !== SB, l = sb ? n(SB) : own;
-          c = { slot: quad ? 'weapon' : 'legs', ia: both, pic: quad ? SH : LQ, title: `${JO(both, '이가')} 장갑을 녹이기 전에 쓰러짐`, tip: `${quad ? '' : '4족 하체로 바꾸고 '}${sb ? `${SB}와 ` : ''}방패, 철퇴, 화학 분사기를 함께 다세요(무게 ${Math.round(l.tot)}, 적재 ${BY[LQ].stats.적재}).`, hint: quad ? '방패 달기' : '4족 하체' }; }
-      }
-      // 보통 상대의 장갑(정면 92·옆 64mm)을 말하는 조언은 보스와 안 맞으므로 뺌
-      const keep = rs.filter(x => !/92mm|64mm/.test(x.tip || '') && !(c && (x.slot === 'weapon' || x.slot === c.slot)));
-      if (!c && !keep.length) c = { slot: 'order', ia: both, title: `${JO(both, '이가')} ${r.round}라운드까지 교전`, tip: '조립은 이미 가장 효과적인 구성입니다. 녹인 장갑은 다음 라운드에도 남으니, 바디를 먼저 녹이고 같은 곳을 이어서 부수세요.', hint: '성향 바꾸기' };
-      rs.length = 0; if (c) rs.push(c); rs.push(...keep.slice(0, 3 - rs.length));
-    }
-    // 마지막 기체끼리 상대의 자폭으로 함께 쓰러진 패배: 왜 졌는지부터 말해 줌(자폭한 쪽 승리 규칙)
-    if (r.boom) { rs.unshift({ slot: 'retry', ia: li, title: `${lookOf(E.team[0]) ? E.names[0] : '상대'}의 자폭에 함께 쓰러짐`, tip: '함께 쓰러지면 자폭한 쪽이 승리합니다. 달려오는 동안 맞혀 넘어뜨리면 자폭을 막을 수 있습니다.', hint: '돌진 막기' }); rs.length = Math.min(3, rs.length); }
-    SND3('defeat.hit'); rs.forEach((x, i) => setTimeout(() => SND3('reason.flip'), 120 + i * 140));
-    const be = RA.endPanel(loseHTML(`${E.name}에서 졌습니다. ${r.round}라운드에 ${JO(li, '이가')} 쓰러졌습니다`, r.rec, rs.map(x => ({ title: x.title, tip: x.tip, img: thumbOf(x.pic || PART(x.slot, S.team[x.ia])), ev: x.slot === 'aim' ? x.ev : x.slot === 'retry' ? '부품은 바꾸지 않아도 됩니다' : x.slot === 'ult' ? '궁극기 사용 0번' : `지금 ${NM(x.ia)}: ${now(x.slot, S.team[x.ia])}`, go: GO[x.slot], hint: x.hint })), key && key.t));
-    if (window.S3) putReport(be, WK, false);
-    be.querySelectorAll('.card').forEach(c => c.onclick = () => { const x = rs[+c.dataset.i]; if (/ult|aim|retry/.test(x.slot)) return be.querySelector('[data-a=retry]').click(); S.cur = x.ia; save(); RA.close3D(); flashSlot(x.slot); });
-    if (FLOW) { const l = document.createElement('button'); l.className = 'alt'; l.dataset.a = 'lobby'; l.textContent = '로비로'; be.querySelector('.row').appendChild(l); l.onclick = toLobby; }
-    be.querySelector('[data-a=garage]').onclick = () => { RA.close3D(); renderAll(); };
-    be.querySelector('[data-a=retry]').onclick = () => { hop(); };
-  }
+  const BOX = !!(FLOW && window.S3 && window.GACHA3 && GACHA3.on()), tune = (b, r) => BOX ? GACHA3.boost(b, r) : b;   // 회수 상자(gacha.js)에서 뽑은 부품의 품질을 내 기체에만 더함
+  // 판 결과·정찰·보급 화면(result-screen.js)
+  const RES = resultScreen({ SLICE, SLICE_MAP, PREP3, S, BY, SIM, RA, P3, $, FLOW, BOX, BU, LOOP, SB, SC, SM, LB, LT, HA, ENEMIES, LIVERY, CHIPS, CHIP_DEF, DONE, keysOf, doneOf, freed, save, NM, JO, bgm, SND3, calmBg, renderAll, toLobby, scarsOf, thumbOf, buildOf, specOf, lookOf, partsOf, gunsOf, isSh, hop, flashSlot, lootBack: () => lootBack() }), { BONUS, boxBtn } = RES;
   // 하중을 넘긴 채 출격하면 막지 않고 한 줄만 확인. 같은 조립은 한 번만 물음. 출격 문 연출(battle-cut.js)보다 먼저 받아야 해서 window 에서 잡음
   let okLoad = ''; const overs = () => S.team.map((r, i) => [NM(i), SIM.loadOf(buildOf(r))]).filter(([, l]) => l.over > 0 && Math.round(l.spdCut * 100) > 0), hideOver = () => { const d = $('gOver'); if (d) d.remove(); };
   if (SLICE) addEventListener('click', e => { const go = e.target.closest && e.target.closest('#gGo'); if (!go) { if (!(e.target.closest && e.target.closest('#gOver'))) hideOver(); return; } const o = overs(), k = JSON.stringify(S.team); if (go.disabled || !o.length || k === okLoad) return;
@@ -788,12 +550,12 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     { const c = cityOf(S.enemy), ks = keysOf(c); if (LOOP && doneOf(c) >= ks.length && S.enemy === ks[0]) S[DONE[c]] = 0; }   // 다 되찾은 뒤 첫 스테이지부터 다시(위 sortie와 같음)
     if (FLOW) FLOW.free();   // 재워 둔 로비까지 버리고 전투에 자리를 내줌
     GOING = true; bootSkip = true; const b = $('gGo'); b.disabled = true; const t0 = b.innerHTML; b.textContent = '경기장 준비 중…';
-    WHY = newWhy(); WK = newKey(); AW = newAim(); window.__aimStage = cell(S.enemy) ? '판3' : S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; delete S.scars; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
+    RES.fresh(); window.__aimStage = cell(S.enemy) ? '판3' : S.enemy; const kit = AIM ? kitOf(S.enemy, S.cleared) : null; S.fought = 1; delete S.scars; const E = ENEMIES[S.enemy], bon = S.bonus; if (SLICE && bon) { S.bonus = null; save(); }   // 보급은 한 판만(승패가 나기 전에 나가면 돌려줌: onClose)
     if (S.enemy === '판1' || S.enemy === '부산1') lootBack(); if (LOOT && S.spare) { for (const x of S.spare) { x.hp = x.max; delete x.tag; } save(); } RUNB = bon; const make = () => matchOf(bon);
     await P3.needToon([...S.team, ...E.team].flatMap(partsOf)).catch(e => { GOING = false; throw e; }); if (SLICE && !picsOk) await P3.need([SC, SM]).then(() => picsFor([...S.team, ...E.team].flatMap(partsOf).concat(SC, SM))).catch(e => console.warn(e)); IOS3.free(P3.src);   // 경기에 나올 부품은 모두 받은 뒤 시작. 아이폰은 조립 화면 그림을 그래픽카드에서 내려놓음
     if (LOOT) LOOT.warm(E.team[0], { ...specOf(E.team[0]), livery: LIVERY[S.enemy] });
     if (BU) await bossReady(S.enemy, SIM).catch(e => console.warn('보스 행동을 못 받음', e));
-    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: fieldNow(S, S.enemy), onSim: (sim, map) => putTod(S, sim, S.enemy, map), make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: E.name, onRound: st => { tally(WHY, st); keyTally(WK, st); if (AIM) tallyAim(AW, st); }, onEnd: sliceEnd, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: musicOf(S.enemy), final: musicOf(S.enemy), win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { GOING = false; b.innerHTML = t0; renderStats(); }
+    try { await RA.open3D(SLICE ? { map: SLICE_MAP, variant: fieldNow(S, S.enemy), onSim: (sim, map) => putTod(S, sim, S.enemy, map), make, slice: true, aimKit: kit, ...(LOOT ? { loot: LOOT.open } : {}), title: E.name, onRound: RES.log, onEnd: RES.end, onClose: () => { if (bon && !S.bonus && !$('b3d').dataset.result) { S.bonus = bon; save(); renderBottom(); } bgm('slice_hangar'); if (LOOP && !$('b3d').dataset.result && !FLOW.at) FLOW.go('lobby'); }, music: { battle: musicOf(S.enemy), final: musicOf(S.enemy), win: 'slice_win', lose: 'slice_lose' } } : { map: S.map, make }); } finally { GOING = false; b.innerHTML = t0; renderStats(); }
   };
   // 설계도(JSON): 부품 id + 무기마다 부착점(바디 기준)·면 방향·회전. 형식은 docs/BLUEPRINT.md
   const ID = {}; for (const p of SLICE ? P3.std : P3.list) ID[p.id] = p;

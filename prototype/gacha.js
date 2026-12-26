@@ -7,7 +7,7 @@
      가진 부품은 한 개씩 셈(2026-12-25 윤호 "아이템은 하나 장착하면 없어지게"): box().units = [{ id, name, q, up }] 한 줄이 한 개. q가 없으면 기본 지급.
               box().items = 이름마다 가장 좋은 품질 { q, up }. units에서 계산한 읽기 전용 값이고 저장하지 않음. 누가 무엇을 달고 있는지는 part-store.js
               GACHA3.boost(build, 편성) → 가진 부품의 품질을 전투 수치에 더함(내 기체만)
-   끄기: 새 기능 창의 '회수 상자', 주소 &off=gacha 또는 &gacha=0
+   끄기: 주소 &off=gacha 또는 &gacha=0
    화면에서는 <script>로, 검사(tools/check/checks.js)에서는 require로 읽음 */
 (function (root) {
   const KEY = 'robotArena.slice3Box.v1' + (root.NEW3 && root.NEW3.low ? '.low' : ''), PART_KO = { legs: '하체', body: '바디', head: '관제 모듈', weapon: '무기' }, KINDS = Object.keys(PART_KO), AGAIN = '다시 뽑기', LOG = 12;
