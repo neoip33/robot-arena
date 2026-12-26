@@ -30,7 +30,7 @@
 - 옥상이나 벽에 있는 상대는 안 밀리고, 아래에서는 건물 벽을 칩니다.
 - 1대1 승률(짝마다 20판, 조립 열 가지): 포탑형 캐터필러 포+기관포 62, 포+브레이커 67. 인간형 캐터필러는 54와 56. 이족은 기관포를 하나 빼고 달면 37에서 25로 내려갑니다. 다시 재기: `BREAKER=1 node tools/trial/trial-wide-measure.mjs 100 good duel`
 - 판 1·2·3 승률(각 40판): 추천 팀 88·68·43, 추천 팀의 2호만 모아이 포+브레이커로 바꾸면 98·80·33. 화학 분사기를 빼는 만큼 보스전에서 불리합니다.
-- 화면: `prototype/breaker-arm.js`(팔 동작), `assembly-3d.html`의 `ram3`(충격)와 `slide3`(밀리는 먼지). 모델 만들기: `tools/models/breaker/`
+- 화면: `prototype/breaker-arm.js`(팔 동작), `b3-act.js`의 `ram3`(충격)와 `slide3`(밀리는 먼지). 모델 만들기: `tools/models/breaker/`
 
 ## 승률 (조작은 보통, `tools/trial/trial-wide-measure.mjs`)
 같은 하체·관제 모듈끼리 1대1(짝마다 여러 무기, 각 30판):

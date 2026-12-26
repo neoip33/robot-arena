@@ -393,6 +393,7 @@ if (WHAT === 'infuse') {   // 속성 장치(윤호 12-26, docs/ELEMENTS.md): 어
   if (!P || P === 'armor') { const rows = []; for (const e of EL) { const r = { 내_속성: KO[e] }; for (const a of [null, ...EL]) { let x = 0, m = 0; for (const f in FOE) for (const k in BASE) { x += one(mk(BASE[k], { 1: e }), mk(FOE[f], {}, a)).w; m++; } r[a ? KO[a] + ' 장갑' : '장갑 없음'] = Math.round(x / m); } rows.push(r); } console.log('내 속성(기관포에 부착) × 상대 속성 장갑: 내 평균 승률'); console.table(rows); }
   process.exit(0); }
 if (WHAT === 'anchor') {   // 앵커 록(캐터필러) 조립을 이기는 조립이 있는가(윤호 12-25 "앵커록이 많이 세긴 하다"): 3탄 스위치 값 + 상식 움직임으로 앵커 조립 × 상대 12종, 앵커를 박은 판 비율도
+  if (process.env.TAC !== '0') require(R('prototype/tactics.js')); if (process.env.NEW !== '0') { if (SIM.fastOn) SIM.fastOn(); C.rush.on = 1; C.ammoHE.on = 1; }   // 상식 움직임(tactics.js)을 실제로 읽음(12-26 전엔 C.tactic.on만 켜고 안 읽었음), 12-25 뒤 3탄 값(빠른 이족·4족, 몰아치기, 철갑탄 폭압)
   Object.assign(C.aim.smash, { trait: 1 }); Object.assign(C.jump4, { on: 1, h: 7, over: 7 }); Object.assign(C.shield, { knock: 6, pen: .3 }); C.roof.seek = 1; C.roof.high = 1; C.blast.k = .18; C.multiFire = 0; C.size.on = 1; C.bust.on = 1; C.sensor.hunt.on = 1; C.bodyType.core.stealth = .55; if (C.tactic) C.tactic.on = 1;   // lab-in-trial.js와 같은 값
   Object.assign(C.aim.phys.chem.slow, { spd: .12, dur: 5 }); Object.assign(C.weapons[SR], { mag: 8, rof: 4, reload: 12, dmg: 25, coverMul: 3 });   // 점착액·탄막 미사일(lab-in-trial.js glue·BARRAGE)
   const TB = '모아이 바디', AB = '알바트로스 바디', MC = '공성 철퇴';

@@ -29,6 +29,7 @@
 - `prototype/garage.js`(주소 `?demo=1`): 데모용 새 조립 화면. Tripo 부품 모델 46종(0.5~2성)은 `prototype/models/`(만드는 법 `tools/models/build-parts.js`). 물리엔진 cannon-es는 부품·잔해 연출에만 쓰고 승패 계산에는 안 씀
 - 체험판 틀(주소 `?slice=1`, 2026-12-22 단기 목표 "작지만 제대로 된 체험판"): 기준(스탠다드) 부품만 씀. 목록·결합 좌표는 `prototype/models/std/std.json`, 모델은 같은 폴더(만들기 `tools/models/build-std.js`). 3D가 아직 없는 하체·머리는 file이 비어 있어 임시 받침으로 보이고, GLB를 넣고 file·sockets만 적으면 바로 끼워짐. 예전 46종은 `?demo=1`에 그대로 남음
 - 체험판 3탄(주소 `?slice=3`, 2026-12-24): 2탄을 이어받아 끊김·화면 글자를 고친 판. 기본 팀·불러오기·제목 영상·보스 숫자는 `docs/TRIAL-3.md`. 1·2탄 주소는 그대로 둠
+- 3탄 화면별 파일(2026-12-26): 전투 화면은 `prototype/b3-*.js`·`b3-*.css`, 3탄만의 모양 값은 `s3-*.css`로 나뉨. 어느 화면이 어느 파일인지는 `docs/TRIAL-3.md` 맨 앞 표
 - `prototype/lobby.html`: 격납고 로비 시안(2026-12-23 윤호 기준 그림). 2탄에서 저장한 팀을 읽어 보여 줌. 왼쪽 메뉴 `hud-menu.js`는 월드맵과 같이 씀
 - 월드맵 화면(2026-12-23 윤호 기준 그림과 지시문): `prototype/world-map.js`·`world-map.css`·`world-holo.js`, 시험 화면 `prototype/world-map.html`. 서울만 열려 있음. 지구본 비교안은 `world-globe.html`. 지도 자료 굽기는 `tools/world-map/`
 - 2탄 한 흐름(2026-12-23): `prototype/flow.js`가 제목 → 로비 → 격납고 조립·월드맵 → 서울 세 판 → 서울 해방을 잇는다. 로비와 월드맵은 게임 위에 액자(iframe)로 뜨고, 혼자 열어도 됨. 끄기 `&flow=0`, 자동 플레이(`&coach=0`)는 예전 길이 기본

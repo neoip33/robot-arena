@@ -5,7 +5,7 @@
      3 맞은 자리 위로 뭉게뭉게 솟는 검은 연기 기둥: 까맣게 솟고 → 회색으로 풀리며 잠시 남음. 기체보다 뒤에 그려 윤곽을 가리지 않음
      4 짧은 멈칫, 카메라 흔들림, 낮은 폭발 잔향
    assembly-3d.html이 TANK3.hit(탄이 닿음), TANK3.kill(격파), TANK3.tick(매 화면)을 부름. 부위 파괴는 전투 이벤트에서 읽음.
-   그리기: 연기·먼지 묶음 1번. 시험장과 3탄에서 기본으로 켜짐. 끄기 &tank=0, 3탄은 &off=tank나 '새 기능' 창 */
+   그리기: 연기·먼지 묶음 1번. 시험장과 3탄에서 기본으로 켜짐. 끄기 &tank=0, 3탄은 &off=tank */
 (function () {
   const T = window.THREE; if (!T) return;
   const q = new URLSearchParams(location.search);
