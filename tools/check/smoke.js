@@ -91,7 +91,7 @@ const ONLY = [
   [/^prototype\/world-map\/land\.json$/, ['world-map', 'world-globe', 'flow=1']],
   [/^prototype\/models\/std\//, ['storage', 'assembly-3d', 'hit-lab', 'world-map', 'lobby', 'supply']],
   [/^prototype\/(stance|biped-gait)\.js$/, ['assembly-3d', 'hit-lab', 'lobby']],   // 이족의 선 자세는 로비 기체도 씀
-  [/^prototype\/(b3-[\w-]+|workshop(-asm)?|s3-[\w-]+|slice3|garage-[\w-]+|result-[\w-]+)\.(js|css)$/, ['assembly-3d', 'hit-lab']],   // 3탄 본체에서 나눈 화면 파일
+  [/^prototype\/(b3-[\w-]+|workshop(-asm)?|s3-[\w-]+|slice3|garage-css|title-screen|result-screen)\.(js|css)$/, ['assembly-3d', 'hit-lab']],   // 3탄 본체에서 나눈 화면 파일
   [/^prototype\/(assembly-3d\.html|garage(-slice)?\.js|counter-ring\.js|aim-flow\.js|coach\.js|coach-chem\.js|coach-loot\.js|chem-state\.js|feel3\.js|move-fx\.js|rush-fx\.js|boss-read\.js|support-zone\.js|entry-cut\.js|spot-cut\.js|ammo-fx\.js|hit-fx\.js|blast-fx\.js|wet-night\.js|battle-cut\.js|aim-laser\.js|roof-climb\.js|team-paint\.js|armor-break\.js|aim-shot\.js|follow-cam\.js|ui-hit\.js|last-charge\.js|pilot\.js|quad-gait\.js|city-break\.js|battle-sim\.js|tactics\.js)$|^prototype\/maps\//, ['assembly-3d', 'hit-lab']],
 ];
 // null = 전부, [] = 아무것도 안 봐도 됨, 아니면 페이지 주소 조각들

@@ -7,18 +7,18 @@
 
 | 화면 | 그리는 코드 | 모양 값(CSS) |
 |---|---|---|
-| 제목 | `garage.js` `title()` | `garage.js` `TITLE_CSS`, `slice3.css` |
+| 제목 | `title-screen.js` | `title-screen.js` `titleCSS`, `slice3.css` |
 | 로비 | `lobby.html` · `lobby.js` · `lobby-robot.js` · `lobby-hangar.js`, 왼쪽 메뉴 `hud-menu.js` | `lobby.css` |
 | 작전 지도 | `world-map.js` · `world-holo.js` | `world-map.css` |
 | 보급·보관함 | `supply.js` · `supply-factory.js` / `storage.js` | `supply.css` / `storage.css` |
-| 조립 | `garage.js`(상태·3D 기체) · `garage-slice.js`(카드·막대) · `inv2.js`(목록) | `garage-slice.js` `SLICE_CSS`, `s3-garage.css` |
+| 조립 | `garage.js`(상태·3D 기체) · `garage-slice.js`(카드·막대) · `inv2.js`(목록) | `garage-slice.js` `SLICE_CSS`, `s3-garage.css`(바탕 `garage-css.js`) |
 | 출격 문·등장 글자 | `battle-cut.js` · `entry-cut.js` · `load-screen.js` | 같은 파일, `b3-hud.css` 끝 |
 | 전투 글자판(내구도, 라운드, 떠 있는 글자) | `b3-hud.js` | `b3-hud.css`, `s3-battle.css` |
 | 전투 위 단추, 나가기 물음 | `b3-btn.js` | `b3-hud.css`, `s3-battle.css` |
 | 약점 원과 탄 고르기 / 지원 사격 / 직접 조종 / 사격 통제 | `aim-shot.js` / `support-fire.js` / `pilot.js` / `anchor-fx.js` | 같은 파일, `s3-battle.css` |
 | 정비(노획) | `loot.js`, 예전 수리 방식 `b3-pit.js` | `loot.js`, `s3-pit.css`(바탕 `b3-pit.css`) |
-| 정찰·엔딩 | `slice-scenes.js` | `slice-scenes.js` `SCENE_CSS`, `s3-end.css` |
-| 결과(승리 보급·패배) | `garage.js` `sliceEnd()` · `garage-slice.js` `RESULT_CSS` 아래 · `win-key.js` · `battle-report.js` | `s3-end.css`(바탕 `b3-end.css`) |
+| 정찰·엔딩 | `result-screen.js` `showScout()` · `slice-scenes.js` | `slice-scenes.js` `SCENE_CSS`, `s3-end.css` |
+| 결과(승리 보급·패배) | `result-screen.js` · `win-key.js` · `battle-report.js` | `result-screen.js` `RESULT_CSS`, `s3-end.css`(바탕 `b3-end.css`) |
 | 단추 누르는 맛(모든 화면) | `ui-hit.js` | `ui-press.css` |
 
 전투 속 코드:
@@ -34,6 +34,7 @@
 
 - `b3-*.js`와 `workshop*.js`는 `import` 없이 이름을 그대로 같이 씀(보통 `<script defer>`). 같은 이름을 두 파일에서 `const`·`let`·`function`으로 만들면 그 파일이 통째로 안 읽힘. 새 이름에는 `3`을 붙이는 버릇을 지킬 것.
 - 읽히는 순간 바로 쓰는 이름은 `assembly-3d.html`에 적힌 순서로 앞 파일에 있어야 함. 함수 안에서 쓰는 것은 순서와 상관없음.
+- `title-screen.js`와 `result-screen.js`는 `garage.js`가 넘겨 준 값(`X`)만 씀. 새 값이 필요하면 `garage.js`에서 부르는 줄에 이름을 더함.
 - 새 파일은 `assembly-3d.html`에 한 줄, 검사 지도(`tools/check/smoke.js` `ONLY`)는 `b3-`·`s3-`로 시작하면 저절로 맞음.
 
 ## 2탄과 다른 것
