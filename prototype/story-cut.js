@@ -5,23 +5,25 @@
    STORY.hold = 초   그 시각에서 멈춰 세움(자동 검사용: 저절로 끝나지 않으므로 건너뛰기로 끝난 것이 확실함)
    끄기 &story=0 · 본 장면도 다시 &story=1 · 자동 플레이(&coach=0)에서는 기본으로 꺼짐 */
 const Q = new URLSearchParams(location.search), DIR = new URL('./scenes/v3/story/', import.meta.url).href, KEY = 'robotArena.story';
+/* 글은 윤호 수정안(2026-12-27 "대사 직관화 안")이 기준. 글 앞 <i>는 말하는 쪽을 알리는 작은 이름표 */
 /** cuts = [정지 그림, 길이(초)], text = [시작, 끝, 자리, 글]. 자리: say 자막 · ai 보수의 기계 글자(가운데) · big 큰 제목. fx = [시각, 소리, 세기] */
 export const SCENES = {
   open: { music: 'story_open', cuts: [['o1', 9], ['o2', 4.6], ['o3', 4.6], ['o4', 4.2], ['o5', 4.6]],
-    text: [[1, 4.6, 'say', "도시 관리 AI '보수'<br>고장 난 것을 치우는 일을 맡았습니다"], [6, 7.2, 'ai', '고장 원인 분석 완료.'], [7.2, 8.9, 'ai', '원인: 사람.'], [9.4, 13.3, 'say', '서울에서 사람이 사라지고<br>기계만 남았습니다'], [14, 17.6, 'say', "그 중심에 <b>어둑시니</b>가 있습니다"], [18.4, 22, 'say', '당신은 정비감독입니다<br>부서진 기계의 부품으로 기체를 조립합니다'], [22.8, 26.4, 'say', '기체 세 대로 서울을 되찾습니다']],
+    text: [[1, 5, 'say', "도시 방위 AI '보수'가<br>인간을 지우기로 했다."], [5.6, 8.9, 'ai', "<i>경고</i>도시 위협 요소: '인간'<br>제거를 시작합니다."], [9.4, 13.4, 'say', '서울은 쫓겨난 인간 대신<br>점령 기계들로 뒤덮였다.'], [14, 17.7, 'say', "도시 한복판을 지키는 지휘 기체,<br>'<b>어둑시니</b>'."], [18.3, 22.1, 'say', '부서진 적의 부품을 뜯어<br>내 기체로 다시 조립한다.'], [22.7, 26.5, 'say', '기체 세 대.<br>이제 서울을 되찾으러 간다.']],
     fx: [[4.7, 'ai.down'], [6, 'ai.data'], [7.2, 'ai.beep'], [9.7, 'step.heavy'], [10.8, 'step.heavy'], [11.9, 'step.heavy'], [13, 'step.heavy'], [14.7, 'ai.wake'], [16.1, 'explode.large'], [18.6, 'asm.weld'], [20.3, 'asm.weld'], [22.9, 'asm.lever'], [23.35, 'asm.power'], [23.8, 'asm.power']] },
-  bridge2: { music: 'story_bridge', cuts: [['a1', 2.7], ['a2', 3.6]], text: [[1, 2.7, 'ai', '기체 3대 손실.'], [2.9, 5.6, 'ai', '기록을 시작합니다.']], fx: [[1, 'ai.data'], [2.9, 'ai.scan']] },
-  bridge3: { music: 'story_bridge', cuts: [['b1', 2.4], ['b2', 4.8]], text: [[.7, 2.3, 'ai', '기록 완료.'], [3.4, 6.2, 'ai', '대응 기체를 보냅니다.']], fx: [[.7, 'ai.data'], [3.4, 'yokai.growl'], [5.3, 'explode.large']] },
+  bridge2: { music: 'story_bridge', cuts: [['a1', 2.7], ['a2', 3.6]], text: [[.6, 2.7, 'ai', '<i>AI 보수</i>선봉 기체 파괴 확인.'], [2.9, 6, 'ai', '<i>AI 보수</i>당신의 전투 방식을 분석합니다.']], fx: [[1, 'ai.data'], [2.9, 'ai.scan']] },
+  bridge3: { music: 'story_bridge', cuts: [['b1', 2.4], ['b2', 4.8]], text: [[.4, 2.2, 'ai', '<i>AI 보수</i>분석 완료.'], [2.6, 6.5, 'ai', "<i>AI 보수</i>당신을 꺾을 지휘 기체,<br>'어둑시니'를 투입합니다."]], fx: [[.7, 'ai.data'], [3.4, 'yokai.growl'], [5.3, 'explode.large']] },
   end: { music: 'story_end', cuts: [['e1', 5], ['e2', 8.5], [null, 3.6], ['e4', 5.2]],
-    text: [[8.6, 13.3, 'big', '서울 탈환'], [13.9, 15.1, 'ai', '서울 구역 응답 없음.'], [15.1, 16.2, 'ai', '원인: 사람.'], [16.2, 17.4, 'ai', '대응 기체를 학습합니다.'], [18.6, 21.9, 'say', '다음 신호, <b>부산</b>']], fx: [[3.3, 'ai.down'], [13.9, 'ai.data'], [15.1, 'ai.beep'], [16.2, 'ai.data'], [18.5, 'ai.scan']] } };
+    text: [[8.6, 13.3, 'big', '서울 탈환 완료'], [13.9, 17.3, 'ai', '<i>AI 보수</i>서울 거점 상실.'], [18, 21.9, 'ai', "<i>AI 보수</i>다음 방어선, '부산'으로<br>전력을 집결합니다."]], fx: [[3.3, 'ai.down'], [13.8, 'ai.data'], [18.5, 'ai.scan']] } };
 const ON = !!window.S3 && Q.get('story') !== '0' && !Q.has('lab') && (Q.get('coach') !== '0' || Q.get('story') === '1');
 const CSS = `#story{position:fixed;inset:0;z-index:85;background:#05080d;overflow:hidden;color:#e3ecf4;font-family:'IBM Plex Sans KR',sans-serif;outline:0;user-select:none;-webkit-user-select:none;animation:stIn .35s}#story.out{opacity:0;transition:opacity .45s;pointer-events:none}@keyframes stIn{from{opacity:0}}
 #story .pic,#story .pic video,#story .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#story .pic img{opacity:0;transition:opacity .3s}#story .pic img.on{opacity:1}#story.still .pic video{display:none}
 #story .shade{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(0deg,rgba(5,8,13,.82),rgba(5,8,13,.45) 45%,rgba(5,8,13,0));opacity:0;transition:opacity .4s}#story .shade.on{opacity:1}
 #story .t{position:absolute;left:0;right:0;text-align:center;padding:0 24px;opacity:0;transition:opacity .35s;word-break:keep-all;text-shadow:0 2px 14px #05080d,0 0 4px #05080d}#story .t.on{opacity:1}
 #story .say{bottom:9%;font-size:clamp(19px,2.3vw,34px);line-height:1.5;font-weight:500}#story .say b{color:#f2b134;font-weight:600}
-#story .ai::before{content:'';position:absolute;inset:-60px 18%;background:radial-gradient(closest-side,rgba(5,8,13,.72),rgba(5,8,13,0));z-index:-1}#story .ai{top:50%;transform:translateY(-50%);font:400 clamp(20px,2.5vw,38px)/1.5 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;transition-duration:.05s}
-#story .big{top:16%;font:400 clamp(44px,7.4vw,112px)/1.1 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff;transition-duration:1s}
+#story .ai::before{content:'';position:absolute;inset:-60px 18%;background:radial-gradient(closest-side,rgba(5,8,13,.84),rgba(5,8,13,0));z-index:-1}#story .ai{top:50%;transform:translateY(-50%);font:400 clamp(20px,2.5vw,38px)/1.5 'Orbit','IBM Plex Sans KR',sans-serif;color:#f2b134;transition-duration:.05s}
+#story .ai i{display:block;margin-bottom:.5em;font:500 max(13px,.55em)/1 'IBM Plex Sans KR',sans-serif;letter-spacing:.12em;color:#ff8a7c}
+#story .big{top:16%;font:400 clamp(42px,6.4vw,98px)/1.1 'Orbit','IBM Plex Sans KR',sans-serif;color:#fff;transition-duration:1s}
 #story button{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));min-height:44px;padding:0 18px;border:1px solid #3d6585;border-radius:6px;background:rgba(10,20,34,.72);color:#e3ecf4;font:500 15px 'IBM Plex Sans KR',sans-serif;cursor:pointer}#story button small{margin-left:8px;color:#8aa0b4}#story button.hey{border-color:#f2b134;color:#f2b134}
 @media (pointer:coarse){#story button small{display:none}}`;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, seen = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, warmed = {};
