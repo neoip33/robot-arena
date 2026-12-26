@@ -114,6 +114,7 @@ export function makeWarCity(THREE, K, opt = {}) {
     for (let k = 0; k < n / 4; k++) G.box(.07, 1 + q() * 1.8, .07, x + (q() - .5) * w * .7, y0 + h * .4, z + (q() - .5) * d * .6, 'plain', [.36, .2, .14], { rz: (q() - .5) * 1.8, rx: (q() - .5) }); }
 
   const signLook = (s, on) => s.v ? { w: 48, h: Math.round(48 * s.h / s.w / 16) * 16, vertical: true, glow: on ? 8 : 0 } : { w: Math.min(288, Math.round(44 * s.w / s.h / 32) * 32), h: 44, glow: on ? 8 : 0 };
+  // o.plain = 1층이 가게가 아니라 맨벽. o.allWin = 옆벽도 칸마다 창(없으면 세 칸에 하나는 빈 벽)
   // o.step = { f, m }: 저층부 턱. 위층 f개까지만 앞으로 나와 있고, 그 위는 앞쪽 m칸만큼 물러남(4족이 올라서는 자리, seoul-real/height.js LEDGE)
   function buildStage(o, stage) { const step = o.step && stage < 3 && o.floors > o.step.f + 1 && o.nz > o.step.m ? o.step : null, sd = step ? step.m * CW : 0; if (step) o = { ...o, chamfer: 0 };
     const { nx, nz, floors: nf, style: st, seed } = o, W = nx * CW, D = nz * CW, H = GH + nf * FH, q = rnd(seed * 131 + 7), h3 = (a, b, c) => { const s = Math.sin(a * 12.9 + b * 78.2 + c * 37.7 + seed) * 43758.5; return s - Math.floor(s); };
@@ -142,7 +143,7 @@ export function makeWarCity(THREE, K, opt = {}) {
           if (rr < .7 && f >= 0 && !isGone(i, f - 1)) for (let k = 0; k < 2; k++) { const p = pt(x0 + cw * (.2 + k * .5), y0 - .3, -.15); G.box(.06, 1.1 + rr, .06, ...p, 'plain', [.42, .24, .16], { rz: (rr - .3) * 1.6, rx: .5 }); } continue; }
         const m = dist(...c), high = stage < 3 && ((nf > 5 && f > 3) || (SK && SK.glass && SK.glass.includes(st))) && m >= 2.1, hot = m < 1.45, warm = m < 2.1 || (o.scars && rr < .3);
         if (f < 0) { // 1층
-          if (!F.front && i !== 0) { G.quad(pt(x0, 0), pt(x0 + cw, 0), pt(x0 + cw, GH), pt(x0, GH), (rr < .4 ? 'p' : 'b') + st, undefined, wc); continue; }
+          if (o.plain || !F.front && i !== 0) { G.quad(pt(x0, 0), pt(x0 + cw, 0), pt(x0 + cw, GH), pt(x0, GH), (rr < .4 ? 'p' : 'b') + st, undefined, wc); continue; }
           const lit = !hot && !stage && o.lit && rr < o.lit * .16, nm = hot || stage ? (rr < .5 ? 's4' : rr < .75 ? 's1' : 's2') : lit ? 's2' : 's' + [0, 5, 1, 2, 0, 3, 4][Math.floor(rr * 6.99)];
           // 가게 앞은 .5m 안으로 들어감: 옆 기둥, 위 보, 안쪽 판
           const a = .22, dp = -.5, uu = s => [s / cw]; const A0 = x0 + a, A1 = x0 + cw - a, top = GH * .77; G.quad(pt(x0, 0), pt(A0, 0), pt(A0, GH), pt(x0, GH), 'b' + st, [0, 0, .08, .9], wc); G.quad(pt(A1, 0), pt(x0 + cw, 0), pt(x0 + cw, GH), pt(A1, GH), 'b' + st, [.92, 0, 1, .9], wc); G.quad(pt(A0, top), pt(A1, top), pt(A1, GH), pt(A0, GH), nm, [.03, .77, .97, 1]);
@@ -150,7 +151,7 @@ export function makeWarCity(THREE, K, opt = {}) {
           if (lit) L.quad(pt(A0, .25, dp + .03), pt(A1, .25, dp + .03), pt(A1, top, dp + .03), pt(A0, top, dp + .03), 'sLit' + (SK ? ['', 'b', 'c'][Math.floor(h3(i, 8, 2) * 2.99)] : ''), [.06, .06, .94, .765], dim3([.8, .76, .7], 'shopLit'));
           if (!hot && h3(i, 4, seed) < .5) { const yy = 3.02, z1 = 1.25, dr = h3(i, 7, 1) < .4 ? 1.1 : .3; G.quad(pt(A0, yy - dr, z1), pt(A1, yy - .3, z1), pt(A1, yy + .1, 0), pt(A0, yy + .1, 0), 'awn', undefined, dim3([.8, .8, .82], 'awn')); G.quad(pt(A1, yy - .3, z1), pt(A0, yy - dr, z1), pt(A0, yy + .02, 0), pt(A1, yy + .02, 0), 'awn', undefined, [.25, .25, .28]); }
           continue; }
-        const big = hot && rr < .34, win = F.front || (i + f + seed) % 3 !== 0; let nm = big ? 'h' : !win ? (hot || rr < .35 ? 'p' : 'b') : hot ? 'f' : warm ? 'x' : rr < (SK ? SK.broken : .3) ? 'x' : rr > (SK ? SK.burnt : .9) ? 'f' : 'w';
+        const big = hot && rr < .34, win = F.front || o.allWin || (i + f + seed) % 3 !== 0; let nm = big ? 'h' : !win ? (hot || rr < .35 ? 'p' : 'b') : hot ? 'f' : warm ? 'x' : rr < (SK ? SK.broken : .3) ? 'x' : rr > (SK ? SK.burnt : .9) ? 'f' : 'w';
         if (big || !win) { G.quad(pt(x0, y0), pt(x0 + cw, y0), pt(x0 + cw, y0 + hh), pt(x0, y0 + hh), nm + st + (big && rr < .17 ? 'b' : ''), undefined, wc); continue; }
         // 높은 건물의 위층(5층부터): 창을 파지 않고 한 장으로. 먼 건물(farBlock)과 같은 방식이라 높아져도 그릴 것이 조금만 늘어남
         if (high) { G.quad(pt(x0, y0), pt(x0 + cw, y0), pt(x0 + cw, y0 + hh), pt(x0, y0 + hh), nm + st + (SK && nm === 'w' ? ['', 'b', 'c'][Math.floor(h3(i, f, 21) * 2.99)] : ''), undefined, wc); if (nm === 'w' && o.lit && h3(i, f, F.k + 11) < o.lit * (SK ? SK.litWin : .075)) L.quad(pt(x0 + WIN.x0 * cw, y0 + WIN.y0 * hh, .03), pt(x0 + WIN.x1 * cw, y0 + WIN.y0 * hh, .03), pt(x0 + WIN.x1 * cw, y0 + WIN.y1 * hh, .03), pt(x0 + WIN.x0 * cw, y0 + WIN.y1 * hh, .03), 'lit' + (litN++ % 3), [WIN.x0, WIN.y0, WIN.x1, WIN.y1], [.92, .88, .8]); continue; }

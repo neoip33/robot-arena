@@ -4,6 +4,7 @@
 //   F.fire(부모, x, y, z, 크기, 씨앗, { floor, wall })   floor = 빛이 비칠 바닥 높이(없으면 안 그림), wall = [벽 x, 보는 쪽 ±1]. 돌려주는 것 = 벽 빛 끄기
 //   F.smoke(부모, x, y, z, 굵기, 높이, 덩이 수, 씨앗)
 //   F.spark(부모, x, y, z)                      끊긴 전선 불똥
+//   F.show(부모, 켬)                            그 부모에 단 불·연기만 켜고 끔(처음부터 꺼 두었다가 건물이 무너지면 켜기)
 //   F.tick(초)  F.quality('높음'|'보통'|'낮음')  F.bots([자리, 자리])  기체와 카메라 사이에 낀 연기는 거의 비움
 // 그리기 횟수: 전장 전체에서 1번(거울에는 불과 불빛만). 자리는 처음에 한 번만 적고 움직임은 모두 그래픽카드가 계산함
 const CAP = 1024;
@@ -80,7 +81,7 @@ export function makeFireSmoke(THREE) {
     if (!mesh) { const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1), at = k => new THREE.InstancedBufferAttribute(new Float32Array(CAP * k), k); g.index = pl.index; g.setAttribute('position', pl.attributes.position); A = { iP: at(4), iS: at(4), iQ: at(1) }; for (const k in A) g.setAttribute(k, A[k]); g.instanceCount = 0; U.nz.value = noiseTex(THREE);
       mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
       mesh.name = 'fireFx'; mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.userData.keep = true; mesh.onBeforeRender = () => { if (add.dirty) { add.dirty = 0; for (const r of rows) if (r.pr) place(r); flush(); } }; parent.add(mesh); }
-    const R = L.map(([p, s, Qk]) => ({ p, s, q: Qk, pr: parent })); rows.push(...R); add.dirty = 1; mesh.geometry.instanceCount = Math.max(1, n); return R; }
+    const R = L.map(([p, s, Qk]) => ({ p, s, q: Qk, pr: parent, own: parent })); rows.push(...R); add.dirty = 1; mesh.geometry.instanceCount = Math.max(1, n); return R; }
   // 부모가 달라도 한 덩어리로 그리려고 자리를 옮겨 적음(그릴 때 한 번: 그 전에는 부모 묶음이 아직 제자리가 아닐 수 있음)
   function place(r) { if (r.pr !== mesh.parent) { m.copy(mesh.parent.matrixWorld).invert().multiply(r.pr.matrixWorld); v.set(r.p[0], r.p[1], r.p[2]).applyMatrix4(m); r.p[0] = v.x; r.p[1] = v.y; r.p[2] = v.z; } r.pr = null; }
   const frac = x => x - Math.floor(x);
@@ -90,7 +91,9 @@ export function makeFireSmoke(THREE) {
     const n0 = L.length; if (o.wall) L.push([[o.wall[0] + o.wall[1] * .14, y + s * .9, z, w], [s * 4.4, 0, 7, 0], .5]); const R = add(parent, L), W = o.wall && R[n0];
     return () => { if (W && W.s[0]) { W.s[0] = 0; add.dirty = 1; } }; }
   function smoke(parent, x, y, z, s, H, k = 7, ph = q()) { const w = frac(ph * .371 + .29); add(parent, Array.from({ length: k }, (_, i) => [[x, y, z - .1, w], [s, H, 1, i / k], [0, .9, .3, .6][i % 4]])); }
+  // 부모 묶음 하나의 불·연기를 켜고 끔(한 덩어리로 그려서 묶음의 visible 로는 안 꺼짐)
+  function show(parent, on) { for (const r of rows) if (r.own === parent) { r.s0 ??= r.s[0]; r.s[0] = on ? r.s0 : 0; add.dirty = 1; } }
   const spark = (parent, x, y, z, ph = q()) => { add(parent, [[[x, y, z, ph], [1.5, 0, 3, 0], .3]]); };
   const bots = P => [U.bA, U.bB].forEach((u, i) => P[i] ? u.value.set(P[i].x, P[i].y, P[i].z, 1) : u.value.set(0, 0, 0, 0));
-  return { mood, fire, smoke, spark, bots, tick: t => { U.t.value = t; }, quality: v => { U.uQ.value = Q[v] ?? 1; }, get count() { return rows.length; } };
+  return { mood, fire, smoke, spark, show, bots, tick: t => { U.t.value = t; }, quality: v => { U.uQ.value = Q[v] ?? 1; }, get count() { return rows.length; } };
 }

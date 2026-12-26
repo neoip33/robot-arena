@@ -53,6 +53,7 @@
       for (const p of F.P) { p.f = p.id >> 2; p.o = p.pv.clone(); p.v = V(0, 0, 0); p.w = V(S() * .6, S() * .5, S() * .6); p.wait = .05 + (floorAt(H) - p.f) * .09 + Math.random() * .08; }
     }
     if (!F.P.length) { if (mc.stage === 3) g.scale.y /= .12; return; }
+    if (mc.def.b && mc.def.b.watch && window.CAM2 && CAM2.watch) { const p = g.getWorldPosition(V(0, 0, 0)); CAM2.watch({ x: p.x, z: p.z, h: H * F.k }, mc.stage === 3 ? 4.2 : 2.4); }   // 전장의 볼거리 건물(장소 파일의 watch: 1)은 카메라가 물러나 지켜봄
     for (const p of F.P) { p.g.position.copy(p.pv); holder.add(p.g); } g.parent.add(holder); holder.traverse(o => { o.layers.mask = b.cam.layers.mask; }); L.push(F);
   }
 
