@@ -7,8 +7,8 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), { spawn, execFileSync } = require('child_process'), open = require('./open-lab.js'), P = require('./patches.js');
 const FPS = 24, TMP = process.env.STORY_TMP || '/tmp/story', OUT = path.join(__dirname, '../../prototype/scenes/v3/story'), X264 = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'slow', '-movflags', '+faststart', '-an'];
 /** 묶음: 이름 → [장면들, 화질(작을수록 좋음)] */
-const CUTS = { open: [['o1', 'o2', 'o3', 'o4', 'o5'], 27], bridge2: [['a1', 'a2'], 28], bridge3: [['b1', 'b2'], 27], end: [['e1', 'e2', '검정', 'e4'], 26] };
-const EXTRA = { o4: 'lobby.html?slice=3', o5: 'lobby.html?slice=3', e4: '../tools/story/busan.html' };
+const CUTS = { open: [['o1', 'o2', 'o3', 'o4', 'o5'], 27], bridge2: [['a1', 'a2'], 28], bridge3: [['b1', 'b2'], 27], end: [['e1', 'e2', '검정', 'e4', 'e5'], 26] };
+const EXTRA = { o4: 'lobby.html?slice=3', o5: 'lobby.html?slice=3', e4: '../tools/story/busan.html', e5: '../tools/story/busan.html' };
 const js = f => path.join(__dirname, f), jpg = v => Buffer.from(v.split(',')[1], 'base64');
 
 /** 장면 하나를 열어 { len, frame(t, dt) → jpg } 를 줌 */
@@ -20,7 +20,7 @@ async function stage(on) {
     async frame(n, t, dt) { const [e, v] = await pg.evaluate(ms => { const e = STAGE.step(ms); return [e, STAGE.grab()]; }, dt * 1000); if (e) throw new Error(e); return jpg(v); } };
 }
 async function extra(n) {
-  const lobby = n !== 'e4', { pg, close } = await open({ url: EXTRA[n] });
+  const lobby = !EXTRA[n].includes('busan'), { pg, close } = await open({ url: EXTRA[n] });
   await pg.waitForFunction(lobby ? () => window.__lobby && __lobby.full : () => document.title === 'ready', null, { timeout: 150000, polling: 300 });
   if (lobby) await pg.evaluate(() => __lobby.sleep(true)); await pg.addScriptTag({ path: js('extra.js') });
   return { close, async play() {}, async frame(n, t, dt) { return jpg(await pg.evaluate(a => EXSTEP(...a), [n, t, dt])); } };

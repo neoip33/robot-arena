@@ -5,6 +5,7 @@
    STORY.hold = 초   그 시각에서 멈춰 세움(자동 검사용: 저절로 끝나지 않으므로 건너뛰기로 끝난 것이 확실함)
    끄기 &story=0 · 본 장면도 다시 &story=1 · 자동 플레이(&coach=0)에서는 기본으로 꺼짐 */
 const Q = new URLSearchParams(location.search), DIR = new URL('./scenes/v3/story/', import.meta.url).href, KEY = 'robotArena.story';
+import { TEASE } from './tease.js';
 /* 글은 윤호 수정안(2026-12-27 "대사 직관화 안")이 기준. 글 앞 <i>는 말하는 쪽을 알리는 작은 이름표 */
 /** cuts = [정지 그림, 길이(초)], text = [시작, 끝, 자리, 글]. 자리: say 자막 · ai 보수의 기계 글자(가운데) · big 큰 제목. fx = [시각, 소리, 세기] */
 export const SCENES = {
@@ -15,6 +16,8 @@ export const SCENES = {
   bridge3: { music: 'story_bridge', cuts: [['b1', 2.4], ['b2', 4.8]], text: [[.4, 2.2, 'ai', '<i>AI 보수</i>분석 완료.'], [2.6, 6.5, 'ai', "<i>AI 보수</i>당신을 꺾을 지휘 기체,<br>'어둑시니'를 투입합니다."]], fx: [[.7, 'ai.data'], [3.4, 'yokai.growl'], [5.3, 'explode.large']] },
   end: { music: 'story_end', cuts: [['e1', 5], ['e2', 8.5], [null, 3.6], ['e4', 5.2]],
     text: [[8.6, 13.3, 'big', '서울 탈환 완료'], [13.9, 17.3, 'ai', '<i>AI 보수</i>서울 거점 상실.'], [18, 21.9, 'ai', "<i>AI 보수</i>다음 방어선, '부산'으로<br>전력을 집결합니다."]], fx: [[3.3, 'ai.down'], [13.8, 'ai.data'], [18.5, 'ai.scan']] } };
+/* 엔딩 끝 이무기 예고(2026-12-27): 영상 end.mp4의 맨 뒤 5.6초. &off=tease면 그 앞 부산 글에서 끝남 */
+if (TEASE) { const E = SCENES.end; E.cuts.push(['e5', 5.6]); E.text.push([22.6, 24.1, 'ai', '<i>AI 보수</i>부산 방어 기체, 기동합니다.'], [26.1, 27.4, 'say', '<b>이무기</b>']); E.fx.push([22.6, 'ai.data'], [23.3, 'yokai.growl'], [25.9, 'ai.wake'], [27.4, 'explode.large']); }
 const ON = !!window.S3 && Q.get('story') !== '0' && !Q.has('lab') && (Q.get('coach') !== '0' || Q.get('story') === '1');
 const CSS = `#story{position:fixed;inset:0;z-index:85;background:#05080d;overflow:hidden;color:#e3ecf4;font-family:'IBM Plex Sans KR',sans-serif;outline:0;user-select:none;-webkit-user-select:none;animation:stIn .35s}#story.out{opacity:0;transition:opacity .45s;pointer-events:none}@keyframes stIn{from{opacity:0}}
 #story .pic,#story .pic video,#story .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#story .pic img{opacity:0;transition:opacity .3s}#story .pic img.on{opacity:1}#story.still .pic video{display:none}
