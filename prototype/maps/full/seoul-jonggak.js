@@ -17,7 +17,7 @@ const OBJ = [
   ['subway', '지하상가 입구', -10, -30, 0, SUB, 260, .7], ['subway', '지하상가 입구', -54, -20, 0, SUB, 260, .7], ['subway', '지하상가 입구', 57.5, -24, 0, SUB, 260, .7],
   ['citybus', '멈춰 선 버스', -36, -50, .16, BUS, 220, .85], ['citybus', '멈춰 선 버스', 14, -44, -.1, BUS, 220, .85], ['citybus', '멈춰 선 버스', -34, 8, Q - .16, BUS, 220, .85],
   ['lattice', '붉은 감시탑', -57, 15, 0, TWR, 150, .4], ['lattice', '붉은 감시탑', 58, -40, 0, TWR, 150, .4],
-  ['jersey', '콘크리트 방호벽', -42, 53, .05, JER, 80, .3], ['jersey', '콘크리트 방호벽', 4, 57, 0, JER, 80, .3], ['jersey', '콘크리트 방호벽', 34, -56, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', -60, -46, Q, JER, 80, .3],
+  ['jersey', '콘크리트 방호벽', -42, 53, .05, JER, 80, .3], ['jersey', '콘크리트 방호벽', 17, 57, 0, JER, 80, .3], ['jersey', '콘크리트 방호벽', 34, -56, .1, JER, 80, .3], ['jersey', '콘크리트 방호벽', -60, -46, Q, JER, 80, .3],
   ['container', '점령군 컨테이너', 60, 54, Q, [6.5, 2.6, 2.6], 300, 1], ['crates', '점령군 물자 상자', -61, 2, .1, [4, 1.8, 2], 80, .45],
   ['car', '버려진 승용차', -58, 57.6, 0, CAR, 80, .45], ['car', '불탄 승용차', 30, 57.6, 0, CAR, 80, .45], ['car', '버려진 승용차', -12, -57.6, .1, CAR, 80, .45],
 ];
@@ -90,7 +90,7 @@ async function build(ctx) {
   await P.finish();
 }
 export default {
-  field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [-10, 52], B: [-22, -50] } }, sides: [], covers, cam: { el: [11, 15], lift: [.2, .34] },
+  field: { w: 128, h: 120 }, plan: { city, tower: [], lamps: [], spawn: { A: [1, 50], B: [-22, -50] } }, sides: [], covers, cam: { el: [11, 15], lift: [.2, .34] },
   weather: { sky: { top: 0x46405a, mid: 0x9a6450, horizon: 0xf0a050, ground: 0x4a3830, sunDir: [-.12, .07, -1], sunColor: 0xffb860, sunSize: 1300, sunGlow: 1.4, stars: 0, clouds: .8, cloudColor: 0x7a5048 },
     env: { background: 0xc08a68, fog: { color: 0xc08a68, near: 150, far: 1500, backdropFar: 1900 }, lighting: { key: { c: 0xffffff, i: 1, dir: [-4, 12, 8] }, fill: { c: 0xffffff, i: 1, dir: [4, 6, -8] }, amb: { c: 0xffffff, i: 1 } } } },
   off: { old: 1, front: 1, back: 1, towers: 1, lamps: 1, rail: 1, scars: 1, dress: 1, props: 1, cars: 1, brook: 1 }, wetFloor: { holes: [], w: 10, d: 10, x: 0, z: 400 },
