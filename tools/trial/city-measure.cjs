@@ -2,6 +2,7 @@
 //   NODE_PATH=$(npm root -g) node tools/trial/city-measure.cjs 부산1,부산2 [판 수=20] [good|perfect|off] [추가 주소, 예 &off=busan]
 //   good = 약점 원에 보통으로 맞춤, perfect = 딱 맞춤, off = 손을 안 댐. 내 팀은 기본 팀(강화·보급·노획 없음), 라운드 사이 내구도는 이어지고 바디 35% 아래면 성한 기체로 교체
 //   TOD=night 처럼 주면 그 시간대를 고른 것으로(day·dusk·night, 안 주면 원래 시간대. 보스 스테이지는 고정)
+//   기본은 0.5성 시작 팀. 예전 추천 팀은 추가 주소에 &start=std. TEAM='[["피스톤","모노코크 바디","투견","니들"],[…],[…]]' 처럼 주면 그 팀으로(하체, 바디, 관제 모듈, 무기…)
 //   SUP=0 지원 사격 없이. TUNE='{"부산1":{"worn":0.9,"grade":3}}' 스테이지 값만 바꿔 보기(worn 바디 내구 몫, grade 판단 단계, hp 보스 내구 배율, C 계산 숫자, 예 {"kits.imugi.wave.dmg":60})
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright'), ROOT = path.join(__dirname, '..', '..');
 const [, , KEYS = '부산1', N = '20', MODE = 'good', Q = ''] = process.argv, MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
@@ -11,10 +12,10 @@ srv.listen(0, async () => {
   for (const key of KEYS.split(',')) {
     const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(), t0 = Date.now();
     await p.addInitScript(() => { localStorage.setItem('robotArena.q3', JSON.stringify({ lv: 0, top: 0, pick: 1 })); localStorage.setItem('robotArena.coach.v1', JSON.stringify({ seen: {}, off: true })); });
-    const U = `http://localhost:${srv.address().port}/prototype/assembly-3d.html?slice=3&flow=0&notitle=1&reel=0&coach=0${Q}`;
+    const U = `http://localhost:${srv.address().port}/prototype/assembly-3d.html?slice=3&flow=0&notitle=1&reel=0&coach=0${key.startsWith('부산') ? '&busan=1' : ''}${Q}`;
     try {
       await p.goto(U); await p.waitForFunction(() => window.__garageReady && window.__partsAll, null, { timeout: 90000 });
-      await p.evaluate(({ k, tod }) => { __blueprint.set(__blueprint.get()); const K = 'robotArena.slice3Team.v1', S = JSON.parse(localStorage.getItem(K) || 'null'); if (!S) throw new Error('저장이 없음'); S.enemy = k; S.freed = ['seoul']; if (tod) S.tods = { [k]: tod }; localStorage.setItem(K, JSON.stringify(S)); }, { k: key, tod: process.env.TOD || '' }); await p.reload();
+      await p.evaluate(({ k, tod, team }) => { __blueprint.set(__blueprint.get()); const K = GACHA3.KEY.replace('slice3Box', 'slice3Team'), S = JSON.parse(localStorage.getItem(K) || 'null'); if (!S) throw new Error('저장이 없음'); S.enemy = k; S.freed = ['seoul']; if (team) S.team = team.map(([legs, body, head, ...w]) => ({ legs, body, head, weps: w.map(name => ({ name, ammo: '철갑탄' })) })); if (tod) S.tods = { [k]: tod }; localStorage.setItem(K, JSON.stringify(S)); }, { k: key, tod: process.env.TOD || '', team: JSON.parse(process.env.TEAM || 'null') }); await p.reload();
       await p.waitForFunction(() => window.__garageReady && window.__partsAll, null, { timeout: 90000 }); await p.evaluate(() => document.getElementById('gGo').click());
       await p.waitForFunction(() => window.RA && RA.B3 && RA.B3.M && RA.B3.S, null, { timeout: 90000 });
       if (await p.evaluate(k => k === '부산10' && !RA.B3.M.en[0].build.boss, key)) throw new Error('보스 숫자를 못 읽음(models/boss/full/full.json 확인). 이대로 재면 보통 기체로 잼');

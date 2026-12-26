@@ -7,13 +7,13 @@
    끌어 붙이기·자석·빛나는 자리는 garage-mount.js 그대로 씀. 칸은 .g-pc를 그대로 써서 안내(garage-guide.js)와 집은 표시도 같이 돌아감.
    예전 화면: 주소에 &inv=1 (위쪽 단추로 번갈아 볼 수 있음). 예비 칸(loot.js)도 INV2.on을 읽음 */
 import { SLOT, slotOf, slotIdx } from './garage-mount.js';
-import { PART_TIP } from './ammo-info.js';
+import { tipOf } from './ammo-info.js';
 import { ROOT, ORDER, FAM, HEAD, storeOn, idOf, stored } from './part-store.js';
 
 const Q = /[?&]inv=(\d)/.exec(location.search);
 export const INV2 = window.INV2 = window.INV2 || { has: !!window.S3, on: !!window.S3 && !(Q && Q[1] < 2), sw: !!Q };
 
-/* 무기 종류 설명(하체, 바디, 관제 모듈은 ammo-info.js PART_TIP). 숫자는 적지 않음 */
+/* 무기 종류 설명(하체, 바디, 관제 모듈은 ammo-info.js tipOf). 숫자는 적지 않음 */
 const SAY = { 기관포: '가볍고 쉬지 않고 쏩니다. 장갑이 얇은 상대와 옆, 뒤를 노릴 때 좋습니다.', '대구경 포': '한 발이 크고 두꺼운 장갑도 뚫습니다. 무겁고 다시 장전하는 시간이 깁니다.', 미사일: '여러 발이 상대를 따라가 터집니다. 방패와 능동 방어에 막힙니다.', 화학: '두꺼운 장갑을 녹이고 상대의 움직임을 방해합니다.', 근접: '가까이 붙어 크게 때립니다. 포탑형 바디에는 휘두르는 무기를 달 수 없습니다.', '근접/양손': '두 팔로 쥐어 한 방이 크고 멀리 닿습니다. 인간형 바디에만 달 수 있고 방패와 함께 들 수 없습니다.', 방패: '정면에서 오는 탄을 막습니다. 쏘지는 못합니다.' };
 const SORT = [['kind', '종류별'], ['light', '가벼운 순'], ['dps', '초당 피해 순'], ['star', '등급 높은 순']];
 const short = n => PARTN.of(n);
@@ -134,7 +134,7 @@ export function inv2(C) {
   const cue = () => { for (const b of $('gPT').children) { const q = tree.querySelector(`.r[data-n=${b.dataset.k}]`); if (q) q.classList.toggle('cue', b.classList.contains('cue')); } }; new MutationObserver(cue).observe($('gPT'), { subtree: true, attributes: true, attributeFilter: ['class'] });
   /** 고른 종류의 설명. 하체 전체를 볼 때는 세 종류를 한 줄씩 */
   function drawKind(t, ps) {
-    const k = at0[t], tip = p => PART_TIP[p.name] && PART_TIP[p.name](X.SIM.C); kd.innerHTML = '';
+    const k = at0[t], tip = p => tipOf(p.name, pathOf(p)[0], X.SIM.C); kd.innerHTML = '';
     if (!k) { if (t === 'legs') for (const n of grow(t)) { const i = tip(n.L[0]); if (!i) continue; const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${n.t}</b>${i.line}`; b.onclick = () => { MU.drop(); at0[t] = n.k; list(t); }; kd.appendChild(b); } return; }
     if (t === 'weapon') { const s = SAY[k] || SAY[k.split('/')[0]]; if (s) kd.innerHTML = `<b>${k.replace('/', ' ')}</b><p>${s}</p>`; return; }
     const p = P3.list.find(p => p.part === t && inNode(p, k) && tip(p)), i = p && tip(p); if (i) kd.innerHTML = `<b>${k}</b><p>${i.line}.</p><dl>${i.rows.map(([a, b]) => `<dt${/약점|한계/.test(a) ? ' class="n"' : ''}>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;

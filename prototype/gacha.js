@@ -10,7 +10,7 @@
    끄기: 주소 &off=gacha 또는 &gacha=0
    화면에서는 <script>로, 검사(tools/check/checks.js)에서는 require로 읽음 */
 (function (root) {
-  const KEY = 'robotArena.slice3Box.v1' + (root.location && /[?&]start=low/.test(root.location.search) ? '.low' : ''), PART_KO = { legs: '하체', body: '바디', head: '관제 모듈', weapon: '무기' }, KINDS = Object.keys(PART_KO), AGAIN = '다시 뽑기', LOG = 12;
+  const KEY = 'robotArena.slice3Box.v1' + (root.NEW3 && root.NEW3.low ? '.low' : ''), PART_KO = { legs: '하체', body: '바디', head: '관제 모듈', weapon: '무기' }, KINDS = Object.keys(PART_KO), AGAIN = '다시 뽑기', LOG = 12;
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), uniq = a => [...new Set(a)];
 
   /** 정식판 칸의 난이도 단계(1~10). cell = config/stages-full.json의 칸 */
@@ -62,7 +62,7 @@
     b.chips -= n; if (best) { u.q = q.name; u.up = q.up; } b.log.unshift({ name, q: q.name, up: q.up, chip: n }); b.log.length = Math.min(b.log.length, LOG); return put(b) ? { kind: 'part', name, q: q.name, up: q.up, id: u.id, old, best, chip: n } : null;
   }
   // 이기는 순간에는 robot-parts.json을 받지 않으므로 같은 값을 적어 둠. 두 값이 같은지는 자동 검사가 봄
-  const BOXES = { 판1: { first: 1, again: 0 }, 판2: { first: 1, again: 1 }, 판3: { first: 1, again: 1 }, 부산앞: { first: 1, again: 1 }, 부산뒤: { first: 1, again: 1 }, 부산끝: { first: 1, again: 1 } };
+  const BOXES = { 판1: { first: 3, again: 1 }, 판2: { first: 3, again: 1 }, 판3: { first: 3, again: 1 }, 부산앞: { first: 1, again: 1 }, 부산뒤: { first: 1, again: 1 }, 부산끝: { first: 1, again: 1 } };
 
   /** 단 부품의 품질을 전투 수치에 더함(자리마다 적힌 번호의 품질, 번호가 없으면 그 이름에서 가장 좋은 것). build = garage.js buildOf(편성), r = 편성. 상대 기체에는 부르지 않음 */
   function boost(b, r) {

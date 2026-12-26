@@ -30,7 +30,9 @@
   const BARRAGE = { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12, 피해: 25, 엄폐물피해_배율: 3 };   // 12-25: 10발·12피해·10초 → 8발·25피해·12초(윤호 시험 설정을 보고 쏟아붓는 탄막으로)
   let saved = []; try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(a)) saved = a.filter(k => LIST.some(x => x[0] === k)); } catch (e) {}
   const url = (/[?&]off=([\w,]*)/.exec(Q) || [, ''])[1].split(',').filter(Boolean), off = new Set([...saved, ...url]);
+  if (!/[?&]busan=1/.test(Q)) off.add('busan');   // 부산은 기본으로 잠김(2026-12-26 윤호 "총 3스테이지까지 열어두고"). 열기 &busan=1
   const on = id => ALL && !off.has(id), DIAL = on('armor') && !/[?&]dial=0/.test(Q);   // DIAL = 장갑 두께를 창의 막대로(armor-dial.js). &dial=0이면 예전 단추 셋
+  const LOW = on('more') && !/[?&]start=std/.test(Q);   // 0.5성 기본 부품으로 시작(team-default.js·part-store.js·gacha.js가 읽음). 예전 추천 팀은 &start=std
 
   // 전투 계산에 켜기(battle-sim.js 다음에 읽힘. 로비처럼 계산이 없는 화면에서는 건너뜀)
   const SIM = window.BattleSim;
@@ -75,8 +77,8 @@
     const get = async u => { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.json(); } catch (e) { if (i > 1) throw e; await new Promise(r => setTimeout(r, 400)); } };
     const [d, F] = await Promise.all([get('models/std/std.json'), on('more') ? get('models/full/full.json') : null]); parts(d); return F ? more(d, F) : d;
   }
-  /** 조립 화면에 늘어놓을 부품: 새 부품은 얻었거나 달고 있는 것만(전부 받으면 50MB). 0.5성부터 시작(&start=low)이면 모든 부품이 그렇음 */
-  function mine(L, team) { const T = new Set(window.GACHA3 ? GACHA3.box().units.map(u => u.name) : []); for (const n of (team || []).flatMap(r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [])) T.add(n); const low = /[?&]start=low/.test(location.search); return L.filter(p => !p.full && !low || T.has(p.name)); }
+  /** 조립 화면에 늘어놓을 부품: 새 부품은 얻었거나 달고 있는 것만(전부 받으면 50MB). 0.5성부터 시작(LOW)이면 모든 부품이 그렇음 */
+  function mine(L, team) { const T = new Set(window.GACHA3 ? GACHA3.box().units.map(u => u.name) : []); for (const n of (team || []).flatMap(r => r ? [r.legs, r.body, r.head, ...(r.weps || []).map(w => w.name)] : [])) T.add(n); return L.filter(p => !p.full && !LOW || T.has(p.name)); }
   /** 화면 연출 켜기(연출 파일이 다 읽힌 뒤 garage.js가 한 번 부름) */
   function apply() { if (!ALL) return; if (window.ANC3) ANC3.CFG.show = on('anchor') ? 1 : 0; if (window.MELEE3) MELEE3.feel = on('feel'); if (window.ALARM3) ALARM3.CFG.on = on('alarm') && !/[?&]alarm=0/.test(Q); }
 
@@ -123,10 +125,10 @@
 #garage .g-equip .n3{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}#garage .g-equip .n3 b{min-width:34px;font-weight:600;font-size:13px}#garage .g-equip .n3 button{flex:1 1 0;min-height:44px;padding:3px 6px;border:1px solid #2c4a63;border-radius:6px;background:rgba(14,24,36,.92);font-size:13px;line-height:1.3;white-space:nowrap}#garage .g-equip .n3 button small{display:block;color:#8aa0b4;font-size:11px}#garage .g-equip .n3 button.on{border-color:#5fe0d0;color:#5fe0d0}`;
   const css = () => { if (document.getElementById('new3css')) return; const s = document.createElement('style'); s.id = 'new3css'; s.textContent = CSS; document.head.appendChild(s); };
   function panel() {
-    css(); const cur = new Set(off), d = document.createElement('div'), back = document.activeElement; d.id = 'new3'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '새 기능 켜고 끄기');
-    d.innerHTML = `<div class="bx"><h2>새 기능 켜고 끄기</h2><p>원하지 않는 기능만 눌러서 끄세요. 조립한 로봇은 그대로 남습니다.</p><div class="ls">${LIST.map(([k, n, t]) => `<button type="button" data-k="${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`).join('')}</div><div class="ft"><button type="button" data-a="all">모두 켜기</button><button type="button" data-a="no">닫기</button><button type="button" class="go" data-a="ok">적용하고 다시 열기</button></div></div>`;
+    css(); const cur = new Set(off), open = LIST.filter(([k]) => k !== 'busan' || on('busan')), d = document.createElement('div'), back = document.activeElement; d.id = 'new3'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '새 기능 켜고 끄기');
+    d.innerHTML = `<div class="bx"><h2>새 기능 켜고 끄기</h2><p>원하지 않는 기능만 눌러서 끄세요. 조립한 로봇은 그대로 남습니다.</p><div class="ls">${open.map(([k, n, t]) => `<button type="button" data-k="${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`).join('')}</div><div class="ft"><button type="button" data-a="all">모두 켜기</button><button type="button" data-a="no">닫기</button><button type="button" class="go" data-a="ok">적용하고 다시 열기</button></div></div>`;
     const draw = () => d.querySelectorAll('[data-k]').forEach(b => { const v = !cur.has(b.dataset.k); b.setAttribute('aria-pressed', v); b.lastChild.textContent = v ? '켬' : '끔'; }), close = () => { d.remove(); if (back && back.focus) back.focus(); };
-    d.onclick = e => { const b = e.target.closest('button'); if (!b) { if (e.target === d) close(); return; } const k = b.dataset.k, a = b.dataset.a; if (k) { cur.has(k) ? cur.delete(k) : cur.add(k); draw(); } else if (a === 'all') { cur.clear(); draw(); } else if (a === 'no') close(); else { try { localStorage.setItem(KEY, JSON.stringify([...cur])); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('off'); if (u.href === location.href) location.reload(); else location.replace(u.href); } };
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) { if (e.target === d) close(); return; } const k = b.dataset.k, a = b.dataset.a; if (k) { cur.has(k) ? cur.delete(k) : cur.add(k); draw(); } else if (a === 'all') { cur.clear(); draw(); } else if (a === 'no') close(); else { try { localStorage.setItem(KEY, JSON.stringify([...cur].filter(k => k !== 'busan' || on('busan') || saved.includes(k)))); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('off'); if (u.href === location.href) location.reload(); else location.replace(u.href); } };
     d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); draw(); document.body.appendChild(d); d.querySelector('[data-k]').focus();
   }
   /** 조립 화면 바디 칸: 등 부스터(막대를 껐을 때는 장갑 두께 셋도). el = 넣을 자리, r = 편성, body = 바디 부품, done = 바꾼 뒤 부를 것 */
@@ -137,5 +139,5 @@
     if (on('booster')) Object.assign(btn('등 부스터', r.booster ? '달았음' : `무게 ${SIM.C.booster.wt}`, r.booster, () => { if (r.booster) delete r.booster; else r.booster = 1; }).dataset, { booster: 1, tip: 'part|등 부스터' });
     el.appendChild(d);
   }
-  window.NEW3 = { all: ALL, on, LIST, parts, more, load, mine, apply, two, hands, mend, extraWt, plateRange, mmOf, dial: DIAL, foes, panel, bodyRow };
+  window.NEW3 = { all: ALL, on, low: LOW, LIST, parts, more, load, mine, apply, two, hands, mend, extraWt, plateRange, mmOf, dial: DIAL, foes, panel, bodyRow };
 })();
