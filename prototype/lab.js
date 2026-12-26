@@ -58,10 +58,14 @@ const addToggle = t => TOGGLES.push(t), addSlider = s => SLIDERS.push(s);
 const C = e => e.SIM.C;
 let pilot = null;   // 직접 조종(pilot.js)
 
-/* 스테이지마다 다른 상대(foe-kits.js, docs/STAGE-RIVALS.md). 주소 &rival=shield|sniper */
-const RIVALS = [['', '없음'], ['sniper', '엄폐 저격형 · 잿빛 골목'], ['shield', '정면 방패형 · 끊어진 다리']], RIVAL = {   // [이름표, 부품 조립, 장갑, 전장]
+/* 스테이지마다 다른 상대(foe-kits.js, docs/STAGE-RIVALS.md). 주소 &rival=shield|sniper|night */
+const RIVALS = [['', '없음'], ['sniper', '엄폐 저격형 · 잿빛 골목'], ['shield', '정면 방패형 · 끊어진 다리'], ['night', '어둑시니 · 어둑시니의 밤']], RIVAL = {   // [이름표, 부품 조립, 장갑, 전장]
   shield: { kit: 'bulwark', rig: ['정면 방패형', LT, SB, HA, SH, SH, SC, SC], armor: 'thick', map: 'cheong' },
-  sniper: { kit: 'ranger', rig: ['엄폐 저격형', LB, SB, HL, SC], armor: 'thin', map: 'eulji', dist: 75 } };
+  sniper: { kit: 'ranger', rig: ['엄폐 저격형', LB, SB, HL, SC], armor: 'thin', map: 'eulji', dist: 75 },
+  night: { kit: 'night', boss: 'lord', hp: 40, map: 'station' } };
+const NK = e => C(e).titan && C(e).titan.quiet ? C(e).titan : null;
+for (const [id, label, unit, min, max, step, get, set] of [['lock', '붉은 띠가 굳고 돌진하기까지', '초', .4, 2, .05, K => K.charge.lock, (K, v) => { K.charge.lock = v; }], ['miss', '흘렸을 때 빈틈', '초', 1, 8, .5, K => K.charge.miss, (K, v) => { K.charge.miss = v; }], ['vent', '빈틈 동안 얇아지는 장갑', 'mm', 0, 250, 10, K => K.charge.vent, (K, v) => { K.charge.vent = v; }], ['dmg', '돌진 피해', '', 40, 260, 10, K => K.charge.dmg, (K, v) => { K.charge.dmg = v; }]])
+  addSlider({ id: 'night_' + id, group: '어둑시니 상대(스테이지)', label, unit, min, max, step, ready: e => !!NK(e), get: e => get(NK(e)), set: (e, v) => set(NK(e), v) });
 const RK = e => C(e).foes && C(e).foes.ranger;
 for (const [id, label, unit, min, max, step, get, set] of [['tell', '조준선이 떠 있는 시간', '초', .4, 2, .05, K => K.tell, (K, v) => { K.tell = v; }], ['lock', '쏘기 전 조준이 굳는 시간', '초', .1, 1, .05, K => K.lock, (K, v) => { K.lock = v; }], ['dmg', '조준 사격 피해', '', 20, 150, 2, K => K.dmg, (K, v) => { K.dmg = v; }], ['miss', '빗나간 뒤 빈틈', '초', .5, 5, .1, K => K.miss, (K, v) => { K.miss = v; }], ['near', '조준을 못 하는 거리', 'm', 5, 35, 1, K => K.near, (K, v) => { K.near = v; }]])
   addSlider({ id: 'snipe_' + id, group: '엄폐 저격형 상대', label, unit, min, max, step, ready: e => !!RK(e), get: e => get(RK(e)), set: (e, v) => set(RK(e), v) });
@@ -291,7 +295,7 @@ export async function startLab(X) {
   function fromPreset(i, list = PRESETS) { const [, legs, body, head, ...w] = list[i]; const G = w.filter(n => BY[n] && !isSh(n) && !chem(n)), lite = Math.max(0, G.indexOf([...G].sort((a, b) => BY[a].stats.무게 - BY[b].stats.무게)[0])), D = INF ? w.filter(chem).slice(0, 2).map(n => ({ el: ELKEY[BY[n].stats.속성] || 'acid', to: lite })) : [];   // 화학 무기가 든 조립은 그 속성의 장치를 가장 가벼운 무기에 붙인 것으로 바꿈
     return { legs, body, head, armor: 'base', weps: [0, 1, 2, 3, 4, 5].map(k => (INF ? w.filter(n => !chem(n)) : w)[k] || ''), dev: [0, 1].map(i => D[i] || { el: '', to: 0 }), elArm: '' }; }
   const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); const k = Q.get('boss'); if (BOSSES.some(b => b[0] === k)) setBoss(cfg, k); const t = V.TIMES.find(t => t.includes(Q.get('time'))); if (t && setTime(cfg, t[1])) cfg.place = 'random'; }   // &time=day|dusk|night: 시간대를 골라 서로 찾기부터
-  function setRival(c, k, field) { c.rival = k; if (!k) return void Object.assign(c.foe, fromPreset(1)); const v = RIVAL[k], f = field && FIELDS.find(f => f.slug === v.map); c.boss = ''; c.foe = { ...fromPreset(0, [v.rig]), armor: v.armor, dev: [{ el: '', to: 0 }, { el: '', to: 0 }], elArm: '' }; c.dist = v.dist || 45; if (f) setField(c, f); }
+  function setRival(c, k, field) { const was = RIVAL[c.rival]; c.rival = k; if (was && was.boss) { c.boss = ''; c.bossHp = 100; } if (!k) return void Object.assign(c.foe, fromPreset(1)); const v = RIVAL[k], f = field && FIELDS.find(f => f.slug === v.map); if (v.boss) { setBoss(c, v.boss); c.rival = k; c.bossHp = v.hp; c.foe = { ...c.foe, elArm: '' }; c.dist = 45; if (f) setField(c, f); return; } c.boss = ''; c.foe = { ...fromPreset(0, [v.rig]), armor: v.armor, dev: [{ el: '', to: 0 }, { el: '', to: 0 }], elArm: '' }; c.dist = v.dist || 45; if (f) setField(c, f); }
   if (RIVAL[Q.get('rival')]) { setRival(cfg, Q.get('rival'), !Q.get('map')); cfg.me = { ...cfg.me, ...fromPreset(1) }; }   // 내 기체는 장치 없는 보통 조립에서 시작(&me=, &melee=로 바꿀 수 있음)
   const rivalText = c => c.rival && window.FOES3 ? FOES3.TEXT[RIVAL[c.rival].kit] : null;
   function setBoss(c, k) { if (k) c.rival = ''; c.boss = k; const st = /^kama/.test(k); if (st) c.place = 'random'; else if (c.place === 'random') c.place = 'mid'; }   // 스텔스 보스는 서로 찾기부터
@@ -325,7 +329,7 @@ export async function startLab(X) {
   const foeRig = c => { if (!c.ammo) return c.foe; const w = c.foe.weps.slice(0, wepMax(c.foe)).map(n => n || ''); if (!w.includes(VIPER)) { let i = w.indexOf(''); if (i < 0) { i = w.length - 1; while (i > 0 && isSh(w[i])) i--; } w[i] = VIPER; } return { ...c.foe, weps: w }; };
   const make = () => {
     const one = (r, name, extra) => { const q = rig(r); if (name === '내 기체' && on('booster')) q.booster = 1; const b = buildFor(r, q); if (q.booster) b.booster = 1; return { name, spec: specOf(q), build: b, hp: null, dead: false, ...extra }; };
-    const foe = live.boss && bossFoe(live) || one(foeRig(live), '상대'); if (live.boss && INF && live.foe.elArm) foe.build.elArmor = live.foe.elArm; foe.spec = { ...foe.spec, livery: 'enemy2' }; if (live.rival && window.FOES3) foe.build.boss = RIVAL[live.rival].kit;
+    const foe = live.boss && bossFoe(live) || one(foeRig(live), '상대'); if (live.boss && INF && live.foe.elArm) foe.build.elArmor = live.foe.elArm; foe.spec = { ...foe.spec, livery: 'enemy2' }; if (window.FOES3) { FOES3.night(SIM, live.rival === 'night'); if (live.rival && !RIVAL[live.rival].boss) foe.build.boss = RIVAL[live.rival].kit; }
     return { my: [one(live.me, '내 기체')], en: [foe] };
   };
 

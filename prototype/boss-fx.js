@@ -7,7 +7,7 @@
   const CFG = {
     red: 0xff3a22, white: 0xfff2e0, op: { fill: .34, edge: .95 },
     dark: { k: .72, in: .5, out: .9, tell: .3 },                       // 어둠 진하기, 어두워지고 밝아지는 시간(초), 큰 예고 동안 살짝 어두워짐
-    lean: { charge: .2, tell: -.12, roar: -.16 },                     // 앞으로 숙임·뒤로 젖힘(라디안)
+    lean: { open: .3, charge: .2, tell: -.12, roar: -.16 },                     // 앞으로 숙임·뒤로 젖힘(라디안)
     fall: { dur: 8.4, knee: 2.3, drop: 4.1, land: 4.85, text: 6.2 },   // 마지막 장면(초): 안에서 터짐 → 무릎이 꺾임 → 앞으로 넘어감 → 땅에 닿음 → 글자
     say: { charge: ['돌진', '붉은 띠 밖으로 피하세요'], pierce: ['관통 포격', '건물 뒤도 뚫립니다. 붉은 띠 밖으로'], rain: ['미사일 비', '원과 원 사이로 피하세요'], stomp: ['발 구르기', '원 밖으로 물러나세요'], dark: ['불이 꺼집니다', '붉은 눈을 찾으세요'] },
   };
@@ -32,6 +32,7 @@ else{float r=length(u-.5)*2.;if(r>1.)discard;e=smoothstep(.93,.96,r)+smoothstep(
     F.veil.layers.set(L); F.veil.renderOrder = 40; F.veil.frustumCulled = false; F.veil.visible = false; b.scene.add(F.veil);
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.22, 'rgba(255,90,60,.8)'); q.addColorStop(1, 'rgba(255,20,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const tex = new T.CanvasTexture(c);
     F.eye = [0, 1].map(() => { const o = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0xff4a30, blending: T.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false })); o.layers.set(L); o.renderOrder = 43; o.visible = false; b.scene.add(o); return o; });
+    F.core = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0xffa040, blending: T.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false })); F.core.layers.set(L); F.core.renderOrder = 41; F.core.visible = false; b.scene.add(F.core);
     F.ray = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), new T.MeshBasicMaterial({ color: 0xffb090, blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide })); F.ray.layers.set(L); F.ray.renderOrder = 42; F.ray.visible = false; F.ray.frustumCulled = false; b.scene.add(F.ray);
     F.halo = F.ray.clone(); F.halo.material = F.ray.material.clone(); F.halo.material.color.set(0xff3010); b.scene.add(F.halo);
   }
@@ -42,7 +43,7 @@ else{float r=length(u-.5)*2.;if(r>1.)discard;e=smoothstep(.93,.96,r)+smoothstep(
   const tallOr = B => B.b.tall || B.b.boss;   // boss = 정식판 보스(boss-kits.js)
   function tellText(k) { const x = CFG.say[k]; if (!x || !window.RING3 || (seen[k] = (seen[k] || 0) + 1) > 2) return; RING3.say(x[0], x[1], ' brk'); }   // 같은 공격의 글자는 두 번까지만. 그 뒤로는 바닥 예고만으로 읽음
 
-  function read(b) { const S = b.S; if (S !== S0) { S0 = S; ev = 0; F.waves.forEach(o => free(o.m)); F.marks.forEach(o => free(o.m)); F.marks = []; F.waves = []; F.act = null; F.want = 0; }
+  function read(b) { const S = b.S; if (S !== S0) { S0 = S; ev = 0; F.waves.forEach(o => free(o.m)); F.marks.forEach(o => free(o.m)); F.marks = []; F.waves = []; F.act = null; F.want = 0; F.open = null; }
     for (; ev < S.events.length; ev++) { const e = S.events[ev]; if (e.type !== 'titan') continue; const R = b.R[e.who], P = R && R.mirror.position, big = { all: true };
       if (e.st === 'tell') { clearAct(); const A = F.act = { k: e.k, id: e.id, who: e.who, t0: e.t, dur: e.dur, lock: 0, e };
         if (e.dx != null) { const m = mark(0); lane(m, e.x, e.y, e.dx, e.dy, e.k === 'pierce' ? 90 : e.len, e.k === 'charge' ? e.w + 1.4 : e.w); F.marks.push({ m, A, at: e.t + e.dur }); }
@@ -60,7 +61,7 @@ else{float r=length(u-.5)*2.;if(r>1.)discard;e=smoothstep(.93,.96,r)+smoothstep(
       else if (e.st === 'land') { const p = w3(e.x, e.y), i = F.marks.findIndex(o => !o.out && Math.hypot(o.m.position.x - p.x, o.m.position.z - p.z) < .1); if (i >= 0) F.marks[i].out = .001; boom(p.clone().setY(.5), 1.25); if (window.BLAST3) BLAST3.glow(p, [1, .5, .15], .8, 2, .4); snd('explode.small', { all: true, vol: .8 }); kick(.16, .16); }
       else if (e.st === 'hit') { kick(.35, .4); const v = b.R[other(e.who)]; if (v && e.k !== 'rain') { const p = v.mirror.position.clone().setY(1.6); boom(p, e.k === 'charge' ? .9 : 1.1); snd('explode.large', { all: true, vol: .8 }); } }
       else if (e.st === 'crush') { const p = w3(e.x, e.y); if (e.how !== 'step') { dust(p, 16, 1.3); kick(.25, .22); } }
-      else if (e.st === 'stop') { clearAct(); dust(P, 18, 1.3); snd('land', big); kick(.3, .25); }
+      else if (e.st === 'stop') { clearAct(); dust(P, 18, 1.3); snd('land', big); kick(.3, .25); if (e.miss) { F.open = { who: e.who, till: e.t + e.dur, dur: e.dur }; if (window.RING3 && (seen.open = (seen.open || 0) + 1) < 4) RING3.say('돌진이 빗나갔습니다', '지금이 때릴 기회입니다', ''); snd('hydraulic', { all: true, vol: 1.2, rate: .55 }); } }
       else if (e.st === 'end') { if (F.act && F.act.id === e.id) clearAct(); } } }
 
   /* 전투 중 자세: 예고 동안 뒤로 웅크리고, 돌진은 앞으로 숙임. 마지막 장면은 꺾인 무릎과 넘어지는 몸 */
@@ -72,12 +73,12 @@ else{float r=length(u-.5)*2.;if(r>1.)discard;e=smoothstep(.93,.96,r)+smoothstep(
       const fk = B.b.boss && window.KITFX ? KITFX.FALL[B.b.boss] ?? 1 : 1;   // 궤도와 네 다리는 앞으로 넘어지는 대신 주저앉음
       tilt(R, B, -.1 * Math.sin(cl(t / 1.1) * Math.PI) + .2 * k * fk + 1.18 * f * fk + after + jolt, (.12 * k - .26 * f * fk + .1 * f * (1 - fk)) * H); R.bd.g.rotation.x += .3 * k * (1 - .5 * f); R.bd.g.position.y -= .1 * k; if (R.hd) R.hd.rotation.x = .3 * k;
       R.eyeK = t < C.knee ? (Math.sin(t * 41) > -.2 ? 1 : .1) : t < C.land ? .8 : .28 + .22 * Math.max(0, Math.sin(t * 2.3)) * (Math.sin(t * 31) > -.6 ? 1 : 0); return; }
-    const A = F && F.act && F.act.who === w ? F.act : null, L = CFG.lean, u = A ? cl((F.S.time - A.t0) / (A.dur || 1)) : 0, want = !A ? 0 : A.k === 'charge' ? A.run ? L.charge : L.tell * sm(u * 1.6) : A.k === 'roar' ? L.roar * Math.sin(Math.PI * cl(u * 1.15)) : A.k === 'stomp' ? L.tell * sm(u) * 1.4 : A.k === 'pierce' ? .07 : 0;
-    R.tl = (R.tl || 0) + (want - (R.tl || 0)) * Math.min(1, dt * (A && A.run ? 14 : 7)); if (Math.abs(R.tl) > .003) { R.tiltOn = 1; tilt(R, B, R.tl, A && !A.run && A.k !== 'roar' ? .1 * sm(u) : 0); } else R.tiltOn = 0;
+    const O = F && F.open && F.open.who === w && F.S.time < F.open.till ? F.open : null, A = F && F.act && F.act.who === w ? F.act : null, L = CFG.lean, u = A ? cl((F.S.time - A.t0) / (A.dur || 1)) : 0, want = !A ? O ? L.open * sm((O.till - F.S.time) / .7) : 0 : A.k === 'charge' ? A.run ? L.charge : L.tell * sm(u * 1.6) : A.k === 'roar' ? L.roar * Math.sin(Math.PI * cl(u * 1.15)) : A.k === 'stomp' ? L.tell * sm(u) * 1.4 : A.k === 'pierce' ? .07 : 0;
+    R.tl = (R.tl || 0) + (want - (R.tl || 0)) * Math.min(1, dt * (A && A.run ? 14 : 7)); if (Math.abs(R.tl) > .003) { R.tiltOn = 1; tilt(R, B, R.tl, O ? .3 * R.tl / L.open : A && !A.run && A.k !== 'roar' ? .1 * sm(u) : 0); } else R.tiltOn = 0;
   }
 
   function tick(b, dt) {
-    if (!b || !b.scene || !b.S || !window.BattleSim.C.titan || !BattleSim.C.titan.on || !['A', 'B'].some(w => tallOr(b.S[w]))) { if (F && F.b === b) { F.veil.visible = false; F.eye.forEach(e => e.visible = false); } return; }
+    if (!b || !b.scene || !b.S || !window.BattleSim.C.titan || !BattleSim.C.titan.on || !['A', 'B'].some(w => tallOr(b.S[w]))) { if (F && F.b === b) { F.veil.visible = false; F.eye.forEach(e => e.visible = false); F.core.visible = false; } return; }
     if (!F || F.b !== b) { setup(b); seen = {}; } F.S = b.S; F.t += dt; read(b); const who = tallOr(b.S.A) ? 'A' : 'B', R = b.R[who], B = b.S[who], hide = !!(b.cine || b.pit || b.result), T0 = b.S.time + (b.acc || 0);
     if (b.S[who].b.boss && window.KITFX) KITFX.tick(b, dt, X, who, R, B, hide, T0);
     F.marks = F.marks.filter(o => { const U = o.m.material.uniforms, A = o.A; U.uT.value = F.t; if (o.out) { o.out += dt; U.uO.value = Math.max(0, 1 - o.out / .22); if (o.out > .22 || hide) { free(o.m); return false; } return true; }
@@ -87,6 +88,8 @@ else{float r=length(u-.5)*2.;if(r>1.)discard;e=smoothstep(.93,.96,r)+smoothstep(
     if (F.roar > 0) { F.roar -= dt; F.rn -= dt; if (F.rn <= 0 && R) { F.rn = .28; wave(R.mirror.position, 26, .8, .8); kick(.3, .28); dust(R.mirror.position, 6, 1.1); } }
     if (F.beam) { const q = F.beam; q.t += dt; const u = q.t / .42, r = (.2 * (1 - sm(u)) + .02) * (1 + .15 * Math.sin(F.t * 90)); F.ray.visible = F.halo.visible = u < 1 && !hide; F.ray.scale.set(r, r, q.len); F.ray.material.opacity = 1 - u * u; F.halo.position.copy(F.ray.position); F.halo.rotation.copy(F.ray.rotation); F.halo.scale.set(r * 2.6, r * 2.6, q.len); F.halo.material.opacity = .34 * (1 - u); if (u >= 1) F.beam = null; }
     if (F.act && F.act.run && !hide && dt > 0) { F.dust -= dt; if (F.dust <= 0) { F.dust = .07; dust(R.mirror.position, 4, 1.2); } F.step -= dt; if (F.step <= 0) { F.step = .22; snd('step.heavy', { all: true }); kick(.14, .14); } }
+    F.core.visible = false; if (F.open) { const O = F.open, c0 = T0 < O.till && !hide && window.AIM3 && AIM3.partAt(R, 0); if (c0) { F.core.visible = true; F.core.position.copy(c0); const s = 3.4 + .5 * Math.sin(F.t * 9); F.core.scale.set(s, s, 1); F.core.material.opacity = .85 * cl((O.till - T0) / .5) * cl((T0 - O.till + O.dur) / .4); }
+      if (T0 >= O.till || hide) F.open = null; else if (dt > 0 && (O.n = (O.n || 0) - dt) <= 0) { O.n = .22; const p = window.AIM3 && AIM3.partAt(R, 0); if (p && window.BLAST3) { BLAST3.glow(p, [1, .42, .1], 1.5, 3, .5); if (BLAST3.sparks) BLAST3.sparks(p, V(0, 1, 0), 4, 5, .5, { w: .03, life: .5 }); } } }   // 방열판이 열린 빈틈: 달아오른 바디와 불티
     // 어둠과 눈
     F.hold = Math.max(0, (F.hold || 0) - dt); const D = CFG.dark, heavy = F.act && !F.act.run && /charge|pierce/.test(F.act.k) ? D.tell : 0, goal = hide ? 0 : F.want ? D.k * (F.wantK || 1) : F.hold > 0 ? D.k * .6 : heavy; F.dark += (goal - F.dark) * Math.min(1, dt * (goal > F.dark ? 1 / D.in : 1 / D.out) * 3); F.veil.visible = F.dark > .01; F.veil.material.uniforms.k.value = F.dark;
     const fallen = F.fall && F.fall.R === R, show = R && B.hp.head > 0 && (fallen ? F.fall.t > CFG.fall.knee : !hide && (F.dark > .15 || F.act && F.act.k !== 'rain')), p = show && window.AIM3 && AIM3.partAt(R, 3);
