@@ -186,3 +186,6 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 ## 근접 무기 기술 (2026-12-26)
 - 약점 원의 근접 칸. 멀면 돌진, 붙으면 철퇴·도검·랜스마다 기술 둘. 바로 해 보기 `?melee=mace|sword|lance`
 - 단추 "근접 무기 기술", 값 조절 탭의 같은 이름 묶음. 끄기 `&mskill=0`. 설명은 `docs/MELEE-SKILLS.md`
+
+## 스테이지마다 다른 상대 (2026-12-26)
+- 설정 → 기체·전장 → '스테이지 상대'에서 고르거나 주소 `lab.html?rival=shield`(정면 방패형, 끊어진 다리 전장, 내 기체는 이족 총+방패). 숫자와 승률은 `docs/STAGE-RIVALS.md`
