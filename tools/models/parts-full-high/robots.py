@@ -28,7 +28,7 @@ def robot(legs,body,head,wR=None,wL=None,at=(0,0,0),yaw=0,pose=((.15,0.),(-.2,-.
                 b=e.matrix_local.translation.z; M=Matrix.Translation((0,0,.42*(1-1.6)))@Matrix.Diagonal((1,1,1.6,1)); e.matrix_local=M@e.matrix_local
     if booster: put('booster-back',(0,.5,-.7),1,G0=W)
     for sd,w,(a,p) in((1,wR,pose[0]),(-1,wL,pose[1])):
-        sx,sy,sz=SOCK[bt]
+        sx,sy,sz=SOCK[bt]; sx=.60 if body=='body-colosseum' else sx
         if bt=='humanoid':
             y=0; k=put('arm-humanoid',(sd*sx,sy,sz),1,mirror=sd>0,rot=R(Z,math.degrees(ROLL*sd)),G0=W); rx(node(k,'shoulder'),'Y',-a); rx(node(k,'elbow'),'Y',-(p-a))
             f=L1*math.sin(a)+FW*math.cos(p)-UP*math.sin(p); u=-L1*math.cos(a)+FW*math.sin(p)+UP*math.cos(p); o=OUT*sd; cr,sr=math.cos(ROLL*sd),math.sin(ROLL*sd)

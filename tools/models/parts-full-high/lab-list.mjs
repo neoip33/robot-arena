@@ -37,6 +37,7 @@ async function front(f) { const d = await io.read(f), S = new Set(), V = .04;
         for (let u = 0; u <= k; u++) for (let v = 0; v <= k - u; v++) { const w = k - u - v; S.add(Math.round((a[0] * u + b[0] * v + c[0] * w) / k / V) * 1000 + Math.round((a[1] * u + b[1] * v + c[1] * w) / k / V)); } } } }
   return S.size * V * V; }
 
+const WORN = ['legs-chukji', 'body-colosseum', 'head-susanoo', 'cannon-lucifer', 'melee-spear-vajra'];   // 녹슨 쇠 칠(battle-look.js가 녹 자리를 광택 없이 붉게)
 const AREA = {}, BACK = '등 무기 받침', copy = f => { fs.copyFileSync(`${DIR}/${f}`, `${OUT}/${f}`); return '../full/' + f; };
 for (const k in BODY) AREA[k] = await front(`${ROOT}/prototype/models/std/${std(BODY[k]).toon}`);
 const out = [];
@@ -44,10 +45,11 @@ for (const p of src.parts) {
   const s = p.star, mel = p.family === '근접' && MEL[p.id.split('-')[1]], name = p.name.replace(/ (하체|관제 모듈)$/, '');
   const b = std(p.part === 'legs' ? LEG[p.type] : p.part === 'body' ? BODY[p.bodyType] : p.part === 'head' ? HEAD[p.form] : mel ? mel[0] : WEP[p.family]), st = { ...clone(b.stats), ...clone(b.stats2 || {}) };
   const q = { id: 'full-' + p.id, name, star: s, part: p.part, type: b.type, family: p.family, form: p.form, bodyType: p.bodyType, full: true, fwd: 'x', ol: p.ol, sockets: p.sockets, stats: st, file: copy(p.toon) };
+  if (WORN.includes(p.id)) q.worn = 1;
   if (p.part === 'legs') { const h = up(T.하체내구[p.type], s), sp = 1 + .05 * (s - 2) * (p.type === '이족' ? 1.8 : 1);
     st.적재 = Math.round(st.적재 * up(T.적재[p.type], s)); delete st.적재_넓게; st.내구도 = Math.round(st.내구도 * h); st.장갑_mm = Math.round(st.장갑_mm * up(T.적재[p.type], s) * h); st.속도 = r1(st.속도 * sp); }
   else if (p.part === 'body') { q.type = p.type; for (const k of ['장갑_mm', '정면_유효_mm', '측면_mm', '후면_mm']) st[k] = Math.round(st[k] * up(T.장갑[p.type], s));
-    st.내구도 = Math.round(st.내구도 * up(T.바디내구[p.type], s)); st.앞면적 = +(st.앞면적 * await front(`${DIR}/${p.toon}`) / AREA[p.bodyType]).toFixed(2); q.arm = p.arm; if (p.back_mount) q.backMount = BACK; }
+    st.내구도 = Math.round(st.내구도 * up(T.바디내구[p.type], s)); st.앞면적 = +(st.앞면적 * await front(`${DIR}/${p.toon}`) / AREA[p.bodyType]).toFixed(2); q.arm = p.arm; if (p.back_mount) q.backMount = BACK; if (p.vents) q.vents = p.vents; }
   else if (p.part === 'head') { const h = RP.find(x => x.part === '머리' && x.name === name), r = h.stats; q.type = h.type; for (const k of ['단계', '판단', '약점식별', '레이더_폭비율', '회피반응_배율', '여러무기_통제_k', '레이더', '명중', '성향_특화']) st[k] = r[k];
     st.장갑_mm = r.장갑_mm; st.내구도 = Math.round(st.내구도 * (1 + .02 * (s - b.star))); }
   else if (p.family === '방패') { st.장갑_mm = Math.round(st.장갑_mm * up(T.방패, s)); st.내구도 = Math.round(st.내구도 * DMG(s)); }
@@ -61,7 +63,7 @@ for (const p of src.parts) {
 }
 const low = fs.existsSync(OUT + '/full.json') ? J(OUT + '/full.json').parts : [], names = [...STD, ...low, ...out].map(p => p.name), twice = out.filter(p => names.filter(n => n === p.name).length > 1).map(p => p.name); if (twice.length) throw Error('이름이 겹침: ' + twice);   // 이름이 열쇠라 겹치면 안 됨
 const arms = src.extras.map(p => ({ part: 'arm', name: BACK, file: copy(p.toon), fwd: 'x', full: true, _출처: '바디의 등 무기 자리에 무기를 달면 같이 보이는 받침(backMount). 부품 목록에는 안 나옴' }));
-if (out.some(p => p.arm === '인간형 팔 (쇠빛)')) arms.push({ part: 'arm', name: '인간형 팔 (쇠빛)', file: copy('arm-worn-toon.glb'), fwd: 'x', ol: .012, full: true, _출처: '체험판 인간형 팔의 칠만 쇠빛으로(wornarm.py)' });
+if (out.some(p => p.arm === '인간형 팔 (쇠빛)')) arms.push({ part: 'arm', name: '인간형 팔 (쇠빛)', file: copy('arm-worn-toon.glb'), fwd: 'x', ol: .012, full: true, worn: 1, _출처: '체험판 인간형 팔의 칠만 쇠빛으로(wornarm.py)' });
 fs.writeFileSync(OUT + '/high.json', '{"_설명":"정식판 3.5~5성 부품 '+out.length+'종(시험장에서만). 능력치는 임시값. 만들기: tools/models/parts-full-high/lab-list.mjs","arms":' + JSON.stringify(arms) + ',"parts":[\n' + out.map(p => JSON.stringify(p)).join(',\n') + '\n]}\n');
 console.log(out.length + '종');
 for (const p of out) console.log(p.star, p.name, p.type, JSON.stringify(p.stats).slice(0, 190));

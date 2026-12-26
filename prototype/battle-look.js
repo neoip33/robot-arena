@@ -13,29 +13,39 @@
   /* ── ① 칠 ── */
   const OUT = 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
   function mat(m) {
-    if (!on || !m || m.userData.look3) return; m.userData.look3 = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+    if (!on || !m || m.userData.look3) return; m.userData.look3 = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey, worn = !!m.userData.worn;   // worn = 녹슨 쇠 부품(부품 목록의 worn): 붉은 기가 황동이 아니라 녹이라서 그 자리만 광택 없이 붉게 둠
     m.onBeforeCompile = (sh, r) => {
       prev && prev.call(m, sh, r); if (!sh.fragmentShader.includes(OUT)) { console.warn('기체 칠을 못 끼움'); return; } sh.uniforms.lkK = U.k;
-      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float lkK;\nvoid main() {').replace(OUT, `
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', (worn ? '#define LK_WORN\n' : '') + 'uniform float lkK;\nvoid main() {').replace(OUT, `
  vec3 lkL = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
  { vec3 V=normalize(vViewPosition),N=normalize(normal),R=inverseTransformDirection(reflect(-V,N),viewMatrix),Nw=inverseTransformDirection(N,viewMatrix);
    float l=dot(lkL,vec3(.3,.59,.11)),a=dot(diffuseColor.rgb,vec3(.3,.59,.11)),f=pow(1.-clamp(dot(N,V),0.,1.),3.);
    float gold=0.;
    #ifdef USE_MAP
-   { vec3 t=texture2D(map,vMapUv).rgb;gold=smoothstep(.45,.75,(t.r-t.b)/max(.03,t.r))*smoothstep(.06,.20,t.r)*step(t.b,t.g); }   // 금색 테: 주황 형광 대신 바랜 황동색. 편 색을 칠하기 전의 원래 그림으로 가려 상대 기체의 청동색 칠은 그대로 둠
+   { vec3 t=texture2D(map,vMapUv).rgb;float o=(t.r-t.b)/max(.03,t.r);
+    #ifdef LK_WORN
+    gold=smoothstep(.40,.62,o)*smoothstep(.018,.06,t.r);
+    #else
+    gold=smoothstep(.45,.75,o)*smoothstep(.06,.20,t.r)*step(t.b,t.g);
+    #endif
+   }   // 금색 테: 주황 형광 대신 바랜 황동색. 편 색을 칠하기 전의 원래 그림으로 가려 상대 기체의 청동색 칠은 그대로 둠
    #endif
-   vec3 c=mix(mix(vec3(l),lkL,.84),min(l,.8)*vec3(1.50,1.00,.42),gold);
+   #ifdef LK_WORN
+   float dull=.62-.55*gold;vec3 c=mix(mix(vec3(l),lkL,.84),min(l*1.1+.025,.6)*vec3(1.62,.76,.34),gold);
+   #else
+   float dull=1.;vec3 c=mix(mix(vec3(l),lkL,.84),min(l,.8)*vec3(1.50,1.00,.42),gold);
+   #endif
    c*=mix(.32,1.10,smoothstep(.02,.40,l));                                                // 어두운 곳은 더 눌러 대비를 줌
    c*=mix(.58,1.12,smoothstep(-.7,.65,Nw.y));                                             // 아래를 보는 면은 어둡게
    float sky=smoothstep(.22,.34,R.y)*(1.-smoothstep(.55,.78,R.y))*.7+smoothstep(.84,.92,R.y)*1.,gnd=smoothstep(-.12,-.02,R.y)*(1.-smoothstep(.02,.10,R.y));   // 하늘 띠·지평선 한 줄: 쇠에 비친 것처럼
-   c+=(vec3(.80,.90,1.)*sky+vec3(1.,.84,.62)*gnd*.4)*(.05+.34*a+.35*f)*.8;
+   c+=(vec3(.80,.90,1.)*sky+vec3(1.,.84,.62)*gnd*.4)*(.05+.34*a+.35*f)*.8*dull;
    #if NUM_DIR_LIGHTS > 0
-   { vec3 H=normalize(directionalLights[0].direction+V);c+=vec3(1.,.97,.9)*smoothstep(.955,.985,dot(N,H))*(.10+.75*a); }
+   { vec3 H=normalize(directionalLights[0].direction+V);c+=vec3(1.,.97,.9)*smoothstep(.955,.985,dot(N,H))*(.10+.75*a)*dull; }
    #endif
    lkL=mix(lkL,min(c,vec3(1.05)),lkK); }
  vec3 outgoingLight = lkL + totalEmissiveRadiance;`);
     };
-    m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|look';
+    m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|look' + (worn ? 'w' : '');
   }
 
   /* ── ② 먹선·틈새 그늘 ── */

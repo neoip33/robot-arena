@@ -7,11 +7,12 @@
   const T = window.THREE; if (!T) return;
   const q = new URLSearchParams(location.search), START = q.get('live') === '0' ? 0 : q.get('live') === '1' || q.has('lab') || window.NEW3 && NEW3.on('live') ? 1 : 0;
   const CFG = {
-    flinch: START, wreck: START, dust: START, film: START,
+    flinch: START, wreck: START, dust: START, film: START, vent: START,
     duck: { lead: .24, up: 9, down: 3.2, duck: .2, crouch: .26, k: 95, c: 9, push: 3.1, max: .3 },   // lead 닿기 이만큼 전부터 움츠림(초), duck 숙임, k·c 흔들렸다 돌아오는 힘·줄어듦, push 맞은 세기
     hurt: { at: [.5, .28], smoke: [2.2, 8], spark: [1.5, .55], size: [.15, .27], back: .75 },   // at 남은 내구가 이 아래면 반파·중파, smoke 1초에 나오는 연기(가벼울 때, 심할 때), spark 불꽃 사이 시간(초), back 연기를 기체 뒤로 물리는 거리
     fog: { life: [5.5, 8.5], w: [1.5, 3.1], h: [.5, 1.05], v: [3, 7.5], drag: 1.15, a: .5 },   // 바닥에 깔리는 흙먼지: 남는 시간, 폭, 높이(기체 키 3.3칸), 퍼지는 속도, 진하기
     lit: { amb: [.12, 1.05], r: 1.7, k: .085, fire: [5.2, .62], night: .34, idle: 14, idleMax: 2, after: [.55, 11] },   // 불빛 쓰기(윤호 2026-12-25 참고 그림 "이런 연출"): r 순간 조명이 연기에 닿는 거리(조명 거리의 배), k 연기에 묻는 세기, fire 전장 불이 닿는 거리·세기, night 하늘 밝기가 이보다 어두우면 밤, idle 쉬는 조명을 기체 곁 불에 빌려주는 세기, after 폭발 뒤 남는 붉은 빛(초, 세기)
+    ven: { rate: [5, 10], size: [.14, .26], back: .45 },   // 5성 방열판에서 나오는 더운 김: 1초에 한 구멍에서 나오는 덩이(가만히, 막 쏜 뒤), 크기, 뒤로 흐르는 속도
     dirt: { n: 24, up: [4, 12], small: .4 },   // 빗나간 큰 탄이 땅을 파며 솟는 흙기둥: 덩이 수, 솟는 속도, 기관포 탄착이 흙을 튀길 확률
   };
   // PC는 넉넉하게, 폰은 가볍게(윤호 2026-12-25 "폰 전용과 차이를 두고 만들자"). fog = 건물 하나에 까는 먼지 장 수, cap = 한꺼번에 그리는 한도, k = 연기·불꽃 양
@@ -141,9 +142,19 @@
   const seen = new Map(); let SS = null;
   function stages(b) { if (SS !== b.S) { SS = b.S; seen.clear(); } for (const c of b.S.covers) { const mc = b.map.covers[c.id]; if (!mc) continue; const s0 = seen.get(c.id), s = mc.stage; if (s0 === s) continue; seen.set(c.id, s); if (s0 == null || s !== 2 || s < s0 || b.cine || mc.def.type !== 'shop') continue; const C = window.RA.SIM.C; ground(V((c.x - C.arena / 2) * SC, 0, (c.y - C.depth / 2) * SC), c.w * SC / 2, c.d * SC / 2, .45); } }
 
+  // 방열판의 더운 김(윤호 2026-12-27 기준 그림). 자리는 부품 목록의 vents(바디 모델 좌표). 숨었거나 쓰러졌으면 안 나옴
+  function vent(b, w, dt) {
+    const R = b.R[w], B = b.S[w], L = R && R.vents; if (!L || !R.glb || !R.glb[0] || R.dead3 || !B || B.dead || !R.mirror.visible || B.hid || w === 'B' && b.S.A.spot === false) return;
+    const s = st(R), W = CFG.ven, hk = R.hk || 1, hot = s.hot = Math.max((s.hot || 0) - dt / 1.5, R.recoil > .05 ? 1 : 0); s.vn = (s.vn || 0) + dt * L.length * (W.rate[0] + (W.rate[1] - W.rate[0]) * hot) * amt().k;
+    for (; s.vn >= 1; s.vn--) {
+      const g = R.glb[0].g, q = L[s.vi = ((s.vi || 0) + 1) % L.length], p = g.localToWorld(V(q[0] + rnd(-.14, .14), q[1], q[2] + rnd(-.1, .1))), back = g.localToWorld(V(q[0], q[1], q[2] - 1)).sub(g.localToWorld(V(...q))).setY(0).normalize();
+      puff(p, back.multiplyScalar(W.back * rnd(.6, 1.4)).add(V(0, rnd(.7, 1.3), 0)), rnd(...W.size) * hk, rnd(1.1, 1.8), { pal: 3, grow: 2.8, drag: .9, rise: .35, er0: .16, er1: .5, op: .55 + .25 * hot });
+    }
+  }
   function tick(b, dt) {
     if (!kit || !b || !b.S || !b.R) return; light(b, dt); if (CFG.dust && b.map && b.map.covers) stages(b); if (G && G.b === b) { if (!CFG.dust) G.L = []; if (G.L.length || G.m.visible) fogTick(dt); }
     if (CFG.wreck && !b.cine && !b.S.over && dt > 0) for (const w of ['A', 'B']) wreck(b, w, dt);
+    if (CFG.vent && !b.cine && !b.S.over && dt > 0) for (const w of ['A', 'B']) vent(b, w, dt);
   }
   window.LIVE3 = { CFG, AMOUNT, phone: PHONE, dim: 1, init(k) { kit = k; }, prep(b) { if (CFG.dust && (!G || G.b !== b)) fogInit(b); }, pose, hit, tick, ground, idle, fires, flick, stats: () => ({ fog: G ? G.L.length : 0 }) };
 })();

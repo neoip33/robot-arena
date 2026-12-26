@@ -525,7 +525,7 @@ def materials():
         # 색 얼룩
         big=ramp(noise(5,3),.3,.7); c=mix(big,tuple(x*.84 for x in col),tuple(min(1,x*1.18) for x in col))
         if k in RUST:   # 넓게 번진 녹 얼룩 + 세로로 흘러내린 자국 + 점 녹
-            amt,rc=RUST[k]; c=mix(math_('MULTIPLY',ramp(noise(3.2,7,.74),.50,.66),amt),c,rc)
+            amt,rc=RUST[k]; c=mix(math_('MULTIPLY',ramp(noise(3.6,7,.76),.54,.68),amt),c,rc)
             m1=nd('ShaderNodeMapping'); m1.inputs['Scale'].default_value=(16,16,1.3); L.new(P_,m1.inputs[0]); s1=nd('ShaderNodeTexNoise'); s1.inputs['Scale'].default_value=1.6; s1.inputs['Detail'].default_value=4; L.new(m1.outputs[0],s1.inputs['Vector'])
             c=mix(math_('MULTIPLY',ramp(s1.outputs[0],.56,.68),amt*.55),c,tuple(x*.55 for x in rc)); c=mix(math_('MULTIPLY',ramp(noise(26,3,.7),.60,.68),amt*.8),c,tuple(x*.8 for x in rc))
         # 모서리 마모: 둥근 법선과 실제 법선 차이
