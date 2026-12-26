@@ -218,7 +218,7 @@ async function start() {
   }
   async function openGarage() { await boot(true); LS.hide(); }
   // 제목 화면(title-screen.js)
-  const title = titleScreen({ $, S, N3, FLOW, LS, PREP3, ENEMIES, BU, DONE, keysOf, doneOf, cityNow, save, bgm: k => bgm(k), renderAll, firstHelp, background, openGarage,
+  const title = titleScreen({ $, S, N3, FLOW, LS, PREP3, ENEMIES, BU, DONE, keysOf, doneOf, openOf, cityNow, save, bgm: k => bgm(k), renderAll, firstHelp, background, openGarage,
     get booted() { return booted; }, get reel() { return reel; }, get heat() { return heat; }, view0() { yaw = YAW0; pitch = .1; dist = fitD; } });
 
 
