@@ -89,10 +89,11 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
  const pair=(name,a,ap,b,bp)=>R.sock.push({name,a,ap:V3(ap),b,bp:V3(bp)});   // 검사용: a 좌표의 ap와 b 좌표의 bp가 같은 점이어야 함
  const bodyH=(()=>{const cb=slotBox3(R,0);return cb.isEmpty()?1.4:cb.max.y-cb.min.y})();
  let legW=.6,waistY=R.lg.hip;
+ const PF=window.PARTFIT,fit=PF?PF.of(P3.by[P.legs],P3.by[P.body]):{legs:1,body:1};R.fitK=fit;R.fitSh=[];   // 등급 크기 상한과 이웃 부품에 맞춘 크기(part-fit.js). 겉모습만
  // 기준 부품(std)끼리는 같은 단위(바디 폭 약 1)라 바디 배율 하나로 모두 키움(하중 계산 비율 유지, STANDARD.md 9장)
  const isStd=n=>n&&P3.by[n]&&P3.by[n].std&&P3.src[n],stdBody=isStd(P.body),Kstd=1;   // 바디 폭 1 = 2.4m(STANDARD.md 9장) = 게임 1칸 → 이족 기체 키 약 3.3(로봇 8m)
  // ① 하체: 땅에 세우고 허리 소켓이 하체 그룹 원점 바로 위(x=z=0)에 오게
- if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=stdBody&&isStd(P.legs)?(P3.by[P.legs].boss?1:SK.LEG_K[P3.by[P.legs].type]||1):Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)),ws=sock3(P.legs).waist_socket;
+ if(P.legs&&P3.src[P.legs]){const G=glbClone3(R,P.legs,1),S=G.S,sz=S.box.getSize(new T.Vector3()),k=(stdBody&&isStd(P.legs)?(P3.by[P.legs].boss?1:SK.LEG_K[P3.by[P.legs].type]||1):Math.min(R.lg.hip/sz.y,2.3/Math.max(sz.x,sz.z)))*fit.legs,ws=sock3(P.legs).waist_socket;
   const up=window.STANCE3&&P3.by[P.legs].type==='이족'&&!P3.by[P.legs].boss?STANCE3.legs(G.g):0;   // 전투 자세(stance.js): 발·종아리를 키우고, 두꺼워진 발만큼 올림
   R.lg.g.scale.set(1,1,1);G.g.scale.setScalar(k);G.g.position.set(-ws.p[0]*k,(up-S.box.min.y)*k,-ws.p[2]*k);keep(G,R.lg.g);
   waistY=(ws.p[1]-S.box.min.y+up)*k;R.lg.hip=waistY;legW=(ws.w||sz.x*.4)*k;R.lk=k;   // lk = 하체 배율: 걸음(biped-gait·quad-gait)은 모델 크기로 계산하므로 속도는 나누고 높이는 곱함
@@ -103,9 +104,9 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   if(J.hip_L&&J.hip_R){R.legJ=J;R.legU=R.legU||{value:0};if(ty==='이족'&&window.BipedGait)R.gait=BipedGait.bind(G.g)}else if(ty==='4족'&&window.QuadGait&&(R.quad=QuadGait.bind(G.g)));else if(ty!=='캐터필러')legSwing3(R,G,ty)}
  R.bd.g.position.set(0,waistY,0);
  // ② 바디: 허리 마운트를 몸통 그룹 원점(= 허리 피벗)에
- let BS=null,kb=1,bpos=new T.Vector3();
- if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=stdBody?Kstd:Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));BS=sock3(P.body);
-  R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kb);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
+ let BS=null,kb=1,kf=1,bpos=new T.Vector3();   // kf = 바디 모델과 결합 자리의 배율(kb × 크기 맞춤). 팔·무기·관제 모듈 크기는 kb 그대로
+ if(P.body&&P3.src[P.body]){const G=glbClone3(R,P.body,0),S=G.S,sz=S.box.getSize(new T.Vector3());kb=stdBody?Kstd:Math.min(bodyH*.95/sz.y,2.1/Math.max(sz.x,sz.z));kf=kb*fit.body;BS=sock3(P.body);
+  R.bd.g.scale.set(1,1,1);G.g.scale.setScalar(kf);const err=SK.mate(G.g,BS.waist_mount,{p:new T.Vector3(),n:new T.Vector3(0,1,0)},true);bpos.copy(G.g.position);keep(G,R.bd.g);
   if(R.glb[1])pair('허리',R.lg.g,[0,waistY,0],R.bd.g,[0,0,0]);
   for(const o of slotPieces(R,0))o.visible=false;R.glb[0]=G;
   /* 등 부스터(편성 booster): 바디 등판에 붙고 바디와 같이 어두워지고 떨어짐. 모델 상자(G.box)에는 안 넣어 맞는 자리·카메라는 그대로. 불꽃·꼬리 꺾임은 move-fx.js가 R.boostG로 */
@@ -127,7 +128,7 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   for(const gp of BS._gaps||[]){const a=new T.Vector3(gp.x0,gp.y,gp.z).multiplyScalar(kb).add(bpos),b=new T.Vector3(gp.x1,gp.y,gp.z).multiplyScalar(kb).add(bpos);
    ring(R.bd.g,a.clone().add(b).multiplyScalar(.5),b.clone().sub(a),Math.max(.035,Math.min(.11,bodyH*.045)),a.distanceTo(b),{pin:1},'body')}}
   // 목 피벗을 목 소켓으로
-  const nk=R.bd.J.neck;nk.position.copy(V3(BS.neck_socket.p).multiplyScalar(kb).add(bpos));nk.rotation.set(0,0,0);nk.scale.set(1,1,1)}
+  const nk=R.bd.J.neck;nk.position.copy(V3(BS.neck_socket.p).multiplyScalar(kf).add(bpos));nk.rotation.set(0,0,0);nk.scale.set(1,1,1)}
  R.root.updateMatrixWorld(true);
  // ③ 머리: 목 마운트를 목 피벗(hd 원점)에. hd 크기는 1로(몸통 그룹이 이제 배율 1)
  const hn=(()=>{const b=P.body&&P3.by[P.body],h=P.head&&P3.by[P.head];return b&&b.bodyType==='turret'&&h&&h.obsName&&P3.src[h.obsName]?h.obsName:P.head})();
@@ -138,7 +139,7 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   if(BS&&!(P3.by[P.body].std&&P3.by[P.head].std)){const hw=(nm.w||sz.x*.4)*k,nw=(BS.neck_socket.w||hw/kb)*kb,r=Math.max(.04,Math.min(.16,Math.min(hw,nw)*.34)),ov=SK.INSET*sz.y*k+SK.INSET*bodyH;
    ring(R.hd,new T.Vector3(0,-ov*.5,0),new T.Vector3(0,1,0),r,Math.max(.07,ov*2.6),null,'head')}}
  // ③-2 인간형 바디의 팔: 어깨 자리에 붙고, 무기는 아래팔 받침에. 자기 팔이 달린 무기(공성 철퇴)는 그 어깨에 바로 붙음
- R.arms=null;R.armSock=null;{const an=P.body&&P3.by[P.body]&&P3.by[P.body].arm;if(BS&&an&&P3.src[an]&&window.BodyArm){R.armSock=[0,1].map(k=>V3(BS[SK.WEAPON_SLOTS[k]].p).multiplyScalar(kb).add(bpos));
+ R.arms=null;R.armSock=null;{const an=P.body&&P3.by[P.body]&&P3.by[P.body].arm;if(BS&&an&&P3.src[an]&&window.BodyArm){R.armSock=[0,1].map(k=>V3(BS[SK.WEAPON_SLOTS[k]].p).multiplyScalar(kf).add(bpos));
   R.arms=[0,1].map(k=>{if((R.spec.equip||[]).some((e,i)=>(e.slot??i)%4===k&&!e.at&&ownArm3(e.key)))return null;const G=glbClone3(R,an,9+k),A=BodyArm.bind(G.g,R.armSock[k],k?1:-1,kb);if(!A)return null;keep(G,R.bd.g);R.glb[9+k]=G;return A})}}
  // ④ 무기: 바디 소켓(오른팔·왼팔·등 오른쪽·등 왼쪽)에, 무기의 바디 쪽 끝면을 맞붙임. 무기 그룹 원점 = 결합점(반동·재장전 회전의 축)
  const LEN={소구경:1.35,대구경:1.8,미사일:1.25,근접:2.2,화학:1.35},CAP={근접:1.85};   // LEN=길이, CAP=단면(폭·높이) 상한. 근접은 날이 넓어 상한 .75에 먼저 걸리므로 따로 둠
@@ -146,7 +147,7 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   const std=p.std&&BS&&P3.by[P.body].std,k=(std?kb:Math.min((LEN[p.family]||1.3)/sz.z,(CAP[p.family]||.75)/Math.max(sz.x,sz.y)))*(window.STANCE3&&!p.boss&&!(e.at&&e.at.p)?STANCE3.gun(p,e.slot??i):1);   // 기준 부품끼리는 같은 단위(바디 폭 약 1)라 바디와 같은 배율
   let sp,sn;const SL=SK.slotsOf(BS),sk=e.slot??i,slot=SL[sk%SL.length];
   if(e.at&&e.at.p&&e.at.n){sp=V3(e.at.p);sn=V3(e.at.n).normalize()}   // 자유 배치: 설계도에 적힌 바디 기준 부착점·면 방향
-  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kb).add(bpos);sn=V3(s.n);if(sk>=SL.length)sp.y+=sz.y*k*1.05*Math.floor(sk/SL.length);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun&&!two3(e.key)){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
+  else if(BS){const s=BS[slot];sp=V3(s.p).multiplyScalar(kf).add(bpos);sn=V3(s.n);if(sk>=SL.length)sp.y+=sz.y*k*1.05*Math.floor(sk/SL.length);const A=R.arms&&R.arms[(e.slot??i)%4];if(A&&!A.gun&&!two3(e.key)){A.gun=gn;gn.arm=A;sp.fromArray(BodyArm.hand(A.sock,A.sd,kb))}}
   else{const bb=slotBox3(R,0),bc=bb.getCenter(new T.Vector3()),hw=(bb.max.x-bb.min.x)/2;sp=R.bd.g.worldToLocal([new T.Vector3(bc.x-hw,bc.y,bc.z),new T.Vector3(bc.x+hw,bc.y,bc.z),new T.Vector3(bc.x-hw*.45,bb.max.y,bc.z),new T.Vector3(bc.x+hw*.45,bb.max.y,bc.z)][i%4]);sn=[new T.Vector3(-1,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,1,0)][i%4]}
   /* 등 무기 받침(부품 목록의 backMount, 정식판 높은 부품): 등 자리에 무기를 단 쪽에만 바디에 붙음. 모델은 오른쪽 기준이라 왼쪽은 거울 */
   const bkm=BS&&!(e.at&&e.at.p)&&/^back_/.test(slot)&&P3.by[P.body].backMount;if(bkm&&P3.src[bkm]){const X=glbClone3(R,bkm,0),B=R.glb[0];B.g.add(X.g);X.g.position.copy(V3(BS[slot].p));if(sn.x>0)X.g.scale.x=-1;X.g.updateMatrixWorld(true);B.cols.push(...X.cols)}
@@ -170,7 +171,14 @@ function skin3(R){const P=R.spec.parts||{};R.shG={};R.shDrop=[];R.shOf=null;R.gl
   gn.mace=window.MaceArm&&window.S2?two3(e.key)&&window.TwoHand&&TwoHand.bind(G.g,p.file,gn,R,kb)||MaceArm.bind(G.g,p.file)||BreakerArm.bind(G.g):null;if(gn.mace&&gn.mace.two){gn.mace.pose(0);keep(G,gn.g)}   // 공성 철퇴: 관절 팔이 있는 모델만 잡힘
   gn.tips=saved.muzzles?saved.muzzles.map(m=>gn.g.worldToLocal(G.g.localToWorld(V3(m.p))).add(new T.Vector3(0,0,-.8))):null});   // 발사구가 여럿이면 쏠 때마다 돌아가며
  if(R.arms)R.arms.forEach(A=>A&&BodyArm.hang(A));for(const g of R.guns)if(g.mace&&g.mace.two)g.mace.pose(0);   // 가만히 설 때는 팔을 늘어뜨림(전투에서는 BodyArm.tick이 자세를 잡음)
- R.slotK=kb;R.slotAt=BS?SK.slotsOf(BS).map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kb).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
+ // ⑤ 접합부 덮개(part-fit.js): 등급이 많이 다른 이웃을 감싸는 겹장갑 고리. 붙은 부품의 자식이라 어두워지고 떨어질 때도 같이 감
+ if(PF&&R.glb[0]&&stdBody&&isStd(P.legs)){const tn=new T.Color(...(TINT3[R.spec.team]||[1,1,1])),mk=(c,n)=>{c=new T.Color(c).multiply(tn);const m=P3.toon?new T.MeshToonMaterial({color:c,gradientMap:GRAD3}):new T.MeshStandardMaterial({color:c,metalness:.75,roughness:.45,envMap:P3.env||null,envMapIntensity:.8});m.name='cover_'+n;return m};
+  R.covers=PF.covers(T,{legs:P3.by[P.legs],body:P3.by[P.body],lk:R.lk/fit.legs,socks:BS,slots:SK.slotsOf(BS),mk,weps:(R.spec.equip||[]).map((e,i)=>({p:P3.by[e.key],slot:e.at&&e.at.p?9:e.slot??i}))});
+  for(const c of R.covers){const G=R.glb[c.on==='legs'?1:0],ms=new Set(),L=[];G.g.add(c.g);c.g.traverse(o=>{o.userData.fitCover=1;o.layers.enableAll();if(o.isMesh){ms.add(o.material);L.push(o)}});for(const m of ms)G.cols.push([m,m.color.clone(),m.roughness]);
+   if(P3.toon)for(const o of L)if(o.material.name==='cover_amber'){const e=new T.Mesh(olGeo3(o.geometry),OLM3);e.userData.outline=1;e.userData.fitCover=1;e.layers.enableAll();o.add(e)}}}
+ // 발밑·몸 반지름을 재는 동안 크기 맞춤을 푸는 자리(footRad3): 전투 숫자가 겉모습을 따라 바뀌지 않게
+ if(BS&&fit.body!==1){const d=k=>V3(BS[k].p).multiplyScalar(kb*(1-fit.body)),SL=SK.slotsOf(BS);R.fitSh.push([R.bd.J.neck,d('neck_socket')]);(R.spec.equip||[]).forEach((e,i)=>{const g=R.guns[i],k=SL[(e.slot??i)%SL.length];if(g&&!(e.at&&e.at.p)&&BS[k])R.fitSh.push([g.g,d(k)])});if(R.arms)R.arms.forEach((A,k)=>A&&R.fitSh.push([A.g,d(SK.WEAPON_SLOTS[k])]))}
+ R.slotK=kb;R.slotAt=BS?SK.slotsOf(BS).map(n=>BS[n]&&{p:V3(BS[n].p).multiplyScalar(kf).add(bpos),n:V3(BS[n].n)}):null;   // 빈 무기 자리 표시용(바디 기준)
  slotUse3(R,null);
  R.root.updateMatrixWorld(true);R.slotCache={};
  R.hk=1;if(P.body&&P3.by[P.body]&&P3.by[P.body].boss){R.hk=new T.Box3().setFromObject(R.root).getSize(new T.Vector3()).y/3.3;const N=n=>R.glb[1]&&R.glb[1].g.getObjectByName(n);R.glide=['L','R'].map((d,i)=>[['track_',1],['armor_shin_',.8],['armor_calf_',.8],['armor_knee_',.4],['armor_thigh_',.15]].map(([n,k])=>({o:N(n+d),k:i?-k:k}))).flat().filter(g=>g.o).map(g=>({...g,x:g.o.position.x}))}}   // hk = 보통 기체(3.3칸)의 몇 배 키인가: 이름표·글자·카메라 높이에 곱함

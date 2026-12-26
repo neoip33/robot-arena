@@ -486,6 +486,7 @@ SPEC={ # 기본색, 거칠기, 금속, 마모색, 마모량, 얼룩
  'steel':((.23,.235,.25),.36,.88,(.5,.5,.52),.6,.6),'chrome':((.62,.63,.65),.14,1,(.7,.7,.72),0,.25),
  'rubber':((.016,.016,.018),.8,0,(.05,.05,.05),.3,.4),'amber':((.75,.27,.03),.5,.1,(.12,.10,.09),.7,.55),
  'cyan':((.10,.75,.95),.3,0,(.1,.75,.95),0,0),'brass':((.45,.28,.10),.35,.9,(.7,.5,.25),.6,.5),'glass':((.01,.02,.03),.06,.2,(.1,.1,.1),0,0)}
+RUST={}   # 녹이 번지는 재질: 이름 → (양 0~1, 녹 색)
 SCR={}   # 재질별 긁힌 자국 세기(적으면 자국 수도 늘어남)를 바꿀 때(예 SCR['paint']=.8). 비어 있으면 기본값
 def materials():
     global _M
@@ -523,6 +524,10 @@ def materials():
             return n.outputs[2]
         # 색 얼룩
         big=ramp(noise(5,3),.3,.7); c=mix(big,tuple(x*.84 for x in col),tuple(min(1,x*1.18) for x in col))
+        if k in RUST:   # 넓게 번진 녹 얼룩 + 세로로 흘러내린 자국 + 점 녹
+            amt,rc=RUST[k]; c=mix(math_('MULTIPLY',ramp(noise(3.2,7,.74),.50,.66),amt),c,rc)
+            m1=nd('ShaderNodeMapping'); m1.inputs['Scale'].default_value=(16,16,1.3); L.new(P_,m1.inputs[0]); s1=nd('ShaderNodeTexNoise'); s1.inputs['Scale'].default_value=1.6; s1.inputs['Detail'].default_value=4; L.new(m1.outputs[0],s1.inputs['Vector'])
+            c=mix(math_('MULTIPLY',ramp(s1.outputs[0],.56,.68),amt*.55),c,tuple(x*.55 for x in rc)); c=mix(math_('MULTIPLY',ramp(noise(26,3,.7),.60,.68),amt*.8),c,tuple(x*.8 for x in rc))
         # 모서리 마모: 둥근 법선과 실제 법선 차이
         if wa>0:
             bv=nd('ShaderNodeBevel',samples=4); bv.inputs[0].default_value=.0075; dt=nd('ShaderNodeVectorMath',operation='DOT_PRODUCT'); L.new(bv.outputs[0],dt.inputs[0]); L.new(tc.outputs['Normal'],dt.inputs[1])
