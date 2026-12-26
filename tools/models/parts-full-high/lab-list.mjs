@@ -61,6 +61,7 @@ for (const p of src.parts) {
 }
 const low = fs.existsSync(OUT + '/full.json') ? J(OUT + '/full.json').parts : [], names = [...STD, ...low, ...out].map(p => p.name), twice = out.filter(p => names.filter(n => n === p.name).length > 1).map(p => p.name); if (twice.length) throw Error('이름이 겹침: ' + twice);   // 이름이 열쇠라 겹치면 안 됨
 const arms = src.extras.map(p => ({ part: 'arm', name: BACK, file: copy(p.toon), fwd: 'x', full: true, _출처: '바디의 등 무기 자리에 무기를 달면 같이 보이는 받침(backMount). 부품 목록에는 안 나옴' }));
-fs.writeFileSync(OUT + '/high.json', '{"_설명":"정식판 3.5~5성 부품 78종(시험장에서만). 능력치는 임시값. 만들기: tools/models/parts-full-high/lab-list.mjs","arms":' + JSON.stringify(arms) + ',"parts":[\n' + out.map(p => JSON.stringify(p)).join(',\n') + '\n]}\n');
+if (out.some(p => p.arm === '인간형 팔 (쇠빛)')) arms.push({ part: 'arm', name: '인간형 팔 (쇠빛)', file: copy('arm-worn-toon.glb'), fwd: 'x', ol: .012, full: true, _출처: '체험판 인간형 팔의 칠만 쇠빛으로(wornarm.py)' });
+fs.writeFileSync(OUT + '/high.json', '{"_설명":"정식판 3.5~5성 부품 '+out.length+'종(시험장에서만). 능력치는 임시값. 만들기: tools/models/parts-full-high/lab-list.mjs","arms":' + JSON.stringify(arms) + ',"parts":[\n' + out.map(p => JSON.stringify(p)).join(',\n') + '\n]}\n');
 console.log(out.length + '종');
 for (const p of out) console.log(p.star, p.name, p.type, JSON.stringify(p.stats).slice(0, 190));

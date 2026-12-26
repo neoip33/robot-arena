@@ -45,7 +45,7 @@ const KITS = [
   [3.5, '두루미', '브리간딘 바디', '스파르타쿠스', '장팔사모', '스쿠툼', '신기전', '살라만더'], [3.5, '버팔로', '해동청 바디', '제갈', '유성우', '블랙맘바', '타이판'], [3.5, '매머드', '피라미드 바디', '판초 비야', '주작 포', '왕거미', '신기전'], [3.5, '두루미', '브리간딘 바디', '제갈', '방천화극', '신기전'],
   [4, '이다텐', '이지스 바디', '베르세르크', '파라슈', '파비스', '리볼버', '만드라고라'], [4, '만티코어', '천마 바디', '다이달로스', '용오름', '짐새', '바실리스크'], [4, '불곰', '판옥선 바디', '아누비스', '천자총통', '전갈', '리볼버'], [4, '이다텐', '이지스 바디', '다이달로스', '청룡언월도', '리볼버'], [4, '이다텐', '이지스 바디', '베르세르크', '분쇄기', '전갈'],
   [4.5, '재규어', '자금성 바디', '스핑크스', '묠니르', '테스투도', '개틀링', '아포피스'], [4.5, '그리핀', '발키리 바디', '윌리엄 텔', '아수라', '운석', '니드호그'], [4.5, '골렘', '트롤 바디', '홍길동', '차르 포', '요르문간드', '히드라'],
-  [5, '축지', '콜로세움 바디', '스사노오', '엑스칼리버', '아킬레우스'], [5, '슬레이프니르', '봉황 바디', '아르테미스', '루시퍼 포', '루시퍼 포'], [5, '베헤모스', '장성 바디', '오디세우스', '루시퍼 포', '벨제붑', '구미호', '삼족오'], [5, '축지', '콜로세움 바디', '오디세우스', '궁니르', '제우스', '염라'], [5, '슬레이프니르', '콜로세움 바디', '스사노오', '타나토스', '구미호', '메두사'],
+  [5, '축지', '콜로세움 바디', '스사노오', '', '바즈라', '루시퍼 포'], [5, '슬레이프니르', '봉황 바디', '아르테미스', '루시퍼 포', '루시퍼 포'], [5, '베헤모스', '장성 바디', '오디세우스', '루시퍼 포', '벨제붑', '구미호', '삼족오'], [5, '축지', '콜로세움 바디', '오디세우스', '궁니르', '제우스', '염라'], [5, '슬레이프니르', '콜로세움 바디', '스사노오', '타나토스', '구미호', '메두사'],
 ];
 const kitName = k => `${k[0]}성 · ${k[1]} + ${k[2]} · ${k[4]}`;
 
@@ -151,6 +151,9 @@ for (const [id, label, unit, min, max, step, get, set] of [
   ['k', '손 무기 크기(1 = 시안)', '배', .6, 1.4, .05, C => C.k, (C, v) => { C.k = v; }], ['squat', '무릎 굽히는 깊이', '', 0, .5, .01, C => C.squat, (C, v) => { C.squat = v; }],
   ['spread', '다리 벌리는 폭', '', 0, .4, .01, C => C.spread, (C, v) => { C.spread = v; }], ['foot', '발 크기', '배', 1, 1.8, .02, C => C.foot[0], (C, v) => { C.foot = [v, 1 + (v - 1) * .63, v + .04]; }]])
   addSlider({ id: 'stance_' + id, group: '전투 자세 시안', label, unit, min, max, step, build: id === 'k' || id === 'foot', ready: e => !!e.win.STANCE3, get: e => get(e.win.STANCE3.CFG), set: (e, v) => set(e.win.STANCE3.CFG, v) });
+/* 등급이 다른 부품을 섞은 기체의 겉모습(part-fit.js, docs/PART-FIT.md). 전투 숫자는 그대로 */
+addToggle({ id: 'fitSize', label: '크기 맞춤(5성은 1성의 1.2배까지, 이웃 부품과 10% 안에서 서로 맞춤)', again: true, ready: e => !!e.win.PARTFIT, get: e => e.win.PARTFIT.CFG.size, set: (e, v) => { e.win.PARTFIT.CFG.size = v; } });
+addToggle({ id: 'fitCover', label: '접합부 덮개(등급이 1.5성 넘게 다르면 허리·어깨를 감싸는 고리)', again: true, ready: e => !!e.win.PARTFIT, get: e => e.win.PARTFIT.CFG.cover, set: (e, v) => { e.win.PARTFIT.CFG.cover = v; } });
 addToggle({ id: 'cover', label: '방패로 몸 앞 가리기(막을 때 당겨 버팀, 멈추면 땅에 세움)', ready: e => !!(e.win.SHFX && e.win.SHFX.raise), get: e => e.win.SHFX.CFG.cover.on, set: (e, v) => { e.win.SHFX.CFG.cover.on = v; } });
 addToggle({ id: 'feel', label: '무기별 타격감(멈칫·카메라·밀림·방패 흔들림)', ready: e => !!(e.win.MELEE3 && e.win.MELEE3.heavy), get: e => e.win.MELEE3.feel, set: (e, v) => { e.win.MELEE3.feel = v; } });
 addToggle({ id: 'alarm', label: '피격 경보(나를 겨눈 미사일, 지원 사격). 켜면 한 번 들려줌', ready: e => !!e.win.ALARM3, get: e => e.win.ALARM3.CFG.on, set: (e, v) => { e.win.ALARM3.CFG.on = v; if (v) e.win.ALARM3.test(); } });
@@ -314,7 +317,8 @@ export async function startLab(X) {
     // 방패는 팔 달린 인간형이 팔마다 하나씩 두 개, 나머지는 하나. 두 개면 방패가 팔(0·1), 무기는 등(2부터)
     const shields = w.filter(isSh).slice(0, (SIM.C.bodyType[BY[r.body].bodyType] || {}).arm ? 2 : 1), guns = w.filter(n => !isSh(n)), two = shields.length > 1;
     const arm = (shields.length || big) && (SIM.C.bodyType[BY[r.body].bodyType] || {}).arm, sSlot = two ? [0, 1] : [1], gSlot = [0, 1, 2, 3, 4, 5].filter(k => !sSlot.includes(k));   // 팔 달린 바디는 방패를 팔에(하나면 왼팔)
-    return { legs: r.legs, body: r.body, head: r.head, armor: r.armor, weps: [...guns.map((name, i) => ({ name, ammo: '철갑탄', ...(arm ? { slot: gSlot[i] } : {}) })), ...shields.map((name, i) => ({ name, ammo: '철갑탄', ...(arm ? { slot: sSlot[i] } : {}) }))] };
+    const at = r.weps.slice(0, wepMax(r)).flatMap((n, i) => BY[n] && !(INF && chem(n)) ? [i] : []), gap = !shields.length && !big && at.length === guns.length && at.some((k, i) => k !== i);   // 앞 칸을 비워 두면(무기 1 없음) 그 자리를 빈손으로 남김
+    return { legs: r.legs, body: r.body, head: r.head, armor: r.armor, weps: [...guns.map((name, i) => ({ name, ammo: '철갑탄', ...(arm ? { slot: gSlot[i] } : gap ? { slot: at[i] } : {}) })), ...shields.map((name, i) => ({ name, ammo: '철갑탄', ...(arm ? { slot: sSlot[i] } : {}) }))] };
   };
   // 속성 장치와 속성 장갑: 장치 최대 두 개, 붙일 무기를 고름(둘을 한 무기에 붙이면 게이지를 반씩 채움)
   const gunsIn = r => rig(r).weps.filter(w => !isSh(w.name)), toOf = (r, d) => Math.min(+d.to || 0, gunsIn(r).length - 1);

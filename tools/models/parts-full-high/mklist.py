@@ -1,7 +1,7 @@
 """굽기 정보(spec/*.info.json) → 부품목록.json (prototype/models/std/std.json 과 같은 모양, 게임 좌표: 앞 +z)"""
 import json,re,os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); H=os.path.dirname(os.path.abspath(__file__))
-BACK={'body-colosseum':(1.56,.2,-.1),'body-brigandine':(1.48,.2,-.25),'body-aegis':(1.4,.2,-.45),'body-jageumseong':(1.4,.2,-.45),'body-haedongcheong':(1.32,.2,-.25),'body-cheonma':(1.4,.2,-.1),'body-valkyrie':(1.48,.2,-.1),'body-bonghwang':(1.56,.2,-.45)}
+BACK={'body-colosseum':(1.36,.42,-.1),'body-brigandine':(1.48,.2,-.25),'body-aegis':(1.4,.2,-.45),'body-jageumseong':(1.4,.2,-.45),'body-haedongcheong':(1.32,.2,-.25),'body-cheonma':(1.4,.2,-.1),'body-valkyrie':(1.48,.2,-.1),'body-bonghwang':(1.56,.2,-.45)}
 G=lambda p:[round(-p[2],3),round(p[1],3),round(p[0],3)]
 S=lambda p,n,w=.35:dict(p=p,n=n,w=w)
 KIND={'이족':'이족','4족':'4족','캐터필러':'캐터필러'}
@@ -18,7 +18,7 @@ def entry(id,i):
             if bt=='turret': s['roof_'+n]=S([sd*.46,1.5,-.16],[sd,0,0]); s['aux_'+n]=S([sd*.66,.2,.3],[sd,0,0])
             else: y,x,z=BACK[id]; s['back_'+n]=S([sd*x,y,z],[sd,0,0])
         e['sockets']=s; e['booster_at']=[0,.5,-.7]
-        if bt=='humanoid': e['arm']='인간형 팔'
+        if bt=='humanoid': e['arm']='인간형 팔 (쇠빛)' if id=='body-colosseum' else '인간형 팔'
     else:
         s=dict(mount_point=S([0,0,0],[1,0,0])); m=i['muz']; m=m if isinstance(m,list) else [m] if m else []
         if m:

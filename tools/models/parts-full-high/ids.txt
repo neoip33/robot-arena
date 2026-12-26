@@ -76,3 +76,4 @@ shield-scutum
 shield-pavise
 shield-testudo
 shield-achilles
+melee-spear-vajra

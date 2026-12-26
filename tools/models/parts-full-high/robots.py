@@ -48,7 +48,7 @@ TEAM={'five':('legs-chukji','body-colosseum','head-susanoo','cannon-lucifer','gu
 if __name__=='__main__':
     out,az,w,h,n=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),int(sys.argv[5]); begin(n); simple(); what=sys.argv[6]
     if what=='trio': robot(*TEAM['std'],at=(3.6,0,0)); robot(*TEAM['five'],at=(0,0,0)); boss((-5.2,0,-.6)); ground(); c,sp=(-1.1,2.7,0),12.8
-    else: robot(*(TEAM[what] if what in TEAM else what.split(',')),booster=len(sys.argv)>7); c,sp=(0,1.75,0),5.0
+    else: robot(*(TEAM[what] if what in TEAM else what.split(',')),booster=len(sys.argv)>7,extra=[(e.split('@')[0],tuple(float(v) for v in e.split('@')[1].split('/')),float(e.split('@')[1].split('/')[0])>0) for e in __import__('os').environ.get('EXTRA','').split(',') if e]); c,sp=(0,1.75,0),5.0
     sc=bpy.context.scene; sc.render.film_transparent=what!='trio'
     if what=='trio': sc.world.node_tree.nodes['Background'].inputs[0].default_value=(.20,.24,.29,1) if sc.world and sc.world.use_nodes else (.2,.24,.29,1)
     rp='/tmp/r%d.png'%__import__('os').getpid(); shot(rp,az,float(sys.argv[8]) if len(sys.argv)>8 else 8,c,sp,(w,h)); tilepics([rp],out,1)

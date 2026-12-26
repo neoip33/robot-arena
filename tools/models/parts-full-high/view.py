@@ -3,7 +3,7 @@
 import sys,os,json,importlib,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from hi import *
 import bpy
-for f in ('five','legs','bodies','heads','guns','chems','melees','shields','hero5'):
+for f in ('five','legs','bodies','heads','guns','chems','melees','shields','hero5','hero6'):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),f+'.py')): importlib.import_module(f)
 STD=os.environ.get('STD',os.path.join(os.path.dirname(os.path.abspath(__file__)),'std/'))   # 압축 푼 체험판 부품(unpack.mjs)
 LEG={'이족':1.25,'4족':1.15,'캐터필러':1.15}

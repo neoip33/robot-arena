@@ -3,8 +3,10 @@
 'use strict';
 /* ── 서울 도심 소품(2026-12-22): 드럼통·가로등은 로봇이 밀거나 포탄 폭발에 날아가고, 탄흔은 경기 끝까지 바닥에 남음. 승패 계산과는 무관(보이는 것만) ── */
 let PROPS3=[],SCORCH3=null;
-function footRad3(R,all){if(R.hk>1)all=false;/* 보스는 긴 포가 아니라 하체로 잼 */const K=all?'_wr':'_rad';if(R[K])return R[K];const G=all?R.mirror:(R.glb&&R.glb[1]&&R.glb[1].g)||(R.lg&&R.lg.g);if(!G)return 0;const ry=R.mirror.rotation.y;R.mirror.rotation.y=0;R.mirror.updateMatrixWorld(true);
- const bx=new T.Box3();G.traverse(o=>{if(o.isMesh&&o.visible&&!o.userData.outline)bx.expandByObject(o)});R.mirror.rotation.y=ry;R.mirror.updateMatrixWorld(true);if(bx.isEmpty())return 0;
+/* 크기 맞춤(part-fit.js)을 잠깐 풀고(on) 되돌림: 발밑·몸 반지름은 맞추기 전 크기로 잼 */
+function fitRaw3(R,on){const f=R.fitK;if(!f||f.legs===1&&f.body===1||!R.glb)return;const k=v=>on?1/v:v,s=on?1:-1;for(const[q,v]of[[1,f.legs],[0,f.body]]){const G=R.glb[q];if(G&&!G.chunk)G.g.scale.multiplyScalar(k(v))}for(const[o,d]of R.fitSh)o.position.addScaledVector(d,s);if(R.glb[1]&&!R.glb[1].chunk)R.glb[1].g.updateMatrixWorld(true)}
+function footRad3(R,all){if(R.hk>1)all=false;/* 보스는 긴 포가 아니라 하체로 잼 */const K=all?'_wr':'_rad';if(R[K])return R[K];const G=all?R.mirror:(R.glb&&R.glb[1]&&R.glb[1].g)||(R.lg&&R.lg.g);if(!G)return 0;const ry=R.mirror.rotation.y;R.mirror.rotation.y=0;fitRaw3(R,1);R.mirror.updateMatrixWorld(true);
+ const bx=new T.Box3();G.traverse(o=>{if(o.isMesh&&o.visible&&!o.userData.outline&&!o.userData.fitCover)bx.expandByObject(o)});fitRaw3(R,0);R.mirror.rotation.y=ry;R.mirror.updateMatrixWorld(true);if(bx.isEmpty())return 0;
  const z=bx.getSize(new T.Vector3());return R[K]=Math.max(SIM.C.botR,(z.x+z.z)/4/SC3)}   // 발밑 반지름(m): 하체 가로·세로 평균의 절반. 전투 계산이 엄폐물·상대와 이만큼 떨어져 서게 함
 function scorchInit3(scene){const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,1,32,32,31);
  gr.addColorStop(0,'rgba(8,7,6,.95)');gr.addColorStop(.35,'rgba(18,15,12,.75)');gr.addColorStop(.7,'rgba(30,26,22,.3)');gr.addColorStop(1,'rgba(30,26,22,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
