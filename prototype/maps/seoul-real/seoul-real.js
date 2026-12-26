@@ -527,7 +527,7 @@ varying vec3 vWPh; uniform vec4 uGB[${GN}]; uniform float uGK[${GN}]; uniform fl
       const hh = st === 2 ? h * .6 : h; box(g, w - .12, hh - .1, d - .12, 0, .05, 0, m); for (const s of [-1, 1]) for (let k = 0; k < 11; k++) box(g, .26, hh - .5, .06, -w / 2 + .5 + k * (w - 1) / 10, .25, s * (d / 2 - .04), m2); for (const y of [0, hh - .2]) for (const s of [-1, 1]) box(g, w, .2, .16, 0, y, s * (d / 2 - .06), dk); for (const x of [-1, 1]) for (const s of [-1, 1]) box(g, .2, hh, .2, x * (w / 2 - .1), 0, s * (d / 2 - .1), dk); for (const s of [-1, 1]) box(g, 1.5, .34, .05, w * .28, hh * .6, s * (d / 2 + .01), basic(MEND.orange)); if (st) K.cracks(g, 0, hh * .5, d / 2 + .03, 2.4, hh * .6); },
     planters(g, c, st, rr) { const [w] = c.size; for (let k = 0; k < 4; k++) { if (st >= 2 && k % 2) continue; const x = -w / 2 + .75 + k * (w - 1.5) / 3; cyl(g, .55, .45, .9, x, 0, 0, toon(0x8a8478), 10); if (st < 3) cyl(g, .5, .6, .5, x, .9, 0, toon(occ ? 0x4a5040 : 0x4a8a3a), 8); } if (st === 3) K.rubble(g, { w, d: 1.2, h: .4, n: 10, mats: rub, rr, size: .4 }); }
   };
-  if (PL && PL.builders) Object.assign(builders, PL.builders({ THREE, K, WC, Q: SQ, ADV, SKIN, MOOD, addHide, hideAll }));
+  if (PL && PL.builders) Object.assign(builders, PL.builders({ THREE, K, WC, Q: SQ, ADV, SKIN, MOOD, addHide, hideAll, base: { ...builders } }));
   const covDefs = layout.covers.filter(c => c.fields.includes(FK));
   const covLayout = { ...layout, covers: covDefs };
   if (WC) for (const k in builders) { const f = builders[k]; if (k !== 'shop') builders[k] = (g, c, st, rr) => { f(g, c, st, rr); WC.paint(g, { k: 1.1, soot: st * .3 + (k === 'car' || k === 'van' || k === 'truck' ? .35 : 0), seed: c.id.length + st }); }; }

@@ -14,7 +14,7 @@
 //   signs(o, 엄폐물, ADV) → 목록      건물 한 채의 간판을 더하거나 바꿈
 //   canal   {}                       물길 숫자(seoul-real.js CANAL_ROAD)를 덮어씀. 물길 스테이지만
 //   street(ctx) → { front, back }    앞줄·뒷줄 건물 목록을 직접 줌(streetPlan과 같은 모양)
-//   builders(ctx) → { 종류: fn }     새 엄폐물 그림
+//   builders(ctx) → { 종류: fn }     새 엄폐물 그림. ctx.base = 원래 그림들(건물 shop 위에 덧붙일 때)
 //   open    [왼쪽 x, 오른쪽 x]        북쪽 지평선까지 비워 둘 길(지도 자료의 먼 건물을 뺌)
 //   cam     { el, lift }             전투 카메라의 내려다보는 각도와 위쪽 여백(follow-cam.js CFG). 먼 산·탑이 전투 중에도 보이게. 기본 el [18, 25], lift [.1, .2]
 //   virtual  true                    가상 장소: 전투 화면에 실제 지도 출처를 적지 않음

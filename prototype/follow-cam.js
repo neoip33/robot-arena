@@ -22,10 +22,12 @@
     punch: { deg: 3.2, t: .5, cool: .9 },   // 부스터가 불붙는 순간 화각이 잠깐 넓어졌다 돌아옴(속도감)
     maxD: [74, 150] };                 // 가장 멀리 물러나는 거리(칸): PC, 폰 세로(출발 거리 85m에서도 두 기체가 들어오는 값)
   const D2R = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, sm = k => k * k * (3 - 2 * k);
-  let pil = 0, near = null, s = null, hand = null, pt = 9, last = 0;
+  let view = null, pil = 0, near = null, s = null, hand = null, pt = 9, last = 0;
   const kick = () => pt < CFG.punch.t ? CFG.punch.deg * Math.sin(Math.PI * Math.sqrt(pt / CFG.punch.t)) : 0;   // hand: 등장 장면에서 이어 받은 카메라(entry-cut.js)
   window.CAM2 = { CFG,
-    reset() { s = null; },
+    reset() { s = view = null; },
+    /* 큰 건물이 무너지는 동안만 물러나 건물 전체와 두 기체를 함께 봄. p = {x, z, h}(칸, h는 건물 높이), T초 뒤 저절로 돌아옴. 직접 조종 중에는 안 씀 */
+    watch(p, T) { if (!pil) view = { ...p, T, t: 0 }; },
     closeup(p) { near = p; },   // {x,z,y} 자리로 다가감, null이면 돌아옴. 부른 동안만 유지되게 매 장 부름
     pilot(v) { pil = v ? 1 : 0; },
     punch() { const n = performance.now(); if (n - last > CFG.punch.cool * 1000) { last = n; pt = 0; } },
@@ -61,6 +63,7 @@
       s.n = (s.n || 0) + ((near ? 1 : 0) - (s.n || 0)) * e(CFG.close.k); if (near) s.np = { ...near }; if (s.n < .002) s.np = null; near = null;
       const f = s.f; let lx = mix(s.x, b[0], CFG.focus.look * f), lz = mix(s.z, b[1], CFG.focus.look * f), d = s.d * mix(1, CFG.focus.dolly, f), ly = o.rh * (ph ? .15 : .38) + mix(s.y, yb, CFG.focus.look * f), up = ph ? 0 : mix(LF[0], LF[1], far) * d * o.tv / Math.cos(s.el) * (1 - CFG.roof.mid * cl((s.dy - 3) / 3, 0, 1));   // (높은 옥상과 땅처럼 높이 차가 크면 가운데로: 아래 기체가 정보판 밑으로 안 내려가게) 기체 허리보다 조금 아래를 봐서 발이 아래쪽 정보판에 가리지 않게
       if (s.np) { const n = s.n, C = CFG.close; lx = mix(lx, s.np.x, n); lz = mix(lz, s.np.z, n); ly = mix(ly, s.np.y + o.rh * C.up, n); up *= 1 - n; d = Math.min(d, mix(d, o.rh / (2 * o.tv * C.size), n)); }
+      if (view) { view.t += dt; if (view.t >= view.T || pil) view = null; else { const n = sm(cl(Math.min(view.t / .35, (view.T - view.t) / .8), 0, 1)); lx = mix(lx, view.x, .5 * n); lz = mix(lz, view.z, .3 * n); ly = mix(ly, view.h * .4, .85 * n); up *= 1 - .7 * n; d = mix(d, Math.max(d, view.h * 1.3 / (2 * o.tv)), n); } }
       const h = Math.cos(s.el) * d; c.position.set(lx + Math.sin(s.az) * h, ly + Math.sin(s.el) * d, lz + Math.cos(s.az) * h); c.lookAt(lx, ly + up, lz); pt += dt; const fk = s.fv ? s.fv + kick() : 0; if (fk && !hand && Math.abs(c.fov - fk) > .001) { c.fov = fk; c.updateProjectionMatrix(); }
       if (hand) { const u = cl((hand.t += dt) / hand.T, 0, 1), k = u * u * (3 - 2 * u), q = c.position.clone(), L = hand.look.clone().set(mix(hand.look.x, lx, k), mix(hand.look.y, ly + up, k), mix(hand.look.z, lz, k)); c.position.lerpVectors(hand.pos, q, k); c.lookAt(L); c.fov = mix(hand.fov, s.fv || hand.to, k); c.updateProjectionMatrix(); if (u >= 1) hand = null; }
       this.now = { m: +m.toFixed(1), d: +d.toFixed(1), el: +(s.el / D2R).toFixed(1), az: +(s.az / D2R).toFixed(1), robot: +(o.rh / (2 * o.tv * d)).toFixed(3), f: +f.toFixed(2) };
