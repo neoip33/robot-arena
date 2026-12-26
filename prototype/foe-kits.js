@@ -17,7 +17,8 @@
   };
   /* 정찰·패배 화면 글(docs/WORDING.md) */
   const TEXT = { bulwark: { stage: '끊어진 다리', kind: '정면 방패형', scout: '정면 장갑이 두껍습니다. 고정 포격 중에는 선회가 느립니다.', by: '고정 포격', tip: '포격 중에는 옆과 뒤가 비어 있습니다.' },
-    ranger: { stage: '잿빛 골목', kind: '엄폐 저격형', scout: '건물 뒤에 숨어 멀리서 조준 사격합니다. 가까이 붙으면 조준하지 못합니다.', by: '조준 사격', tip: '조준선이 굳은 뒤에는 방향을 바꾸지 못합니다.' } };
+    ranger: { stage: '잿빛 골목', kind: '엄폐 저격형', scout: '건물 뒤에 숨어 멀리서 조준 사격합니다. 가까이 붙으면 조준하지 못합니다.', by: '조준 사격', tip: '조준선이 굳은 뒤에는 방향을 바꾸지 못합니다.' },
+    night: { stage: '어둑시니의 밤', kind: '어둑시니', scout: '붉은 띠를 보인 뒤 곧게 돌진합니다. 돌진이 빗나가면 한동안 서 있습니다.' } };
   const RAD = Math.PI / 180; let TKIT = null;   // 숨을 자리 찾기(battle-sim.js tacticKit)
   const make = K => {
     const { C, dist, angTo, wrap, turnTo, damagePart, coverDust, coverBetween, gradeOf, offGround, shAlive } = K, KI = root.KITS3 || require('./boss-kits.js'), base = KI.make(K), W = { ...base };
@@ -101,8 +102,14 @@
     W.attacks = n => CFG[n] ? [CFG[n].peek ? 'snipe' : 'siege'] : base.attacks(n);
     return W;
   };
+  /* 어둑시니(시험장): 있는 보스(boss-ai.js)의 돌진만 바꿈. 방향이 굳은 붉은 경고 1초 뒤 돌진. 보통 사격은 쉬고 돌진을 훨씬 자주 하는 대신,
+     자동으로 싸우는 내 기체는 걸어서만 피함(대시·도약은 사람 몫). 빗나가면 과열된 방열판을 열고 오래 서 있음(그동안 바디·하체 장갑이 얇아짐) */
+  const NIGHT = { tell: [1.7, 1.55, 1.4], lock: 1, often: 3, miss: 4.5, vent: 220 }, GAP = [2.8, 2.3, 1.8]; let day = null;
+  function night(SIM, on) { const T = SIM.C.titan; if (!T || !!day === !!on) return; if (on) { day = [T.charge, T.gap]; T.quiet = T.evade.walk = 1; T.charge = { ...T.charge, ...NIGHT }; T.gap = GAP; } else { T.quiet = T.evade.walk = 0; [T.charge, T.gap] = day; day = null; } }
+  const HITS = { charge: ['돌진', '붉은 띠는 굳은 뒤 방향을 바꾸지 못하고, 빗나가면 어둑시니가 한동안 서 있습니다.'], pierce: ['관통 포격', '붉은 띠는 굳은 뒤 방향을 바꾸지 못합니다.'], rain: ['미사일 비', '붉은 원 사이는 비어 있습니다.'], stomp: ['발 구르기', '붉은 원 밖에는 닿지 않습니다.'] };
+  function nightLoss(S, who) { const sum = {}; for (const e of S.events) if (e.type === 'titan' && e.who === who && e.st === 'hit') sum[e.k] = (sum[e.k] || 0) + e.dmg; const [k, v] = Object.entries(sum).sort((a, b) => b[1] - a[1])[0] || [], me = S[who === 'A' ? 'B' : 'A']; if (!HITS[k] || v < Math.max(1, me.st.takenAll) * .3) return null; const n = HITS[k][0]; return `상대의 ${n}에 당했습니다. ${HITS[k][1]}`; }
   /* 이 판에서 그 상대의 기술에 받은 피해의 몫이 크면 패배 화면에 쓸 문장 */
-  function lossLine(S, who, name) { const T = TEXT[name]; if (!T) return null; let hit = 0; for (const e of S.events) if (e.type === 'foe' && e.who === who && e.st === 'hit') hit += e.dmg; const me = S[who === 'A' ? 'B' : 'A']; return hit >= Math.max(1, me.st.takenAll) * .3 ? `상대의 ${T.by}에 당했습니다. ${T.tip}` : null; }
-  const api = { CFG, TEXT, make, lossLine, install(SIM) { const C = SIM.C; if (!C.kits) (root.KITS3 || require('./boss-kits.js')).install(SIM); C.foes = JSON.parse(JSON.stringify(CFG)); TKIT = SIM.tacticKit; SIM.setTitan(make); return SIM; } };
+  function lossLine(S, who, name) { const T = TEXT[name]; if (!T) return null; if (name === 'night') return nightLoss(S, who); let hit = 0; for (const e of S.events) if (e.type === 'foe' && e.who === who && e.st === 'hit') hit += e.dmg; const me = S[who === 'A' ? 'B' : 'A']; return hit >= Math.max(1, me.st.takenAll) * .3 ? `상대의 ${T.by}에 당했습니다. ${T.tip}` : null; }
+  const api = { CFG, NIGHT, TEXT, make, night, lossLine, install(SIM) { const C = SIM.C; if (!C.kits) (root.KITS3 || require('./boss-kits.js')).install(SIM); C.foes = JSON.parse(JSON.stringify(CFG)); TKIT = SIM.tacticKit; SIM.setTitan(make); return SIM; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FOES3 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
