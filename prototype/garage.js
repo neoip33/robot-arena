@@ -20,6 +20,7 @@ import { FLOW_ON, makeFlow } from './flow.js';
 import { ammoTip, baseName } from './ammo-tip.js';
 import { nickOf, callOf, setNick, cleanNick } from './nick.js';
 import { TEAM_KEY, defTeam } from './team-default.js';
+import { PICK, stageEl } from './stage-pick.js';
 import { storeOn, start as startParts, bind as bindParts, free as freeParts, lack } from './part-store.js';
 import { loadScreen } from './load-screen.js';
 import { buildTag } from './build-tag.js';
@@ -184,6 +185,8 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
   const keysOf = c => Object.keys(ENEMIES).filter(k => !SLICE || cityOf(k) === c), DONE = { seoul: 'cleared', busan: 'busan' }, doneOf = c => S[DONE[c]] || 0, freed = c => (S.freed || []).includes(c);   // 도시마다 깬 스테이지 수를 따로 저장
   /** 지금 작전 중인 도시: 마지막에 싸운 도시. 서울을 다 되찾았으면 부산 */
   const cityNow = () => !BU || !freed('seoul') ? 'seoul' : S.op === 'seoul' && doneOf('seoul') < 3 ? 'seoul' : 'busan', nextKey = (c = cityNow()) => { const ks = keysOf(c); return ks[doneOf(c) % ks.length]; };
+  /** 작전 지도에서 고른 스테이지(stage-pick.js, 저장 S.at). 이기고 다음 스테이지로 넘어가면(S.enemy가 바뀌면) 고른 것이 풀림. openOf = 들어갈 수 있는가 */
+  const openOf = k => { const c = cityOf(k); return freed(c) || keysOf(c).indexOf(k) <= doneOf(c); }, aimKey = (c = cityNow()) => PICK && S.at && S.at === S.enemy && cityOf(S.at) === c && openOf(S.at) ? S.at : nextKey(c);
   // 새 조작(&aim=1)에서 상대가 골라 쏘는 탄종: 판이 오를수록 늘어남. 호위는 판단 5단계(TRIAL-v0 18장)
   if (AIM && SLICE) { const all = ['ap', 'he', 'emp', 'acid', 'fire'], K = { 판1: [['ap'], ['ap'], ['ap']], 판2: [['ap'], ['ap', 'he'], ['ap', 'he']], 판3: [all, all, all] };
     for (const k in K) ENEMIES[k].team.forEach((r, i) => { r.aimAmmo = K[k][i]; }); if (!window.S2) ENEMIES.판3.team[1].grade = 5; }
@@ -237,19 +240,25 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
     lobby() { save(); FLOW.open('lobby', lobbyOpt()); bgm('slice_hangar'); },
     store(part) { save(); FLOW.open('store', { part }); bgm('slice_hangar'); },   // 보관함(storage.html). part = 먼저 펼칠 부위
     supply(chip) { save(); FLOW.open('supply', { chip }); bgm('slice_hangar'); }, back() { FLOW.close(); boxBtn(); },   // 회수 상자 열기(supply.html). back = 승리 화면 위에서 열었을 때 그 화면으로
-    map(fresh) { save(); FLOW.open('map', { done: (S.freed || []).filter(c => BU || c === 'seoul'), fresh, next: BU ? { seoul: nextOp('seoul'), busan: nextOp('busan') } : nextOp(), tod: (doc, c) => todEl(doc, S, nextKey(BU && c === 'busan' ? 'busan' : 'seoul'), () => save()) }); bgm('slice_map'); },
-    async hangar(part) { restock(); if (!booted) await boot(true); else if (!picsOk) { FLOW.hush(); await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = nextKey(); if (COUNT) save(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
+    map(fresh) { save(); FLOW.open('map', { done: (S.freed || []).filter(c => BU || c === 'seoul'), fresh, next: BU ? { seoul: nextOp('seoul'), busan: nextOp('busan') } : nextOp(), tod: mapRow }); bgm('slice_map'); },
+    async hangar(part) { restock(); if (!booted) await boot(true); else if (!picsOk) { FLOW.hush(); await LS.show(); await LS.to(.05, '조립 화면을 여는 중'); bootFast = true; bootSkip = false; await pics(); } try { const c = JSON.parse(localStorage.getItem(KEY)).cur; if (S.team[c]) S.cur = c; } catch (e) {} if (window.S3) S.enemy = aimKey(); if (COUNT) save(); FLOW.close(); if (part) ptab = part; renderAll(); if (LS) LS.hide(); bgm('slice_hangar'); firstHelp(); },   // 로비에서 보던 기체 그대로
     // 작전 투입: 다음에 싸울 판으로. 서울을 다 되찾은 뒤면 첫 판부터 다시
     async sortie(city) {
       if (!booted) { await boot('sortie'); LS.hide(); }
-      const c = BU && city === 'busan' && freed('seoul') ? 'busan' : 'seoul'; if (doneOf(c) >= keysOf(c).length) S[DONE[c]] = 0; S.op = c; S.enemy = nextKey(c); save(); renderAll();
+      const c = BU && city === 'busan' && freed('seoul') ? 'busan' : 'seoul', at = aimKey(c); if (doneOf(c) >= keysOf(c).length) S[DONE[c]] = 0; S.op = c; S.enemy = at; save(); renderAll();
       if ($('gGo').disabled) return FLOW.go('hangar');
       FLOW.curtain(''); $('gGo').click(); const t0 = performance.now();
       (function wait() { if ($('b3d').classList.contains('open')) return FLOW.close(); if ($('gOver') || performance.now() - t0 > 60000 || (!$('gGo').disabled && performance.now() - t0 > 1500)) return FLOW.close(); requestAnimationFrame(wait); })(); } } }) : null;
   if (FLOW) $('gHome').textContent = '로비';
   // 3탄은 결과가 어떻든 로비로 돌아옴(2026-12-25 윤호 "승리/패배 결과 → 로비 복귀"). 로비를 먼저 띄우고, 가려진 조립 화면은 그 뒤에 맞춤
-  const LOOP = !!(FLOW && window.S3), nextOp = c => window.S3 ? ENEMIES[nextKey(c)].name : '';
-  const lobbyOpt = () => ({ key: JSON.stringify([S.team, S.cleared, S.freed, S.scars, S.nicks, S.busan, cityNow()]), next: nextOp(), city: cityNow() });
+  const LOOP = !!(FLOW && window.S3), nextOp = c => window.S3 ? ENEMIES[aimKey(c)].name : '';
+  // 작전 지도 브리핑의 출격 단추 위: 스테이지 고르기(서울)와 전투 시간대
+  function mapRow(doc, c) {
+    const time = k => todEl(doc, S, k, () => save()), city = BU && c === 'busan' ? 'busan' : 'seoul'; if (!PICK || c !== 'seoul') return time(nextKey(city));
+    const B = BOX ? GACHA3.BOXES : {}, got = BOX ? GACHA3.box().first : {};
+    return stageEl(doc, keysOf('seoul').map(k => ({ k, name: ENEMIES[k].name, open: openOf(k), box: B[k] ? got[k] ? B[k].again : B[k].first : 0 })), aimKey('seoul'), k => { S.at = S.enemy = k; save(); }, time);
+  }
+  const lobbyOpt = () => ({ key: JSON.stringify([S.team, S.cleared, S.freed, S.scars, S.nicks, S.busan, cityNow(), nextOp()]), next: nextOp(), city: cityNow() });
   const toLobby = () => { FLOW.go('lobby'); RA.close3D(); setTimeout(renderAll, 60); };
   /** 전투가 끝난 기체마다 부품별 남은 내구도(0~1)를 적어 둠: 로비 기체에 그을음과 '수리 중'으로 보임. 겉모습 전용이고 다음 출격은 온전하게 시작 */
   const scarsOf = my => my.map(m => { const max = SIM.makeBot(m.build, 0, 1).max, r = m.asm, v = p => { const x = max[p] ? Math.max(0, Math.min(1, ((m.hp || max)[p] ?? max[p]) / max[p])) : 1; return Math.round(x * 100) / 100; };
