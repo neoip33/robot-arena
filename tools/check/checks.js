@@ -268,6 +268,19 @@ check('정면 방패형 상대의 고정 포격(foe-kits.js)', () => {
   finally { S.setTitan(null); [C.titan, C.arena, C.arena0, C.depth, C.depth0] = keep; if (!keep[0]) delete C.titan; delete C.kits; delete C.foes; delete C.bodyType.shadow; }
 });
 
+// 5-5. 엄폐 저격형: 조준선을 먼저 보여 주고, 굳은 뒤에는 방향을 안 바꾸고, 붙으면 못 쏘고, 건물 뒤에서도 길을 찾아 나와 판이 끝나는지
+check('엄폐 저격형 상대의 조준 사격(foe-kits.js)', () => {
+  const S = require(path.join(ROOT, 'prototype', 'battle-sim.js')), FO = require(path.join(ROOT, 'prototype', 'foe-kits.js')), C = S.C, keep = [C.titan, C.arena, C.arena0, C.depth, C.depth0];
+  require(path.join(ROOT, 'prototype', 'boss-ai.js')).install(S); FO.install(S); C.arena = C.arena0 = 160; C.depth = C.depth0 = 100;
+  const base = { legs: '이족', body: '표준', weapon: '대포', ammo: '철갑탄', headGrade: 3, chip: '돌격', extra: 0, bodyType: 'humanoid', bodyStat: { hp: 700, armor: 60, wt: 30 }, legStat: { load: 150, hp: 400, spd: 6, strafe: 4, armor: 40 } }, T = C.foes.ranger;
+  const play = (close, seed) => { const f = S.create(base, { ...base, boss: 'ranger' }, seed, { quick: true }); f.A.x = 45; f.B.x = 115; f.A.y = f.B.y = 50; f.covers.length = 0; f.covers.push({ id: 'w', x: 80, y: 50, w: 20, d: 40, r: 10, hp: 9999, max: 9999, tall: 14 }); f.A.spot = f.B.spot = true; let i = 0, near = 0;
+    while (!f.over && i++ < 6000) { if (close) { f.A.x = Math.max(4, Math.min(156, f.B.x + (f.B.x > 80 ? 9 : -9))); f.A.y = f.B.y; } const n0 = f.events.length; S.step(f); for (const e of f.events.slice(n0)) if (e.type === 'foe' && e.st === 'tell' && Math.hypot(f.A.x - f.B.x, f.A.y - f.B.y) < T.near - 1) near++; } return { f, near, E: f.events.filter(e => e.type === 'foe') }; };
+  try { const bad = []; let far = 0, hit = 0; for (const seed of [3, 4, 5, 6]) for (const close of [0, 1]) { const { f, near, E } = play(close, seed); if (!f.over) bad.push('판이 안 끝남'); if (f.nanAt) bad.push('자리가 숫자가 아님'); if (near) bad.push('붙었는데 조준함'); const F = E.filter(e => e.st === 'fire'); if (!close) { far += F.length; hit += E.filter(e => e.st === 'hit').length; if (!F.length) bad.push('건물 뒤에서 못 나와 한 발도 못 쏨'); }
+      for (const e of F) { const t = E.find(q => q.id === e.id && q.st === 'tell'), l = E.find(q => q.id === e.id && q.st === 'lock'); if (!t || e.t - t.t < T.tell - .1) bad.push('조준선이 없거나 짧음'); if (!l || Math.abs(l.dx - e.dx) + Math.abs(l.dy - e.dy) > .001) bad.push('굳은 뒤 방향이 바뀜'); } }
+    if (bad.length) throw new Error([...new Set(bad)].join(', ')); return `조준 사격 ${far}발, 명중 ${hit}발`; }
+  finally { S.setTitan(null); [C.titan, C.arena, C.arena0, C.depth, C.depth0] = keep; if (!keep[0]) delete C.titan; delete C.kits; delete C.foes; delete C.bodyType.shadow; }
+});
+
 // 6. 밸런스 스크립트가 끝까지 도는지 (판 수를 아주 적게 해서, 결과 파일은 건드리지 않게 임시 폴더에서)
 check('밸런스 스크립트 실행(balance/*.js, 적은 판 수)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-check-'));
