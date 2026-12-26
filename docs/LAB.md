@@ -23,7 +23,7 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 - 사람이 누르는 새 조작(`SIM.무엇(S, 'A', …)`)이 생기면 '방금 장면'이 같도록 `lab.js`의 조작 이름 목록에 더함
 - 화면 파일에서 직접 더해도 됨: `window.LAB && LAB.addToggle({...})`
 
-게임 쪽에 둔 손잡이는 `assembly-3d.html`의 `LASTPRE.seed · simOpt · onStart · onStep · timeScale`과 `RA.restart3`. 검사는 `node tools/check/smoke.js '전투 시험장'`.
+게임 쪽에 둔 손잡이는 `b3-open.js`·`b3-round.js`의 `LASTPRE.seed · simOpt · onStart · onStep · timeScale`과 `RA.restart3`. 검사는 `node tools/check/smoke.js '전투 시험장'`.
 
 ## 앵커 록 보기
 
@@ -49,7 +49,7 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 ## 장갑 단추·스텔스·양손 무기 (2026-12-24)
 - 바디 장갑: 기체마다 얇게·기본·두껍게 단추(`SIM.armorStep`). 두께 배율과 1mm당 무게는 수치 조절의 '바디 장갑'
 - 스텔스 몸: 시스템의 '스텔스 몸(알바트로스)'과 '스텔스 연막'. 서로 찾는 판에서만 뜻이 있어 '스텔스 몸' 조합을 누르면 시작 위치가 '임의 · 서로 찾기'로 바뀜
-- 근접 여덟 종: `std.json`의 `melee8`은 시험장(`?lab`)에서만 부품 목록에 들어감(assembly-3d.html `loadStd`). 양손 무기는 무기 칸 둘을 쓰고 방패와 같이 못 닮
+- 근접 여덟 종: `std.json`의 `melee8`은 시험장(`?lab`)에서만 부품 목록에 들어감(`b3-robot.js` `loadStd`). 양손 무기는 무기 칸 둘을 쓰고 방패와 같이 못 닮
 
 ## 미사일 탄막·무너지는 건물 (2026-12-24, 화면만)
 - 시스템의 '화끈한 폭발·무너지는 건물·미사일 탄막' 하나로 켜고 끔. 3탄에도 켜짐(`docs/TRIAL-3.md`)
@@ -84,7 +84,7 @@ addSlider({ id: 'anchorT', label: '자리 잡는 시간', unit: '초', min: .2, 
 
 ## 전장 둘러보기 (2026-12-25)
 
-전투 없이 전장만 보는 화면. 코드는 `prototype/lab-look.js`, 게임 쪽 자리는 `assembly-3d.html` frame3D의 `LASTPRE.cam` 한 곳.
+전투 없이 전장만 보는 화면. 코드는 `prototype/lab-look.js`, 게임 쪽 자리는 `b3-loop.js` frame3D의 `LASTPRE.cam` 한 곳.
 
 - 주소: `lab.html?map=eulji&look=1`(을지로), `map=cheong`(청계천), `map=station`(서울역). `&look=1`을 빼면 그 전장에서 바로 싸움
 - 목록은 `seoul-real-variants.js`의 `STAGE3`에서 저절로 만들어짐. 판이 늘면 단추도 늘고, 실제 장소 이름과 주소 값은 `lab.js`의 `PLACE`에 한 줄 더함(없으면 판 이름이 주소 값)
