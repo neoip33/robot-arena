@@ -1,0 +1,49 @@
+/* 3탄 전투 화면(내구도 판, 위 단추, 지원 사격, 폰 가로 배치). slice3.css에서 나눔(2026-12-26). 다른 화면 파일이 나중에 끼워 넣는 규칙보다 앞서도록 html.s3을 앞에 붙임 */
+/* 체험판 3탄 화면 글자(2026-12-24 점검): PC에서 11px이던 글을 12~13px로, 흐린 글을 읽히는 밝기로. 2탄은 그대로.
+   다른 화면 파일이 나중에 끼워 넣는 규칙보다 앞서도록 html.s3을 앞에 붙임 */
+html.s3 #b3d.slice .bot h3{flex-wrap:wrap;gap:0 8px}
+html.s3 #b3d.slice .bot h3 small{overflow:visible;text-overflow:clip;white-space:normal;color:#a9bccd}
+@media (min-width:901px){
+  html.s3 #b3d.slice .bot .side{width:286px}
+  html.s3 #b3d.slice .bot h3 small,html.s3 #b3d.slice .bot .st,html.s3 #b3d.slice .sb{font-size:12.5px}
+}
+/* 폰 가로 등장 장면: 정비감독 대사(56~112px)와 레이더 판이 겹치지 않게 아래로 */
+@media (max-height:500px) and (orientation:landscape){html.s3 #spot3{top:122px}}
+/* 3탄은 인물 대사가 없어 대사 단추도 숨김 */
+html.s3 body #b3d #b3bark{display:none!important}
+/* 터치 기기의 전투 단추는 40px 이상 */
+/* 폰 가로는 화면이 약 0.83배로 줄어 48px이어야 실제 40px */
+@media (pointer:coarse){html.s3 body #b3d.slice .top button{min-height:48px;min-width:48px}}
+/* 지도 출처(표기 의무): 내구도 판과 화면 아래 끝 사이 16px 줄. 결과 창(z 6) 위에도 남고, 출처가 따로 있는 정찰·엔딩 장면에서는 숨김 */
+#b3credit{position:absolute;left:18px;bottom:2px;z-index:7;pointer-events:none;white-space:nowrap;font:10.5px/12px 'IBM Plex Sans KR',sans-serif;color:rgba(216,230,242,.72);text-shadow:0 0 3px #05090f,0 1px 2px #05090f}
+#b3d:has(#b3end.open .credit) #b3credit{display:none}
+/* 폰 가로 결과 창은 아래 단추가 맨 밑까지 와서, 왼쪽 빈 구석에 세 줄로 접음 */
+html.s3 body.land #b3d:has(#b3end.open) #b3credit{left:14px;top:8px;bottom:auto;width:200px;white-space:normal;word-break:keep-all}
+/* 전투 정보판을 작게(2026-12-25 윤호 "너무 방해된다"): 이름과 얇은 막대 네 줄. 기체나 마우스가 판 뒤로 오면 비침 */
+html.s3 #b3d.slice .bot .side{box-sizing:border-box;flex:none;width:132px;padding:4px 8px 5px;border-width:0 0 0 2px;border-radius:3px;background:rgba(9,18,31,.62);transition:opacity .2s}
+html.s3 #b3d.slice .bot .side.see{opacity:.22}
+html.s3 #b3d.slice .bot h3{flex-wrap:nowrap;margin:0 0 1px;font-size:13px;line-height:17px}
+html.s3 #b3d.slice .bot h3 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.s3 #b3d.slice .bot h3 small{display:block;flex:none;white-space:nowrap;font-size:12px;color:#f2b134}
+html.s3 #b3d.slice .sb{grid-template-columns:26px 1fr;gap:6px;margin:0;font-size:12px;line-height:14px}
+html.s3 #b3d.slice .sb i{height:3px}
+html.s3 #b3d.slice .sb em{font-style:normal}html.s3 #b3d.slice .sb em.x{color:#ff8a7c;text-decoration:line-through}html.s3 #b3d.slice .sb em.m{color:#f2b134}
+/* 전투 중 알림·단추도 가운데를 덜 덮게 작게(2026-12-25 윤호 "이것도 너무 방해되지?") */
+@media (min-width:901px) and (min-height:521px){
+  html.s3 #supGo.am{padding:4px 8px 6px;border-width:1px;font-size:14px;background:rgba(10,34,46,.82)}html.s3 #supGo.am>small{display:none}
+  html.s3 #supGo.am .L{margin-top:3px;gap:4px}html.s3 #supGo.am .L button{min-width:80px;min-height:34px;padding:2px 8px;font-size:13px}html.s3 #supGo.am .L button small{display:none}html.s3 #supGo.am .L button.amR small{display:inline;margin-left:5px}html.s3 #supGo.am .L button.amR small i{display:none}
+  html.s3 #supSay{top:88px;padding:3px 12px;font-size:14px;background:rgba(8,18,28,.75)}
+  html.s3 #b3d .cNote{max-width:min(320px,calc(100% - 28px));padding:6px 12px 7px;font-size:13px;line-height:1.4}
+}
+/* 폰 가로 전투 배치(2026-12-25 윤호 "사격통제위치 바꿔야할듯", "체력바를 위쪽으로"): 내구도는 위 가운데 라운드 표시 양옆에 좁게, 비워진 아래 구석에 이동 패드(왼손)와 대시·하체 특기(오른손). 사격 통제 원 자리는 anchor-fx.js PAD, 약점 원이 단추를 비키는 것은 aim-shot.js pads */
+html.s3 body.land #b3d.slice .bot{top:10px;bottom:auto;left:50%;right:auto;width:472px;margin-left:-236px}
+html.s3 body.land #b3d.slice .bot .side{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6px;align-content:start;width:120px;padding:3px 8px 6px}
+html.s3 body.land #b3d.slice .bot .side.en{border-width:0 2px 0 0}
+html.s3 body.land #b3d.slice .bot h3{grid-column:1/-1;margin:0}
+html.s3 body.land #b3d.slice .bot .sb{display:block;line-height:15px}html.s3 body.land #b3d.slice .bot .sb i{display:block}
+html.s3 body.land #b3d.slice .bot h3+.sb{grid-column:1/-1;display:grid}html.s3 body.land #b3d.slice .bot h3+.sb i{height:5px}html.s3 body.land #b3d.slice .bot h3~.sb~.sb i{height:4px}
+html.s3 body.land #pilot.t3 .tb button{word-break:keep-all}
+html.s3 body.land #pilot.t3 .st{left:24px;bottom:22px}html.s3 body.land #pilot.t3 .tb{right:20px;bottom:26px}
+html.s3 body.land #b3d:has(#aim3.slow) #pilot.t3 .st{opacity:.15}html.s3 body.land #b3d:has(#aim3.slow) #pilot.t3 .tb{visibility:hidden}
+/* 전체 화면으로 돌아가는 단추가 자동 단추를 반쯤 덮던 것 */
+html.s3 body.land:has(#fullGo.on) #pilot.t3 .md{left:56px!important}
