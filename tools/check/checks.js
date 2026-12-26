@@ -69,7 +69,7 @@ check('뽑기 확률표와 실제 뽑기(gacha.js)', () => {
   const names = new Set(T.out.map(o => o.name)); for (const k in c) must(names.has(k), `표에 없는 것이 나옴: ${k}`);
   for (const o of T.out) must(near((c[o.name] || 0) / N * 100, o.p, .01), `${o.name}: 표 ${o.p.toFixed(3)}%, 실제 ${((c[o.name] || 0) / N * 100).toFixed(3)}%`);
   const qn = Object.values(q).reduce((a, b) => a + b, 0); for (const x of V.quality) must(near(q[x.name] / qn * 100, x.pct, .3), `품질 ${x.name}: 표 ${x.pct}%, 실제 ${(q[x.name] / qn * 100).toFixed(2)}%`);
-  must(!c['팔 방패'], '확률표에 없는 팔 방패가 나옴'); for (const g of V.grades) must(g.star > 3 || g.to === g.star, `${g.star}성 부품이 있는데 다른 등급으로 바뀜`);
+  must(!T.out.some(o => o.star < 1 && o.p > 0), '0.5성은 처음부터 주는 부품이라 상자에서 나오면 안 됨(윤호 2026-12-26)'); for (const g of V.grades) must(g.star > 3 || g.to === g.star, `${g.star}성 부품이 있는데 다른 등급으로 바뀜`);
   out = T.out.length; }
   must(JSON.stringify(G.BOXES) === JSON.stringify(rp.gachaTrial.boxes), 'gacha.js BOXES와 robot-parts.json boxes가 다름');
   // 난이도 단계: 모두 합 100%, 어려울수록 4성 이상이 줄지 않음. 정식판 도시와 칸은 stages-full.json과 이어짐

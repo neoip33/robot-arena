@@ -8,7 +8,11 @@
 import { TEAM_KEY, LOW, LOW_KEY, defTeam } from './team-default.js';
 const KEY = 'robotArena.slice3Store.v1' + LOW_KEY, BODY = ['legs', 'body', 'head'], LOOT = 'L';
 /** 추천 팀이 쓰는 것 말고 더 주는 부품: 첫 상자를 열기 전에도 바꿔 볼 것이 있게. 하체·바디·관제 모듈은 뗄 수 없어서, 남는 것이 하나는 있어야 기체끼리 맞바꿀 수 있음 */
-export const EXTRA = LOW ? ['피스톤', '만리', '하이에나', '모노코크 바디', '투견', '니들', '케페시'] : ['이족 하체', '캐터필러 하체', '4족 하체', '로리카 바디', '중장갑 헤드', '다총열 기관포', '도검'];
+/** 0.5성 시작: 0.5성 부품을 모든 종류 다 줌(2026-12-26 윤호 "기본 부품은 전체 카테고리를 전부 기본제공하고 뽑기나 보상으로 받는 부품은 1성부터"). 숫자는 종류마다 주는 개수.
+    기체 세 대를 어떤 하체·바디·관제 모듈로든 짤 수 있게 3개씩, 무기는 2개씩, 가장 많이 다는 기관포만 4개 [제안] */
+export const BASIC = { 피스톤: 3, 하이에나: 3, 만리: 3, '모노코크 바디': 3, '케찰 바디': 3, '토치카 바디': 3, 투견: 3, 코요테: 3, 자이로: 3, 니들: 4, 투석구: 2, 클러스터: 2, 철퇴: 2, '방패 (0.5성)': 2, 산성비: 2, 플레어: 2, 스파크: 2, 아이스픽: 2 };
+const basicExtra = () => { const n = {}; for (const r of defTeam()) for (const x of [r.legs, r.body, r.head, ...r.weps.map(w => w.name)]) n[x] = (n[x] || 0) + 1; return Object.entries(BASIC).flatMap(([k, c]) => Array(Math.max(0, c - (n[k] || 0))).fill(k)); };
+export const EXTRA = LOW ? basicExtra() : ['이족 하체', '캐터필러 하체', '4족 하체', '로리카 바디', '중장갑 헤드', '다총열 기관포', '도검'];
 export const ROOT = [['legs', '하체'], ['body', '바디'], ['head', '관제 모듈'], ['weapon', '무기']], ORDER = ['소구경', '대구경', '미사일', '화학', '근접', '방패'];
 export const FAM = { 소구경: '기관포', 대구경: '대구경 포', 미사일: '미사일', 화학: '화학', 근접: '근접', 방패: '방패' }, HEAD = { 저격수: '정찰', 돌격대장: '능동 방어', 유격대: '코어 바이저' };
 
@@ -30,10 +34,13 @@ const keep = s => { try { localStorage.setItem(KEY, JSON.stringify({ ids: [...s]
 
 /** 처음 한 번 기본 부품을 줌. 이 규칙이 생기기 전부터 하던 사람은 달고 있던 만큼도 함께 받음. S = { team, base } 또는 없음 */
 export function start(S) {
-  const b = G().box(); if (b.start) return; const old = S && (S.base || S.team), need = count([...names(defTeam()), ...EXTRA]), used = old ? count(names(old)) : {}, ids = hangar();
+  const b = G().box(), VER = LOW ? 2 : 1; if (b.start >= VER) return;
+  if (b.start) {   // 0.5성 시작을 시험하던 예전 저장(기본 부품이 일부만 있던 때): 모자란 기본 부품만 채움
+    const h = hangar(), have = count(b.units.filter(u => !u.q).map(u => u.name)); for (const n in BASIC) for (let i = BASIC[n] - (have[n] || 0); i > 0; i--) h.add(G().add(b, n).id); b.start = VER; if (G().put(b)) keep(h); return; }
+  const old = S && (S.base || S.team), need = count([...names(defTeam()), ...EXTRA]), used = old ? count(names(old)) : {}, ids = hangar();
   const have = count(b.units.map(u => u.name)); for (const u of b.units) if (used[u.name]) ids.add(u.id);   // 전에 뽑아 달고 쓰던 것은 품질이 그대로 이어지게 격납고로
   for (const n of new Set([...Object.keys(need), ...Object.keys(used)])) for (let i = Math.max(need[n] || 0, (used[n] || 0) - (have[n] || 0)); i > 0; i--) ids.add(G().add(b, n).id);
-  b.start = 1; if (G().put(b)) keep(ids);
+  b.start = VER; if (G().put(b)) keep(ids);
 }
 /** 편성의 자리마다 번호를 맞춤. opt.grant = 가진 것이 없는데 달려 있으면 한 개 줌(처음 읽을 때만).
     opt.was = 바꾸기 전 편성, opt.item(기체, 자리) = 예비 칸에 넣을 모양: 회수한 부품을 떼면 예비 칸으로 돌아감 */

@@ -29,7 +29,7 @@ ${window.S3 ? 'body.titleOn .g-view{background-image:url(scenes/v3/title.jpg)}#g
 
 /** title() = 제목 화면을 띄움. X는 garage.js의 상태와 함수 */
 export function titleScreen(X) {
-  const { $, S, N3, FLOW, LS, PREP3, ENEMIES, BU, DONE, keysOf, doneOf, cityNow, save, bgm, renderAll, firstHelp, background, openGarage } = X;
+  const { $, S, N3, FLOW, LS, PREP3, ENEMIES, BU, DONE, keysOf, doneOf, openOf, cityNow, save, bgm, renderAll, firstHelp, background, openGarage } = X;
   function title() {
     let t = $('gTitle'); if (!t) { t = document.createElement('div'); t.id = 'gTitle'; document.body.appendChild(t); }
     const city = cityNow(), n = doneOf(city), ks = keysOf(city), all = n >= ks.length, past = city === 'busan' ? keysOf('seoul') : [];
@@ -39,7 +39,7 @@ export function titleScreen(X) {
   <p class="lore">점령 AI '보수'에게 빼앗긴 ${city === 'busan' ? '부산을' : '서울을'} 직접 조립한 기체 3대로 되찾는다.</p>
   <button class="mn go" id="gStart">${n ? (all ? '처음부터 다시' : '이어서 하기: ' + ENEMIES[ks[n]].name) : '출격 준비'}<small>ENTER</small></button>
   <button class="mn" id="gPick">스테이지 고르기<small>1 · 2 · 3</small></button>
-  <div class="sub2${past.length ? ' many' : ''}" id="gPicks">${past.map(k => `<button data-k="${k}" class="done">${ENEMIES[k].name}</button>`).join('')}${ks.map((k, i) => `<button data-k="${k}" class="${i < n ? 'done' : i === Math.min(n, ks.length - 1) ? 'now' : ''}" ${i > n ? 'disabled' : ''}>${i > n ? '🔒 ' : ''}${ENEMIES[k].name}</button>`).join('')}</div>
+  <div class="sub2${past.length ? ' many' : ''}" id="gPicks">${past.map(k => `<button data-k="${k}" class="done">${ENEMIES[k].name}</button>`).join('')}${ks.map((k, i) => `<button data-k="${k}" class="${i < n ? 'done' : i === Math.min(n, ks.length - 1) ? 'now' : ''}" ${openOf(k) ? '' : 'disabled'}>${openOf(k) ? '' : '🔒 '}${ENEMIES[k].name}</button>`).join('')}</div>
   <button class="mn" id="gSet">소리 ${window.SND && SND.on === false ? '끔' : '켬'}<small>설정</small></button></div>
   <span class="foot">${/Firefox/.test(navigator.userAgent) ? '파이어폭스에서는 첫 출격 준비가 오래 걸립니다. 크롬이나 엣지를 권장합니다' : `체험판: ${BU ? '서울과 부산을' : '서울을'} 되찾는 ${Object.keys(ENEMIES).length}개 스테이지`}</span><span class="ver">${window.S3 ? buildTag() : 'DEMO v0.3'}</span>${window.S3 && IOS3.tip ? `<p class="iosTip">${IOS3.tip}</p>` : ''}`;
     if (PREP3 && !/[?&]reel=0/.test(location.search) && !matchMedia('(prefers-reduced-motion:reduce)').matches && innerWidth > innerHeight) {   // 3탄 제목 배경: 게임 장면을 미리 찍은 영상(tools/title-video). 실시간 예고편과 달리 그래픽카드 준비가 필요 없음. 못 틀면 그림 그대로
@@ -53,7 +53,7 @@ export function titleScreen(X) {
     addEventListener('keydown', key); if (window.SND && SND.ctx) bgm('slice_title'); else addEventListener('pointerdown', () => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }, { once: true });
     $('gStart').onclick = () => { try { window.SND && (SND.init(), SND.play('ui.start')); } catch (e) {} if (all) { S[DONE[city]] = 0; S.enemy = ks[0]; save(); if (!PREP3 || X.booted) renderAll(); } close(true); };
     $('gPick').onclick = () => $('gPicks').classList.toggle('on');
-    t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.enemy = b.dataset.k; S.op = cityOf(S.enemy); save(); if (!PREP3 || X.booted) renderAll(); close(); });
+    t.querySelectorAll('#gPicks button').forEach(b => b.onclick = () => { S.at = S.enemy = b.dataset.k; S.op = cityOf(S.enemy); save(); if (!PREP3 || X.booted) renderAll(); close(); });
     if (N3 && window.S3) { const b = document.createElement('button'); b.className = 'mn'; b.id = 'gNew'; b.innerHTML = '새 기능 켜고 끄기<small>시험판</small>'; b.onclick = N3.panel; $('gSet').after(b); }
     if (STORY.enabled) { STORY.warm('open'); const b = document.createElement('button'); b.className = 'mn'; b.id = 'gStory'; b.innerHTML = '오프닝 다시 보기<small>27초</small>'; b.onclick = () => STORY.play('open').then(() => { if (document.body.classList.contains('titleOn')) bgm('slice_title'); }); $('gSet').before(b); }
     $('gSet').onclick = () => { if (window.SND) { const on = SND.on === false; if (SND.master) SND.setOn(on); else { SND.on = on; try { localStorage.setItem('ra_snd', JSON.stringify({ on, vol: SND.vol })); } catch (e) {} } } $('gSet').firstChild.textContent = '소리 ' + (window.SND && SND.on === false ? '끔' : '켬'); };
