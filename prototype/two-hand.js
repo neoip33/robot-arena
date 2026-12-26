@@ -61,7 +61,9 @@
       if (pile) pile.position.copy(p0).addScaledVector(dirP, .45 * push); if (neck) neck.rotation.z = n0 + (Z.arc && k > .42 ? -.12 * push : 0);
       place(P, aim); cur = P; return { hit, boost, lean, tw: 0, touch: 0, phi };
     }
-    const api = { two: true, grow, reach: ({ lance: .39, halberd: .07, bardiche: -.1 }[name] + LEN) * kb + .3,   // 맞는 순간 기체 가운데에서 상대 가운데까지
+    /* 근접 기술(melee-skill-fx.js)이 자세를 직접 정할 때: P는 위 표와 같은 한 칸, 위아래 각이 null이면 높이 y를 겨눔. 돌려주는 값은 몸통 비틀기 */
+    function raw(P, y, push) { gn.g.updateWorldMatrix(true, false); const m = gn.g.matrixWorld.elements, a = Math.asin(cl((y - m[13]) / (LEN * kb * 1.05), -.35, .4)) / D; last = 0; if (pile) pile.position.copy(p0).addScaledVector(dirP, .45 * (push || 0)); place(P, a); cur = P; return phi; }
+    const api = { raw, rest: K[style] && K[style].rest || K.thrust.rest, two: true, grow, reach: ({ lance: .39, halberd: .07, bardiche: -.1 }[name] + LEN) * kb + .3,   // 맞는 순간 기체 가운데에서 상대 가운데까지
       style, name, HIT, dn: lift0.dn, back: lift0.back, lift: lift0.lift, pose, reset() { last = 0; pose(0); }, parts: { shoulder: gn.g, elbow: jet, mace: tip }, cur: () => cur };
     const S = K[style] || K.thrust; api.dn = S.dn; api.back = S.back; api.lift = S.lift; return api;
   }

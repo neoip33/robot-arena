@@ -35,7 +35,15 @@
     fire: '<path fill="currentColor" stroke-width="1" d="M13 1.500c.5 4.500 6.500 7 6.500 13a7.500 7.500 0 0 1-15 0c0-3 1.500-5 3-6.500.3 2 1 3 2 3.500C9 7.500 10 4 13 1.500z"/>',
     emp: '<circle cx="12" cy="12" r="7"/><path d="M12 1.500V6M12 18v4.500M1.500 12H6M18 12h4.500"/><path stroke-width="3" d="M4 20 20 4"/>',
     slow: '<path d="M8 2v11h7l3 3"/><path d="M14 2v6"/><path fill="currentColor" stroke-width="1" d="M1.500 22c0-4 3-5 5-4s3 1.500 5.500 0 4-1.500 6 0 4.500 1 4.500 4z"/>',
-    smash: '<path stroke-width="4" d="M4 5h9v7H4z"/><path stroke-width="3" d="m13 12 8 9"/>' };
+    smash: '<path stroke-width="4" d="M4 5h9v7H4z"/><path stroke-width="3" d="m13 12 8 9"/>',
+    // 근접 기술(melee-skill.js): 돌진, 그리고 무기별 깊게·흔들기
+    dash: '<path stroke-width="3" d="m12 4 8 8-8 8"/><path d="M2 7h7M4 12h10M2 17h7"/>',
+    'mace.deep': '<path stroke-width="3" d="M4 3h16v8c0 5-4 8-8 10-4-2-8-5-8-10z"/><path d="m13 3-3 6 5 3-4 9"/>',
+    'mace.shake': '<path stroke-width="4" d="M12 1.500V12M7.500 8 12 12.500 16.500 8"/><path d="M8 17c-3 .5-5 1.500-6 3M16 17c3 .5 5 1.500 6 3M12 17v5"/>',
+    'sword.deep': '<path stroke-width="3" d="M2 22 14 10"/><path fill="currentColor" d="m21 3-2 8-6-6z"/><path d="M4 14l6 6"/>',
+    'sword.shake': '<path stroke-width="3" d="M3 9C8 8 13 5 16 2M4 16c7-1 13-5 17-10M8 22c6-1 11-4 14-8"/>',
+    'lance.deep': '<path fill="currentColor" stroke-width="1" d="m23 12-11-4v8z"/><path stroke-width="3" d="M2 12h11"/><path d="M15 3v4M15 17v4"/>',
+    'lance.shake': '<path stroke-width="4" d="M6 3v18"/><path d="M10 12h6m-3-3 3 3-3 3"/><path stroke-width="3" d="M21 3v18"/>' };
   window.AMMO_ICON = k => ICON[k] ? svg(ICON[k]) : '';
   window.PART_INFO = { body: { name: '바디', broke: '기체가 쓰러짐. 이 부위를 부수면 승리', tag: '부수면 쓰러짐' }, legs: { name: '하체', broke: '느려짐', tag: '부수면 느려짐' }, head: { name: '관제 모듈', broke: '조준이 흐려지고 느리게 쏨', tag: '부수면 조준 흐려짐' }, weapon: { name: '무기', broke: '그 무기를 못 쏨', tag: '부수면 못 쏨' }, shield: { name: '방패', broke: '막아 주지 못함', tag: '부수면 못 막음' }, ring: { name: '포탑 링', broke: '포탑이 거의 안 돌아감', tag: '부수면 포탑이 굳음' } };
   const AMMO = Object.fromEntries(Object.entries(INFO).map(([k, a]) => [k, [a.name, a.use, a.col]]));
@@ -147,6 +155,7 @@
     return B.t.burn >= RA.SIM.C.aim.burnMax - 1 ? N : G;
   }
   /* 살아 있는 무기가 근접(철퇴)뿐이면 철갑 자리가 돌진해서 때리는 강타가 됨 */
+  const MCOL = '#ffd27a', numOf = (L, i) => L.some(a => a.melee) ? i + 1 : KEYS.indexOf(L[i].k) + 1;   // 근접 칸이 있으면 보이는 순서대로 1번부터
   const melee = S => { const g = S.A.guns.filter(g => S.A.hp[g.part] > 0); return g.length > 0 && g.every(g => g.w.kind === '근접'); };
   /* 방어 태세인 원에서는 포를 함께 달았어도 철갑 자리가 근접 무기 강타가 됨(battle-sim.js aimShot과 같은 조건) */
   const hasMelee = S => S.A.guns.some(g => g.w.kind === '근접' && !g.w.ram && S.A.hp[g.part] > 0), breaks = (S, resp) => resp === 'guard' && !!S.B.guard && hasMelee(S);
@@ -157,11 +166,12 @@
   const missy = (S, k, pv, j) => { if (j && RA.SIM.aimBlock(S, 'A', k) >= .5) return ['건물에 막힘', 'bad', 'block']; if (!j || j[1] === 'bad' || sel.pf) return j; const h = RA.SIM.aimHit(S, 'A', k); return h == null || h * (pv && pv.chance != null ? pv.chance : 1) >= CFG.good ? j : ['빗나가기 쉬움', 'half', j[1]]; };
   /* 탄 카드의 판정: 상대의 대응과 강타까지 넣음 */
   function verdict(S, k, pv = RA.SIM.aimPreview(S, 'A', sel.e.part, k)) {
+    const mk = RA.SIM.melee && RA.SIM.melee(); if (mk && mk.has(k)) return !mk.can(S, 'A', k) ? ['거리 밖', 'bad'] : sel.resp === 'guard' && S.B.guard ? ['방어 깨기', 'good'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['회피 가능성', 'bad'] : ['효과 큼', 'good'];
     const brk = k === 'ap' && breaks(S, sel.resp), hit = brk || k === 'ap' && melee(S);
     return brk ? ['방어 깨기', 'good'] : hit && smashFar(S) ? ['거리 밖', 'bad'] : sel.resp === 'dodge' && !sel.pf && S.B.hp.legs > 0 ? ['회피 가능성', 'bad'] : sel.resp === 'guard' && S.B.guard ? ['막힘', 'bad'] : missy(S, k, pv, judge(S, sel.e.part, k, pv));
   }
   /* 원 이름표의 색 점: 지금 이 부위에 '잘 들음'인 탄 */
-  const dots = (S, part) => ammoOf(S).filter(a => a.ok && !(a.k === 'ap' && melee(S)) && RA.SIM.aimBlock(S, 'A', a.k) < .5 && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
+  const dots = (S, part) => ammoOf(S).filter(a => a.ok && !a.melee && !(a.k === 'ap' && melee(S)) && RA.SIM.aimBlock(S, 'A', a.k) < .5 && (judge(S, part, a.k, RA.SIM.aimPreview(S, 'A', part, a.k)) || [])[1] === 'good').map(a => `<s style="--k:${AMMO[a.k][2]}"></s>`).join('');
   /* 추천 탄(처음 보는 탄이 있어 멈춘 동안만): 상대 AI가 고르는 기준(aimPick)이 카드의 판정과 어긋나면 판정이 가장 좋은 탄. 모두 안 통하면 추천하지 않음 */
   function best(S, list, V) {
     const val = k => ({ good: 2, half: 1 })[(V[k] || [])[1]] || 0, ks = list.filter(a => a.ok).map(a => a.k), top = Math.max(0, ...ks.map(val)); if (!top) return '';
@@ -172,20 +182,20 @@
     P.innerHTML = `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="#2c4a63" stroke-width="4"/><circle class="aimR" cx="46" cy="46" r="42" fill="none" stroke="${sel.pf ? '#fff' : '#f2b134'}" stroke-width="4" stroke-dasharray="264"/></svg><div class="aimC">${PART(sel.e.part)}<small>${mm ? '장갑 ' + mm + 'mm' : ''}</small></div>`;
     sel.fresh = list.some(a => a.ok && isNew(a.k)); sel.free = sel.free || sel.fresh; rate = sel.free ? 0 : CFG.rate; sel.time = CFG.pick + CFG.more * Math.max(0, list.length - 2);
     const V = Object.fromEntries(list.map(a => [a.k, verdict(S, a.k)])), rec = sel.free ? best(S, list, V) : '';
-    sel.R = R; sel.hw = m ? 40 : 48; sel.keys = list.map(a => KEYS.indexOf(a.k) + 1);
+    sel.R = R; sel.hw = m ? 40 : 48; sel.keys = list.map((a, i) => numOf(list, i)); sel.list = list.map(a => a.k);
     list.forEach((a, i) => {
-      const brk = a.k === 'ap' && breaks(S, sel.resp), hit = brk || a.k === 'ap' && melee(S), A = hit ? ['강타', '돌진 타격', '#ffd27a'] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = KEYS.indexOf(a.k) + 1, g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = V[a.k], b = el('button', 'aimB' + (a.k === rec ? ' rec' : '')); b.type = 'button'; b.dataset.ammo = a.k; if (!hit && pv && pv.gun) b.dataset.tip = `aim|${pv.gun}|${a.k}`; b.disabled = !a.ok;
+      const brk = a.k === 'ap' && breaks(S, sel.resp), hit = brk || a.k === 'ap' && melee(S), A = a.melee ? [a.name, a.desc || '근접 무기 파괴', MCOL] : hit ? ['강타', '돌진 타격', MCOL] : AMMO[a.k], pv = RA.SIM.aimPreview(S, 'A', sel.e.part, a.k), n = sel.keys[i], g = -Math.PI / 2 + i / list.length * Math.PI * 2, j = V[a.k], b = el('button', 'aimB' + (a.k === rec ? ' rec' : '')); b.type = 'button'; b.dataset.ammo = a.k; if (!hit && !a.melee && pv && pv.gun) b.dataset.tip = `aim|${pv.gun}|${a.k}`; b.disabled = !a.ok;
       b.style.cssText = `--c:${A[2]};left:${Math.cos(g) * R}px;top:${Math.sin(g) * R}px;animation-delay:${i * .015}s`;
-      b.innerHTML = `<em>${n}</em>${a.left > 0 ? `<u>${a.left}발</u>` : ''}<strong>${AMMO_ICON(hit ? 'smash' : a.k)}${A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${a.left <= 0 ? '탄 없음' : a.cd > 0 ? '장전 ' + a.cd.toFixed(1) + '초' : a.k === 'acid' && !sel.free && pv && pv.val && pv.armor > 0 ? `장갑 -${Math.round(Math.min(pv.val, pv.armor))}mm` : A[1]}</span>`;
+      b.innerHTML = `<em>${n}</em>${a.left > 0 && !a.melee ? `<u>${a.left}발</u>` : ''}<strong>${AMMO_ICON(a.melee ? a.k === 'dash' ? 'dash' : a.fam + '.' + a.k : hit ? 'smash' : a.k)}${A[0]}</strong>${j ? `<span class="aimJ ${j[1]}">${j[0]}</span>` : ''}<span>${a.left <= 0 ? a.melee ? '무기 파괴' : '탄 없음' : a.cd > 0 ? (a.melee ? '준비 ' : '장전 ') + a.cd.toFixed(1) + '초' : a.k === 'acid' && !sel.free && pv && pv.val && pv.armor > 0 ? `장갑 -${Math.round(Math.min(pv.val, pv.armor))}mm` : A[1]}</span>`;
       const tap = () => { if (sel && performance.now() - sel.t0 >= CFG.tap * 1000) pick(a.k); }; b.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); tap(); }); b.addEventListener('click', tap); P.appendChild(b);
     });
   }
   function pick(ammo) {
     if (!sel) return; const a = ammoOf(S0).find(x => x.k === ammo);
-    if (!a || !a.ok || !sel.keys.includes(KEYS.indexOf(ammo) + 1)) { play('ui.error'); return; }
+    if (!a || !a.ok || !sel.list.includes(ammo)) { play('ui.error'); return; }
     const s = sel; if (ammo === 'ap' && breaks(S0, s.resp)) smashId = s.id; const ok = RA.SIM.aimShot(S0, 'A', { id: s.id, part: s.e.part, ammo, at: s.at });
     if (!ok) { play('ui.error'); release(); return; }
-    play('ui.confirm'); fired++; learn(s.keys.map(n => KEYS[n - 1]), ammo); if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
+    play('ui.confirm'); fired++; learn(s.list, ammo); if (COACH) COACH.fired(s.pf, s.id); release(); close(s.id);
   }
   function release() { if (!sel) return; sel = null; L.classList.remove('slow'); P.innerHTML = ''; put(line, 'display', 'none'); put(hint, 'display', 'none'); }
 
@@ -215,14 +225,14 @@
       else if (e.type === 'aimShift' && e.who === 'A') shift(e);
       else if (e.type === 'aimDodge' && e.who === 'B') { if (e.ok) { smash = 0; if (window.RING3) RING3.say('상대가 회피', '고리가 원과 겹칠 때 누르면 피하지 못합니다', ' brk'); play('stagger'); } else dodgeOut = e.id; }
       else if (e.type === 'guardBreak' && e.who === 'B') setTimeout(() => S === S0 && window.RING3 && RING3.say('방어 해제', '근접 무기로 자세를 무너뜨림', ' good'), 60);
-      else if (e.type === 'aimClose' && e.who === 'A' && e.used === 'ap' && (melee(S) || smashId === e.id)) { smash = S.time; if (!(sel && sel.id === e.id)) close(e.id); }
-      else if (e.type === 'shot' && e.rush && e.who === 'A' && smash) { smash = 0; if (e.res === 'pen') setTimeout(() => S === S0 && window.RING3 && RING3.say('강타 적중', `${PART(e.part)}에 직격`), 160); }
+      else if (e.type === 'aimClose' && e.who === 'A' && (e.used === 'dash' || e.used === 'ap' && (melee(S) || smashId === e.id))) { smash = S.time; if (!(sel && sel.id === e.id)) close(e.id); }
+      else if (e.type === 'shot' && e.rush && e.who === 'A' && smash) { smash = 0; if (e.res === 'pen' && !e.skill) setTimeout(() => S === S0 && window.RING3 && RING3.say('강타 적중', `${PART(e.part)}에 직격`), 160); }
       else if (e.type === 'aimClose' && !(sel && sel.id === e.id)) close(e.id);
       else if (e.type === 'shot' && e.aim && e.who === 'A') { const g = shots[e.aim] || (shots[e.aim] = { done: e.dodged ? 1 : 0, beat: dodgeOut === e.aim && e.grade === 'perfect', t: e.t, grade: e.grade, crit: e.crit, fx: '', dmg: 0, cover: 0, cut, big: e.kind === '대구경' }); cut = 0; if (e.guard) g.guard = 1; if (e.res === 'bounce') { g.pen = e.pen; g.arm = e.armor; } g.dmg += /pen|chem|bounce|block/.test(e.res) ? e.dmg || .1 : 0; if (e.res === 'cover') g.cover++; }
       else if (e.type === 'counter' && e.aim && e.who === 'A') cut = 1;
       else if (e.type === 'ammoFx') { const g = shots[e.aim + e.who] || (shots[e.aim + e.who] = { t: e.t }), a = shots[e.aim]; if (a && e.who === 'B') a.fx = e.fx; if (g.fx === e.fx || (g.fx === 'pierce' && e.fx === 'bounce')) continue; g.fx = e.fx; if (e.fx === 'bounce' && e.who === 'B' && a && !a.big) a.wait = e; else { if (a && e.who === 'B') a.wait = null; result(e, S, a); } }   // 소구경 점사는 여러 번 나와도 글자는 한 번, 한 발이라도 뚫으면 튕김은 알리지 않음(점사가 끝날 때까지 기다렸다가 알림)
     }
-    if (smash && S.time - smash > RA.SIM.C.aim.smash.t + .2) { smash = 0; window.RING3 && RING3.say('거리 밖', '강타는 가까이 있을 때 쓰세요', ' brk'); }
+    if (smash && S.time - smash > RA.SIM.C.aim.smash.t + .2) { smash = 0; window.RING3 && RING3.say('거리 밖', `${RA.SIM.melee && RA.SIM.melee() ? '돌진은' : '강타는'} 가까이 있을 때 쓰세요`, ' brk'); }
     // 효과 없이 끝난 사격: 왜 아무 일도 없었는지 알려 줌
     for (const k in shots) { const g = shots[k]; if (g.wait && S.time - g.t > 1.05) { result(g.wait, S, g); g.wait = null; } if (g.grade && !g.fx && !g.done && S.time - g.t > 1.3) { g.done = 1; if (g.dmg < .1 && window.RING3) RING3.say(g.cover ? '건물에 막힘' : '빗나감', '고리가 원과 겹칠 때 누르면 빗나가지 않습니다', ' brk'); } }
   }
@@ -310,7 +320,7 @@
   /* 슬로우 중에는 숫자 키와 Space를 먼저 가로챔(그 밖의 Space는 배속 전환) */
   addEventListener('keydown', e => {
     if (!sel) return; const n = /^(Digit|Numpad)([1-6])$/.exec(e.code);
-    if (n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pick(KEYS[+n[2] - 1]); }
+    if (n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pick(sel.list[sel.keys.indexOf(+n[2])]); }
     else if (e.code === 'Space' || e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); play('ui.back'); release(); }
   }, true);
   /* 다른 곳을 누르면 취소. 단, 원을 빠르게 두 번 누르거나 탄 칸 사이를 누른 것은 취소로 보지 않음(윤호 2026-12-23 "발동이 잘 안 되네") */

@@ -9,6 +9,7 @@ import { setupLook } from './lab-look.js';
 import { installSea, seaView } from './sea-vars.js';
 import { STAGE } from './stage-text.js';
 import { ELEM, startInfuse } from './infuse-fx.js';
+import './melee-skill.js'; import './melee-skill-fx.js';   // 근접 무기 기술(돌진·깊게·흔들기)
 
 const LB = '이족 하체', LT = '캐터필러 하체', LQ = '4족 하체', SB = '로리카 바디', TB = '모아이 바디', HA = '중장갑 헤드', HL = '정찰 헤드', HV = '내장형 코어 바이저',
   SC = '컬버린 대구경 포', SM = '다총열 기관포', SR = '4연장 미사일', SH = '팔 방패', VIPER = '바이퍼 화학 분사기', MACE = '공성 철퇴', HB = '유압 브레이커', AB = '알바트로스 바디', LA = '랜스', HD = '할버드', BR = '바디시';
@@ -61,6 +62,13 @@ if (INF) {
   addToggle({ id: 'infuse', label: '무기에 속성 붙이기·속성 장갑', again: true, get: e => !!C(e).infuse.on, set: (e, v) => { C(e).infuse.on = v ? 1 : 0; } });
   for (const [id, label, unit, min, max, step, get, set] of [['infCap', '게이지 크기(바디 내구의 몫, 작을수록 자주 터짐)', '%', 10, 80, 5, I => I.cap * 100, (I, v) => { I.cap = v / 100; }], ['infBnc', '튕긴 탄이 채우는 몫', '%', 0, 100, 10, I => I.bounce * 100, (I, v) => { I.bounce = v / 100; }], ['infCoat', '맞은 탄마다 더 차는 양', '', 0, 40, 2, I => I.coat, (I, v) => { I.coat = v; }], ['infArm', '속성 장갑이 줄이는 몫', '%', 0, 75, 5, I => I.armor * 100, (I, v) => { I.armor = v / 100; }], ['infAcid', '부식: 장갑이 녹는 두께', 'mm', 5, 80, 5, I => I.acid.mm, (I, v) => { I.acid.mm = v; }], ['infFire', '화염: 불타는 시간', '초', 1, 10, .5, I => I.fire.dur, (I, v) => { I.fire.dur = v; }], ['infEmp', '전기: 사격 방해 시간', '초', .5, 6, .5, I => I.emp.dur, (I, v) => { I.emp.dur = v; }], ['infCold', '빙결: 둔화 시간', '초', 1, 10, .5, I => I.cold.dur, (I, v) => { I.cold.dur = v; }], ['infSpd', '빙결: 줄어드는 속도', '%', 20, 90, 5, I => (1 - I.cold.spd) * 100, (I, v) => { I.cold.spd = 1 - v / 100; }]])
     addSlider({ id, group: '속성 장치', label, unit, min, max, step, build: id === 'infCap', get: e => get(C(e).infuse), set: (e, v) => set(C(e).infuse, v) }); }
+
+/* 근접 무기 기술(melee-skill.js, docs/MELEE-SKILLS.md). 끄기 &mskill=0 */
+const MSK = !/[?&]mskill=0/.test(location.search), K6 = e => C(e).mskill;
+addToggle({ id: 'mskill', label: '근접 무기 기술(약점 원의 근접 칸: 멀면 돌진, 붙으면 무기별 기술 둘)', ready: e => !!K6(e), get: e => !!K6(e).on, set: (e, v) => { K6(e).on = v ? 1 : 0; } });
+for (const [id, label, unit, min, max, step, get, set] of [['cool', '다시 쓰기까지', '초', 0, 15, .5, K => K.cool, (K, v) => { K.cool = v; }], ['follow', '돌진이 맞은 뒤 다음 약점 원까지(0 = 꺼짐)', '초', 0, 5, .2, K => K.follow, (K, v) => { K.follow = v; }], ['reach', '붙은 것으로 보는 거리(무기 거리에 더함)', 'm', 0, 8, .5, K => K.reach, (K, v) => { K.reach = v; }], ['stun', '철퇴 내려찍기: 멈춤', '초', .5, 4, .1, K => K.mace.shake.stun, (K, v) => { K.mace.shake.stun = v; }], ['crack', '철퇴 파쇄: 얇아지는 장갑', '%', 0, 90, 5, K => K.mace.deep.crack * 100, (K, v) => { K.mace.deep.crack = v / 100; }], ['joint', '도검 찌르기: 관절 고장', '초', 1, 10, .5, K => K.sword.deep.dur, (K, v) => { K.sword.deep.dur = v; }], ['ram', '랜스 들이받기: 미는 힘', '배', 1, 6, .2, K => K.lance.shake.ram, (K, v) => { K.lance.shake.ram = v; }],
+  ...['mace', 'sword', 'lance'].flatMap(f => ['deep', 'shake'].map(k => { const P = window.MSKILL.CFG[f][k]; return [`dmg_${f}_${k}`, `${{ mace: '철퇴', sword: '도검', lance: '랜스' }[f]} ${P.name}: 피해`, '배', .2, 6, .1, K => K[f][k].dmg, (K, v) => { K[f][k].dmg = v; }]; }))])
+  addSlider({ id: 'mskill_' + id, group: '근접 무기 기술', label, unit, min, max, step, ready: e => !!K6(e), get: e => get(K6(e)), set: (e, v) => set(K6(e), v) });
 
 /* 회피 대시: 하체마다 '읽고 피할 확률'을 0으로 두면 꺼짐(근접 기체와 예전 이족 대시의 확률까지) */
 { let kept = null; const list = e => [C(e).boost, C(e).boost.melee, ...Object.values(C(e).boost.dodge || {})].filter(Boolean);
@@ -238,6 +246,7 @@ export async function startLab(X) {
   // 윤호가 바로 볼 수 있게 시험장에서는 새 계산을 켠 채로 시작(게임·3탄 기본값은 꺼짐): 방패 넉백 세기 4, 4족 늘 높은 자리 찾기
   if (SIM.fastOn) SIM.fastOn(); SIM.C.ammoHE.on = 1; SIM.C.rush.on = 1; SIM.C.roof.seek = 1; SIM.C.roof.high = 1; SIM.C.jump4.on = 1; SIM.C.aim.smash.trait = 1; SIM.C.support.ammo = 1; SIM.C.support.autoA = 1; SIM.C.blast.k = .18; SIM.C.size.on = 1; SIM.C.jump4.h = SIM.C.jump4.over = 7; SIM.C.shield.knock = 6; SIM.C.shield.pen = .3; SIM.C.multiFire = 0; { const M = BY['4연장 미사일'], W = SIM.C.weapons['4연장 미사일']; if (M) Object.assign(M.stats, { 일제사격_발: 8, 탄창: 8, 일제사격_간격: .25, 재장전초: 12 }); if (W) Object.assign(W, { mag: 8, rof: 4, reload: 12 }); }   /* 12-25 윤호 시험 설정을 기본으로(총괄 추천): 다리 몫 .18, 점프 7m, 방패 밀림 6·관통 .3, 동시 사격 감속 0, 미사일 8발·.25초·12초 */ SIM.C.bust.on = 1; SIM.C.sensor.hunt.on = 1; Object.assign(SIM.C.aim.phys.chem.slow, { spd: .12, dur: 5 });   /* 점착액 세게(3탄 'glue'와 같은 값) */   // blast.k: 게임 .3, 시험장 .24(4족 다리 파손 38→33%, 96판, 12-25)
   if (INF) { SIM.C.infuse.on = 1; if (/[?&]inf=1/.test(location.search)) Object.assign(SIM.C.infuse, { cap: .2, coat: 0, fire: { dur: 5 }, emp: { dur: 2.5 }, cold: { dur: 5, spd: .4 } }); startInfuse(SIM); }   // &inf=1 = 12-26 첫 값(PR 549)
+  window.MSKILL.install(SIM).on = MSK ? 1 : 0;
   SIM.C.tod.on = 1;   // 전투 시간대(윤호 12-25)
   if (SIM.tactics()) SIM.C.tactic.on = 1;   // 상식적인 움직임(tactics.js)
   const SEA = installSea(SIM), seaDraw = seaView(SIM);   // 밀물·바다 안개(sea-vars.js)
@@ -270,6 +279,7 @@ export async function startLab(X) {
   const cfg = def(); { const m = Q.get('map') || (Q.has('canal') && '물길'), f = m && (FIELDS.find(f => f.slug === m) || FIELDS.find(f => [f.stage, f.land, STAGE[f.stage]].includes(m))); if (f) setField(cfg, f); const k = Q.get('boss'); if (BOSSES.some(b => b[0] === k)) setBoss(cfg, k); const t = V.TIMES.find(t => t.includes(Q.get('time'))); if (t && setTime(cfg, t[1])) cfg.place = 'random'; }   // &time=day|dusk|night: 시간대를 골라 서로 찾기부터
   function setBoss(c, k) { c.boss = k; const st = /^kama/.test(k); if (st) c.place = 'random'; else if (c.place === 'random') c.place = 'mid'; }   // 스텔스 보스는 서로 찾기부터
   for (const k of ['me', 'foe']) { const i = Q.get(k); if (i && KITS[i - 1] && (BY[KITS[i - 1][1]] || {}).full) cfg[k] = fromPreset(i - 1, KITS); }   // 주소 &me=1~36 &foe=1~36: 등급별 조립으로 시작
+  { const n = { mace: '이족 철퇴+총', sword: '도검', lance: '랜스' }[Q.get('melee')], i = PRESETS.findIndex(p => p[0] === n); if (i >= 0) cfg.me = { ...cfg.me, ...fromPreset(i) }; }   // &melee=mace|sword|lance: 근접 기술을 바로 해 보는 조립
   // cfg = 패널에서 고르는 중, live = 지금 싸우는 판에 적용한 것. '적용 후 다시'를 누르면 cfg가 live가 됨
   const copy = o => JSON.parse(JSON.stringify(o));
   let live = copy(cfg), auto = false, sneakPlace = false,   /* 스텔스 조합이 시작 위치를 '서로 찾기'로 바꿔 둔 상태 */

@@ -26,6 +26,7 @@ function pose3(R,b,t,dt){const [x,z]=w3(b.x,b.y),side=Math.cos(b.hT)<0?-1:1;
  const tk=b.pat&&b.pat.ph==='tell'?1:0;R.tellA=(R.tellA||0)+(tk-(R.tellA||0))*Math.min(1,dt*8);if(R.tellA>.02){R.bd.g.position.y-=.22*R.tellA;R.bd.g.rotation.x+=.18*R.tellA;R.bd.g.position.x=Math.sin(t*60)*.012*R.tellA;
   if(Math.random()<dt*14*R.tellA){const p=R.mirror.position,k=b.pat.kind;if(k==='rush'||k==='salvo')burst3(p.x+(Math.random()-.5)*.8,2.2+Math.random(),p.z-.4,3,'spark');else smoke3(p.x+(Math.random()-.5)*.6,(3+Math.random()*.6)*(R.hk||1),p.z,0,.6,.5)}}
  if(R.stagT>0){R.stagT=Math.max(0,R.stagT-dt);const k=Math.sin(Math.PI*R.stagT/SIM.C.v03.stag);R.bd.g.rotation.x-=.32*k;R.bd.g.position.y-=.12*k}
+ window.MSKFX&&MSKFX.body(R,b,dt,t);
  R.spin=Math.max(0,R.spin-dt);for(const g of R.guns){g.br.rotation.z+=R.spin>0?dt*28:0;if(g.bar)g.bar.rotation.x+=R.spin>0?dt*30:0}
  for(const g of R.guns)if(g.kick>0&&g.base){g.kick=Math.max(0,g.kick-dt*3.2);const k=g.kick,off=k>.85?(1-k)/.15:Math.pow(k/.85,2);g.g.position.copy(g.base).addScaledVector(g.kdir,off*.32)}
  R.reel=Math.max(0,(R.reel||0)-dt*2.2);if(R.reel>0){R.bd.g.rotation.x+=-Math.sin(R.reel*Math.PI)*.28*(R.reelP||1);R.bd.g.rotation.z=Math.sin(R.reel*9)*.06*R.reel}
@@ -71,6 +72,7 @@ function step2(R,b,foe,tg,M,k,g,dt){const m=R.mirror,p=m.position,q=tg.mirror.po
  const y0=R.bd.g.rotation.y,near=g.swing!=null?1:Math.min(1,k/.2),yF=Math.atan2(dx*(m.scale.x<0?-1:1),dz)-m.rotation.y-R.root.rotation.y;let d=yF-y0;d=Math.atan2(Math.sin(d),Math.cos(d));if(!M.two){if(Math.abs(d)>.25)R.bd.g.rotation.y=y0+(d-Math.sign(d)*.25)*w;return null}/* 한 손: 스쳐 지나가며 쳐도 상체가 상대를 보게 */return{y:y0+d*near}}
 function mace3(R,b,dt,t){const S=B3.S,foe=S.A===b?S.B:S.A,tg=B3.R[S.A===b?'B':'A'];
  R.guns.forEach((g,i)=>{const M=g.mace;if(!M||!g.g.visible)return;const s=(b.guns||[]).find(x=>x.part===SIM.GUN_PARTS[i]);if(!s||b.hp[s.part]<=0)return;
+  if(window.MSKFX&&MSKFX.frame(R,b,g,tg,SIM.GUN_PARTS[i],dt))return;   // 근접 기술 동작(melee-skill-fx.js)
   const W=swing3(g,s),kOf=t=>t<W.dn?.42+(MaceArm.HIT-.42)*Math.max(0,t)/W.dn:Math.min(1,MaceArm.HIT+(1-MaceArm.HIT)*(t-W.dn)/W.back),was=g.swing;
   if(g.swing!=null){g.swing+=dt;if(g.swing>W.dn+W.back)g.swing=null}
   let k=0;if(g.swing!=null)k=kOf(g.swing);
@@ -145,7 +147,7 @@ function events3(){const S=B3.S;for(;B3.evIdx<S.events.length;B3.evIdx++){const 
    if((e.storm||e.free)&&e.res==='miss'&&!far3&&e.x!=null){const[sx,sz]=w3(e.x,e.y);to=far3=new T.Vector3(sx,.15,sz)}   // 화망의 빗나간 발은 계산이 정한 바닥 자리에
    const f={e,tw,from,to,t0:e.t,t1:e.t+flyT3(e,from,to)};if(e.res==='decoy')far3=to;if(e.cover&&e.res!=='cover')f.thru=coverPos3(e.cover,tg,from);if(e.res!=='cover'&&!far3)f.off=to.clone().sub(tg.mirror.position);   // 맞는 자리는 상대 몸에 붙여 두고 상대가 움직이면 따라감
    if(e.kind==='미사일'){f.ctrl=from.clone().lerp(to,.5).add(new T.Vector3(0,2.5,(Math.random()-.5)*2));window.VOLLEY3&&VOLLEY3.launch(f)}
-   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){gn.swing=Math.min(0,S.time-e.t);gn.sv=-(gn.sv||-1);gn.hitP=null;gn.hb=e.halberd||(gn.hb==='thrust'?'chop':'thrust');gn.landed=e.res!=='miss'&&e.res!=='decoy'&&e.res!=='dodge';/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts;f.ram=gn.mace.ram;f.gn=gn}}if(e.res==='block'&&!(window.SHFX&&SHFX.raise(f))&&tg.arms)for(const A of tg.arms)if(A)A.blockT=.55;/* 막을 탄이면 닿기 전에 방패를 몸 앞으로. 꺼 두면 예전처럼 팔만 내밂 */B3.FX.push(f);if(e.storm)window.ANC3&&ANC3.shot(e,sh,gn,mz)}
+   if(e.kind==='근접'){f.t1=e.t+.18;if(gn&&gn.mace){const sk=e.skill&&e.skill!=='dash'&&window.MSKFX;gn.swing=sk?null:Math.min(0,S.time-e.t);gn.sv=-(gn.sv||-1);gn.hitP=sk?MSKFX.contact(sh,tg,e):null;gn.hb=e.halberd||(gn.hb==='thrust'?'chop':'thrust');gn.landed=e.res!=='miss'&&e.res!=='decoy'&&e.res!=='dodge';/* 화면 시각은 계산보다 최대 0.05초 늦음 */f.mace=gn.mace.parts;f.ram=gn.mace.ram;f.gn=gn}}if(e.res==='block'&&!(window.SHFX&&SHFX.raise(f))&&tg.arms)for(const A of tg.arms)if(A)A.blockT=.55;/* 막을 탄이면 닿기 전에 방패를 몸 앞으로. 꺼 두면 예전처럼 팔만 내밂 */B3.FX.push(f);if(e.storm)window.ANC3&&ANC3.shot(e,sh,gn,mz)}
  else if(e.type==='shove'){const R=B3.R[e.who];if(e.len>.5)R.slideT=SIM.C.shove.t+SIM.C.shove.wait}
  else if(e.type==='aps'){window.APS3&&APS3.event(e)}
  else if(e.type==='support')support3(e);
