@@ -9,4 +9,7 @@ blue=np.clip((bl-r-.04)*7,0,1)*(np.abs(g-bl)<.30); cyan=np.clip((g-r-.22)*6,0,1)
 steel=np.stack([L*.66,L*.60,L*.54],-1); steel=steel*(1-rust[...,None])+np.stack([L*.85+.04,L*.45+.01,L*.24],-1)*rust[...,None]; ed=np.stack([L*.62,L*.38,L*.20],-1)
 a=a*(1-blue[...,None])+steel*blue[...,None]; a=a*(1-gold[...,None])+ed*gold[...,None]
 s=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(s,'WEBP',quality=88); im=s.getvalue(); B=B[:j['buffers'][0]['byteLength']]; B+=b'\0'*(-len(B)%4); v['byteOffset'],v['byteLength']=len(B),len(im); B+=im+b'\0'*(-len(im)%4); j['buffers'][0]['byteLength']=len(B)
+for nd in j['nodes']:   # 굵은 팔: 윗팔은 앞뒤·옆으로, 아래팔은 위아래·옆으로 굵힘(관절 자리와 길이는 그대로). 좌표는 관절 기준, 옆으로는 바깥으로 자라게 안쪽 면을 기준으로 함
+    k,c={'mesh_shoulder':((1.26,1,1.30),(0,0,-.10)),'mesh_elbow':((1,1.30,1.26),(0,0,-.12))}.get(nd.get('name'),(None,None))
+    if k: nd['translation']=[c[i]+(nd.get('translation',[0,0,0])[i]-c[i])*k[i] for i in range(3)]; nd['scale']=[nd.get('scale',[1,1,1])[i]*k[i] for i in range(3)]
 J=json.dumps(j,separators=(',',':')).encode(); J+=b' '*(-len(J)%4); open(sys.argv[2],'wb').write(struct.pack('<III',0x46546c67,2,28+len(J)+len(B))+struct.pack('<II',len(J),0x4e4f534a)+J+struct.pack('<II',len(B),0x4e4942)+B)
