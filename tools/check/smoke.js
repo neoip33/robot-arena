@@ -82,6 +82,7 @@ const ONLY = [
   [/^prototype\/supply[\w-]*\.(js|html|css)$/, ['supply', 'slice=3']],
   [/^prototype\/coach-new\.js$/, ['supply', 'assembly-3d', 'hit-lab']],
   [/^prototype\/busan-trial\.js$/, ['storage', 'supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
+  [/^prototype\/(stage-pick|team-default)\.js$/, ['storage', 'supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab', 'flow=1']],
   [/^prototype\/gacha\.js$/, ['storage', 'supply', 'lobby', 'world-map', 'assembly-3d', 'hit-lab']],
   [/^robot-parts\.json$/, ['storage', 'supply', 'assembly-3d', 'index.html', 'v1.html']],
   [/^prototype\/socket-tool\.html$/, ['socket-tool']],
