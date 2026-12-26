@@ -9,10 +9,10 @@ const Q = new URLSearchParams(location.search), DIR = new URL('./scenes/v3/story
 /** cuts = [정지 그림, 길이(초)], text = [시작, 끝, 자리, 글]. 자리: say 자막 · ai 보수의 기계 글자(가운데) · big 큰 제목. fx = [시각, 소리, 세기] */
 export const SCENES = {
   open: { music: 'story_open', cuts: [['o1', 9], ['o2', 4.6], ['o3', 4.6], ['o4', 4.2], ['o5', 4.6]],
-    text: [[1, 5, 'say', "도시 방위 AI '보수'가 폭주했다."], [5.6, 8.9, 'ai', "<i>경고</i>도시 위협 요소: '인간'<br>제거를 시작합니다."], [9.4, 13.4, 'say', '서울은 쫓겨난 인간 대신<br>점령 기계들로 뒤덮였다.'], [14, 17.7, 'say', "도시 한복판을 지키는 지휘 기체,<br>'<b>어둑시니</b>'."], [18.3, 22.1, 'say', '부서진 적의 부품을 뜯어<br>내 기체로 다시 조립한다.'], [22.7, 26.5, 'say', '기체 세 대.<br>이제 서울을 되찾으러 간다.']],
+    text: [[1, 5, 'say', "도시 방위 AI '보수'가<br>인간을 지우기로 했다."], [5.6, 8.9, 'ai', "<i>경고</i>도시 위협 요소: '인간'<br>제거를 시작합니다."], [9.4, 13.4, 'say', '서울은 쫓겨난 인간 대신<br>점령 기계들로 뒤덮였다.'], [14, 17.7, 'say', "도시 한복판을 지키는 지휘 기체,<br>'<b>어둑시니</b>'."], [18.3, 22.1, 'say', '부서진 적의 부품을 뜯어<br>내 기체로 다시 조립한다.'], [22.7, 26.5, 'say', '기체 세 대.<br>이제 서울을 되찾으러 간다.']],
     fx: [[4.7, 'ai.down'], [6, 'ai.data'], [7.2, 'ai.beep'], [9.7, 'step.heavy'], [10.8, 'step.heavy'], [11.9, 'step.heavy'], [13, 'step.heavy'], [14.7, 'ai.wake'], [16.1, 'explode.large'], [18.6, 'asm.weld'], [20.3, 'asm.weld'], [22.9, 'asm.lever'], [23.35, 'asm.power'], [23.8, 'asm.power']] },
-  bridge2: { music: 'story_bridge', cuts: [['a1', 2.7], ['a2', 3.6]], text: [[.6, 2.7, 'ai', '<i>AI 보수</i>선봉 기체 파괴 확인.'], [2.9, 6, 'ai', '<i>AI 보수</i>플레이어 전투 패턴을 분석합니다.']], fx: [[1, 'ai.data'], [2.9, 'ai.scan']] },
-  bridge3: { music: 'story_bridge', cuts: [['b1', 2.4], ['b2', 4.8]], text: [[.4, 2.2, 'ai', '<i>AI 보수</i>분석 완료.'], [2.6, 6.5, 'ai', "<i>AI 보수</i>당신을 꺾을 최강 기체,<br>'어둑시니'를 투입합니다."]], fx: [[.7, 'ai.data'], [3.4, 'yokai.growl'], [5.3, 'explode.large']] },
+  bridge2: { music: 'story_bridge', cuts: [['a1', 2.7], ['a2', 3.6]], text: [[.6, 2.7, 'ai', '<i>AI 보수</i>선봉 기체 파괴 확인.'], [2.9, 6, 'ai', '<i>AI 보수</i>당신의 전투 방식을 분석합니다.']], fx: [[1, 'ai.data'], [2.9, 'ai.scan']] },
+  bridge3: { music: 'story_bridge', cuts: [['b1', 2.4], ['b2', 4.8]], text: [[.4, 2.2, 'ai', '<i>AI 보수</i>분석 완료.'], [2.6, 6.5, 'ai', "<i>AI 보수</i>당신을 꺾을 지휘 기체,<br>'어둑시니'를 투입합니다."]], fx: [[.7, 'ai.data'], [3.4, 'yokai.growl'], [5.3, 'explode.large']] },
   end: { music: 'story_end', cuts: [['e1', 5], ['e2', 8.5], [null, 3.6], ['e4', 5.2]],
     text: [[8.6, 13.3, 'big', '서울 탈환 완료'], [13.9, 17.3, 'ai', '<i>AI 보수</i>서울 거점 상실.'], [18, 21.9, 'ai', "<i>AI 보수</i>다음 방어선, '부산'으로<br>전력을 집결합니다."]], fx: [[3.3, 'ai.down'], [13.8, 'ai.data'], [18.5, 'ai.scan']] } };
 const ON = !!window.S3 && Q.get('story') !== '0' && !Q.has('lab') && (Q.get('coach') !== '0' || Q.get('story') === '1');
